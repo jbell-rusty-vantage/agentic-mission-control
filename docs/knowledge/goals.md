@@ -131,7 +131,7 @@ application features "are fed by missions" (Q8). Their goals are carried by thei
   with history, student-built courses through long-running missions, multi-modal artifacts, mastery tracking, skills + CLI + MCP + API
   + web/mobile); first course Agent Engineering; the financial and corporate knowledge feature set is a later AI Engineer feature set.
 - **Biotech** (`biotech/`): the knowledge graph of the biotech ecosystem as domain slices with entity thresholds, evidence assertions
-  and source attribution; the high-level rundown is `biotech/BellLabs/index.md`.
+  and source attribution; the high-level rundown is `BellLabs-Personal-Knowledge/obsidian-vault/belllabs/index.md`.
 - **Source of both**: [answers file Q8](../specs/agentic-sdlc-2026-11/answers/AGENTIC-SDLC-SITTING-II-2026-11-02-ANSWERS.md); placement
   in [applications](applications.md).
 
