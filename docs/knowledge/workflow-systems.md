@@ -98,9 +98,9 @@ Built / specified / goal: Stage Graph and Goal Loop subset built and integrated 
   [manifest behaviors](../../src/mission_control/domain/authoring/manifest.py),
   [lowering](../../src/mission_control/domain/authoring/manifest_lowering.py),
   [Deep Agents declaration](../../src/mission_control/adapters/deep_agents/describe.py).
-- Tests: [Stage Graph](../../tests/unit/orchestration/test_stagegraph_v2.py),
-  [GoalDirected](../../tests/unit/orchestration/test_goal_loop_rules.py),
-  [lane behavior support](../../tests/unit/authoring/test_manifest_compile.py) (`test_lane_support_matrix`),
-  [every behavior parses](../../tests/unit/authoring/test_manifest_schema.py).
+- Tests: Stage Graph,
+  GoalDirected,
+  lane behavior support (`test_lane_support_matrix`),
+  every behavior parses.
 - Proof of integration (not qualification): [control board](../specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md) (`:32-87` paid Deep Agents fixtures, `:119-121` W1 unreleased).
 - Annexes harvested from the deleted spec pack at `66185d2e`: `workflow-types/00-09` (`git show 66185d2e:mission-control-general/workflow-types/<file>`).

@@ -114,4 +114,4 @@ configuration) is the goal ([goals](goals.md#goal-workflow-mechanics-completely-
   [materializer](../../src/mission_control/adapters/deep_agents/materializer.py).
 - Model: Knowledge Services `.agent-docs/fixtures/ks-context-v1/README.md` and `.agent-docs/retrieval-benchmark.mjs`
   (`../../../knowledge-services/.agent-docs/fixtures/ks-context-v1/README.md`).
-- Tests: [retrieval default-corpus test](../../tests/unit/test_documentation_retrieval.py).
+- Tests: retrieval default-corpus test.

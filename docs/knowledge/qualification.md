@@ -107,10 +107,10 @@ released gate; W1 to W5, every other lane's qualification, and the real coordina
 - Code: [lane profiles](../../src/mission_control/domain/execution/lanes.py),
   [Deep Agents describe](../../src/mission_control/adapters/deep_agents/describe.py),
   [dry run](../../scripts/fast_track_dry_run.py).
-- Tests: [PostgreSQL runtime parity](../../tests/acceptance/mission_control/test_postgres_runtime_parity.py),
-  [authenticated scoped runtime](../../tests/acceptance/mission_control/test_authenticated_scoped_runtime.py),
-  [two-project release parity](../../tests/qualification/two_project/test_release_parity.py),
-  [lane replay histories](../../tests/integration/temporal/test_lane_replay_histories.py),
-  [lane conformance](../../tests/conformance/lanes/README.md),
-  [describe honesty](../../tests/unit/harness/test_describe_honesty.py),
-  [release 1.9.0](../../packages/mission-control-db-contract/tests/test_release_190_handle_operations.py).
+- Tests: PostgreSQL runtime parity,
+  authenticated scoped runtime,
+  two-project release parity,
+  lane replay histories,
+  lane conformance,
+  describe honesty,
+  release 1.9.0.

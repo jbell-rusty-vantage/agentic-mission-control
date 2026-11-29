@@ -25,8 +25,10 @@ Entrypoints:
 - provider_lane_composition.py — Production composition of the local provider lanes and their native approvals
 - worker.py
 - reaction_dispatch.py — Start a reaction's ordinary operation workflow on Temporal
-Also: boundary_commands.py, versioning.py, watcher_composition.py, watcher_starter.py, closed_workflow.py, linked_run_workflow.py, coordinator_runtime.py, operation_activities.py, search_attributes.py, submission.py, orchestration_activities.py, registration/, continuation_composition.py (+16)
-Tests: tests/unit/temporal, tests/unit/runtime, tests/integration/temporal, tests/acceptance/mission_control
+- boundary_commands.py — Temporal transport for accepted boundary commands
+- versioning.py — Worker Deployment versioning for Mission Control workers
+- watcher_composition.py — Worker composition of the Watcher Evaluator
+Also: watcher_starter.py, closed_workflow.py, linked_run_workflow.py, coordinator_runtime.py, operation_activities.py, search_attributes.py, submission.py, orchestration_activities.py, registration/, continuation_composition.py, linked_run_activities.py, local_signals.py, boundary_activities.py (+13)
 Invariants:
 - Workflow code is deterministic; activities call application services.
 - Scoped child IDs cannot collide across installations, applications or tenants.
@@ -34,5 +36,4 @@ Invariants:
 Explained by (docs/knowledge): temporal-synthesis, watchers, lanes-and-harness, session-ownership-and-dispatch, provider-batch, context-and-continuation
 Decided by (docs/adr): ADR-0004, ADR-0008, ADR-0031, ADR-0041, ADR-0005
 Depends on: application, adapters.postgres, domain.programs, domain.execution, domain, bootstrap (+12) · Used by: bootstrap, adapters.postgres
-Verify: uv run pytest tests/unit/temporal tests/unit/runtime; uv run pytest tests/integration/temporal (needs real Temporal and PostgreSQL)
 <!-- END:sdlc-module -->

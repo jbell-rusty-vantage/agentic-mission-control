@@ -61,6 +61,6 @@ object and program-level events are not built ([coordinator surface](coordinator
   [stream source](../../src/mission_control/adapters/realtime/stream_source.py),
   [stream service](../../src/mission_control/application/streams/service.py),
   [frame envelopes](../../src/mission_control/application/frames/streams.py).
-- Tests: [stream equals transcript](../../tests/acceptance/mission_control/test_tracing_stream.py),
-  [capture client](../../tests/support/stream_capture.py),
-  [stream service](../../tests/unit/streams/test_stream_service.py).
+- Tests: stream equals transcript,
+  capture client,
+  stream service.

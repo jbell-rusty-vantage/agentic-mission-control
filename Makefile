@@ -4,7 +4,6 @@
 # `make help` lists everything. Variables can be overridden per call, e.g.
 #   make server PORT=8100 RELOAD=1
 #   make infra-logs SERVICE=temporal
-#   make test-unit PYTEST_ARGS="-k reducer -x"
 #
 # Recipes run under `sh` (Git for Windows provides one), so the same Makefile works from
 # PowerShell, Git Bash, WSL and the Cursor cloud image.
@@ -45,8 +44,6 @@ SEED_BUNDLES   ?= --bundle $(PKG)/seeds/common --bundle $(PKG)/seeds/$(APP)
 OUT_DIR        ?= .scratch/mission-db
 
 # --- Tests -------------------------------------------------------------------------------
-PYTEST_ARGS ?=
-PYTEST      := $(RUN) pytest $(PYTEST_ARGS)
 
 # `mission-control api` serves the uvicorn factory on the API loop factory itself (W1 D3: a
 # SelectorEventLoop on Windows for psycopg async, uvicorn's auto loop elsewhere).
@@ -71,11 +68,10 @@ WORKER    ?= auto
 	local-infra local-install local-up local-status local-eval local-down local-container-env image \
 	mission-db db-inspect db-plan db-verify db-runtime-plan db-seed-plan db-snapshot db-apply \
 	fmt fmt-check lint lint-fix typecheck typecheck-fast typecheck-watch typecheck-daemon \
-	deps-check audit links precommit arch skills-references skills-manifest skills-check \
+	deps-check audit links precommit skills-references skills-manifest skills-check \
 	manifest-schemas \
 	manifest-schemas-check seeds-validate check ci \
-	test test-unit test-unit-fast test-biotech test-arch test-conformance test-integration test-acceptance \
-	test-qualification test-db-contract test-failed coverage lane-qualify \
+	lane-qualify \
 	clean up dev down stop status
 
 # ========================================================================================
@@ -332,8 +328,6 @@ skills-link: ## Create the machine-local .claude/skills links onto .agents/skill
 precommit: ## Run every pre-commit hook against all files
 	$(RUN) prek run --all-files
 
-arch: test-arch ## Alias: architecture boundary tests
-
 skills-references: ## Rewrite the coordinator bundles' references/guide-*.md from the guide (then bump the bundle version and run skills-manifest)
 	$(RUN) python scripts/skills_from_guide.py --write
 
@@ -358,48 +352,9 @@ lane-qualify: ## Lane qualification: offline fixture, lane conformance and repla
 seeds-validate: ## Fail if a seed Capability Pin does not parse or a tools/list digest drifted
 	$(RUN) python scripts/seeds_validate.py
 
-check: lint fmt-check typecheck-fast deps-check test-arch test-unit test-biotech test-conformance skills-check ## Fast local gate (minutes)
+check: lint fmt-check typecheck-fast deps-check skills-check ## Fast local gate (the test suite was removed 2026-11-29 ahead of the rebuild)
 
-ci: lock-check lint fmt-check typecheck deps-check test-arch test-unit test-biotech test-conformance links ## Full gate: everything that needs no live infrastructure
-
-# ========================================================================================
-##@ Tests (PYTEST_ARGS="..." passes through)
-
-test: ## Full suite with the biotech group (needs PostgreSQL/Temporal for live selections)
-	$(UV) run --group biotech pytest $(PYTEST_ARGS)
-
-test-unit: ## Unit tests
-	$(PYTEST) tests/unit
-
-test-unit-fast: ## Unit tests in parallel (pytest-xdist)
-	$(PYTEST) tests/unit -n auto
-
-test-biotech: ## Biotech-domain tests (integrations/biotech/tests; the biotech group)
-	$(UV) run --no-sync --group biotech pytest integrations/biotech/tests $(PYTEST_ARGS)
-
-test-arch: ## Package-boundary and ownership rules
-	$(PYTEST) tests/architecture
-
-test-conformance: ## Lane conformance suite: every lane profile against its fake (SPEC-06 section 3)
-	$(PYTEST) tests/conformance
-
-test-integration: ## Integration tests (require compose services)
-	$(PYTEST) tests/integration
-
-test-acceptance: ## Acceptance drills (require compose services and configured credentials)
-	$(PYTEST) tests/acceptance
-
-test-qualification: ## Two-project qualification (needs MISSION_CONTROL_TEST_ADMIN_DSN)
-	$(PYTEST) tests/qualification/two_project
-
-test-db-contract: ## mission-control-db-contract package tests
-	$(RUN) pytest $(PKG)/tests $(PYTEST_ARGS)
-
-test-failed: ## Re-run only the tests that failed last time
-	$(PYTEST) --lf
-
-coverage: ## Unit-test coverage report (terminal + htmlcov/)
-	$(PYTEST) tests/unit --cov --cov-report=term-missing --cov-report=html
+ci: lock-check lint fmt-check typecheck deps-check links ## Full gate: everything that needs no live infrastructure
 
 # ========================================================================================
 ##@ Housekeeping and composition

@@ -84,5 +84,5 @@ Built / specified / goal: revision commit and head built and tested (`tests/unit
   [authoring contracts](../../src/mission_control/domain/authoring/contracts.py), [control-plane service](../../src/mission_control/application/authoring/service.py),
   [definition repository](../../src/mission_control/adapters/postgres/control_plane/definition_repository.py), [fork patch](../../src/mission_control/domain/policies/forks.py),
   [fork templates](../../src/mission_control/application/programs/fork_templates.py).
-- Tests: [control plane](../../tests/unit/control_plane/test_control_plane.py), [manifest submit](../../tests/integration/postgres/test_manifest_submit.py).
+- Tests: control plane, manifest submit.
 - Schema: [`0002_authoring.sql`](../../packages/mission-control-db-contract/component/migrations/0002_authoring.sql), [`0003_execution.sql`](../../packages/mission-control-db-contract/component/migrations/0003_execution.sql).

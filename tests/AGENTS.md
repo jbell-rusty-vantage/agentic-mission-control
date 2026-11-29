@@ -1,46 +1,30 @@
 # Verification navigation
 
-- `unit/` pure contracts, reducers, isolated errors; `architecture/` package rules;
-  `conformance/` every lane against its fake (all in `make check`).
-- `integration/` real PostgreSQL 17 and Temporal; `acceptance/mission_control/` authenticated
-  scoped execution on both; `qualification/two_project/` the common release (common_db
-  tests fail, never skip, without MISSION_CONTROL_TEST_ADMIN_DSN).
-- `support/` holds every helper: builders, the disposable-database plugin (`db.py`,
-  `db_plugin.py`), `temporal.py` (`workflow_env`), `stack.py`, scripted models, `providers/`
-  (one fake per provider API), `contracts/` (in-memory vs PostgreSQL scenarios), `scenarios/`.
-  Mirror modules under `support/{unit,integration,acceptance}/` serve one test file each.
-- `fixtures/` holds data only: histories, manifests, goldens, recorded frames, custody sources.
-- Biotech-domain tests live in `integrations/biotech/tests`: `uv run --group biotech pytest
-  integrations/biotech/tests` (`make test-biotech`); the seven BIOTECH_SCHEMA_SDL_PATH tests skip.
+The automated test suite was removed on 2026-11-29 ahead of the rebuild (owner decision). What is
+left here is not tests:
+- `fixtures/` holds data the runtime and scripts read (recorded provider frames, discovery
+  projections, manifests, MCP tool lists, custody sources). Keep it until the code stops reading it.
+- `support/`, `qualification/two_project/domain_fixtures.py` and
+  `unit/authoring/manifest_launch_fixture.py` are the helper modules that `scripts/` and
+  `experiments/knowledge_loop/` still import (the local stack, watch and dry-run tools).
 
-Fake only what we do not control (models, provider APIs, Knowledge Services, clock), with one
-double per boundary; use real PostgreSQL and Temporal, and an in-memory port only beside a
-shared contract test ([RECOMMENDATION section 1](../docs/specs/agentic-sdlc-2026-11/test-suite-review-2026-11-17/RECOMMENDATION.md#1-how-to-decide-what-a-test-may-fake)).
-Never patch privates or assert internal calls. Name test files by behaviour, uniquely.
-
-Do not hide a missing service behind a new default skip; report gates and exact selections.
+New tests come back with the build issues that need them. When they do: fake only what we do not
+control (models, provider APIs, Knowledge Services, clock), one double per boundary; use real
+PostgreSQL and Temporal ([RECOMMENDATION section 1](../docs/specs/agentic-sdlc-2026-11/test-suite-review-2026-11-17/RECOMMENDATION.md#1-how-to-decide-what-a-test-may-fake)).
 No provider spend without authorization; destructive setup only on generated `mct_*` names.
 
 <!-- BEGIN:sdlc-module id=tests -->
 ## Verification navigation
-Where each kind of proof lives. unit covers pure contracts and reducers, integration real PostgreSQL and Temporal boundaries, acceptance/mission_control authenticated scoped execution, conformance every lane against its fake, qualification/two_project the common release.
+Fixture data and helpers the runtime and scripts still read. The automated test suite was removed on 2026-11-29 ahead of the rebuild.
 Entrypoints:
-- unit/
-- integration/
-- acceptance/
-- conformance/
-- qualification/
 - fixtures/
-- architecture/
 - support/
-- schema_context_helpers.py
-- conftest.py
-Also: golden/
-Tests: tests/architecture/test_package_boundaries.py
+- qualification/
+- unit/
 Invariants:
-- Never hide a missing service behind a new default skip.
+- Delete a fixture or helper only after nothing in src, scripts or experiments reads it.
 - Destructive fixture setup never targets live or unknown databases.
-Explained by (docs/knowledge): interventions, lanes-and-harness, cursor-lane, budgets-and-usage, context-and-continuation, environment-preparation
-Decided by (docs/adr): ADR-0018, ADR-0019, ADR-0030, ADR-0031, ADR-0005
-Verify: make check; make test-integration; make test-qualification (needs MISSION_CONTROL_TEST_ADMIN_DSN)
+Explained by (docs/knowledge): environment-preparation, instruction-layering, selection-workspace, stage-graph
+Decided by (docs/adr): ADR-0013, ADR-0025, ADR-0042, ADR-0044, ADR-0063
+Verify: make check
 <!-- END:sdlc-module -->

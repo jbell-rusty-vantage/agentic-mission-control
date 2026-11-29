@@ -115,20 +115,20 @@ cloud or production deployment is a proposal ([deployment](deployment.md)).
 - [Settings](../../src/mission_control/bootstrap/settings.py),
   [subscription composition](../../src/mission_control/bootstrap/subscriptions.py),
   [Worker Deployment versioning](../../src/mission_control/adapters/temporal/versioning.py),
-  [worker maintenance tests](../../tests/unit/mission_control/test_worker_maintenance.py),
-  [versioning tests](../../tests/integration/temporal/test_worker_versioning.py).
-- [Canonical Agent Server profile proofs](../../tests/integration/agent_server/test_canonical_server_local.py).
+  worker maintenance tests,
+  versioning tests.
+- Canonical Agent Server profile proofs.
 - [Realtime entrypoint](../../src/mission_control/bootstrap/realtime.py),
   [preflight and readiness](../../src/mission_control/bootstrap/preflight.py),
   [run launch cluster binding](../../src/mission_control/application/execution/run_launch.py),
   [cluster binding store](../../src/mission_control/adapters/postgres/run_control/cluster_bindings.py).
-- Tests: [local readiness](../../tests/unit/runtime/test_local_readiness.py),
-  [cluster refusal](../../tests/unit/run_control/test_run_launch.py),
-  [outage drill](../../tests/integration/temporal/test_cluster_outage_drill.py),
-  [release preflight](../../tests/integration/postgres/test_db_release_preflight.py),
-  [local profile start](../../tests/integration/temporal/test_manifest_launch_production.py),
-  [0032 cluster binding](../../tests/integration/postgres/test_release_0032_cluster_binding_and_stream_hints.py),
-  [worker startup](../../tests/integration/postgres/test_mission_worker_startup.py).
+- Tests: local readiness,
+  cluster refusal,
+  outage drill,
+  release preflight,
+  local profile start,
+  0032 cluster binding,
+  worker startup.
 - History: [VALIDATION](../specs/archive/multi-provider-2026-10/VALIDATION.md) (local Temporal fallback);
   [owner runbook](../specs/archive/fast-track-2026-10/OWNER-FIXTURE-RUNBOOK.md) (2.8, 2.9);
   [local profile readiness](../specs/archive/mc-surfaces-2026-10/docs/qualification/local-profiles/README.md).

@@ -4,18 +4,17 @@ Per-application and per-environment deployment inputs, not code. Holds applicati
 Entrypoints:
 - biotech/
 - ai-engineer/
-- cloud_runtime/
 - worker-aws/
+- cloud_runtime/
 - ingress-vercel/
 - cognition-profiles/
 - docker/
 - examples/
 - hosted-packs/
-Tests: deployments/cloud_runtime/test_plan.py
 Invariants:
 - release.lock.json and hosted-pack files are LF-pinned; their digests hash LF bytes.
 - No secrets or private runtime receipts.
 Explained by (docs/knowledge): applications, deployment, application-profile, database-component, model-catalog
 Decided by (docs/adr): ADR-0002, ADR-0003, ADR-0009, ADR-0017, ADR-0063
-Verify: uv run pytest deployments/cloud_runtime/test_plan.py; make preflight (read-only installation check)
+Verify: make preflight (read-only installation check)
 <!-- END:sdlc-module -->

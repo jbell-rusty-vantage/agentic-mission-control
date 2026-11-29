@@ -151,6 +151,6 @@ sandbox tiers and remote placement are proposals ([deployment](deployment.md)).
   [compile](../../src/mission_control/application/authoring/manifest_service.py),
   [launch author](../../src/mission_control/application/authoring/manifest_launch_inputs.py),
   [schema generator](../../scripts/manifest_schemas.py).
-- Tests: [environment additions](../../tests/unit/authoring/test_manifest_v2_environment.py),
-  [network policy](../../tests/unit/agentic_components/test_network_policy.py),
-  [lane network projection](../../tests/unit/harness/test_lane_network_projection.py).
+- Tests: environment additions,
+  network policy,
+  lane network projection.

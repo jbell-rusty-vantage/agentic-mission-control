@@ -106,9 +106,7 @@ exclude = ["src/mission_control/adapters/postgres/migrations/*.sql"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-# integrations/biotech/tests: the Biotech-domain tests (biotech_mission_adapters); their seven
-# BIOTECH_SCHEMA_SDL_PATH tests stay opt-in and skip, naming the variable, until it is set.
-testpaths = ["tests", "integrations/biotech/tests"]
+testpaths = ["tests"]
 pythonpath = ["src", "integrations/biotech/src", "."]
 # -ra: summarize every non-passing outcome; strict flags make typos in markers/config fail loudly.
 addopts = "-ra --strict-markers --strict-config"

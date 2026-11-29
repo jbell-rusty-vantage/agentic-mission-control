@@ -13,12 +13,10 @@ Entrypoints:
 - transport.py — JSON-RPC connection to a Codex app-server with separated correlation
 - cognition_points.py — Codex cognition points: one thread_item point per step boundary of a native turn
 Also: host_files.py, hook_trust.py, usage.py, hooks_callback.py, compose.py, discovery.py, hook_output.py, auth_preflight.py, lane.py
-Tests: tests/unit/codex, tests/integration/codex, tests/unit/harness
 Invariants:
 - Nothing here logs in, starts a model turn on its own or reads a credential value.
 Explained by (docs/knowledge): provider-lanes, cross-provider-control, instruction-layering
 Decided by (docs/adr): ADR-0035, ADR-0038, ADR-0041, ADR-0044, ADR-0069
 Depends on: application, domain.execution, domain, domain.frames, application.environments, adapters.cursor (+2) · Used by: adapters.temporal, bootstrap, application
-Verify: uv run pytest tests/unit/codex tests/unit/harness; uv run pytest tests/integration/codex (paid provider calls need authorization)
 Program: docs/specs/provider-consolidation-2026-10/LEDGER.md
 <!-- END:sdlc-module -->

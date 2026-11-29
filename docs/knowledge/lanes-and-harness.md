@@ -45,7 +45,7 @@ The owner's plan is to support every provider through adapters shaped like Deep 
    compiles today; the others register the describe-only compile and are admitted against their declaration (`RuntimeResolver.admit`, OC-R3).
 3. **Harness**: the nine operations over the provider's native session, with frames mapped to Provider Frames, native ids as the identity, and snapshot/fork emulated where the provider has none.
 4. **Bind and rebind**: the template step and per-attempt rebind below.
-5. **Conformance**: every declared profile runs the [lane conformance suite](../../tests/conformance/lanes/README.md) against its fake (`make test-conformance`), so no lane merges unexercised.
+5. **Conformance**: every declared profile runs the lane conformance suite against its fake (`make test-conformance`), so no lane merges unexercised.
 
 ## Registry, admission and qualification
 
@@ -141,7 +141,7 @@ are not established; boundary holding in the operation workflow does not satisfy
   [lane turns](../../src/mission_control/application/execution/harness/lane_turns.py), [lane contracts](../../src/mission_control/domain/execution/lanes.py), [binding contracts](../../src/mission_control/domain/execution/bindings.py), [sealed lane binding](../../src/mission_control/domain/resolution/sealed.py), [lane binding ports](../../src/mission_control/application/resolution/lane_bindings.py), [Deep Agents binding](../../src/mission_control/adapters/deep_agents/binding.py), [lane turn payloads](../../src/mission_control/domain/execution/lane_turns.py),
   [lane activities](../../src/mission_control/adapters/temporal/activities/lane_turn.py), [lane state store](../../src/mission_control/adapters/postgres/lanes/execution_state.py), [lane routes](../../src/mission_control/interfaces/http/lanes.py),
   [worker lane composition](../../src/mission_control/adapters/temporal/deployment_composition.py), [lane task queue workers](../../src/mission_control/adapters/temporal/worker.py), [lane outputs](../../src/mission_control/application/execution/operations/lane_outputs.py).
-- Tests: [lane contracts](../../tests/unit/harness/test_lane_contracts.py), [multi-provider contracts](../../tests/unit/harness/test_multi_provider_contracts.py), [registry](../../tests/unit/harness/test_lane_registry.py), [dispatch](../../tests/unit/harness/test_lane_dispatch.py),
-  [lane turn service](../../tests/unit/harness/test_lane_turn_service.py), [lane conformance suite](../../tests/conformance/lanes/README.md), [compile conformance](../../tests/conformance/lanes/compile/test_compile_conformance.py), [registrations](../../tests/conformance/lanes/compile/test_registrations.py), [lane state in PostgreSQL](../../tests/integration/postgres/test_lane_execution_state.py), [lane bindings in PostgreSQL](../../tests/integration/postgres/test_lane_bindings.py),
-  [lane turn on Temporal](../../tests/integration/temporal/test_lane_turn.py), [lane replay histories](../../tests/integration/temporal/test_lane_replay_histories.py), [segment loop acceptance](../../tests/acceptance/mission_control/test_postgres_runtime_parity.py),
-  [Session Lane routing](../../tests/unit/operations/test_session_lane_routing.py), [lane task queue workers](../../tests/unit/runtime/test_lane_task_queue_workers.py), [lane final text](../../tests/unit/harness/test_lane_final_text.py).
+- Tests: lane contracts, multi-provider contracts, registry, dispatch,
+  lane turn service, lane conformance suite, compile conformance, registrations, lane state in PostgreSQL, lane bindings in PostgreSQL,
+  lane turn on Temporal, lane replay histories, segment loop acceptance,
+  Session Lane routing, lane task queue workers, lane final text.

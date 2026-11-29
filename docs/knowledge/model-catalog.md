@@ -122,9 +122,9 @@ Built / specified / goal: catalog, routes, listing and structured-output binding
   [listing](../../src/mission_control/application/resolution/model_listing.py),
   [HTTP](../../src/mission_control/interfaces/http/models.py),
   [biotech catalog](../../deployments/biotech/models.toml).
-- Tests: [catalog pairing](../../tests/conformance/resolution/test_model_catalog_pairing.py),
-  [structured-output strategy](../../tests/unit/deep_agents/test_structured_output_strategy.py),
-  [model routes](../../tests/unit/deep_agents/test_model_routes.py),
-  [listing](../../tests/unit/harness/test_model_listing.py).
+- Tests: catalog pairing,
+  structured-output strategy,
+  model routes,
+  listing.
 - Decisions: [ADR-0063](../adr/0063-one-resolution-seam-over-declared-lane-model-and-application-registries.md),
   OC-D185 and OC-D201 ([decisions](../specs/provider-consolidation-2026-10/sprint-oc/DECISIONS.md)).

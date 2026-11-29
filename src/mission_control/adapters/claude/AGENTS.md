@@ -11,13 +11,12 @@ Entrypoints:
 - workspace.py — The leased workspace and the local session state root of a Claude session
 - transport.py — The production client factory: ClaudeSDKClient over an explicit child environment
 - permissions.py — Native permission requests bound to mc.approval_binding.v1
-Also: cognition_points.py, hooks.py, frames.py, host_files.py, compose.py, host.py, hook_output.py, discovery.py, lane.py
-Tests: tests/unit/claude, tests/integration/claude, tests/unit/harness
+- cognition_points.py — Claude Agent SDK cognition points: one session_cursor point per step boundary of a…
+Also: hooks.py, frames.py, host_files.py, compose.py, host.py, hook_output.py, discovery.py, lane.py
 Invariants:
 - Exports load lazily so the describe aggregator can read describe without importing the harness.
 Explained by (docs/knowledge): provider-lanes, cross-provider-control, instruction-layering
 Decided by (docs/adr): ADR-0035, ADR-0038, ADR-0041, ADR-0044, ADR-0069
 Depends on: application, domain.execution, domain, domain.frames, application.environments, domain.authoring (+1) · Used by: adapters.temporal, bootstrap, application
-Verify: uv run pytest tests/unit/claude tests/unit/harness; uv run pytest tests/integration/claude (paid provider calls need authorization)
 Program: docs/specs/provider-consolidation-2026-10/LEDGER.md
 <!-- END:sdlc-module -->

@@ -130,8 +130,8 @@ Built / specified / goal: compile, submit and start for Stage Graph and Goal Loo
   [PostgreSQL submit](../../src/mission_control/adapters/postgres/control_plane/manifest_submission.py), [routes](../../src/mission_control/interfaces/http/missions.py),
   [MCP tools](../../src/mission_control/interfaces/mcp/mission_tools.py), [brief](../../src/mission_control/domain/authoring/brief.py),
   [purpose card](../../src/mission_control/application/authoring/purpose_card.py), [run brief](../../src/mission_control/application/authoring/run_brief.py).
-- Tests: [schema](../../tests/unit/authoring/test_manifest_schema.py), [mission/v2](../../tests/unit/authoring/test_manifest_v2.py), [compile](../../tests/unit/authoring/test_manifest_compile.py),
-  [v2 launch](../../tests/unit/authoring/test_manifest_v2_launch.py), [Cursor launch](../../tests/unit/authoring/test_manifest_cursor_launch.py), [interfaces](../../tests/unit/authoring/test_manifest_interfaces.py),
-  [submit in PostgreSQL](../../tests/integration/postgres/test_manifest_submit.py), [v2 provider launch](../../tests/integration/temporal/test_manifest_v2_provider_launch.py),
-  [lifecycle acceptance](../../tests/acceptance/mission_control/test_manifest_lifecycle.py), [brief](../../tests/unit/authoring/test_mission_brief.py),
-  [purpose card](../../tests/unit/authoring/test_purpose_card.py), [card at launch](../../tests/unit/authoring/test_purpose_card_launch.py); fixtures `tests/fixtures/manifests/`, goldens `tests/golden/manifests/`.
+- Tests: schema, mission/v2, compile,
+  v2 launch, Cursor launch, interfaces,
+  submit in PostgreSQL, v2 provider launch,
+  lifecycle acceptance, brief,
+  purpose card, card at launch; fixtures `tests/fixtures/manifests/`, goldens `tests/golden/manifests/`.

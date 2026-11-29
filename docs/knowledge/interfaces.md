@@ -150,13 +150,13 @@ runtime is integrated locally and the guide is unit-tested only; OAuth for remot
   [operator MCP](../../src/mission_control/interfaces/mcp/operator_server.py), [guide](../../src/mission_control/application/guide/service.py),
   [MCP auth](../../src/mission_control/interfaces/mcp/coordinator_auth.py),
   [realtime entrypoint](../../src/mission_control/bootstrap/realtime.py).
-- Tests: [public interfaces](../../tests/unit/mission_control/test_public_interfaces.py), [guide surface](../../tests/unit/guide/test_guide_surface.py),
-  [manifest interfaces](../../tests/unit/authoring/test_manifest_interfaces.py),
-  [chain interfaces](../../tests/unit/chains/test_chain_interfaces.py),
-  [transcript interfaces](../../tests/unit/frames/test_transcript_interfaces.py),
-  [catalog CLI](../../tests/unit/capability/test_catalog_cli.py),
-  [Human Task interfaces](../../tests/unit/human_tasks/test_human_task_interfaces.py),
-  [MCP HTTP deployment](../../tests/unit/coordinator/test_coordinator_mcp_http_deployment.py),
-  [authenticated scoped runtime](../../tests/acceptance/mission_control/test_authenticated_scoped_runtime.py).
+- Tests: public interfaces, guide surface,
+  manifest interfaces,
+  chain interfaces,
+  transcript interfaces,
+  catalog CLI,
+  Human Task interfaces,
+  MCP HTTP deployment,
+  authenticated scoped runtime.
 - History: [fast-track SPEC-05](../specs/archive/fast-track-2026-10/SPEC-05-mission-manifest.md),
   [SPEC-06](../specs/archive/fast-track-2026-10/SPEC-06-interventions-inspection-subscriptions.md).

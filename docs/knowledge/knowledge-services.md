@@ -123,13 +123,13 @@ goal ([goals](goals.md#goal-knowledge-services-service)).
   [HTTP client](../../src/mission_control/adapters/knowledge/http_client.py),
   [credentials](../../src/mission_control/adapters/knowledge/credentials.py),
   [Biotech composition](../../integrations/biotech/src/biotech_mission_adapters/bootstrap/composition.py).
-- Tests: [gateway](../../tests/unit/knowledge/test_gateway.py),
-  [submission bounds](../../tests/unit/knowledge/test_submission_assessment.py),
-  [tool refusals](../../tests/unit/knowledge/test_knowledge_tools.py),
-  [K01 negative](../../tests/conformance/test_knowledge_protocol_negative.py),
-  [PostgreSQL](../../tests/integration/postgres/test_knowledge_gateway_postgres.py),
-  [T1-MC runtime](../../tests/acceptance/mission_control/test_knowledge_gateway_runtime.py),
-  [package boundaries](../../tests/architecture/test_package_boundaries.py),
-  [profile conformance](../../tests/conformance/applications/test_application_profiles.py).
+- Tests: gateway,
+  submission bounds,
+  tool refusals,
+  K01 negative,
+  PostgreSQL,
+  T1-MC runtime,
+  package boundaries,
+  profile conformance.
 - Operations: [operator guide](../MISSION_CONTROL_LOCAL_API.md#knowledge-gateway-configuration-sprint-v-sv-16sv-17),
   [removal guide](../specs/archive/mc-surfaces-2026-10/docs/REMOVAL_GUIDE.md#older-biotech-knowledge-path-retirement-2026-10-27).

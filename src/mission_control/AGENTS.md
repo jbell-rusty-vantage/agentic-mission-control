@@ -24,7 +24,6 @@ Entrypoints:
 - interfaces/
 - bootstrap/
 - contracts/ — Framework-neutral Mission Control public contracts
-Tests: tests/unit, tests/integration, tests/acceptance/mission_control, tests/architecture
 Invariants:
 - Interpreters propose; reducers authorize and terminalize.
 - Provider objects stay outside the domain; application-specific integrations stay outside this package.

@@ -30,12 +30,11 @@ Entrypoints:
 - lanes/ — PostgreSQL lane state: harness execution native identity, leases, hook task tokens
 - chains/ — PostgreSQL authority for Mission Chains: rows, the in-transaction release hook…
 Also: orchestration/, async_subagents/, reactions.py, human_tasks/, ingress.py, capability_bundles.py, workspace_closures.py, watchers.py, environments/, scope.py, capability/, approvals/, workspaces/, closed_workflow.py, coordinator/, ingress_drainer.py, terminal_adoption_context.py (+6)
-Tests: tests/integration/postgres, tests/qualification/two_project
+Tests: tests/qualification/two_project
 Invariants:
 - Apply scope on every acquired connection; never use schema-owner credentials as a fallback.
 - Schema changes belong to the db-contract package; migrations/ here is historical and never applied live.
 Explained by (docs/knowledge): revisions, provider-frames-and-transcript, events-and-commands, interventions, recovery, budgets-and-usage
 Decided by (docs/adr): ADR-0032, ADR-0008, ADR-0054, ADR-0055, ADR-0004
 Depends on: application, domain, contracts, domain.authoring, domain.execution, domain.programs (+9) · Used by: bootstrap, adapters.temporal, interfaces.mcp, interfaces.http, adapters.agent_server
-Verify: uv run pytest tests/integration/postgres (needs real PostgreSQL)
 <!-- END:sdlc-module -->

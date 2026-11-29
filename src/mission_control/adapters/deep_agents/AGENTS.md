@@ -44,8 +44,13 @@ Entrypoints:
 - lane.py — Deep Agents lane adapter: a compiled node configuration → the Deep Agents exact…
 - binding.py — The Deep Agents lane's own bytes: seal, unseal, template and rebind
 - describe.py — The Deep Agents lane's declared describe matrix and declaration
-Also: harness.py, adapter.py, materializer.py, docker_sandbox.py, hooks.py, budget.py, async_subagents.py, time_travel.py, routes.py, frames.py, evaluators.py, cognition_points.py, compaction.py, features/, workspace_closure.py, child_binding.py, output_format.py, hook_contributions.py (+15)
-Tests: tests/unit/deep_agents, tests/integration/deep_agents, tests/conformance/lanes
+- harness.py — The Deep Agents lane behind the AgentHarness protocol
+- adapter.py
+- materializer.py
+- docker_sandbox.py
+- hooks.py — Hook Scripts on the Deep Agents lane
+- budget.py — Turn stops: Mission Control answers instead of the model inside a Deep Agents turn
+Also: async_subagents.py, time_travel.py, routes.py, frames.py, evaluators.py, cognition_points.py, compaction.py, features/, workspace_closure.py, child_binding.py, output_format.py, hook_contributions.py, knowledge_tools.py, runtime_persistence_verifier.py, browser_tool.py, capability_lineage.py (+11)
 Invariants:
 - Never choose a model, tool or skill the binding did not name; refuse mismatches.
 - Model clients and credentials stay server-side, never in prompts, files, checkpoints or artifacts.
@@ -53,6 +58,5 @@ Invariants:
 Explained by (docs/knowledge): deep-agents-lane, agent-configuration, budgets-and-usage, deep-agents-children, hook-contributions, model-catalog
 Decided by (docs/adr): ADR-0006, ADR-0063, ADR-0005, ADR-0011, ADR-0017
 Depends on: domain, application, domain.execution, domain.authoring, contracts, domain.frames (+4) · Used by: bootstrap, adapters.temporal, adapters.agent_server, adapters.capabilities, application
-Verify: uv run pytest tests/unit/deep_agents tests/conformance/lanes; uv run pytest tests/integration/deep_agents (real local stack; paid calls need authorization)
 Program: docs/specs/provider-consolidation-2026-10/providers/deep_agents/CHANGES.md
 <!-- END:sdlc-module -->

@@ -125,6 +125,6 @@ populated embedding projection and skill guidance are open; the dashboard use of
   [0025](../adr/0025-hybrid-capability-search-rrf-with-lexical-fallback.md),
   [0063](../adr/0063-one-resolution-seam-over-declared-lane-model-and-application-registries.md).
 - See also: [Model Catalog and model routes](model-catalog.md), [public interfaces](interfaces.md).
-- Tests: [workspace](../../tests/unit/selection/test_selection_workspace.py),
-  [interfaces](../../tests/unit/selection/test_selection_interfaces.py) (in-memory ports; no database),
+- Tests: workspace,
+  interfaces (in-memory ports; no database),
   [search evaluation set](../../tests/fixtures/capability_search_eval.json).

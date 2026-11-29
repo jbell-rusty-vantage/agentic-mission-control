@@ -82,5 +82,5 @@ live qualification remains required under its own admitted scope.
 ## Citations
 
 Implementation: [single stream owner](../../../../../src/mission_control/adapters/claude/session.py).
-Offline regressions: [bootstrap boundary](../../../../../tests/unit/claude/test_claude_bootstrap.py)
-and [existing harness contracts](../../../../../tests/unit/claude/test_claude_harness.py).
+Offline regressions: bootstrap boundary
+and existing harness contracts.

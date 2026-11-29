@@ -144,17 +144,17 @@ retention sweeps of retained worktrees not built; cross-lane (local to cloud) fo
   [Deep Agents time travel](../../src/mission_control/adapters/deep_agents/time_travel.py),
   [time-travel port](../../src/mission_control/application/execution/harness/time_travel.py),
   [HTTP](../../src/mission_control/interfaces/http/cognition_points.py);
-  tests [unit](../../tests/unit/operations/test_cognition_points.py),
-  [collector](../../tests/unit/deep_agents/test_cognition_points_collector.py),
-  [acceptance on the production stack](../../tests/acceptance/mission_control/test_cognition_points.py).
+  tests unit,
+  collector,
+  acceptance on the production stack.
 - [Cursor snapshot and restore](../../src/mission_control/adapters/cursor/snapshot.py).
 - [Workspace allocator](../../src/mission_control/application/workspaces/service.py),
   [`lane.cleanup`](../../src/mission_control/adapters/temporal/workflows/operation.py),
-  [local lane workspaces](../../tests/unit/workspaces/test_local_lane_workspaces.py),
-  [cleanup on real Temporal](../../tests/integration/temporal/test_workspace_cleanup.py).
+  local lane workspaces,
+  cleanup on real Temporal.
 - Spec: [SPEC-06](../specs/archive/fast-track-2026-10/SPEC-06-interventions-inspection-subscriptions.md) (Fork),
   [ADR-0032](../adr/0032-interventions-real-queue-inject-cancel-fork-and-subscriptions.md).
-- [Real fork and reconciliation tests](../../tests/unit/run_control/test_mission_control_runtime.py).
-- [Fork with instruction](../../tests/unit/run_control/test_fork_with_instruction.py),
-  [fork in PostgreSQL](../../tests/integration/postgres/test_fork_lineage_postgres.py),
-  [lane controls in PostgreSQL](../../tests/integration/postgres/test_lane_control_records.py).
+- Real fork and reconciliation tests.
+- Fork with instruction,
+  fork in PostgreSQL,
+  lane controls in PostgreSQL.

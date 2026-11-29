@@ -154,7 +154,7 @@ Built / specified / goal: both profiles implemented and tested offline (FIXTURE 
   [kernel hook script](../../src/mission_control/adapters/cursor/kernel_hook_script.py), [hook callback service](../../src/mission_control/application/execution/harness/hook_callbacks.py), [hook callback route](../../src/mission_control/interfaces/http/hook_callback.py),
   [interrupt and inject](../../src/mission_control/application/execution/harness/inject.py), [lane controls](../../src/mission_control/application/execution/harness/controls.py), [describe matrices](../../src/mission_control/application/execution/harness/describe.py), [lane contracts](../../src/mission_control/domain/execution/lanes.py),
   [approval coverage and proposed describe](../../src/mission_control/adapters/cursor/qualification.py), [Cursor launch author](../../src/mission_control/application/authoring/cursor_launch.py).
-- Tests: [local lane](../../tests/unit/harness/test_cursor_local.py), [cloud lane](../../tests/unit/harness/test_cursor_cloud.py), [controls](../../tests/unit/harness/test_cursor_controls.py), [hook callback](../../tests/unit/harness/test_hook_callback.py), [Cursor describe cells](../../tests/unit/harness/test_describe_honesty.py),
-  [lane conformance suite](../../tests/conformance/lanes/README.md), [local and cloud fixtures](../../tests/unit/harness/test_lane_qualification_fixtures.py), [kernel hook round trip](../../tests/integration/cursor/test_kernel_hook_roundtrip.py),
-  [lane controls in PostgreSQL](../../tests/integration/postgres/test_lane_control_records.py), [workspace lease](../../tests/integration/postgres/test_workspace_lease.py), [cloud reconcile](../../tests/unit/cursor/test_cloud_reconcile.py), [cloud workspace and resume](../../tests/unit/cursor/test_cloud_workspace_and_resume.py),
-  [host gate](../../tests/unit/cursor/test_host_gate.py), [Cursor launch](../../tests/unit/authoring/test_manifest_cursor_launch.py), [cloud segment loop on real services](../../tests/integration/cursor/test_cursor_cloud_segment_loop.py).
+- Tests: local lane, cloud lane, controls, hook callback, Cursor describe cells,
+  lane conformance suite, local and cloud fixtures, kernel hook round trip,
+  lane controls in PostgreSQL, workspace lease, cloud reconcile, cloud workspace and resume,
+  host gate, Cursor launch, cloud segment loop on real services.

@@ -139,13 +139,13 @@ with it (2026-11-20).
   [installer package](../../packages/mission-control-db-contract/README.md).
 - Design: the VER-S1 record, section 4
   (`BellLabs/platform/ai-engineer-research-2026-11-02/schema-units/provenance/evidence/VER-S1/RECORD.md`).
-- Tests: [database release rule](../../tests/unit/mission_control/test_database_release_rule.py),
-  [database release startup check](../../tests/unit/mission_control/test_database_release_startup_check.py),
-  [database release read on PostgreSQL](../../tests/integration/postgres/test_database_release_check_postgres.py),
-  [two-project parity](../../tests/qualification/two_project/test_release_parity.py),
-  [legacy poison round trip](../../tests/qualification/two_project/test_legacy_poison_round_trip.py),
-  [receipt acceptance](../../tests/unit/mission_control/test_common_installation_receipts.py),
-  [login roles](../../packages/mission-control-db-contract/tests/test_logins.py),
-  [tenants](../../packages/mission-control-db-contract/tests/test_tenants.py),
-  [search privileges](../../packages/mission-control-db-contract/tests/test_release_180_search_privileges.py).
+- Tests: database release rule,
+  database release startup check,
+  database release read on PostgreSQL,
+  two-project parity,
+  legacy poison round trip,
+  receipt acceptance,
+  login roles,
+  tenants,
+  search privileges.
 - Operator commands: [local API guide](../MISSION_CONTROL_LOCAL_API.md).

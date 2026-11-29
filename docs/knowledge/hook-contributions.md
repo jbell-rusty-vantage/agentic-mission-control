@@ -145,6 +145,6 @@ Built / specified / goal: policy, install store and graph proofs tested; product
   [materializer](../../src/mission_control/adapters/deep_agents/materializer.py),
   [install store](../../src/mission_control/adapters/postgres/context/candidate_installs.py),
   [migration 0060](../../scripts/release_170/0060_hook_candidate_installs.sql).
-- Tests: [service and policy](../../tests/unit/context/test_hook_contributions.py),
-  [compiled Deep Agents graph](../../tests/unit/deep_agents/test_hook_contributions_graph.py),
-  [PostgreSQL install records](../../tests/integration/postgres/test_hook_candidate_installs_postgres.py).
+- Tests: service and policy,
+  compiled Deep Agents graph,
+  PostgreSQL install records.

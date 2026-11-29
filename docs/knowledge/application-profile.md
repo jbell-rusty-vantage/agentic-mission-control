@@ -114,8 +114,8 @@ installation has run them.
   [settings](../../src/mission_control/bootstrap/settings.py),
   [database release declaration and rule](../../src/mission_control/contracts/database_release.py).
 - Proof: [W0 release bundle](../specs/provider-consolidation-2026-10/sprint-oc/release/RELEASE-BUNDLE.md).
-- Tests: [profile conformance](../../tests/conformance/applications/test_application_profiles.py),
-  [settings defaults](../../tests/unit/config_api/test_application_defaults.py),
-  [undeclared Data Class](../../tests/unit/authoring/test_manifest_launch_resolution.py),
-  [gateway](../../tests/unit/knowledge/test_gateway.py),
-  [kernel names no application](../../tests/architecture/test_package_boundaries.py).
+- Tests: profile conformance,
+  settings defaults,
+  undeclared Data Class,
+  gateway,
+  kernel names no application.

@@ -27,12 +27,10 @@ Entrypoints:
 - frames/ — Provider frames, closing facts and transcript rendering; pure rules only
 - resolution/ — Pure resolution types: the neutral agent configuration, the selection…
 Also: reactions/, subscriptions/, agentic_components/, graph_runtime/, composition/, knowledge/, prerequisites/
-Tests: tests/unit/orchestration, tests/unit/run_control, tests/unit/operations, tests/unit/control_plane, tests/architecture/test_package_boundaries.py
 Invariants:
 - Imports no Temporal, database client, FastAPI or provider SDK.
 - Determinism and immutable content identity hold across retries and forks.
 Explained by (docs/knowledge): capabilities, completion, output-contracts, context-and-continuation, budgets-and-usage, durable-controls
 Decided by (docs/adr): ADR-0010, ADR-0007, ADR-0008, ADR-0011, ADR-0013
 Depends on: contracts · Used by: application, adapters.postgres, adapters.deep_agents, application.recovery, application.authoring, application.programs (+16)
-Verify: make test-arch; uv run pytest tests/unit/orchestration tests/unit/operations
 <!-- END:sdlc-module -->

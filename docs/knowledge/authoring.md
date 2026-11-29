@@ -147,11 +147,11 @@ with resource-bound OAuth (ADR-0015) lives in `coordinator_auth.py`, outside thi
   [coordinator domain contracts](../../src/mission_control/domain/coordinator/contracts.py),
   [launch ticket contracts](../../src/mission_control/domain/coordinator/launch.py),
   [control-plane authoring service](../../src/mission_control/application/authoring/service.py).
-- [Launch preparation tests](../../tests/unit/coordinator/test_coordinator_launch_preparation.py),
-  [idempotency tests](../../tests/unit/coordinator/test_coordinator_launch_idempotency.py),
-  [facade tests](../../tests/unit/coordinator/test_coordinator_facade.py),
-  [MCP surface tests](../../tests/unit/coordinator/test_coordinator_mcp_read_surface.py),
-  [control-plane tests](../../tests/unit/control_plane/test_control_plane.py).
+- Launch preparation tests,
+  idempotency tests,
+  facade tests,
+  MCP surface tests,
+  control-plane tests.
 - Manifest: [mission manifest](mission-manifest.md);
   [provider launch](../../src/mission_control/application/authoring/provider_launch.py),
   [Cursor launch](../../src/mission_control/application/authoring/cursor_launch.py).

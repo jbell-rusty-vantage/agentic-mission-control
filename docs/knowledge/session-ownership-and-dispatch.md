@@ -132,13 +132,13 @@ Run 2 ran the Claude and Codex lanes live with a profiles document supplied thro
   [auth composition](../../src/mission_control/bootstrap/provider_auth.py),
   [worker composition](../../src/mission_control/adapters/temporal/deployment_composition.py),
   [lane workers and capacity policy](../../src/mission_control/adapters/temporal/worker.py).
-- Tests: [dispatch recovery](../../tests/unit/harness/test_dispatch_recovery.py),
-  [journal in PostgreSQL](../../tests/integration/postgres/test_session_owner_dispatch_journal.py),
-  [takeover and fence race on Temporal](../../tests/integration/temporal/test_dispatch_recovery_temporal.py),
-  [limit wait on Temporal](../../tests/integration/temporal/test_dispatch_recovery_temporal.py),
-  [auth admission](../../tests/unit/provider_auth/test_auth_admission.py),
-  [usage admission](../../tests/unit/provider_auth/test_usage_admission.py),
-  [auth composition](../../tests/unit/mission_control/test_provider_auth_composition.py),
-  [fixture lanes](../../tests/support/lanes.py),
-  [Session Lane routing](../../tests/unit/operations/test_session_lane_routing.py),
-  [lane task queue workers](../../tests/unit/runtime/test_lane_task_queue_workers.py).
+- Tests: dispatch recovery,
+  journal in PostgreSQL,
+  takeover and fence race on Temporal,
+  limit wait on Temporal,
+  auth admission,
+  usage admission,
+  auth composition,
+  fixture lanes,
+  Session Lane routing,
+  lane task queue workers.

@@ -4,6 +4,4 @@ LangGraph Agent Server deployment config. langgraph.json maps graph ids to missi
 Entrypoints:
 - runtime.env
 - langgraph.json
-Tests: tests/unit/agent_server/test_canonical_deployment.py, tests/integration/agent_server
-Verify: uv run pytest tests/unit/agent_server/test_canonical_deployment.py
 <!-- END:sdlc-module -->

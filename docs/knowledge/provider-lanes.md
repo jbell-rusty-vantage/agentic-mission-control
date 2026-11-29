@@ -144,15 +144,15 @@ Built / specified / goal: both lanes implemented, tested against FIXTURE clients
   [provider lane composition](../../src/mission_control/adapters/temporal/provider_lane_composition.py),
   [approval broker](../../src/mission_control/application/execution/approvals_broker.py),
   [describe matrices](../../src/mission_control/adapters/claude/describe.py) (Claude), [Codex](../../src/mission_control/adapters/codex/describe.py).
-- Tests: [Claude units](../../tests/unit/claude/test_claude_harness.py),
-  [Claude approvals](../../tests/unit/claude/test_claude_approvals.py),
-  [Codex units](../../tests/unit/codex/test_harness.py),
-  [Codex segments](../../tests/unit/codex/test_segments.py),
-  [Codex compaction](../../tests/unit/codex/test_compaction.py),
-  [Claude on Temporal](../../tests/integration/temporal/test_claude_lane_turns.py),
-  [Codex on Temporal](../../tests/integration/temporal/test_codex_lane_turns.py),
-  [Claude broker in PostgreSQL](../../tests/integration/claude/test_claude_broker_postgres.py),
-  [Codex approvals in PostgreSQL](../../tests/integration/codex/test_codex_approvals_postgres.py),
-  [Codex continuation on Temporal](../../tests/integration/codex/test_codex_continuation_temporal.py).
+- Tests: Claude units,
+  Claude approvals,
+  Codex units,
+  Codex segments,
+  Codex compaction,
+  Claude on Temporal,
+  Codex on Temporal,
+  Claude broker in PostgreSQL,
+  Codex approvals in PostgreSQL,
+  Codex continuation on Temporal.
 
 For hosted API profiles, see [hosted API lanes](hosted-api-lanes.md).

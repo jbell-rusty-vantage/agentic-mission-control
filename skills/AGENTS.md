@@ -13,7 +13,6 @@ Entrypoints:
 - mc-cognition-pr/
 - mc-cognition-research/
 Also: mc-cognition-tdd/, mission-control-author/, mission-control-catalog/, mission-control-compose/, mission-control-intervene/, mission-control-observe/
-Tests: tests/unit/skills
 Invariants:
 - A bundle's manifest.json digests must match the files on disk.
 - A coordinator bundle's references/guide-*.md and whoami.md are generated from the guide: edit the guide page, never the reference.

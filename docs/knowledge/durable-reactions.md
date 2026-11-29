@@ -148,9 +148,9 @@ Built / specified / goal: capture, admission, outbox dispatch and the ordinary `
   [PostgreSQL store](../../src/mission_control/adapters/postgres/reactions.py),
   [Temporal starter](../../src/mission_control/adapters/temporal/reaction_dispatch.py),
   [migration 0061](../../scripts/release_170/0061_durable_transition_reactions.sql), [release 1.8.0](../../packages/mission-control-db-contract/releases/README.md).
-- Tests: [planning](../../tests/unit/reactions/test_reaction_planning.py),
-  [operations](../../tests/unit/reactions/test_reaction_operations.py),
-  [PostgreSQL](../../tests/integration/postgres/test_durable_transition_reactions.py),
-  [Temporal](../../tests/integration/temporal/test_reaction_dispatch_once.py).
+- Tests: planning,
+  operations,
+  PostgreSQL,
+  Temporal.
 - Related: [watchers](watchers.md) (admitted Commands, not operations), [hook contributions](hook-contributions.md),
   [saved-result settlement](saved-result-settlement.md), [mission chains](mission-chains.md) (outbox relay for runs).

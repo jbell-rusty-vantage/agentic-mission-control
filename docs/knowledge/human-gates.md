@@ -119,8 +119,8 @@ Built / specified / goal: gates, service, transports, approvals and governed eff
   [launch lowering](../../src/mission_control/application/authoring/manifest_launch_inputs.py), [approvals](../../src/mission_control/application/execution/approvals.py),
   [broker](../../src/mission_control/application/execution/approvals_broker.py), [governed effects](../../src/mission_control/application/execution/approvals_governed.py),
   [governed MCP tools](../../src/mission_control/interfaces/mcp/governed_gateway.py).
-- Tests: [rules](../../tests/unit/human_tasks/test_human_gate_rules.py), [interfaces](../../tests/unit/human_tasks/test_human_task_interfaces.py),
-  [manifest lowering](../../tests/unit/human_tasks/test_manifest_gate_lowering.py), [Goal review](../../tests/unit/human_tasks/test_goal_review.py),
-  [tasks in PostgreSQL](../../tests/integration/postgres/test_human_gate_tasks_postgres.py), [restart on Temporal](../../tests/integration/temporal/test_human_gate_restart.py),
-  [denied gate](../../tests/unit/orchestration/test_stage_graph_concluded_failure.py), [approval broker](../../tests/unit/approvals/test_approval_broker.py),
-  [approvals in PostgreSQL](../../tests/integration/postgres/test_approval_bindings_postgres.py), [governed effects](../../tests/integration/postgres/test_governed_effect_intents.py).
+- Tests: rules, interfaces,
+  manifest lowering, Goal review,
+  tasks in PostgreSQL, restart on Temporal,
+  denied gate, approval broker,
+  approvals in PostgreSQL, governed effects.

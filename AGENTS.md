@@ -19,20 +19,21 @@ Data planes, credentials, MCP servers: [workspace registry](../../docs/navigatio
 - Every commit ends with `Refs: OVE-n | <FAM>-S<n>` and, when they apply, `Decisions:` and `Docs:` → `./dev trace check`, the commit-msg hook and CI, warn-only until the owner switches them to block. `./dev trace show <id>` prints a chain ([SPEC-02](docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md)).
 
 ## Boundaries and invariants (rule → what enforces it)
+The automated test suite was removed on 2026-11-29 ahead of the rebuild (owner decision); until the build re-adds tests, the rules below that named a suite are enforced by review.
 - Authority: code is what runs, ADRs what was decided, concepts explain both, programs are working documents; dated specs and `docs/specs/archive` are provenance. Report a conflict → review.
-- Temporal alone schedules missions; Deep Agents is bounded operation cognition; reducers own lifecycle and settlement → `make test-arch` (workflow sources import no application or provider I/O), the unit and conformance suites.
-- Accepted command, delivered signal and applied effect are distinct; execution completion is not mission acceptance → the unit suites, then review.
-- Domain imports no database, Temporal, FastAPI or provider SDK; adapters implement application ports; bootstrap wires them; one distribution in `src/mission_control`, no `app/` kernel → `make test-arch` ([package boundaries](tests/architecture/test_package_boundaries.py)).
-- Common SQL lives only in `packages/mission-control-db-contract`, mode `production_common`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → `make test-arch`, `./dev test db-contract`.
-- Never invent provider bindings, schemas, grants or model routes → `make test-arch` (the kernel names no application binding), then review.
+- Temporal alone schedules missions; Deep Agents is bounded operation cognition; reducers own lifecycle and settlement → review (workflow sources import no application or provider I/O).
+- Accepted command, delivered signal and applied effect are distinct; execution completion is not mission acceptance → review.
+- Domain imports no database, Temporal, FastAPI or provider SDK; adapters implement application ports; bootstrap wires them; one distribution in `src/mission_control`, no `app/` kernel → review.
+- Common SQL lives only in `packages/mission-control-db-contract`, mode `production_common`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → review.
+- Never invent provider bindings, schemas, grants or model routes → review (the kernel names no application binding).
 - Database variables are `MC_{AIENG,BIOTECH,LOCAL}_DB_*`, one plane per process chosen by `MISSION_CONTROL_APPLICATION`, read only through `Settings.db`, no aliases; the runtime DSN is the restricted `mission_control_runtime` login from the generated runtime env ([ENVIRONMENT](docs/ENVIRONMENT.md)) → `make env-check` (`config/env.registry.yaml`, `Settings` and `.env.example` agree).
-- Data planes are reached by name: `--plane` always, read-only by default, schema changes only through `mission-db` or the owning installer, `aieng-graph` (`4773dc72`) never → `./dev planes check` and the `./dev db` refusals ([tests](tests/unit/docs_tools/test_data_plane_access.py)).
+- Data planes are reached by name: `--plane` always, read-only by default, schema changes only through `mission-db` or the owning installer, `aieng-graph` (`4773dc72`) never → `./dev planes check` and the `./dev db` refusals.
 - Destructive migrations, volume deletion, deployment and paid calls only on an accepted packet's disposable targets within its budget; take a recoverable checkpoint before broad cleanup → `./dev db` refuses protected and retired planes, `mission-db` and the installers gate identity, then review.
-- Local disposable proof is not a live installation; runtime claims need real local PostgreSQL and Temporal (`make test-integration`). Report implemented, tested, integrated and qualified apart, and checks as passed, failed, blocked or unrun; documentation releases no gate → review.
+- Local disposable proof is not a live installation; runtime claims need real local PostgreSQL and Temporal. Report implemented, tested, integrated and qualified apart, and checks as passed, failed, blocked or unrun; documentation releases no gate → review.
 - Use `GLOSSARY.md` terms and honour its Avoid lists → review.
 - Commit when an issue's work is complete and verified; push at gate release and session end (owner rule 2026-10-27) → review.
 
-<!-- BEGIN:sdlc v=0.3.0 src=2b9c48482494 -->
+<!-- BEGIN:sdlc v=0.3.0 src=b2840cb33425 -->
 ## Repository guide
 General Mission Control runtime and the common database component. Provider consolidation, one provider at a time; Deep Agents is the primary lane and the reference adapter shape (ADR-0005). Not here: application knowledge (`integrations/biotech`, never imported by the kernel), AI Engineer or Biotech schema authority, Knowledge Services internals.
 Knowledge: [index](docs/knowledge/index.md) (one question per concept, 9 categories) · code map: [CODE-MAP](docs/CODE-MAP.md) · search: `python docs/tools/okf_search.py "<terms>"` (`--programs` adds program documents) · retrieval fixtures: `.sdlc/fixtures/retrieval/`
@@ -42,7 +43,7 @@ start a session or place a fact: belllabs-method · find or update docs, truth p
 Tracker: Linear overtonbell/OVE, project Mission Control (docs/agents/issue-tracker.md) · labels: docs/agents/triage-labels.md · domain docs: single-context GLOSSARY.md and docs/adr (docs/agents/domain.md)
 
 ## Verify
-Code: `make check` · `make typecheck` (mypy, authoritative) · `make test-integration` (real PostgreSQL and Temporal) · `uv run --group biotech pytest <selection>` (Biotech-domain tests).
+Code: `make check` · `make typecheck` (mypy, authoritative). The automated test suite was removed on 2026-11-29 ahead of the rebuild; each build issue adds the tests it needs.
 Docs: `make docs-check` (= `python docs/tools/check_docs.py`) · `python docs/tools/agents_docs_index.py --check` · `python docs/tools/bench_retrieval.py --gate`.
 <!-- END:sdlc -->
 

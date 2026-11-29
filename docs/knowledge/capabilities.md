@@ -152,7 +152,7 @@ Built / specified / goal: catalog, custody, hybrid search, projection and hooks 
   [catalog HTTP facade](../../src/mission_control/interfaces/http/catalog.py), [local bundle store](../../src/mission_control/adapters/capabilities/local_bundle_store.py), [bundle custody adapter](../../src/mission_control/adapters/capabilities/capability_bundles.py),
   [PostgreSQL bundle admission](../../src/mission_control/adapters/postgres/capability_bundles.py), [migration 0025](../../packages/mission-control-db-contract/component/migrations/0025_capability_kinds_and_host_support.sql),
   [migration 0026](../../packages/mission-control-db-contract/component/migrations/0026_search_projection_nullable_embedding.sql).
-- Tests: [host projection](../../tests/unit/agentic_components/test_host_projection.py), [layout table](../../tests/unit/agentic_components/test_lane_layouts.py), [hook runner](../../tests/unit/agentic_components/test_hook_runner.py), [bundle custody](../../tests/unit/capability/test_bundle_custody.py),
-  [custody in every rows resolver](../../tests/integration/postgres/test_bundle_custody_composition.py), [search](../../tests/unit/capability/test_capability_search.py), [search evaluation set](../../tests/unit/capability/test_search_eval.py), [catalog CLI](../../tests/unit/capability/test_catalog_cli.py),
-  [hybrid search in PostgreSQL](../../tests/integration/postgres/test_capability_search_hybrid.py), [bundle publish in PostgreSQL](../../tests/integration/postgres/test_capability_bundles_publish.py), [bundle materialization](../../tests/integration/postgres/test_skill_bundle_materialization.py).
+- Tests: host projection, layout table, hook runner, bundle custody,
+  custody in every rows resolver, search, search evaluation set, catalog CLI,
+  hybrid search in PostgreSQL, bundle publish in PostgreSQL, bundle materialization.
 - Canonical runtime router: `skills/mission-control/`; its owned catalog bundles remain digest-pinned separately from standalone `.agents/skills/` source.

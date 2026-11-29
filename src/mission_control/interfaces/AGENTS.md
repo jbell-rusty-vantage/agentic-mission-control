@@ -21,12 +21,10 @@ Entrypoints:
 - mcp/
 - cli/ — Scoped HTTP client for the Mission Control facade
 - socketio/
-Tests: tests/unit/mission_control/test_public_interfaces.py, tests/unit/mission_control/test_authentication.py, tests/acceptance/mission_control/test_authenticated_scoped_runtime.py
 Invariants:
 - Authenticate before resolving scoped services; verify scope against the trusted installation, application and tenant.
 - Request fields and token metadata cannot select pools, grants, bootstrap factories or provider credentials.
 Explained by (docs/knowledge): mission-stream
 Decided by (docs/adr): ADR-0036, ADR-0040
 Depends on: application, contracts, domain, application.missions, domain.programs · Used by: bootstrap
-Verify: uv run pytest tests/unit/mission_control
 <!-- END:sdlc-module -->

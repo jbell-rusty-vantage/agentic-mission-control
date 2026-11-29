@@ -149,12 +149,12 @@ control plane are goals.
 - Skill: [router](../../skills/mission-control/SKILL.md), [manifest](../../skills/mission-control/manifest.json),
   [generated start page](../../skills/mission-control/references/guide-index.md),
   [reference generator](../../scripts/skills_from_guide.py),
-  [bundle tests](../../tests/unit/skills/test_coordinator_bundles.py).
+  bundle tests.
 - Code: [coordinator MCP](../../src/mission_control/interfaces/mcp/coordinator_server.py),
   [operator MCP](../../src/mission_control/interfaces/mcp/operator_server.py),
   [CLI](../../src/mission_control/interfaces/cli/main.py), [wait](../../src/mission_control/interfaces/cli/wait.py),
   [event envelope](../../src/mission_control/domain/subscriptions/contracts.py),
   [attention rules](../../src/mission_control/domain/coordinator/attention.py).
-- Tests: [wake channels](../../tests/acceptance/mission_control/test_wake_channels.py),
-  [attention PostgreSQL](../../tests/integration/postgres/test_coordinator_attention_postgres.py),
-  [public interfaces](../../tests/unit/mission_control/test_public_interfaces.py).
+- Tests: wake channels,
+  attention PostgreSQL,
+  public interfaces.

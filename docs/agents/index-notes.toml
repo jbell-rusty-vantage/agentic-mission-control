@@ -26,7 +26,7 @@ line = "start a session or place a fact: belllabs-method · find or update docs,
 tracker = "Tracker: Linear overtonbell/OVE, project Mission Control (docs/agents/issue-tracker.md) · labels: docs/agents/triage-labels.md · domain docs: single-context GLOSSARY.md and docs/adr (docs/agents/domain.md)"
 
 [verify]
-code = "Code: `make check` · `make typecheck` (mypy, authoritative) · `make test-integration` (real PostgreSQL and Temporal) · `uv run --group biotech pytest <selection>` (Biotech-domain tests)."
+code = "Code: `make check` · `make typecheck` (mypy, authoritative). The automated test suite was removed on 2026-11-29 ahead of the rebuild; each build issue adds the tests it needs."
 docs = "Docs: `make docs-check` (= `python docs/tools/check_docs.py`) · `python docs/tools/agents_docs_index.py --check` · `python docs/tools/bench_retrieval.py --gate`."
 
 [[programs]]

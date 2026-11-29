@@ -94,6 +94,6 @@ Built / specified / goal: admission, ordered commands, boundary delivery, family
 - [Admission wrapper](../../src/mission_control/application/missions/admission.py).
 - [Run reducer service](../../src/mission_control/application/execution/service.py).
 - [Boundary relay](../../src/mission_control/application/execution/boundary_relay.py).
-- [PostgreSQL HTTP lifecycle proof](../../tests/integration/postgres/test_mission_control_lifecycle_postgres.py).
+- PostgreSQL HTTP lifecycle proof.
 - [Family failure terminalization](../../src/mission_control/application/execution/family_failure.py)
   and its proof `tests/integration/temporal/test_root_failure_terminalization.py`.

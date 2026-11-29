@@ -153,6 +153,6 @@ inherit an earlier verification decision.
 The immutable successor catalog seed is `mc.catalog.knowledge-tools@1.1.0`, with
 `tool.knowledge-submit-output@2`; admitted revision-1 component schemas remain served under their
 original digests. Focused behavior is covered by
-[real tool-binding tests](../tests/unit/knowledge/test_submission_foundation.py) and
-[PostgreSQL race/replay tests](../tests/integration/postgres/test_output_contracts_postgres.py).
+real tool-binding tests and
+PostgreSQL race/replay tests.
 These local checks do not release W1/W2 or qualify paid provider execution.

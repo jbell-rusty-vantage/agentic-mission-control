@@ -90,5 +90,5 @@ Biotech authority and W1 qualification are not done; workspace search across rep
   `../../../../aiengineer/agent-engineer-db-contract/AGENTS.md`,
   `../../../../biotech/biotech-knowledge-services/AGENTS.md`.
 - Proof: [W0 release bundle](../specs/provider-consolidation-2026-10/sprint-oc/release/RELEASE-BUNDLE.md).
-- Tests: [kernel names no application](../../tests/architecture/test_package_boundaries.py),
-  [profile conformance](../../tests/conformance/applications/test_application_profiles.py).
+- Tests: kernel names no application,
+  profile conformance.

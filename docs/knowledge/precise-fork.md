@@ -145,7 +145,7 @@ only. Forking across lane placements (local to cloud) and forking a *workflow* m
   [closure](../../src/mission_control/domain/programs/dependencies.py).
 - [Fork-derived start](../../src/mission_control/application/authoring/manifest_submit.py),
   [reused-output carry](../../src/mission_control/application/recovery/fork_outputs.py),
-  [proof on PostgreSQL](../../tests/integration/postgres/test_fork_completion_postgres.py).
+  proof on PostgreSQL.
 - [Launch guard](../../src/mission_control/application/execution/run_launch.py),
   [Deep Agents time travel](../../src/mission_control/adapters/deep_agents/time_travel.py),
   [seed activity](../../src/mission_control/adapters/temporal/activities/fork_seed.py).

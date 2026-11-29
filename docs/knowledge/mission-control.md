@@ -112,5 +112,5 @@ tested (architecture tests above); W0 is the only released qualification gate
   [public contracts](../../src/mission_control/contracts/contracts.py),
   [lane profiles](../../src/mission_control/domain/execution/lanes.py),
   [runtime navigation](../../src/mission_control/AGENTS.md).
-- Tests: [package boundaries](../../tests/architecture/test_package_boundaries.py).
+- Tests: package boundaries.
 - Owner model: [REFACTOR-PLAN §1](../specs/agentic-sdlc-2026-11/truth-pass/mission-control/REFACTOR-PLAN.md).

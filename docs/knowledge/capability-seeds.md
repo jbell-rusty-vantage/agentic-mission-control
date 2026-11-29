@@ -150,11 +150,11 @@ catalog's retire operation together with that consumer change (CS-D12).
   [cognition profile seeds](../../packages/mission-control-db-contract/seeds/cognition_profiles.py),
   [seed validation](../../scripts/seeds_validate.py),
   [capability pins adapter](../../src/mission_control/adapters/capabilities/capability_pins.py).
-- Tests: [capability seeds](../../tests/unit/capability/test_agent_capability_seeds.py),
-  [skill seeds](../../tests/unit/capability/test_agent_skill_seeds.py),
-  [cognition profile seeds](../../tests/unit/capability/test_cognition_profile_seeds.py),
-  [skills manifest](../../tests/unit/skills/test_skills_manifest.py),
-  [coordinator bundles](../../tests/unit/skills/test_coordinator_bundles.py),
-  [skill import](../../tests/unit/skills/test_skills_import.py).
+- Tests: capability seeds,
+  skill seeds,
+  cognition profile seeds,
+  skills manifest,
+  coordinator bundles,
+  skill import.
 - Test stand-ins (not reviewed capabilities): `tests/fixtures/catalog/fast_track_seeds.json`.
 - Pin file: `infra/capability-pins/research-capabilities.json`; skills: `skills/`.

@@ -53,5 +53,5 @@ Built / specified / goal: both hosted profiles implemented and tested offline ag
 - [Hosted composition](../../src/mission_control/adapters/temporal/hosted_lane_composition.py),
   [Codex function tools](../../src/mission_control/adapters/openai_agents/tools.py),
   [artifact custody](../../src/mission_control/adapters/remote_session/function_custody.py).
-- [Function tool tests](../../tests/unit/openai_agents/test_tools.py),
+- Function tool tests,
   [run integration report](../specs/archive/materialization-observation-2026-10/runs/RUN-1-REPORT.md).
