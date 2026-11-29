@@ -90,7 +90,7 @@ PROJECT_REF = re.compile(r"^[a-z0-9]{20}$")
 # Owner `.env` files, relative to the BellLabs root (H2: the names already present there).
 # The Biotech graph login comes from the MC `.env` (`MC_BIOTECH_GRAPH_*`, the same Aura login
 # BKS holds as `BKS_BIOTECH_GRAPH_*`); no BKS `.env` is read.
-MC_ENV = "platform/mission-control/.env"
+MC_ENV = "platform/agentic-mission-control/.env"
 AIE_ENV = "aiengineer/.env"
 
 # Loopback ports of the local W1 topology; distinct per application so both can run at once.
@@ -315,7 +315,7 @@ def read_env(path: Path) -> dict[str, str]:
 
 def find_bellabs_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
-        if (candidate / "platform" / "mission-control").is_dir() and (
+        if (candidate / "platform" / "agentic-mission-control").is_dir() and (
             candidate / "biotech"
         ).is_dir():
             return candidate
@@ -927,7 +927,7 @@ def mission_control(ctx: Context) -> list[Entry]:
     app, installation = ctx.app, ctx.mc_installation_id
     profile = ctx.profile["installation"]
     workspace = (
-        ctx.bellabs / "platform" / "mission-control" / profile["capability_workspace_root"]
+        ctx.bellabs / "platform" / "agentic-mission-control" / profile["capability_workspace_root"]
     ).resolve()
     runtime = "restricted login holding mission_control_runtime"
     writer = "restricted login holding mission_control_family_writer"
@@ -1505,7 +1505,7 @@ def run(argv: list[str] | None = None) -> tuple[int, dict[str, Any]]:
     if "mission-control.env" in incomplete and "agent-server.env" in files:
         # agent-server.env is mission-control.env minus withheld names: held with it.
         incomplete.add("agent-server.env")
-    canonical = (ctx.bellabs / "platform" / "mission-control").resolve()
+    canonical = (ctx.bellabs / "platform" / "agentic-mission-control").resolve()
     if ctx.mc_root != canonical:
         ctx.warnings.append(
             f"--mc-root is not the canonical checkout ({canonical.as_posix()}); W1 runs from it"

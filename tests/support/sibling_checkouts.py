@@ -24,7 +24,7 @@ from biotech_mission_adapters.bootstrap.schema_source import (
 
 # `biotech/biotech-knowledge-services`: the Qualia native-input schema, vocabulary and guide.
 BKS_CHECKOUT_ENV = "MC_BKS_CHECKOUT"
-# `aiengineer/ai-engineer-db-contract`: its generated `workspace/` task and relation pages.
+# `aiengineer/agent-engineer-db-contract`: its generated `workspace/` task and relation pages.
 AIDB_CHECKOUT_ENV = "MC_AIDB_CHECKOUT"
 
 

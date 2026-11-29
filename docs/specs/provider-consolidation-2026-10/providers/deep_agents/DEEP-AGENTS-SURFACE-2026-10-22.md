@@ -27,7 +27,7 @@ Every fact has a label and a citation.
 
 ### Citation keys
 
-**Installed packages (**`I:`**).** `I:` means `platform/mission-control/.venv/Lib/site-packages/<path>:<line>`. The installed versions are:
+**Installed packages (**`I:`**).** `I:` means `platform/agentic-mission-control/.venv/Lib/site-packages/<path>:<line>`. The installed versions are:
 
 | Package | Installed version |
 | --- | --- |

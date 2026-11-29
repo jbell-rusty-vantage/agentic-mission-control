@@ -18,7 +18,7 @@ updated: 2026-11-01
 **Goal (owner, 2026-11-01):** "The Provider batch prototype and proposal should be included as well. This includes making batch api requests to
 anthropic and openai and getting the output. In a workflow the workflow could wait on the output and then continue. Again this is a goal."
 
-**Status: proposal only. Nothing is built.** Searching the workspace on 2026-11-01 (`platform/knowledge-services`, `platform/agentic-sdlc`,
+**Status: proposal only. Nothing is built.** Searching the workspace on 2026-11-01 (`platform/agent-knowledge-services`, `platform/agentic-sdlc`,
 `aiengineer`, `biotech`, every scratch folder, hidden folders included) found a written proposal and its evidence register, and no prototype or
 code: no `messages/batches`, `/v1/batches`, `msgbatch_`, `batch_collect` or inference-executor symbol in `src/`, `packages/` or any other
 repository. The `batch` hits in `biotech-knowledge-services` are OpenAI vector-store file batches, unrelated. The owner's word "prototype"

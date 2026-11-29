@@ -228,7 +228,7 @@ and the Cursor cloud image.
 
 ## Canonical workspace resource owner
 
-In BellLabs, run Mission Control from `platform/mission-control`. Capability locators
+In BellLabs, run Mission Control from `platform/agentic-mission-control`. Capability locators
 remain `workspace://.agents/...` and `workspace://.tools/...`; their owner is the
 physical `BellLabs/biotech` directory when `MISSION_CONTROL_APPLICATION` selects a profile
 whose `[installation] capability_workspace_root` names it (both checked-in profiles do,

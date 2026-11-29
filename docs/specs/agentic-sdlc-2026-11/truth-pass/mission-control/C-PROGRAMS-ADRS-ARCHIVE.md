@@ -10,7 +10,7 @@ status: draft
 # Truth pass C: programs, ADRs and the archive
 
 Read from `sprint-oc` HEAD `c73cb355` (four OVE-206 reconciliation commits after `ce9d2f13`, so
-STATE discrepancies D1-D13 are mostly already fixed). Paths are relative to `platform/mission-control/`;
+STATE discrepancies D1-D13 are mostly already fixed). Paths are relative to `platform/agentic-mission-control/`;
 `PC` = `docs/specs/provider-consolidation-2026-10/`, `NS` = `PC/sprint-oc/NEXT-SESSION.md`,
 `L` = `PC/LEDGER.md`. Owner decision AS-D25 applied: promote what W0, R0-R7, OVE-204 and OVE-182
 built into concepts; W1 (D1-D30) and the coordinator proposal beyond OVE-182 stay working; fault

@@ -42,10 +42,10 @@ Temporal persistence are separate stores ([persistence](persistence.md), ADR-001
 
 ## Where each side lives (pointer lines)
 
-- **Knowledge Services (KS)**: `platform/knowledge-services`. Shared operations, K01 protocol,
+- **Knowledge Services (KS)**: `platform/agent-knowledge-services`. Shared operations, K01 protocol,
   `knowledge_verification` component (2.5.0 at W0), bindings under `packages/bindings/`. Start at its
   `AGENTS.md`; the Mission Control side is [knowledge services](knowledge-services.md).
-- **AI Engineer database contract (AIDB)**: `aiengineer/ai-engineer-db-contract`. Sole schema and
+- **AI Engineer database contract (AIDB)**: `aiengineer/agent-engineer-db-contract`. Sole schema and
   migration authority for the AI Engineer entity chain (contract 0.5.0, head `20261025010200` at W0);
   `scripts/install-ai-engineer.mjs` is the release path. Mission Control never invokes its migrations.
 - **Biotech Knowledge Services (BKS)**: `biotech/biotech-knowledge-services`. Schema author and pin
@@ -87,7 +87,7 @@ Biotech authority and W1 qualification are not done; workspace search across rep
   [AI Engineer profile](../../deployments/ai-engineer/application.toml),
   [Biotech profile](../../deployments/biotech/application.toml).
 - Sibling repositories (outside this repository): `../../../knowledge-services/AGENTS.md`,
-  `../../../../aiengineer/ai-engineer-db-contract/AGENTS.md`,
+  `../../../../aiengineer/agent-engineer-db-contract/AGENTS.md`,
   `../../../../biotech/biotech-knowledge-services/AGENTS.md`.
 - Proof: [W0 release bundle](../specs/provider-consolidation-2026-10/sprint-oc/release/RELEASE-BUNDLE.md).
 - Tests: [kernel names no application](../../tests/architecture/test_package_boundaries.py),

@@ -10,7 +10,7 @@ status: draft
 # Truth pass A: `mission-control-general/`
 
 Read on `sprint-oc` on 2026-11-01. Nothing except this file was written. Paths are relative to
-`platform/mission-control/`; `MCG` = `mission-control-general/`, `GMC` = `MCG/general-mission-control/`,
+`platform/agentic-mission-control/`; `MCG` = `mission-control-general/`, `GMC` = `MCG/general-mission-control/`,
 `WT` = `MCG/workflow-types/`, `EXP` = `GMC/expansion/`. Code labels: **implemented** (in source),
 **tested** (a test exists; not rerun here), **not built**, **contradicted**. Propagation: **propagated**,
 **partial**, **not propagated**, **superseded**.
@@ -175,7 +175,7 @@ Parallel Swarm and Evaluator Optimizer.
    `mc.*` registrations; `belllabs.run.v1`, `belllabs.goal-directed`, `belllabs.linked-run` remain
    (`adapters/temporal/workflows/belllabs_run.py:39`, `goal_directed.py:209`, `linked_run_workflow.py:77`).
 7. **Repository location.** `SPECIFICATION.md:299` and `EXP/ARCHITECTURE-AND-ADRS.md` ADR-X01 order a
-   rename into `Biotech/mission-control/`; the repo is `platform/mission-control` (BellLabs `AGENTS.md`).
+   rename into `Biotech/mission-control/`; the repo is `platform/agentic-mission-control` (BellLabs `AGENTS.md`).
 8. **Delivery plan.** Every `WT/` header says `GMC/IMPLEMENTATION.md` is "the current delivery plan";
    the live plan is the provider-consolidation ledger and Sprint OC NEXT-SESSION.
 9. **Missing-output policy** is a general Agent Executor rule (`WT/05` §3.4) but is realized on the

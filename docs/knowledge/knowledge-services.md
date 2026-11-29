@@ -17,7 +17,7 @@ updated: 2026-11-01
 
 [Knowledge Services](../../GLOSSARY.md) (KS) are shared contracts and operations for evidence, source
 identity, provenance, governed domain writes and retrieval. The repository is
-`platform/knowledge-services` (read its `AGENTS.md`; this concept is the Mission Control side only).
+`platform/agent-knowledge-services` (read its `AGENTS.md`; this concept is the Mission Control side only).
 A [Domain Service](../../GLOSSARY.md) is application-owned and the kernel never writes entities
 ([mission control](mission-control.md)). Application placement and the KS, AIDB and BKS pointers:
 [applications](applications.md).

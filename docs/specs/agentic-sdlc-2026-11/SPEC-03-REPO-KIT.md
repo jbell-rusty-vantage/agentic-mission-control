@@ -38,9 +38,9 @@ Each part names the canonical file in Mission Control and the check that proves 
 
 | Repository | Has | Lacks |
 | --- | --- | --- |
-| `platform/mission-control` | K1, K2 (no `db`), K6, K7 | K3, K4 (131 lines), K5 |
-| `platform/knowledge-services` | K7 (four workflows), its own docs system (`.agent-docs`) and retrieval checks | K1, K2, K3 (defaults to the remote AI Engineer database when no application is set), K4 (109 lines), K5 |
-| `aiengineer/ai-engineer-db-contract` | K7 (fresh install from empty and 30 SQL suites on CI), `.agent-docs`, K4 (58 lines) | K1, K2, K3 (the schema workspace prefers the remote admin DSN), K5 |
+| `platform/agentic-mission-control` | K1, K2 (no `db`), K6, K7 | K3, K4 (131 lines), K5 |
+| `platform/agent-knowledge-services` | K7 (four workflows), its own docs system (`.agent-docs`) and retrieval checks | K1, K2, K3 (defaults to the remote AI Engineer database when no application is set), K4 (109 lines), K5 |
+| `aiengineer/agent-engineer-db-contract` | K7 (fresh install from empty and 30 SQL suites on CI), `.agent-docs`, K4 (58 lines) | K1, K2, K3 (the schema workspace prefers the remote admin DSN), K5 |
 | `aiengineer/ai-engineer-service` | K4 (62 lines) | K1, K2, K3 (`dev` and `start` load the remote `.env`), K5, K7 |
 
 Where a repository already has its own working tool (the `.agent-docs` checker, its own retrieval checks), the kit wraps
@@ -52,7 +52,7 @@ it in `./dev check` instead of replacing it.
 - Mission Control answers: `docs/specs/<program>/answers/`, families such as `AS`.
 - The AI Engineer schema program's answers and ledger live in `platform/ai-engineer-research-2026-11-02/10-review-workspace/`,
   which is **not a git repository**. Its session ids (`B08-S<n>`) are valid in `Refs:`, but no trace can read them until the
-  folder is versioned. Moving it into `aiengineer/ai-engineer-db-contract/docs/review/` (7.9 MB) is the owner's decision
+  folder is versioned. Moving it into `aiengineer/agent-engineer-db-contract/docs/review/` (7.9 MB) is the owner's decision
   ([schema brief §3](../../../../ai-engineer-research-2026-11-02/schema-units/process/OFFICIAL-SCHEMA-SEQUENCE.md#s3)).
 - Each repository's trace reads its own git history and the shared Linear `OVE` snapshot.
 

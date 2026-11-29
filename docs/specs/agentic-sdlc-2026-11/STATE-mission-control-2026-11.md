@@ -10,7 +10,7 @@ status: draft
 # Mission Control state inventory (sprint-oc, 2026-11-01)
 
 Read from `sprint-oc` HEAD `ce9d2f13` (equal to `origin/sprint-oc`, 262 commits ahead of `main`
-`3e5043ed`). Paths are relative to `platform/mission-control/` unless they start with a repository name.
+`3e5043ed`). Paths are relative to `platform/agentic-mission-control/` unless they start with a repository name.
 Labels follow the provenance report's definitions (`sprint-oc/provenance-2026-10-31/REPORT.md:64-65`):
 **implemented** = in source on the branch; **tested** = unit/PostgreSQL tests recorded as passing;
 **integrated** = exercised through the real composed path against a disposable target on this host;
@@ -103,7 +103,7 @@ Open items inside provider consolidation that stay open: D1–D9 (`PC/LEDGER.md:
 
 ## 5. Dirty files
 
-From `git status --short` in `platform/mission-control` (names only):
+From `git status --short` in `platform/agentic-mission-control` (names only):
 
 - `docs/specs/agentic-sdlc-2026-11/LEDGER.md` — adds row IA-02 for the sitting II answers file (sitting prep).
 - `docs/specs/agentic-sdlc-2026-11/answers/AGENTIC-SDLC-SITTING-II-2026-11-02-ANSWERS.md` — untracked, the

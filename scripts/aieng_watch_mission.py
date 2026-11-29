@@ -17,7 +17,7 @@ runs.
   tick-3      control: watch-budget-control (budget 0): the tools must record budget_stopped
               and do nothing else
 
-Usage (from platform/mission-control):
+Usage (from platform/agentic-mission-control):
   MISSION_CONTROL_TEST_ADMIN_DSN=postgresql://...@127.0.0.1:55433/postgres \
   uv run --no-sync python scripts/aieng_watch_mission.py --out <dir> [--ticks tick-1,tick-2,tick-3]
 """

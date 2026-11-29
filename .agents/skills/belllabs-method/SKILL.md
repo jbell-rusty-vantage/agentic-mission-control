@@ -1,6 +1,6 @@
 ---
 name: belllabs-method
-description: How work is done in this repository, end to end - the documentation surfaces (OKF knowledge, GLOSSARY and ADRs, program ledgers, AGENTS.md, provider supplements, skills), canonical versus working documents, the session loop, and which skill runs each phase (interview, domain model, architecture projection, research, prototype, spec, tickets, TDD, review, PR, documentation, retro). Use at the start of a session in platform/mission-control, when deciding where a decision, answer, plan, research note or explanation belongs, before starting an interview, spec, sprint, prototype or research, at session close, or when asked how we work.
+description: How work is done in this repository, end to end - the documentation surfaces (OKF knowledge, GLOSSARY and ADRs, program ledgers, AGENTS.md, provider supplements, skills), canonical versus working documents, the session loop, and which skill runs each phase (interview, domain model, architecture projection, research, prototype, spec, tickets, TDD, review, PR, documentation, retro). Use at the start of a session in platform/agentic-mission-control, when deciding where a decision, answer, plan, research note or explanation belongs, before starting an interview, spec, sprint, prototype or research, at session close, or when asked how we work.
 ---
 
 # The BellLabs method (Mission Control)

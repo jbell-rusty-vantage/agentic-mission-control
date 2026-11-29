@@ -64,7 +64,7 @@ from mission_control.domain.authoring.canonical import sha256_digest
 ROOT: Final = Path(__file__).resolve().parents[1]
 OUT_NAME: Final = "w1-launch-bindings-hosted.json"
 MAIN_RUNTIME: Final = Path(
-    "C:/Users/Pinda/Proyectos/BellLabs/platform/mission-control/.scratch/sprint-oc/runtime/ai-engineer"
+    "C:/Users/Pinda/Proyectos/BellLabs/platform/agentic-mission-control/.scratch/sprint-oc/runtime/ai-engineer"
 )
 ZERO: Final = "sha256:" + "0" * 64
 MODEL_PROFILE: Final = "hosted.default"

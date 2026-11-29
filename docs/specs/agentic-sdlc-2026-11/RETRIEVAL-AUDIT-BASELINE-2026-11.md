@@ -1,7 +1,7 @@
 ---
 type: Working Draft
 title: "Retrieval audit baseline: Mission Control and Knowledge Services, eight criteria, 2026-11-01"
-description: "Baseline of the eight-criterion retrieval audit (SPEC-01 §12 item 8; IQ-02 preparation item 5) for platform/mission-control and platform/knowledge-services on the live sprint-oc branches: scores 0-10 with file-level evidence, the KS benchmark rerun, a 62-question log run through the existing search tools, candidate fixture cases from every miss, the engine features worth keeping, and the five fixes ranked by expected retrieval gain."
+description: "Baseline of the eight-criterion retrieval audit (SPEC-01 §12 item 8; IQ-02 preparation item 5) for platform/agentic-mission-control and platform/agent-knowledge-services on the live sprint-oc branches: scores 0-10 with file-level evidence, the KS benchmark rerun, a 62-question log run through the existing search tools, candidate fixture cases from every miss, the engine features worth keeping, and the five fixes ranked by expected retrieval gain."
 tags: [mission-control, knowledge-services, retrieval, audit, sdlc]
 date: 2026-11-01
 status: draft
@@ -14,9 +14,9 @@ lists it as preparation item 5 for sitting II. This is that baseline. It was pro
 tools as a fresh agent would, with no code or documentation changed. It measures the documentation
 and retrieval layer only. It says nothing about runtime behaviour or qualification.
 
-**Scope and state observed.** `platform/mission-control` on `sprint-oc` at `ce9d2f13` (dirty: the
+**Scope and state observed.** `platform/agentic-mission-control` on `sprint-oc` at `ce9d2f13` (dirty: the
 agentic-sdlc `LEDGER.md`, `cursor_native.py`, the sitting II answers file).
-`platform/knowledge-services` on `sprint-oc` at `6a4dd30` (OVE-204 slice 4, KS side). Tools used:
+`platform/agent-knowledge-services` on `sprint-oc` at `6a4dd30` (OVE-204 slice 4, KS side). Tools used:
 MC `docs/tools/okf_search.py`, `agents_docs_index.py --check`, `validate_okf.py`, `check_links.py`,
 `check_docs.py`. KS `.agent-docs/cli.mjs search|context|check|audit` and
 `.agent-docs/retrieval-benchmark.mjs`. Nothing was paid, nothing was committed, no `.env` was read.

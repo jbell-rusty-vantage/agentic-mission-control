@@ -7,7 +7,7 @@ same state.
 
 | Harness | How it finds the skills | Repository instructions | Linear | Notes |
 | --- | --- | --- | --- | --- |
-| **Codex** | Scans `.agents/skills` in every directory from the working directory up to the repository root; `agents/openai.yaml` supplies the display name and the implicit-invocation policy | `AGENTS.md` (root and the closest subsystem file) | `[mcp_servers.linear]` in the user's `~/.codex/config.toml` | Launch Codex inside `platform/mission-control` so the repo-scoped skills resolve |
+| **Codex** | Scans `.agents/skills` in every directory from the working directory up to the repository root; `agents/openai.yaml` supplies the display name and the implicit-invocation policy | `AGENTS.md` (root and the closest subsystem file) | `[mcp_servers.linear]` in the user's `~/.codex/config.toml` | Launch Codex inside `platform/agentic-mission-control` so the repo-scoped skills resolve |
 | **Cursor** | Reads `.agents/skills/` and `.cursor/skills/` recursively at project and user level | `AGENTS.md`, plus `.cursor/rules/*.mdc` as pointers only (never restated content) | the `linear` entry in the user-level `~/.cursor/mcp.json` | `project-organization.mdc` is always on; `documentation-surfaces.mdc` points here |
 | **Claude Code** | `.claude/skills/<name>` symlinks onto `.agents/skills/<name>` (machine-local, git-ignored) | `AGENTS.md` | the `linear` server in `.mcp.json` | Create missing links with `python scripts/dev/link_claude_skills.py` (`--check` only reports) |
 

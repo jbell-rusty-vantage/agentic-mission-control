@@ -3,7 +3,7 @@
 A Deep Agents node calls them.
 
 Each tool runs one command of the AI Engineer lab watch
-(`aiengineer/ai-engineer-db-contract/scripts/knowledge-lab/loop8_watch.py`) in a subprocess and
+(`aiengineer/agent-engineer-db-contract/scripts/knowledge-lab/loop8_watch.py`) in a subprocess and
 returns its JSON. Every call names the Mission Control invocation that made it (mission, run,
 operation, attempt, generation, lane); the AI Engineer side writes it into
 `orchestration.operation_intent` (origin_kind `mission_invocation`) and marks its sweeps and probe

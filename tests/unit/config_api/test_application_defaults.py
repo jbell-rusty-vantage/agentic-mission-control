@@ -80,7 +80,7 @@ def test_the_deployments_root_is_configurable(tmp_path: Path) -> None:
 def test_the_capability_workspace_root_follows_setting_then_profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    home = tmp_path / "platform" / "mission-control"
+    home = tmp_path / "platform" / "agentic-mission-control"
     target = home / "deployments" / "biotech"
     target.mkdir(parents=True)
     target.joinpath("application.toml").write_text(

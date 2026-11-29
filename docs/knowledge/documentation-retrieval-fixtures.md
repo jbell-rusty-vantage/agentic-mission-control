@@ -24,7 +24,7 @@ It is the model the Agentic SDLC program (ADR-0064, SPEC-01) copies from the Kno
 
 | Piece | State |
 | --- | --- |
-| Model to copy: KS `.agent-docs/fixtures/ks-context-v1` (18 positive screening cases, 6 positive and 4 negative held-out cases, `retrieval-benchmark.mjs`, recall@3) | built in `platform/knowledge-services`, tested there |
+| Model to copy: KS `.agent-docs/fixtures/ks-context-v1` (18 positive screening cases, 6 positive and 4 negative held-out cases, `retrieval-benchmark.mjs`, recall@3) | built in `platform/agent-knowledge-services`, tested there |
 | Mission Control search: `docs/tools/okf_search.py` (BM25 over weighted fields incl. aliases and questions, module guides, research notes) | built; scored by the fixtures below |
 | `.sdlc/fixtures/retrieval/` (`queries.json`, `baseline-before.json`, `baseline.json`, README) and `docs/tools/bench_retrieval.py [--gate]` | **built and run** by the truth pass (OVE-206); `check_docs.py --bench` runs the gate; the vendored `bench` CLI of slice S1 replaces the Python runner |
 | First task fixture T001 | in `queries.json` verbatim (one concept renamed, `async-children` to `deep-agents-children`); run before and after the refactor |

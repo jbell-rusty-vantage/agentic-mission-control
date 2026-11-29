@@ -25,7 +25,7 @@ recorded none, the destination is this register's proposal, marked *(proposed)*.
 
 | Item | State on 2026-10-20 |
 | --- | --- |
-| Repository | `platform/mission-control`, branch `main`. Run 2 finished at `6c539d33`; this register and the documentation refresh are committed on top and pushed to `origin/main` (2026-10-20) |
+| Repository | `platform/agentic-mission-control`, branch `main`. Run 2 finished at `6c539d33`; this register and the documentation refresh are committed on top and pushed to `origin/main` (2026-10-20) |
 | Source | Unchanged since `6fcb4f82` (P8). The only change since the baseline's `eb36f3f6` is one unit test. Every [baseline](../archive/provider-consolidation-2026-10/docs/BASELINE-2026-10-19.md) citation still holds |
 | Worktrees | Only the canonical checkout. The retained offline worktree (`mo/run2-completion-offline-20261016`, merged) was removed on 2026-10-20. Its tracked and untracked files were byte-identical to `main` or older versions of them. Its ignored run evidence was moved to `.scratch/archive/run2-completion-offline-worktree/` (about 510 MB, git-ignored) |
 | Branches | `main` only. One old stash is kept: `stash@{0}` "hl21-before-latest-integration" (2026-10-14, HL-21 pre-integration snapshot; superseded by later HL-21 work, not applied) |
@@ -274,7 +274,7 @@ first live tier (T2/T3):
    per lane (A8 Claude, X4/X6 Codex, C9 Cursor, M4 all), their attestation, re-pointing to Temporal
    Cloud and the memory notes.
 2. The private G1 WSL venv `~/.venvs/mc-run2-close` was reinstalled on 2026-10-20 from
-   `platform/mission-control` (`uv sync --frozen --inexact --group biotech --group dbcontract`). The
+   `platform/agentic-mission-control` (`uv sync --frozen --inexact --group biotech --group dbcontract`). The
    same 214 distributions are installed, and the three editable packages point at the canonical
    checkout. The G1 scripts' `MAIN` paths were repointed to it as well (backups in
    `run2-close-20261018/pre-canon-20261020/`). After any `uv.lock` change, re-run the sync.

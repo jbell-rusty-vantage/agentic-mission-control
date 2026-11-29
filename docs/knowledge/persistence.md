@@ -72,7 +72,7 @@ and `pg_trgm` in schema `extensions`, and a store refusal is `catalog_search_una
 The database Mission Control is bound to holds its component and, for an application whose knowledge lives
 there, that application's database contract. Such a database states which release it is
 (`api.database_release()`; authority: the AI Engineer database contract,
-`BellLabs/aiengineer/ai-engineer-db-contract/features/version-and-release.md`, "The startup check"),
+`BellLabs/aiengineer/agent-engineer-db-contract/features/version-and-release.md`, "The startup check"),
 and every service that works with it applies one rule to the answer before it serves (VER-S1, D-117,
 2026-11-20). Mission Control's port of the rule is `contracts/database_release.py`; the contract's shared
 cases are mirrored under `tests/fixtures/database_release` and run in the unit suite.

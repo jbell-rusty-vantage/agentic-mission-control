@@ -1,6 +1,6 @@
 ---
 type: Working Draft
-title: "State inventory: aiengineer/ai-engineer-db-contract (sprint-oc, 2026-11-01)"
+title: "State inventory: aiengineer/agent-engineer-db-contract (sprint-oc, 2026-11-01)"
 description: "What the AI Engineer database contract (AIDB) built since 2026-10-20 on sprint-oc, each item labelled implemented / tested / integrated / qualified with its proof path; contract version, migration head and pins with file:line; active programs; dirty files; candidate knowledge facts; doc-versus-code discrepancies. Input to Sitting II, item 1."
 tags: [ai-engineer-db-contract, agents, sdlc, state]
 date: 2026-11-01
@@ -9,10 +9,10 @@ status: draft
 
 # State inventory: AI Engineer database contract (AIDB)
 
-Repository `aiengineer/ai-engineer-db-contract`, branch `sprint-oc`, HEAD `44c980c` (2026-10-31),
+Repository `aiengineer/agent-engineer-db-contract`, branch `sprint-oc`, HEAD `44c980c` (2026-10-31),
 local branch **ahead of `origin/sprint-oc` by 1 commit** (the slice-3 migration is unpushed; local
 tracking ref, no fetch made). Label meanings follow
-`platform/mission-control/docs/specs/provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md:64-65`.
+`platform/agentic-mission-control/docs/specs/provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md:64-65`.
 **Nothing here is qualified.** Never write the AI Engineer Aura graph `4773dc72`; nothing below did.
 
 ## 1. What remains toward the goal for this repository

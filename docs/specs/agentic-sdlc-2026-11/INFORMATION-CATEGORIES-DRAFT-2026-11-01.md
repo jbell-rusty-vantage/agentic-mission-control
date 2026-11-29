@@ -34,7 +34,7 @@ Every concept carries `category:` (one value), `type:` (Concept), `title`, `desc
 `aliases` and `questions` (the fields the KS retrieval fixtures already use), a 160-line cap and a
 Citations section. The index block groups concepts by category in this order.
 
-## Mission Control (`platform/mission-control`, 66 concepts today)
+## Mission Control (`platform/agentic-mission-control`, 66 concepts today)
 
 | Category | Initial concepts (existing file in `docs/knowledge/` unless noted) | Status |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Citations section. The index block groups concepts by category in this order.
 | decisions | **new** `decisions.md`: routes to `docs/adr/` 0001-0063, the Sprint OC DECISIONS.md, open D1-D9, the answers files | missing as a concept (the material exists) |
 | goals | **new** `goals.md`: the owner directive (Deep Agents first), the four-domain product surfaces (skills + CLI, MCP, APIs, web and mobile), the recurring research programs; cites `AGENTS.md` and `docs/BELLLABS-SEQUENCE.md` | missing |
 
-## Knowledge Services (`platform/knowledge-services`, 11 concepts today in `knowledge/`)
+## Knowledge Services (`platform/agent-knowledge-services`, 11 concepts today in `knowledge/`)
 
 | Category | Initial concepts (existing file in `knowledge/` unless noted) | Status |
 | --- | --- | --- |

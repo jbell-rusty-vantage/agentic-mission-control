@@ -20,7 +20,7 @@ workspace = "../.."
 # One line per remote call; never values or result rows.
 audit_log = ".scratch/planes/audit.jsonl"
 # Where schema changes go; `./dev db` refuses DDL everywhere and names this.
-installer = "mission-db (packages/mission-control-db-contract) for the Mission Control common component; scripts/install-ai-engineer.mjs in aiengineer/ai-engineer-db-contract for AI Engineer schemas; the Biotech contract's installer for Biotech schemas"
+installer = "mission-db (packages/mission-control-db-contract) for the Mission Control common component; scripts/install-ai-engineer.mjs in aiengineer/agent-engineer-db-contract for AI Engineer schemas; the Biotech contract's installer for Biotech schemas"
 statement_timeout_ms = 10000
 connect_timeout_s = 10
 row_limit = 200
@@ -79,7 +79,7 @@ url = "https://wkythqbofmckbuoothhn.supabase.co"
 mc_installation_id = "01a103c0-9a9e-70f3-9398-eb1573a98324"
 database = "postgres"
 mcp = "supabase-aieng"  # configured read-only at the workspace root; not authenticated on 2026-11-17
-sources = ["platform/mission-control/deployments/ai-engineer/target.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
+sources = ["platform/agentic-mission-control/deployments/ai-engineer/target.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
 repo_names = { mission-control = "MC_AIENG_DB_", knowledge-services = "KS_AIENG_DB_", ai-engineer-db-contract = "AIENG_DB_", ai-engineer-service = "AIENG_DB_" }
 
 [plane.aieng-db.endpoints]
@@ -103,7 +103,7 @@ url = "https://wkythqbofmckbuoothhn.supabase.co"
 protected_buckets = ["ai-engineer-transcripts", "matthew-berman-transcripts", "research-ingestion-intents", "ai-engineer-cloud-bucket"]
 disposable_buckets = ["capability-bundles"]
 other_buckets = ["aieng-workspaces", "source-captures"]
-sources = ["aiengineer/ai-engineer-db-contract/docs/RECOVERY-ASSESSMENT-2026-11-05-AIENG-DB-PURGE.md", "docs/state/2026-11-17/plan/inputs/DATA-ACCESS.md"]
+sources = ["aiengineer/agent-engineer-db-contract/docs/RECOVERY-ASSESSMENT-2026-11-05-AIENG-DB-PURGE.md", "docs/state/2026-11-17/plan/inputs/DATA-ACCESS.md"]
 
 [plane.aieng-storage.roles]
 admin = { secrets = "aieng-db.env", name = "AIENG_DB_SECRET_KEY" }
@@ -119,7 +119,7 @@ url = "https://bxnetwiimwhtlrjlbtab.supabase.co"
 mc_installation_id = "01a103c0-9a9e-7a95-961b-29dda83c842b"
 database = "postgres"
 mcp = "supabase-biotech"  # read-only, header token; works (2026-11-17)
-sources = ["platform/mission-control/deployments/biotech/target.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
+sources = ["platform/agentic-mission-control/deployments/biotech/target.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
 repo_names = { mission-control = "MC_BIOTECH_DB_", knowledge-services = "KS_BIOTECH_DB_", biotech-knowledge-services = "BKS_BIOTECH_DB_", biotech-postgres-db-contract = "BIOTECH_DB_" }
 
 [plane.biotech-db.endpoints]
@@ -141,7 +141,7 @@ aura_instance_id = "8032ec07"
 uri = "neo4j+s://8032ec07.databases.neo4j.io"
 schema = "biotech-schema-v2.2.0"
 mcp = "neo4j-biotech"  # proposed (DATA-PLANES §2.2); not configured in any harness on 2026-11-17
-sources = ["platform/mission-control/deployments/biotech/graph.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
+sources = ["platform/agentic-mission-control/deployments/biotech/graph.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
 
 [plane.biotech-graph.roles]
 reader = { secrets = "biotech-graph.env", names = ["BIOTECH_GRAPH_READER_USERNAME", "BIOTECH_GRAPH_READER_PASSWORD"], missing = "J3 (DATA-ACCESS §6): fill the reader fields from the read-only Aura principal" }
@@ -188,7 +188,7 @@ port = 55434
 database = "belllabs"
 databases = ["mc_local_ai-engineer", "mc_local_biotech"]
 up = "make local-infra"
-sources = ["platform/mission-control/docker-compose.yml", "docs/state/2026-11-17/plan/inputs/DATA-ACCESS.md"]
+sources = ["platform/agentic-mission-control/docker-compose.yml", "docs/state/2026-11-17/plan/inputs/DATA-ACCESS.md"]
 
 [plane.local-mc-stack.roles]
 admin = { container = "biotech-research-ingestion-evaluation-system-application-postgres-17-1", verified = false }
@@ -215,7 +215,7 @@ posture = "protected-local"  # the owner app DB; nobody has checked what it hold
 compose_service = "application-postgres"
 port = 55432
 database = "belllabs"
-sources = ["platform/mission-control/docker-compose.yml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
+sources = ["platform/agentic-mission-control/docker-compose.yml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
 
 [plane.local-mc-app.roles]
 admin = { file = ".env", name = "MC_LOCAL_DB_ADMIN_DSN" }

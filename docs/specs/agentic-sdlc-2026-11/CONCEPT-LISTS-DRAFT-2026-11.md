@@ -27,7 +27,7 @@ named documents but not as a concept. **missing**: nothing authored. **n/a**: th
 first one unless a better one is proposed. **Group** is a proposed index sub-heading for a
 category over twelve concepts (see [Findings](#findings-for-the-owner)).
 
-## Mission Control (`platform/mission-control/docs/knowledge/`)
+## Mission Control (`platform/agentic-mission-control/docs/knowledge/`)
 
 The directory holds 66 Markdown files: **64 concepts** plus `index.md` and `log.md`. All 64 cite
 source in a `# Citations` section. **None** has `category`, `aliases` or `questions` (every
@@ -115,7 +115,7 @@ placed below for the first time.
 goals). Per category: boundaries 3, surfaces 11, domain-model 14, persistence 7, execution 20,
 qualification 5, operations 7, decisions 1, goals 1.
 
-## Knowledge Services (`platform/knowledge-services/knowledge/`)
+## Knowledge Services (`platform/agent-knowledge-services/knowledge/`)
 
 Eleven concepts plus a generated `index.md`. **All 11** already carry `aliases` and `questions`
 (lines 6-8 of each file). **None** has `category`. **None** has `type: Concept` (types are
@@ -136,7 +136,7 @@ eleven fail on `type` and Citations; either the rule accepts `sources:` or each 
 | domain-model | `retrieval-and-evidence.md` | covered (126; `sources:` :15) | How does retrieval avoid returning unsupported claims? | evidence packet; citation replay; supported search | — |
 | domain-model | **`knowledge-operation.md`** (new) | partial: `packages/knowledge-operation-protocol/src/envelope.ts:30`, `:65-70` (`knowledge.read_intent`), `packages/knowledge-operation-protocol/schemas/`, MC `sprint-oc/provenance-2026-10-31/REPORT.md:33`, `:36`, `:59`, `skills/knowledge-db/SKILL.md:69`, `docs/specs/belllabs-knowledge-platform/DOMAIN-SURFACES.md:122` | Proposed: What is a knowledge operation and how is a read recorded? | K01 protocol; read intent; operation envelope | the protocol package README/schemas index; the OVE-204 report rows |
 | persistence | `schema-read-and-ingestion.md` | covered (**176 lines, over cap**; `sources:` :15) | How do I read tenant knowledge before writing an ingestion intent? | database snapshot; named query; ingestion receipt | — (to shrink: "Contract pins" `:43-55` moves to `schema-ownership.md`) |
-| persistence | **`schema-ownership.md`** (new) | partial: `docs/architecture/0008-common-operational-schema-ownership.md:11`, `packages/knowledge-db-contract/component/release-spec.json:2-5` (component `knowledge_verification` 2.5.0), `component/UPGRADE-2.5.0.md`, `.agent-docs/config.json:12`, `aiengineer/ai-engineer-db-contract/README.md:19-44`. DOC-01 says "`knowledge_service` schema"; live, the component owns `knowledge_verification`, and `knowledge_service.recovery_*` is named on the AI Engineer side (`README.md:23`) | Proposed: Who owns the KS tables, and which component version is pinned? | knowledge_verification component; KS_COMPONENT_PIN; ADR 0008 | ADR 0008; the component upgrade notes; the pin section of `schema-read-and-ingestion.md` |
+| persistence | **`schema-ownership.md`** (new) | partial: `docs/architecture/0008-common-operational-schema-ownership.md:11`, `packages/knowledge-db-contract/component/release-spec.json:2-5` (component `knowledge_verification` 2.5.0), `component/UPGRADE-2.5.0.md`, `.agent-docs/config.json:12`, `aiengineer/agent-engineer-db-contract/README.md:19-44`. DOC-01 says "`knowledge_service` schema"; live, the component owns `knowledge_verification`, and `knowledge_service.recovery_*` is named on the AI Engineer side (`README.md:23`) | Proposed: Who owns the KS tables, and which component version is pinned? | knowledge_verification component; KS_COMPONENT_PIN; ADR 0008 | ADR 0008; the component upgrade notes; the pin section of `schema-read-and-ingestion.md` |
 | execution | `durable-execution-and-recovery.md` | covered (127; `sources:` :16) | When is a failed step retried, and when is it terminal? | retry; cancellation; worker restart | — |
 | execution | `jev-decisions-and-workers.md` | covered (47; `sources:` :15) | When should an agent use Jev instead of an LLM? | System One; typed judgments; taxonomy routing | — |
 | qualification | `evaluation-and-publication-gates.md` | covered (51; `sources:` :15) | Does a passing retrieval benchmark authorize publication? | gold dataset; heldout evaluation; release gates | — |
@@ -320,6 +320,6 @@ with evidence in `sources:`) and keep entrypoints in `packages/AGENTS.md` and
 
 - [DOC-01](INFORMATION-CATEGORIES-DRAFT-2026-11-01.md), [sitting II instrument](INTERVIEW-NAVIGATION-AND-KNOWLEDGE-2026-11-02.md), [SPEC-01](SPEC-01-AGENTIC-SDLC.md) §3.3 and §4.3.
 - Mission Control: [knowledge index](../../knowledge/index.md), the 64 concept files in `docs/knowledge/`, `packages/mission-control-db-contract/README.md`, `src/mission_control/adapters/deep_agents/AGENTS.md`.
-- Knowledge Services: `platform/knowledge-services/knowledge/`, `packages/AGENTS.md`, `.agent-docs/fixtures/ks-context-v1/README.md`, `packages/knowledge-db-contract/component/release-spec.json`.
+- Knowledge Services: `platform/agent-knowledge-services/knowledge/`, `packages/AGENTS.md`, `.agent-docs/fixtures/ks-context-v1/README.md`, `packages/knowledge-db-contract/component/release-spec.json`.
 - Biotech: `biotech/biotech-knowledge-services/AGENTS.md`, `docs/NAVIGATION.md`, `docs/architecture/`.
-- AI Engineer: `aiengineer/ai-engineer-db-contract/AGENTS.md` and `README.md`, `aiengineer/research_starter_pre_research_agent/AGENTS.md` and `README.md`, `aiengineer/ai-engineer-meta/AGENTS.md`.
+- AI Engineer: `aiengineer/agent-engineer-db-contract/AGENTS.md` and `README.md`, `aiengineer/research_starter_pre_research_agent/AGENTS.md` and `README.md`, `aiengineer/ai-engineer-meta/AGENTS.md`.

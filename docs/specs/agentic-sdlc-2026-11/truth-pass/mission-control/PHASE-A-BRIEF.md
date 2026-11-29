@@ -9,7 +9,7 @@ status: draft
 
 # Phase A brief (shared by A1, A2, A3)
 
-Repository: `C:\Users\Pinda\Proyectos\BellLabs\platform\mission-control`, branch `sprint-oc`.
+Repository: `C:\Users\Pinda\Proyectos\BellLabs\platform\agentic-mission-control`, branch `sprint-oc`.
 All paths below are relative to it. The program folder is `docs/specs/agentic-sdlc-2026-11/`
 (`P/` below).
 
