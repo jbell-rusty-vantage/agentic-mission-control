@@ -93,7 +93,7 @@ result is evaluation, not ingestion.
 - Writes go through `aieng_ingest` intents only; the executor alone touches tables.
 - Evidence is a judged assertion; search and discovery listings stay discovery.
 - Kinds and relationships come from the taxonomy tables; a missing kind is a contract change for
-  `aiengineer/agent-engineer-db-contract`, outside a mission.
+  `aiengineer/ai-engineer-db-contract`, outside a mission.
 - Public sources and the tools your stage was given; credentials stay with the host.
 
 ## Navigation
@@ -101,12 +101,12 @@ result is evaluation, not ingestion.
 - `aieng_schema(section='guide')` first; then `section='entity_kinds'`,
   `section='relationship_kinds'` and `section='relation', name='corpus/<kind>'` for a kind's
   typed columns.
-- In the contract workspace (`aiengineer/agent-engineer-db-contract/workspace/START_HERE.md`):
+- In the contract workspace (`aiengineer/ai-engineer-db-contract/workspace/START_HERE.md`):
   reach an operation in at most 4 reads; search before reading; read `schema-ir.json` and
   `search/index.json` only through `rg` or `jq`, never whole.
 
 Sources: `aiengineer/ai-engineer-meta/docs/product/00-vision.md`,
-`aiengineer/agent-engineer-db-contract/workspace/vocabularies/taxonomy.entity_kind.md`,
-`aiengineer/agent-engineer-db-contract/workspace/vocabularies/taxonomy.relationship_kind.md`,
-`aiengineer/agent-engineer-db-contract/workspace/START_HERE.md`,
+`aiengineer/ai-engineer-db-contract/workspace/vocabularies/taxonomy.entity_kind.md`,
+`aiengineer/ai-engineer-db-contract/workspace/vocabularies/taxonomy.relationship_kind.md`,
+`aiengineer/ai-engineer-db-contract/workspace/START_HERE.md`,
 `aiengineer/ai-engineer-industry-cloud-automated-research/ENTITY_TAXONOMY.md`.
