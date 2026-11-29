@@ -193,6 +193,34 @@ def test_cli_submit_and_start(
     assert str(UUID(cli.request_uuid(None))) != request_id
 
 
+def test_cli_timeout_flag_environment_and_manifest_default(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Compile and submit against a remote plane take ~40-50 s: longer than the 30 s default."""
+
+    seen: list[object] = []
+
+    def factory(*args: Any, **kwargs: Any) -> httpx.Client:
+        seen.append(kwargs["timeout"])
+        raise httpx.ConnectError("offline")
+
+    monkeypatch.setenv("MISSION_CONTROL_TOKEN", "token")
+    monkeypatch.setenv("MISSION_CONTROL_APPLICATION_ID", "biotech")
+    monkeypatch.delenv("MISSION_CONTROL_TIMEOUT", raising=False)
+    monkeypatch.setattr(cli.httpx, "Client", factory)
+    assert cli.main(["mission", "compile", str(MINIMAL)]) == 5
+    assert cli.main(["run", "inspect", "run-1"]) == 5
+    assert cli.main(["run", "inspect", "run-1", "--timeout", "7.5"]) == 5
+    monkeypatch.setenv("MISSION_CONTROL_TIMEOUT", "90")
+    assert cli.main(["run", "inspect", "run-1"]) == 5
+    assert seen == [cli.MANIFEST_TIMEOUT_SECONDS, cli.DEFAULT_TIMEOUT_SECONDS, 7.5, 90.0]
+    capsys.readouterr()
+    for bad in ("0", "x"):
+        monkeypatch.setenv("MISSION_CONTROL_TIMEOUT", bad)
+        assert cli.main(["run", "inspect", "run-1"]) == 2
+    assert len(seen) == 4
+
+
 @pytest.mark.asyncio
 async def test_a_submit_request_id_is_published_as_a_uuid_and_refused_in_those_words() -> None:
     lifecycle = FakeLifecycle()
