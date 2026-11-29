@@ -232,3 +232,6 @@ internal_hidden_docs/
 
 
 .personal-notebooks/
+
+# Machine-local capability bundles (rebuilt by scripts/publish_skill_bundle.py; never commit)
+.runtime/
