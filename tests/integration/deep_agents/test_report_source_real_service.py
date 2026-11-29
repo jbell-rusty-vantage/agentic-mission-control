@@ -62,7 +62,7 @@ from mission_control.domain.outputs.contracts import OutputForm
 pytestmark = pytest.mark.psycopg_selector
 
 ROOT = Path(__file__).resolve().parents[3]
-KS = ROOT.parent / "knowledge-services"
+KS = ROOT.parent / "agent-knowledge-services"
 HOST = "src/knowledge-operation/tests/report-source-fixture-host.ts"
 
 
