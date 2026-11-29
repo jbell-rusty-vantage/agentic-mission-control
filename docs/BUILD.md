@@ -1,0 +1,69 @@
+---
+type: Guide
+title: "The build: where a session starts"
+description: "Mission Control is rebuilt in place to its specifications, issue by issue, from 2026-11-29. This page says where the specifications, the issues and the ledger are, how a session works, who builds, what it may spend, and what it does in its first minute."
+tags: [mission-control, agents, process, build]
+---
+# The build: where a session starts
+
+From 2026-11-29 the work in this repository is the build of Mission Control to its specifications (owner
+decisions FV-D172 to FV-D181). Everything under "Programs in flight" in `AGENTS.md` is earlier work: its
+documents are provenance, and its code is what the build refactors.
+
+## Where things are
+
+Paths are from the BellLabs workspace root, `D:\dev\BellLabs` on the owner's machine.
+
+| What | Where | Session variable |
+| --- | --- | --- |
+| The issues, in their order, and the page a session starts from | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/issues/README.md` | under `DEV_SPECS_DIR` |
+| The specifications of the spine, 00 to 07 | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/mc/<key>.md` | `DEV_SPECS_DIR` is the folder `specs` |
+| The owner's answers, decisions `FV-D<n>` and statements `ST-<n>` | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/sessions/FV-S1/ANSWERS.md` | under `DEV_CANON_DIR` |
+| The ledger: each tool's state and handoffs | `.ledger/claude/build/`, `.ledger/codex/build/` | `DEV_LEDGER_DIR` is `.ledger` |
+| The readiness probe for outside services | `_local-launchers/readiness.py` | none |
+| Keys | `.secrets/` and this repository's `.env`. Never printed, never committed | none |
+
+`DEV_AGENT` is `claude` or `codex`. Claude Code reads the four variables from `.claude/settings.local.json`,
+which Git ignores on this machine. A Codex shell sets them itself; the values are in `.ledger/codex/README.md`.
+
+## How a session works
+
+1. **Refactor in place, on `main`.** Today's code is reshaped where it stands into what the specification
+   says. No folder of old code, no rewrite beside it, no branch for an issue. A second session at the same time
+   works in a Git worktree on `wt/<issue>` and lands by a fast-forward.
+2. **A working path first, then complete.** Each issue has "Works first" and "Then complete". Commit when it
+   works, hand over, then finish: the refusals and failure paths, the acceptance criteria, the documents.
+3. **Read what you need.** The issue, then the sections it names. When they do not answer: the whole
+   specification, then the answers. A section that cannot answer also gets a numbered entry in
+   `BUILD-QUESTIONS.md` in its specification's folder.
+4. **Few tests, each earning its place.** One acceptance file for each specification, walked through the real
+   API on real processes, and one table of cases for each pure module.
+5. **At each major commit**: three reviews by agents that did not write the change (clean code, completeness,
+   testing), the documents updated, a handoff written.
+6. **Commits** end with `Refs: MCB-<n>` (or the issue's `OVE-<n>`) and `Decisions:` with the ids behind the
+   change, in one trailer block. Push `main` after each closed issue. Never push with force. Deploying, pushing
+   a tag and writing to a remote database are the owner's.
+
+## Who builds, and what a session may spend
+
+Only frontier models build Mission Control: Fable 5.2, Opus 5.5 and GPT 6 Astra 6.2. A session on a smaller
+model says so and stops before it writes code.
+
+A fixture that proves a part may cost a few dollars. A whole run of a full fixture may cost up to 20 dollars.
+A gate spends nothing: its proof runs on the scripted model. Read every paid run's cost back and write it in the
+issue's completion and in the handoff.
+
+## The first minute
+
+1. Read `AGENTS.md`, this page, and both tools' `build/STATE.md` in the ledger with the newest handoff of each.
+2. Open the issues' page. Take the first issue that is neither closed nor claimed and whose blockers are closed.
+3. Write `claim.md` in `.ledger/<your side>/build/MCB-<n>/`: your tool, your model team, your working tree,
+   the time.
+4. Before a paid or remote call, run the readiness probe.
+
+## When a session stops
+
+Write a handoff in `.ledger/<your side>/build/handoffs/`, in the shape of `.ledger/HANDOFF-TEMPLATE.md`: where
+the issue stands, what is half done, the exact next command, what broke, what waits for the owner, what was
+spent. When an issue closes, what must last goes into the issue's section "Completion" and into
+`docs/HANDOFF.md` here, and `STATE.md` on your side is brought up to date.

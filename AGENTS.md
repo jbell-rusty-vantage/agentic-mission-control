@@ -2,7 +2,7 @@
 General runtime that admits missions, schedules them on Temporal and runs bounded agent cognition through provider lanes, Deep Agents first, for AI Engineer and Biotech.
 
 ## Read before editing
-- Report against the [owner goal](../../AGENTS.md#owner-goal-and-reporting-directive-2026-10-29) (Deep Agents workflow and agent configuration). Current direction: the Sprint OC checkpoint in [NEXT-SESSION](docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md); owner directives by date: [decisions](docs/knowledge/decisions.md#owner-directives-by-date).
+- Report against the [owner goal](../../AGENTS.md#owner-goal-and-reporting-directive-2026-10-29) (Deep Agents workflow and agent configuration). Current direction, from 2026-11-29: the build to the specifications, issue by issue (`MCB-n`), in place on `main`, by frontier models only. Start at [BUILD](docs/BUILD.md); it outranks the programs below. Owner directives by date: [decisions](docs/knowledge/decisions.md#owner-directives-by-date).
 - Work lands on `main`, the only branch; check `git status` and `git worktree list --porcelain` and preserve dirty work and ignored `app/personal_code`. History starts at the 2026-11-06 clean-slate baseline on the jbell-rusty-vantage account; commit IDs in older docs are dated labels to re-verify against live source ([repository history](docs/REPOSITORY-HISTORY.md)).
 - Read the closest module `AGENTS.md` before editing there ([code map](docs/CODE-MAP.md)). Unshaped ideas: tell the owner; the old `agentic-sdlc/ideas/` workspace was deleted on 2026-11-17 (AS-D65).
 
