@@ -187,7 +187,7 @@ continues in the application's own API.
 ### 3.5 Repository structure (target)
 
 ```text
-platform/mission-control/
+platform/agentic-mission-control/
   src/mission_control/{contracts,domain,application,adapters,interfaces,bootstrap}   (layering unchanged)
   packages/mission-control-db-contract/     common SQL, releases, mission-db, release tooling (from scripts/)
   integrations/biotech/                      optional, never imported by the kernel (unchanged)
