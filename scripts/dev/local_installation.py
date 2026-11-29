@@ -1032,8 +1032,14 @@ class Installer:
                 "schema_version": "1",
             }
 
+        # OpenAI refuses `max_tokens` ("unsupported exact OpenAI model settings").
         model_profiles = {
-            row["profile"]: {"ref": ref, "settings": {"max_tokens": 16000}}
+            row["profile"]: {
+                "ref": ref,
+                "settings": {
+                    "max_completion_tokens" if row["vendor"] == "openai" else "max_tokens": 16000
+                },
+            }
             for row in rows
             if (ref := model_ref(row["vendor"], row["model_id"])) is not None
         }

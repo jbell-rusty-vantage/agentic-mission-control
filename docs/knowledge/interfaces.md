@@ -71,9 +71,11 @@ pointer until the operator's launch bindings bind every node ([mission manifest]
 | `outputs`, `knowledge` | `outputs show\|revisions\|content\|events\|plans\|plan`; `knowledge review` |
 | `setup`, `prereq`, `preflight`, `token` | [owner prerequisites](owner-prerequisites.md), [operations](operations.md); `token mint` writes a file, never stdout |
 
-Flags `--application`, `--url`, `--json`, `--wait` and `--request-file` may precede or follow
+Flags `--application`, `--url`, `--json`, `--wait`, `--timeout` and `--request-file` may precede or follow
 subcommands; `MISSION_CONTROL_APPLICATION_ID`, `MISSION_CONTROL_URL` and `MISSION_CONTROL_TOKEN` are the
-inputs; HTTP is allowed only to loopback. Exit codes (`cli/exits.py`): 0 success, 2 invalid
+inputs; HTTP is allowed only to loopback. The per-request timeout is `--timeout` seconds, else
+`MISSION_CONTROL_TIMEOUT`, else 180 s for `mission compile|submit|start` and `preflight` (they resolve
+against the catalog, ~40-50 s on a remote plane) and 30 s for everything else. Exit codes (`cli/exits.py`): 0 success, 2 invalid
 (400/404/413/422), 3 denied (401/403), 4 conflict, 5 unavailable, 6 wait timeout or blocked terminal result.
 
 ## MCP

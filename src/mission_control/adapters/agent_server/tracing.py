@@ -33,6 +33,11 @@ def require_masked_tracing_posture() -> None:
 def configure_agent_server_tracing() -> None:
     """Apply the dedicated trace project before Agent Server handles runs."""
 
+    # `agent_server/runtime.env` defaults both masks to true, but `langgraph dev` resolves the
+    # config's `"env"` against its working directory, so from the repository root that file is
+    # never read. Its defaults hold here whatever the cwd; an explicit `false` still refuses.
+    for name in ("LANGSMITH_HIDE_INPUTS", "LANGSMITH_HIDE_OUTPUTS"):
+        os.environ.setdefault(name, "true")
     require_masked_tracing_posture()
     tracing_enabled = os.environ.get("LANGSMITH_TRACING", "").lower() in {"1", "true"}
     if not tracing_enabled:

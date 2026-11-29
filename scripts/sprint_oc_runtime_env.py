@@ -48,7 +48,14 @@ Usage (from the Mission Control repository root):
     [--confirm-graph <pinned Aura host>] [--allow-admin-verification-dsn] \\
     [--allow-checkpoint-fallback] [--mc-root <Mission Control checkout>] \\
     [--integrator-env <ignored file>] [--deployment-file <operator deployment.json>] \\
-    [--bellabs-root <dir>] [--out-dir <dir>] [--require-complete]
+    [--bellabs-root <dir>] [--out-dir <dir>] [--require-complete] \\
+    [--launch-bindings <sprint_oc_w1_bindings.py file>] \\
+    [--payload-root <dir>] [--workspace-root <dir>]
+
+`--integrator-env` takes the `logins.env` `mission-db login-apply` writes as is: its
+`MC_INGRESS_DSN` (the Vercel signal ingress) is accepted and not passed through.
+`--payload-root`/`--workspace-root` move the run data directories to a short root (Windows with
+long paths off hits MAX_PATH under the runtime directory); a root in no Git work tree is allowed.
 
 Exit: 0 written; 2 refused (no env file written); 3 `--require-complete` with missing names (or
 a missing checkpointer DSN without `--allow-checkpoint-fallback`): the
@@ -156,6 +163,12 @@ def integrator_names(app: str) -> tuple[str, ...]:
     )
 
 
+# Names `mission-db login-apply` also writes into the same logins file that no local W1 process
+# reads: accepted and knowingly not passed through (the signal ingress is the Vercel edge,
+# `bootstrap/ingress.py`; a hosted-lane deployment names its own `MC_<PLANE>_INGRESS_DSN`).
+INTEGRATOR_IGNORED = ("MC_INGRESS_DSN",)
+
+
 MINTED_TOKENS = (
     "KS_BIOTECH_EXECUTOR_TOKEN",
     "KS_BIOTECH_EXECUTOR_READ_TOKEN",
@@ -233,8 +246,8 @@ MC_UNMANAGED = {
     "WEB_RESEARCH_FIRECRAWL_MCP_COMMAND": "no reader through Settings",
     "WEB_RESEARCH_TAVILY_MCP_COMMAND": "no reader through Settings",
     "MANIFEST_LAUNCH_BINDINGS_PATH": (
-        "W1 harness file the launcher sets; the worker requires it with CHAIN_RELAY_ENABLED; "
-        f"{_PATH_UNSET}"
+        "W1 harness file, written only with --launch-bindings; the worker requires it with "
+        f"CHAIN_RELAY_ENABLED; {_PATH_UNSET}"
     ),
     "MISSION_CONTROL_OWNER_PROBES_PATH": f"operator file; unset = feature off; {_PATH_UNSET}",
     "MISSION_CONTROL_INSTALLATION_CONFIG_PATH": f"W1 harness operator file; {_PATH_UNSET}",
@@ -296,6 +309,12 @@ class Context:
     warnings: list[str] = field(default_factory=list)
     # The publisher token goes only to the operator file (`bundle-publisher.env`).
     publisher: Entry | None = None
+    # `--launch-bindings`: the validated operator launch bindings (MANIFEST_LAUNCH_BINDINGS_PATH).
+    launch_bindings: Path | None = None
+    # `--payload-root` / `--workspace-root`: short roots where Windows MAX_PATH bites (long paths
+    # off); unset = `<out>/payloads` and `<out>/workspaces`.
+    payload_root: Path | None = None
+    workspace_root: Path | None = None
 
 
 # ------------------------------------------------------------------------------------- inputs
@@ -392,6 +411,30 @@ def load_graph_pin(mc_root: Path = MC_ROOT) -> dict[str, Any]:
     return {"host": host.lower(), "instance": instance, "refused": refused}
 
 
+def validate_launch_bindings(path: Path) -> None:
+    """The same loader the API and worker use (`ManifestLaunchBindings.load`)."""
+
+    from mission_control.application.authoring.manifest_launch_inputs import (
+        ManifestLaunchBindings,
+    )
+
+    try:
+        ManifestLaunchBindings.load(path)
+    except ValueError as error:  # unreadable, not JSON, or a pydantic ValidationError
+        raise Refused(
+            "LAUNCH_BINDINGS_INVALID", f"{path} is not a valid manifest launch bindings file"
+        ) from error
+
+
+def data_dirs(ctx: Context) -> dict[str, Path]:
+    """The run data directories: payload store and Deep Agents sandbox workspaces."""
+
+    return {
+        "ARTIFACT_PAYLOAD_ROOT": ctx.payload_root or ctx.out / "payloads",
+        "DEEP_AGENT_SANDBOX_WORKSPACE_ROOT": ctx.workspace_root or ctx.out / "workspaces",
+    }
+
+
 def validate_ca(path: Path) -> None:
     try:
         x509.load_pem_x509_certificate(path.read_bytes())
@@ -427,6 +470,17 @@ def assert_ignored(path: Path) -> None:
         raise Refused("OUTPUT_TRACKED", f"{relative} is tracked by {root}")
     if _git(root, "check-ignore", "-q", "--", relative).returncode != 0:
         raise Refused("OUTPUT_NOT_IGNORED", f"{relative} is not ignored by {root}")
+
+
+def assert_ignored_or_outside(path: Path) -> None:
+    """``assert_ignored``, except that a path in no Git work tree at all (a short data root such
+    as ``D:/mcx/ws``) cannot be committed and passes."""
+
+    try:
+        assert_ignored(path)
+    except Refused as refusal:
+        if refusal.code != "OUTPUT_NOT_IN_REPOSITORY":
+            raise
 
 
 # ------------------------------------------------------------------------------------- files
@@ -923,6 +977,26 @@ def checkpoint_dsn(ctx: Context) -> Entry:
     return entry
 
 
+def launch_bindings(ctx: Context) -> list[Entry]:
+    """MANIFEST_LAUNCH_BINDINGS_PATH when `--launch-bindings` names a file; never a blank (a
+    Path setting would read a blank as `.`), so without it the name is absent and warned."""
+
+    if ctx.launch_bindings is None:
+        ctx.warnings.append(
+            "MANIFEST_LAUNCH_BINDINGS_PATH is unset: the worker refuses to start with "
+            "CHAIN_RELAY_ENABLED; pass --launch-bindings <file> (scripts/sprint_oc_w1_bindings.py)"
+        )
+        return []
+    ctx.choices["launchBindings"] = "--launch-bindings"
+    return [
+        derived(
+            "MANIFEST_LAUNCH_BINDINGS_PATH",
+            ctx.launch_bindings.as_posix(),
+            "--launch-bindings (validated)",
+        )
+    ]
+
+
 def mission_control(ctx: Context) -> list[Entry]:
     app, installation = ctx.app, ctx.mc_installation_id
     profile = ctx.profile["installation"]
@@ -938,6 +1012,9 @@ def mission_control(ctx: Context) -> list[Entry]:
     node = shutil.which("node")
     if not node:
         raise Refused("NODE_NOT_FOUND", "WEB_RESEARCH_AGENT_BROWSER_NODE needs node on PATH")
+    # The real executable: a version manager's PATH entry can be a per-shell link (fnm's
+    # `fnm_multishells/<pid>_<ts>/node.exe` junction) that disappears with that shell.
+    node = Path(node).resolve().as_posix()
     entries = [
         # The `.env` MC layers beneath this file is `<MISSION_CONTROL_HOME>/.env`: pin it to the
         # owner MC `.env` the generator inspected (OWNER_ENV_SETS_UNMANAGED).
@@ -968,7 +1045,7 @@ def mission_control(ctx: Context) -> list[Entry]:
             (tools / "node_modules" / "agent-browser" / "bin" / "agent-browser.js").as_posix(),
             "settings derivation from MISSION_CONTROL_WORKSPACE_ROOT",
         ),
-        derived("WEB_RESEARCH_AGENT_BROWSER_NODE", Path(node).as_posix(), "node on PATH"),
+        derived("WEB_RESEARCH_AGENT_BROWSER_NODE", node, "node on PATH (link resolved)"),
         *(Entry(name, value, "constant:settings default") for name, value in MC_DEFAULTS.items()),
         constant("MISSION_CONTROL_APPLICATION", app),
         constant("MISSION_CONTROL_WORKER_APPLICATION_ID", app),
@@ -1029,8 +1106,9 @@ def mission_control(ctx: Context) -> list[Entry]:
         constant("COORDINATOR_MCP_ENABLED", "false"),
         # Loop iter-1 L1-04: the worker relays released chain links (`mc.chain.start_run`);
         # without it a released consumer stays `pending` forever. The worker then requires
-        # MANIFEST_LAUNCH_BINDINGS_PATH, which the W1 launcher sets (MC_UNMANAGED).
+        # MANIFEST_LAUNCH_BINDINGS_PATH (`--launch-bindings`, below).
         constant("CHAIN_RELAY_ENABLED", "1"),
+        *launch_bindings(ctx),
         # One name each: the runtime and family-writer variables are also the operator
         # deployment's `database_secret_ref` / `family_writer_secret_ref`.
         derived(db_name(app, "PROJECT_REF"), ctx.project_ref, "target.toml project_ref"),
@@ -1049,12 +1127,19 @@ def mission_control(ctx: Context) -> list[Entry]:
         checkpoint_dsn(ctx),
         constant("LANGGRAPH_CHECKPOINT_SCHEMA", "mission_control_runtime"),
         constant("LANGGRAPH_CHECKPOINT_SETUP", "false"),
-        derived("ARTIFACT_PAYLOAD_ROOT", (ctx.out / "payloads").as_posix(), "runtime directory"),
+        derived(
+            "ARTIFACT_PAYLOAD_ROOT",
+            data_dirs(ctx)["ARTIFACT_PAYLOAD_ROOT"].as_posix(),
+            "--payload-root" if ctx.payload_root else "runtime directory",
+        ),
         derived(
             "DEEP_AGENT_SANDBOX_WORKSPACE_ROOT",
-            (ctx.out / "workspaces").as_posix(),
-            "runtime directory",
+            data_dirs(ctx)["DEEP_AGENT_SANDBOX_WORKSPACE_ROOT"].as_posix(),
+            "--workspace-root" if ctx.workspace_root else "runtime directory",
         ),
+        # Windows: child processes and redirected logs print non-ASCII (langgraph dev's banner);
+        # the cp1252 console codec would raise on it.
+        constant("PYTHONIOENCODING", "utf-8"),
         constant("REDIS_URL", LOCAL_REDIS),
         constant("KNOWLEDGE_GATEWAY_REQUIRED", "true"),
         constant("KNOWLEDGE_DISPOSABLE_INSTALLATION", "true"),
@@ -1205,9 +1290,23 @@ PUBLISHER_NAMES = {
 }
 
 
+# `agent_server/tracing.py` refuses LangSmith tracing without both masks, and the defaults in
+# `agent_server/runtime.env` load only when `langgraph dev` runs from `agent_server/` (its
+# `"env"` is resolved against the working directory). Explicit here, whatever the cwd.
+AGENT_SERVER_CONSTANTS = {"LANGSMITH_HIDE_INPUTS": "true", "LANGSMITH_HIDE_OUTPUTS": "true"}
+
+
 def agent_server(entries: list[Entry]) -> list[Entry]:
-    kept = [entry for entry in entries if entry.name not in AGENT_SERVER_WITHHELD]
-    return kept + [blank(name) for name in AGENT_SERVER_WITHHELD]
+    kept = [
+        entry
+        for entry in entries
+        if entry.name not in AGENT_SERVER_WITHHELD and entry.name not in AGENT_SERVER_CONSTANTS
+    ]
+    return (
+        kept
+        + [constant(name, value) for name, value in AGENT_SERVER_CONSTANTS.items()]
+        + [blank(name) for name in AGENT_SERVER_WITHHELD]
+    )
 
 
 # The runtime reader token is not an operator credential: an explicit blank in the operator file.
@@ -1350,16 +1449,25 @@ def build_context(args: argparse.Namespace) -> Context:
         raise Refused("TENANT_ID_INVALID", "--verification-tenant-id must be a lowercase uuid")
 
     integrator_values: dict[str, str] = {}
+    choices: dict[str, str] = {}
     if args.integrator_env is not None:
         path = args.integrator_env.resolve()
         if not path.is_file():
             raise Refused("INTEGRATOR_ENV_MISSING", str(path))
         assert_ignored(path)
         raw = read_env(path)
-        unknown = sorted(set(raw) - set(integrator_names(app)))
+        unknown = sorted(set(raw) - set(integrator_names(app)) - set(INTEGRATOR_IGNORED))
         if unknown:
             raise Refused("INTEGRATOR_ENV_UNKNOWN_NAMES", ",".join(unknown))
-        integrator_values = {key: value for key, value in raw.items() if value}
+        ignored = sorted(set(raw) & set(INTEGRATOR_IGNORED))
+        if ignored:
+            choices["integratorIgnored"] = ",".join(ignored)
+        integrator_values = {
+            key: value for key, value in raw.items() if value and key not in INTEGRATOR_IGNORED
+        }
+    bindings = args.launch_bindings.resolve() if args.launch_bindings else None
+    if bindings is not None:
+        validate_launch_bindings(bindings)
 
     deployment_file = args.deployment_file.resolve() if args.deployment_file else None
     digest = binding_digest_from(deployment_file, app, mc_id) if deployment_file else None
@@ -1409,6 +1517,10 @@ def build_context(args: argparse.Namespace) -> Context:
         graph_pin=load_graph_pin(mc_root) if app == "biotech" else None,
         mc_root=mc_root,
         allow_checkpoint_fallback=args.allow_checkpoint_fallback,
+        choices=choices,
+        launch_bindings=bindings,
+        payload_root=args.payload_root.resolve() if args.payload_root else None,
+        workspace_root=args.workspace_root.resolve() if args.workspace_root else None,
     )
 
 
@@ -1451,6 +1563,21 @@ def run(argv: list[str] | None = None) -> tuple[int, dict[str, Any]]:
     parser.add_argument("--bellabs-root", type=Path)
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument(
+        "--launch-bindings",
+        type=Path,
+        help="operator launch bindings (sprint_oc_w1_bindings.py), validated and written as "
+        "MANIFEST_LAUNCH_BINDINGS_PATH",
+    )
+    parser.add_argument(
+        "--payload-root", type=Path, help="ARTIFACT_PAYLOAD_ROOT (default <out>/payloads)"
+    )
+    parser.add_argument(
+        "--workspace-root",
+        type=Path,
+        help="DEEP_AGENT_SANDBOX_WORKSPACE_ROOT (default <out>/workspaces); a short root where "
+        "Windows long paths are off",
+    )
     args = parser.parse_args(argv)
     try:
         ctx = build_context(args)
@@ -1463,14 +1590,14 @@ def run(argv: list[str] | None = None) -> tuple[int, dict[str, Any]]:
             "knowledge-issuer.jwks.json",
             "ks-seal.pem",
             "bundle-custody.env",
-            "payloads/.keep",
-            "workspaces/.keep",
             "../installation-ids.json",
             *env_files,
             *(f"{name}.incomplete" for name in env_files),
         ]
         for name in checked:
             assert_ignored(ctx.out / name)
+        for directory in data_dirs(ctx).values():
+            assert_ignored_or_outside(directory / ".keep")
         ctx.minted, fresh = mint_values(ctx.out)
         if ctx.tenants:
             ctx.minted["KNOWLEDGE_VERIFICATION_TENANT_ID"] = ctx.tenants[0]
@@ -1528,9 +1655,9 @@ def run(argv: list[str] | None = None) -> tuple[int, dict[str, Any]]:
     except Refused as refusal:
         return 2, {"status": "refused", "code": refusal.code, "detail": refusal.detail}
     try:
-        for directory in ("payloads", "workspaces"):
-            (ctx.out / directory).mkdir(parents=True, exist_ok=True)
-            _harden(ctx.out / directory)
+        for directory in data_dirs(ctx).values():
+            directory.mkdir(parents=True, exist_ok=True)
+            _harden(directory)
     except Refused as refusal:
         return 2, {"status": "refused", "code": refusal.code, "detail": refusal.detail}
     manifest = {

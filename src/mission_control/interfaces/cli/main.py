@@ -28,6 +28,26 @@ from mission_control.interfaces.cli.token import add_token_parser, run_token
 from mission_control.interfaces.cli.wait import add_wait_parsers, run_inbox, run_wait
 
 _BUNDLE_PREFIXES = {"skill_bundle": "skill", "hook_script": "hook", "subagent_profile": "subagent"}
+# Per-request HTTP timeout (seconds): `--timeout`, else MISSION_CONTROL_TIMEOUT, else these.
+# Manifest compile/submit/start resolve against the catalog: ~40-50 s on a remote plane.
+DEFAULT_TIMEOUT_SECONDS = 30.0
+MANIFEST_TIMEOUT_SECONDS = 180.0
+
+
+def request_timeout(args: argparse.Namespace) -> float:
+    explicit = getattr(args, "timeout", None)
+    if explicit is None:
+        raw = os.environ.get("MISSION_CONTROL_TIMEOUT", "").strip()
+        explicit = float(raw) if raw else None
+    if explicit is None:
+        manifest = args.group == "preflight" or (
+            args.group == "mission"
+            and getattr(args, "action", None) in {"compile", "submit", "start"}
+        )
+        return MANIFEST_TIMEOUT_SECONDS if manifest else DEFAULT_TIMEOUT_SECONDS
+    if not 0 < explicit <= 3600:
+        raise ValueError("--timeout must be greater than zero and at most 3600 seconds")
+    return explicit
 
 
 def strict_object(path: str) -> dict[str, Any]:
@@ -1223,6 +1243,7 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--url")
     common.add_argument("--json", action="store_true")
     common.add_argument("--wait", type=float)
+    common.add_argument("--timeout", type=float, help="per-request HTTP timeout in seconds")
     parser = argparse.ArgumentParser(prog="missionctl", parents=[common])
     groups = parser.add_subparsers(dest="group", required=True)
     add_token_parser(groups)
@@ -1537,6 +1558,7 @@ def main(argv: list[str] | None = None) -> int:
             parsed_url.scheme == "http" and parsed_url.hostname in {"localhost", "127.0.0.1", "::1"}
         ):
             raise ValueError("API URL must use HTTPS (HTTP is allowed only for loopback)")
+        timeout = request_timeout(args)
         if deadline_seconds is not None and not 0 < deadline_seconds <= 3600:
             raise ValueError("--wait must be greater than zero and at most 3600 seconds")
         if deadline_seconds is not None and not (
@@ -1557,7 +1579,7 @@ def main(argv: list[str] | None = None) -> int:
                 httpx.Client(
                     base_url=base_url,
                     headers={"Authorization": f"Bearer {token}"},
-                    timeout=30,
+                    timeout=timeout,
                     follow_redirects=False,
                 ) as transport,
                 # Storage uploads carry only the signed URL token, never the API bearer.
@@ -1586,7 +1608,7 @@ def main(argv: list[str] | None = None) -> int:
         with httpx.Client(
             base_url=base_url,
             headers={"Authorization": f"Bearer {token}"},
-            timeout=30,
+            timeout=timeout,
             follow_redirects=False,
         ) as transport:
             client = MissionClient(transport, application)
@@ -1636,7 +1658,7 @@ def main(argv: list[str] | None = None) -> int:
             while True:
                 if deadline_seconds is not None:
                     transport.timeout = httpx.Timeout(
-                        max(0.001, min(30, deadline - time.monotonic()))
+                        max(0.001, min(timeout, deadline - time.monotonic()))
                     )
                 if args.group == "events":
                     return watch_events(transport, client, args)

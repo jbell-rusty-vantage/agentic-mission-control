@@ -1105,3 +1105,115 @@ def test_a_shared_auditor_key_and_the_deployment_namespace(world: dict[str, Path
         world["out"] / "biotech" / "agent-server.env"
     )
     assert agent["MC_AUDITOR_ANTHROPIC_API_KEY"] == ""
+
+
+# --------------------------------------------------------------- Windows runtime (2026-11-28)
+
+
+def test_the_browser_node_is_the_real_executable_not_a_per_shell_link(
+    world: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """fnm puts `fnm_multishells/<pid>_<ts>/node.exe` (a junction) on PATH; it dies with its
+    shell."""
+
+    real = tmp_path / "node-versions" / "installation"
+    real.mkdir(parents=True)
+    (real / "node.exe").write_bytes(b"")
+    link = tmp_path / "fnm_multishells" / "1_2"
+    link.parent.mkdir()
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(real), str(link))
+    else:
+        link.symlink_to(real, target_is_directory=True)
+    monkeypatch.setattr(gen.shutil, "which", lambda name: str(link / "node.exe"))
+    assert _run(world, "--component-installation-id", COMPONENT, app="ai-engineer")[0] == 0
+    mc = _env(world["out"] / "ai-engineer" / "mission-control.env")
+    assert mc["WEB_RESEARCH_AGENT_BROWSER_NODE"] == (real / "node.exe").resolve().as_posix()
+    assert "fnm_multishells" not in mc["WEB_RESEARCH_AGENT_BROWSER_NODE"]
+
+
+def test_the_login_apply_file_with_its_ingress_dsn_is_accepted(world: dict[str, Path]) -> None:
+    """`mission-db login-apply` writes MC_INGRESS_DSN beside the plane logins; no local process
+    reads it, so it is accepted and passed nowhere."""
+
+    secrets_file = world["repo"] / "secrets.env"
+    runtime = (
+        f"postgresql://mc_runtime_login.{AIE_REF}:fake-rt@aws-1.pooler.supabase.com:5432/postgres"
+    )
+    ingress = f"postgresql://mcl_ingress.{AIE_REF}:fake-ingress@aws-1.pooler.supabase.com:5432/x"
+    secrets_file.write_text(
+        f"MC_AIENG_DB_RUNTIME_DSN={runtime}\nMC_INGRESS_DSN={ingress}\n", encoding="utf-8"
+    )
+    args = ("--component-installation-id", COMPONENT, "--integrator-env", str(secrets_file))
+    code, summary = _run(world, *args, app="ai-engineer")
+    assert code == 0, summary
+    assert summary["choices"]["integratorIgnored"] == "MC_INGRESS_DSN"
+    out = world["out"] / "ai-engineer"
+    assert _env(out / "mission-control.env")["MC_AIENG_DB_RUNTIME_DSN"] == tls(world, runtime)
+    for written in out.glob("*.env"):
+        text = written.read_text(encoding="utf-8")
+        assert "fake-ingress" not in text and "MC_INGRESS_DSN" not in text, written.name
+
+
+def test_launch_bindings_are_validated_and_named(world: dict[str, Path], tmp_path: Path) -> None:
+    out = world["out"] / "ai-engineer"
+    code, summary = _run(world, "--component-installation-id", COMPONENT, app="ai-engineer")
+    assert code == 0
+    assert "MANIFEST_LAUNCH_BINDINGS_PATH" not in _env(out / "mission-control.env")
+    assert any("--launch-bindings" in warning for warning in summary["warnings"])
+
+    bindings = ROOT / "deployments/examples/manifest-launch-bindings.deep-agents.example.json"
+    args = ("--component-installation-id", COMPONENT, "--launch-bindings", str(bindings))
+    assert _run(world, *args, app="ai-engineer")[0] == 0
+    for name in ("mission-control.env", "agent-server.env"):
+        assert _env(out / name)["MANIFEST_LAUNCH_BINDINGS_PATH"] == bindings.resolve().as_posix()
+
+    broken = tmp_path / "broken-bindings.json"
+    broken.write_text(json.dumps({"schema_version": "mc.manifest_launch_bindings.v1"}), "utf-8")
+    args = ("--component-installation-id", COMPONENT, "--launch-bindings", str(broken))
+    assert _run(world, *args, app="ai-engineer")[1]["code"] == "LAUNCH_BINDINGS_INVALID"
+    missing = ("--component-installation-id", COMPONENT, "--launch-bindings", str(tmp_path / "x"))
+    assert _run(world, *missing, app="ai-engineer")[1]["code"] == "LAUNCH_BINDINGS_INVALID"
+
+
+def test_short_data_roots_replace_the_runtime_directories(
+    world: dict[str, Path], tmp_path: Path
+) -> None:
+    """Windows with long paths off: Deep Agents workspace paths under the runtime directory
+    reached 295 characters (MAX_PATH 260); a short root outside any repository is allowed."""
+
+    payloads, workspaces = tmp_path / "mcx" / "pl", tmp_path / "mcx" / "ws"
+    args = ("--payload-root", str(payloads), "--workspace-root", str(workspaces))
+    assert _run(world, "--component-installation-id", COMPONENT, *args)[0] == 0
+    mc = _env(world["out"] / "biotech" / "mission-control.env")
+    assert mc["ARTIFACT_PAYLOAD_ROOT"] == payloads.resolve().as_posix()
+    assert mc["DEEP_AGENT_SANDBOX_WORKSPACE_ROOT"] == workspaces.resolve().as_posix()
+    for path in (payloads, workspaces):
+        assert path.is_dir()
+        if os.name == "nt":
+            assert all(not inherited for _, inherited in gen.acl_principals(path))
+    # A root inside a repository must still be ignored there.
+    tracked = world["repo"] / "visible"
+    args = ("--payload-root", str(tracked))
+    code, summary = _run(world, "--component-installation-id", COMPONENT, *args)
+    assert (code, summary["code"]) == (2, "OUTPUT_NOT_IGNORED")
+
+
+def test_the_agent_server_env_masks_tracing_whatever_the_working_directory(
+    world: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mission_control.adapters.agent_server import tracing
+
+    assert _run(world, "--component-installation-id", COMPONENT, app="ai-engineer")[0] == 0
+    out = world["out"] / "ai-engineer"
+    agent, mc = _env(out / "agent-server.env"), _env(out / "mission-control.env")
+    assert agent["LANGSMITH_HIDE_INPUTS"] == agent["LANGSMITH_HIDE_OUTPUTS"] == "true"
+    assert "LANGSMITH_HIDE_INPUTS" not in mc  # the worker keeps its own redacting processors
+    assert agent["PYTHONIOENCODING"] == mc["PYTHONIOENCODING"] == "utf-8"
+    for name, value in agent.items():
+        monkeypatch.setenv(name, value)
+    # As the MC `.env` makes technical_api do: tracing on. The masked posture holds.
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    tracing.require_masked_tracing_posture()
