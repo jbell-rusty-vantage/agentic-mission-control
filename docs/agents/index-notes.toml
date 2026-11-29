@@ -22,7 +22,7 @@ decisions = ["decisions"]
 goals = ["goals"]
 
 [skills]
-line = "start a session or place a fact: belllabs-method · find or update docs, truth pass: sdlc-docs · assert an MC fact: mission-control-docs · Deep Agents API: deep-agents-core · subagents or HITL: deep-agents-orchestration · unclear provider behaviour: provider-research · design before code: architecture-projection · interview the owner: grill-with-answers · build test-first: tdd · something broken: diagnosing-bugs · edit AGENTS.md or a skill: writing-for-agents"
+line = "start a session or place a fact: belllabs-method · find or update docs, truth pass: sdlc-docs · assert an MC fact: mission-control-docs · Deep Agents, LangGraph, LangChain: langchain-build-agent (then the docs MCP servers) · LangSmith tracing: langchain-agent-tracing · unclear provider behaviour: provider-research · design before code: architecture-projection · interview the owner: grill-with-answers · build test-first: tdd · something broken: diagnosing-bugs · edit AGENTS.md or a skill: writing-for-agents"
 tracker = "Tracker: Linear overtonbell/OVE, project Mission Control (docs/agents/issue-tracker.md) · labels: docs/agents/triage-labels.md · domain docs: single-context GLOSSARY.md and docs/adr (docs/agents/domain.md)"
 
 [verify]

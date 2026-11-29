@@ -33,13 +33,13 @@ The automated test suite was removed on 2026-11-29 ahead of the rebuild (owner d
 - Use `GLOSSARY.md` terms and honour its Avoid lists → review.
 - Commit when an issue's work is complete and verified; push at gate release and session end (owner rule 2026-10-27) → review.
 
-<!-- BEGIN:sdlc v=0.3.0 src=b2840cb33425 -->
+<!-- BEGIN:sdlc v=0.3.0 src=abcc3f6412ee -->
 ## Repository guide
 General Mission Control runtime and the common database component. Provider consolidation, one provider at a time; Deep Agents is the primary lane and the reference adapter shape (ADR-0005). Not here: application knowledge (`integrations/biotech`, never imported by the kernel), AI Engineer or Biotech schema authority, Knowledge Services internals.
 Knowledge: [index](docs/knowledge/index.md) (one question per concept, 9 categories) · code map: [CODE-MAP](docs/CODE-MAP.md) · search: `python docs/tools/okf_search.py "<terms>"` (`--programs` adds program documents) · retrieval fixtures: `.sdlc/fixtures/retrieval/`
 
 ## Skills
-start a session or place a fact: belllabs-method · find or update docs, truth pass: sdlc-docs · assert an MC fact: mission-control-docs · Deep Agents API: deep-agents-core · subagents or HITL: deep-agents-orchestration · unclear provider behaviour: provider-research · design before code: architecture-projection · interview the owner: grill-with-answers · build test-first: tdd · something broken: diagnosing-bugs · edit AGENTS.md or a skill: writing-for-agents
+start a session or place a fact: belllabs-method · find or update docs, truth pass: sdlc-docs · assert an MC fact: mission-control-docs · Deep Agents, LangGraph, LangChain: langchain-build-agent (then the docs MCP servers) · LangSmith tracing: langchain-agent-tracing · unclear provider behaviour: provider-research · design before code: architecture-projection · interview the owner: grill-with-answers · build test-first: tdd · something broken: diagnosing-bugs · edit AGENTS.md or a skill: writing-for-agents
 Tracker: Linear overtonbell/OVE, project Mission Control (docs/agents/issue-tracker.md) · labels: docs/agents/triage-labels.md · domain docs: single-context GLOSSARY.md and docs/adr (docs/agents/domain.md)
 
 ## Verify
