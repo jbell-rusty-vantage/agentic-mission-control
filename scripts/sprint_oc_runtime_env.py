@@ -1382,7 +1382,7 @@ def build_context(args: argparse.Namespace) -> Context:
     default_ca = (
         bellabs
         / "platform"
-        / "mission-control"
+        / "agentic-mission-control"
         / ".scratch"
         / "sprint-oc"
         / "runtime"
