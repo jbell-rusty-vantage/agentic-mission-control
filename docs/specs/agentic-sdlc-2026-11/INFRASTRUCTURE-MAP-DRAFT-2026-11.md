@@ -33,13 +33,13 @@ proof the variable is loaded at runtime.
 
 | Thing | Identity | Where the credential lives (local / CI / cloud) | How an agent reaches it | Owner doc |
 | --- | --- | --- | --- | --- |
-| **biotech-db** (disposable) | Supabase `biotech-research-ingestion`, ref `bxnetwiimwhtlrjlbtab`, MC installation `01a103c0-…-29dda83c842b` (DPC:11) | MC and BKS `.env` as `DATABASE_DIRECT`, `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*` (DPC:30,35); legacy JWT in `platform/mission-control/.scratch/sprint-oc/secrets/biotech/legacy-jwt.env` (DPC:39) / no CI / none | MCP `supabase-biotech` (read-only, PAT header `${SUPABASE_MCP_ACCESS_TOKEN}`, `.mcp.json:7`); DSNs through `scripts/sprint_oc_runtime_env.py` | DPC §1, `ENVIRONMENT-AND-DATABASES.md:19` |
+| **biotech-db** (disposable) | Supabase `biotech-research-ingestion`, ref `bxnetwiimwhtlrjlbtab`, MC installation `01a103c0-…-29dda83c842b` (DPC:11) | MC and BKS `.env` as `DATABASE_DIRECT`, `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*` (DPC:30,35); legacy JWT in `platform/agentic-mission-control/.scratch/sprint-oc/secrets/biotech/legacy-jwt.env` (DPC:39) / no CI / none | MCP `supabase-biotech` (read-only, PAT header `${SUPABASE_MCP_ACCESS_TOKEN}`, `.mcp.json:7`); DSNs through `scripts/sprint_oc_runtime_env.py` | DPC §1, `ENVIRONMENT-AND-DATABASES.md:19` |
 | **biotech-graph** (disposable) | Aura "Biotech KG" `8032ec07` (DPC:12; pinned `deployments/biotech/graph.toml:12`) | MC and BKS `.env` `NEO4J_URI`, `NEO4J_AURA_USERNAME`, `NEO4J_AURA_PASSWORD` (DPC:31); generated `runtime/biotech/install.env:21-23` / none / none | No MCP. The planned `neo4j-biotech` (DPC:77) is absent from every `.mcp.json`. Access is through BKS kg-ops/executor. | DPC §2.2 |
 | **aieng-db** (disposable) | Supabase `supabase-blue-ocean`, ref `wkythqbofmckbuoothhn`, pooler login `postgres.wkythqbofmckbuoothhn` (DPC:13) | `aiengineer/.env` (not in any git repo) and every `aiengineer/*/.env`, plus KS `.env`, as `POSTGRES_URL*`, `SUPABASE_*` (DPC:36,38) / none / Vercel project env (two linked projects, §2.7) | MCP `supabase-aieng` (`.mcp.json:3`, OAuth, **no header, so not authenticated in this session**); DSNs through the generator (`sprint_oc_runtime_env.py:107`) | DPC §1 |
 | **aieng-graph**: NEVER WRITE | Aura `4773dc72` (DPC:14); refused by `deployments/biotech/graph.toml:17` | `aiengineer/*/.env` and KS `.env` `NEO4J_AURA_URI`, `NEO4J_AURA_USERNAME`, `NEO4J_AURA_PASSWORD` (DPC:37-38) / none / none | Not reached; no MCP (DPC:79-80) | DPC:14 |
 | Supabase org | Vercel-managed "Overton's projects" `vercel_icfg_SIEqFciu9zf7npelC0RqFUee` (DPC:16) | `SUPABASE_MCP_ACCESS_TOKEN`: Windows user env (set) **and** MC `.env:163` | Dashboard via Vercel → Storage → Supabase (DPC:17). Also the claude.ai Supabase connector, which is org-wide and exposes write tools (DPC:85-86) | DPC §2.1 |
 | GitHub | `git@github-legacy:Overton77/<repo>.git` (§2); ssh alias `github-legacy` → `~/.ssh/id_rsa_legacy` (`~/.ssh/config:2`) | ssh key local / `KS_READ_TOKEN`, `MAINTENANCE_APP_PRIVATE_KEY`, `CURSOR_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` repo secrets (KS, AIDB workflows) / GitHub App `MC_GITHUB_APP_*` names in MC `.env` | git over ssh. `gh` CLI: **active account `jbell-rusty-vantage`**, while `Overton77` is logged in but inactive | SPEC-01 §10 |
-| Linear | workspace `overtonbell`, team `OVE` (`docs/agents/issue-tracker.md:9`) | MC `.env` `LINEAR_API_KEY:123` (also in BKS `.env`) / repo secret (planned, SPEC-01 §10) / network secret (planned) | MCP `linear`, in both `platform/mission-control/.mcp.json:3` and user `~/.claude.json`; GraphQL | `issue-tracker.md` |
+| Linear | workspace `overtonbell`, team `OVE` (`docs/agents/issue-tracker.md:9`) | MC `.env` `LINEAR_API_KEY:123` (also in BKS `.env`) / repo secret (planned, SPEC-01 §10) / network secret (planned) | MCP `linear`, in both `platform/agentic-mission-control/.mcp.json:3` and user `~/.claude.json`; GraphQL | `issue-tracker.md` |
 | Model vendors | Anthropic producer, Anthropic auditor, OpenAI judge (DPC:34) | MC `.env` `ANTHROPIC_API_KEY:110`, `SECOND_ANTHROPIC_API_KEY:161`, `OPENAI_API_KEY:1`; generated as `MC_AUDITOR_ANTHROPIC_API_KEY`, `MC_JUDGE_OPENAI_API_KEY` (`sprint_oc_runtime_env.py:101-102`) / KS repo secrets / none | env injection by the generator | DPC:34, DPC:103 |
 | Cursor adapter | `agent` CLI 2026.10.01-14929f9 | `CURSOR_API_KEY` in MC `.env` **twice with different values** (`:29`, `:147`), and in KS, BKS and `aiengineer/*` `.env` / KS repo secret / Cursor account | `agent` CLI; `.sdlc/cli.mjs propose` is planned | SPEC-01 §8, §10 |
 | LangSmith | project names `LANGSMITH_PROJECT`, `AGENT_SERVER_LANGSMITH_PROJECT` | MC and BKS `.env` `LANGSMITH_API_KEY` / none / none | env | `ENVIRONMENT-AND-DATABASES.md:28` |
@@ -48,7 +48,7 @@ proof the variable is loaded at runtime.
 | Local Postgres / Redis | `sprint-v-pg17` `127.0.0.1:55433` (**running**); owner app DB `:55432` (`APPLICATION_*`, **not running**); Redis `:16379` | container env (`POSTGRES_USER=sprintv`) | docker | DPC:21-22 |
 | Unregistered local containers | `mc-overnight-20261029-pg17` `127.0.0.1:55434`; Supabase local stack `disposable-overnight-20261029`, kong `0.0.0.0:54821`, db `0.0.0.0:54822` (running, `docker ps`) | unknown | docker | none (§5) |
 | WSL2 | `Ubuntu` (Running, v2, default), `docker-desktop` (Running, v2); MC API `127.0.0.1:18090` in WSL (`WSL2_WORKER_RUNBOOK.md:23`) | in memory over stdin from the private operator script (`WSL2_WORKER_RUNBOOK.md:61-62`) | `wsl` | `WSL2_WORKER_RUNBOOK.md` |
-| Cloud environments | Cursor `platform/mission-control/.cursor/environment.json` (`mc:envkit.mission-control-dev@1`, ports 8000/8080); `aiengineer/ai-engineer-industry-cloud-automated-research/.cursor/environment.json` (port 4848); **no Claude Code cloud environment found** | per environment (Cursor account secrets; not inspectable from disk) | the session | SPEC-01 §10 (one per repository is planned for the last slice) |
+| Cloud environments | Cursor `platform/agentic-mission-control/.cursor/environment.json` (`mc:envkit.mission-control-dev@1`, ports 8000/8080); `aiengineer/ai-engineer-industry-cloud-automated-research/.cursor/environment.json` (port 4848); **no Claude Code cloud environment found** | per environment (Cursor account secrets; not inspectable from disk) | the session | SPEC-01 §10 (one per repository is planned for the last slice) |
 | `.secrets/` (proposed) | `BellLabs/.secrets/{biotech-db,biotech-graph,aieng-db,aieng-graph,models,supabase-account}.env` (DPC:94-104) | **does not exist** (checked 2026-11-01) | none | DPC §3 |
 
 ### 1b. Host CLIs (Windows, `--version` on 2026-11-01)
@@ -67,7 +67,7 @@ proof the variable is loaded at runtime.
 
 ## 2. Per repository
 
-### 2.1 `platform/mission-control` (branch `sprint-oc`)
+### 2.1 `platform/agentic-mission-control` (branch `sprint-oc`)
 
 | Thing | Identity | Where the credential lives (local / CI / cloud) | How an agent reaches it | Owner doc |
 | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ proof the variable is loaded at runtime.
 | Runtime ports | MC API 8000 (ai-engineer) / 8001 (biotech); KS executor 4310 / 4311; BKS executor 4020; Agent Server 2024 / 2025 (`sprint_oc_runtime_env.py:95-96`); WSL API 18090 (`WSL2_WORKER_RUNBOOK.md:23`) | n/a | local | `ENVIRONMENT-AND-DATABASES.md` §4 |
 | Cloud | Cursor `.cursor/environment.json` (Dockerfile, `cloud-install/start/infra.sh`); deployments `cloud_runtime`, `worker-aws`, `ingress-vercel` (templates; no deployment checked) | Cursor account | Cursor cloud agent | SPEC-01 §10 |
 
-### 2.2 `platform/knowledge-services` (branch `sprint-oc`)
+### 2.2 `platform/agent-knowledge-services` (branch `sprint-oc`)
 
 | Thing | Identity | Where the credential lives (local / CI / cloud) | How an agent reaches it | Owner doc |
 | --- | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ proof the variable is loaded at runtime.
 | Executor | port 4020 ("firewall it", `ENVIRONMENT-AND-DATABASES.md:63`) | generated `bks-executor.env` | HTTP/MCP | n/a |
 | MCP | `pubmed`, `pubchem`, `clinicaltrialsgov` (http), `edgartools` (uvx, env `EDGAR_IDENTITY`) (`.mcp.json:3-6`) | `EDGAR_IDENTITY` in BKS `.env` | client | DPC:84-85 |
 
-### 2.5 `aiengineer/ai-engineer-db-contract` (branch `sprint-oc`)
+### 2.5 `aiengineer/agent-engineer-db-contract` (branch `sprint-oc`)
 
 | Thing | Identity | Where the credential lives (local / CI / cloud) | How an agent reaches it | Owner doc |
 | --- | --- | --- | --- | --- |
@@ -137,8 +137,8 @@ proof the variable is loaded at runtime.
 
 ## 3. Env variable name matrix
 
-Columns: MC = `platform/mission-control`, KS = `platform/knowledge-services`, BKS =
-`biotech/biotech-knowledge-services`, AIDB = `aiengineer/ai-engineer-db-contract`, DASH =
+Columns: MC = `platform/agentic-mission-control`, KS = `platform/agent-knowledge-services`, BKS =
+`biotech/biotech-knowledge-services`, AIDB = `aiengineer/agent-engineer-db-contract`, DASH =
 `agents_dashboard`, CLOUD = `ai-engineer-industry-cloud-automated-research`, PRE =
 `research_starter_pre_research_agent`, AIE = the non-repo `aiengineer/.env`. `agentic-sdlc` and
 `ai-engineer-meta` have no `.env` and no env reads, so they are omitted. Cells: **E** = in that
@@ -148,47 +148,47 @@ DPC citation, or "observed" (host match), or blank.
 
 | Name | MC | KS | BKS | AIDB | DASH | CLOUD | PRE | AIE | One reader (file:line) | Plane |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `AGENT_SERVER_LANGSMITH_PROJECT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:972` |  |
-| `AI_GATEWAY_API_KEY` | · | E+C | · | · | · | E | E | E | `platform/knowledge-services/apps/jev/src/index.ts:29` |  |
+| `AGENT_SERVER_LANGSMITH_PROJECT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:972` |  |
+| `AI_GATEWAY_API_KEY` | · | E+C | · | · | · | E | E | E | `platform/agent-knowledge-services/apps/jev/src/index.ts:29` |  |
 | `AMAZON_Account` | E | · | E | · | · | · | · | · | none found |  |
 | `AMAZON_ARN` | E | · | E | · | · | · | · | · | none found |  |
 | `AMAZON_USER_ID` | E | · | E | · | · | · | · | · | none found |  |
-| `ANTHROPIC_API_KEY` | E+C | C | E | · | · | · | · | · | `platform/mission-control/.agents/skills/coding-cli-jobs/scripts/adapters/common.py:54` | model vendor (DPC:34) |
+| `ANTHROPIC_API_KEY` | E+C | C | E | · | · | · | · | · | `platform/agentic-mission-control/.agents/skills/coding-cli-jobs/scripts/adapters/common.py:54` | model vendor (DPC:34) |
 | `APIFY_API_KEY` | · | · | · | · | · | · | E+C | · | `aiengineer/research_starter_pre_research_agent/apify-transcript-ingest/ingest.mts:384` |  |
 | `APIFY_USER_ID` | · | · | · | · | · | · | E | · | none found |  |
-| `APPLICATION_DATABASE_DIRECT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/experiments/langgraph_temporal_stagegraph/config.py:27` | MC/BKS: local 127.0.0.1:55432 (DPC:32) |
-| `APPLICATION_DATABASE_URL` | E+C | · | E | · | · | · | · | · | `platform/mission-control/experiments/langgraph_temporal_stagegraph/config.py:28` | registry silent; empty in MC/BKS .env |
-| `APPLICATION_MIGRATION_DATABASE_DIRECT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/experiments/langgraph_temporal_stagegraph/config.py:35` | MC/BKS: local 127.0.0.1:55432 (DPC:32) |
-| `APPLICATION_POSTGRES_PORT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/docker-compose.yml:21` |  |
+| `APPLICATION_DATABASE_DIRECT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/experiments/langgraph_temporal_stagegraph/config.py:27` | MC/BKS: local 127.0.0.1:55432 (DPC:32) |
+| `APPLICATION_DATABASE_URL` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/experiments/langgraph_temporal_stagegraph/config.py:28` | registry silent; empty in MC/BKS .env |
+| `APPLICATION_MIGRATION_DATABASE_DIRECT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/experiments/langgraph_temporal_stagegraph/config.py:35` | MC/BKS: local 127.0.0.1:55432 (DPC:32) |
+| `APPLICATION_POSTGRES_PORT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/docker-compose.yml:21` |  |
 | `AURA_INSTANCEID` | · | · | · | · | E | · | · | · | none found | registry names e40f2c21 for agents_dashboard (DPC:18,37); observed = UNKNOWN e40f2c21 |
 | `AURA_INSTANCENAME` | · | · | · | · | E | · | · | · | none found |  |
 | `AWS_BEARER_TOKEN_BEDROCK` | E | E | E | · | E | E | E | E | none found |  |
-| `AWS_REGION` | E+C | E | E | · | E | E | E | E | `platform/mission-control/deployments/cloud_runtime/plan.py:51` |  |
+| `AWS_REGION` | E+C | E | E | · | E | E | E | E | `platform/agentic-mission-control/deployments/cloud_runtime/plan.py:51` |  |
 | `BEDROCK_EMBEDDING_MODEL_ID` | E | · | E | · | · | · | · | · | none found |  |
 | `BEDROCK_EMBEDDING_MODEL_ID_FALLBACK` | E | · | E | · | · | · | · | · | none found |  |
-| `CANONICAL_LOCAL_ONLY` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/packages/host/src/server/shared.ts:16` |  |
+| `CANONICAL_LOCAL_ONLY` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/packages/host/src/server/shared.ts:16` |  |
 | `CLERK_SECRET_KEY` | E | · | E | · | · | · | · | · | none found |  |
 | `CODEX_EMAIL` | E | · | · | · | · | · | · | · | none found |  |
-| `CONTEXT7_API_KEY` | C | E | · | · | · | E+C | E | E | `platform/mission-control/scripts/aieng_stagegraph.py:62` |  |
-| `CURSOR_API_KEY` | E+C | E+C | E | · | E | E | · | E | `platform/mission-control/.agents/skills/coding-cli-jobs/scripts/agentjob.py:41` |  |
+| `CONTEXT7_API_KEY` | C | E | · | · | · | E+C | E | E | `platform/agentic-mission-control/scripts/aieng_stagegraph.py:62` |  |
+| `CURSOR_API_KEY` | E+C | E+C | E | · | E | E | · | E | `platform/agentic-mission-control/.agents/skills/coding-cli-jobs/scripts/agentjob.py:41` |  |
 | `CURSOR_EMAIL` | E | · | · | · | · | · | · | · | none found |  |
 | `CURSOR_PASSWORD` | E | · | · | · | · | · | · | · | none found |  |
-| `DATABASE_DIRECT` | E+C | C | E | · | · | · | · | · | `platform/mission-control/scripts/fast_track_dry_run.py:292` | MC/BKS: biotech-db (DPC:30,35) |
-| `DATABASE_URL` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/report_source_proof.py:43` | MC/BKS: biotech-db (DPC:30,35) |
-| `DAYTONA_API_KEY` | E+C | · | E | · | · | · | · | · | `platform/mission-control/src/mission_control/domain/frames/body.py:41` |  |
+| `DATABASE_DIRECT` | E+C | C | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/fast_track_dry_run.py:292` | MC/BKS: biotech-db (DPC:30,35) |
+| `DATABASE_URL` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/report_source_proof.py:43` | MC/BKS: biotech-db (DPC:30,35) |
+| `DAYTONA_API_KEY` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/src/mission_control/domain/frames/body.py:41` |  |
 | `DAYTONA_IDLE_TTL_SECONDS` | E | · | E | · | · | · | · | · | none found |  |
 | `DAYTONA_SNAPSHOT` | E | · | E | · | · | · | · | · | none found |  |
-| `DIRECT_URL` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/report_source_proof.py:44` | MC/BKS: biotech-db (DPC:30,35) |
-| `EDGAR_IDENTITY` | C | · | E+C | · | · | · | · | · | `platform/mission-control/packages/mission-control-db-contract/seeds/agent_capabilities.py:196` |  |
+| `DIRECT_URL` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/report_source_proof.py:44` | MC/BKS: biotech-db (DPC:30,35) |
+| `EDGAR_IDENTITY` | C | · | E+C | · | · | · | · | · | `platform/agentic-mission-control/packages/mission-control-db-contract/seeds/agent_capabilities.py:196` |  |
 | `EMBEDDING_MODEL_COHERE` | · | E | · | · | E | E | E | E | none found |  |
 | `EVE_TRACES` | · | · | · | · | · | · | E | · | none found |  |
 | `EVE_TRACES_CONTENT` | · | · | · | · | · | · | E | · | none found |  |
-| `EXA_API_KEY` | E+C | E | E+C | · | · | E | E | · | `platform/mission-control/src/mission_control/domain/frames/body.py:37` |  |
-| `FIRECRAWL_API_KEY` | E+C | E+C | E+C | · | E | E+C | E | E | `platform/mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/web_research_runtime.py:502` |  |
+| `EXA_API_KEY` | E+C | E | E+C | · | · | E | E | · | `platform/agentic-mission-control/src/mission_control/domain/frames/body.py:37` |  |
+| `FIRECRAWL_API_KEY` | E+C | E+C | E+C | · | E | E+C | E | E | `platform/agentic-mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/web_research_runtime.py:502` |  |
 | `FLY_TOKEN` | · | · | E+C | · | · | · | · | · | `biotech/biotech-knowledge-services/scripts/fly.sh:3` |  |
-| `GH_TOKEN` | C | · | · | · | · | · | E+C | · | `platform/mission-control/src/mission_control/adapters/github/credentials.py:11` |  |
+| `GH_TOKEN` | C | · | · | · | · | · | E+C | · | `platform/agentic-mission-control/src/mission_control/adapters/github/credentials.py:11` |  |
 | `GITHUB_API_URL` | · | · | · | · | · | · | E+C | · | `aiengineer/research_starter_pre_research_agent/scripts/dev/probe-entity-metrics.mjs:88` |  |
-| `GITHUB_TOKEN` | C | · | · | · | · | · | E+C | · | `platform/mission-control/scripts/aieng_stagegraph.py:63` |  |
+| `GITHUB_TOKEN` | C | · | · | · | · | · | E+C | · | `platform/agentic-mission-control/scripts/aieng_stagegraph.py:63` |  |
 | `GITHUB_USERNAME` | · | · | · | · | · | · | E+C | · | `aiengineer/research_starter_pre_research_agent/scripts/dev/probe-entity-metrics.mjs:18` |  |
 | `GITKRAKEN_TOKEN` | · | · | E | · | · | · | · | · | none found |  |
 | `GOOGLE_API_KEY` | · | · | · | · | E | · | · | · | none found |  |
@@ -196,22 +196,22 @@ DPC citation, or "observed" (host match), or blank.
 | `GRAPHQL_API_KEY` | · | · | E+C | · | · | · | · | · | `biotech/biotech-knowledge-services/apps/graphql-api/bench/common.ts:128` |  |
 | `HERENOW_API_KEY` | · | · | · | · | · | · | · | E | none found |  |
 | `HUMANUPGRADE_RESEARCH_REPORTS_BUCKET` | E | · | E | · | · | · | · | · | none found |  |
-| `INTERFAZE_API_KEY` | · | E+C | · | · | · | · | · | · | `platform/knowledge-services/apps/worker/src/verification-structured-extraction-runtime.ts:84` |  |
-| `JEV_API_KEY` | E | E+C | E | · | · | · | · | · | `platform/knowledge-services/apps/jev/src/index.ts:29` |  |
-| `KNOWLEDGE_API_IDENTITIES` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/apps/api/src/index.ts:44` |  |
-| `KNOWLEDGE_API_TOKEN` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/apps/cli/src/benchmark-capture.ts:190` |  |
-| `KNOWLEDGE_API_URL` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/apps/api/src/index.ts:39` |  |
-| `KNOWLEDGE_PERSISTENCE_MODE` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/packages/host/src/server/worker.ts:31` |  |
-| `LANGSMITH_API_KEY` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:1033` |  |
-| `LANGSMITH_ENDPOINT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:168` |  |
-| `LANGSMITH_HIDE_INPUTS` | E+C | · | E | · | · | · | · | · | `platform/mission-control/src/mission_control/adapters/agent_server/health.py:40` |  |
-| `LANGSMITH_HIDE_OUTPUTS` | E+C | · | E | · | · | · | · | · | `platform/mission-control/src/mission_control/adapters/agent_server/health.py:40` |  |
-| `LANGSMITH_PROJECT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/deployments/cloud_runtime/plan.py:25` |  |
-| `LANGSMITH_TRACING` | E+C | C | E | · | · | · | · | · | `platform/mission-control/deployments/cloud_runtime/plan.py:27` |  |
-| `LINEAR_API_KEY` | E+C | · | E | · | · | · | · | · | `platform/mission-control/docs/specs/archive/fast-track-2026-10/linear_note.py:9` |  |
-| `MC_GITHUB_APP_ID` | E+C | · | · | · | · | · | · | · | `platform/mission-control/src/mission_control/adapters/github/credentials.py:7` |  |
-| `MC_GITHUB_APP_INSTALLATION_ID` | E+C | · | · | · | · | · | · | · | `platform/mission-control/src/mission_control/adapters/github/credentials.py:7` |  |
-| `MC_GITHUB_APP_PRIVATE_KEY_PATH` | E+C | · | · | · | · | · | · | · | `platform/mission-control/src/mission_control/adapters/github/credentials.py:8` |  |
+| `INTERFAZE_API_KEY` | · | E+C | · | · | · | · | · | · | `platform/agent-knowledge-services/apps/worker/src/verification-structured-extraction-runtime.ts:84` |  |
+| `JEV_API_KEY` | E | E+C | E | · | · | · | · | · | `platform/agent-knowledge-services/apps/jev/src/index.ts:29` |  |
+| `KNOWLEDGE_API_IDENTITIES` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/apps/api/src/index.ts:44` |  |
+| `KNOWLEDGE_API_TOKEN` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/apps/cli/src/benchmark-capture.ts:190` |  |
+| `KNOWLEDGE_API_URL` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/apps/api/src/index.ts:39` |  |
+| `KNOWLEDGE_PERSISTENCE_MODE` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/packages/host/src/server/worker.ts:31` |  |
+| `LANGSMITH_API_KEY` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:1033` |  |
+| `LANGSMITH_ENDPOINT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:168` |  |
+| `LANGSMITH_HIDE_INPUTS` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/src/mission_control/adapters/agent_server/health.py:40` |  |
+| `LANGSMITH_HIDE_OUTPUTS` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/src/mission_control/adapters/agent_server/health.py:40` |  |
+| `LANGSMITH_PROJECT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/deployments/cloud_runtime/plan.py:25` |  |
+| `LANGSMITH_TRACING` | E+C | C | E | · | · | · | · | · | `platform/agentic-mission-control/deployments/cloud_runtime/plan.py:27` |  |
+| `LINEAR_API_KEY` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/docs/specs/archive/fast-track-2026-10/linear_note.py:9` |  |
+| `MC_GITHUB_APP_ID` | E+C | · | · | · | · | · | · | · | `platform/agentic-mission-control/src/mission_control/adapters/github/credentials.py:7` |  |
+| `MC_GITHUB_APP_INSTALLATION_ID` | E+C | · | · | · | · | · | · | · | `platform/agentic-mission-control/src/mission_control/adapters/github/credentials.py:7` |  |
+| `MC_GITHUB_APP_PRIVATE_KEY_PATH` | E+C | · | · | · | · | · | · | · | `platform/agentic-mission-control/src/mission_control/adapters/github/credentials.py:8` |  |
 | `MC_GITHUB_CLIENT_ID` | E | · | · | · | · | · | · | · | none found |  |
 | `MC_GITHUB_CLIENT_SECRET` | E | · | · | · | · | · | · | · | none found |  |
 | `MEM0_API_KEY` | E | · | E | · | · | · | · | · | none found |  |
@@ -220,36 +220,36 @@ DPC citation, or "observed" (host match), or blank.
 | `NEO4J_AURA_INSTANCE_ID` | E | · | E | · | · | · | · | · | none found | MC/BKS: biotech-graph (DPC:31,35) |
 | `NEO4J_AURA_INSTANCE_NAME` | E | · | E | · | · | · | · | · | none found |  |
 | `NEO4J_AURA_MCP` | · | E | · | · | E | E | E | E | none found | registry silent; host observed = aieng-graph 4773dc72 |
-| `NEO4J_AURA_PASSWORD` | E+C | E | E+C | · | E | E | E | E | `platform/mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/neo4j.py:18` | MC/BKS: biotech-graph (DPC:31); aiengineer/* and KS: aieng-graph (DPC:37) |
+| `NEO4J_AURA_PASSWORD` | E+C | E | E+C | · | E | E | E | E | `platform/agentic-mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/neo4j.py:18` | MC/BKS: biotech-graph (DPC:31); aiengineer/* and KS: aieng-graph (DPC:37) |
 | `NEO4J_AURA_QUERY_API` | E | · | E | · | · | · | · | · | none found | MC/BKS: UNKNOWN Aura 9c6755c0 (DPC:33) |
-| `NEO4J_AURA_URI` | C | E | · | · | E | E | E | E | `platform/mission-control/deployments/biotech/graph.toml:16` | aiengineer/* and KS: aieng-graph (DPC:37,38) |
-| `NEO4J_AURA_USERNAME` | E+C | E | E+C | · | E | E | E | E | `platform/mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/neo4j.py:18` | MC/BKS: biotech-graph (DPC:31); aiengineer/* and KS: aieng-graph (DPC:37) |
-| `NEO4J_DATABASE` | C | · | x+C | · | E | · | · | · | `platform/mission-control/tests/fixtures/qualia_stagegraph.py:335` |  |
+| `NEO4J_AURA_URI` | C | E | · | · | E | E | E | E | `platform/agentic-mission-control/deployments/biotech/graph.toml:16` | aiengineer/* and KS: aieng-graph (DPC:37,38) |
+| `NEO4J_AURA_USERNAME` | E+C | E | E+C | · | E | E | E | E | `platform/agentic-mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/neo4j.py:18` | MC/BKS: biotech-graph (DPC:31); aiengineer/* and KS: aieng-graph (DPC:37) |
+| `NEO4J_DATABASE` | C | · | x+C | · | E | · | · | · | `platform/agentic-mission-control/tests/fixtures/qualia_stagegraph.py:335` |  |
 | `NEO4J_LOCAL_DBNAME` | · | · | · | · | E | · | · | · | none found |  |
 | `NEO4J_LOCAL_PASSWORD` | · | · | · | · | E | · | · | · | none found |  |
 | `NEO4J_LOCAL_URI` | · | · | · | · | E | · | · | · | none found |  |
 | `NEO4J_LOCAL_USER` | · | · | · | · | E | · | · | · | none found |  |
-| `NEO4J_PASSWORD` | C | · | x+C | · | E | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:807` |  |
+| `NEO4J_PASSWORD` | C | · | x+C | · | E | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:807` |  |
 | `NEO4J_QUERY_API_URL` | · | E | · | · | E | E | E | E | none found | registry silent; host observed = aieng-graph 4773dc72 |
-| `NEO4J_URI` | E+C | C | E+C | · | E | · | · | · | `platform/mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/neo4j.py:18` | MC/BKS: biotech-graph (DPC:31,35); DASH: observed UNKNOWN e40f2c21 (DPC:18-19) |
-| `NEO4J_USERNAME` | C | · | x+C | · | E | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:806` |  |
+| `NEO4J_URI` | E+C | C | E+C | · | E | · | · | · | `platform/agentic-mission-control/integrations/biotech/src/biotech_mission_adapters/adapters/infrastructure/neo4j.py:18` | MC/BKS: biotech-graph (DPC:31,35); DASH: observed UNKNOWN e40f2c21 (DPC:18-19) |
+| `NEO4J_USERNAME` | C | · | x+C | · | E | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:806` |  |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | E | · | E | · | · | · | · | · | none found |  |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | · | E | · | · | E | E | E | E | none found |  |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | · | E | · | · | E | E | E | E | none found |  |
 | `NEXT_PUBLIC_SUPABASE_URL` | · | E | · | · | E | E | E | E | none found | registry silent; host observed = aieng-db |
-| `NODE_ENV` | E | x+C | E+C | · | C | · | · | · | `platform/knowledge-services/apps/api/src/index.ts:39` |  |
-| `OPENAI_API_KEY` | E+C | C | E+C | C | E | · | · | · | `platform/mission-control/.agents/skills/coding-cli-jobs/scripts/agentjob.py:45` | model vendor (DPC:34) |
+| `NODE_ENV` | E | x+C | E+C | · | C | · | · | · | `platform/agent-knowledge-services/apps/api/src/index.ts:39` |  |
+| `OPENAI_API_KEY` | E+C | C | E+C | C | E | · | · | · | `platform/agentic-mission-control/.agents/skills/coding-cli-jobs/scripts/agentjob.py:45` | model vendor (DPC:34) |
 | `OPENAI_HUMAN_UPGRADE_VECTOR_STORE_ID` | E | · | E | · | · | · | · | · | none found |  |
 | `OTHER_OPENAI_API_KEY` | E | · | · | · | · | · | · | · | none found |  |
 | `OVERTON77_GITHUB_PAT` | · | · | · | · | · | E | · | · | none found |  |
 | `PAT` | · | E | · | · | · | · | · | E | none found |  |
 | `POSTGRES_DATABASE` | · | E | · | · | E | E | E | E | none found |  |
 | `POSTGRES_HOST` | · | E | · | · | E | E | E | E | none found | registry silent; host observed = aieng-db |
-| `POSTGRES_PASSWORD` | C | E | · | · | E | E | E | E | `platform/mission-control/packages/mission-control-db-contract/scripts/disposable.py:49` |  |
+| `POSTGRES_PASSWORD` | C | E | · | · | E | E | E | E | `platform/agentic-mission-control/packages/mission-control-db-contract/scripts/disposable.py:49` |  |
 | `POSTGRES_PRISMA_URL` | · | E | · | · | E+C | E | E | E | `aiengineer/agents_dashboard/src/features/research-capability/server/postgres.ts:19` | aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `POSTGRES_URL` | C | E+C | · | C | E+C | E+C | E+C | E | `platform/mission-control/scripts/report_source_proof.py:45` | aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `POSTGRES_URL_NON_POOLING` | C | E | · | C | E+C | E+C | E+C | E | `platform/mission-control/scripts/sprint_oc_runtime_env.py:107` | aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `POSTGRES_USER` | C | E | · | · | E | E | E | E | `platform/mission-control/infra/temporal/scripts/setup-postgres.sh:6` |  |
+| `POSTGRES_URL` | C | E+C | · | C | E+C | E+C | E+C | E | `platform/agentic-mission-control/scripts/report_source_proof.py:45` | aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `POSTGRES_URL_NON_POOLING` | C | E | · | C | E+C | E+C | E+C | E | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:107` | aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `POSTGRES_USER` | C | E | · | · | E | E | E | E | `platform/agentic-mission-control/infra/temporal/scripts/setup-postgres.sh:6` |  |
 | `PRE_RESEARCH_CONTROLLER_STAGE_WAIT_MS` | · | · | · | · | · | · | E | · | none found |  |
 | `PRE_RESEARCH_LOCAL_EVE_START` | · | · | · | · | · | · | E+C | · | `aiengineer/research_starter_pre_research_agent/agent/channels/eve.ts:5` |  |
 | `PRE_RESEARCH_MIN_FREE_GB` | · | · | · | · | · | · | E | · | none found |  |
@@ -260,11 +260,11 @@ DPC citation, or "observed" (host match), or blank.
 | `PRODUCTION_API_KEY` | E | · | E | · | · | · | · | · | none found |  |
 | `PROJECT_ID` | · | · | · | · | E | · | · | · | none found |  |
 | `RECOMMENDATION_DRAIN_SECRET` | · | · | · | · | E | · | · | · | none found |  |
-| `REDIS_PORT` | E+C | · | E | · | · | · | · | · | `platform/mission-control/docker-compose.yml:37` |  |
-| `REDIS_URL` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:1004` | local 127.0.0.1:16379 (DPC:22) |
+| `REDIS_PORT` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/docker-compose.yml:37` |  |
+| `REDIS_URL` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:1004` | local 127.0.0.1:16379 (DPC:22) |
 | `REDIS_URL_UPSTASH` | E | · | E | · | · | · | · | · | none found |  |
 | `RUNWAYML_API_SECRET` | E | · | · | · | · | · | · | · | none found |  |
-| `SECOND_ANTHROPIC_API_KEY` | E+C | · | · | · | · | · | · | · | `platform/mission-control/scripts/sprint_oc_runtime_env.py:1032` | model vendor (DPC:34) |
+| `SECOND_ANTHROPIC_API_KEY` | E+C | · | · | · | · | · | · | · | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:1032` | model vendor (DPC:34) |
 | `SEMANTIC_API_KEY` | E | E | E+C | · | · | · | · | E | `biotech/biotech-knowledge-services/schema/pinned/release/tooling/action-space.yaml:3438` |  |
 | `SMITHERY_API_KEY` | · | · | · | · | E | · | · | · | none found |  |
 | `SMITHERY_PROFILE` | · | · | · | · | E | · | · | · | none found |  |
@@ -272,26 +272,26 @@ DPC citation, or "observed" (host match), or blank.
 | `SUPABASE_ANON_KEY` | · | E | · | · | E | E | E | E | none found |  |
 | `SUPABASE_API_KEY` | · | E | · | · | E | E | E | E | none found |  |
 | `SUPABASE_JWKS_URL` | E | · | E+C | · | · | · | · | · | `biotech/biotech-knowledge-services/apps/product-bff/src/config.ts:44` | MC/BKS: biotech-db (DPC:30,35) |
-| `SUPABASE_JWT_SECRET` | C | E | · | · | E | E | E | E | `platform/mission-control/scripts/sprint_oc_mint_bundle_tokens.py:14` | aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `SUPABASE_JWT_SECRET` | C | E | · | · | E | E | E | E | `platform/agentic-mission-control/scripts/sprint_oc_mint_bundle_tokens.py:14` | aiengineer/* and KS: aieng-db (DPC:36,38) |
 | `SUPABASE_MCP_ACCESS_TOKEN` | E | · | · | · | · | · | · | · | none found |  |
 | `SUPABASE_PASSWORD` | E | · | E | · | · | · | · | · | none found |  |
-| `SUPABASE_PUBLISHABLE_KEY` | E+C | E | E | · | E | E | E | E | `platform/mission-control/scripts/sprint_oc_runtime_env.py:137` | MC/BKS: biotech-db (DPC:30); aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `SUPABASE_SECRET_KEY` | E+C | E+C | E+C | · | E | E+C | E | E | `platform/mission-control/scripts/sprint_oc_runtime_env.py:138` | MC/BKS: biotech-db (DPC:30); aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `SUPABASE_SERVICE_ROLE_KEY` | C | E+C | · | · | E+C | E+C | E+C | E | `platform/mission-control/tests/unit/harness/test_local_lane_child_environments.py:95` | aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `SUPABASE_URL` | E+C | E+C | E+C | · | E+C | E+C | E+C | E | `platform/mission-control/scripts/register_supabase_skill_bundle.py:3` | MC/BKS: biotech-db (DPC:30); aiengineer/* and KS: aieng-db (DPC:36,38) |
-| `TAVILY_API_KEY` | E+C | E+C | E+C | · | E | E+C | E+C | E | `platform/mission-control/experiments/dynamic_research_swarm/config.py:25` |  |
-| `TEMPORAL_ADDRESS` | E+C | · | E | · | · | · | · | · | `platform/mission-control/deployments/cloud_runtime/plan.py:23` | local 7233 (DPC:22) |
+| `SUPABASE_PUBLISHABLE_KEY` | E+C | E | E | · | E | E | E | E | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:137` | MC/BKS: biotech-db (DPC:30); aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `SUPABASE_SECRET_KEY` | E+C | E+C | E+C | · | E | E+C | E | E | `platform/agentic-mission-control/scripts/sprint_oc_runtime_env.py:138` | MC/BKS: biotech-db (DPC:30); aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `SUPABASE_SERVICE_ROLE_KEY` | C | E+C | · | · | E+C | E+C | E+C | E | `platform/agentic-mission-control/tests/unit/harness/test_local_lane_child_environments.py:95` | aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `SUPABASE_URL` | E+C | E+C | E+C | · | E+C | E+C | E+C | E | `platform/agentic-mission-control/scripts/register_supabase_skill_bundle.py:3` | MC/BKS: biotech-db (DPC:30); aiengineer/* and KS: aieng-db (DPC:36,38) |
+| `TAVILY_API_KEY` | E+C | E+C | E+C | · | E | E+C | E+C | E | `platform/agentic-mission-control/experiments/dynamic_research_swarm/config.py:25` |  |
+| `TEMPORAL_ADDRESS` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/deployments/cloud_runtime/plan.py:23` | local 7233 (DPC:22) |
 | `TEMPORAL_CLOUD_ADDRESS` | E | · | · | · | · | · | · | · | none found |  |
-| `TEMPORAL_CLOUD_API_KEY` | E+C | E | E | · | · | · | · | E | `platform/mission-control/deployments/cloud_runtime/plan.py:103` |  |
+| `TEMPORAL_CLOUD_API_KEY` | E+C | E | E | · | · | · | · | E | `platform/agentic-mission-control/deployments/cloud_runtime/plan.py:103` |  |
 | `TEMPORAL_CLOUD_API_SECOND_KEY` | E | · | · | · | · | · | · | · | none found |  |
 | `TEMPORAL_CLOUD_NAMESPACE` | E | · | · | · | · | · | · | · | none found |  |
 | `TEMPORAL_CLOUD_NAMESPACE_PROD` | E | · | · | · | · | · | · | · | none found |  |
-| `TEMPORAL_NAMESPACE` | E+C | · | E | · | · | · | · | · | `platform/mission-control/deployments/cloud_runtime/plan.py:24` |  |
-| `TEMPORAL_TASK_QUEUE` | E+C | · | E | · | · | · | · | · | `platform/mission-control/scripts/offline_operator_stack.py:22` |  |
+| `TEMPORAL_NAMESPACE` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/deployments/cloud_runtime/plan.py:24` |  |
+| `TEMPORAL_TASK_QUEUE` | E+C | · | E | · | · | · | · | · | `platform/agentic-mission-control/scripts/offline_operator_stack.py:22` |  |
 | `TOY_AGENT_SERVER_URL` | E | · | E | · | · | · | · | · | none found | local 2024 (ENVIRONMENT-AND-DATABASES.md:26) |
 | `TOY_MODEL` | E | · | E | · | · | · | · | · | none found |  |
 | `TOY_STEP_DELAY_SECONDS` | E | · | E | · | · | · | · | · | none found |  |
-| `UNSTRUCTURED_API_KEY` | · | E+C | · | · | · | · | · | · | `platform/knowledge-services/packages/host/src/server/worker.ts:190` |  |
+| `UNSTRUCTURED_API_KEY` | · | E+C | · | · | · | · | · | · | `platform/agent-knowledge-services/packages/host/src/server/worker.ts:190` |  |
 | `UNSTRUCTURED_URL` | · | E | · | · | · | · | · | · | none found |  |
 | `UPSTASH_API_KEY` | E | · | E | · | · | · | · | · | none found |  |
 | `UPSTASH_REDIS_REST_TOKEN` | E | · | E | · | · | · | · | · | none found |  |
@@ -299,12 +299,12 @@ DPC citation, or "observed" (host match), or blank.
 | `UPSTASH_REDIS_URL` | E | · | · | · | · | · | · | · | none found |  |
 | `UPSTASH_VECTOR_REST_TOKEN` | E | · | E | · | · | · | · | · | none found |  |
 | `UPSTASH_VECTOR_REST_URL` | E | · | E | · | · | · | · | · | none found |  |
-| `VERCEL_OIDC_TOKEN` | · | C | · | · | E | · | E+C | · | `platform/knowledge-services/packages/host/src/server/knowledge.ts:47` |  |
+| `VERCEL_OIDC_TOKEN` | · | C | · | · | E | · | E+C | · | `platform/agent-knowledge-services/packages/host/src/server/knowledge.ts:47` |  |
 | `VERCEL_TOKEN` | · | · | · | · | · | · | · | E | none found |  |
 | `WEAVIATE_API_KEY` | · | · | · | · | E | · | · | · | none found |  |
 | `WEAVIATE_URL` | · | · | · | · | E | · | · | · | none found |  |
-| `WORKER_ID` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/packages/host/src/server/worker.ts:239` |  |
-| `WORKER_TENANT_ID` | · | E+C | · | · | · | · | · | E | `platform/knowledge-services/apps/worker/src/process-restart-fixture.ts:5` |  |
+| `WORKER_ID` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/packages/host/src/server/worker.ts:239` |  |
+| `WORKER_TENANT_ID` | · | E+C | · | · | · | · | · | E | `platform/agent-knowledge-services/apps/worker/src/process-restart-fixture.ts:5` |  |
 | `XAI_API_KEY` | · | · | · | · | · | · | E+C | · | `aiengineer/research_starter_pre_research_agent/scripts/dev/probe-entity-metrics.mjs:310` |  |
 | `YOUTUBE_API_KEY` | · | · | · | · | · | · | E | · | none found |  |
 

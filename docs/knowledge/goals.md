@@ -68,7 +68,7 @@ attribution and human and agent judgement (Q8: "Evidence assertions, source attr
 IMPORTANT"; AS-D22 makes it a cross-domain invariant). Requirements: verification, exact use decisions and review before official
 use ([trusted judgment](trusted-judgment.md)); governed domain writes through application bindings
 ([knowledge services](knowledge-services.md), [applications](applications.md)). Built: gateway, assessment and native writes
-integrated on AI Engineer's disposable database; qualified: no (W1 open). The repository's own goals live in `platform/knowledge-services`.
+integrated on AI Engineer's disposable database; qualified: no (W1 open). The repository's own goals live in `platform/agent-knowledge-services`.
 
 ## Goal: workflow mechanics completely known
 

@@ -40,7 +40,7 @@ MOUNT = "/skills/report-source-procedure/references"
 # here. `MC_AIDB_CHECKOUT` names that checkout; without it the BellLabs layout beside this
 # repository is read. The recorded source is the layout path either way.
 AIDB_CHECKOUT_ENV = "MC_AIDB_CHECKOUT"
-AIDB_TASKS = "aiengineer/ai-engineer-db-contract/workspace/tasks"
+AIDB_TASKS = "aiengineer/agent-engineer-db-contract/workspace/tasks"
 
 
 def entity_task_root() -> Path:

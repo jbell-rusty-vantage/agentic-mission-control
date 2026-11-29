@@ -51,7 +51,7 @@ Records, short names:
 [loop-4 module](../../../../platform/ai-engineer-research-2026-11-02/10-review-workspace/reviews/BUILD-08-LOOP-4-MODULE.md) ·
 [loop-4 selection](../../../../platform/ai-engineer-research-2026-11-02/10-review-workspace/reviews/BUILD-08-LOOP-4-SELECTION.md) ·
 [loop-8 handoff](../../../../platform/ai-engineer-research-2026-11-02/10-review-workspace/NEXT-SESSION-BUILD-08-AFTER-LOOP-8.md) ·
-[course README](../../../../aiengineer/ai-engineer-db-contract/scripts/knowledge-lab/course/README.md) ·
+[course README](../../../../aiengineer/agent-engineer-db-contract/scripts/knowledge-lab/course/README.md) ·
 [HOLLODECK](../../../../HOLLODECK.md) ·
 [NORTH-STAR](../../../../NORTH-STAR.md)
 
@@ -61,14 +61,14 @@ Mechanics, short names:
 MCP tools ([authoring](../../apps/mcp/src/tools/authoring-tools.ts), [research](../../apps/mcp/src/tools/research-tools.ts), [learning](../../apps/mcp/src/tools/learning-tools.ts), [attempts](../../apps/mcp/src/tools/attempt-tools.ts)) ·
 [CLI commands](../../apps/cli/src/commands.ts) ·
 [service skill](../../skills/ai-engineer/SKILL.md) ·
-[authoring page](../../../../aiengineer/ai-engineer-db-contract/workspace/domains/authoring.md) ·
-[curriculum page](../../../../aiengineer/ai-engineer-db-contract/workspace/domains/curriculum.md) ·
-[scope](../../../../aiengineer/ai-engineer-db-contract/workspace-scopes/course-authoring.json) ·
-[product API](../../../../aiengineer/ai-engineer-db-contract/supabase/migrations/20261105010300_product_api.sql) (`product.exposure`, `product.insert_revision`) ·
-[command dispatch](../../../../aiengineer/ai-engineer-db-contract/supabase/migrations/20261108120000_build08_r2_knowledge_continuum.sql) (`product.dispatch_command`) ·
-[loop-5 migration](../../../../aiengineer/ai-engineer-db-contract/supabase/migrations/20261113160000_build08_loop5_ranking_rules_revalidation_triage.sql) (`api.releases_needing_review`)
+[authoring page](../../../../aiengineer/agent-engineer-db-contract/workspace/domains/authoring.md) ·
+[curriculum page](../../../../aiengineer/agent-engineer-db-contract/workspace/domains/curriculum.md) ·
+[scope](../../../../aiengineer/agent-engineer-db-contract/workspace-scopes/course-authoring.json) ·
+[product API](../../../../aiengineer/agent-engineer-db-contract/supabase/migrations/20261105010300_product_api.sql) (`product.exposure`, `product.insert_revision`) ·
+[command dispatch](../../../../aiengineer/agent-engineer-db-contract/supabase/migrations/20261108120000_build08_r2_knowledge_continuum.sql) (`product.dispatch_command`) ·
+[loop-5 migration](../../../../aiengineer/agent-engineer-db-contract/supabase/migrations/20261113160000_build08_loop5_ranking_rules_revalidation_triage.sql) (`api.releases_needing_review`)
 
-Writing rules followed: [writing-for-agents](../../../../platform/mission-control/.claude/skills/writing-for-agents/SKILL.md).
+Writing rules followed: [writing-for-agents](../../../../platform/agentic-mission-control/.claude/skills/writing-for-agents/SKILL.md).
 
 ## 1. Where each rule came from
 
@@ -120,7 +120,7 @@ Writing rules followed: [writing-for-agents](../../../../platform/mission-contro
 | Read the best-assessed sources first; record the sources used; outcomes are evidence about sources | [NORTH-STAR §3 rule 4](../../../../NORTH-STAR.md#taste) | direction |
 | Score needs a minimum of checked claims | Build 08 §23 row 6 (D-69) | accepted |
 | Bind each claim to its section | Build 08 §28.3 Q4 and [§29.4](../../../../platform/ai-engineer-research-2026-11-02/10-review-workspace/reviews/BUILD-08-KNOWLEDGE-LOOP.md#s29) (RV14 gap); [loop-8 handoff §2](../../../../platform/ai-engineer-research-2026-11-02/10-review-workspace/NEXT-SESSION-BUILD-08-AFTER-LOOP-8.md#s2) candidate N | open item; the fix is proposed |
-| Four binding kinds (covers, uses, supports or contradicts, source) | loop-4 selection §8; [loop4_product.py](../../../../aiengineer/ai-engineer-db-contract/scripts/knowledge-lab/loop4_product.py) | lab-proven |
+| Four binding kinds (covers, uses, supports or contradicts, source) | loop-4 selection §8; [loop4_product.py](../../../../aiengineer/agent-engineer-db-contract/scripts/knowledge-lab/loop4_product.py) | lab-proven |
 | Declared version range and resolved version; breaking first; only older heads | workspace task page "Which of our modules does a new software release affect?"; Build 08 §22.5 Q11 | lab-proven; the task page is model-assisted and unreviewed |
 | Bind the restated claim, not the attributed one | Build 08 §28.1 (D-80) | lab-proven, awaiting John's review of loop 7 |
 | Purpose of each source binding | SERVICE-SPEC §6 "Sources, research, rationale and learning content" | proposed |
@@ -145,7 +145,7 @@ Writing rules followed: [writing-for-agents](../../../../platform/mission-contro
 | The released activity | loop-4 module, "Activity" | released (lab). I removed the answer from the visible criteria; see section 2, item 8 |
 | Expected result before the run; differences are the best material | Build 08 §22.4, last paragraph | lab-proven |
 | Deterministic setup; a live run never verifies alone | loop-4 module §2; Build 08 §22.4 (P12) | lab-proven |
-| Run record fields; page built from the run | [run_course.py](../../../../aiengineer/ai-engineer-db-contract/scripts/knowledge-lab/course/run_course.py); course README; Build 08 §26 | lab-proven (prototype) |
+| Run record fields; page built from the run | [run_course.py](../../../../aiengineer/agent-engineer-db-contract/scripts/knowledge-lab/course/run_course.py); course README; Build 08 §26 | lab-proven (prototype) |
 | Prototype rules 1 to 12 | Build 08 §26 table and paragraphs, row by row | lab-proven (prototype); no learner evidence |
 | Block rules, fallbacks, stable keys | Build 05 "Results" J9; service skill | lab-proven |
 | "Do the activity yourself"; "an example edited after its last run counts as not run" | from the run-before-review rule | inference |

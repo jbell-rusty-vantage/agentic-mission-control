@@ -157,7 +157,7 @@ Worked out, enforced offline, exit 1 on failure (exit 2 with `--hook`):
 ### 4.3 The workspace map
 
 `BellLabs/GLOSSARY-MAP.md` (hand-written at the workspace root) lists the four glossaries:
-`platform/mission-control/GLOSSARY.md`, `platform/knowledge-services/GLOSSARY.md`,
+`platform/agentic-mission-control/GLOSSARY.md`, `platform/agent-knowledge-services/GLOSSARY.md`,
 `aiengineer/ai-engineer-meta/GLOSSARY.md`, `biotech/biotech-knowledge-services/GLOSSARY.md`, and
 how they relate (platform terms owned by MC and KS; domain terms by AIE and Biotech; a domain
 glossary may cite a platform term, never redefine it). `BellLabs/workspace.json` lists the
@@ -307,10 +307,10 @@ the data planes.
 
 | Name | Purpose | Local location | CI location | Cloud location |
 | --- | --- | --- | --- | --- |
-| `CURSOR_API_KEY` | Cursor adapter | `platform/mission-control/.env`, `platform/knowledge-services/.env` (present); to add to the other five repositories' `.env`; not in the workspace `.env` | repository secret `CURSOR_API_KEY` | Claude cloud: network secret for `api.cursor.com`; Cursor cloud: the account |
+| `CURSOR_API_KEY` | Cursor adapter | `platform/agentic-mission-control/.env`, `platform/agent-knowledge-services/.env` (present); to add to the other five repositories' `.env`; not in the workspace `.env` | repository secret `CURSOR_API_KEY` | Claude cloud: network secret for `api.cursor.com`; Cursor cloud: the account |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude adapter in CI (optional) | not stored locally (the `/login` session is used) | repository secret | n/a |
-| `ANTHROPIC_API_KEY` | Mission Control runtime only | `platform/mission-control/.env` | not for sdlc jobs | unset in hooks |
-| `LINEAR_API_KEY` | `issue`, `trace` | `platform/mission-control/.env` (present) | repository secret | network secret for `api.linear.app` |
+| `ANTHROPIC_API_KEY` | Mission Control runtime only | `platform/agentic-mission-control/.env` | not for sdlc jobs | unset in hooks |
+| `LINEAR_API_KEY` | `issue`, `trace` | `platform/agentic-mission-control/.env` (present) | repository secret | network secret for `api.linear.app` |
 | `SDLC_PROVIDER`, `SDLC_MODEL`, `SDLC_PROPOSE` | per-run overrides | shell | workflow env | environment variable |
 | `GITHUB_TOKEN` | the Action's default token (does not retrigger workflows) | n/a | automatic | n/a |
 | GitHub remotes | `https://github.com/jbell-rusty-vantage/<repo>` (`agentic-mission-control`, `agent-knowledge-services`, `agent-engineer-db-contract`, `agentic-sdlc`, `biotech-knowledge-services`, `biotech-postgres-db-contract`, `ai-engineer-services`, `ai-engineer-cloud-agent-knowledge-repo`); clean slates since 2026-11-06 | `gh` credential helper | n/a | the GitHub App |

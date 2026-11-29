@@ -12,7 +12,7 @@ status: draft
 Repository `biotech/biotech-knowledge-services`, branch `sprint-oc`, HEAD `8e8d3d1` (2026-10-29),
 level with `origin/sprint-oc` (local tracking ref, no fetch made). No BKS commit since 2026-10-29: the
 2026-10-31 provenance sprint did not touch BKS. Label meanings follow
-`platform/mission-control/docs/specs/provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md:64-65`.
+`platform/agentic-mission-control/docs/specs/provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md:64-65`.
 **Nothing here is qualified.**
 
 ## 1. What remains toward the goal for this repository

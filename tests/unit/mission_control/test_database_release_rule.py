@@ -34,7 +34,7 @@ FORMAT = "ai-engineer-database-release/1"
 
 
 def test_the_mirrored_cases_are_the_contract_repositorys_bytes() -> None:
-    checkout = sibling_checkout(AIDB_CHECKOUT_ENV, "aiengineer/ai-engineer-db-contract")
+    checkout = sibling_checkout(AIDB_CHECKOUT_ENV, "aiengineer/agent-engineer-db-contract")
 
     assert CASES_PATH.read_bytes() == (checkout / CASES_FILE).read_bytes()
 

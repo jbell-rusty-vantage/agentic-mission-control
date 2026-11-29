@@ -1,6 +1,6 @@
 {
   "source": {
-    "repository": "platform/knowledge-services",
+    "repository": "platform/agent-knowledge-services",
     "branch": "sprint-oc",
     "commit": "8a38b0f (+ uncommitted OVE-204 slice 4 read_intent, 2026-10-31)",
     "files": [

@@ -20,7 +20,7 @@ from biotech_mission_adapters.bootstrap.schema_source import (
 
 
 def test_default_follows_the_belllabs_layout(tmp_path: Path) -> None:
-    project_root = tmp_path / "platform" / "mission-control"
+    project_root = tmp_path / "platform" / "agentic-mission-control"
     project_root.mkdir(parents=True)
     expected = tmp_path.joinpath(*WORKSPACE_SCHEMA.parts)
     expected.parent.mkdir(parents=True)
@@ -30,7 +30,7 @@ def test_default_follows_the_belllabs_layout(tmp_path: Path) -> None:
 
 
 def test_explicit_configuration_wins_and_never_falls_back(tmp_path: Path) -> None:
-    project_root = tmp_path / "platform" / "mission-control"
+    project_root = tmp_path / "platform" / "agentic-mission-control"
     layout = tmp_path.joinpath(*WORKSPACE_SCHEMA.parts)
     layout.parent.mkdir(parents=True)
     layout.write_bytes(b"type A { id: ID! }")

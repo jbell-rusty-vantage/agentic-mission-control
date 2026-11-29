@@ -68,7 +68,7 @@ from mission_control.domain.execution.contracts import DeepAgentToolComponent
 from mission_control.domain.knowledge.effects import mint_effect_key
 
 AIDB_WORKSPACE = (
-    Path(__file__).resolve().parents[4] / "aiengineer/ai-engineer-db-contract/workspace"
+    Path(__file__).resolve().parents[4] / "aiengineer/agent-engineer-db-contract/workspace"
 )
 
 

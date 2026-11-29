@@ -47,7 +47,7 @@ PROFILES = {"claude_agent_sdk": "claude-sdk-api", "codex": "codex-owner-chatgpt"
 SECRET = "sk-ant-api03-" + "q" * 40
 
 HOME = "/home/owner"
-CHECKOUT = "/mnt/c/Users/Owner/BellLabs/platform/mission-control"
+CHECKOUT = "/mnt/c/Users/Owner/BellLabs/platform/agentic-mission-control"
 NODE_BIN = f"{HOME}/.nvm/versions/node/v24.18.0/bin"
 NODE_LTS = (f"{NODE_BIN}/node", "-p", "process.release.lts || ''")
 BUNDLED = (

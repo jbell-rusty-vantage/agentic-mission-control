@@ -99,7 +99,7 @@ The Selection Workspace is an API: `missionctl search` and `missionctl workspace
 `selection_check`. The **Catalog Workspace** (owner, AS-D38) is a different thing and is not built: a
 generated, read-only filesystem rendering of the same registries, mounted into a sandboxed agent's
 Workspace and navigated like the AI Engineer schema workspace
-(`aiengineer/ai-engineer-db-contract/workspace/START_HERE.md`). It adds a filesystem path for sandboxed
+(`aiengineer/agent-engineer-db-contract/workspace/START_HERE.md`). It adds a filesystem path for sandboxed
 agents beside the API, MCP and CLI; it replaces none of them ([goals](goals.md#goal-catalog-workspace)).
 
 ## Limits

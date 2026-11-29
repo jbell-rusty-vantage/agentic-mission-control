@@ -448,7 +448,7 @@ def refreshed_descriptors(
     ]
     return {
         "source": {
-            "repository": "platform/knowledge-services",
+            "repository": "platform/agent-knowledge-services",
             "kind": "live-capture",
             "captures": sources,
             "note": (

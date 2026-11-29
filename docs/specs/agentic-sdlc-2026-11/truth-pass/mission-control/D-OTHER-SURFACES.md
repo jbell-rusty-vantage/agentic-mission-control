@@ -242,7 +242,7 @@ Their READMEs suffice. `modules.json` should exclude `tests/fixtures/**` from gu
 ## 6. Ordered execution steps for the refactor agent
 
 Work on `sprint-oc`. Preserve dirty work. Run every step from
-`platform/mission-control`.
+`platform/agentic-mission-control`.
 
 1. **Untrack** (Q1): `git rm -r --cached .scratch`. Check that `git check-ignore .scratch/x`
    reports `.gitignore:149` and that the files remain on disk.

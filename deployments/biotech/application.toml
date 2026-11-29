@@ -79,6 +79,6 @@ temporal_task_queue = "biotech-research-ingestion"  # TEMPORAL_TASK_QUEUE
 langsmith_project = "BellLabsBiotech"  # LANGSMITH_PROJECT
 agent_server_langsmith_project = "BellLabsBiotech-AgentServer-Local"  # AGENT_SERVER_LANGSMITH_PROJECT
 # The capability resource owner (`workspace://` locators), relative to MISSION_CONTROL_HOME: the
-# physical BellLabs/biotech directory when MISSION_CONTROL_HOME is BellLabs/platform/mission-control
+# physical BellLabs/biotech directory when MISSION_CONTROL_HOME is BellLabs/platform/agentic-mission-control
 # (docs/DEVELOPMENT.md). MISSION_CONTROL_WORKSPACE_ROOT wins.
 capability_workspace_root = "../../biotech"

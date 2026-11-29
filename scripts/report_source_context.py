@@ -16,8 +16,8 @@ from typing import Any
 
 MC_ROOT = Path(__file__).resolve().parents[1]
 PROFILES = MC_ROOT / "tests/fixtures/report-source-foundation/context"
-KS = "platform/knowledge-services"
-AIDB = "aiengineer/ai-engineer-db-contract"
+KS = "platform/agent-knowledge-services"
+AIDB = "aiengineer/agent-engineer-db-contract"
 BKS = "biotech/biotech-knowledge-services"
 IMPORT = re.compile(r"(?:from\s+|import\s*)[\"']([^\"']+)[\"']")
 NAMED_PROTOCOL_IMPORT = re.compile(

@@ -1,6 +1,6 @@
 ---
 type: Working Draft
-title: "State inventory: platform/knowledge-services (sprint-oc, 2026-11-01)"
+title: "State inventory: platform/agent-knowledge-services (sprint-oc, 2026-11-01)"
 description: "What Knowledge Services built since 2026-10-20 on sprint-oc, each item labelled implemented / tested / integrated / qualified with its proof path; versions with file:line; active programs; dirty files; candidate knowledge facts; doc-versus-code discrepancies. Input to Sitting II, item 1."
 tags: [knowledge-services, agents, sdlc, state]
 date: 2026-11-01
@@ -9,9 +9,9 @@ status: draft
 
 # State inventory: Knowledge Services
 
-Repository `platform/knowledge-services`, branch `sprint-oc`, HEAD `6a4dd30` (2026-10-31), local
+Repository `platform/agent-knowledge-services`, branch `sprint-oc`, HEAD `6a4dd30` (2026-10-31), local
 branch **ahead of `origin/sprint-oc` by 14 commits** (unpushed; local tracking ref, no fetch made).
-Label meanings follow the provenance report (`platform/mission-control/docs/specs/provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md:64-65`):
+Label meanings follow the provenance report (`platform/agentic-mission-control/docs/specs/provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md:64-65`):
 *integrated* = exercised through the real composed path against a disposable database on this
 host; *qualified* = the W1 packet against coordinated builds. **Nothing here is qualified.**
 

@@ -15,21 +15,21 @@ names `supabase-blue-ocean`. Source presence and target configuration do not pro
 ## Read only the schema you need
 
 Read the [domain guide](../../../../../../aiengineer/AGENTS.md), then
-[AIDB AGENTS](../../../../../../aiengineer/ai-engineer-db-contract/AGENTS.md) before changes.
-[workspace/START_HERE](../../../../../../aiengineer/ai-engineer-db-contract/workspace/START_HERE.md)
+[AIDB AGENTS](../../../../../../aiengineer/agent-engineer-db-contract/AGENTS.md) before changes.
+[workspace/START_HERE](../../../../../../aiengineer/agent-engineer-db-contract/workspace/START_HERE.md)
 is the current generated catalog entry: contract **0.5.0**, migration head **20261025010200** at this audit.
 Search → domain/task page → one relation/function page. Do not read the whole SQL/type dump or search index.
 
 | Question | Minimal route in AIDB `workspace/` |
 | --- | --- |
 | Reports and their exact native projection | `research-v2`, then `report_v2_revision`, `report_v2_assertion`, `report_v2_ingestion` (pages removed from the AIDB workspace by Build 08, 2026-11-08; note 2026-11-15) |
-| Use admission for native ingestion | [use_admission](../../../../../../aiengineer/ai-engineer-db-contract/workspace/relations/verification/use_admission.md) (moved from `relations/research/`, note 2026-11-15), then the migration guards below |
-| Operational ownership and historical IDs | [knowledge-service-runtime](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/knowledge-service-runtime.md), then [knowledge_service.operation](../../../../../../aiengineer/ai-engineer-db-contract/workspace/relations/knowledge_service/operation.md) |
-| Entity/technical assertions and source evidence | `knowledge-records` (removed by Build 08), [evidence](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/evidence.md), `provenance` (removed by Build 08; note 2026-11-15) |
-| F3 model/version/offering/benchmark and ranking | Search `relations.txt` for `model`, `benchmark`, `metric_observation`; then [ranking](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/ranking.md) and [retrieval](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/retrieval.md) |
-| Later product/user/content readiness | [identity](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/identity.md), [content](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/content.md), [curriculum](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/curriculum.md), [API surface](../../../../../../aiengineer/ai-engineer-db-contract/workspace/domains/api-surface.md); discovery only, not proof that a learner app exists |
+| Use admission for native ingestion | [use_admission](../../../../../../aiengineer/agent-engineer-db-contract/workspace/relations/verification/use_admission.md) (moved from `relations/research/`, note 2026-11-15), then the migration guards below |
+| Operational ownership and historical IDs | [knowledge-service-runtime](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/knowledge-service-runtime.md), then [knowledge_service.operation](../../../../../../aiengineer/agent-engineer-db-contract/workspace/relations/knowledge_service/operation.md) |
+| Entity/technical assertions and source evidence | `knowledge-records` (removed by Build 08), [evidence](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/evidence.md), `provenance` (removed by Build 08; note 2026-11-15) |
+| F3 model/version/offering/benchmark and ranking | Search `relations.txt` for `model`, `benchmark`, `metric_observation`; then [ranking](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/ranking.md) and [retrieval](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/retrieval.md) |
+| Later product/user/content readiness | [identity](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/identity.md), [content](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/content.md), [curriculum](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/curriculum.md), [API surface](../../../../../../aiengineer/agent-engineer-db-contract/workspace/domains/api-surface.md); discovery only, not proof that a learner app exists |
 
-From `aiengineer/ai-engineer-db-contract`:
+From `aiengineer/agent-engineer-db-contract`:
 
 ```powershell
 rg -n 'report_v2|use_admission|knowledge_service.operation' workspace/search/index.json
@@ -59,8 +59,8 @@ joins that domain orchestration ledger. These fields are not evidence of a direc
 
 The concrete native bridge lives in these AIDB migrations:
 
-- [20261024010000_knowledge_component_binding](../../../../../../aiengineer/ai-engineer-db-contract/supabase/migrations/20261024010000_knowledge_component_binding.sql): consume installed common KS 2.x and record its binding; do not copy its DDL into AIDB.
-- [20261024010100_research_report_v2_projection](../../../../../../aiengineer/ai-engineer-db-contract/supabase/migrations/20261024010100_research_report_v2_projection.sql): exact `(tenant, report, revision)` projection, assertion/ingestion links and `research.use_admission`; enforced checks against common authority, not cross-component FKs.
+- [20261024010000_knowledge_component_binding](../../../../../../aiengineer/agent-engineer-db-contract/supabase/migrations/20261024010000_knowledge_component_binding.sql): consume installed common KS 2.x and record its binding; do not copy its DDL into AIDB.
+- [20261024010100_research_report_v2_projection](../../../../../../aiengineer/agent-engineer-db-contract/supabase/migrations/20261024010100_research_report_v2_projection.sql): exact `(tenant, report, revision)` projection, assertion/ingestion links and `research.use_admission`; enforced checks against common authority, not cross-component FKs.
 - Read subsequent migrations through current head for additional guards. `orchestration.operation_receipt` records required admission/use decision/bound effect; transactional guards prevent canonical writes without corresponding admission.
 
 ## Follow one report and one native effect

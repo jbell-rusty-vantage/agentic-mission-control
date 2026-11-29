@@ -26,12 +26,12 @@ const option = (name, fallback) => {
 // The BellLabs umbrella: the nearest ancestor holding both `platform/` and `aiengineer/` (worktrees nest deeper).
 const BELLLABS = (() => {
   for (let dir = HERE; dir !== dirname(dir); dir = dirname(dir)) {
-    if (existsSync(join(dir, "platform", "knowledge-services")) && existsSync(join(dir, "aiengineer"))) return dir;
+    if (existsSync(join(dir, "platform", "agent-knowledge-services")) && existsSync(join(dir, "aiengineer"))) return dir;
   }
   throw new Error("BELLLABS_ROOT_NOT_FOUND");
 })();
-const canonicalMc = existsSync(join(HERE, ".venv")) ? HERE : join(BELLLABS, "platform", "mission-control");
-const aidb = resolve(option("aidb-root", join(BELLLABS, "aiengineer", "ai-engineer-db-contract")));
+const canonicalMc = existsSync(join(HERE, ".venv")) ? HERE : join(BELLLABS, "platform", "agentic-mission-control");
+const aidb = resolve(option("aidb-root", join(BELLLABS, "aiengineer", "agent-engineer-db-contract")));
 const bks = resolve(option("bks-root", join(BELLLABS, "biotech", "biotech-knowledge-services")));
 const mcRoot = resolve(option("mc-root", canonicalMc));
 const out = resolve(option("out", join(HERE, ".scratch", "sprint-oc", "evidence", "w0-local-proofs")));
@@ -149,7 +149,7 @@ try {
   const admin = new URL(adminDsn);
   const port = Number(admin.port || 5432);
   const user = decodeURIComponent(admin.username);
-  const ksCli = join(BELLLABS, "platform", "knowledge-services", "packages", "knowledge-db-contract", "dist", "cli.js");
+  const ksCli = join(BELLLABS, "platform", "agent-knowledge-services", "packages", "knowledge-db-contract", "dist", "cli.js");
 
   // ------------------------------------------------------------------------------------ AI Engineer (AIDB installer)
   const aieDb = `disposable_w0f_aie_${suffix}`;

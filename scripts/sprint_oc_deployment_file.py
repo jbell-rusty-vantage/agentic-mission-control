@@ -341,7 +341,7 @@ def reviewer_grant_command(
     ``knowledge_verification_reviewer`` role in the tenant's RLS context, idempotently.
     """
 
-    ks = (ks_root or mc_root.parents[0] / "knowledge-services").resolve()
+    ks = (ks_root or mc_root.parents[0] / "agent-knowledge-services").resolve()
     dsn_env = gen.COMPONENT_DSN[app][0]
     return [
         "node",

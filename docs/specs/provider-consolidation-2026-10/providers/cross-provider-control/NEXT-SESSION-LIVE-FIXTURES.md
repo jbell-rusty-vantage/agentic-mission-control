@@ -40,7 +40,7 @@ budget and the models at session start (§6).
   `docker start mc-ft-disposable-pg17` (PostgreSQL 17 on 55433; `MISSION_CONTROL_TEST_ADMIN_DSN` from the container's
   `POSTGRES_PASSWORD`, never printed). Run pytest **one process at a time**: two concurrent suites plus Docker exhaust the
   15 GB host and Claude Code kills background jobs (seen twice on 2026-11-06).
-- Credentials present in `platform/mission-control/.env` by name: `CURSOR_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
+- Credentials present in `platform/agentic-mission-control/.env` by name: `CURSOR_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
   (values never printed). Owner model pins for paid work are in `sprint-oc/PROOFS.md` §6 (producer `claude-sonnet-5-5`,
   probes `gpt-5.6-luna`); the HL-23 smoke used `claude-sonnet-5-5` and `gpt-6-luna`; the owner names the models.
 

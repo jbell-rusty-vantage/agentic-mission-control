@@ -12,7 +12,7 @@ status: draft
 Read on 2026-11-01 from `sprint-oc` HEAD `c73cb355`. That is four commits past
 [STATE](../../STATE-mission-control-2026-11.md) (`ce9d2f13`): `f992ea60`, `c73cb355`, `ad28b457` and `9c0c8b7b`
 already fixed STATE D1, D2-D4, D6-D10, D12 and D13 and renumbered `release_200` to 0071/0072. The
-dirty `cursor_native.py` reported in STATE §5 is clean now. Paths are relative to `platform/mission-control/`:
+dirty `cursor_native.py` reported in STATE §5 is clean now. Paths are relative to `platform/agentic-mission-control/`:
 `K/` = `docs/knowledge/`, `NS` = `docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md`,
 `PROV` = `…/sprint-oc/provenance-2026-10-31/REPORT.md`, `RB` = `…/sprint-oc/release/RELEASE-BUNDLE.md`.
 Labels follow STATE: implemented < tested < integrated < qualified. Only W0 is qualified, with recorded

@@ -9,7 +9,7 @@ status: draft
 
 # Phase B brief
 
-Repository `platform/mission-control`, branch `sprint-oc`; `P/` = `docs/specs/agentic-sdlc-2026-11/`.
+Repository `platform/agentic-mission-control`, branch `sprint-oc`; `P/` = `docs/specs/agentic-sdlc-2026-11/`.
 Contract: `P/truth-pass/mission-control/REFACTOR-PLAN.md` §4 Phase B, §5, §6. Read it, the
 `PHASE-A-BRIEF.md` rules (formats, evidence, `.scratch` rule), `C-PROGRAMS-ADRS-ARCHIVE.md`,
 `D-OTHER-SURFACES.md`, `P/AGENTS-MD-MISSION-CONTROL-DRAFT-2026-11.md` (DOC-08; G1-G16 accepted),

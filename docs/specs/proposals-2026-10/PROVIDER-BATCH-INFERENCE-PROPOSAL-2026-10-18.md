@@ -255,7 +255,7 @@ build_report_skeleton(agent, sync)  <── runs while extract sleeps   └─> 
 ### 7.2 Standalone module layout (proposed)
 
 ~~~text
-platform/mission-control/packages/provider-batch/    # proposed; no mission_control imports
+platform/agentic-mission-control/packages/provider-batch/    # proposed; no mission_control imports
   provider_batch/
     envelope.py        # InferenceItem, InferenceSet, ItemResult, Usage, Disposition (pydantic)
     adapters/openai.py      # files + batches + webhook event schema (httpx)
@@ -381,7 +381,7 @@ The estimator, `batch_capabilities` and the provider pages are all generated fro
 
 ## 11. Open decisions
 
-1. **Placement of the standalone library.** Options are a package inside `platform/mission-control` (recommended: one owner, Python, close to the seams) or a new platform repository. Placing it in Knowledge Services would mean TypeScript and duplicate durable state, so it is not recommended.
+1. **Placement of the standalone library.** Options are a package inside `platform/agentic-mission-control` (recommended: one owner, Python, close to the seams) or a new platform repository. Placing it in Knowledge Services would mean TypeScript and duplicate durable state, so it is not recommended.
 2. **Inference Executor as a new Behavior versus Agent Executor with a `direct_model` lane.** This proposal recommends a new executor behavior, because batch lacks the harness controls a lane must describe. It needs a contract review and an ADR once the Run 2 ADR range is settled.
 3. **Anthropic ambiguous-create policy.** The choice is between parking (safe and slow) and adopting a unique fingerprint match. A dedicated workspace is a prerequisite either way. Ask Anthropic whether an idempotency key or metadata field is planned.
 4. **OpenAI hosted tools inside batch (OB8) and Anthropic Skills inside batch (AB11).** Probe both before any pattern depends on them.
