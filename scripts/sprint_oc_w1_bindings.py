@@ -4,8 +4,9 @@ The W1 harness file `MANIFEST_LAUNCH_BINDINGS_PATH` names (RUNTIME-ENVIRONMENT s
 `MC_UNMANAGED`). Built from the reviewed Deep Agents example scaffold, with:
 
 * `model_profiles`: the `models.toml` rows a W1 manifest selects (`producer.default`,
-  `producer.fallback`), each bound to the exact model definition the capability-pin file serves
-  for that row's vendor and model id (no model is named in the environment);
+  `producer.fallback`, plus each `--profile`), each bound to the exact model definition the
+  capability-pin file serves for that row's vendor and model id (no model is named in the
+  environment), with an output cap OpenAI accepts (`max_completion_tokens`, never `max_tokens`);
 * `capabilities`: the seven catalog knowledge tools (seed `mc.catalog.knowledge-tools@1.2.0`, exact
   published digests) bound to the exact Deep Agents tool components the worker registers
   (`knowledge_tool_components`; their digests depend only on tool name and schema);
@@ -14,7 +15,11 @@ The W1 harness file `MANIFEST_LAUNCH_BINDINGS_PATH` names (RUNTIME-ENVIRONMENT s
 Nothing here is secret. Usage (from the canonical MC checkout):
 
     uv run --no-sync python <worktree>/scripts/sprint_oc_w1_bindings.py --app ai-engineer \
-        --out .scratch/sprint-oc/runtime/ai-engineer/w1-launch-bindings.json
+        --out .scratch/sprint-oc/runtime/ai-engineer/w1-launch-bindings.json \
+        [--profile judge.fallback]
+
+`sprint_oc_runtime_env.py --launch-bindings <file>` validates the file and names it as
+`MANIFEST_LAUNCH_BINDINGS_PATH` (the worker requires it with `CHAIN_RELAY_ENABLED`).
 """
 
 from __future__ import annotations
@@ -44,6 +49,14 @@ W1_REFS = {
     "snapshot_policy_ref": "policy:sprint-oc-w1-snapshot",
 }
 PROFILES = ("producer.default", "producer.fallback")
+OUTPUT_TOKENS = 16000
+
+
+def output_cap(vendor: str, tokens: int = OUTPUT_TOKENS) -> dict[str, int]:
+    """The output-cap model setting: the OpenAI factory refuses `max_tokens` ("unsupported exact
+    OpenAI model settings") and takes `max_completion_tokens`; Anthropic rows keep `max_tokens`."""
+
+    return {"max_completion_tokens" if vendor == "openai" else "max_tokens": tokens}
 
 
 class _NoToolset:
@@ -93,7 +106,7 @@ def _sealed_profile(profile: dict[str, Any]) -> dict[str, Any]:
     return sealed.model_dump(mode="json")
 
 
-def build(root: Path, app: str) -> dict[str, Any]:
+def build(root: Path, app: str, profiles: tuple[str, ...] = PROFILES) -> dict[str, Any]:
     example = json.loads(
         (root / "deployments/examples/manifest-launch-bindings.deep-agents.example.json").read_text(
             encoding="utf-8"
@@ -117,11 +130,13 @@ def build(root: Path, app: str) -> dict[str, Any]:
     )
     scaffold["profile"] = _sealed_profile(scaffold["profile"])
     model_profiles: dict[str, Any] = {}
-    for profile in PROFILES:
+    for profile in profiles:
+        if profile not in rows:
+            raise SystemExit(f"MODEL_PROFILE_UNKNOWN: {profile} is not a models.toml row")
         row = rows[profile]
         model_profiles[profile] = {
             "ref": _pinned_model(pins, row["vendor"], row["model_id"]),
-            "settings": {"max_tokens": 16000},
+            "settings": output_cap(row["vendor"]),
         }
     tools = knowledge_tools(_NoToolset())  # type: ignore[arg-type]
     components = {item.tool_name: item for item in knowledge_tool_components(tools)}
@@ -151,8 +166,16 @@ def main() -> None:
     parser.add_argument("--app", required=True, choices=("ai-engineer", "biotech"))
     parser.add_argument("--root", default=".", help="the canonical Mission Control checkout")
     parser.add_argument("--out", required=True)
+    parser.add_argument(
+        "--profile",
+        action="append",
+        default=[],
+        help="bind this models.toml profile too (repeatable), e.g. judge.fallback for a "
+        "manifest node that selects it",
+    )
     options = parser.parse_args()
-    document = build(Path(options.root).resolve(), options.app)
+    profiles = tuple(dict.fromkeys((*PROFILES, *options.profile)))
+    document = build(Path(options.root).resolve(), options.app, profiles)
     Path(options.out).write_text(json.dumps(document, indent=2, sort_keys=True), encoding="utf-8")
     print(
         json.dumps(
