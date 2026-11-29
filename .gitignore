@@ -229,3 +229,6 @@ internal_hidden_docs/
 
 # Provenance trace (SPEC-02): generated, and the Linear snapshot holds issue text
 .sdlc/trace/
+
+
+.personal-notebooks/
