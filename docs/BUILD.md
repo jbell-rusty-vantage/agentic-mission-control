@@ -16,6 +16,8 @@ Paths are from the BellLabs workspace root, `D:\dev\BellLabs` on the owner's mac
 
 | What | Where | Session variable |
 | --- | --- | --- |
+| Why it is built: the overview and ambition, read before a first issue | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/OVERVIEW-AND-AMBITION.md` | under `DEV_SPECS_DIR` |
+| The prompt that starts a build session | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/issues/STARTER-PROMPTS.md` | under `DEV_SPECS_DIR` |
 | The issues, in their order, and the page a session starts from | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/issues/README.md` | under `DEV_SPECS_DIR` |
 | The specifications of the spine, 00 to 07 | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/mc/<key>.md` | `DEV_SPECS_DIR` is the folder `specs` |
 | The owner's answers, decisions `FV-D<n>` and statements `ST-<n>` | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/sessions/FV-S1/ANSWERS.md` | under `DEV_CANON_DIR` |
@@ -43,6 +45,13 @@ which Git ignores on this machine. A Codex shell sets them itself; the values ar
 6. **Commits** end with `Refs: MCB-<n>` (or the issue's `OVE-<n>`) and `Decisions:` with the ids behind the
    change, in one trailer block. Push `main` after each closed issue. Never push with force. Deploying, pushing
    a tag and writing to a remote database are the owner's.
+
+## Deep Agents, LangGraph and LangSmith
+
+Before work on the Deep Agents adapter, load the skill `langchain-build-agent` (`.agents/skills`), and for
+tracing `langchain-agent-tracing`. They send you to the official documentation: `.mcp.json` names the two
+servers, `langchain-docs` and `langchain-reference`. What was learned of the package's documentation and
+tooling at the pin's move is in specification 06's folder, `notes/deep-agents-docs-and-tooling.md`.
 
 ## Who builds, and what a session may spend
 
