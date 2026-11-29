@@ -746,6 +746,15 @@ class Settings(BaseSettings):
             return "enforce"
         return check_mode({CHECK_VARIABLE: str(value)})
 
+    @field_validator("capability_embedding_dimensions", mode="before")
+    @classmethod
+    def _embedding_dimensions_from_env(cls, value: object) -> object:
+        """An environment value is a string and `Literal[1536]` does not coerce it."""
+
+        if isinstance(value, str) and value.strip().isdecimal():
+            return int(value.strip())
+        return value
+
     @model_validator(mode="after")
     def _checkpoint_runtime_binding(self) -> Settings:
         from mission_control.adapters.deep_agents.persistence import (

@@ -42,3 +42,19 @@ def test_coordinator_settings_reject_floating_skill_package_and_wrong_embedding(
                 "capability_embedding_dimensions": 3072,
             }
         )
+
+
+@pytest.mark.parametrize("raw", ["1536", " 1536 "])
+def test_embedding_dimensions_accept_the_environment_string(raw: str) -> None:
+    """`CAPABILITY_EMBEDDING_DIMENSIONS=1536` in a `.env` arrives as a string and must load."""
+
+    assert (
+        isolated_settings(capability_embedding_dimensions=raw).capability_embedding_dimensions
+        == 1536
+    )
+
+
+@pytest.mark.parametrize("raw", ["3072", "1536.0", "", "x", 3072])
+def test_embedding_dimensions_still_permit_only_1536(raw: object) -> None:
+    with pytest.raises(ValidationError):
+        isolated_settings(capability_embedding_dimensions=raw)
