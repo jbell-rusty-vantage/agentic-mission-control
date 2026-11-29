@@ -39,7 +39,7 @@ BELLLABS = Path(__file__).resolve().parents[4]
 WATCH_SCRIPT = (
     BELLLABS
     / "aiengineer"
-    / "ai-engineer-db-contract"
+    / "agent-engineer-db-contract"
     / "scripts"
     / "knowledge-lab"
     / "loop8_watch.py"
