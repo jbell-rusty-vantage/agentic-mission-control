@@ -33,7 +33,7 @@ import machines
 import retired
 import yaml
 from names import CanonUnreadable, Refused, code_spelling
-from source import COPIED, FILES, RECORD, file_hash
+from source import COPIED, FILES, RECORD, check_source, file_hash
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 CARDS = "interviews/features/mc"
@@ -244,14 +244,16 @@ def pull(root: Path, canon_dir: Path | None, out: list[str]) -> Pulled | None:
         elif leftover.exists():
             shutil.rmtree(leftover)
     canon = root / "canon"
-    if recorded_commit(root) == commit:
+    if recorded_commit(root) == commit and not check_source(root):
+        # canon/ is the commit's, as its record says; only what derives from it may be stale. A
+        # canon/ that fails its record is written again from the commit below (00, 15.1).
         derived, notes = derive(root)
         stale = differs(root, derived)
         out.extend(notes)
         if not stale:
             out.append(f"canon pull: canon/ is at {commit}; nothing to pull")
             return None
-        write_derived(root, stale)  # canon/ is the commit's; only what derives from it is stale
+        write_derived(root, stale)
         stage(root, stale)
         return finish(commit, date, sorted(stale), out)
     staging = root / STAGING

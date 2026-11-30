@@ -6,12 +6,12 @@
 # Edit this file or the concept frontmatter, then run `python docs/tools/agents_docs_index.py`.
 
 [infra]
-pointer = "Data planes, credentials, MCP servers: [workspace registry](../../docs/navigation/DATA-PLANES-AND-CREDENTIALS.md). Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md)."
+pointer = "Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md)."
 commands = "`make dev` (compose up, healthy) · `make check` (fast gate) · `make preflight` (read-only installation check)."
 
 [repository]
 guide = "General Mission Control runtime and the common database component. Provider consolidation, one provider at a time; Deep Agents is the primary lane and the reference adapter shape (ADR-0005). Not here: application knowledge (`integrations/biotech`, never imported by the kernel), AI Engineer or Biotech schema authority, Knowledge Services internals."
-pointers = 'Knowledge: [index](docs/knowledge/index.md) (one question per concept, 9 categories) · code map: [CODE-MAP](docs/CODE-MAP.md) · search: `python docs/tools/okf_search.py "<terms>"` (`--programs` adds program documents) · retrieval fixtures: `.sdlc/fixtures/retrieval/`'
+pointers = 'Knowledge: [index](docs/knowledge/index.md) (one question per concept, 9 categories) · code map: [CODE-MAP](docs/CODE-MAP.md) · retrieval fixtures: `.sdlc/fixtures/retrieval/`'
 
 # Concepts named first inside their category (all other concepts follow alphabetically).
 [pins]
