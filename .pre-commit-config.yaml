@@ -25,7 +25,7 @@ repos:
       # Captured upstream skill bundles (tests/fixtures/skills) are verbatim bytes pinned by
       # digest: never rewritten or re-validated as authored files.
       - id: check-yaml
-        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/)
+        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/)
       - id: check-json
         # tests/fixtures/knowledge_protocol mirrors the Knowledge Services K01 golden vectors byte for byte; one vector
         # deliberately carries a lone surrogate (a canonicalization refusal case) that this hook's parser rejects.
@@ -33,10 +33,10 @@ repos:
       - id: detect-private-key
       - id: end-of-file-fixer
         types_or: [python, toml, yaml]
-        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/)
+        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/)
       - id: trailing-whitespace
         types_or: [python, toml, yaml]
-        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/)
+        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/)
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Keep in step with the ruff version in uv.lock.

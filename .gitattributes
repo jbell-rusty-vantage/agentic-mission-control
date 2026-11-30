@@ -38,3 +38,6 @@ integrations/biotech/src/biotech_mission_adapters/resources/schema-catalog/sourc
 /dev text eol=lf
 # Mirrored from ai-engineer-db-contract (LF there) and compared byte for byte with it.
 tests/fixtures/database_release/** text eol=lf
+# canon/ is copied byte for byte by ./dev canon pull, and canon/SOURCE.toml hashes those bytes (the
+# research workspace writes them with CRLF): no checkout may convert them (00, 5.2 and A2).
+canon/** -text
