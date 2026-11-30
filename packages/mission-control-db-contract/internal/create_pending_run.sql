@@ -1,7 +1,8 @@
 -- 05-engine, section 8, Function `create_pending_run(p_run_id uuid, p_workflow_id uuid, p_configuration_hash text,
 -- p_parent_run_id uuid, p_root_run_id uuid) -> void`: writes the run's row as `pending`, inside 04's
 -- `seal_configuration`. Idempotent on the run's id; other values for a taken id raise RUN_ID_TAKEN.
--- reading: the null guard names no code; it raises MC512 RUN_INVALID, the next free state of 05's hundred.
+-- reading: the null guard names no code of 05's table (MC501 to MC511), so it is a defect: MC599 with the
+-- message run_invalid (05 8, "a defect raises MC599 with a message in snake_case").
 CREATE FUNCTION mission_control.create_pending_run(p_run_id uuid, p_workflow_id uuid, p_configuration_hash text,
                                                    p_parent_run_id uuid, p_root_run_id uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -10,8 +11,9 @@ DECLARE
   v_row mission_control.run%ROWTYPE;
 BEGIN
   IF p_run_id IS NULL OR p_workflow_id IS NULL OR p_configuration_hash IS NULL OR p_root_run_id IS NULL THEN
-    RAISE EXCEPTION USING ERRCODE = 'MC512', MESSAGE = 'RUN_INVALID',
-      DETAIL = json_build_object('run_id', p_run_id)::text;
+    RAISE EXCEPTION USING ERRCODE = 'MC599', MESSAGE = 'run_invalid',
+      DETAIL = json_build_object('run_id', p_run_id, 'workflow_id', p_workflow_id,
+        'configuration_hash', p_configuration_hash, 'root_run_id', p_root_run_id)::text;
   END IF;
   INSERT INTO mission_control.run (tenant_id, id, workflow_id, configuration_hash, parent_run_id, root_run_id,
                                    status, position, created_at)

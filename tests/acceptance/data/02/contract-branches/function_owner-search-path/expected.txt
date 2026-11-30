@@ -1,0 +1,1 @@
+contract.function_owner: create_tenant: its search_path is not mission_control, pg_temp

@@ -165,8 +165,11 @@ BEGIN
     END IF;
     IF v_field IS NULL AND v_op = 'open' THEN
       v_field := CASE
-        WHEN jsonb_typeof(e -> 'version') <> 'number' OR (e ->> 'version')::numeric <> trunc((e ->> 'version')::numeric)
-             OR (e ->> 'version')::numeric > 2147483647 THEN 'version'
+        -- reading: an integer is a JSON number written as an integer (`1.0` is refused), tested on its text before
+        -- any cast, so that no 22P02 rises from the casts below (07: no error outside the class MC)
+        WHEN jsonb_typeof(e -> 'version') <> 'number' OR (e ->> 'version') !~ '^-?[0-9]+$'
+             OR (CASE WHEN (e ->> 'version') ~ '^-?[0-9]+$' THEN (e ->> 'version')::numeric > 2147483647
+                      ELSE true END) THEN 'version'
         WHEN jsonb_typeof(e -> 'time') <> 'string'
              OR (e ->> 'time') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$' THEN 'time'
         WHEN jsonb_typeof(e -> 'actor') <> 'object'
@@ -210,8 +213,9 @@ BEGIN
     IF v_field IS NULL AND v_op IN ('close', 'abandon') THEN
       IF jsonb_typeof(e -> 'reopened') NOT IN ('number', 'null')
          OR (jsonb_typeof(e -> 'reopened') = 'number'
-             AND ((e ->> 'reopened')::numeric <> trunc((e ->> 'reopened')::numeric)
-                  OR abs((e ->> 'reopened')::numeric) > 2147483647)) THEN
+             AND ((e ->> 'reopened') !~ '^-?[0-9]+$'
+                  OR (CASE WHEN (e ->> 'reopened') ~ '^-?[0-9]+$'
+                           THEN abs((e ->> 'reopened')::numeric) > 2147483647 ELSE true END))) THEN
         v_field := 'reopened';
       END IF;
     END IF;
@@ -235,8 +239,9 @@ BEGIN
                       WHERE k NOT IN ('hash', 'size', 'media_type', 'inline', 'excerpt', 'not_kept'))
            OR jsonb_typeof(v_body -> 'hash') <> 'string' OR (v_body ->> 'hash') !~ c_hash
            OR jsonb_typeof(v_body -> 'size') <> 'number'
-           OR (v_body ->> 'size')::numeric <> trunc((v_body ->> 'size')::numeric)
-           OR (v_body ->> 'size')::numeric < 0 OR (v_body ->> 'size')::numeric > 9223372036854775807
+           OR (v_body ->> 'size') !~ '^[0-9]+$'
+           OR (CASE WHEN (v_body ->> 'size') ~ '^[0-9]+$'
+                    THEN (v_body ->> 'size')::numeric > 9223372036854775807 ELSE true END)
            OR jsonb_typeof(v_body -> 'media_type') <> 'string'
            OR char_length(v_body ->> 'media_type') NOT BETWEEN 1 AND 255
            OR jsonb_typeof(v_body -> 'inline') NOT IN ('string', 'null')

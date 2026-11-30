@@ -1,0 +1,1 @@
+contract.tenant_policies: lock: a third policy extra_reader

@@ -57,9 +57,7 @@ from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parent / "planes.toml"
-STACK_ENV = (
-    Path(__file__).resolve().parents[2] / "deployments" / "local" / ".generated" / "local.env"
-)
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 ROLES = ("reader", "runtime", "admin")
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -347,7 +345,7 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
     path = source_path(reg, spec)
     if path is None:
         return _from_container(
-            spec.get("containers") or [spec["container"]], plane_port(plane), role
+            spec.get("containers") or [spec["container"]], find_plane_port(plane), role
         )
     name = spec["name"]
     value = read_env_file(path).get(name, "")
@@ -357,14 +355,23 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
     return _from_url(value, role, f"{path.name}:{name}")
 
 
-def plane_port(plane: dict[str, Any]) -> int:
+def find_plane_port(plane: dict[str, Any]) -> int:
     """A local plane's port: its `port`, or the value of its `port_setting` in the local stack's
-    `deployments/local/.generated/local.env` when the first `./dev up` wrote another there."""
+    `deployments/local/.generated/local.env` when the first `./dev up` wrote another there. The
+    stack's files are those of the working tree that has `main` checked out, found by the contract
+    package (`db` runs in the repository's environment, which holds it)."""
     setting = plane.get("port_setting")
     if setting:
-        local_env = STACK_ENV
+        from mission_control_db_contract import ContractError
+        from mission_control_db_contract.disposable import find_generated_folder
+        from mission_control_db_contract.disposable import read_env_file as read_stack_env
+
+        try:
+            local_env = find_generated_folder(REPO_ROOT) / "local.env"
+        except ContractError as error:
+            raise NotReady("NO_STACK_TREE", str(error), "run ./dev in a clone") from None
         if local_env.is_file():
-            value = read_env_file(local_env).get(str(setting), "")
+            value = read_stack_env(local_env).get(str(setting), "")
             if value.isdigit():
                 return int(value)
     return int(plane["port"])
@@ -374,11 +381,11 @@ def guard_identity(plane_name: str, plane: dict[str, Any], cred: Credential) -> 
     """Refuse a resolved login that does not point at the registered plane."""
     host, port = str(cred.connect.get("host", "")), int(cred.connect.get("port", 5432))
     if plane["location"] == "local":
-        if host not in LOOPBACK or port != plane_port(plane):
+        if host not in LOOPBACK or port != find_plane_port(plane):
             raise Refused(
                 "NOT_LOOPBACK",
                 f"{plane_name} is local but its {cred.role} login points at another host or port",
-                f"point {cred.source} at 127.0.0.1:{plane_port(plane)}",
+                f"point {cred.source} at 127.0.0.1:{find_plane_port(plane)}",
             )
         cred.connect.setdefault("sslmode", "disable")
         return

@@ -1,0 +1,1 @@
+contract.schema_owner: mission_control: owned by mc_installation

@@ -32,6 +32,12 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC400', MESSAGE = 'APPROVAL_NOT_PENDING',
       DETAIL = json_build_object('reason', 'unknown', 'approval_id', p_approval_id)::text;
   END IF;
+  -- reading: the row a standing approval renews (a standing row: no run) is locked with the locks, after the
+  -- approval's own row and before any guard or write, so that every row this function writes is locked in one
+  -- place in 04's order (the run, the approval, then the row it renews)
+  IF v_a.kind = 'standing' AND v_a.renews IS NOT NULL THEN
+    PERFORM 1 FROM mission_control.approval WHERE id = v_a.renews FOR UPDATE;
+  END IF;
   -- Guard 3.
   IF jsonb_typeof(p_actor_chain) = 'array' THEN
     v_last := p_actor_chain -> -1;
@@ -112,8 +118,11 @@ BEGIN
     IF v_yes >= (v_a.required ->> '1')::integer THEN
       v_state := CASE WHEN v_a.kind = 'standing' THEN 'active' ELSE 'approved' END;
       v_a.lapses_at := p_lapses_at;
+      -- reading: the renewed row moves to `lapsed` only from `active`, the one move 04's machine gives it
+      -- ("active --> lapsed: ... its renewal becomes active"); a row already `lapsed`, or `revoked`, is left
       IF v_a.kind = 'standing' AND v_a.renews IS NOT NULL THEN
-        UPDATE mission_control.approval SET state = 'lapsed' WHERE id = v_a.renews;
+        UPDATE mission_control.approval SET state = 'lapsed'
+        WHERE id = v_a.renews AND kind = 'standing' AND state = 'active';
       END IF;
     END IF;
   ELSE

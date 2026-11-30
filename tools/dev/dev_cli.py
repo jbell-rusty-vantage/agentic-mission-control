@@ -12,7 +12,8 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev accept KEY|all                 walk a specification's acceptance file; store its result
   ./dev up [--fresh] | down            the local stack (deployments/local/compose.yaml), installed
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
-  ./dev cut schema VERSION             a schema cut: mc-db-contract cut VERSION
+  ./dev cut schema VERSION [--specification KEY]...
+                                       a schema cut: mc-db-contract cut VERSION
   ./dev status                         orient in one call: branch, ahead, dirty, hooks, trace
   ./dev doctor                         read-only readiness; each failure prints its fix
   ./dev trace show|build|check|linear  the provenance chain (docs/tools/trace.py), until ./dev why
@@ -47,7 +48,6 @@ STACK_COMMANDS = {
     "up": "up [--fresh]: the local stack from deployments/local/compose.yaml, then the install",
     "down": "stop the local stack; its volumes stay",
     "restart": "restart PROCESS [--set KEY=VALUE]...: one process again",
-    "stack": "stack versions: the stack's versions as JSON",
 }
 
 
@@ -204,7 +204,7 @@ def planes(group: str, args: list[str]) -> int:
 # ------------------------------------------------------------------- the stack and the cut
 
 
-def in_environment(args: list[str]) -> int:
+def run_in_environment(args: list[str]) -> int:
     """Run a Python entry of the repository's environment (`uv run`): the stack and the cut need
     psycopg, temporalio, botocore and the contract package, which the standard library lacks."""
     if not shutil.which("uv"):
@@ -275,12 +275,11 @@ def main() -> int:
     )
     argv = sys.argv[1:]
     if argv and argv[0] in STACK_COMMANDS:
-        verb = argv[1:] if argv[0] == "stack" else argv
-        return in_environment([str(STACK), *verb])
+        return run_in_environment([str(STACK), *argv])
     if argv and argv[0] == "cut":
         if len(argv) < 3 or argv[1] != "schema":
             return fail("usage: ./dev cut schema <version>", "./dev cut schema 1.0.0")
-        return in_environment(["-m", "mission_control_db_contract.cli", "cut", *argv[2:]])
+        return run_in_environment(["-m", "mission_control_db_contract.cli", "cut", *argv[2:]])
     if argv and argv[0] == "trace":
         return trace(argv[1:])
     if argv and argv[0] in {"planes", "db"}:

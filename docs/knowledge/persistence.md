@@ -136,7 +136,7 @@ with it (2026-11-20).
   [common installation readiness](../../src/mission_control/bootstrap/common_installation.py),
   [composition and role verification](../../src/mission_control/bootstrap/composition.py),
   [database release rule](../../src/mission_control/contracts/database_release.py),
-  [installer package](../../packages/mission-control-db-contract/README.md).
+  installer package (`packages/mission-control-db-contract/README.md`, deleted by MCB-5; at the tag `step-0`).
 - Design: the VER-S1 record, section 4
   (`BellLabs/platform/ai-engineer-research-2026-11-02/schema-units/provenance/evidence/VER-S1/RECORD.md`).
 - Tests: database release rule,

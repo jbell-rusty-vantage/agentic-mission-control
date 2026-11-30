@@ -17,11 +17,16 @@ DECLARE
   v_inserted boolean;
 BEGIN
   -- guard 1: exactly one of body and body hash; a body at most 1,048,576 bytes
+  -- reading: a body type outside the table's four tags and a null metadata are checkpoint_body_invalid too, so
+  -- that no error outside the class MC rises from the columns (01 8: every guard raises a SQLSTATE of class MC)
   IF (p_body IS NULL) = (p_body_hash IS NULL)
-     OR (p_body IS NOT NULL AND octet_length(p_body) > 1048576) THEN
+     OR (p_body IS NOT NULL AND octet_length(p_body) > 1048576)
+     OR p_body_type IS NULL OR p_body_type NOT IN ('msgpack', 'bytes', 'bytearray', 'null')
+     OR p_metadata IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MC601', MESSAGE = 'checkpoint_body_invalid',
       DETAIL = json_build_object('thread_id', p_thread_id, 'checkpoint_id', p_checkpoint_id,
-        'body_bytes', octet_length(p_body), 'body_hash', p_body_hash)::text;
+        'body_bytes', octet_length(p_body), 'body_hash', p_body_hash, 'body_type', p_body_type,
+        'metadata_given', p_metadata IS NOT NULL)::text;
   END IF;
   -- guard 2: a body hash names a present blob of the tenant
   IF p_body_hash IS NOT NULL AND NOT mission_control.blob_present(v_tenant, p_body_hash) THEN
@@ -29,16 +34,26 @@ BEGIN
       DETAIL = json_build_object('body_hash', p_body_hash)::text;
   END IF;
   -- guard 3: attempt and session at least 1; thread id 1 to 64 characters
+  -- reading: a null namespace, checkpoint id, run id or unit address is checkpoint_key_invalid too (no error
+  -- outside the class MC); and so is a key whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>' would
+  -- exceed 07's 1,000 characters, so that 07's MC708 BLOB_INVALID never rises inside this function. The bound is
+  -- taken with a thread id of 64 characters, so that a copy to any target (copy_provider_thread) holds it too.
   IF p_attempt IS NULL OR p_attempt < 1 OR p_session IS NULL OR p_session < 1
-     OR p_thread_id IS NULL OR char_length(p_thread_id) NOT BETWEEN 1 AND 64 THEN
+     OR p_thread_id IS NULL OR char_length(p_thread_id) NOT BETWEEN 1 AND 64
+     OR p_checkpoint_ns IS NULL OR p_checkpoint_id IS NULL OR p_run_id IS NULL OR p_unit_address IS NULL
+     OR 64 + 2 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) > 1000 THEN
     RAISE EXCEPTION USING ERRCODE = 'MC603', MESSAGE = 'checkpoint_key_invalid',
       DETAIL = json_build_object('guard', 3, 'thread_id', p_thread_id, 'attempt', p_attempt,
-        'session', p_session)::text;
+        'session', p_session, 'checkpoint_ns_length', char_length(p_checkpoint_ns),
+        'checkpoint_id_length', char_length(p_checkpoint_id))::text;
   END IF;
   -- guard 4: the session's row holds this driver
+  -- FOR SHARE: a newer driver's claim (which holds the row FOR UPDATE) waits for this put, and this put waits
+  -- for a claim in flight, so an older driver's put cannot pass after a newer claim (06 15.2)
   SELECT driver_drive, driver_attempt INTO v_drive, v_attempt
   FROM mission_control.provider_session
-  WHERE tenant_id = v_tenant AND thread_id = p_thread_id;
+  WHERE tenant_id = v_tenant AND thread_id = p_thread_id
+  FOR SHARE;
   IF FOUND AND (v_drive, v_attempt) > (p_driver_drive, p_driver_attempt) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC604', MESSAGE = 'checkpoint_driver_superseded',
       DETAIL = json_build_object('thread_id', p_thread_id, 'driver', json_build_array(v_drive, v_attempt),

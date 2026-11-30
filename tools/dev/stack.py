@@ -3,20 +3,30 @@
     ./dev up [--fresh]               the stack from deployments/local/compose.yaml, then the install
     ./dev down                       stop the processes and the services; the volumes stay
     ./dev restart P [--set K=V]...   one process again, from local.env with the settings given
-    ./dev stack versions             the stack's versions as JSON, for ./dev accept (2: not up)
+
+`./dev accept` also runs `stack.py versions`, which prints the stack's versions as JSON, or exits
+2 when the stack does not answer or another session holds it; it is no command of `./dev`.
 
 A first run writes the five generated files of `deployments/local/.generated/` together, before
 the services start: `local.env`, `installation.yaml` (the seed file), `postgres.env`,
 `object-storage.env` and `object-storage-key.json`. Later runs read them; a run that finds some and
 not all exits 1 and names the missing one. `--fresh` stops the processes, removes the three volumes
-and the five files, and is a first run. The stack belongs to the working tree that has `main`
-checked out: in a Git worktree `./dev up` starts nothing and reads that tree's files. A session
-takes the stack with the claim file `<DEV_LEDGER_DIR>/stack-claim.md`.
+and the five files, and is a first run. The stack and its files belong to the working tree that has
+`main` checked out (the contract package's `find_stack_tree`): in a Git worktree `./dev up` takes
+the claim and starts nothing.
 
-Ports: 7.4's are the defaults (55432, 7233, 8333). A first run that finds one taken takes the next
-free one and writes it into `local.env`, which compose reads (John's ruling, 2026-11-29).
-Runs in the repository's environment (`uv run`): it needs psycopg, temporalio, botocore and the
-contract package. Exit codes: 0 done, 1 failed (the line names what), 2 usage, 3 not ready.
+A machine has one stack, and a session takes it with the claim file
+`<DEV_LEDGER_DIR>/stack-claim.md`, which names the session's working tree and agent (`DEV_AGENT`):
+`./dev up` takes it, or refuses one that another session holds; `./dev accept` refuses to walk
+while another holds it; `./dev down` gives it back (15.2).
+
+The project, the volumes, the Temporal image and temporal-store's login are the compose file's,
+read with `docker compose config`. Ports: 7.4's are the defaults (55432, 7233, 8333). A first run
+that finds one taken takes the next free one and writes it into `local.env`, which compose reads
+(John's ruling, 2026-11-29). The four processes are found by their command line, so neither
+`./dev up` nor `./dev restart` writes a file for them. Runs in the repository's environment
+(`uv run`): it needs psycopg, temporalio, botocore and the contract package. Exit codes: 0 done,
+1 failed (the line names what), 2 usage or not up, 3 not ready.
 """
 
 from __future__ import annotations
@@ -24,6 +34,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
+import functools
 import json
 import os
 import secrets
@@ -39,11 +50,23 @@ import urllib.request
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import quote
+from typing import Any
+from urllib.parse import quote, unquote, urlsplit
+
+import psycopg
+from psycopg import sql
+
+from mission_control_db_contract import ContractError, install, installer_lock
+from mission_control_db_contract.disposable import (
+    build_superuser_url,
+    find_generated_folder,
+    find_stack_tree,
+    read_env_file,
+)
+from mission_control_db_contract.install import find_newest_version
+from mission_control_db_contract.sources import LOGINS
 
 ROOT = Path(__file__).resolve().parents[2]
-PROJECT = "mission-control-local"
-VOLUMES = ("postgres-data", "temporal-data", "object-storage-data")
 FILES = (
     "local.env",
     "installation.yaml",
@@ -51,19 +74,9 @@ FILES = (
     "object-storage.env",
     "object-storage-key.json",
 )
-LOGINS = (
-    "mc_api",
-    "mc_decider",
-    "mc_unit",
-    "mc_dispatcher",
-    "mc_views",
-    "mc_drainer",
-    "mc_ingress",
-)
 INSTALLATION = "belllabs-local"
 NAMESPACE = "mission-control"
 SEARCH_ATTRIBUTES = ("McRun", "McAddress", "McKind")
-ADMIN_TOOLS = "temporalio/admin-tools:1.31.0"
 WAIT_SECONDS = 60.0
 DEFAULT_PORTS = {
     "MC_LOCAL_POSTGRES_PORT": 55432,
@@ -81,6 +94,7 @@ PROCESSES = {
     "work": ("mission_control.bootstrap.work_process", "MC_WORK_HEALTH_BIND"),
     "ingress": ("mission_control.bootstrap.ingress_process", "MC_INGRESS_BIND"),
 }
+CLAIM = "stack-claim.md"
 
 
 class StackError(Exception):
@@ -94,30 +108,16 @@ def say(message: str) -> None:
 # ------------------------------------------------------------------------------ the trees
 
 
-def main_tree() -> Path:
+def find_tree() -> Path:
     """The working tree that has `main` checked out: the stack and its files are that tree's."""
-    done = subprocess.run(
-        ["git", "-C", str(ROOT), "worktree", "list", "--porcelain"],
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
-    path: Path | None = None
-    for line in done.stdout.splitlines():
-        if line.startswith("worktree "):
-            path = Path(line.removeprefix("worktree "))
-        elif line == "branch refs/heads/main" and path is not None:
-            return path.resolve()
-    return ROOT
+    return find_stack_tree(ROOT)
 
 
-def generated_dir() -> Path:
-    return main_tree() / "deployments" / "local" / ".generated"
+def find_compose_file() -> Path:
+    return find_tree() / "deployments" / "local" / "compose.yaml"
 
 
-def compose_file() -> Path:
-    return main_tree() / "deployments" / "local" / "compose.yaml"
-
-
-def ledger_dir() -> Path | None:
+def find_ledger_folder() -> Path | None:
     named = os.environ.get("DEV_LEDGER_DIR")
     if named:
         return Path(named)
@@ -127,17 +127,12 @@ def ledger_dir() -> Path | None:
     return None
 
 
+def find_login_setting(login: str) -> str:
+    """The setting of `local.env` that holds a login's URL: `MC_DATABASE_URL_<LOGIN>` (01, 8)."""
+    return f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}"
+
+
 # --------------------------------------------------------------------------- the files
-
-
-def read_env(path: Path) -> dict[str, str]:
-    values: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, value = line.split("=", 1)
-            values[key.strip()] = value.strip()
-    return values
 
 
 def write_private(path: Path, text: str) -> None:
@@ -149,11 +144,11 @@ def write_private(path: Path, text: str) -> None:
     temporary.replace(path)
 
 
-def random_text(length: int, alphabet: str) -> str:
+def make_random_text(length: int, alphabet: str) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
-def port_is_free(port: int) -> bool:
+def is_port_free(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         try:
             probe.bind(("127.0.0.1", port))
@@ -164,7 +159,7 @@ def port_is_free(port: int) -> bool:
 
 def choose_port(default: int, taken: set[int]) -> int:
     for port in range(default, default + 200):
-        if port not in taken and port_is_free(port):
+        if port not in taken and is_port_free(port):
             taken.add(port)
             return port
     raise StackError(f"no free port from {default} to {default + 199}")
@@ -179,21 +174,21 @@ def write_generated_files(folder: Path) -> None:
         if ports[name] != default:
             say(f"port {default} ({name}) is taken; using {ports[name]}")
     alphabet = string.ascii_letters + string.digits
-    passwords = {login: random_text(32, alphabet) for login in (*LOGINS, "mc_admin")}
+    passwords = {login: make_random_text(32, alphabet) for login in (*LOGINS, "mc_admin")}
     pg = ports["MC_LOCAL_POSTGRES_PORT"]
 
-    def url(login: str) -> str:
+    def build_url(login: str) -> str:
         secret = quote(passwords[login], safe="")
         return f"postgresql://{login}:{secret}@127.0.0.1:{pg}/mission_control"
 
     bucket = f"mc-{INSTALLATION}-custody"
-    key_id = random_text(20, string.ascii_uppercase + string.digits)
-    secret = random_text(40, alphabet)
+    key_id = make_random_text(20, string.ascii_uppercase + string.digits)
+    secret = make_random_text(40, alphabet)
     key_file = folder / "object-storage-key.json"
     settings = {
         "MC_INSTALLATION": INSTALLATION,
-        **{f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}": url(login) for login in LOGINS},
-        "MC_DATABASE_URL_ADMIN": url("mc_admin"),
+        **{find_login_setting(login): build_url(login) for login in LOGINS},
+        "MC_DATABASE_URL_ADMIN": build_url("mc_admin"),
         "MC_TEMPORAL_ADDRESS": f"127.0.0.1:{ports['MC_LOCAL_TEMPORAL_PORT']}",
         "MC_TEMPORAL_NAMESPACE": NAMESPACE,
         "MC_API_BIND": f"127.0.0.1:{ports['api']}",
@@ -234,7 +229,7 @@ def write_generated_files(folder: Path) -> None:
         folder / "object-storage.env",
         f"AWS_ACCESS_KEY_ID={key_id}\nAWS_SECRET_ACCESS_KEY={secret}\nS3_BUCKET={bucket}\n",
     )
-    write_private(folder / "postgres.env", f"POSTGRES_PASSWORD={random_text(32, alphabet)}\n")
+    write_private(folder / "postgres.env", f"POSTGRES_PASSWORD={make_random_text(32, alphabet)}\n")
     write_private(folder / "installation.yaml", seed)
     write_private(folder / "local.env", local_env)
 
@@ -248,8 +243,7 @@ def read_generated_files(folder: Path) -> bool:
     if missing:
         raise StackError(
             f"deployments/local/.generated/{missing[0]} is missing while other generated files"
-            " exist;"
-            " ./dev up --fresh writes them anew"
+            " exist; ./dev up --fresh writes them anew"
         )
     return False
 
@@ -257,10 +251,28 @@ def read_generated_files(folder: Path) -> bool:
 # ------------------------------------------------------------------------------ compose
 
 
+@functools.cache
+def read_compose_config() -> dict[str, Any]:
+    """The compose file as `docker compose config` resolves it, without the generated files."""
+    done = subprocess.run(
+        ["docker", "compose", "-f", str(find_compose_file()), "config", "--format", "json",
+         "--no-interpolate", "--no-env-resolution"],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    if done.returncode != 0:
+        raise StackError(f"docker compose config failed: {done.stderr.strip()}")
+    config: dict[str, Any] = json.loads(done.stdout)
+    return config
+
+
+def read_project() -> str:
+    return str(read_compose_config()["name"])
+
+
 def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     command = [
-        "docker", "compose", "--project-name", PROJECT, "-f", str(compose_file()),
-        "--env-file", str(generated_dir() / "local.env"), *args,
+        "docker", "compose", "--project-name", read_project(), "-f", str(find_compose_file()),
+        "--env-file", str(find_generated_folder(ROOT) / "local.env"), *args,
     ]  # fmt: skip
     done = subprocess.run(command, capture_output=True, text=True, check=False)
     if check and done.returncode != 0:
@@ -270,53 +282,56 @@ def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 
 def compose_down_with_volumes() -> None:
     """Remove the stack's containers and its three volumes, and nothing of any other project."""
-    if (generated_dir() / "local.env").is_file():
+    if (find_generated_folder(ROOT) / "local.env").is_file():
         compose("down", "--volumes", "--remove-orphans")
-    else:
-        subprocess.run(
-            ["docker", "compose", "--project-name", PROJECT, "-f", str(compose_file()), "down",
-             "--volumes", "--remove-orphans"],
-            capture_output=True, text=True, check=False,
-            env={**os.environ, "MC_LOCAL_POSTGRES_PORT": "1", "MC_LOCAL_TEMPORAL_PORT": "1",
-                 "MC_LOCAL_OBJECT_STORAGE_PORT": "1"},
-        )  # fmt: skip
-        # With no env_file there is no project to read: remove its volumes by their names.
-        for volume in VOLUMES:
-            subprocess.run(["docker", "volume", "rm", "-f", f"{PROJECT}_{volume}"],
-                           capture_output=True, check=False)  # fmt: skip
+        return
+    subprocess.run(
+        ["docker", "compose", "--project-name", read_project(), "-f", str(find_compose_file()),
+         "down", "--volumes", "--remove-orphans"],
+        capture_output=True, text=True, check=False,
+        env={**os.environ, "MC_LOCAL_POSTGRES_PORT": "1", "MC_LOCAL_TEMPORAL_PORT": "1",
+             "MC_LOCAL_OBJECT_STORAGE_PORT": "1"},
+    )  # fmt: skip
+    # With no env file compose may refuse the project: remove its volumes by their names.
+    for volume in read_compose_config().get("volumes", {}).values():
+        subprocess.run(["docker", "volume", "rm", "-f", str(volume["name"])],
+                       capture_output=True, check=False)  # fmt: skip
 
 
 def wait_for(service: str, attempt: Callable[[], bool], seconds: float = WAIT_SECONDS) -> None:
-    """Try once a second; after `seconds` without success, fail naming the service."""
+    """Try once a second; after `seconds` without success, fail naming the service and the last
+    cause an attempt raised."""
     deadline = time.monotonic() + seconds
+    cause = ""
     while True:
         try:
             if attempt():
                 return
-        except Exception:
-            pass
+            cause = ""
+        except StackError:
+            raise
+        except Exception as error:  # any failure of an attempt: its cause is kept, and named
+            cause = f"{type(error).__name__}: {error}".strip()
         if time.monotonic() > deadline:
-            raise StackError(f"the service {service} did not answer within {int(seconds)} seconds")
+            named = f"the service {service} did not answer within {int(seconds)} seconds"
+            raise StackError(f"{named}: {cause}" if cause else named)
         time.sleep(1)
 
 
-def service_healthy(service: str) -> bool:
-    done = compose("ps", "--format", "json", service, check=False)
-    for line in done.stdout.splitlines():
-        if line.strip() and json.loads(line).get("Health") == "healthy":
-            return True
-    return False
-
-
 def apply_temporal_schema() -> None:
-    """Temporal's schema on temporal-store, in the admin-tools image (02's BUILD-QUESTIONS, 14)."""
-    script = compose_file().parent / "temporal" / "setup-schema.sh"
+    """Temporal's schema on temporal-store, in the admin-tools image of the temporal service's
+    version, with temporal-store's login (02's BUILD-QUESTIONS, 14)."""
+    config = read_compose_config()
+    store = config["services"]["temporal-store"]["environment"]
+    tag = str(config["services"]["temporal"]["image"]).rpartition(":")[2]
+    network = config["networks"]["default"]["name"]
+    script = find_compose_file().parent / "temporal" / "setup-schema.sh"
     done = subprocess.run(
-        ["docker", "run", "--rm", "--network", f"{PROJECT}_default",
-         "-e", "POSTGRES_SEEDS=temporal-store", "-e", "POSTGRES_USER=temporal",
-         "-e", "SQL_PASSWORD=temporal", "-e", "DB_PORT=5432",
+        ["docker", "run", "--rm", "--network", network,
+         "-e", "POSTGRES_SEEDS=temporal-store", "-e", f"POSTGRES_USER={store['POSTGRES_USER']}",
+         "-e", f"SQL_PASSWORD={store['POSTGRES_PASSWORD']}", "-e", "DB_PORT=5432",
          "-v", f"{script}:/setup-schema.sh:ro", "--entrypoint", "sh",
-         ADMIN_TOOLS, "/setup-schema.sh"],
+         f"temporalio/admin-tools:{tag}", "/setup-schema.sh"],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     if done.returncode != 0:
@@ -328,47 +343,30 @@ def apply_temporal_schema() -> None:
 # ----------------------------------------------------------------------- the services
 
 
-def superuser_url(env: dict[str, str]) -> str:
-    password = read_env(generated_dir() / "postgres.env")["POSTGRES_PASSWORD"]
-    port = env["MC_LOCAL_POSTGRES_PORT"]
-    return f"postgresql://postgres:{quote(password, safe='')}@127.0.0.1:{port}/postgres"
-
-
-def postgres_answers(env: dict[str, str]) -> bool:
-    import psycopg
-
-    with psycopg.connect(superuser_url(env), connect_timeout=3) as connection:
+def is_postgres_answering() -> bool:
+    with psycopg.connect(build_superuser_url(ROOT), connect_timeout=3) as connection:
         connection.execute("SELECT 1")
     return True
 
 
 def make_admin(env: dict[str, str]) -> None:
     """The role mc_admin (CREATEROLE, no SUPERUSER) and the database it owns (01, section 8)."""
-    import psycopg
-    from psycopg import sql
-
-    admin_password = env["MC_DATABASE_URL_ADMIN"].split("://mc_admin:", 1)[1].split("@", 1)[0]
-    from urllib.parse import unquote
-
-    with psycopg.connect(superuser_url(env), autocommit=True) as connection:
+    password = unquote(urlsplit(env["MC_DATABASE_URL_ADMIN"]).password or "")
+    with psycopg.connect(build_superuser_url(ROOT), autocommit=True) as connection:
         if (
             connection.execute("SELECT 1 FROM pg_roles WHERE rolname = 'mc_admin'").fetchone()
             is None
         ):
             create = sql.SQL("CREATE ROLE mc_admin LOGIN CREATEROLE NOSUPERUSER PASSWORD {}")
-            connection.execute(create.format(sql.Literal(unquote(admin_password))))
-        if (
-            connection.execute(
-                "SELECT 1 FROM pg_database WHERE datname = 'mission_control'"
-            ).fetchone()
-            is None
-        ):
+            connection.execute(create.format(sql.Literal(password)))
+        exists = connection.execute(
+            "SELECT 1 FROM pg_database WHERE datname = 'mission_control'"
+        ).fetchone()
+        if exists is None:
             connection.execute("CREATE DATABASE mission_control OWNER mc_admin")
 
 
-async def _temporal_ready(address: str, namespace: str) -> None:
-    from datetime import timedelta
-
+async def _make_temporal_ready(address: str, namespace: str) -> None:
     from google.protobuf.duration_pb2 import Duration
     from temporalio.api.enums.v1 import IndexedValueType
     from temporalio.api.operatorservice.v1 import (
@@ -386,7 +384,7 @@ async def _temporal_ready(address: str, namespace: str) -> None:
         )
     except RPCError:
         retention = Duration()
-        retention.FromTimedelta(timedelta(days=3))
+        retention.FromTimedelta(dt.timedelta(days=3))
         await client.workflow_service.register_namespace(
             RegisterNamespaceRequest(
                 namespace=namespace, workflow_execution_retention_period=retention
@@ -412,25 +410,15 @@ async def _temporal_ready(address: str, namespace: str) -> None:
         )
 
 
-def temporal_ready(env: dict[str, str]) -> None:
+def make_temporal_ready(env: dict[str, str]) -> None:
     """The namespace answers, made when absent, with the three keyword search attributes (05)."""
     address, namespace = env["MC_TEMPORAL_ADDRESS"], env["MC_TEMPORAL_NAMESPACE"]
-    errors: list[str] = []
 
     def attempt() -> bool:
-        try:
-            asyncio.run(_temporal_ready(address, namespace))
-            return True
-        except StackError:
-            raise
-        except Exception as error:
-            errors[:] = [str(error)]
-            return False
+        asyncio.run(_make_temporal_ready(address, namespace))
+        return True
 
-    try:
-        wait_for("temporal", attempt)
-    except StackError as error:
-        raise StackError(f"{error}: {errors[0] if errors else ''}".rstrip(": ")) from error
+    wait_for("temporal", attempt)
 
 
 def head_bucket(env: dict[str, str]) -> bool:
@@ -459,40 +447,18 @@ def head_bucket(env: dict[str, str]) -> bool:
     return True
 
 
-def newest_version() -> str:
-    from mission_control_db_contract.install import versions_folder
-
-    found = (
-        sorted(
-            (tuple(int(p) for p in d.name.split(".")), d.name)
-            for d in versions_folder().iterdir()
-            if d.is_dir() and (d / "schema.sql").is_file()
-        )
-        if versions_folder().is_dir()
-        else []
-    )
-    if not found:
-        raise StackError("the contract package holds no schema version: ./dev cut schema 1.0.0")
-    return found[-1][1]
-
-
 def install_schema(env: dict[str, str]) -> str:
-    """The contract package's install, each login's password from local.env (02, 8, the install).
+    """The contract package's install of its newest version, each login's password from
+    local.env (02, 8, the install).
 
-    Until MCB-3's installer exists, ./dev up makes this call itself; then the installer makes it."""
-    from urllib.parse import unquote, urlsplit
-
-    import psycopg
-
-    from mission_control_db_contract import install, installer_lock
-
+    Until MCB-3's installer exists, ./dev up makes this call itself; then the installer makes it,
+    with the version inside the range the release serves."""
     logins = {
-        login: unquote(
-            urlsplit(env[f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}"]).password or ""
-        )
-        for login in LOGINS
+        login: unquote(urlsplit(env[find_login_setting(login)]).password or "") for login in LOGINS
     }
-    version = newest_version()
+    version = find_newest_version()
+    if version is None:
+        raise StackError("the contract package holds no schema version: ./dev cut schema 1.0.0")
     with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
         with installer_lock(connection):
             outcome = install(connection, logins, version)
@@ -503,21 +469,36 @@ def install_schema(env: dict[str, str]) -> str:
 # ----------------------------------------------------------------------- the processes
 
 
-def run_folder() -> Path:
-    return generated_dir() / "run"
-
-
-def process_built(process: str) -> bool:
+def is_process_built(process: str) -> bool:
     module = PROCESSES[process][0]
-    return (main_tree() / "src" / Path(*module.split("."))).with_suffix(".py").is_file()
+    return (find_tree() / "src" / Path(*module.split("."))).with_suffix(".py").is_file()
+
+
+def find_process_ids(process: str) -> list[int]:
+    """The processes whose command line ends `-m <the process's module>`: those `start_process`
+    started, found without a file."""
+    module = PROCESSES[process][0]
+    if os.name == "nt":
+        shell = shutil.which("pwsh") or shutil.which("powershell") or "powershell"
+        listing = "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"  # noqa: E501
+        command = [shell, "-NoProfile", "-NonInteractive", "-Command", listing]
+    else:
+        command = ["ps", "-eo", "pid=,args="]
+    done = subprocess.run(
+        command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
+    if done.returncode != 0:
+        raise StackError(f"could not list the processes: {done.stderr.strip()}")
+    found = []
+    for line in done.stdout.splitlines():
+        pid, _, args = line.strip().partition(" ")
+        if pid.isdigit() and args.split()[-2:] == ["-m", module]:
+            found.append(int(pid))
+    return found
 
 
 def stop_process(process: str) -> None:
-    pid_file = run_folder() / f"{process}.pid"
-    if not pid_file.is_file():
-        return
-    pid = int(pid_file.read_text(encoding="utf-8").strip() or "0")
-    if pid:
+    for pid in find_process_ids(process):
         try:
             if os.name == "nt":
                 subprocess.run(
@@ -527,10 +508,9 @@ def stop_process(process: str) -> None:
                 os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-    pid_file.unlink(missing_ok=True)
 
 
-def health_answers(bind: str) -> bool:
+def is_health_answering(bind: str) -> bool:
     try:
         with urllib.request.urlopen(f"http://{bind}/healthz", timeout=2) as reply:
             return bool(reply.status == 200)
@@ -540,92 +520,108 @@ def health_answers(bind: str) -> bool:
 
 def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) -> None:
     module, bind_setting = PROCESSES[process]
-    if not process_built(process):
+    if not is_process_built(process):
         raise StackError(f"the process {process} ({module}) is not built yet: it is MCB-3's")
-    run_folder().mkdir(parents=True, exist_ok=True)
     environment = {**os.environ, **env, **overrides}
-    log = (run_folder() / f"{process}.log").open("ab")
     new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    flags = new_group if os.name == "nt" else 0
-    child = subprocess.Popen(
-        [sys.executable, "-X", "utf8", "-m", module], cwd=main_tree(), env=environment,
-        stdout=log, stderr=subprocess.STDOUT, creationflags=flags,
+    subprocess.Popen(
+        [sys.executable, "-X", "utf8", "-m", module], cwd=find_tree(), env=environment,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=new_group if os.name == "nt" else 0,
     )  # fmt: skip
-    (run_folder() / f"{process}.pid").write_text(str(child.pid), encoding="utf-8")
     bind = environment[bind_setting]
-    wait_for(process, lambda: health_answers(bind))
+    wait_for(process, lambda: is_health_answering(bind))
 
 
 # --------------------------------------------------------------------------- the claim
 
 
+def describe_session() -> tuple[Path, str]:
+    """This session: the working tree `./dev` runs in, and its agent."""
+    return ROOT, os.environ.get("DEV_AGENT", "unknown")
+
+
+def read_claim() -> tuple[Path, str, Path] | None:
+    """The claim's working tree, its agent and its file; None when no claim stands."""
+    folder = find_ledger_folder()
+    if folder is None or not (folder / CLAIM).is_file():
+        return None
+    fields = {}
+    for line in (folder / CLAIM).read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition(": ")
+        fields[key.strip()] = value.strip()
+    tree = Path(fields.get("Working tree", "")).resolve()
+    return tree, fields.get("Agent", "unknown"), folder / CLAIM
+
+
+def refuse_another_claim() -> None:
+    """Raise when another session (another working tree or agent) holds the stack."""
+    claim = read_claim()
+    if claim is not None and claim[:2] != describe_session():
+        tree, agent, path = claim
+        raise StackError(
+            f"the local stack is claimed by {agent} in {tree} ({path}): wait for its walk, or"
+            " remove the claim when that session is gone"
+        )
+
+
 def take_claim() -> None:
-    folder = ledger_dir()
+    refuse_another_claim()
+    folder = find_ledger_folder()
     if folder is None:
         return
-    claim = folder / "stack-claim.md"
-    tree = str(main_tree())
-    if claim.is_file():
-        text = claim.read_text(encoding="utf-8")
-        if f"Working tree: {tree}" not in text:
-            raise StackError(
-                f"the local stack is claimed: {claim}; wait for its walk, or remove the claim"
-            )
-    claim.write_text(
+    tree, agent = describe_session()
+    (folder / CLAIM).write_text(
         "# The local stack is taken (02, 7.4; 15.2)\n\n"
         f"Working tree: {tree}\n"
-        f"Agent: {os.environ.get('DEV_AGENT', 'unknown')}\n"
+        f"Agent: {agent}\n"
         f"Taken: {dt.datetime.now(dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}\n",
         encoding="utf-8", newline="\n",
     )  # fmt: skip
 
 
 def give_back_claim() -> None:
-    folder = ledger_dir()
-    if folder is None:
-        return
-    claim = folder / "stack-claim.md"
-    if claim.is_file() and f"Working tree: {main_tree()}" in claim.read_text(encoding="utf-8"):
-        claim.unlink()
+    claim = read_claim()
+    if claim is not None and claim[:2] == describe_session():
+        claim[2].unlink()
 
 
 # ------------------------------------------------------------------------------ verbs
 
 
 def up(fresh: bool) -> int:
-    if main_tree() != ROOT:
-        say(f"this is a worktree: the stack is the tree {main_tree()}'s; nothing started here")
-        return 0 if (generated_dir() / "local.env").is_file() else 1
+    tree = find_tree()
+    folder = find_generated_folder(ROOT)
+    if tree != ROOT:
+        take_claim()
+        say(f"this is a worktree: the stack is the tree {tree}'s; claimed, nothing started here")
+        return 0 if (folder / "local.env").is_file() else 1
     if shutil.which("docker") is None:
         say("docker is not on PATH: start Docker Desktop")
         return 3
     take_claim()
-    folder = generated_dir()
     if fresh:
         for process in PROCESSES:
             stop_process(process)
         compose_down_with_volumes()
-        for name in FILES:
-            (folder / name).unlink(missing_ok=True)
-        shutil.rmtree(run_folder(), ignore_errors=True)
-        for name in ("issuer-jwks.json", "issuer-key.pem"):
+        for name in (*FILES, "issuer-jwks.json", "issuer-key.pem"):
             (folder / name).unlink(missing_ok=True)
     first = read_generated_files(folder)
     if first:
         write_generated_files(folder)
         say("a first run: wrote the five files of deployments/local/.generated/")
-    env = read_env(folder / "local.env")
+    env = read_env_file(folder / "local.env")
     compose("up", "--detach", "--wait", "postgres", "temporal-store", "object-storage")
-    wait_for("postgres", lambda: postgres_answers(env))
+    wait_for("postgres", is_postgres_answering)
     apply_temporal_schema()
     compose("up", "--detach", "temporal")
-    temporal_ready(env)
+    make_temporal_ready(env)
     make_admin(env)
     wait_for("object-storage", lambda: head_bucket(env))
     version = install_schema(env)
     started = []
     for process in PROCESSES:
-        if process_built(process):
+        if is_process_built(process):
             stop_process(process)
             start_process(process, env, {})
             started.append(process)
@@ -637,12 +633,14 @@ def up(fresh: bool) -> int:
 
 
 def down() -> int:
-    if main_tree() != ROOT:
-        say(f"this is a worktree: the stack is the tree {main_tree()}'s; stop it there")
-        return 1
+    tree = find_tree()
+    if tree != ROOT:
+        give_back_claim()
+        say(f"this is a worktree: the claim is given back; the stack is {tree}'s and stays up")
+        return 0
     for process in PROCESSES:
         stop_process(process)
-    if (generated_dir() / "local.env").is_file():
+    if (find_generated_folder(ROOT) / "local.env").is_file():
         compose("down")
     give_back_claim()
     say("the local stack is down; its volumes stay (./dev up --fresh removes them)")
@@ -657,16 +655,16 @@ def restart(process: str, settings: list[str]) -> int:
             return 2
         key, value = item.split("=", 1)
         overrides[key] = value
-    local_env = generated_dir() / "local.env"
+    local_env = find_generated_folder(ROOT) / "local.env"
     if not local_env.is_file():
         raise StackError("the local stack is not up: ./dev up")
     stop_process(process)
-    start_process(process, read_env(local_env), overrides)
+    start_process(process, read_env_file(local_env), overrides)
     say(f"{process} is up and its health check answers 200")
     return 0
 
 
-async def _temporal_version(address: str) -> str:
+async def _read_temporal_version(address: str) -> str:
     from temporalio.api.workflowservice.v1 import GetSystemInfoRequest
     from temporalio.client import Client
 
@@ -675,15 +673,19 @@ async def _temporal_version(address: str) -> str:
     return str(info.server_version)
 
 
-def versions() -> int:
-    """The stack's versions, for `./dev accept`. Exit 2 when the stack is not up."""
-    import psycopg
-
-    local_env = generated_dir() / "local.env"
+def print_versions() -> int:
+    """The stack's versions, for `./dev accept`. Exit 2 when the stack does not answer, or while
+    another session holds it."""
+    try:
+        refuse_another_claim()
+    except StackError as error:
+        say(str(error))
+        return 2
+    local_env = find_generated_folder(ROOT) / "local.env"
     if not local_env.is_file():
         say("the local stack is not up: ./dev up")
         return 2
-    env = read_env(local_env)
+    env = read_env_file(local_env)
     try:
         with psycopg.connect(
             env["MC_DATABASE_URL_ADMIN"], connect_timeout=3, autocommit=True
@@ -691,9 +693,11 @@ def versions() -> int:
             postgresql = connection.execute("SHOW server_version").fetchone()
             connection.execute("SET ROLE mc_installation")
             contract = connection.execute("SELECT mission_control.contract_version()").fetchone()
-        temporal = asyncio.run(asyncio.wait_for(_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5))
+        temporal = asyncio.run(
+            asyncio.wait_for(_read_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5)
+        )
         head_bucket(env)
-    except Exception as error:
+    except Exception as error:  # any failure is "not up", and is named
         say(f"the local stack is not up: {error}".strip())
         return 2
     print(json.dumps({
@@ -715,7 +719,7 @@ def main(argv: list[str] | None = None) -> int:
     p_restart = sub.add_parser("restart", help="start one process again")
     p_restart.add_argument("process", choices=sorted(PROCESSES))
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
-    sub.add_parser("versions", help="the stack's versions as JSON")
+    sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
     args = parser.parse_args(argv)
     try:
         if args.verb == "up":
@@ -724,8 +728,8 @@ def main(argv: list[str] | None = None) -> int:
             return down()
         if args.verb == "restart":
             return restart(args.process, args.set)
-        return versions()
-    except StackError as error:
+        return print_versions()
+    except (StackError, ContractError) as error:
         say(str(error))
         return 1
 

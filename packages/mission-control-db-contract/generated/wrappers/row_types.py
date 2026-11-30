@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
-from decimal import Decimal
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -36,7 +35,6 @@ __all__ = [
     "UnitGateRow",
     "UnitPlanRow",
 ]
-_USED = (date, datetime, timedelta, Decimal, UUID)
 
 
 @dataclass(frozen=True)

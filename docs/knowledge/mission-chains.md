@@ -128,7 +128,7 @@ Built / specified / goal: chains, release, relay, exact linked exports, adoption
   [relay](../../src/mission_control/application/chains/relay.py), [PostgreSQL store](../../src/mission_control/adapters/postgres/chains/store.py),
   [linked transfer](../../src/mission_control/application/context/linked_transfer.py), [linked context](../../src/mission_control/application/programs/linked_context.py),
   [linked adoption](../../src/mission_control/application/outputs/linked_adoption.py), [routes](../../src/mission_control/interfaces/http/chains.py),
-  [migration 0028](../../packages/mission-control-db-contract/component/migrations/0028_mission_chains.sql).
+  migration 0028 (`packages/mission-control-db-contract/component/migrations/0028_mission_chains.sql`, deleted by MCB-5; at the tag `step-0`).
 - Tests: compile, reducer, interfaces,
   tables, release,
   idempotent start, two linked Goal Loops,

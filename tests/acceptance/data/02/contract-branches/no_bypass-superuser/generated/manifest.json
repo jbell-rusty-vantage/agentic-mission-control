@@ -1,0 +1,61 @@
+{
+  "version": null,
+  "cut_at": null,
+  "specifications": [],
+  "sources": [
+    {
+      "path": "declarations.toml",
+      "sha256": "5824ad28c5cd75c2617e5105f4a1b115d47d259deffa0610315c810a7a525d88"
+    },
+    {
+      "path": "functions/contract_version.sql",
+      "sha256": "e09671283adb471f47c95084a119e44a2fb0e2a799498b739d3e83406073b38f"
+    },
+    {
+      "path": "functions/create_tenant.sql",
+      "sha256": "8e60e11769ed7a69fe7f52397c7c52b2d62c74594c02709f9939ec59f5eaa8b7"
+    },
+    {
+      "path": "functions/current_tenant.sql",
+      "sha256": "908e56262939c8c5792ceb72c74ce4bdd989b78002168dd440dba1ac9fd29439"
+    },
+    {
+      "path": "reads/lock_by_hash.sql",
+      "sha256": "343c434749769aa749bc4d6bd90db4bcf85ca905de68b0801039211daf5f08f8"
+    },
+    {
+      "path": "tables/lock.sql",
+      "sha256": "9a233d02075851650caa21684465d60cb87739440862aa16b666ac64487dd01c"
+    },
+    {
+      "path": "tables/tenant.sql",
+      "sha256": "a29e49cea5b7584d1e0c576de2694417798b3cfbe4011a70cbba0980cdc6b6b7"
+    }
+  ],
+  "generated": [
+    {
+      "path": "generated/roles.sql",
+      "sha256": "bf0bb3a4530cb52351d292d91838e2b65fe7d5234b1c319629c48f9a61f1c1ba"
+    },
+    {
+      "path": "generated/schema.sql",
+      "sha256": "c273a0ef92357b2e2ae8b65cde8b4bc7dce03312edc9ec6448168bbda4609d20"
+    },
+    {
+      "path": "generated/wrappers/__init__.py",
+      "sha256": "36df9d9bc199cb0f7e9cfe0492864d2257501b1cb36e1a4ceae28ff765f8b017"
+    },
+    {
+      "path": "generated/wrappers/functions.py",
+      "sha256": "94c5133c248757e367d7927b9d35e9f48386136accc1228740c1c2c2e226eb28"
+    },
+    {
+      "path": "generated/wrappers/reads.py",
+      "sha256": "1d43ea8a5e757c09376e7b1c9cba3238a6d6598b4a6812daa72750ed5cf8fb90"
+    },
+    {
+      "path": "generated/wrappers/row_types.py",
+      "sha256": "febe3386c22332735ab573c2686fa79129892f312bb46e2afd80709bd2230d31"
+    }
+  ]
+}

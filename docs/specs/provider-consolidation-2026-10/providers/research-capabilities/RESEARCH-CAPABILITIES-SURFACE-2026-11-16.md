@@ -14,11 +14,11 @@ pins:
 
 # Research capabilities as of 2026-11-16
 
-Evidence for [`mc.catalog.agent-capabilities@1.1.0`](../../../../../packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.1.0.json).
+Evidence for `mc.catalog.agent-capabilities@1.1.0` (`packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.1.0.json`, deleted by MCB-5; at the tag `step-0`).
 It decides nothing beyond that seed: the proposals in [§7](#proposals) wait for the owner.
 
 **Why.** The research method missions mount (`skill.knowledge-research`, its
-[routing table](../../../../../packages/mission-control-db-contract/bundle-sources/imported/knowledge-services/7bc4aee/knowledge-research/references/tools/routing.md#availability))
+routing table (`packages/mission-control-db-contract/bundle-sources/imported/knowledge-services/7bc4aee/knowledge-research/references/tools/routing.md`, deleted by MCB-5; at the tag `step-0`))
 says "capture every source you rely on" and "Context7 for a first look, GitHub for the file at the
 release's commit". On 2026-11-15 the catalog offered neither: GitHub, Context7 and arXiv existed only as
 test fixtures, and no mission could reach the capture path.
@@ -128,7 +128,7 @@ allowlist of `search_papers` and `get_abstract`, after a capture of its `tools/l
 | KS-4 | `knowledge_guide` and the ten `verify_*` tools are always registered; the 24 operation tools (`schema_*`, `db_*`, `ingest_*`, `checkpoint_*`, `source_*`, `artifact_get`) only when the executor has its knowledge database and schema workspace configured | [SRC] `src/mcp.ts` `createVerificationMcpServer`, `registerKnowledgeTools`; `src/serve.ts` | the captured list is that of an executor configured for the AI Engineer knowledge base; a Biotech executor's list was not observed |
 | KS-5 | The executor running on this machine reports server `knowledge-verification-executor` 0.1.0 and lists 40 tools, with no annotations, and answered `tools/list` with no token | [PROBE] P4 | the seeded tool list; `read_only_hint` is null on every row |
 | KS-6 | The MCP endpoint has no way to list fewer tools: one server with every tool is built per request. The executor's scoped access (`/scoped/invoke`, per-grant `allowedOperations`) is a different protocol, not MCP | [SRC] `src/http.ts`, `src/access.ts` | a narrowed mount has to be enforced by the client (MC-1) or built in the executor |
-| KS-7 | `verify_capture_fragment` says "Requires durable artifact custody" and runs only on a served executor | [PROBE] P4 (its description); [SRC] the research skill's [verification reference](../../../../../packages/mission-control-db-contract/bundle-sources/imported/knowledge-services/7bc4aee/knowledge-research/references/verification.md#availability) | the stdio transport, a second executor inside the worker, is not the capture path |
+| KS-7 | `verify_capture_fragment` says "Requires durable artifact custody" and runs only on a served executor | [PROBE] P4 (its description); [SRC] the research skill's verification reference (`packages/mission-control-db-contract/bundle-sources/imported/knowledge-services/7bc4aee/knowledge-research/references/verification.md`, deleted by MCB-5; at the tag `step-0`) | the stdio transport, a second executor inside the worker, is not the capture path |
 
 **The allowlist (19).** `knowledge_guide`; `schema_search`, `schema_get`, `schema_manifest`;
 `source_discover`, `source_import`, `source_attempt`, `source_reconcile`, `source_select`;

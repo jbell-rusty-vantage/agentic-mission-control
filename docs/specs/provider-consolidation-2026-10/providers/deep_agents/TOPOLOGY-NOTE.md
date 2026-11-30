@@ -10,7 +10,7 @@ tags: [mission-control, providers, consolidation, deep-agents, topology, adr-can
 ADR candidate, not an accepted decision. Each paragraph says whether it describes what is
 built or what is proposed. Sources: [TRACING-PROPOSAL §P6](../../../archive/provider-consolidation-2026-10/proposals/TRACING-PROPOSAL.md),
 [ADR 0017](../../../../adr/0017-agent-server-runtime-persistence-separate-database.md) and the
-db-contract's [AGENT_SERVER_TOPOLOGY.md](../../../../../packages/mission-control-db-contract/runtime/AGENT_SERVER_TOPOLOGY.md).
+db-contract's AGENT_SERVER_TOPOLOGY.md (`packages/mission-control-db-contract/runtime/AGENT_SERVER_TOPOLOGY.md`, deleted by MCB-5; at the tag `step-0`).
 
 ## The standalone saver today (built)
 

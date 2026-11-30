@@ -25,6 +25,8 @@ LOGINS = (
     "mc_ingress",
 )
 OWNING_ROLES = ("mc_owner", "mc_installation")
+# The roles of a tenant table's policy tenant_isolation (01, section 8).
+TENANT_POLICY_ROLES = ("mc_owner", *LOGINS)
 WRITE_VERBS = ("insert", "update", "delete")
 SOURCE_FOLDERS = ("tables", "functions", "internal", "reads")
 
@@ -320,7 +322,7 @@ def write_source_version(root: Path, version: str) -> str:
     return before
 
 
-def schema_shape(schema_sql: str) -> tuple[dict[str, set[str]], set[str]]:
+def read_schema_shape(schema_sql: str) -> tuple[dict[str, set[str]], set[str]]:
     """The tables with their columns, and the functions, that a schema.sql creates (rule 5)."""
     tables = {name: set(read_columns(body)) for name, body in CREATE_TABLE.findall(schema_sql)}
     functions = set(CREATE_FUNCTION.findall(schema_sql))

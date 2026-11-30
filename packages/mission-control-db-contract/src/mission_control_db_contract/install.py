@@ -1,5 +1,5 @@
 """`install(connection, logins, version)` and `installer_lock(connection)` (specification 02, 8,
-the install).
+the install), and the schema versions the package holds.
 
 `connection` is the admin connection: locally the role `mc_admin`, which may create roles and owns
 the database; the contract tool's own installs use the stock superuser on a disposable database.
@@ -13,7 +13,12 @@ holds, as a literal composed on the client for that one statement, never written
    `mc_installation` and `USAGE` to each login; `schema.sql`, each statement under the role its
    header names; `CREATE` revoked from `mc_installation`. One transaction.
 3. The same version: the passwords asked for, and nothing else.
-4. Another version: refused, with both named.
+4. Another version: refused, with both named (`SchemaVersionError`).
+
+`version` is the highest folder of `versions/` inside the range the release serves (8). That range
+is 01's installer's, `bootstrap/install.py` (MCB-3), which reads it from `release.py`;
+`list_versions` gives it the versions present, in the order of their numbers. Until the installer
+exists, `./dev up` installs `find_newest_version()`.
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ import psycopg
 from psycopg import sql
 
 from mission_control_db_contract.assemble import split_statements
-from mission_control_db_contract.errors import ContractError, InstallRefused
+from mission_control_db_contract.errors import ContractError, SchemaVersionError
 from mission_control_db_contract.sources import LOGINS, OWNING_ROLES
 
 # The installer's advisory lock: one fixed key, held for the installer's whole run (01, 7.9 step 2).
@@ -51,15 +56,48 @@ def installer_lock(connection: psycopg.Connection) -> Iterator[None]:
             connection.commit()
 
 
-def versions_folder() -> Path:
-    """`versions/`, the package data `install` reads: in the wheel, or beside `src/` in a clone."""
+def find_package_root() -> Path | None:
+    """The package's root, `packages/mission-control-db-contract/`, when the tool runs from a clone
+    (an editable install); None when it runs from a wheel, which holds no sources."""
+    root = Path(__file__).resolve().parents[2]
+    return root if (root / "declarations.toml").is_file() else None
+
+
+def find_versions_folder() -> Path:
+    """`versions/`, the package data `install` reads: in the wheel, or in the package's root."""
     shipped = resources.files("mission_control_db_contract") / "versions"
     if isinstance(shipped, Path) and shipped.is_dir():
         return shipped
-    return Path(__file__).resolve().parents[2] / "versions"
+    root = find_package_root()
+    if root is None:
+        raise ContractError("the package holds no versions/: neither a wheel's nor a clone's")
+    return root / "versions"
 
 
-def held_version(connection: psycopg.Connection) -> str | None:
+def parse_version(text: str) -> tuple[int, int, int]:
+    parts = text.split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise ContractError(f"{text} is not a version <major>.<minor>.<patch>")
+    return int(parts[0]), int(parts[1]), int(parts[2])
+
+
+def list_versions(folder: Path | None = None) -> list[str]:
+    """The versions of a `versions/` folder that hold a `schema.sql`, in the order of their numbers
+    (`1.9.0` before `1.10.0`). The package's own folder when none is given."""
+    folder = find_versions_folder() if folder is None else folder
+    if not folder.is_dir():
+        return []
+    found = [p.name for p in folder.iterdir() if p.is_dir() and (p / "schema.sql").is_file()]
+    return sorted(found, key=parse_version)
+
+
+def find_newest_version(folder: Path | None = None) -> str | None:
+    """The highest version of a `versions/` folder, or None when it holds none."""
+    found = list_versions(folder)
+    return found[-1] if found else None
+
+
+def read_held_version(connection: psycopg.Connection) -> str | None:
     """The schema version the database holds, or None when the schema does not exist."""
     exists = connection.execute(
         "SELECT 1 FROM pg_namespace WHERE nspname = 'mission_control'"
@@ -78,37 +116,24 @@ def held_version(connection: psycopg.Connection) -> str | None:
 
 def install(connection: psycopg.Connection, logins: Mapping[str, str], version: str) -> Outcome:
     """Install `versions/<version>/` on the database of `connection` (02, 8, the install)."""
-    folder = versions_folder() / version
+    folder = find_versions_folder() / version
     if not (folder / "schema.sql").is_file():
-        raise ContractError(f"there is no schema version {version} in {versions_folder()}")
+        raise ContractError(f"there is no schema version {version} in {folder.parent}")
     return install_from(connection, logins, folder, version)
 
 
-def _read_manifest_version(folder: Path) -> str:
-    import json
-
-    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    version = manifest.get("version")
-    if not isinstance(version, str):
-        raise ContractError(f"{folder}/manifest.json names no version")
-    return version
-
-
 def install_from(
-    connection: psycopg.Connection,
-    logins: Mapping[str, str],
-    folder: Path,
-    version: str | None = None,
+    connection: psycopg.Connection, logins: Mapping[str, str], folder: Path, version: str
 ) -> Outcome:
-    """Install the `roles.sql` and `schema.sql` of a folder: a version's, or a `generated/` one."""
+    """Install the `roles.sql` and `schema.sql` of a folder, a version's or a `generated/` one, as
+    the version `version`."""
     for login in logins:
         if login not in LOGINS:
             raise ContractError(f"{login} is not one of the seven logins")
-    asked = version or _read_manifest_version(folder)
     with connection.transaction():
-        held = held_version(connection)
-        if held is not None and held != asked:
-            raise InstallRefused(held, asked)
+        held = read_held_version(connection)
+        if held is not None and held != version:
+            raise SchemaVersionError(held, version)
         if held is None:
             _install_new(connection, folder)
         for login, password in sorted(logins.items()):
@@ -123,9 +148,11 @@ def install_from(
 def _install_new(connection: psycopg.Connection, folder: Path) -> None:
     roles_sql = (folder / "roles.sql").read_text(encoding="utf-8")
     schema_sql = (folder / "schema.sql").read_text(encoding="utf-8")
+    statements = split_statements(schema_sql)
     connection.execute(roles_sql)
     admin = connection.execute("SELECT current_user").fetchone()
-    assert admin is not None
+    if admin is None:
+        raise ContractError("current_user returned no row")
     for role in OWNING_ROLES:
         try:
             connection.execute(
@@ -135,11 +162,9 @@ def _install_new(connection: psycopg.Connection, folder: Path) -> None:
             )
         except psycopg.errors.InsufficientPrivilege as error:
             raise ContractError(
-                f"the role {role} exists and {admin[0]} holds no ADMIN option on it:"
-                " another role made it"
-                " on this cluster before this install (locally: ./dev up --fresh,"
-                " which installs before"
-                " any disposable database is made)"
+                f"the role {role} exists and {admin[0]} holds no ADMIN option on it: another role"
+                " made it on this cluster before this install (locally: ./dev up --fresh, which"
+                " installs before any disposable database is made)"
             ) from error
     connection.execute("CREATE SCHEMA mission_control AUTHORIZATION mc_owner")
     connection.execute("SET ROLE mc_owner")
@@ -148,7 +173,7 @@ def _install_new(connection: psycopg.Connection, folder: Path) -> None:
         connection.execute(
             sql.SQL("GRANT USAGE ON SCHEMA mission_control TO {}").format(sql.Identifier(login))
         )
-    for role, statement in split_statements(schema_sql):
+    for role, statement in statements:
         connection.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(role)))
         try:
             connection.execute(statement)

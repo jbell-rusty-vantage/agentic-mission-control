@@ -15,7 +15,15 @@ CREATE TABLE mission_control.audit_row (
   -- reading: the six outcomes of build step 2 are a closed set; later specifications widen the CHECK
   outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked')),
   inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'object'),
-  on_behalf_of jsonb,
+  -- reading: `{"text": <the outside user>, "evidence": <a hash>}`: an object whose text is a string and whose
+  -- evidence matches the hash pattern
+  on_behalf_of jsonb CHECK (
+    on_behalf_of IS NULL
+    OR (jsonb_typeof(on_behalf_of) = 'object'
+        AND jsonb_typeof(on_behalf_of -> 'text') = 'string'
+        AND jsonb_typeof(on_behalf_of -> 'evidence') = 'string'
+        AND (on_behalf_of ->> 'evidence') ~ '^sha256:[0-9a-f]{64}$')
+  ),
   at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id),
   UNIQUE (tenant_id, operation, request_id),

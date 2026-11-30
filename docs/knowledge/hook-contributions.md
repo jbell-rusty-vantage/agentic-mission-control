@@ -144,7 +144,7 @@ Built / specified / goal: policy, install store and graph proofs tested; product
   [Deep Agents workspace and fence check](../../src/mission_control/adapters/deep_agents/hook_contributions.py),
   [materializer](../../src/mission_control/adapters/deep_agents/materializer.py),
   [install store](../../src/mission_control/adapters/postgres/context/candidate_installs.py),
-  [migration 0060](../../scripts/release_170/0060_hook_candidate_installs.sql).
+  migration 0060 (`scripts/release_170/0060_hook_candidate_installs.sql`, deleted by MCB-5; at the tag `step-0`).
 - Tests: service and policy,
   compiled Deep Agents graph,
   PostgreSQL install records.

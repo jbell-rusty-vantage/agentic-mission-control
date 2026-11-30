@@ -147,7 +147,7 @@ Built / specified / goal: capture, admission, outbox dispatch and the ordinary `
   [ordinary operation](../../src/mission_control/application/reactions/operations.py),
   [PostgreSQL store](../../src/mission_control/adapters/postgres/reactions.py),
   [Temporal starter](../../src/mission_control/adapters/temporal/reaction_dispatch.py),
-  [migration 0061](../../scripts/release_170/0061_durable_transition_reactions.sql), [release 1.8.0](../../packages/mission-control-db-contract/releases/README.md).
+  migration 0061 (`scripts/release_170/0061_durable_transition_reactions.sql`, deleted by MCB-5; at the tag `step-0`), release 1.8.0 (`packages/mission-control-db-contract/releases/README.md`, deleted by MCB-5; at the tag `step-0`).
 - Tests: planning,
   operations,
   PostgreSQL,

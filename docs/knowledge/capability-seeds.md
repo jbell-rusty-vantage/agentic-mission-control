@@ -139,15 +139,15 @@ catalog's retire operation together with that consumer change (CS-D12).
   (GitHub, Context7, arXiv, the Knowledge Services capture server; evidence for seed 1.1.0).
 - ADRs: [0023](../adr/0023-capability-kinds-provider-neutral-core-host-projection.md),
   [0033](../adr/0033-mission-control-skill-is-a-router-over-specific-skill-bundles.md).
-- Code: [seed generator](../../packages/mission-control-db-contract/seeds/generate_catalog_seeds.py),
-  [capability definitions](../../packages/mission-control-db-contract/seeds/agent_capabilities.py),
-  [seed notes](../../packages/mission-control-db-contract/seeds/AGENT_CAPABILITY_SEED_NOTES.md),
+- Code: seed generator (`packages/mission-control-db-contract/seeds/generate_catalog_seeds.py`, deleted by MCB-5; at the tag `step-0`),
+  capability definitions (`packages/mission-control-db-contract/seeds/agent_capabilities.py`, deleted by MCB-5; at the tag `step-0`),
+  seed notes (`packages/mission-control-db-contract/seeds/AGENT_CAPABILITY_SEED_NOTES.md`, deleted by MCB-5; at the tag `step-0`),
   [skills manifest tool](../../scripts/skills_manifest.py),
   [reference generator](../../scripts/skills_from_guide.py),
   [skill import and its check](../../scripts/skills_import.py),
-  [import record](../../packages/mission-control-db-contract/bundle-sources/imported/IMPORTS.json),
-  [skill seed definitions](../../packages/mission-control-db-contract/seeds/agent_skills.py),
-  [cognition profile seeds](../../packages/mission-control-db-contract/seeds/cognition_profiles.py),
+  import record (`packages/mission-control-db-contract/bundle-sources/imported/IMPORTS.json`, deleted by MCB-5; at the tag `step-0`),
+  skill seed definitions (`packages/mission-control-db-contract/seeds/agent_skills.py`, deleted by MCB-5; at the tag `step-0`),
+  cognition profile seeds (`packages/mission-control-db-contract/seeds/cognition_profiles.py`, deleted by MCB-5; at the tag `step-0`),
   [seed validation](../../scripts/seeds_validate.py),
   [capability pins adapter](../../src/mission_control/adapters/capabilities/capability_pins.py).
 - Tests: capability seeds,

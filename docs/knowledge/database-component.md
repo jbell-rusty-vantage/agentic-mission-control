@@ -21,7 +21,7 @@ manifest and a shared fail-closed installer. It is administrative tooling; the `
 imports it. There is no application branching: the two applications differ only by `deployments/<app>/`. The
 invariants every release keeps (scope, RLS, roles) are in [persistence](persistence.md); this concept is
 numbering, consumers, locks and placement. Exact digests and the full per-release change list are never
-restated here: read [releases/README.md](../../packages/mission-control-db-contract/releases/README.md).
+restated here: read releases/README.md (`packages/mission-control-db-contract/releases/README.md`, deleted by MCB-5; at the tag `step-0`).
 
 ## How the schemas live in each application
 
@@ -110,9 +110,9 @@ are a goal tied to [deployment](deployment.md).
 - ADR: [0002](../adr/0002-one-service-two-applications-schema-per-app-database.md),
   [0003](../adr/0003-common-sql-owned-by-db-contract-package.md),
   [0009](../adr/0009-common-release-separate-app-authority.md).
-- Code: [package guide](../../packages/mission-control-db-contract/README.md),
-  [release history](../../packages/mission-control-db-contract/releases/README.md),
-  [1.13.0 sources](../../scripts/release_1130/0071_nested_program_activations.sql),
+- Code: package guide (`packages/mission-control-db-contract/README.md`, deleted by MCB-5; at the tag `step-0`),
+  release history (`packages/mission-control-db-contract/releases/README.md`, deleted by MCB-5; at the tag `step-0`),
+  1.13.0 sources (`scripts/release_1130/0071_nested_program_activations.sql`, deleted by MCB-5; at the tag `step-0`),
   [AI Engineer lock](../../deployments/ai-engineer/release.lock.json),
   [Biotech lock](../../deployments/biotech/release.lock.json).
 - Proof: [W0 release bundle](../specs/provider-consolidation-2026-10/sprint-oc/release/RELEASE-BUNDLE.md),

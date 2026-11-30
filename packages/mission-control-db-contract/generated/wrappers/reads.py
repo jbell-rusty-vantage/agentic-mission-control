@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -11,7 +9,6 @@ from mission_control.adapters.postgres.scope import LoginPool, Scope, run_read
 from mission_control.adapters.postgres.wrappers import row_types
 
 JsonValue = Any
-_USED = (date, datetime, timedelta, Decimal, UUID)
 
 APPROVAL_VIEW = (
     "-- 04-launch, section 8, Read `approval_view.sql`: one approval of the tenant, its state effective at now, at most one row.\n"
@@ -336,11 +333,13 @@ PROVIDER_CHECKPOINT_WRITES = (
     "-- 06-provider-port-and-deep-agents-adapter, section 8, Read `provider_checkpoint_writes.sql`: every column of the writes that follow one checkpoint, in the library's writes_sort_key order.\n"
     "-- parameters: thread_id text, checkpoint_ns text, checkpoint_id text\n"
     "-- reading: 06 gives no tenant parameter; the tenant is the transaction's, by 01's policy tenant_isolation\n"
+    "-- reading: writes_sort_key compares Python strings, so task_path and task_id are ordered in codepoint order,\n"
+    '-- COLLATE "C", whatever the database\'s default collation\n'
     "SELECT tenant_id, thread_id, checkpoint_ns, checkpoint_id, task_id, task_path, idx, channel, value, value_hash,\n"
     "       value_type\n"
     "FROM mission_control.provider_checkpoint_write\n"
     "WHERE thread_id = $1::text AND checkpoint_ns = $2::text AND checkpoint_id = $3::text\n"
-    "ORDER BY task_path, task_id, idx"
+    'ORDER BY task_path COLLATE "C", task_id COLLATE "C", idx'
 )
 
 
@@ -379,8 +378,8 @@ async def run_journal_rows(
 RUN_OVERVIEW = (
     "-- 05-engine, section 8, Read `run_overview.sql`: one row, or none: the run, its units by status, its open units by wait reason and its ticks. The reply of `show_run`.\n"
     "-- parameters: run_id uuid\n"
-    "-- reading: `waiting` counts the open units whose wait reason, with `awaiting_decision` derived, is not null;\n"
-    "-- a `running` unit counts only when it derives `awaiting_decision`.\n"
+    "-- reading: `waiting` counts the open units that are not running whose wait reason, with `awaiting_decision`\n"
+    "-- derived (a `ready` unit with no stored wait reason, 7.11), is not null; a `running` unit never counts.\n"
     "SELECT r.id AS run_id,\n"
     "       r.workflow_id,\n"
     "       r.status,\n"
@@ -397,15 +396,12 @@ RUN_OVERVIEW = (
     "       (SELECT COALESCE(jsonb_object_agg(w.wait_reason, w.n), '{}'::jsonb)\n"
     "          FROM (SELECT d.wait_reason, count(*) AS n\n"
     "                  FROM (SELECT CASE\n"
-    "                                 WHEN u.status = 'running' AND a.settled_at IS NOT NULL AND a.decided_at IS NULL\n"
-    "                                   THEN 'awaiting_decision'\n"
     "                                 WHEN u.status = 'ready' AND u.wait_reason IS NULL THEN 'awaiting_decision'\n"
     "                                 ELSE u.wait_reason\n"
     "                               END AS wait_reason\n"
     "                          FROM mission_control.unit u\n"
-    "                          LEFT JOIN mission_control.unit_attempt a\n"
-    "                                 ON a.run_id = u.run_id AND a.address = u.address AND a.attempt = u.attempt\n"
     "                         WHERE u.run_id = r.id\n"
+    "                           AND u.status <> 'running'\n"
     "                           AND NOT (u.status IN ('accepted', 'skipped', 'cancelled', 'invalidated')\n"
     "                                    OR (u.status IN ('rejected', 'failed') AND NOT u.held))) AS d\n"
     "                 WHERE d.wait_reason IS NOT NULL\n"
@@ -429,21 +425,22 @@ RUN_PROJECTION = (
     "-- 05-engine, section 8, Read `run_projection.sql`: one row: the run's units (the twelve columns of `UnitProjection`), edge outcomes, facts, accepted heads, result and accepted. Read by the test of A8.\n"
     "-- parameters: run_id uuid\n"
     "-- reading: one row always; with no run row, every list is empty and result and accepted are null.\n"
+    "-- reading: addresses are ordered in codepoint order, COLLATE \"C\" (05's address order, as Python's sorted())\n"
     "SELECT (SELECT COALESCE(jsonb_agg(jsonb_build_object(\n"
     "                 'address', u.address, 'stage', u.stage, 'kind', u.kind, 'parent', u.parent,\n"
     "                 'status', u.status, 'held', u.held, 'attempt', u.attempt, 'wait_reason', u.wait_reason,\n"
     "                 'wait_detail', u.wait_detail, 'release_result', u.release_result, 'reason', u.reason,\n"
-    "                 'reason_detail', u.reason_detail) ORDER BY u.address), '[]'::jsonb)\n"
+    "                 'reason_detail', u.reason_detail) ORDER BY u.address COLLATE \"C\"), '[]'::jsonb)\n"
     "          FROM mission_control.unit u WHERE u.run_id = $1::uuid) AS units,\n"
     "       (SELECT COALESCE(jsonb_agg(jsonb_build_object(\n"
     "                 'upstream', e.upstream, 'consumer', e.consumer, 'form', e.form, 'outcome', e.outcome)\n"
-    "                 ORDER BY e.upstream, e.consumer, e.form), '[]'::jsonb)\n"
+    '                 ORDER BY e.upstream COLLATE "C", e.consumer COLLATE "C", e.form), \'[]\'::jsonb)\n'
     "          FROM mission_control.edge_outcome e WHERE e.run_id = $1::uuid) AS edge_outcomes,\n"
     "       (SELECT COALESCE(jsonb_agg(jsonb_build_object('address', f.address, 'name', f.name, 'value', f.value)\n"
-    "                 ORDER BY f.address, f.name), '[]'::jsonb)\n"
+    "                 ORDER BY f.address COLLATE \"C\", f.name), '[]'::jsonb)\n"
     "          FROM mission_control.fact f WHERE f.run_id = $1::uuid) AS facts,\n"
     "       (SELECT COALESCE(jsonb_agg(jsonb_build_object('address', h.address, 'output', h.output, 'hash', h.hash)\n"
-    "                 ORDER BY h.address, h.output), '[]'::jsonb)\n"
+    "                 ORDER BY h.address COLLATE \"C\", h.output), '[]'::jsonb)\n"
     "          FROM mission_control.accepted_head h WHERE h.run_id = $1::uuid) AS accepted_heads,\n"
     "       r.result,\n"
     "       r.accepted\n"
@@ -481,10 +478,13 @@ async def run_sealed_values(
 RUN_SESSIONS = (
     "-- 07-record, section 8, Read `run_sessions.sql`: the distinct `address text` of the run's entries, in address order.\n"
     "-- parameters: run_id uuid\n"
-    "SELECT DISTINCT e.address\n"
+    '-- reading: address order is codepoint order, COLLATE "C" (05\'s address order); GROUP BY gives the distinct\n'
+    "-- addresses, since SELECT DISTINCT cannot order by a collated expression it does not select\n"
+    "SELECT e.address\n"
     "FROM mission_control.entry AS e\n"
     "WHERE e.run_id = $1::uuid\n"
-    "ORDER BY e.address"
+    "GROUP BY e.address\n"
+    'ORDER BY e.address COLLATE "C"'
 )
 
 
@@ -499,6 +499,8 @@ async def run_sessions(
 RUN_UNITS = (
     "-- 05-engine, section 8, Read `run_units.sql`: at most `$4` rows in address order, after `$3`: the columns of `UnitLine`, the attempt's from the unit's current attempt. The reply of `list_units`.\n"
     "-- parameters: run_id uuid, status text, after text, limit integer\n"
+    '-- reading: "address order" is codepoint order, COLLATE "C" (Python\'s sorted() of the same strings), for the order\n'
+    "-- and for the page's bound alike, whatever the database's default collation\n"
     "SELECT u.address,\n"
     "       u.kind,\n"
     "       u.status,\n"
@@ -526,8 +528,8 @@ RUN_UNITS = (
     "         ON a.run_id = u.run_id AND a.address = u.address AND a.attempt = u.attempt\n"
     " WHERE u.run_id = $1::uuid\n"
     "   AND ($2::text IS NULL OR u.status = $2::text)\n"
-    "   AND ($3::text IS NULL OR u.address > $3::text)\n"
-    " ORDER BY u.address\n"
+    '   AND ($3::text IS NULL OR u.address COLLATE "C" > $3::text COLLATE "C")\n'
+    ' ORDER BY u.address COLLATE "C"\n'
     " LIMIT $4::integer"
 )
 

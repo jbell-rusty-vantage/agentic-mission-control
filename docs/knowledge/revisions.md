@@ -85,4 +85,4 @@ Built / specified / goal: revision commit and head built and tested (`tests/unit
   [definition repository](../../src/mission_control/adapters/postgres/control_plane/definition_repository.py), [fork patch](../../src/mission_control/domain/policies/forks.py),
   [fork templates](../../src/mission_control/application/programs/fork_templates.py).
 - Tests: control plane, manifest submit.
-- Schema: [`0002_authoring.sql`](../../packages/mission-control-db-contract/component/migrations/0002_authoring.sql), [`0003_execution.sql`](../../packages/mission-control-db-contract/component/migrations/0003_execution.sql).
+- Schema: `0002_authoring.sql` (`packages/mission-control-db-contract/component/migrations/0002_authoring.sql`, deleted by MCB-5; at the tag `step-0`), `0003_execution.sql` (`packages/mission-control-db-contract/component/migrations/0003_execution.sql`, deleted by MCB-5; at the tag `step-0`).

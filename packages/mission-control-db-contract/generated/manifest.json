@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "cut_at": "2026-11-30T04:41:41Z",
+  "cut_at": "2026-11-30T05:31:39Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -42,7 +42,7 @@
     },
     {
       "path": "functions/append_entries.sql",
-      "sha256": "f4a82e0114708061e609cd16c0e65bc5523ec5f4560a373711a3687102c5ebb8"
+      "sha256": "647e8efe37fab8bf04a3d33e52bae41efa5e25563867ff411d29eacbc07b8374"
     },
     {
       "path": "functions/apply_decisions.sql",
@@ -70,11 +70,11 @@
     },
     {
       "path": "functions/copy_provider_thread.sql",
-      "sha256": "f4cded05b8a89ec02c43631266fed44bc51a985900cc165d384903807e43f352"
+      "sha256": "d12cf3337d66b84c664399d43bc6f690f8f488bf4d7c1a78b25de8d48c2142e2"
     },
     {
       "path": "functions/create_tenant.sql",
-      "sha256": "8e60e11769ed7a69fe7f52397c7c52b2d62c74594c02709f9939ec59f5eaa8b7"
+      "sha256": "f27c057ada1d63ce829f372b6a525c908088dcc6327f15efbb38ae2c457ff73b"
     },
     {
       "path": "functions/current_tenant.sql",
@@ -90,7 +90,7 @@
     },
     {
       "path": "functions/load_state.sql",
-      "sha256": "c9a6066f2bcf39b4bb859351f59b9272a20ec27c6603d3811b267fbce3824ac3"
+      "sha256": "06b45a602d897052a353dece1caba3eeaf600b2dda3855a0dc8854d5021bb85c"
     },
     {
       "path": "functions/mark_blob_lost.sql",
@@ -98,15 +98,15 @@
     },
     {
       "path": "functions/put_principal.sql",
-      "sha256": "dfac94978f3b12cc636ad483e3cdc8d14634575dc1a7920087315891b964c8ba"
+      "sha256": "f9c13ebad7321bc6bf48941b103edbde01ae32a713e55d541df10fb1225f5455"
     },
     {
       "path": "functions/put_provider_checkpoint.sql",
-      "sha256": "953dd184ef38c88cc6112cd34e28dcf3136d2327e1ba2060ded7fc51e0a3af96"
+      "sha256": "f6bde37aa62162945f1aa00545d9b0c7e12ec8c6d4bed6740290a3d210de6cc5"
     },
     {
       "path": "functions/put_provider_checkpoint_writes.sql",
-      "sha256": "afa9f4ff22a99fb4e364011777fd0e13b58b33d8668d4580eddf8f648c76db17"
+      "sha256": "f32423c5cb0f1bcf30285fd51dc6d750c3314052175f1de69e85eae0556f9e7f"
     },
     {
       "path": "functions/read_capacity.sql",
@@ -118,11 +118,11 @@
     },
     {
       "path": "functions/record_approval.sql",
-      "sha256": "30663e92fe4301b55e170356ebc8bd69c3a555fc71f0b11dae8b2351fe6091c0"
+      "sha256": "1ec820fe709f4162b04885c114bc6e2b0e31f636c28d77b6026e38432ac75d8e"
     },
     {
       "path": "functions/record_blob.sql",
-      "sha256": "3b7f24897a3f67ca42a8b034c3c9d53a52a1cba1a70a4b6545158a292c6a8dc2"
+      "sha256": "f1f29c8266a6d8be3fb0bab66ddad084e9c901a202e0c8bee03baffe8a9c7b0f"
     },
     {
       "path": "functions/record_check.sql",
@@ -150,7 +150,7 @@
     },
     {
       "path": "functions/seal_configuration.sql",
-      "sha256": "b421959f096c90c09ad6a2e46504643eba8873e73a9d984ebcbf23556bc55c14"
+      "sha256": "89afc273e6ed53a5cf8c7a7698185ea9a064fc6c6a8c051fcac8a128cb00ef1e"
     },
     {
       "path": "functions/settle_unit_attempt.sql",
@@ -174,7 +174,7 @@
     },
     {
       "path": "internal/append_event.sql",
-      "sha256": "1bbb3c80bb7042698f0609405babeaba6f8071cad36d1149b24ebc259b6d6e43"
+      "sha256": "94b18e4af825a6e2e6d5cff41904501b07cdf190f3723959f4a521ed51191459"
     },
     {
       "path": "internal/blob_present.sql",
@@ -186,7 +186,7 @@
     },
     {
       "path": "internal/create_pending_run.sql",
-      "sha256": "118d55cede0aec9279ab5d0e61cb8dc88843680a542e371ceaffd4422aaaaeb5"
+      "sha256": "7a842b4248631e49ac7915975ff8faaa259d4b051c27008e49b1604288cdd3c2"
     },
     {
       "path": "internal/decide_launch.sql",
@@ -194,7 +194,7 @@
     },
     {
       "path": "internal/decide_results.sql",
-      "sha256": "bb6874c10742750967ef8408e92d66a5fe3af95cf0522c85a749fb87bf5fe8aa"
+      "sha256": "afb339f2cf40c9c6fd5f747895563b8755de62c967254dae0d830ac71da2eb54"
     },
     {
       "path": "internal/mark_alive.sql",
@@ -206,7 +206,7 @@
     },
     {
       "path": "internal/outstanding_work.sql",
-      "sha256": "eb2888ee2867064f44a695488b265bd57bc81f284669353ba4affb64a7638b59"
+      "sha256": "2a17adff28e57ba24d758969622e612fc6185e3a78091ec147212629f7653c8a"
     },
     {
       "path": "internal/record_lock.sql",
@@ -270,7 +270,7 @@
     },
     {
       "path": "reads/provider_checkpoint_writes.sql",
-      "sha256": "e2fb2e6ad83c5bccf4826dd85a8817d26d32ce7e8e6e2801cb0c16b644e1de1c"
+      "sha256": "5b45aa3943d2c68cb66c657d7ebda523dcfb991c89c24b1fb3010054f2dd1c72"
     },
     {
       "path": "reads/run_journal_rows.sql",
@@ -278,11 +278,11 @@
     },
     {
       "path": "reads/run_overview.sql",
-      "sha256": "1971288d6a131c81eee9375a47d38822fd8e8d6714a335fd944ca4ee023214af"
+      "sha256": "ddcba27d0e363289ac6823a4d02475a263ffb078936d9986eb67a97cc6f78ec9"
     },
     {
       "path": "reads/run_projection.sql",
-      "sha256": "1a4074b4c2617562b2771c12298159578a181cbf10b9e33bf0a8f82270bece5c"
+      "sha256": "2398df3a00986329d537a5779fb67565acc0e994726288056781734ef1609edc"
     },
     {
       "path": "reads/run_sealed_values.sql",
@@ -290,11 +290,11 @@
     },
     {
       "path": "reads/run_sessions.sql",
-      "sha256": "62b6ea090e2181f8978e9fb1987f12e1b00cc1ae3c4dcaad1c0006d7a8121a32"
+      "sha256": "daf525c12f4633dc731eaf3ad8cc2f884cadde3084139f5bc5dc30ddfd5ccf5a"
     },
     {
       "path": "reads/run_units.sql",
-      "sha256": "f1c6f696b1de0068990ba943609a87638181007ac42b6d47f5c1e5f626576b93"
+      "sha256": "bec33dd4755a5b435f49b100ee14de15cdd18a006c1f6fea946a7d56f758400a"
     },
     {
       "path": "reads/session_entries.sql",
@@ -326,11 +326,11 @@
     },
     {
       "path": "tables/approval.sql",
-      "sha256": "e40e42441609ff83b5ad098af35bcea8de2549397aa2fd6087b5d05bf6c19e33"
+      "sha256": "59564377df332db8a98f8ff1553e47a35c41270827fe6998aee8072f64f34866"
     },
     {
       "path": "tables/audit_row.sql",
-      "sha256": "7febf071ebf7e03f3cbf1cfc8ea10d711457c98101d63d199064873bcbb2dc2e"
+      "sha256": "4977bfad0a5112adfdfaedc821decd02cd7165d4ac37d489ed008e76c8d00d46"
     },
     {
       "path": "tables/blob.sql",
@@ -350,7 +350,7 @@
     },
     {
       "path": "tables/effective_run_configuration.sql",
-      "sha256": "ccffe1deb109a7e0527106bfd50690af6a618ab5e34f93c6dea04a29ee317cd6"
+      "sha256": "fb4462d3a51fca8b927e5326c796a234570a38a8f8100d4e652f77b591400708"
     },
     {
       "path": "tables/entry.sql",
@@ -366,11 +366,11 @@
     },
     {
       "path": "tables/launch_decision.sql",
-      "sha256": "cdb798bed96c2116b2b8af46d3f54f60ad26c87ff4d97fe7b14e471879e48075"
+      "sha256": "5ffdb5fed9d3bd39adcc449e9a88d7535687703dbdc499bb687d3c2272506b05"
     },
     {
       "path": "tables/launch_policy_rule.sql",
-      "sha256": "f83f53c7d18ef8c37763a24e6f32360723c6a1252a7fef26e0dae769a1d47320"
+      "sha256": "489ab536698594c3b1252d5d9d5beb562a4a17a562b43518f912a6195c83008c"
     },
     {
       "path": "tables/lock.sql",
@@ -414,11 +414,11 @@
     },
     {
       "path": "tables/unit.sql",
-      "sha256": "e0d58f6bc62486bd31d952678e8c924a880fc8f27770eceaa5583b90e2117f9e"
+      "sha256": "f047ee82ec9c85928f804b02ab5cbcc8f85669c12656f05427c04ffff7da128f"
     },
     {
       "path": "tables/unit_attempt.sql",
-      "sha256": "74997f61da6140c278d2151a194573b102d757b9d49f78ed6a43d589bbb1fe5b"
+      "sha256": "3ade8c2ba263bd318c2f58b111a668cd060db9af1dd780ecf90fa020b66eea34"
     },
     {
       "path": "tables/work_capacity.sql",
@@ -436,7 +436,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "c6b623c1c0a3c094aea31857e8212bec1e7f863301be03e43097fd8890cf3b1e"
+      "sha256": "685b83821e78062d5c360eed58fd5e68e55656f8f9ee2e06700ce497e05c11b8"
     },
     {
       "path": "generated/wrappers/__init__.py",
@@ -444,15 +444,15 @@
     },
     {
       "path": "generated/wrappers/functions.py",
-      "sha256": "460b909dd00d21225010dee90a5dc5788f3a32e5be494571de0aab2299d2aa32"
+      "sha256": "be9261048e2d9a5f5bf9291c7675bad0f01e7f20efe0d9dda794da4f67844380"
     },
     {
       "path": "generated/wrappers/reads.py",
-      "sha256": "4c214cc5823874d5d8239324e135e8346eb419e2fd14db17792c0ea010194e7e"
+      "sha256": "faabe1591371a085920f8b5f74566b874d460abe8c2e16eb707514ddb7b09a51"
     },
     {
       "path": "generated/wrappers/row_types.py",
-      "sha256": "c9fa2956008c36aa9bf99acfd6faee6623c1fe496553d2bb65ffa6b71178e63b"
+      "sha256": "23852eefecf42ec1946c851f1978089b3f733329e4cde2c0433630dc8937fd1a"
     }
   ]
 }

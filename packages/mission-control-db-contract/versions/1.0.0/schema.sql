@@ -79,11 +79,14 @@ CREATE TABLE mission_control.unit (
   tenant_id uuid NOT NULL,
   run_id uuid NOT NULL REFERENCES mission_control.run (id),
   address text NOT NULL CHECK (char_length(address) BETWEEN 1 AND 900),
-  stage text NOT NULL,
+  -- reading: "equal to `address` at step 2" is a CHECK of this version (1.0.0 is step 2); the version of step 4
+  -- drops it
+  stage text NOT NULL CHECK (stage = address),
   kind text NOT NULL CHECK (kind IN ('agent', 'loop', 'map', 'subgraph', 'call', 'batch',
                                      'operator', 'effect', 'checkpoint', 'wait', 'knowledge')),
   parent text NOT NULL,
-  scope text NOT NULL,
+  -- reading: "`''` at step 2" is a CHECK of this version, as `stage` above
+  scope text NOT NULL CHECK (scope = ''),
   configuration_hash text NOT NULL CHECK (configuration_hash ~ '^sha256:[0-9a-f]{64}$'),
   status text NOT NULL CHECK (status IN ('blocked', 'ready', 'running', 'paused', 'waiting', 'accepted',
                                          'rejected', 'failed', 'cancelled', 'skipped', 'invalidated')),
@@ -248,9 +251,12 @@ CREATE TABLE mission_control.effective_run_configuration (
     AND NOT jsonb_path_exists(inputs,
       '$[*] ? (@.type() != "object" || !exists(@.name) || !exists(@.hash) || !exists(@.size) || !exists(@.media_type))')
   ),
+  -- reading: "every element the hash pattern": the joined array matches the pattern of hashes joined by commas,
+  -- and its length is that of exactly one hash (71 characters) for each element, so that no element holds two
   blobs text[] NOT NULL CHECK (
     array_position(blobs, NULL) IS NULL
     AND array_to_string(blobs, ',') ~ '^sha256:[0-9a-f]{64}(,sha256:[0-9a-f]{64})*$'
+    AND char_length(array_to_string(blobs, ',')) = 72 * cardinality(blobs) - 1
     AND blobs @> ARRAY[document_hash, plan_hash, compile_product_hash]
   ),
   sealed_at timestamptz NOT NULL DEFAULT now(),
@@ -291,10 +297,11 @@ CREATE TABLE mission_control.approval (
   opened_at timestamptz NOT NULL DEFAULT now(),
   opened_by uuid NOT NULL REFERENCES mission_control.principal (id),
   lapses_at timestamptz NOT NULL,
-  -- reading: "an object from level (as a string) to a count of at least 1" is checked by type and value
+  -- reading: "an object from level (as a string) to a count of at least 1" is checked by type and value; a count
+  -- is a whole number
   required jsonb NOT NULL CHECK (
     jsonb_typeof(required) = 'object'
-    AND NOT jsonb_path_exists(required, '$.* ? (@.type() != "number" || @ < 1)')
+    AND NOT jsonb_path_exists(required, '$.* ? (@.type() != "number" || @ < 1 || @ != @.floor())')
   ),
   -- reading: the array is checked; the keys of each entry are record_approval's
   approvals jsonb NOT NULL CHECK (jsonb_typeof(approvals) = 'array'),
@@ -305,7 +312,14 @@ CREATE TABLE mission_control.approval (
   revoked_at timestamptz,
   revoked_by uuid REFERENCES mission_control.principal (id),
   renews uuid REFERENCES mission_control.approval (id),
-  covers jsonb,
+  -- reading: `covers` is an object with its five keys, `inputs` an object from name to range; the values of the
+  -- other four are 17's
+  covers jsonb CHECK (
+    covers IS NULL
+    OR (jsonb_typeof(covers) = 'object'
+        AND covers ?& ARRAY['workflow', 'versions', 'inputs', 'budget', 'expires_at']
+        AND jsonb_typeof(covers -> 'inputs') = 'object')
+  ),
   request_id text NOT NULL,
   PRIMARY KEY (id),
   CHECK ((run_id IS NOT NULL) = (kind = 'one_start')),
@@ -354,7 +368,15 @@ CREATE TABLE mission_control.audit_row (
   -- reading: the six outcomes of build step 2 are a closed set; later specifications widen the CHECK
   outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked')),
   inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'object'),
-  on_behalf_of jsonb,
+  -- reading: `{"text": <the outside user>, "evidence": <a hash>}`: an object whose text is a string and whose
+  -- evidence matches the hash pattern
+  on_behalf_of jsonb CHECK (
+    on_behalf_of IS NULL
+    OR (jsonb_typeof(on_behalf_of) = 'object'
+        AND jsonb_typeof(on_behalf_of -> 'text') = 'string'
+        AND jsonb_typeof(on_behalf_of -> 'evidence') = 'string'
+        AND (on_behalf_of ->> 'evidence') ~ '^sha256:[0-9a-f]{64}$')
+  ),
   at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id),
   UNIQUE (tenant_id, operation, request_id),
@@ -557,16 +579,31 @@ CREATE TABLE mission_control.unit_attempt (
   start_requested_at timestamptz,
   start_listed_at timestamptz,
   cancel_listed_at timestamptz,
-  sessions jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(sessions) = 'array'),
+  -- reading: each element of `sessions` and of `conditions` is an object with the keys 05 names
+  sessions jsonb NOT NULL DEFAULT '[]' CHECK (
+    jsonb_typeof(sessions) = 'array'
+    AND NOT jsonb_path_exists(sessions,
+      '$[*] ? (@.type() != "object" || !exists(@.session) || !exists(@.configuration_hash) || !exists(@.instruction_hash) || !exists(@.tools_hash) || !exists(@.placements) || !exists(@.started_at))')
+  ),
   session_started_at timestamptz,
   alive_at timestamptz,
   first_model_call_at timestamptz,
-  conditions jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(conditions) = 'array'),
+  conditions jsonb NOT NULL DEFAULT '[]' CHECK (
+    jsonb_typeof(conditions) = 'array'
+    AND NOT jsonb_path_exists(conditions,
+      '$[*] ? (@.type() != "object" || !exists(@.session) || !exists(@.wait_id) || !exists(@.condition) || !exists(@.at))')
+  ),
   conditions_decided integer NOT NULL DEFAULT 0,
   settlement text CHECK (settlement IN ('complete', 'incomplete', 'declined', 'cut_short', 'refused',
                                         'uncertain', 'stopped', 'fault')),
   settled_by text CHECK (settled_by IN ('unit', 'tick')),
-  saved_result jsonb,
+  -- reading: `{"outputs": [SavedOutput, ...]}`: an object whose `outputs` is an array of objects
+  saved_result jsonb CHECK (
+    saved_result IS NULL
+    OR (jsonb_typeof(saved_result) = 'object'
+        AND jsonb_typeof(saved_result -> 'outputs') = 'array'
+        AND NOT jsonb_path_exists(saved_result, '$.outputs[*] ? (@.type() != "object")'))
+  ),
   result_hash text CHECK (result_hash ~ '^sha256:[0-9a-f]{64}$'),
   settled_at timestamptz,
   decided_at timestamptz,
@@ -759,7 +796,8 @@ CREATE TABLE mission_control.launch_decision (
   approval_id uuid REFERENCES mission_control.approval (id),
   rule_id text,
   policy_version integer,
-  moved jsonb,
+  -- reading: "an array of what moved": the column holds the array; its elements are 17's
+  moved jsonb CHECK (moved IS NULL OR jsonb_typeof(moved) = 'array'),
   parent_run_id uuid,
   -- reading: "a `person`" is the branch's; the column holds the foreign key
   sponsor_id uuid NOT NULL REFERENCES mission_control.principal (id),
@@ -795,7 +833,14 @@ CREATE TABLE mission_control.launch_policy_rule (
   effect text NOT NULL CHECK (effect IN ('permit', 'deny')),
   principals jsonb NOT NULL CHECK (jsonb_typeof(principals) = 'array'),
   action text NOT NULL CHECK (action = 'launch'),
-  resource jsonb NOT NULL,
+  -- reading: `{"workflow": <ref>, "versions": [<from>, <to>]}`: an object with a workflow and an array of two
+  resource jsonb NOT NULL CHECK (
+    jsonb_typeof(resource) = 'object'
+    AND resource ? 'workflow'
+    AND jsonb_typeof(resource -> 'versions') = 'array'
+    AND jsonb_array_length(CASE WHEN jsonb_typeof(resource -> 'versions') = 'array'
+                                THEN resource -> 'versions' ELSE '[]'::jsonb END) = 2
+  ),
   conditions jsonb NOT NULL,
   retired boolean NOT NULL DEFAULT false,
   -- reading: "a `person`" is 22's writer's; the column holds the foreign key
@@ -1120,13 +1165,16 @@ DECLARE
   v_body jsonb;
   v_ordinal integer;
 BEGIN
-  -- reading: a null type, address, attempt or ids is out of its bounds and earns EVENT_INVALID
-  IF p_type IS NULL OR p_type !~ '^[a-z][a-z_]*(\.[a-z][a-z_]*)+$'
+  -- reading: a null run id, scope, type, address, attempt or ids is out of its bounds and earns EVENT_INVALID,
+  -- so that no error outside the class MC rises from run_journal's columns
+  IF p_run_id IS NULL OR p_scope IS NULL
+     OR p_type IS NULL OR p_type !~ '^[a-z][a-z_]*(\.[a-z][a-z_]*)+$'
      OR p_address IS NULL OR char_length(p_address) > 900
      OR p_attempt IS NULL OR p_attempt < 0
      OR p_ids IS NULL OR jsonb_typeof(p_ids) <> 'object' THEN
     RAISE EXCEPTION USING ERRCODE = 'MC711', MESSAGE = 'EVENT_INVALID',
-      DETAIL = json_build_object('type', p_type, 'address_length', char_length(p_address),
+      DETAIL = json_build_object('run_id', p_run_id, 'scope', p_scope, 'type', p_type,
+                                 'address_length', char_length(p_address),
                                  'attempt', p_attempt, 'ids_type', jsonb_typeof(p_ids))::text;
   END IF;
   v_body := jsonb_build_object('type', p_type, 'address', p_address, 'attempt', p_attempt, 'ids', p_ids);
@@ -1186,8 +1234,9 @@ DECLARE
   v_row mission_control.run%ROWTYPE;
 BEGIN
   IF p_run_id IS NULL OR p_workflow_id IS NULL OR p_configuration_hash IS NULL OR p_root_run_id IS NULL THEN
-    RAISE EXCEPTION USING ERRCODE = 'MC512', MESSAGE = 'RUN_INVALID',
-      DETAIL = json_build_object('run_id', p_run_id)::text;
+    RAISE EXCEPTION USING ERRCODE = 'MC599', MESSAGE = 'run_invalid',
+      DETAIL = json_build_object('run_id', p_run_id, 'workflow_id', p_workflow_id,
+        'configuration_hash', p_configuration_hash, 'root_run_id', p_root_run_id)::text;
   END IF;
   INSERT INTO mission_control.run (tenant_id, id, workflow_id, configuration_hash, parent_run_id, root_run_id,
                                    status, position, created_at)
@@ -1415,9 +1464,9 @@ BEGIN
       END IF;
 
       IF v_new_status IS DISTINCT FROM v_old_status
-         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled', 'skipped') THEN
+         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled') THEN
         v_ids := '{}'::jsonb;
-        IF v_new_status IN ('cancelled', 'skipped') AND v_d->>'reason' IS NOT NULL THEN
+        IF v_new_status = 'cancelled' AND v_d->>'reason' IS NOT NULL THEN
           v_ids := v_ids || jsonb_build_object('reason', v_d->>'reason');
         END IF;
         IF v_d->>'cause' = 'settlement' THEN
@@ -1545,7 +1594,7 @@ BEGIN
       RETURNING a.address, a.attempt, u.kind, a.plan_hash, a.configuration_hash, a.repair_turns
     )
     SELECT COALESCE(jsonb_agg(jsonb_build_array(address, attempt, kind, plan_hash, configuration_hash,
-                                                repair_turns) ORDER BY address), '[]'::jsonb)
+                                                repair_turns) ORDER BY address COLLATE "C"), '[]'::jsonb)
       INTO v_start FROM listed;
   END IF;
   WITH listed AS (
@@ -1559,7 +1608,7 @@ BEGIN
             OR (a.cancel_listed_at < v_bound AND a.alive_at > a.cancel_listed_at))
     RETURNING a.address, a.attempt
   )
-  SELECT COALESCE(jsonb_agg(jsonb_build_array(address, attempt) ORDER BY address), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(jsonb_build_array(address, attempt) ORDER BY address COLLATE "C"), '[]'::jsonb)
     INTO v_cancel FROM listed;
   RETURN jsonb_build_object('start', v_start, 'cancel', v_cancel);
 END
@@ -1898,8 +1947,11 @@ BEGIN
     END IF;
     IF v_field IS NULL AND v_op = 'open' THEN
       v_field := CASE
-        WHEN jsonb_typeof(e -> 'version') <> 'number' OR (e ->> 'version')::numeric <> trunc((e ->> 'version')::numeric)
-             OR (e ->> 'version')::numeric > 2147483647 THEN 'version'
+        -- reading: an integer is a JSON number written as an integer (`1.0` is refused), tested on its text before
+        -- any cast, so that no 22P02 rises from the casts below (07: no error outside the class MC)
+        WHEN jsonb_typeof(e -> 'version') <> 'number' OR (e ->> 'version') !~ '^-?[0-9]+$'
+             OR (CASE WHEN (e ->> 'version') ~ '^-?[0-9]+$' THEN (e ->> 'version')::numeric > 2147483647
+                      ELSE true END) THEN 'version'
         WHEN jsonb_typeof(e -> 'time') <> 'string'
              OR (e ->> 'time') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$' THEN 'time'
         WHEN jsonb_typeof(e -> 'actor') <> 'object'
@@ -1943,8 +1995,9 @@ BEGIN
     IF v_field IS NULL AND v_op IN ('close', 'abandon') THEN
       IF jsonb_typeof(e -> 'reopened') NOT IN ('number', 'null')
          OR (jsonb_typeof(e -> 'reopened') = 'number'
-             AND ((e ->> 'reopened')::numeric <> trunc((e ->> 'reopened')::numeric)
-                  OR abs((e ->> 'reopened')::numeric) > 2147483647)) THEN
+             AND ((e ->> 'reopened') !~ '^-?[0-9]+$'
+                  OR (CASE WHEN (e ->> 'reopened') ~ '^-?[0-9]+$'
+                           THEN abs((e ->> 'reopened')::numeric) > 2147483647 ELSE true END))) THEN
         v_field := 'reopened';
       END IF;
     END IF;
@@ -1968,8 +2021,9 @@ BEGIN
                       WHERE k NOT IN ('hash', 'size', 'media_type', 'inline', 'excerpt', 'not_kept'))
            OR jsonb_typeof(v_body -> 'hash') <> 'string' OR (v_body ->> 'hash') !~ c_hash
            OR jsonb_typeof(v_body -> 'size') <> 'number'
-           OR (v_body ->> 'size')::numeric <> trunc((v_body ->> 'size')::numeric)
-           OR (v_body ->> 'size')::numeric < 0 OR (v_body ->> 'size')::numeric > 9223372036854775807
+           OR (v_body ->> 'size') !~ '^[0-9]+$'
+           OR (CASE WHEN (v_body ->> 'size') ~ '^[0-9]+$'
+                    THEN (v_body ->> 'size')::numeric > 9223372036854775807 ELSE true END)
            OR jsonb_typeof(v_body -> 'media_type') <> 'string'
            OR char_length(v_body ->> 'media_type') NOT BETWEEN 1 AND 255
            OR jsonb_typeof(v_body -> 'inline') NOT IN ('string', 'null')
@@ -2453,10 +2507,12 @@ BEGIN
   FROM mission_control.provider_checkpoint
   WHERE tenant_id = v_tenant AND thread_id = p_from_thread_id AND checkpoint_ns = ''
     AND checkpoint_id = p_upto_checkpoint_id;
-  IF NOT FOUND OR p_to_thread_id IS NULL OR char_length(p_to_thread_id) NOT BETWEEN 1 AND 64 THEN
+  IF NOT FOUND OR p_to_thread_id IS NULL OR char_length(p_to_thread_id) NOT BETWEEN 1 AND 64
+     OR p_attempt IS NULL OR p_attempt < 1 OR p_session IS NULL OR p_session < 1 OR p_unit_address IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MC606', MESSAGE = 'checkpoint_copy_invalid',
       DETAIL = json_build_object('from_thread_id', p_from_thread_id, 'to_thread_id', p_to_thread_id,
-        'upto_checkpoint_id', p_upto_checkpoint_id, 'point_found', FOUND)::text;
+        'upto_checkpoint_id', p_upto_checkpoint_id, 'point_found', FOUND, 'attempt', p_attempt,
+        'session', p_session)::text;
   END IF;
 
   -- the point of the namespace "" and every ancestor, followed by parent_checkpoint_id; and, of every other
@@ -2487,7 +2543,7 @@ BEGIN
     INSERT INTO mission_control.provider_checkpoint (tenant_id, thread_id, checkpoint_ns, checkpoint_id,
       parent_checkpoint_id, run_id, unit_address, attempt, session, body, body_hash, body_type, metadata, created_at)
     SELECT c.tenant_id, p_to_thread_id, c.checkpoint_ns, c.checkpoint_id, c.parent_checkpoint_id, c.run_id,
-      p_unit_address, p_attempt, p_session, c.body, c.body_hash, c.body_type, c.metadata, c.created_at
+      p_unit_address, p_attempt, p_session, c.body, c.body_hash, c.body_type, c.metadata, now()
     FROM mission_control.provider_checkpoint c
     JOIN unnest(v_key_ns, v_key_id) AS k (checkpoint_ns, checkpoint_id)
       ON k.checkpoint_ns = c.checkpoint_ns AND k.checkpoint_id = c.checkpoint_id
@@ -2534,14 +2590,17 @@ AS $$
 DECLARE
   v_id uuid;
 BEGIN
+  -- guard 1: not null
   IF p_id IS NULL OR p_application IS NULL OR p_slug IS NULL THEN
-    RAISE EXCEPTION USING ERRCODE = 'not_null_violation',
-      MESSAGE = 'create_tenant: p_id, p_application and p_slug must not be null';
+    RAISE EXCEPTION USING ERRCODE = 'MC003', MESSAGE = 'tenant_invalid',
+      DETAIL = json_build_object('guard', 1, 'id', p_id, 'application', p_application, 'slug', p_slug)::text;
   END IF;
+  -- guard 2: the patterns
   IF p_application !~ '^[a-z][a-z0-9-]{0,31}$' OR p_slug !~ '^[a-z][a-z0-9-]{0,62}$' THEN
-    RAISE EXCEPTION USING ERRCODE = 'check_violation',
-      MESSAGE = 'create_tenant: p_application or p_slug does not match its pattern';
+    RAISE EXCEPTION USING ERRCODE = 'MC003', MESSAGE = 'tenant_invalid',
+      DETAIL = json_build_object('guard', 2, 'application', p_application, 'slug', p_slug)::text;
   END IF;
+  -- guard 3: an id taken by another (application, slug)
   IF EXISTS (
     SELECT 1 FROM mission_control.tenant
     WHERE id = p_id AND (application <> p_application OR slug <> p_slug)
@@ -2598,10 +2657,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION mission_control.find_principal FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.load_state(p_run_id uuid, p_scope text) RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
-BEGIN
-  RETURN (
     SELECT CASE WHEN r.id IS NULL OR h.run_id IS NULL THEN jsonb_build_object('run', NULL) ELSE jsonb_build_object(
       'run', jsonb_build_object('status', r.status, 'result', r.result, 'position', r.position),
       'head', h.position,
@@ -2614,7 +2671,7 @@ BEGIN
                    'start_listed', (a.start_listed_at IS NOT NULL),
                    'session_started', (a.session_started_at IS NOT NULL),
                    'last_mark_at', greatest(a.start_listed_at, a.session_started_at, a.alive_at))
-                 ORDER BY u.address), '[]'::jsonb)
+                 ORDER BY u.address COLLATE "C"), '[]'::jsonb)
           FROM mission_control.unit u
           LEFT JOIN mission_control.unit_attempt a
                  ON a.run_id = u.run_id AND a.address = u.address AND a.attempt = u.attempt
@@ -2622,24 +2679,25 @@ BEGIN
       'facts', (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('address', f.address, 'name', f.name, 'value', f.value,
                                                      'attempt', f.attempt)
-                                  ORDER BY f.address, f.attempt, f.name), '[]'::jsonb)
+                                  ORDER BY f.address COLLATE "C", f.attempt, f.name), '[]'::jsonb)
           FROM mission_control.fact f WHERE f.run_id = p_run_id),
       'edge_outcomes', (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('upstream', e.upstream, 'consumer', e.consumer,
                                                      'form', e.form, 'outcome', e.outcome)
-                                  ORDER BY e.upstream, e.consumer, e.form), '[]'::jsonb)
+                                  ORDER BY e.upstream COLLATE "C", e.consumer COLLATE "C", e.form),
+                        '[]'::jsonb)
           FROM mission_control.edge_outcome e WHERE e.run_id = p_run_id),
       'accepted_heads', (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('address', ah.address, 'output', ah.output, 'hash', ah.hash,
                                                      'size', ah.size, 'media_type', ah.media_type,
                                                      'attempt', ah.attempt)
-                                  ORDER BY ah.address, ah.attempt, ah.output), '[]'::jsonb)
+                                  ORDER BY ah.address COLLATE "C", ah.attempt, ah.output), '[]'::jsonb)
           FROM mission_control.accepted_head ah WHERE ah.run_id = p_run_id),
       'settlements', (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('address', a.address, 'attempt', a.attempt,
                                                      'settlement', a.settlement, 'saved_result', a.saved_result,
                                                      'result_hash', a.result_hash)
-                                  ORDER BY a.address, a.attempt), '[]'::jsonb)
+                                  ORDER BY a.address COLLATE "C", a.attempt), '[]'::jsonb)
           FROM mission_control.unit_attempt a
           JOIN mission_control.unit u ON u.run_id = a.run_id AND u.address = a.address
          WHERE a.run_id = p_run_id AND u.scope = p_scope
@@ -2650,7 +2708,7 @@ BEGIN
                                                      'wait_id', a.conditions->-1->'wait_id',
                                                      'condition', a.conditions->-1->'condition',
                                                      'index', jsonb_array_length(a.conditions) - 1)
-                                  ORDER BY a.address, a.attempt), '[]'::jsonb)
+                                  ORDER BY a.address COLLATE "C", a.attempt), '[]'::jsonb)
           FROM mission_control.unit_attempt a
           JOIN mission_control.unit u ON u.run_id = a.run_id AND u.address = a.address
          WHERE a.run_id = p_run_id AND u.scope = p_scope
@@ -2660,8 +2718,6 @@ BEGIN
       FROM (SELECT 1) AS one
       LEFT JOIN mission_control.run r ON r.id = p_run_id
       LEFT JOIN mission_control.run_head h ON h.run_id = p_run_id AND h.scope = p_scope
-  );
-END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.load_state FROM PUBLIC;
@@ -2727,9 +2783,25 @@ BEGIN
       DETAIL = json_build_object('id', p_id, 'issuer', p_issuer, 'subject', p_subject)::text;
   END IF;
   -- Writes: one row; when a row with p_id and the same values exists, nothing.
+  -- reading: a concurrent first call can insert between guard 4 and here; its unique violation is judged again
+  -- against the committed row: the same values write nothing and return p_id (04's idempotency); another
+  -- row with p_id is principal_id_taken, another id with (p_issuer, p_subject) principal_subject_taken
   IF v_row.id IS NULL THEN
-    INSERT INTO mission_control.principal (id, tenant_id, kind, issuer, issuer_subject, expires_at, written_by, created_at)
-    VALUES (p_id, p_tenant, p_kind, p_issuer, p_subject, p_expires_at, 'installer', now());
+    BEGIN
+      INSERT INTO mission_control.principal (id, tenant_id, kind, issuer, issuer_subject, expires_at, written_by, created_at)
+      VALUES (p_id, p_tenant, p_kind, p_issuer, p_subject, p_expires_at, 'installer', now());
+    EXCEPTION WHEN unique_violation THEN
+      SELECT * INTO v_row FROM mission_control.principal WHERE id = p_id;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'principal_subject_taken',
+          DETAIL = json_build_object('id', p_id, 'issuer', p_issuer, 'subject', p_subject)::text;
+      END IF;
+      IF v_row.tenant_id <> p_tenant OR v_row.kind <> p_kind OR v_row.issuer <> p_issuer
+         OR v_row.issuer_subject <> p_subject OR v_row.expires_at IS DISTINCT FROM p_expires_at THEN
+        RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'principal_id_taken',
+          DETAIL = json_build_object('id', p_id)::text;
+      END IF;
+    END;
   END IF;
   RETURN p_id;
 END
@@ -2750,11 +2822,16 @@ DECLARE
   v_inserted boolean;
 BEGIN
   -- guard 1: exactly one of body and body hash; a body at most 1,048,576 bytes
+  -- reading: a body type outside the table's four tags and a null metadata are checkpoint_body_invalid too, so
+  -- that no error outside the class MC rises from the columns (01 8: every guard raises a SQLSTATE of class MC)
   IF (p_body IS NULL) = (p_body_hash IS NULL)
-     OR (p_body IS NOT NULL AND octet_length(p_body) > 1048576) THEN
+     OR (p_body IS NOT NULL AND octet_length(p_body) > 1048576)
+     OR p_body_type IS NULL OR p_body_type NOT IN ('msgpack', 'bytes', 'bytearray', 'null')
+     OR p_metadata IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MC601', MESSAGE = 'checkpoint_body_invalid',
       DETAIL = json_build_object('thread_id', p_thread_id, 'checkpoint_id', p_checkpoint_id,
-        'body_bytes', octet_length(p_body), 'body_hash', p_body_hash)::text;
+        'body_bytes', octet_length(p_body), 'body_hash', p_body_hash, 'body_type', p_body_type,
+        'metadata_given', p_metadata IS NOT NULL)::text;
   END IF;
   -- guard 2: a body hash names a present blob of the tenant
   IF p_body_hash IS NOT NULL AND NOT mission_control.blob_present(v_tenant, p_body_hash) THEN
@@ -2762,16 +2839,26 @@ BEGIN
       DETAIL = json_build_object('body_hash', p_body_hash)::text;
   END IF;
   -- guard 3: attempt and session at least 1; thread id 1 to 64 characters
+  -- reading: a null namespace, checkpoint id, run id or unit address is checkpoint_key_invalid too (no error
+  -- outside the class MC); and so is a key whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>' would
+  -- exceed 07's 1,000 characters, so that 07's MC708 BLOB_INVALID never rises inside this function. The bound is
+  -- taken with a thread id of 64 characters, so that a copy to any target (copy_provider_thread) holds it too.
   IF p_attempt IS NULL OR p_attempt < 1 OR p_session IS NULL OR p_session < 1
-     OR p_thread_id IS NULL OR char_length(p_thread_id) NOT BETWEEN 1 AND 64 THEN
+     OR p_thread_id IS NULL OR char_length(p_thread_id) NOT BETWEEN 1 AND 64
+     OR p_checkpoint_ns IS NULL OR p_checkpoint_id IS NULL OR p_run_id IS NULL OR p_unit_address IS NULL
+     OR 64 + 2 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) > 1000 THEN
     RAISE EXCEPTION USING ERRCODE = 'MC603', MESSAGE = 'checkpoint_key_invalid',
       DETAIL = json_build_object('guard', 3, 'thread_id', p_thread_id, 'attempt', p_attempt,
-        'session', p_session)::text;
+        'session', p_session, 'checkpoint_ns_length', char_length(p_checkpoint_ns),
+        'checkpoint_id_length', char_length(p_checkpoint_id))::text;
   END IF;
   -- guard 4: the session's row holds this driver
+  -- FOR SHARE: a newer driver's claim (which holds the row FOR UPDATE) waits for this put, and this put waits
+  -- for a claim in flight, so an older driver's put cannot pass after a newer claim (06 15.2)
   SELECT driver_drive, driver_attempt INTO v_drive, v_attempt
   FROM mission_control.provider_session
-  WHERE tenant_id = v_tenant AND thread_id = p_thread_id;
+  WHERE tenant_id = v_tenant AND thread_id = p_thread_id
+  FOR SHARE;
   IF FOUND AND (v_drive, v_attempt) > (p_driver_drive, p_driver_attempt) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC604', MESSAGE = 'checkpoint_driver_superseded',
       DETAIL = json_build_object('thread_id', p_thread_id, 'driver', json_build_array(v_drive, v_attempt),
@@ -2831,16 +2918,33 @@ BEGIN
   -- 1,048,576 bytes, a value_hash present for the tenant
   -- reading: a JSON null counts as absent; p_writes not an array, an element not an object, an idx that is not
   -- an integer, a missing channel or value_type, or a value that is not base64 are also checkpoint_write_invalid
+  -- reading: a null namespace or checkpoint id is checkpoint_key_invalid, as in put_provider_checkpoint, and a
+  -- null task id or task path is checkpoint_write_invalid, so that no error outside the class MC rises
+  IF p_checkpoint_ns IS NULL OR p_checkpoint_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC603', MESSAGE = 'checkpoint_key_invalid',
+      DETAIL = json_build_object('thread_id', p_thread_id, 'checkpoint_ns', p_checkpoint_ns,
+        'checkpoint_id', p_checkpoint_id)::text;
+  END IF;
+  IF p_task_id IS NULL OR p_task_path IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
+      DETAIL = json_build_object('field', 'task', 'task_id', p_task_id, 'task_path', p_task_path)::text;
+  END IF;
   IF p_writes IS NULL OR jsonb_typeof(p_writes) <> 'array' THEN
     RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
       DETAIL = json_build_object('field', 'writes')::text;
   END IF;
   FOR v_elem IN SELECT value FROM jsonb_array_elements(p_writes) LOOP
+    -- reading: an idx outside the range of integer is checkpoint_write_invalid (tested as a numeric before the
+    -- cast); and so is an element whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>/<task_id>/<idx>'
+    -- would exceed 07's 1,000 characters (taken with a thread id of 64), so that 07's MC708 never rises here
     IF jsonb_typeof(v_elem) <> 'object'
-       OR jsonb_typeof(v_elem -> 'idx') IS DISTINCT FROM 'number'
-       OR (v_elem ->> 'idx') !~ '^-?[0-9]+$'
+       OR NOT (CASE WHEN jsonb_typeof(v_elem -> 'idx') = 'number' AND (v_elem ->> 'idx') ~ '^-?[0-9]+$'
+                    THEN (v_elem ->> 'idx')::numeric BETWEEN -2147483648 AND 2147483647
+                    ELSE false END)
        OR jsonb_typeof(v_elem -> 'channel') IS DISTINCT FROM 'string'
-       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string' THEN
+       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string'
+       OR 64 + 4 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) + char_length(p_task_id)
+          + char_length(v_elem ->> 'idx') > 1000 THEN
       RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
         DETAIL = json_build_object('index', v_index, 'field', 'element')::text;
     END IF;
@@ -2870,9 +2974,11 @@ BEGIN
   END LOOP;
 
   -- guard on the driver, as guard 4 of put_provider_checkpoint
+  -- FOR SHARE, as in put_provider_checkpoint: a newer claim cannot commit between this read and the writes
   SELECT driver_drive, driver_attempt INTO v_drive, v_attempt
   FROM mission_control.provider_session
-  WHERE tenant_id = v_tenant AND thread_id = p_thread_id;
+  WHERE tenant_id = v_tenant AND thread_id = p_thread_id
+  FOR SHARE;
   IF FOUND AND (v_drive, v_attempt) > (p_driver_drive, p_driver_attempt) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC604', MESSAGE = 'checkpoint_driver_superseded',
       DETAIL = json_build_object('thread_id', p_thread_id, 'driver', json_build_array(v_drive, v_attempt),
@@ -2989,6 +3095,12 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC400', MESSAGE = 'APPROVAL_NOT_PENDING',
       DETAIL = json_build_object('reason', 'unknown', 'approval_id', p_approval_id)::text;
   END IF;
+  -- reading: the row a standing approval renews (a standing row: no run) is locked with the locks, after the
+  -- approval's own row and before any guard or write, so that every row this function writes is locked in one
+  -- place in 04's order (the run, the approval, then the row it renews)
+  IF v_a.kind = 'standing' AND v_a.renews IS NOT NULL THEN
+    PERFORM 1 FROM mission_control.approval WHERE id = v_a.renews FOR UPDATE;
+  END IF;
   -- Guard 3.
   IF jsonb_typeof(p_actor_chain) = 'array' THEN
     v_last := p_actor_chain -> -1;
@@ -3069,8 +3181,11 @@ BEGIN
     IF v_yes >= (v_a.required ->> '1')::integer THEN
       v_state := CASE WHEN v_a.kind = 'standing' THEN 'active' ELSE 'approved' END;
       v_a.lapses_at := p_lapses_at;
+      -- reading: the renewed row moves to `lapsed` only from `active`, the one move 04's machine gives it
+      -- ("active --> lapsed: ... its renewal becomes active"); a row already `lapsed`, or `revoked`, is left
       IF v_a.kind = 'standing' AND v_a.renews IS NOT NULL THEN
-        UPDATE mission_control.approval SET state = 'lapsed' WHERE id = v_a.renews;
+        UPDATE mission_control.approval SET state = 'lapsed'
+        WHERE id = v_a.renews AND kind = 'standing' AND state = 'active';
       END IF;
     END IF;
   ELSE
@@ -3115,11 +3230,13 @@ DECLARE
   v_size bigint;
 BEGIN
   -- reading: a null p_outside is refused as BLOB_INVALID, so that no error outside the class MC rises from
-  -- the column's NOT NULL
+  -- the column's NOT NULL; and so is a media type with an upper-case letter anywhere (its parameters too), so
+  -- that BLOB_INVALID rises before the column's CHECK media_type = lower(media_type)
   IF p_hash IS NULL OR p_hash !~ '^sha256:[0-9a-f]{64}$'
      OR p_size IS NULL OR p_size < 0
      OR p_media_type IS NULL OR char_length(p_media_type) NOT BETWEEN 1 AND 255
      OR p_media_type !~ '^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*(;.*)?$'
+     OR p_media_type <> lower(p_media_type)
      OR p_outside IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MC708', MESSAGE = 'BLOB_INVALID',
       DETAIL = json_build_object('hash', p_hash, 'size', p_size, 'media_type', p_media_type,
@@ -3482,6 +3599,7 @@ DECLARE
   c_hash constant text := '^sha256:[0-9a-f]{64}$';
   v_blob text;
   v_result jsonb;
+  v_constraint text;
 BEGIN
   -- Guard 1.
   IF coalesce(p_hash, '') !~ c_hash OR coalesce(p_stable_hash, '') !~ c_hash
@@ -3574,11 +3692,23 @@ BEGIN
   -- Write 5 (calls: 05-engine).
   PERFORM mission_control.create_pending_run(p_run_id, p_workflow_id, p_hash, p_parent_run_id, p_root_run_id);
   -- Write 6.
-  INSERT INTO mission_control.approval (id, tenant_id, kind, state, workflow_id, run_id, configuration_hash,
-    plan_hash, renderer_version, short_code, opened_at, opened_by, lapses_at, required, approvals, request_id)
-  VALUES (p_approval_id, mission_control.current_tenant(), 'one_start', 'pending', p_workflow_id, p_run_id,
-    p_hash, p_plan_hash, p_renderer_version, p_short_code, now(), p_subject_id, p_lapses_at,
-    '{"1": 1}'::jsonb, '[]'::jsonb, p_request_id);
+  -- reading: write 2's check is serialised only per workflow (write 0), so a seal of another workflow can take
+  -- the short code between write 2 and here; the unique key's violation is then raised as write 2's
+  -- MC499 short_code_taken, so that the handler draws again and no 23505 rises
+  BEGIN
+    INSERT INTO mission_control.approval (id, tenant_id, kind, state, workflow_id, run_id, configuration_hash,
+      plan_hash, renderer_version, short_code, opened_at, opened_by, lapses_at, required, approvals, request_id)
+    VALUES (p_approval_id, mission_control.current_tenant(), 'one_start', 'pending', p_workflow_id, p_run_id,
+      p_hash, p_plan_hash, p_renderer_version, p_short_code, now(), p_subject_id, p_lapses_at,
+      '{"1": 1}'::jsonb, '[]'::jsonb, p_request_id);
+  EXCEPTION WHEN unique_violation THEN
+    GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+    IF v_constraint = 'approval_pending_short_code' THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'short_code_taken',
+        DETAIL = json_build_object('short_code', p_short_code)::text;
+    END IF;
+    RAISE;
+  END;
   -- Write 7 (calls: 07-record).
   FOREACH v_blob IN ARRAY p_blobs LOOP
     PERFORM mission_control.use_blob(mission_control.current_tenant(), v_blob, 'effective_run_configuration', p_run_id::text);

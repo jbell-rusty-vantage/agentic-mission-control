@@ -6,7 +6,14 @@ CREATE TABLE mission_control.launch_policy_rule (
   effect text NOT NULL CHECK (effect IN ('permit', 'deny')),
   principals jsonb NOT NULL CHECK (jsonb_typeof(principals) = 'array'),
   action text NOT NULL CHECK (action = 'launch'),
-  resource jsonb NOT NULL,
+  -- reading: `{"workflow": <ref>, "versions": [<from>, <to>]}`: an object with a workflow and an array of two
+  resource jsonb NOT NULL CHECK (
+    jsonb_typeof(resource) = 'object'
+    AND resource ? 'workflow'
+    AND jsonb_typeof(resource -> 'versions') = 'array'
+    AND jsonb_array_length(CASE WHEN jsonb_typeof(resource -> 'versions') = 'array'
+                                THEN resource -> 'versions' ELSE '[]'::jsonb END) = 2
+  ),
   conditions jsonb NOT NULL,
   retired boolean NOT NULL DEFAULT false,
   -- reading: "a `person`" is 22's writer's; the column holds the foreign key

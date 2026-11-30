@@ -1,0 +1,1 @@
+contract.no_write_grant: lock: PUBLIC holds SELECT

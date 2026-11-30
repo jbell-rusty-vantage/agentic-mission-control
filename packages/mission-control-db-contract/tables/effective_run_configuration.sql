@@ -36,9 +36,12 @@ CREATE TABLE mission_control.effective_run_configuration (
     AND NOT jsonb_path_exists(inputs,
       '$[*] ? (@.type() != "object" || !exists(@.name) || !exists(@.hash) || !exists(@.size) || !exists(@.media_type))')
   ),
+  -- reading: "every element the hash pattern": the joined array matches the pattern of hashes joined by commas,
+  -- and its length is that of exactly one hash (71 characters) for each element, so that no element holds two
   blobs text[] NOT NULL CHECK (
     array_position(blobs, NULL) IS NULL
     AND array_to_string(blobs, ',') ~ '^sha256:[0-9a-f]{64}(,sha256:[0-9a-f]{64})*$'
+    AND char_length(array_to_string(blobs, ',')) = 72 * cardinality(blobs) - 1
     AND blobs @> ARRAY[document_hash, plan_hash, compile_product_hash]
   ),
   sealed_at timestamptz NOT NULL DEFAULT now(),

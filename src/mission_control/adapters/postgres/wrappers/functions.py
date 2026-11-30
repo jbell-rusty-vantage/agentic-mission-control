@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
-from decimal import Decimal
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -15,7 +14,6 @@ from mission_control.adapters.postgres.scope import (
 )
 
 JsonValue = Any
-_USED = (date, datetime, timedelta, Decimal, UUID, Scope)
 
 
 async def append_entries(

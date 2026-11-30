@@ -25,7 +25,7 @@ PostgreSQL database does not make them one authority or imply foreign keys betwe
 
 | Data | AI Engineer | Biotech | Owner / entrypoint |
 | --- | --- | --- | --- |
-| Mission lifecycle, outputs, effect journal, context selections/receipts | `mission_control` in `supabase-blue-ocean` | `mission_control` in `biotech-research-ingestion` Supabase | MC [app targets](../../../../deployments), [database package](../../../../packages/mission-control-db-contract/README.md) |
+| Mission lifecycle, outputs, effect journal, context selections/receipts | `mission_control` in `supabase-blue-ocean` | `mission_control` in `biotech-research-ingestion` Supabase | MC [app targets](../../../../deployments), database package (`packages/mission-control-db-contract/README.md`, deleted by MCB-5; at the tag `step-0`) |
 | Operational report revisions, assertions, verification runs/seals, use decisions, protocol/native effect records | Common `knowledge_verification` component in application PostgreSQL | Same common component in Biotech application PostgreSQL; not Neo4j | KS [host](../../../../../knowledge-services/packages/host/src/knowledge-operation), [component](../../../../../knowledge-services/packages/knowledge-db-contract/component) |
 | Admitted entity, technical and source knowledge; native projections | AIDB `research`, `knowledge`, `corpus`, `evidence`, etc. | BKS graph entities, reports/assertions and Activity provenance | Application cards below |
 | Large report/package bytes | Selected custody backend, outside the MC journal | Selected custody backend, outside the MC journal | KS exact read resolves and digest-checks custody; a database row alone is not readable content |
@@ -93,8 +93,8 @@ the shared `ks.knowledge_operation.v2` path above is the only knowledge path.
 
 ## 4. Smallest common schema route
 
-Start at the [MC package README](../../../../packages/mission-control-db-contract/README.md), then the
-[1.6.0 contract](../../../../packages/mission-control-db-contract/releases/1.6.0/component/generated/contract.md).
+Start at the MC package README (`packages/mission-control-db-contract/README.md`, deleted by MCB-5; at the tag `step-0`), then the
+1.6.0 contract (`packages/mission-control-db-contract/releases/1.6.0/component/generated/contract.md`, deleted by MCB-5; at the tag `step-0`).
 Search only the relevant released migration:
 
 | Need | In `packages/mission-control-db-contract/releases/1.6.0/component/migrations/` |

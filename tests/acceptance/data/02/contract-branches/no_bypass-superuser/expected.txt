@@ -1,0 +1,1 @@
+contract.no_bypass: mc_owner: is a superuser

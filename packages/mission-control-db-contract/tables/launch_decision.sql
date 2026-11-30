@@ -9,7 +9,8 @@ CREATE TABLE mission_control.launch_decision (
   approval_id uuid REFERENCES mission_control.approval (id),
   rule_id text,
   policy_version integer,
-  moved jsonb,
+  -- reading: "an array of what moved": the column holds the array; its elements are 17's
+  moved jsonb CHECK (moved IS NULL OR jsonb_typeof(moved) = 'array'),
   parent_run_id uuid,
   -- reading: "a `person`" is the branch's; the column holds the foreign key
   sponsor_id uuid NOT NULL REFERENCES mission_control.principal (id),

@@ -118,4 +118,4 @@ Built / specified / goal: closed AST, fulfillment, reducer terminalization and d
 - Tests: run control, Stage Graph,
   GoalDirected, convergence fulfillment,
   Goal fulfillment, PostgreSQL fulfillment.
-- Schema: [`0003_execution.sql`](../../packages/mission-control-db-contract/component/migrations/0003_execution.sql), [`0004_capability_artifacts.sql`](../../packages/mission-control-db-contract/component/migrations/0004_capability_artifacts.sql).
+- Schema: `0003_execution.sql` (`packages/mission-control-db-contract/component/migrations/0003_execution.sql`, deleted by MCB-5; at the tag `step-0`), `0004_capability_artifacts.sql` (`packages/mission-control-db-contract/component/migrations/0004_capability_artifacts.sql`, deleted by MCB-5; at the tag `step-0`).

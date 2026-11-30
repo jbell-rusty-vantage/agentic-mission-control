@@ -6,6 +6,12 @@
 # (John's ruling of 2026-11-29; 02's BUILD-QUESTIONS.md, entry 13); `./dev up` passes that file to compose.
 name: mission-control-local
 
+# temporal-store's login, written once: the store and the temporal service read it here, and
+# `./dev up` reads it from `docker compose config` for Temporal's schema.
+x-temporal-store-login:
+  user: &temporal-store-user temporal
+  password: &temporal-store-password temporal
+
 services:
   postgres:
     image: postgres:16
@@ -25,8 +31,8 @@ services:
     # Temporal's own PostgreSQL, apart from the application's; reached only on the compose network.
     image: postgres:16
     environment:
-      POSTGRES_USER: temporal
-      POSTGRES_PASSWORD: temporal
+      POSTGRES_USER: *temporal-store-user
+      POSTGRES_PASSWORD: *temporal-store-password
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U temporal"]
       interval: 2s
@@ -40,7 +46,8 @@ services:
 
   temporal:
     # The server image has no schema tool: `./dev up` applies Temporal's schema to temporal-store
-    # with temporalio/admin-tools:1.31.0 before it starts this service (02's BUILD-QUESTIONS.md, entry 14).
+    # with temporalio/admin-tools at this image's tag, and with temporal-store's credentials below,
+    # both read from this file, before it starts this service (02's BUILD-QUESTIONS.md, entry 14).
     image: temporalio/server:1.31.0
     depends_on:
       temporal-store:
@@ -48,8 +55,8 @@ services:
     environment:
       DB: postgres12
       DB_PORT: 5432
-      POSTGRES_USER: temporal
-      POSTGRES_PWD: temporal
+      POSTGRES_USER: *temporal-store-user
+      POSTGRES_PWD: *temporal-store-password
       POSTGRES_SEEDS: temporal-store
       BIND_ON_IP: 0.0.0.0
       DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml

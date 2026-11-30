@@ -17,10 +17,11 @@ CREATE TABLE mission_control.approval (
   opened_at timestamptz NOT NULL DEFAULT now(),
   opened_by uuid NOT NULL REFERENCES mission_control.principal (id),
   lapses_at timestamptz NOT NULL,
-  -- reading: "an object from level (as a string) to a count of at least 1" is checked by type and value
+  -- reading: "an object from level (as a string) to a count of at least 1" is checked by type and value; a count
+  -- is a whole number
   required jsonb NOT NULL CHECK (
     jsonb_typeof(required) = 'object'
-    AND NOT jsonb_path_exists(required, '$.* ? (@.type() != "number" || @ < 1)')
+    AND NOT jsonb_path_exists(required, '$.* ? (@.type() != "number" || @ < 1 || @ != @.floor())')
   ),
   -- reading: the array is checked; the keys of each entry are record_approval's
   approvals jsonb NOT NULL CHECK (jsonb_typeof(approvals) = 'array'),
@@ -31,7 +32,14 @@ CREATE TABLE mission_control.approval (
   revoked_at timestamptz,
   revoked_by uuid REFERENCES mission_control.principal (id),
   renews uuid REFERENCES mission_control.approval (id),
-  covers jsonb,
+  -- reading: `covers` is an object with its five keys, `inputs` an object from name to range; the values of the
+  -- other four are 17's
+  covers jsonb CHECK (
+    covers IS NULL
+    OR (jsonb_typeof(covers) = 'object'
+        AND covers ?& ARRAY['workflow', 'versions', 'inputs', 'budget', 'expires_at']
+        AND jsonb_typeof(covers -> 'inputs') = 'object')
+  ),
   request_id text NOT NULL,
   PRIMARY KEY (id),
   CHECK ((run_id IS NOT NULL) = (kind = 'one_start')),

@@ -150,8 +150,8 @@ Built / specified / goal: catalog, custody, hybrid search, projection and hooks 
   [subagent profiles](../../src/mission_control/domain/capabilities/subagents.py), [plugins](../../src/mission_control/domain/capabilities/plugins.py), [hook contracts](../../src/mission_control/contracts/hooks.py), [per-lane layout table](../../src/mission_control/domain/capabilities/layouts.py),
   [host projection](../../src/mission_control/application/agentic_components/projections.py), [projection contracts](../../src/mission_control/domain/agentic_components/projection.py), [hook runner](../../src/mission_control/application/agentic_components/hook_runner.py),
   [catalog HTTP facade](../../src/mission_control/interfaces/http/catalog.py), [local bundle store](../../src/mission_control/adapters/capabilities/local_bundle_store.py), [bundle custody adapter](../../src/mission_control/adapters/capabilities/capability_bundles.py),
-  [PostgreSQL bundle admission](../../src/mission_control/adapters/postgres/capability_bundles.py), [migration 0025](../../packages/mission-control-db-contract/component/migrations/0025_capability_kinds_and_host_support.sql),
-  [migration 0026](../../packages/mission-control-db-contract/component/migrations/0026_search_projection_nullable_embedding.sql).
+  [PostgreSQL bundle admission](../../src/mission_control/adapters/postgres/capability_bundles.py), migration 0025 (`packages/mission-control-db-contract/component/migrations/0025_capability_kinds_and_host_support.sql`, deleted by MCB-5; at the tag `step-0`),
+  migration 0026 (`packages/mission-control-db-contract/component/migrations/0026_search_projection_nullable_embedding.sql`, deleted by MCB-5; at the tag `step-0`).
 - Tests: host projection, layout table, hook runner, bundle custody,
   custody in every rows resolver, search, search evaluation set, catalog CLI,
   hybrid search in PostgreSQL, bundle publish in PostgreSQL, bundle materialization.

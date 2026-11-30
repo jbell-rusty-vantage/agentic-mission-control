@@ -12,9 +12,9 @@ for it, or when its test fails or is skipped. A criterion's test is a function
 `test_ac_<n>_<words>`. It exits 1 on any `fail`, and 2 when it could not run.
 
 Every walk is made against the stack `./dev up` started (18.3). Before it walks, it reads the
-stack's versions with `./dev stack versions`: PostgreSQL's, the Temporal server's and the
-contract's. When the stack does not answer, it exits 2 and writes nothing (7.4; 02's
-BUILD-QUESTIONS.md, entry 1).
+stack's versions with `tools/dev/stack.py versions`: PostgreSQL's, the Temporal server's and the
+contract's. When the stack does not answer, or while another session holds the stack's claim, it
+exits 2 and writes nothing (7.4, 15.2; 02's BUILD-QUESTIONS.md, entry 1).
 """
 
 from __future__ import annotations
@@ -45,11 +45,8 @@ TEST_NAME = re.compile(r"^test_ac_(\d+)_\w+$")
 
 
 class AcceptanceError(Exception):
-    """The walk could not be made. `./dev accept` exits 2 and prints this message."""
-
-
-class StackDown(AcceptanceError):
-    """The stack is not up: `./dev accept` exits 2 and writes nothing (02, 7.4)."""
+    """The walk could not be made. `./dev accept` exits 2, prints this message and writes
+    nothing."""
 
 
 def find_acceptance_file(key: str) -> Path:
@@ -157,15 +154,19 @@ def read_versions(uv: str) -> dict[str, object]:
 def read_stack_versions(uv: str) -> dict[str, object]:
     """PostgreSQL's, the Temporal server's and the contract's versions, from the running stack.
 
-    The stack is up when `./dev stack versions` answers: PostgreSQL takes the admin login, Temporal
-    answers, the custody bucket answers a signed HeadBucket. Otherwise the walk is not made."""
+    The stack answers when `stack.py versions` does: no other session holds its claim, PostgreSQL
+    takes the admin login, Temporal answers, the custody bucket answers a signed HeadBucket.
+    Otherwise the walk is not made."""
     done = subprocess.run(
         [uv, "run", "--no-sync", "python", "-X", "utf8", str(STACK), "versions"],
         cwd=ROOT, capture_output=True, text=True, check=False,
     )  # fmt: skip
     if done.returncode != 0:
         reason = done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "no answer"
-        raise StackDown(f"the local stack is not up ({reason})\n  fix: ./dev up")
+        raise AcceptanceError(
+            f"the local stack does not answer for this session ({reason.removeprefix('dev: ')})"
+            "\n  fix: ./dev up, or wait for the walk of the session that claims it"
+        )
     versions = json.loads(done.stdout)
     return {key: versions.get(key) for key in ("postgresql", "temporal_server", "contract")}
 

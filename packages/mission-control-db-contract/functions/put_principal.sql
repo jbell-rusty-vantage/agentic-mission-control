@@ -39,9 +39,25 @@ BEGIN
       DETAIL = json_build_object('id', p_id, 'issuer', p_issuer, 'subject', p_subject)::text;
   END IF;
   -- Writes: one row; when a row with p_id and the same values exists, nothing.
+  -- reading: a concurrent first call can insert between guard 4 and here; its unique violation is judged again
+  -- against the committed row: the same values write nothing and return p_id (04's idempotency); another
+  -- row with p_id is principal_id_taken, another id with (p_issuer, p_subject) principal_subject_taken
   IF v_row.id IS NULL THEN
-    INSERT INTO mission_control.principal (id, tenant_id, kind, issuer, issuer_subject, expires_at, written_by, created_at)
-    VALUES (p_id, p_tenant, p_kind, p_issuer, p_subject, p_expires_at, 'installer', now());
+    BEGIN
+      INSERT INTO mission_control.principal (id, tenant_id, kind, issuer, issuer_subject, expires_at, written_by, created_at)
+      VALUES (p_id, p_tenant, p_kind, p_issuer, p_subject, p_expires_at, 'installer', now());
+    EXCEPTION WHEN unique_violation THEN
+      SELECT * INTO v_row FROM mission_control.principal WHERE id = p_id;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'principal_subject_taken',
+          DETAIL = json_build_object('id', p_id, 'issuer', p_issuer, 'subject', p_subject)::text;
+      END IF;
+      IF v_row.tenant_id <> p_tenant OR v_row.kind <> p_kind OR v_row.issuer <> p_issuer
+         OR v_row.issuer_subject <> p_subject OR v_row.expires_at IS DISTINCT FROM p_expires_at THEN
+        RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'principal_id_taken',
+          DETAIL = json_build_object('id', p_id)::text;
+      END IF;
+    END;
   END IF;
   RETURN p_id;
 END

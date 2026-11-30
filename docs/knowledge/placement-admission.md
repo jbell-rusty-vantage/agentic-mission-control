@@ -70,5 +70,5 @@ Built / specified / goal: capacity reservation, wait and preferences built and t
 
 ## Citations
 
-- Code: [placement](../../src/mission_control/application/workspaces/placement.py), [preferences](../../src/mission_control/application/workspaces/preferences.py), [manifest service](../../src/mission_control/application/authoring/manifest_service.py), [lane registry](../../src/mission_control/application/resolution/registries.py), [migration 0041](../../packages/mission-control-db-contract/component/migrations/0041_placement_capacity.sql).
+- Code: [placement](../../src/mission_control/application/workspaces/placement.py), [preferences](../../src/mission_control/application/workspaces/preferences.py), [manifest service](../../src/mission_control/application/authoring/manifest_service.py), [lane registry](../../src/mission_control/application/resolution/registries.py), migration 0041 (`packages/mission-control-db-contract/component/migrations/0041_placement_capacity.sql`, deleted by MCB-5; at the tag `step-0`).
 - Tests: admission, preferences, capacity in PostgreSQL, durable wait.

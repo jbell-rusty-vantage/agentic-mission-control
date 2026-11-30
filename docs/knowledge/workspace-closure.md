@@ -113,7 +113,7 @@ hook is described in [Deep Agents lane](deep-agents-lane.md); closure bodies are
   [store](../../src/mission_control/adapters/postgres/workspace_closures.py),
   [reads](../../src/mission_control/application/execution/cognition_point_reads.py),
   [body reader](../../src/mission_control/application/frames/artifact_bodies.py),
-  [migration](../../scripts/release_1120/0070_workspace_closure.sql).
+  migration (`scripts/release_1120/0070_workspace_closure.sql`, deleted by MCB-5; at the tag `step-0`).
 - Tests: `tests/unit/deep_agents/test_workspace_closure.py`,
   `tests/unit/frames/test_deep_agents_frames.py`,
   `tests/integration/postgres/test_workspace_closures_postgres.py`,

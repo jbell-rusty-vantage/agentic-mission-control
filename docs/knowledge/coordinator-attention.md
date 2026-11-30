@@ -56,7 +56,7 @@ host-attested stages. A replayed observation key must echo the same delivery's n
 until a 2xx carries it and records every attempt (`webhook:<attempt>`). Without migration 0063 nothing
 is posted, one warning is logged per process and pages and listings report
 `attention: attention_unavailable` (polling keeps working). Migration
-[`0063_coordinator_delivery_observations.sql`](../../scripts/release_180/0063_coordinator_delivery_observations.sql)
+`0063_coordinator_delivery_observations.sql` (`scripts/release_180/0063_coordinator_delivery_observations.sql`, deleted by MCB-5; at the tag `step-0`)
 is registered in the built 1.8.0 component (`releases/1.8.0/component/manifest.json:294`; `releases/README.md:226-236`): immutable, forced RLS, stage/channel/observer/nonce checks, a guard binding host
 stages to a delivered transport and visible to an earlier wake. [Service](../../src/mission_control/application/subscriptions/coordinator_service.py),
 [store](../../src/mission_control/adapters/postgres/subscriptions/attention.py).

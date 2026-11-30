@@ -1,0 +1,1 @@
+contract.function_owner: stray_function: owned by mc_installation and not in the closed list of installation-scoped functions

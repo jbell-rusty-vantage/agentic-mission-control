@@ -155,4 +155,4 @@ with resource-bound OAuth (ADR-0015) lives in `coordinator_auth.py`, outside thi
 - Manifest: [mission manifest](mission-manifest.md);
   [provider launch](../../src/mission_control/application/authoring/provider_launch.py),
   [Cursor launch](../../src/mission_control/application/authoring/cursor_launch.py).
-- [`0016_coordinator_support.sql`](../../packages/mission-control-db-contract/component/migrations/0016_coordinator_support.sql).
+- `0016_coordinator_support.sql` (`packages/mission-control-db-contract/component/migrations/0016_coordinator_support.sql`, deleted by MCB-5; at the tag `step-0`).

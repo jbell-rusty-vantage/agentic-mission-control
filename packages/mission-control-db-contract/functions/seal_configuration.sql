@@ -9,6 +9,7 @@ DECLARE
   c_hash constant text := '^sha256:[0-9a-f]{64}$';
   v_blob text;
   v_result jsonb;
+  v_constraint text;
 BEGIN
   -- Guard 1.
   IF coalesce(p_hash, '') !~ c_hash OR coalesce(p_stable_hash, '') !~ c_hash
@@ -101,11 +102,23 @@ BEGIN
   -- Write 5 (calls: 05-engine).
   PERFORM mission_control.create_pending_run(p_run_id, p_workflow_id, p_hash, p_parent_run_id, p_root_run_id);
   -- Write 6.
-  INSERT INTO mission_control.approval (id, tenant_id, kind, state, workflow_id, run_id, configuration_hash,
-    plan_hash, renderer_version, short_code, opened_at, opened_by, lapses_at, required, approvals, request_id)
-  VALUES (p_approval_id, mission_control.current_tenant(), 'one_start', 'pending', p_workflow_id, p_run_id,
-    p_hash, p_plan_hash, p_renderer_version, p_short_code, now(), p_subject_id, p_lapses_at,
-    '{"1": 1}'::jsonb, '[]'::jsonb, p_request_id);
+  -- reading: write 2's check is serialised only per workflow (write 0), so a seal of another workflow can take
+  -- the short code between write 2 and here; the unique key's violation is then raised as write 2's
+  -- MC499 short_code_taken, so that the handler draws again and no 23505 rises
+  BEGIN
+    INSERT INTO mission_control.approval (id, tenant_id, kind, state, workflow_id, run_id, configuration_hash,
+      plan_hash, renderer_version, short_code, opened_at, opened_by, lapses_at, required, approvals, request_id)
+    VALUES (p_approval_id, mission_control.current_tenant(), 'one_start', 'pending', p_workflow_id, p_run_id,
+      p_hash, p_plan_hash, p_renderer_version, p_short_code, now(), p_subject_id, p_lapses_at,
+      '{"1": 1}'::jsonb, '[]'::jsonb, p_request_id);
+  EXCEPTION WHEN unique_violation THEN
+    GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+    IF v_constraint = 'approval_pending_short_code' THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'short_code_taken',
+        DETAIL = json_build_object('short_code', p_short_code)::text;
+    END IF;
+    RAISE;
+  END;
   -- Write 7 (calls: 07-record).
   FOREACH v_blob IN ARRAY p_blobs LOOP
     PERFORM mission_control.use_blob(mission_control.current_tenant(), v_blob, 'effective_run_configuration', p_run_id::text);

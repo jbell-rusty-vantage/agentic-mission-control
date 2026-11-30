@@ -12,7 +12,7 @@ tags: [mission-control, status, evidence]
 > [NEXT-SESSION](../../../provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md) (live proof board:
 > W0 released with recorded limitations, W1 unreleased),
 > [the provider consolidation ledger](../../../provider-consolidation-2026-10/LEDGER.md),
-> [component releases](../../../../../packages/mission-control-db-contract/releases/README.md) (newest built
+> component releases (`packages/mission-control-db-contract/releases/README.md`, deleted by MCB-5; at the tag `step-0`) (newest built
 > 1.12.0; newest deployment locks 1.9.0 under `sprint-oc/release/locks-190/`; remote installs of
 > 1.10.0-1.12.0 not done) and the
 > [provenance sprint report](../../provider-consolidation-2026-10/sprint-oc/provenance-2026-10-31/REPORT.md).

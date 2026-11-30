@@ -26,16 +26,33 @@ BEGIN
   -- 1,048,576 bytes, a value_hash present for the tenant
   -- reading: a JSON null counts as absent; p_writes not an array, an element not an object, an idx that is not
   -- an integer, a missing channel or value_type, or a value that is not base64 are also checkpoint_write_invalid
+  -- reading: a null namespace or checkpoint id is checkpoint_key_invalid, as in put_provider_checkpoint, and a
+  -- null task id or task path is checkpoint_write_invalid, so that no error outside the class MC rises
+  IF p_checkpoint_ns IS NULL OR p_checkpoint_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC603', MESSAGE = 'checkpoint_key_invalid',
+      DETAIL = json_build_object('thread_id', p_thread_id, 'checkpoint_ns', p_checkpoint_ns,
+        'checkpoint_id', p_checkpoint_id)::text;
+  END IF;
+  IF p_task_id IS NULL OR p_task_path IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
+      DETAIL = json_build_object('field', 'task', 'task_id', p_task_id, 'task_path', p_task_path)::text;
+  END IF;
   IF p_writes IS NULL OR jsonb_typeof(p_writes) <> 'array' THEN
     RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
       DETAIL = json_build_object('field', 'writes')::text;
   END IF;
   FOR v_elem IN SELECT value FROM jsonb_array_elements(p_writes) LOOP
+    -- reading: an idx outside the range of integer is checkpoint_write_invalid (tested as a numeric before the
+    -- cast); and so is an element whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>/<task_id>/<idx>'
+    -- would exceed 07's 1,000 characters (taken with a thread id of 64), so that 07's MC708 never rises here
     IF jsonb_typeof(v_elem) <> 'object'
-       OR jsonb_typeof(v_elem -> 'idx') IS DISTINCT FROM 'number'
-       OR (v_elem ->> 'idx') !~ '^-?[0-9]+$'
+       OR NOT (CASE WHEN jsonb_typeof(v_elem -> 'idx') = 'number' AND (v_elem ->> 'idx') ~ '^-?[0-9]+$'
+                    THEN (v_elem ->> 'idx')::numeric BETWEEN -2147483648 AND 2147483647
+                    ELSE false END)
        OR jsonb_typeof(v_elem -> 'channel') IS DISTINCT FROM 'string'
-       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string' THEN
+       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string'
+       OR 64 + 4 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) + char_length(p_task_id)
+          + char_length(v_elem ->> 'idx') > 1000 THEN
       RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
         DETAIL = json_build_object('index', v_index, 'field', 'element')::text;
     END IF;
@@ -65,9 +82,11 @@ BEGIN
   END LOOP;
 
   -- guard on the driver, as guard 4 of put_provider_checkpoint
+  -- FOR SHARE, as in put_provider_checkpoint: a newer claim cannot commit between this read and the writes
   SELECT driver_drive, driver_attempt INTO v_drive, v_attempt
   FROM mission_control.provider_session
-  WHERE tenant_id = v_tenant AND thread_id = p_thread_id;
+  WHERE tenant_id = v_tenant AND thread_id = p_thread_id
+  FOR SHARE;
   IF FOUND AND (v_drive, v_attempt) > (p_driver_drive, p_driver_attempt) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC604', MESSAGE = 'checkpoint_driver_superseded',
       DETAIL = json_build_object('thread_id', p_thread_id, 'driver', json_build_array(v_drive, v_attempt),

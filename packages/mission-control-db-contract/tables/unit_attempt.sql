@@ -14,16 +14,31 @@ CREATE TABLE mission_control.unit_attempt (
   start_requested_at timestamptz,
   start_listed_at timestamptz,
   cancel_listed_at timestamptz,
-  sessions jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(sessions) = 'array'),
+  -- reading: each element of `sessions` and of `conditions` is an object with the keys 05 names
+  sessions jsonb NOT NULL DEFAULT '[]' CHECK (
+    jsonb_typeof(sessions) = 'array'
+    AND NOT jsonb_path_exists(sessions,
+      '$[*] ? (@.type() != "object" || !exists(@.session) || !exists(@.configuration_hash) || !exists(@.instruction_hash) || !exists(@.tools_hash) || !exists(@.placements) || !exists(@.started_at))')
+  ),
   session_started_at timestamptz,
   alive_at timestamptz,
   first_model_call_at timestamptz,
-  conditions jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(conditions) = 'array'),
+  conditions jsonb NOT NULL DEFAULT '[]' CHECK (
+    jsonb_typeof(conditions) = 'array'
+    AND NOT jsonb_path_exists(conditions,
+      '$[*] ? (@.type() != "object" || !exists(@.session) || !exists(@.wait_id) || !exists(@.condition) || !exists(@.at))')
+  ),
   conditions_decided integer NOT NULL DEFAULT 0,
   settlement text CHECK (settlement IN ('complete', 'incomplete', 'declined', 'cut_short', 'refused',
                                         'uncertain', 'stopped', 'fault')),
   settled_by text CHECK (settled_by IN ('unit', 'tick')),
-  saved_result jsonb,
+  -- reading: `{"outputs": [SavedOutput, ...]}`: an object whose `outputs` is an array of objects
+  saved_result jsonb CHECK (
+    saved_result IS NULL
+    OR (jsonb_typeof(saved_result) = 'object'
+        AND jsonb_typeof(saved_result -> 'outputs') = 'array'
+        AND NOT jsonb_path_exists(saved_result, '$.outputs[*] ? (@.type() != "object")'))
+  ),
   result_hash text CHECK (result_hash ~ '^sha256:[0-9a-f]{64}$'),
   settled_at timestamptz,
   decided_at timestamptz,

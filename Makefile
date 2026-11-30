@@ -33,15 +33,7 @@ MCP_PATH    ?= /mcp
 MC_LOCAL_DB_PORT ?= 55432
 REDIS_PORT                ?= 16379
 TEMPORAL_UI_PORT          ?= 8080
-WAIT_TIMEOUT              ?= 300
 SERVICE                   ?=
-
-# --- Database component (mission-db) -----------------------------------------------------
-APP            ?= biotech
-PKG            := packages/mission-control-db-contract
-DEPLOYMENT_DIR ?= deployments/$(APP)
-SEED_BUNDLES   ?= --bundle $(PKG)/seeds/common --bundle $(PKG)/seeds/$(APP)
-OUT_DIR        ?= .scratch/mission-db
 
 # --- Tests -------------------------------------------------------------------------------
 
@@ -52,21 +44,13 @@ ifeq ($(RELOAD),1)
 API_FLAGS += --reload
 endif
 
-# --- Local production-shaped stack (one application, local infrastructure only) -----------
-# APP defaults to biotech for the mission-db targets; the local stack is ai-engineer unless APP
-# is given on the command line or in the environment.
-LOCAL_APP ?= $(if $(filter command% environment%,$(origin APP)),$(APP),ai-engineer)
-LOCAL_DIR ?= .scratch/local-stack/$(LOCAL_APP)
-WORKER    ?= auto
-
 .PHONY: help \
-	install install-all lock lock-check lock-upgrade outdated tree hooks doctor env-check \
-	infra-up infra-down infra-restart infra-ps infra-logs infra-pull infra-config wait \
-	db-up redis-up temporal-up temporal-search-attributes temporal-only-up temporal-only-down temporal-ui temporal \
+	install install-all lock lock-check lock-upgrade outdated tree hooks doctor \
+	infra-up infra-down infra-restart infra-ps infra-logs infra-pull infra-config \
+	db-up redis-up temporal-up temporal-only-up temporal-only-down temporal-ui temporal \
 	psql psql-temporal redis-cli \
 	preflight server worker agent-server mcp-server health openapi socketio-smoke missionctl \
-	local-infra local-install local-up local-status local-eval local-down local-container-env image \
-	mission-db db-inspect db-plan db-verify db-runtime-plan db-seed-plan db-snapshot db-apply \
+	local-infra image \
 	fmt fmt-check lint lint-fix typecheck typecheck-fast typecheck-watch typecheck-daemon \
 	deps-check audit links precommit skills-references skills-manifest skills-check \
 	manifest-schemas \
@@ -81,7 +65,7 @@ help: ## Show this help
 # ========================================================================================
 ##@ Environment
 
-install: ## Sync runtime + dev + dbcontract (mission-db) + biotech (needed by the unit suite)
+install: ## Sync runtime + dev + dbcontract + biotech (needed by the unit suite)
 	$(UV) sync --group dbcontract --group biotech
 
 install-all: ## Sync every dependency group (biotech, dbcontract, notebooks)
@@ -117,15 +101,11 @@ doctor: ## Print tool versions and check the local toolchain
 	@echo "docker:  $$(docker --version)"
 	@echo "compose: $$($(COMPOSE) version)"
 
-env-check: ## Report .env names missing versus .env.example (names only; STRICT=1 to fail)
-	$(RUN) python scripts/dev/env_check.py $(if $(STRICT),--strict,)
-
 # ========================================================================================
 ##@ Infrastructure (Docker Compose: PostgreSQL + pgvector, Redis, Temporal, Temporal UI)
 
 infra-up: ## Start all compose services detached and wait until healthy
-	$(COMPOSE) up -d
-	$(MAKE) wait
+	$(COMPOSE) up -d --wait
 
 infra-down: ## Stop and remove compose containers (volumes are kept)
 	$(COMPOSE) down
@@ -148,21 +128,14 @@ infra-config: ## Validate the compose files
 	$(COMPOSE_APPLICATION) config --quiet
 	@echo "compose configuration is valid"
 
-wait: ## Block until compose services are healthy and one-shot jobs have exited 0
-	$(RUN) python scripts/dev/wait_for_services.py --timeout $(WAIT_TIMEOUT)
-
 db-up: ## Start only the application PostgreSQL
 	$(COMPOSE) up -d application-postgres
 
 redis-up: ## Start only Redis
 	$(COMPOSE) up -d redis
 
-temporal-up: ## Start the Temporal stack (server, schema job, namespace job, UI) and register Search Attributes
+temporal-up: ## Start the Temporal stack (server, schema job, namespace job, UI)
 	$(COMPOSE) up -d temporal temporal-create-namespace temporal-ui
-	$(MAKE) temporal-search-attributes
-
-temporal-search-attributes: ## Register (idempotent) and list Mission Control Search Attributes on the local server
-	$(RUN) python scripts/dev/temporal_search_attributes.py --address 127.0.0.1:7233 --namespace default
 
 temporal-only-up: ## Start the isolated Temporal-only stack (docker-compose.temporal.yml)
 	$(COMPOSE_TEMPORAL_ONLY) up -d
@@ -219,68 +192,13 @@ missionctl: ## Run the authenticated CLI, e.g. make missionctl ARGS="run inspect
 	$(RUN) missionctl $(ARGS)
 
 # ========================================================================================
-##@ Local production-shaped stack (APP=ai-engineer|biotech; local PostgreSQL 17 and Temporal only)
+##@ Today's local PostgreSQL 17 and the application images (the local stack is ./dev up's)
 
 local-infra: ## Start only PostgreSQL 17 + pgvector for the local stack (127.0.0.1:55434) and wait until healthy
 	$(COMPOSE) up -d --wait application-postgres-17
 
-local-install: ## Prepare the local installation of APP under .scratch/local-stack/<app> (rerun verifies and reuses; RECREATE=1 drops and rebuilds its database)
-	$(RUN) python scripts/dev/local_installation.py install --app $(LOCAL_APP) --out $(LOCAL_DIR) $(if $(RECREATE),--recreate,) $(ARGS)
-
-local-up: ## Start the API and one worker of the local installation in the background and wait for /health/ready (PORT=8000; WORKER=auto|on|off)
-	$(RUN) python scripts/dev/local_stack.py up --app $(LOCAL_APP) --dir $(LOCAL_DIR) --host $(HOST) --port $(PORT) --worker $(WORKER)
-
-local-status: ## Show the local stack's recorded processes and the API's readiness
-	$(RUN) python scripts/dev/local_stack.py status --app $(LOCAL_APP) --dir $(LOCAL_DIR)
-
-local-eval: ## Run the consumer-surface evaluation against the running local stack (scorecard under <dir>/eval)
-	$(RUN) python scripts/dev/local_stack.py eval --app $(LOCAL_APP) --dir $(LOCAL_DIR)
-
-local-down: ## Stop only the processes local-up started (by pid file and creation time)
-	$(RUN) python scripts/dev/local_stack.py down --app $(LOCAL_APP) --dir $(LOCAL_DIR)
-
-local-container-env: ## Derive the env and deployment files deployments/docker/compose.yml reads from the local installation
-	$(RUN) python scripts/dev/local_installation.py container --app $(LOCAL_APP) --out $(LOCAL_DIR) $(ARGS)
-
 image: ## Build the application images (api and worker targets) from the uv lockfile
 	$(COMPOSE_APPLICATION) build
-
-# ========================================================================================
-##@ Database component (mission-db; APP=biotech|ai-engineer, read-only unless stated)
-
-mission-db: ## Run any mission-db subcommand, e.g. make mission-db ARGS="--help"
-	$(RUN) mission-db $(ARGS)
-
-db-inspect: ## Inspect the target manifest and lock for APP
-	$(RUN) mission-db inspect --deployment-dir $(DEPLOYMENT_DIR)
-
-db-plan: ## Produce a read-only install plan for APP -> .scratch/mission-db/plan-<APP>.json
-	@mkdir -p $(OUT_DIR)
-	$(RUN) mission-db plan --deployment-dir $(DEPLOYMENT_DIR) --out $(OUT_DIR)/plan-$(APP).json
-
-db-verify: ## Verify the installed common component for APP
-	$(RUN) mission-db verify --deployment-dir $(DEPLOYMENT_DIR)
-
-db-runtime-plan: ## Plan the LangGraph saver/store runtime phase for APP
-	$(RUN) mission-db runtime-plan --deployment-dir $(DEPLOYMENT_DIR) --descriptor $(PKG)/runtime/descriptor.json
-
-db-seed-plan: ## Plan seed bundles for APP (common + app bundle)
-	$(RUN) mission-db seed-plan --deployment-dir $(DEPLOYMENT_DIR) $(SEED_BUNDLES)
-
-db-snapshot: ## Hash-only snapshot of the installed component -> .scratch/mission-db/snapshot-<APP>.json
-	@mkdir -p $(OUT_DIR)
-	$(RUN) mission-db snapshot --deployment-dir $(DEPLOYMENT_DIR) --out $(OUT_DIR)/snapshot-$(APP).json
-
-# Writes to a live target. Requires owner authorization plus the plan digest and the
-# project_ref:installation_id confirmation; without them this target refuses to run.
-db-apply: ## APPLY the plan (needs PLAN_DIGEST=... CONFIRM_TARGET=project_ref:installation_id)
-ifndef PLAN_DIGEST
-	$(error db-apply needs PLAN_DIGEST (plan_digest from `make db-plan`))
-endif
-ifndef CONFIRM_TARGET
-	$(error db-apply needs CONFIRM_TARGET=<project_ref>:<installation_id>)
-endif
-	$(RUN) mission-db apply --deployment-dir $(DEPLOYMENT_DIR) --expected-plan-digest $(PLAN_DIGEST) --confirm-target $(CONFIRM_TARGET)
 
 # ========================================================================================
 ##@ Quality
@@ -362,14 +280,8 @@ ci: lock-check lint fmt-check typecheck deps-check links ## Full gate: everythin
 clean: ## Remove tool caches, coverage output and __pycache__ (never .venv or volumes)
 	$(RUN) python scripts/dev/clean_caches.py
 
-dev: infra-up ## Infra up + wait, then print the next commands
-	@echo ""
-	@echo "Infrastructure is ready. In separate terminals:"
-	@echo "  make server        # API on http://$(HOST):$(PORT)  (docs at /docs)"
-	@echo "  make worker        # Temporal worker"
-	@echo "  make agent-server  # Agent Server on http://$(HOST):$(AGENT_PORT)"
-	@echo "  make mcp-server    # Coordinator MCP on http://$(HOST):$(MCP_PORT)$(MCP_PATH)"
-	@echo "  Temporal UI: http://127.0.0.1:$(TEMPORAL_UI_PORT)"
+dev: ## The local stack of deployments/local/compose.yaml, installed: ./dev up (02, 7.4)
+	./dev up
 
 up: infra-up preflight server ## infra-up -> preflight -> server
 

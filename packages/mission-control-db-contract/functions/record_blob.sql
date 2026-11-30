@@ -10,11 +10,13 @@ DECLARE
   v_size bigint;
 BEGIN
   -- reading: a null p_outside is refused as BLOB_INVALID, so that no error outside the class MC rises from
-  -- the column's NOT NULL
+  -- the column's NOT NULL; and so is a media type with an upper-case letter anywhere (its parameters too), so
+  -- that BLOB_INVALID rises before the column's CHECK media_type = lower(media_type)
   IF p_hash IS NULL OR p_hash !~ '^sha256:[0-9a-f]{64}$'
      OR p_size IS NULL OR p_size < 0
      OR p_media_type IS NULL OR char_length(p_media_type) NOT BETWEEN 1 AND 255
      OR p_media_type !~ '^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*(;.*)?$'
+     OR p_media_type <> lower(p_media_type)
      OR p_outside IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MC708', MESSAGE = 'BLOB_INVALID',
       DETAIL = json_build_object('hash', p_hash, 'size', p_size, 'media_type', p_media_type,

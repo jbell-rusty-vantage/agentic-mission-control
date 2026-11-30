@@ -15,8 +15,8 @@ import re
 
 import psycopg
 
-from mission_control_db_contract.assemble import installation_privileges
-from mission_control_db_contract.sources import LOGINS, OWNING_ROLES, Sources
+from mission_control_db_contract.assemble import list_installation_privileges
+from mission_control_db_contract.sources import LOGINS, OWNING_ROLES, TENANT_POLICY_ROLES, Sources
 
 RULES = (
     "tenant_policies", "installation_tables", "no_write_grant", "exact_grants",
@@ -29,7 +29,6 @@ INSTALLATION_FUNCTIONS = frozenset({
     "contract_version", "create_tenant", "find_principal", "put_principal",
     "tenant_application", "report_capacity", "read_capacity",
 })  # fmt: skip
-TENANT_POLICY_ROLES = frozenset({"mc_owner", *LOGINS})
 WRITE_PRIVILEGES = ("INSERT", "UPDATE", "DELETE", "TRUNCATE")
 SEARCH_PATH = "search_path=mission_control, pg_temp"
 
@@ -93,7 +92,7 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         column = "id" if table == "tenant" else "tenant_id"
         clause = f"{column}=current_tenant"
         wanted = {
-            "tenant_isolation": ("ALL", TENANT_POLICY_ROLES, clause, clause),
+            "tenant_isolation": ("ALL", frozenset(TENANT_POLICY_ROLES), clause, clause),
             "installation_scope": installation_policy,
         }
         held = policies.get(table, {})
@@ -190,7 +189,7 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         lines.append(_line("exact_grants", table, f"{login} lacks the SELECT its reads declare"))
     wanted_installation = {
         (t, p.upper())
-        for t, privileges in installation_privileges(sources).items()
+        for t, privileges in list_installation_privileges(sources).items()
         for p in privileges
     }
     held_installation = {(t, p) for g, t, p in table_grants if g == "mc_installation"}

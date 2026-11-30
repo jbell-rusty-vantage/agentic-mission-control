@@ -1,0 +1,1 @@
+contract.tenant_policies: lock: policy tenant_isolation has another role or expression

@@ -10,10 +10,17 @@ followed by the revoke from PUBLIC; then the grants, login by login in 01's orde
 
 from __future__ import annotations
 
-from mission_control_db_contract.sources import LOGINS, OWNING_ROLES, Function, Sources, Table
+from mission_control_db_contract.errors import ContractError
+from mission_control_db_contract.sources import (
+    LOGINS,
+    OWNING_ROLES,
+    TENANT_POLICY_ROLES,
+    Function,
+    Sources,
+    Table,
+)
 
 HEADER = "-- role: "
-TENANT_POLICY_ROLES = ", ".join(("mc_owner", *LOGINS))
 POLICY_FUNCTION = "current_tenant"
 
 
@@ -62,7 +69,7 @@ def _policies(table: Table) -> list[str]:
         column = "id" if table.name == "tenant" else "tenant_id"
         statements.append(
             f"CREATE POLICY tenant_isolation ON {qualified} FOR ALL\n"
-            f"  TO {TENANT_POLICY_ROLES}\n"
+            f"  TO {', '.join(TENANT_POLICY_ROLES)}\n"
             f"  USING ({column} = mission_control.current_tenant())\n"
             f"  WITH CHECK ({column} = mission_control.current_tenant());"
         )
@@ -85,7 +92,7 @@ def _with_tenant_key(table: Table) -> str:
         return text
     head, separator, rest = text.partition("\n);")
     if not separator:
-        raise ValueError(f"{table.path}: its CREATE TABLE does not end with a line ');'")
+        raise ContractError(f"{table.path}: its CREATE TABLE does not end with a line ');'")
     key = (
         f",\n  CONSTRAINT {table.name}_tenant_id_fkey FOREIGN KEY (tenant_id)"
         " REFERENCES mission_control.tenant (id)"
@@ -138,7 +145,7 @@ def assemble_schema(sources: Sources) -> str:
             parts.append(
                 _statement("mc_owner", f"GRANT SELECT ON mission_control.{read_table} TO {login};")
             )
-    for granted_table, privileges in sorted(installation_privileges(sources).items()):
+    for granted_table, privileges in sorted(list_installation_privileges(sources).items()):
         listed = ", ".join(p.upper() for p in sorted(privileges))
         parts.append(
             _statement(
@@ -151,7 +158,7 @@ def assemble_schema(sources: Sources) -> str:
     )
 
 
-def installation_privileges(sources: Sources) -> dict[str, set[str]]:
+def list_installation_privileges(sources: Sources) -> dict[str, set[str]]:
     """What mc_installation holds on each table: the installation functions' Reads and Writes
     (rule 5)."""
     held: dict[str, set[str]] = {}
@@ -181,5 +188,5 @@ def split_statements(schema_sql: str) -> list[tuple[str, str]]:
         statements.append((role, "\n".join(lines).strip()))
     for role_named, _ in statements:
         if role_named not in OWNING_ROLES:
-            raise ValueError(f"schema.sql: a header names {role_named}, not an owning role")
+            raise ContractError(f"schema.sql: a header names {role_named}, not an owning role")
     return statements

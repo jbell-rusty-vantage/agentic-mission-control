@@ -5,11 +5,14 @@ CREATE TABLE mission_control.unit (
   tenant_id uuid NOT NULL,
   run_id uuid NOT NULL REFERENCES mission_control.run (id),
   address text NOT NULL CHECK (char_length(address) BETWEEN 1 AND 900),
-  stage text NOT NULL,
+  -- reading: "equal to `address` at step 2" is a CHECK of this version (1.0.0 is step 2); the version of step 4
+  -- drops it
+  stage text NOT NULL CHECK (stage = address),
   kind text NOT NULL CHECK (kind IN ('agent', 'loop', 'map', 'subgraph', 'call', 'batch',
                                      'operator', 'effect', 'checkpoint', 'wait', 'knowledge')),
   parent text NOT NULL,
-  scope text NOT NULL,
+  -- reading: "`''` at step 2" is a CHECK of this version, as `stage` above
+  scope text NOT NULL CHECK (scope = ''),
   configuration_hash text NOT NULL CHECK (configuration_hash ~ '^sha256:[0-9a-f]{64}$'),
   status text NOT NULL CHECK (status IN ('blocked', 'ready', 'running', 'paused', 'waiting', 'accepted',
                                          'rejected', 'failed', 'cancelled', 'skipped', 'invalidated')),

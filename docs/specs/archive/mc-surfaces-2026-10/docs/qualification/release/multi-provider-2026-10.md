@@ -186,7 +186,7 @@ The requirement is retained, not removed or substituted.
    recomputes to the pinned digest (no re-pin needed). Until then the worker readiness gate refuses
    startup with `PIN_DRIFT` (`test_mission_worker_startup[True]`).
 5. **DB release 1.2.0.** Locks still pin 1.1.0 (0001-0030); the live projects hold 1.0.0. Procedure
-   ([db-contract README](../../../../../../../packages/mission-control-db-contract/README.md),
+   (db-contract README (`packages/mission-control-db-contract/README.md`, deleted by MCB-5; at the tag `step-0`),
    [persistence](../../../../../../knowledge/persistence.md), `docs/specs/archive/mc-surfaces-2026-10/docs/qualification/two-project/LIVE_PLAN.md`):
    create `pg_trgm` in schema `extensions` on each project; `mission-db inspect` the installed
    receipts; `mission-db lock --app <app>`; `mission-db plan`; `mission-db apply` with

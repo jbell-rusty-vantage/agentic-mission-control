@@ -1,6 +1,6 @@
 # Environment
 
-Scope of this page: the **database variables**, the **GitHub credentials** and the **Biotech graph login**. Other variables are listed in `.env.example` and described where they are used (see the [operator guide](MISSION_CONTROL_LOCAL_API.md#fast-track-entrypoints-and-configuration)). This page and [`config/env.registry.yaml`](../config/env.registry.yaml) are the whole contract: one registry entry per variable with kind, secrecy, plane or scope, status and reader paths. `make env-check` fails when the registry, the `Settings` fields and the database block of `.env.example` list different database names, or when a registry name is missing from `.env.example`.
+Scope of this page: the **database variables**, the **GitHub credentials** and the **Biotech graph login**. Other variables are listed in `.env.example` and described where they are used (see the [operator guide](MISSION_CONTROL_LOCAL_API.md#fast-track-entrypoints-and-configuration)). This page and `config/env.registry.yaml` (`config/env.registry.yaml`, deleted by MCB-5; at the tag `step-0`) are the whole contract: one registry entry per variable with kind, secrecy, plane or scope, status and reader paths. `make env-check` fails when the registry, the `Settings` fields and the database block of `.env.example` list different database names, or when a registry name is missing from `.env.example`.
 
 ## Database
 

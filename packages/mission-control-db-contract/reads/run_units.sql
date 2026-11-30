@@ -1,5 +1,7 @@
 -- 05-engine, section 8, Read `run_units.sql`: at most `$4` rows in address order, after `$3`: the columns of `UnitLine`, the attempt's from the unit's current attempt. The reply of `list_units`.
 -- parameters: run_id uuid, status text, after text, limit integer
+-- reading: "address order" is codepoint order, COLLATE "C" (Python's sorted() of the same strings), for the order
+-- and for the page's bound alike, whatever the database's default collation
 SELECT u.address,
        u.kind,
        u.status,
@@ -27,6 +29,6 @@ SELECT u.address,
          ON a.run_id = u.run_id AND a.address = u.address AND a.attempt = u.attempt
  WHERE u.run_id = $1::uuid
    AND ($2::text IS NULL OR u.status = $2::text)
-   AND ($3::text IS NULL OR u.address > $3::text)
- ORDER BY u.address
+   AND ($3::text IS NULL OR u.address COLLATE "C" > $3::text COLLATE "C")
+ ORDER BY u.address COLLATE "C"
  LIMIT $4::integer

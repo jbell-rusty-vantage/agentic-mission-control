@@ -5,7 +5,7 @@
 -- names "a unit or an attempt the run does not hold".
 -- reading: a `skip` checks that its unit exists in the scope (UNIT_UNKNOWN), as a `decide` does.
 -- reading: a `decide` writes a `stage.<status>` event for a new status of ready, accepted, rejected, failed,
--- waiting, cancelled and skipped; no event for blocked, running, paused or invalidated at step 2.
+-- waiting and cancelled, the six 05 names; no event for any other status at step 2 (a `skip` writes its own).
 CREATE FUNCTION mission_control.decide_results(p_run_id uuid, p_scope text, p_decisions jsonb) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -96,9 +96,9 @@ BEGIN
       END IF;
 
       IF v_new_status IS DISTINCT FROM v_old_status
-         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled', 'skipped') THEN
+         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled') THEN
         v_ids := '{}'::jsonb;
-        IF v_new_status IN ('cancelled', 'skipped') AND v_d->>'reason' IS NOT NULL THEN
+        IF v_new_status = 'cancelled' AND v_d->>'reason' IS NOT NULL THEN
           v_ids := v_ids || jsonb_build_object('reason', v_d->>'reason');
         END IF;
         IF v_d->>'cause' = 'settlement' THEN

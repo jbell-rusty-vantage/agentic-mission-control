@@ -2,6 +2,7 @@
 -- p_ending boolean) -> jsonb`: the level-triggered work list of A7 step 4, read and stamped in the caller's
 -- transaction. Returns {"start": [[address, attempt, kind, plan_hash, configuration_hash, repair_turns]...],
 -- "cancel": [[address, attempt]...]}, each list in address order.
+-- reading: address order is codepoint order, COLLATE "C" (as Python's sorted())
 CREATE FUNCTION mission_control.outstanding_work(p_run_id uuid, p_scope text, p_silence_s integer,
                                                  p_ending boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -27,7 +28,7 @@ BEGIN
       RETURNING a.address, a.attempt, u.kind, a.plan_hash, a.configuration_hash, a.repair_turns
     )
     SELECT COALESCE(jsonb_agg(jsonb_build_array(address, attempt, kind, plan_hash, configuration_hash,
-                                                repair_turns) ORDER BY address), '[]'::jsonb)
+                                                repair_turns) ORDER BY address COLLATE "C"), '[]'::jsonb)
       INTO v_start FROM listed;
   END IF;
   WITH listed AS (
@@ -41,7 +42,7 @@ BEGIN
             OR (a.cancel_listed_at < v_bound AND a.alive_at > a.cancel_listed_at))
     RETURNING a.address, a.attempt
   )
-  SELECT COALESCE(jsonb_agg(jsonb_build_array(address, attempt) ORDER BY address), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(jsonb_build_array(address, attempt) ORDER BY address COLLATE "C"), '[]'::jsonb)
     INTO v_cancel FROM listed;
   RETURN jsonb_build_object('start', v_start, 'cancel', v_cancel);
 END

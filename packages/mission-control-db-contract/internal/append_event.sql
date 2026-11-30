@@ -8,13 +8,16 @@ DECLARE
   v_body jsonb;
   v_ordinal integer;
 BEGIN
-  -- reading: a null type, address, attempt or ids is out of its bounds and earns EVENT_INVALID
-  IF p_type IS NULL OR p_type !~ '^[a-z][a-z_]*(\.[a-z][a-z_]*)+$'
+  -- reading: a null run id, scope, type, address, attempt or ids is out of its bounds and earns EVENT_INVALID,
+  -- so that no error outside the class MC rises from run_journal's columns
+  IF p_run_id IS NULL OR p_scope IS NULL
+     OR p_type IS NULL OR p_type !~ '^[a-z][a-z_]*(\.[a-z][a-z_]*)+$'
      OR p_address IS NULL OR char_length(p_address) > 900
      OR p_attempt IS NULL OR p_attempt < 0
      OR p_ids IS NULL OR jsonb_typeof(p_ids) <> 'object' THEN
     RAISE EXCEPTION USING ERRCODE = 'MC711', MESSAGE = 'EVENT_INVALID',
-      DETAIL = json_build_object('type', p_type, 'address_length', char_length(p_address),
+      DETAIL = json_build_object('run_id', p_run_id, 'scope', p_scope, 'type', p_type,
+                                 'address_length', char_length(p_address),
                                  'attempt', p_attempt, 'ids_type', jsonb_typeof(p_ids))::text;
   END IF;
   v_body := jsonb_build_object('type', p_type, 'address', p_address, 'attempt', p_attempt, 'ids', p_ids);

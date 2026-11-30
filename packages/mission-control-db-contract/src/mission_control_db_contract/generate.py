@@ -6,7 +6,7 @@ there to learn its columns, their types and whether each can be null, and writes
 `schema.sql`, `wrappers/` (with `row_types.py`) and `manifest.json`. Two runs on unchanged
 sources give the same bytes: nothing it writes depends on the time or the database's name.
 `version`, `cut_at` and `specifications` are given by `cut`; a plain `generate` keeps those of the
-manifest it replaces.
+manifest it replaces. Each wrapper file imports only the names it uses.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import builtins
 import hashlib
 import json
 import keyword
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,7 @@ PYTHON_TYPES = {
     "text[]": "list[str]", "uuid[]": "list[UUID]", "integer[]": "list[int]",
     "bigint[]": "list[int]", "jsonb[]": "list[JsonValue]", "interval": "timedelta",
 }  # fmt: skip
+SCOPE_MODULE = "mission_control.adapters.postgres.scope"
 
 
 @dataclass(frozen=True)
@@ -57,24 +59,40 @@ class Column:
 
 
 @dataclass(frozen=True)
-class Described:
+class ReadShape:
+    """A read, the types of its parameters and its columns, as PostgreSQL describes it."""
+
     read: Read
     parameter_types: tuple[str, ...]
     columns: tuple[Column, ...]
 
 
-def sha256_of(data: bytes) -> str:
+def hash_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def python_type(sql_type: str, where: str) -> str:
+def find_python_type(sql_type: str, where: str) -> str:
     found = PYTHON_TYPES.get(sql_type)
     if found is None:
         raise ContractError(f"{where}: the type {sql_type} has no Python type in the wrappers")
     return found
 
 
-def describe_read(connection: psycopg.Connection, read: Read) -> Described:
+def read_manifest(folder: Path) -> dict[str, object]:
+    """The `manifest.json` of a `generated/` or a `versions/<version>/` folder; {} without one."""
+    path = folder / "manifest.json"
+    if not path.is_file():
+        return {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ContractError(f"{path} does not parse: {error}") from error
+    if not isinstance(loaded, dict):
+        raise ContractError(f"{path} is not a JSON object")
+    return loaded
+
+
+def describe_read(connection: psycopg.Connection, read: Read) -> ReadShape:
     """Prepare a read and learn its parameters' and columns' types, and which columns can be
     null."""
     text = read.text.strip().rstrip(";")
@@ -107,12 +125,13 @@ def describe_read(connection: psycopg.Connection, read: Read) -> Described:
             nullable = not (row and row[0])
         columns.append(Column(field, sql_type, nullable))
     connection.execute(f"DEALLOCATE {name}")
-    return Described(read, parameter_types, tuple(columns))
+    return ReadShape(read, parameter_types, tuple(columns))
 
 
 def _format_type(connection: psycopg.Connection, oid: int) -> str:
     row = connection.execute("SELECT format_type(%s, NULL)", (oid,)).fetchone()
-    assert row is not None
+    if row is None:
+        raise ContractError(f"format_type({oid}) returned no row")
     return str(row[0])
 
 
@@ -132,128 +151,157 @@ def _argument(name: str) -> str:
     return f"{name}_" if keyword.iskeyword(name) or hasattr(builtins, name) else name
 
 
-def render_row_types(described: list[Described]) -> str:
+def _type_imports(annotations: Iterable[str], *, any_used: bool = False) -> list[str]:
+    """The standard-library imports, and `JsonValue`, that a file's annotations use."""
+    names = {word for annotation in annotations for word in re.findall(r"\w+", annotation)}
+    lines = []
+    times = [n for n in ("date", "datetime", "timedelta") if n in names]
+    if times:
+        lines.append(f"from datetime import {', '.join(times)}")
+    if "Decimal" in names:
+        lines.append("from decimal import Decimal")
+    if any_used or "JsonValue" in names:
+        lines.append("from typing import Any")
+    if "UUID" in names:
+        lines.append("from uuid import UUID")
+    return lines
+
+
+def _json_alias(annotations: Iterable[str]) -> list[str]:
+    used = any("JsonValue" in annotation for annotation in annotations)
+    return ["", "JsonValue = Any"] if used else []
+
+
+def render_row_types(shapes: list[ReadShape]) -> str:
+    annotations: list[str] = []
+    classes: list[str] = []
+    for each in shapes:
+        classes += ["", "", "@dataclass(frozen=True)", f"class {_class_name(each.read)}:"]
+        classes.append(f'    """A row of reads/{each.read.name}.sql."""')
+        classes.append("")
+        for column in each.columns:
+            annotation = find_python_type(column.sql_type, each.read.path)
+            annotations.append(annotation)
+            if column.nullable:
+                annotation += " | None"
+            classes.append(f"    {column.name}: {annotation}")
+    imports = (["from dataclasses import dataclass"] if shapes else []) + _type_imports(annotations)
     lines = [
         '"""The row type of each named read. '
         'Generated by mc-db-contract from the reads; never edited."""',
         "",
         "from __future__ import annotations",
         "",
-        "from dataclasses import dataclass",
-        "from datetime import date, datetime, timedelta",
-        "from decimal import Decimal",
-        "from typing import Any",
-        "from uuid import UUID",
+        *imports,
+        *_json_alias(annotations),
         "",
-        "JsonValue = Any",
-        "",
-        "__all__ = [" + ", ".join(f'"{_class_name(d.read)}"' for d in described) + "]",
-        "_USED = (date, datetime, timedelta, Decimal, UUID)",
+        "__all__ = [" + ", ".join(f'"{_class_name(d.read)}"' for d in shapes) + "]",
+        *classes,
     ]
-    for each in described:
-        lines += ["", "", "@dataclass(frozen=True)", f"class {_class_name(each.read)}:"]
-        lines.append(f'    """A row of reads/{each.read.name}.sql."""')
-        lines.append("")
-        for column in each.columns:
-            annotation = python_type(column.sql_type, each.read.path)
-            if column.nullable:
-                annotation += " | None"
-            lines.append(f"    {column.name}: {annotation}")
     return "\n".join(lines) + "\n"
 
 
-def render_reads(described: list[Described]) -> str:
+def render_reads(shapes: list[ReadShape]) -> str:
+    annotations: list[str] = []
+    body: list[str] = []
+    for each in shapes:
+        constant = each.read.name.upper()
+        text = each.read.text.strip().rstrip(";")
+        sql_lines = text.splitlines()
+        body += ["", f"{constant} = ("]
+        body += [f"    {json.dumps(line + chr(10))}" for line in sql_lines[:-1]]
+        body += [f"    {json.dumps(sql_lines[-1])}", ")", "", ""]
+        types = [find_python_type(t, each.read.path) for t in each.parameter_types]
+        annotations += types
+        arguments = ", ".join(
+            f"{_argument(name)}: {python} | None"
+            for (name, _), python in zip(each.read.parameters, types, strict=True)
+        )
+        values = _tuple(_argument(name) for name, _ in each.read.parameters)
+        cls = f"row_types.{_class_name(each.read)}"
+        body.append(
+            f"async def {each.read.name}(pool: LoginPool, scope: Scope"
+            + (f", {arguments}" if arguments else "")
+            + f") -> list[{cls}]:"
+        )
+        body.append(f'    """reads/{each.read.name}.sql."""')
+        body.append(f"    rows = await run_read(pool, scope, {constant}, {values})")
+        body.append(f"    return [{cls}(**row) for row in rows]")
+    standard = _type_imports(annotations)
     lines = [
         '"""A wrapper for each named read: `run_read` with the read\'s text. '
         'Generated; never edited."""',
         "",
         "from __future__ import annotations",
         "",
-        "from datetime import date, datetime, timedelta",
-        "from decimal import Decimal",
-        "from typing import Any",
-        "from uuid import UUID",
-        "",
-        "from mission_control.adapters.postgres.scope import LoginPool, Scope, run_read",
-        "from mission_control.adapters.postgres.wrappers import row_types",
-        "",
-        "JsonValue = Any",
-        "_USED = (date, datetime, timedelta, Decimal, UUID)",
+        *standard,
+        *([""] if standard else []),
+        *(
+            [
+                f"from {SCOPE_MODULE} import LoginPool, Scope, run_read",
+                "from mission_control.adapters.postgres.wrappers import row_types",
+            ]
+            if shapes
+            else []
+        ),
+        *_json_alias(annotations),
+        *body,
     ]
-    for each in described:
-        constant = each.read.name.upper()
-        text = each.read.text.strip().rstrip(";")
-        sql_lines = text.splitlines()
-        lines += ["", f"{constant} = ("]
-        lines += [f"    {json.dumps(line + chr(10))}" for line in sql_lines[:-1]]
-        lines += [f"    {json.dumps(sql_lines[-1])}", ")", "", ""]
-        arguments = ", ".join(
-            f"{_argument(name)}: {python_type(sql_type, each.read.path)} | None"
-            for (name, _), sql_type in zip(each.read.parameters, each.parameter_types, strict=True)
-        )
-        values = _tuple(_argument(name) for name, _ in each.read.parameters)
-        cls = f"row_types.{_class_name(each.read)}"
-        lines.append(
-            f"async def {each.read.name}(pool: LoginPool, scope: Scope"
-            + (f", {arguments}" if arguments else "")
-            + f") -> list[{cls}]:"
-        )
-        lines.append(f'    """reads/{each.read.name}.sql."""')
-        lines.append(f"    rows = await run_read(pool, scope, {constant}, {values})")
-        lines.append(f"    return [{cls}(**row) for row in rows]")
     return "\n".join(lines) + "\n"
 
 
 def render_functions(sources: Sources, connection: psycopg.Connection) -> str:
+    annotations: list[str] = []
+    body: list[str] = []
+    scope_names = {"LoginPool"}
+    for function in sorted((f for f in sources.functions if not f.internal), key=lambda f: f.name):
+        arguments = [
+            (name, find_python_type(sql_type, function.path))
+            for name, sql_type in _read_arguments(connection, function)
+        ]
+        annotations += [python for _, python in arguments]
+        signature = ", ".join(f"{_argument(n)}: {python} | None" for n, python in arguments)
+        values = _tuple(_argument(n) for n, _ in arguments)
+        body += ["", ""]
+        if function.scope == "installation":
+            scope_names.add("call_installation_function")
+            head = f"async def {function.name}(pool: LoginPool" + (
+                f", {signature}" if signature else ""
+            )
+            body.append(head + ") -> Any:")
+            body.append(f'    """functions/{function.name}.sql, installation-scoped."""')
+            body.append(
+                f'    return await call_installation_function(pool, "{function.name}", {values})'
+            )
+        else:
+            scope_names.update(("Scope", "call_function"))
+            head = f"async def {function.name}(pool: LoginPool, scope: Scope" + (
+                f", {signature}" if signature else ""
+            )
+            body.append(head + ") -> Any:")
+            body.append(f'    """functions/{function.name}.sql."""')
+            body.append(f'    return await call_function(pool, scope, "{function.name}", {values})')
     lines = [
         '"""A wrapper for each contract function: one scoped call. Generated; never edited."""',
         "",
         "from __future__ import annotations",
         "",
-        "from datetime import date, datetime, timedelta",
-        "from decimal import Decimal",
-        "from typing import Any",
-        "from uuid import UUID",
+        *_type_imports(annotations, any_used=True),
         "",
-        "from mission_control.adapters.postgres.scope import (",
-        "    LoginPool,",
-        "    Scope,",
-        "    call_function,",
-        "    call_installation_function,",
-        ")",
-        "",
-        "JsonValue = Any",
-        "_USED = (date, datetime, timedelta, Decimal, UUID, Scope)",
+        f"from {SCOPE_MODULE} import {', '.join(sorted(scope_names, key=_import_order))}",
+        *_json_alias(annotations),
+        *body,
     ]
-    for function in sorted((f for f in sources.functions if not f.internal), key=lambda f: f.name):
-        arguments = _arguments_of(connection, function)
-        signature = ", ".join(
-            f"{_argument(n)}: {python_type(t, function.path)} | None" for n, t in arguments
-        )
-        values = _tuple(_argument(n) for n, _ in arguments)
-        lines += ["", ""]
-        if function.scope == "installation":
-            head = f"async def {function.name}(pool: LoginPool" + (
-                f", {signature}" if signature else ""
-            )
-            lines.append(head + ") -> Any:")
-            lines.append(f'    """functions/{function.name}.sql, installation-scoped."""')
-            lines.append(
-                f'    return await call_installation_function(pool, "{function.name}", {values})'
-            )
-        else:
-            head = f"async def {function.name}(pool: LoginPool, scope: Scope" + (
-                f", {signature}" if signature else ""
-            )
-            lines.append(head + ") -> Any:")
-            lines.append(f'    """functions/{function.name}.sql."""')
-            lines.append(
-                f'    return await call_function(pool, scope, "{function.name}", {values})'
-            )
     return "\n".join(lines) + "\n"
 
 
-def _arguments_of(connection: psycopg.Connection, function: Function) -> list[tuple[str, str]]:
+def _import_order(name: str) -> tuple[int, str]:
+    """isort's order of the names of one import: constants, then classes, then functions."""
+    kind = 0 if name.isupper() else 1 if name[:1].isupper() else 2
+    return kind, name
+
+
+def _read_arguments(connection: psycopg.Connection, function: Function) -> list[tuple[str, str]]:
     row = connection.execute(
         "SELECT p.proargnames, ARRAY(SELECT format_type(t, NULL) FROM unnest(p.proargtypes) t)"
         " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
@@ -269,15 +317,6 @@ def _arguments_of(connection: psycopg.Connection, function: Function) -> list[tu
     ]
 
 
-def _previous_manifest(target: Path) -> dict[str, object]:
-    path = target / "manifest.json"
-    if path.is_file():
-        loaded = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(loaded, dict):
-            return loaded
-    return {}
-
-
 def generate(
     root: Path,
     target: Path,
@@ -287,7 +326,8 @@ def generate(
     """Write `generated/` for the package at `root` into `target`; returns `target`.
 
     `cut` holds `version`, `cut_at` and `specifications` when `cut` runs it; otherwise they are the
-    manifest's that `target` held, or null and empty before any cut.
+    manifest's that `target` held, or null and empty before any cut. The disposable database is
+    made on the stack of the tree that holds `root`, or on the cluster `DEV_POSTGRES_URL` names.
     """
     sources = read_sources(root)
     roles_sql, schema_sql = assemble_roles(), assemble_schema(sources)
@@ -297,18 +337,16 @@ def generate(
     (staging / "wrappers").mkdir(parents=True)
     (staging / "roles.sql").write_bytes(roles_sql.encode("utf-8"))
     (staging / "schema.sql").write_bytes(schema_sql.encode("utf-8"))
-    version = read_source_version(root)
-    previous = _previous_manifest(target)
+    previous = read_manifest(target)
     header = cut or {
         "version": previous.get("version"),
         "cut_at": previous.get("cut_at"),
         "specifications": previous.get("specifications", []),
     }
-    (staging / "manifest.json").write_text(json.dumps({"version": version}), encoding="utf-8")
     try:
         with disposable_database(root) as connection:
-            install_from(connection, {}, staging, version)
-            described = [describe_read(connection, read) for read in sources.reads]
+            install_from(connection, {}, staging, read_source_version(root))
+            shapes = [describe_read(connection, read) for read in sources.reads]
             functions_py = render_functions(sources, connection)
         wrappers = {
             "__init__.py": (
@@ -316,27 +354,25 @@ def generate(
                 'Never edited."""\n'
             ),
             "functions.py": functions_py,
-            "reads.py": render_reads(described),
-            "row_types.py": render_row_types(described),
+            "reads.py": render_reads(shapes),
+            "row_types.py": render_row_types(shapes),
         }
         for name, text in wrappers.items():
             (staging / "wrappers" / name).write_bytes(text.encode("utf-8"))
         format_wrappers(staging / "wrappers")
         generated_files = sorted(
-            p.relative_to(staging).as_posix()
-            for p in staging.rglob("*")
-            if p.is_file() and p.name != "manifest.json"
+            p.relative_to(staging).as_posix() for p in staging.rglob("*") if p.is_file()
         )
         manifest = {
             "version": header["version"],
             "cut_at": header["cut_at"],
             "specifications": header["specifications"],
             "sources": [
-                {"path": path, "sha256": sha256_of((root / path).read_bytes())}
+                {"path": path, "sha256": hash_bytes((root / path).read_bytes())}
                 for path in sources.files
             ],
             "generated": [
-                {"path": f"generated/{path}", "sha256": sha256_of((staging / path).read_bytes())}
+                {"path": f"generated/{path}", "sha256": hash_bytes((staging / path).read_bytes())}
                 for path in generated_files
             ],
         }

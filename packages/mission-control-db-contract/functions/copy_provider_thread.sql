@@ -4,8 +4,10 @@
 -- and of every other namespace each row not later than the point, each with its writes), leaves rows of the target
 -- that exist, records each copied hash's use, and returns the number of checkpoints copied. Login: mc_unit.
 -- reading: 06 lists no SQLSTATE; MC606 checkpoint_copy_invalid is this file's.
--- reading: a copied row keeps the source's created_at (06 names only thread_id, unit_address, attempt and
--- session as replaced), so the rule "not later than the point" holds again for a copy of the copy.
+-- reading: a copied row's created_at is the time of the copying transaction, as 06's table defines the column
+-- ("the time of the transaction that first wrote it", set by the function).
+-- reading: a null or below-1 p_attempt or p_session and a null p_unit_address are checkpoint_copy_invalid, so that
+-- no error outside the class MC rises from the columns.
 CREATE FUNCTION mission_control.copy_provider_thread(p_from_thread_id text, p_to_thread_id text,
   p_upto_checkpoint_id text, p_unit_address text, p_attempt integer, p_session integer) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -22,10 +24,12 @@ BEGIN
   FROM mission_control.provider_checkpoint
   WHERE tenant_id = v_tenant AND thread_id = p_from_thread_id AND checkpoint_ns = ''
     AND checkpoint_id = p_upto_checkpoint_id;
-  IF NOT FOUND OR p_to_thread_id IS NULL OR char_length(p_to_thread_id) NOT BETWEEN 1 AND 64 THEN
+  IF NOT FOUND OR p_to_thread_id IS NULL OR char_length(p_to_thread_id) NOT BETWEEN 1 AND 64
+     OR p_attempt IS NULL OR p_attempt < 1 OR p_session IS NULL OR p_session < 1 OR p_unit_address IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MC606', MESSAGE = 'checkpoint_copy_invalid',
       DETAIL = json_build_object('from_thread_id', p_from_thread_id, 'to_thread_id', p_to_thread_id,
-        'upto_checkpoint_id', p_upto_checkpoint_id, 'point_found', FOUND)::text;
+        'upto_checkpoint_id', p_upto_checkpoint_id, 'point_found', FOUND, 'attempt', p_attempt,
+        'session', p_session)::text;
   END IF;
 
   -- the point of the namespace "" and every ancestor, followed by parent_checkpoint_id; and, of every other
@@ -56,7 +60,7 @@ BEGIN
     INSERT INTO mission_control.provider_checkpoint (tenant_id, thread_id, checkpoint_ns, checkpoint_id,
       parent_checkpoint_id, run_id, unit_address, attempt, session, body, body_hash, body_type, metadata, created_at)
     SELECT c.tenant_id, p_to_thread_id, c.checkpoint_ns, c.checkpoint_id, c.parent_checkpoint_id, c.run_id,
-      p_unit_address, p_attempt, p_session, c.body, c.body_hash, c.body_type, c.metadata, c.created_at
+      p_unit_address, p_attempt, p_session, c.body, c.body_hash, c.body_type, c.metadata, now()
     FROM mission_control.provider_checkpoint c
     JOIN unnest(v_key_ns, v_key_id) AS k (checkpoint_ns, checkpoint_id)
       ON k.checkpoint_ns = c.checkpoint_ns AND k.checkpoint_id = c.checkpoint_id
