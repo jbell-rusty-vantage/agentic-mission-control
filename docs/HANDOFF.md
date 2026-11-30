@@ -20,7 +20,10 @@ The first issue of build step 1. The commit before it is tagged `step-0` (`ca804
   `tests/enforcers/test_enforcers_fire.py`. The `pre-commit` hook runs it. It refuses in a clone whose hooks
   are not installed, unless the variable `CI` is set.
 - `tools/quality/waiting.toml` lists every path of today's code at `step-0` with the step by whose gate it
-  must be gone: 4,757 files in 1,074 entries. The Waiting enforcer holds it with `waiting.grown`,
+  must be gone: 4,757 files in 1,074 entries. Off it: the files MCB-2 changed or moved (`dev`, `dev.ps1`,
+  `.pre-commit-config.yaml`, `pyproject.toml`, `AGENTS.md`, `docs/BUILD.md`, today's `./dev` and `planes`),
+  `config/planes.toml`, which `planes` reads, and `tools/hooks/`, the two passes in their home (02's build
+  questions 6 and 10). The Waiting enforcer holds it with `waiting.grown`,
   `waiting.stale` and, at a gate, `waiting.due`. **It only shrinks**: a commit that moves, deletes or
   refactors a waiting file removes its entry, or narrows its folder, in that same commit.
 - `./dev accept <key>` walks `tests/acceptance/test_<key>.py` and writes `evidence/acceptance/<key>.json`;
@@ -47,7 +50,7 @@ gives CI its three jobs and deletes the `Makefile`.
    space). No rule of 02 runs them.
 2. **The tag `step-0`** is in this clone only. Pushing a tag is yours. Until it is pushed, a fresh clone of
    the remote cannot run `waiting.grown`, and `./dev check` exits 2 there naming the tag.
-3. **02's build questions**, nine readings MCB-2 made where 02 falls short: `mc/02-code-organization-and-build-protocol/BUILD-QUESTIONS.md`
+3. **02's build questions**, eleven readings MCB-2 made where 02 falls short: `mc/02-code-organization-and-build-protocol/BUILD-QUESTIONS.md`
    in the specifications' workspace.
 4. **The dev-time skills and editor rules** (`.agents/`, `.claude/`, `.cursor/`, `skills-lock.json`,
    `.mcp.json`) wait with step 14, the last build step, until you rule (02, 17.3).

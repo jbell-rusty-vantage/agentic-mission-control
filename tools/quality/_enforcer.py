@@ -1,4 +1,4 @@
-"""The rule framework every enforcer of `tools/quality/` plugs into (specification 02, section 7.3).
+"""What every enforcer of `tools/quality/` is built on (specification 02, section 7.3).
 
 An enforcer is one file, `tools/quality/<enforcer>.py`, run as
 `./dev check <enforcer> [--root <path>] [--base <commit>] [--step <n>]`. It names its rules, and for
@@ -8,7 +8,8 @@ case of 2. Each rule has one planted violation under `tests/enforcers/<enforcer>
 `tests/enforcers/test_enforcers_fire.py` runs.
 
 Standard library only, so that an enforcer runs before `uv sync`. This file is not an enforcer:
-`./dev check` runs every file of `tools/quality/` whose name does not start with `_`.
+`list_enforcers` names every file of `tools/quality/` whose name does not start with `_`, and both
+`./dev check` and the runner of the planted violations read that list.
 """
 
 from __future__ import annotations
@@ -20,8 +21,10 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+FOLDER = Path(__file__).resolve().parent
 
-class CannotRun(Exception):
+
+class EnforcerError(Exception):
     """The enforcer could not run. It exits 2 and prints this message on stderr."""
 
 
@@ -55,7 +58,7 @@ class Context:
             check=False,
         )
         if done.returncode != 0:
-            raise CannotRun(f"git {' '.join(args)} failed: {done.stderr.strip()}")
+            raise EnforcerError(f"git {' '.join(args)} failed: {done.stderr.strip()}")
         return done.stdout
 
     def is_repository(self) -> bool:
@@ -71,10 +74,21 @@ class Context:
         return Path(done.stdout.strip()).resolve() == self.root.resolve()
 
 
-Rules = Callable[[Context], Iterable[Violation]]
+# An enforcer's rules, as one function from a run's context to the violations it finds.
+ViolationFinder = Callable[[Context], Iterable[Violation]]
 
 
-def main(enforcer: str, rules: tuple[str, ...], check: Rules, argv: list[str] | None = None) -> int:
+def list_enforcers(folder: Path = FOLDER) -> list[str]:
+    """The enforcers of `tools/quality/`: each `.py` file whose name does not start with `_`."""
+    return sorted(path.stem for path in folder.glob("*.py") if not path.name.startswith("_"))
+
+
+def run_enforcer(
+    enforcer: str,
+    rules: tuple[str, ...],
+    find_violations: ViolationFinder,
+    argv: list[str] | None = None,
+) -> int:
     """Run one enforcer: parse the arguments of 7.3, print each violation, return the exit code."""
     parser = argparse.ArgumentParser(prog=f"./dev check {enforcer}")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="the tree to read")
@@ -92,8 +106,8 @@ def main(enforcer: str, rules: tuple[str, ...], check: Rules, argv: list[str] | 
         return 2
     context = Context(root=args.root.resolve(), base=args.base, step=args.step)
     try:
-        violations = list(check(context))
-    except CannotRun as error:
+        violations = list(find_violations(context))
+    except EnforcerError as error:
         print(f"{enforcer}: could not run: {error}", file=sys.stderr)
         return 2
     for violation in violations:

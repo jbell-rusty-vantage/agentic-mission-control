@@ -13,7 +13,6 @@ import os
 import shutil
 import stat
 import subprocess
-import sys
 import tempfile
 import tomllib
 from collections.abc import Iterator
@@ -51,7 +50,10 @@ class Clone:
         )
 
     def dev(self, *args: str) -> subprocess.CompletedProcess[str]:
-        return self.run(sys.executable, "-X", "utf8", "tools/dev/dev_cli.py", *args)
+        """`./dev`, through its shim, as a session runs it: `dev`, or `dev.ps1` with no `sh`."""
+        if shutil.which("sh"):
+            return self.run("sh", "./dev", *args)
+        return self.run("pwsh", "-NoProfile", "-File", "dev.ps1", *args)
 
     def git(self, *args: str) -> str:
         done = self.run("git", *args)

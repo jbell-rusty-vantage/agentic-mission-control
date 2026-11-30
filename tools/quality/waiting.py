@@ -9,13 +9,14 @@ the list itself:
   removes, with a `step` no higher than that folder's; or an entry's `step` is above its `step` at
   the base. A base with no list grows nothing by the second and third tests. The rule reads Git, so
   it applies only where the root is the top of a Git working tree.
-- `waiting.stale`: an entry names a path that does not exist.
+- `waiting.stale`: an entry names a path that does not exist, or that is on disk and not tracked.
 - `waiting.due`: only with `--step <n>`, which `./dev gate <n>` passes: an entry whose `step` is n
   or less remains.
 
-The base is HEAD unless `--base` names another commit: in the `pre-commit` hook that compares the
-staged list with the last commit. A path exists when it is on disk and, in a Git working tree, in
-the index, so that an untracked file is never the list's.
+The base (7.3, "The base"): the commit `--base` names; else, with `--step <n>`, the tag of the step
+before, `step-<n-1>`; else HEAD, which in the `pre-commit` hook compares the staged list with the
+last commit. A path exists when it is on disk and, in a Git working tree, in the index, so that an
+untracked file is never the list's.
 
     ./dev check waiting [--root <path>] [--base <commit>] [--step <n>]
 """
@@ -28,7 +29,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from _framework import CannotRun, Context, Violation, main
+from _enforcer import Context, EnforcerError, Violation, run_enforcer
 
 ENFORCER = "waiting"
 RULES = ("grown", "stale", "due")
@@ -47,35 +48,37 @@ class Entry:
         return path == self.path or path.startswith(self.path + "/")
 
 
-def parse(text: str, where: str) -> list[Entry]:
-    """The entries of a list, or CannotRun when it does not parse or breaks the shape of 5.16."""
+def parse_list(text: str, where: str) -> list[Entry]:
+    """The entries of a list; EnforcerError when it does not parse or breaks the shape of 5.16."""
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
-        raise CannotRun(f"{where} does not parse: {error}") from error
+        raise EnforcerError(f"{where} does not parse: {error}") from error
     unknown = set(data) - {"waiting"}
     if unknown:
-        raise CannotRun(f"{where} holds keys other than [[waiting]]: {sorted(unknown)}")
+        raise EnforcerError(f"{where} holds keys other than [[waiting]]: {sorted(unknown)}")
     entries: list[Entry] = []
     seen: set[str] = set()
     for number, row in enumerate(data.get("waiting", []), start=1):
         if not isinstance(row, dict) or set(row) != KEYS:
-            raise CannotRun(f"{where}: entry {number} must have exactly the keys path, step, owner")
+            raise EnforcerError(
+                f"{where}: entry {number} must have exactly the keys {sorted(KEYS)}"
+            )
         path, step, owner = row["path"], row["step"], row["owner"]
-        if not isinstance(path, str) or not _is_relative_posix(path):
-            raise CannotRun(f"{where}: entry {number}: path {path!r} is not a relative POSIX path")
+        if not isinstance(path, str) or not is_relative_posix(path):
+            raise EnforcerError(f"{where}: entry {number}: {path!r} is not a relative POSIX path")
         if not isinstance(step, int) or isinstance(step, bool) or step < 1:
-            raise CannotRun(f"{where}: entry {number}: step {step!r} is not a step number")
+            raise EnforcerError(f"{where}: entry {number}: step {step!r} is not a step number")
         if not isinstance(owner, str) or not owner:
-            raise CannotRun(f"{where}: entry {number}: owner {owner!r} is not a string")
+            raise EnforcerError(f"{where}: entry {number}: owner {owner!r} is not a string")
         if path in seen:
-            raise CannotRun(f"{where}: the path {path} has two entries")
+            raise EnforcerError(f"{where}: the path {path} has two entries; keep one")
         seen.add(path)
         entries.append(Entry(path, step, owner))
     return entries
 
 
-def _is_relative_posix(path: str) -> bool:
+def is_relative_posix(path: str) -> bool:
     pure = PurePosixPath(path)
     return (
         bool(path)
@@ -90,8 +93,20 @@ def _is_relative_posix(path: str) -> bool:
 def read_head(context: Context) -> list[Entry]:
     file = context.root / LIST
     if not file.is_file():
-        raise CannotRun(f"there is no {LIST} under {context.root}")
-    return parse(file.read_text(encoding="utf-8"), LIST)
+        raise EnforcerError(f"there is no {LIST} under {context.root}")
+    return parse_list(file.read_text(encoding="utf-8"), LIST)
+
+
+def choose_base(context: Context) -> str:
+    """The base of 7.3: `--base`; at a gate, the tag of the step before; else HEAD."""
+    if context.base is not None:
+        return context.base
+    if context.step is not None:
+        tag = f"step-{context.step - 1}"
+        if not context.git("tag", "--list", tag).strip():
+            raise EnforcerError(f"the gate of step {context.step} needs the tag {tag}, its base")
+        return tag
+    return "HEAD"
 
 
 def read_base(context: Context, base: str) -> list[Entry] | None:
@@ -100,10 +115,10 @@ def read_base(context: Context, base: str) -> list[Entry] | None:
     listed = context.git("ls-tree", "--name-only", base, "--", LIST).strip()
     if not listed:
         return None
-    return parse(context.git("show", f"{base}:{LIST}"), f"{LIST} at {base}")
+    return parse_list(context.git("show", f"{base}:{LIST}"), f"{LIST} at {base}")
 
 
-def tracked(context: Context, revision: str | None = None) -> set[str]:
+def list_tracked(context: Context, revision: str | None = None) -> set[str]:
     """The files of the index, or of a commit's tree."""
     if revision is None:
         output = context.git("ls-files", "-z")
@@ -112,30 +127,33 @@ def tracked(context: Context, revision: str | None = None) -> set[str]:
     return {path for path in output.split("\0") if path}
 
 
-def step_zero(context: Context) -> set[str]:
-    found = context.git("tag", "--list", STEP_ZERO).strip()
-    if not found:
-        raise CannotRun(
+def read_step_zero(context: Context) -> set[str]:
+    """The files of the tree at the tag step-0, the commit before step 1's first issue (6.4)."""
+    if not context.git("tag", "--list", STEP_ZERO).strip():
+        raise EnforcerError(
             f"the tag {STEP_ZERO} is not in this clone; it marks the commit before the first issue "
             "of build step 1 (02, 6.4); `git fetch origin tag step-0` once the tag is pushed"
         )
-    return tracked(context, f"{STEP_ZERO}^{{commit}}")
+    return list_tracked(context, f"{STEP_ZERO}^{{commit}}")
 
 
 def grown(context: Context, head: list[Entry], base: list[Entry] | None) -> Iterator[Violation]:
-    at_step_zero = step_zero(context)
-    index = tracked(context)
+    """The rule `waiting.grown`: the list never grows against the base."""
+    at_step_zero = read_step_zero(context)
+    index = list_tracked(context)
     for entry in head:
         if not any(entry.covers(path) for path in at_step_zero):
             yield Violation(
-                "grown", entry.path, "on the waiting list, and not in the tree at step-0"
+                "grown",
+                entry.path,
+                "not in the tree at step-0, so it cannot wait: remove the entry",
             )
             continue
         for path in sorted(p for p in index if entry.covers(p) and p not in at_step_zero):
             yield Violation(
                 "grown",
                 path,
-                f"under the waiting folder {entry.path}, and not in the tree at step-0",
+                f"made after step-0 under the waiting folder {entry.path}: narrow that entry first",
             )
     if base is None:
         return
@@ -147,7 +165,9 @@ def grown(context: Context, head: list[Entry], base: list[Entry] | None) -> Iter
         if earlier is not None:
             if entry.step > earlier.step:
                 yield Violation(
-                    "grown", entry.path, f"its step rose from {earlier.step} to {entry.step}"
+                    "grown",
+                    entry.path,
+                    f"its step rose from {earlier.step} to {entry.step}: a step only falls",
                 )
             continue
         folder = next((f for f in removed if f.covers(entry.path) and f.path != entry.path), None)
@@ -155,26 +175,28 @@ def grown(context: Context, head: list[Entry], base: list[Entry] | None) -> Iter
             yield Violation(
                 "grown",
                 entry.path,
-                "the base lacks this entry; an entry is added only by narrowing a folder entry",
+                "the base lacks this entry: remove it; an entry is added only by narrowing",
             )
         elif entry.step > folder.step:
             yield Violation(
                 "grown",
                 entry.path,
-                f"narrows {folder.path} (step {folder.step}) with a higher step, {entry.step}",
+                f"narrows {folder.path} with step {entry.step}, above its {folder.step}",
             )
 
 
 def stale(context: Context, head: list[Entry]) -> Iterator[Violation]:
-    index = tracked(context) if context.is_repository() else None
+    """The rule `waiting.stale`: every entry names a path that exists."""
+    index = list_tracked(context) if context.is_repository() else None
     for entry in head:
-        on_disk = (context.root / entry.path).exists()
-        in_index = index is None or any(entry.covers(path) for path in index)
-        if not (on_disk and in_index):
-            yield Violation("stale", entry.path, "on the waiting list, and does not exist")
+        if not (context.root / entry.path).exists():
+            yield Violation("stale", entry.path, "does not exist: remove the entry")
+        elif index is not None and not any(entry.covers(path) for path in index):
+            yield Violation("stale", entry.path, "is not tracked: remove the entry")
 
 
 def due(step: int, head: list[Entry]) -> Iterator[Violation]:
+    """The rule `waiting.due`: at the gate of step n, no entry of step n or less remains."""
     for entry in head:
         if entry.step <= step:
             yield Violation(
@@ -184,13 +206,13 @@ def due(step: int, head: list[Entry]) -> Iterator[Violation]:
             )
 
 
-def check(context: Context) -> Iterator[Violation]:
+def find_violations(context: Context) -> Iterator[Violation]:
     head = read_head(context)
     if context.is_repository():
-        base = context.base or "HEAD"
+        base = choose_base(context)
         yield from grown(context, head, read_base(context, base))
     elif context.base is not None:
-        raise CannotRun(
+        raise EnforcerError(
             f"--base needs a Git working tree, and {context.root} is not the top of one"
         )
     yield from stale(context, head)
@@ -199,4 +221,4 @@ def check(context: Context) -> Iterator[Violation]:
 
 
 if __name__ == "__main__":
-    sys.exit(main(ENFORCER, RULES, check))
+    sys.exit(run_enforcer(ENFORCER, RULES, find_violations))

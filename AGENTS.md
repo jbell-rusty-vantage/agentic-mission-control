@@ -11,7 +11,7 @@ General runtime that admits missions, schedules them on Temporal and runs bounde
 - `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show|check` shows the registry [config/planes.toml](config/planes.toml) (identities and credential names, never values).
 <!-- BEGIN:sdlc-infra -->
 Data planes, credentials, MCP servers: [workspace registry](../../docs/navigation/DATA-PLANES-AND-CREDENTIALS.md). Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md).
-`make dev` (compose up, healthy) · `make check` (fast gate) · `make preflight` (read-only installation check).
+`make dev` (compose up, healthy) · `make check` (lint and types, beside `./dev check`, until MCB-6) · `make preflight` (read-only installation check).
 <!-- END:sdlc-infra -->
 
 ## Provenance (from 2026-11-17)
@@ -43,7 +43,7 @@ start a session or place a fact: belllabs-method · find or update docs, truth p
 Tracker: Linear overtonbell/OVE, project Mission Control (docs/agents/issue-tracker.md) · labels: docs/agents/triage-labels.md · domain docs: single-context GLOSSARY.md and docs/adr (docs/agents/domain.md)
 
 ## Verify
-Code: `make check` · `make typecheck` (mypy, authoritative). The automated test suite was removed on 2026-11-29 ahead of the rebuild; each build issue adds the tests it needs.
+Code: `./dev check` (the gate, also in the `pre-commit` hook) · `make ci` (CI's gate until MCB-6) · `make typecheck` (mypy, authoritative). The automated test suite was removed on 2026-11-29 ahead of the rebuild; each build issue adds the tests it needs.
 Docs: `make docs-check` (= `python docs/tools/check_docs.py`) · `python docs/tools/agents_docs_index.py --check` · `python docs/tools/bench_retrieval.py --gate`.
 <!-- END:sdlc -->
 

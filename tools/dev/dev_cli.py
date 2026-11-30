@@ -31,8 +31,8 @@ import sys
 from pathlib import Path
 
 from dev_accept import accept
-from dev_check import check
-from dev_setup import installed_hooks, setup
+from dev_check import run_check
+from dev_setup import read_installed_hooks, set_up
 
 ROOT = Path(__file__).resolve().parents[2]
 TRACE = ROOT / "docs" / "tools" / "trace.py"
@@ -78,7 +78,7 @@ def status() -> int:
         if len(counts) == 2:
             behind, ahead = int(counts[0]), int(counts[1])
     porcelain = [line for line in git("status", "--porcelain").splitlines() if line]
-    hooks = installed_hooks()
+    hooks = read_installed_hooks()
     trace_dir = ROOT / ".sdlc" / "trace"
     snapshot = trace_dir / "linear-snapshot.json"
     fetched = None
@@ -126,7 +126,7 @@ def status() -> int:
 def doctor() -> int:
     checks: list[dict[str, object]] = []
 
-    def record(name: str, ok: bool, detail: str, fix: str) -> None:
+    def add_result(name: str, ok: bool, detail: str, fix: str) -> None:
         checks.append({"name": name, "ok": ok, "detail": detail, "fix": None if ok else fix})
 
     for tool, fix in (
@@ -135,24 +135,24 @@ def doctor() -> int:
         ("docker", "install Docker Desktop; only the runtime stack needs it"),
     ):
         found = shutil.which(tool)
-        record(tool, found is not None, found or "not on PATH", fix)
-    record(
+        add_result(tool, found is not None, found or "not on PATH", fix)
+    add_result(
         "python",
         sys.version_info >= (3, 12),
         sys.version.split()[0],
         "use Python 3.12 or newer (uv python install)",
     )
     venv = ROOT / ".venv"
-    record("venv", venv.is_dir(), ".venv present" if venv.is_dir() else "absent", "./dev setup")
+    add_result("venv", venv.is_dir(), ".venv present" if venv.is_dir() else "absent", "./dev setup")
     env_file = ROOT / ".env"
-    record(
+    add_result(
         ".env",
         env_file.is_file(),
         "present (values not read)" if env_file.is_file() else "absent",
-        "copy .env.example to .env; then `make env-check` lists missing names",
+        "copy .env.example to .env and fill in the values you need",
     )
-    for hook, ok in installed_hooks().items():
-        record(f"hook {hook}", ok, "installed" if ok else "missing", "./dev setup")
+    for hook, ok in read_installed_hooks().items():
+        add_result(f"hook {hook}", ok, "installed" if ok else "missing", "./dev setup")
     if shutil.which("docker"):
         try:
             daemon = subprocess.run(
@@ -165,7 +165,7 @@ def doctor() -> int:
             ok, detail = daemon.returncode == 0, daemon.stdout.strip() or "daemon not reachable"
         except subprocess.TimeoutExpired:
             ok, detail = False, "docker info timed out"
-        record(
+        add_result(
             "docker daemon", ok, detail, "start Docker Desktop (only the runtime stack needs it)"
         )
     failed = [c for c in checks if not c["ok"] and c["name"] not in ("docker", "docker daemon")]
@@ -267,9 +267,9 @@ def main() -> int:
     if args.command == "doctor":
         return doctor()
     if args.command == "setup":
-        return setup()
+        return set_up()
     if args.command == "check":
-        return check(args.enforcer, args.root.resolve(), args.base, args.step, args.report)
+        return run_check(args.enforcer, args.root.resolve(), args.base, args.step, args.report)
     return accept(args.key)
 
 

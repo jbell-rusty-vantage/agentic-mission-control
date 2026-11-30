@@ -30,16 +30,11 @@ ENFORCERS = ROOT / "tools" / "quality"
 NEEDS_THE_STACK = {"contract"}
 CONTROL_FILES = {"expected.txt", "step.txt"}
 
-
-def enforcers() -> list[str]:
-    return sorted(
-        path.stem
-        for path in ENFORCERS.glob("*.py")
-        if not path.name.startswith("_") and path.stem not in NEEDS_THE_STACK
-    )
+sys.path.insert(0, str(ENFORCERS))
+from _enforcer import list_enforcers  # noqa: E402 (the enforcers' folder is not a package)
 
 
-def rules_of(enforcer: str) -> list[str]:
+def read_rules(enforcer: str) -> list[str]:
     done = subprocess.run(
         [sys.executable, "-X", "utf8", str(ENFORCERS / f"{enforcer}.py"), "--rules"],
         capture_output=True,
@@ -49,8 +44,13 @@ def rules_of(enforcer: str) -> list[str]:
     return done.stdout.split()
 
 
-def planted() -> list[tuple[str, str]]:
-    return [(enforcer, rule) for enforcer in enforcers() for rule in rules_of(enforcer)]
+def list_planted() -> list[tuple[str, str]]:
+    return [
+        (enforcer, rule)
+        for enforcer in list_enforcers()
+        if enforcer not in NEEDS_THE_STACK
+        for rule in read_rules(enforcer)
+    ]
 
 
 def git(repo: Path, *args: str) -> str:
@@ -75,7 +75,7 @@ def copy_tree(source: Path, target: Path) -> None:
             shutil.copyfile(path, target / relative)
 
 
-def two_commits(folder: Path, root: Path) -> str:
+def make_two_commits(folder: Path, root: Path) -> str:
     """A repository: `base/` committed and tagged step-0, then `head/`. Returns the base's hash."""
     root.mkdir()
     git(root, "init", "--quiet", "--initial-branch=main")
@@ -93,7 +93,7 @@ def two_commits(folder: Path, root: Path) -> str:
     return base
 
 
-@pytest.mark.parametrize(("enforcer", "rule"), planted(), ids=str)
+@pytest.mark.parametrize(("enforcer", "rule"), list_planted(), ids=str)
 def test_planted_violation_fires(enforcer: str, rule: str, tmp_path: Path) -> None:
     folder = PLANTED / enforcer / rule
     assert folder.is_dir(), f"the rule {enforcer}.{rule} has no planted violation at {folder}"
@@ -101,7 +101,7 @@ def test_planted_violation_fires(enforcer: str, rule: str, tmp_path: Path) -> No
     root = tmp_path / "root"
     command = [sys.executable, "-X", "utf8", str(ENFORCERS / f"{enforcer}.py"), "--root", str(root)]
     if (folder / "base").is_dir() and (folder / "head").is_dir():
-        command += ["--base", two_commits(folder, root)]
+        command += ["--base", make_two_commits(folder, root)]
     else:
         root.mkdir()
         copy_tree(folder, root)
@@ -114,7 +114,7 @@ def test_planted_violation_fires(enforcer: str, rule: str, tmp_path: Path) -> No
 
 def test_every_planted_folder_names_a_rule() -> None:
     """A folder of `tests/enforcers/` that no rule names is a planted violation nothing runs."""
-    known = set(planted())
+    known = set(list_planted())
     folders = {
         (enforcer.name, rule.name)
         for enforcer in PLANTED.iterdir()

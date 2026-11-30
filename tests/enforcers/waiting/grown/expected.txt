@@ -1,1 +1,1 @@
-waiting.grown: added.txt: the base lacks this entry; an entry is added only by narrowing a folder entry
+waiting.grown: added.txt: the base lacks this entry: remove it; an entry is added only by narrowing
