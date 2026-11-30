@@ -103,6 +103,11 @@ step = 1
 owner = "none"
 
 [[waiting]]
+path = "config/planes.toml"
+step = 1
+owner = "02"
+
+[[waiting]]
 path = "deployments/AGENTS.md"
 step = 1
 owner = "02"
