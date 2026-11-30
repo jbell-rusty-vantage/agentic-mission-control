@@ -10,7 +10,39 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## Last closed: MCB-5, schema version 1.0.0 and the local stack (OVE-248), 2026-11-30
+## Last closed: MCB-4, the canon in the repository (OVE-247), 2026-11-30
+
+**The canon is in `canon/`**: the ten files of the research workspace's `synthesis/canon/`, byte for byte, with
+`cards.yaml` (the seventeen feature cards' front matter), `retired.yaml` (the naming conventions' section 4) and
+`SOURCE.toml` (the workspace's commit `a71028e`, its date, the twelve hashes). Never edited by hand: `canon/` changes
+only by a pull, as a commit of its own.
+
+- **`./dev canon pull`** (`tools/canon/pull.py`, 00's A3), with `DEV_CANON_DIR` set to the workspace's
+  `interviews/sessions/FV-S1/synthesis/canon`: copies, checks every card against 00's 5.5, writes the record, then the
+  three derived files from `canon/` alone (`tests/tables/machines/directive_table_row.toml`,
+  `src/mission_control/domain/surface/feature_keys.py`, `tools/quality/retired-names.toml`), stages exactly those
+  and prints the commit message. It refuses a staged index, an uncommitted workspace, a card that breaks 5.5; a pull at
+  the recorded commit says "nothing to pull", or writes again what a hand edit broke. `--root` names another tree.
+- **The Canon enforcer** (`tools/quality/canon.py`) runs **`canon.source`** (00's A2) in `./dev check`, the hook and CI.
+- **`canon.name`** (00's A1, `tools/canon/names.py`) **is built and not in the enforcer**: its first run refuses eight
+  members of 1.0.0's CHECK lists that no closed set of the canon holds (`entry`: `null`, `entry`;
+  `launch_policy_rule`: `permit`; `lock`: `draft_check`, `unattended_start`; `provider_checkpoint`: `msgpack`,
+  `bytearray`, `null`). By John's rulings it waits, with its enforcer, planted violation, cases and stand-in row, in
+  the ledger (`.ledger/claude/build/MCB-4/parked/`, its README says how), and MCB-4 closes without it. The names are
+  asked of the interviewer in the build questions of 00 (entry 1), 03, 04, 06 and 07.
+- **`./dev why <id>`** (`tools/canon/why.py`, 00's A4) prints the row an id names from `DEV_SPECS_DIR` and the session
+  files: every form of 00's 5.6, its refusals, at most 6,000 characters with a cut line; `--page <path>` checks a
+  page's ids. `docs/tools/trace.py` keeps only `check` (the commit-msg hook, CI) until MCB-6.
+- **`./dev search <words>`** (`tools/search/search.py`, moved from `docs/tools/okf_search.py`) ranks the documents and
+  one entry for each row of `canon/`'s nine family files, with its `Decided by:` line.
+- **`docs/provenance.md`** says what an agent is given and never reads; the root `AGENTS.md` carries 00's three
+  sentences under "Provenance".
+- **Evidence**: `./dev accept 00-canon-and-provenance`: AC-2 and AC-3 pass. AC-1 and AC-4 are written whole and wait
+  for MCB-6's `./dev docs` (which must take `--root`: 00's build questions, entry 15). The pull's refusals that no walk
+  reaches are held by `tests/checks/test_canon_pull_refusals.py`, but for an uncommitted `NAMING.md` (A3 step 3's
+  last part), which no test holds.
+
+## Closed before it: MCB-5, schema version 1.0.0 and the local stack (OVE-248), 2026-11-30
 
 **The stack installs schema version 1.0.0**, cut from the section 8 of 01 and 03 to 07: 27 tables, 46
 functions (15 of them internal), 24 named reads, the two owning roles and the seven logins.
@@ -49,32 +81,31 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 
 ## Next
 
-**MCB-3** (the registry, the processes, the installer), which stands on MCB-4 and MCB-5, and **MCB-4** (the
-canon in the repository) if it is not closed. What MCB-3 takes over from MCB-5:
+**MCB-3** (the registry, the processes, the installer), which stands on MCB-4 and MCB-5. **MCB-8** (the compiler's
+pure modules) may start now that MCB-4 is closed. What MCB-5 left for MCB-3 is in its section above. What MCB-4 leaves:
 
-- The installer `bootstrap/install.py` makes the call that `./dev up` makes today (`install_schema` in
-  `tools/dev/stack.py`), with the version the release serves (01, A8), and `./dev up` starts the four processes
-  after it (their start and restart are written: `tools/dev/stack.py`, found by command line).
-- 01's 7.7 names in `adapters/postgres/scope.py` (`Scope`, `LoginPool`, `call_function`, `run_read`,
-  `call_installation_function`): until then the generated wrappers are excluded from ty and mypy
-  (`pyproject.toml`); MCB-3 removes both exclusions (02's build questions, entry 20).
-- AC-4's walk, on this stack.
-- `local.env` does not yet hold `MC_SEED_DIR`, `MC_PROVIDER_TABLE_DIR` or `MC_HOLD_DIR` (step 2; entry 15).
-
-And for MCB-6: today's `docker-compose.yml` and `docker-compose.temporal.yml` wait with the `Makefile` and now
-mount `deployments/local/temporal/`; the gate that deletes them must leave that folder (entry 23).
+- `src/mission_control/domain/surface/` exists, with `feature_keys.py` as its first file (generated; never by hand).
+- MCB-3's first registry snapshot `.generated/registry.json`: 00's build questions, entry 6 (tracked or not), and the
+  parked stand-in row of `canon.name` (entry 5), which the snapshot makes unneeded.
+- **Wiring in `canon.name`** falls to the session that pulls the canon once the interviewer has answered entry 1:
+  pull, then copy the four parked parts into the repository and commit them after the pull, as the parked README says.
+- **MCB-6**: `./dev docs` runs the three generators (`machines.write_tables`, `cards.write_feature_keys`,
+  `retired.write_retired_names`) and `./dev why --page docs/provenance.md`, takes `--root`, and walks AC-1 and AC-4;
+  `commits.trailers` replaces `trace.py check`; the search's index and its cases; `shells.generated`.
 
 ## For John
 
-1. **The build questions MCB-5 wrote**, a reading each, to confirm or refuse: 01 entry 1; 02 entries 12 to 26;
-   03 1 to 8; 04 1 to 15; 05 1 to 16; 06 7 to 15; 07 1 to 18 (each specification's `BUILD-QUESTIONS.md` in the
-   specifications' workspace). Among them: the order of `schema.sql` changed in two places to install at all
-   (02, 12); Temporal's schema applied by a one-shot admin-tools container beside the four services (02, 14).
-2. **1.0.0 was cut three times** inside MCB-5 (`93a9804`, `82e146d`, `386df02`): the reviews of rounds 1 and 2
-   found faults in its SQL, and since no installation whose rows must be kept holds it, it was cut again by the
-   same path each time rather than as 1.0.1 and 1.0.2. The last cut is the one in `versions/1.0.0/`.
-3. **The running `biotech-*` containers** are this repository's `docker-compose.yml`, not another project's;
-   they were not touched.
-4. **The hooks 02's 17.3 puts to you**, the dev-time skills (step 14), the 1,960 unplaced files (step 2), from
-   MCB-2's close, unchanged.
-5. **Linear**: OVE-248 holds MCB-5's completion as a comment and is Done.
+1. **The build questions MCB-4 wrote**, a reading each, to confirm or refuse: 00 entries 1 to 21 (a new file,
+   `00-canon-and-provenance/BUILD-QUESTIONS.md`), and 03 entry 9, 04 entry 16, 06 entry 16, 07 entry 19 (the eight
+   names). Entry 1 waits for the interviewer; until it is answered `canon.name` is parked.
+2. **The retrieval bench** (`docs/tools/bench_retrieval.py --gate`) fails three more cases since the glossary's virtual
+   documents left the search, and the canon's rows rank above documents (entry 13): its baseline, or MCB-6's search
+   cases in its place, is yours to rule.
+3. **Other orders of authority** still stand in hand-written guides and a dev-time skill (entry 17); 02's deletions and
+   your ruling on the skills remove them.
+4. From MCB-5's close, unchanged: its build questions, the three cuts of 1.0.0, the `biotech-*` containers, the hooks
+   of 02's 17.3, the dev-time skills, the unplaced files.
+5. **The owed queue** (`.ledger/owed/agentic-mission-control/`) holds the first pass's entries for MCB-4's commits:
+   MCB-4 spent nothing, so the paid second pass did not run on them; the documents were brought up to date by hand and
+   by the reviews. Drain it (`python tools/hooks/second_pass.py --drain`) or clear it, as you rule.
+6. **Linear**: OVE-247 holds MCB-4's completion as a comment and is Done.
