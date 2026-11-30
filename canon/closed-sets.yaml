@@ -2261,6 +2261,18 @@ entries:
   words: The outcome of each edge, `taken` or `not_taken`, is stored.
   stated_in:
   - RUNTIME-PROPOSAL.md#activation
+- name: effects of a launch policy rule
+  members:
+  - permit
+  - deny
+  where: ../../specs/mc/04-launch.md#s8-policy-rule 04 8
+  words: '`effect` | `text` | not null | `permit` or `deny`'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-policy-rule 04 8
+  decided_by:
+  - FV-D187
+  ruled_by:
+  - FV-D187
 - name: efficiency dimensions
   members:
   - cost
@@ -3909,6 +3921,22 @@ entries:
   words: 'Joins two collections on a key: inner, left or outer'
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#deterministic
+- name: JSON value types
+  members:
+  - object
+  - array
+  - string
+  - number
+  - boolean
+  - 'null'
+  where: ../../specs/mc/07-record.md#s8-entry 07 8
+  words: '`actor` | `jsonb` | not null | an object `{"kind", "ref"}`; ... `ref` a string or null'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-entry 07 8
+  decided_by:
+  - FV-D187
+  ruled_by:
+  - FV-D187
 - name: judge additions
   members: null
   decided_by:
@@ -4104,6 +4132,19 @@ entries:
   - ../../specs/mc/07-record.md#s7-recorder 07 7.1
   decided_by: null
   ruled_by: []
+- name: kinds of an entry's cause
+  members:
+  - entry
+  - command
+  - event
+  where: ../../specs/mc/07-record.md#s8-entry 07 8
+  words: '`cause` | `jsonb` | null | an object `{"kind", "id"}`, `kind` one of `entry`, `command`, `event`'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-entry 07 8
+  decided_by:
+  - FV-D187
+  ruled_by:
+  - FV-D187
 - name: kinds of analyst stage
   members:
   - evaluation
@@ -10549,6 +10590,20 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#types 03 7.6
   decided_by: null
   ruled_by: []
+- name: types of a provider checkpoint's body
+  members:
+  - msgpack
+  - bytes
+  - bytearray
+  - 'null'
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  words: '`body_type` | `text` | not null | the serializer''s type tag: `msgpack`, `bytes`, `bytearray` or `null`'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  decided_by:
+  - FV-D187
+  ruled_by:
+  - FV-D187
 - name: unit conditions
   members:
   - waiting
@@ -12641,6 +12696,18 @@ entries:
     - handover writers
     why: 'TO-24: nobody (the whole output always), the engine (computed part), the producer (stated part), a dedicated
       session only as a condense stage.'
+- name: writers of a lock
+  members:
+  - draft_check
+  - unattended_start
+  where: ../../specs/mc/03-manifest-and-compiler.md#s8-lock 03 8
+  words: '`written_by` | `text` | not null | one of `draft_check`, `unattended_start`: the writer of the first insert'
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s8-lock 03 8
+  decided_by:
+  - FV-D187
+  ruled_by:
+  - FV-D187
 - name: writers of a principal row
   members:
   - installer
