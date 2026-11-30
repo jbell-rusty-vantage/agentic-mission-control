@@ -1,0 +1,3216 @@
+family: state_machines
+entries:
+- name: asking agent session (while a request waits)
+  states:
+  - running
+  - parked
+  transitions:
+  - from: running
+    to: parked
+    trigger: a request that blocks
+    guard: the type may block
+    by: the asking agent
+    event: null
+  - from: parked
+    to: running
+    trigger: the answer arrives
+    guard: null
+    by: null
+    event: null
+  decided_by:
+  - FV-D74
+  - FV-D40
+  where: ANSWERS.md#decisions FV-D74
+  words: block (the asking session parks, its sandbox stopped and kept under FV-D40, other stages and subagents
+    run on), carry on (the answer arrives at its next turn)
+  note: 'While parked the session''s sandbox is stopped and kept; with carry on, the session stays running and the
+    answer arrives at its next turn. Running is the extractor''s word; parks is the source''s. Restored by the interviewer
+    on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#decisions FV-D74
+- name: authoring session
+  states: null
+  transitions: []
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#interview
+  words: Authoring session | A span of turns, the workflow id it plans, its state
+  note: The source says an authoring session has a state but names no states or moves. It opens when planning starts
+    (section 8.2).
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#interview
+- name: blob
+  states:
+  - present
+  - expired
+  - deleted
+  - lost
+  transitions:
+  - from: null
+    to: present
+    trigger: '`put` of a hash the tenant has no row of, `record_blob`'
+    guard: The media type matches A3's pattern; the bytes are uploaded first, outside any transaction (R-07-39;
+      R-07-45)
+    by: Blob custody in the API process or the work process, for 03's `DraftCheck`, 04's Launch gate, 06's activities,
+      adapter and checkpoint store, and the Session recorder (A2 step 5)
+    event: null
+  - from: present
+    to: present
+    trigger: '`put` again, nothing uploaded'
+    guard: null
+    by: Blob custody's `put`
+    event: null
+  - from: present
+    to: lost
+    trigger: '`get` finds no object or other bytes, `mark_blob_lost`'
+    guard: The store was reached
+    by: 'Blob custody''s `get`: `open` in the API process, 06''s reads of its inputs in the work process'
+    event: null
+  - from: lost
+    to: present
+    trigger: '`put` of the same bytes'
+    guard: null
+    by: Blob custody's `put`
+    event: null
+  - from: present
+    to: expired
+    trigger: a run's retention ends; framed, 19 and 25
+    guard: 'Framed: who and when is O-07-4'
+    by: 19 and 25
+    event: null
+  - from: present
+    to: deleted
+    trigger: its last use is released, or a person erases its content; framed
+    guard: 'Framed: O-07-4, O-07-3'
+    by: 19 and 25; 22 for erasure
+    event: null
+  - from: expired or deleted
+    to: present
+    trigger: '`put` of the same bytes'
+    guard: null
+    by: Blob custody's `put`
+    event: null
+  also_written:
+  - stored object
+  decided_by:
+  - SD-61
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: 'and its state: present, deleted, lost [...] A blob lives while any use lives | When a run''s retention
+    ends or a person deletes its content, its uses are released. An object goes when its last use does [...] Deleted
+    on purpose: the reader is told deleted, by whom and when. Missing while marked present: a fault that is raised,
+    never an empty answer'
+  note: 'The source states the three states and the two causes; it does not draw transitions. The present-to-lost
+    move is my reading of ''missing while marked present''. Who records deleted (the reader is told ''by whom and
+    when'') suggests a person or the sweep; not stated. W-4: event of present-to-lost removed, the source does not
+    state it (the fault is what a reader is given, not an event of the move).'
+  extractors_reading: true
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - DIRECTIVES.md#register SD-61
+  joined:
+    keys:
+    - blob
+    - stored object
+    why: 'SD-61''s stored object is the transcript''s blob: deleted only when no row (blob use) names it'
+  dispute: D-5
+  ruled_by:
+  - K-155
+- name: branch
+  states:
+  - chosen line
+  - unchosen
+  transitions:
+  - from: unchosen
+    to: chosen line
+    trigger: marked as the chosen line
+    guard: null
+    by: null
+    event: null
+  decided_by:
+  - FV-D62
+  where: ANSWERS.md#decisions FV-D62
+  words: One branch is marked as the chosen line
+  note: 'Only the chosen line''s outputs can be accepted and delivered, and only it may apply effects or publish;
+    unchosen branches stay as records. Who marks it is not stated. Restored by the interviewer on 2026-11-26. A
+    checker deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged
+    it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#decisions FV-D62
+- name: candidate
+  states:
+  - proposed
+  - admitted
+  - not admitted
+  - promoted
+  - undone
+  transitions:
+  - from: proposed
+    to: admitted
+    trigger: 'gate: pure, thresholds declared before'
+    guard: the claim 'this change is an improvement' holds on held-out paired runs
+    by: An operator (the gate)
+    event: null
+  - from: proposed
+    to: not admitted
+    trigger: gate
+    guard: null
+    by: An operator (the gate)
+    event: 'archive: kept with its evidence'
+  - from: admitted
+    to: promoted
+    trigger: a person promotes
+    guard: whoever proposed never promotes
+    by: A person
+    event: the pinned version moves
+  - from: promoted
+    to: undone
+    trigger: 'verify: predicted against observed; move the pin back if falsified'
+    guard: null
+    by: The loop
+    event: null
+  also_written:
+  - a wording version of a section (frame, or authored section marked improvable)
+  - change (to a harness component)
+  - harness change
+  decided_by:
+  - FV-D110
+  - SD-62
+  - SD-63
+  - CP-49
+  - CP-50
+  - RT-67
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#loop
+  words: 'GATE -- "admitted" --> PER{{"a person promotes"}} GATE -- "not admitted" --> ARC[("archive: kept with
+    its evidence")]'
+  note: 'The source does not call these statuses. The state names come from the chart and from section 15 (''candidates
+    proposed, admitted, promoted, undone''); a pre-check failure has no named status. Restored by the interviewer
+    on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#loop
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#measures
+  - CONTEXT-PROVISION-PROPOSAL.md#optimization
+  - ANSWERS.md#decisions FV-D110
+  - DIRECTIVES.md#register SD-62
+  joined:
+    keys:
+    - candidate
+    - change
+    - harness change
+    - wording version of a section
+    why: 'one loop for every harness component (RT-68), prompt wording included (CP-49): proposed, admitted or not
+      admitted by the gate, promoted by a person, undone by moving the pin back. ''evaluated'' (SD-62) is a step,
+      not a status; transcript section 15 names the states'
+- name: case graduation
+  states: &id001
+  - capability case set
+  - regression case set
+  - broken case
+  - quarantined
+  - leaked
+  - screening
+  - disputed
+  transitions: &id002
+  - from: capability case set
+    to: regression case set
+    trigger: passes every trial in two consecutive runs
+    guard: null
+    by: proposed by the engine; you (the curator) accept
+    event: null
+  - from: capability case set
+    to: broken case
+    trigger: 0% over many trials
+    guard: null
+    by: null
+    event: null
+  - from: regression case set
+    to: quarantined
+    trigger: flips at an unchanged pin
+    guard: by the gate's own rule, written before the run
+    by: the gate
+    event: a ticket filed
+  - from: held_out
+    to: leaked
+    trigger: a proposer has read it, or it was used to tune anything
+    guard: null
+    by: the engine
+    event: null
+  - from: leaked
+    to: screening
+    trigger: the curator's change
+    guard: null
+    by: the curator
+    event: null
+  - from: (any)
+    to: disputed
+    trigger: you mark a case disputed, with a reason
+    guard: null
+    by: John
+    event: null
+  also_written:
+  - case (its case set and health)
+  - case (membership)
+  decided_by:
+  - EM-18
+  - EM-19
+  - EM-16
+  - SD-162
+  where: EVALUATION-PROPOSAL.md#cases
+  words: 'CAP -- "passes every trial in two consecutive runs: proposed, and you accept" --> REG["regression case
+    set"]'
+  note: 'Assembled from the 3.2 chart and the 3.3 table. ''broken case'' is the chart''s ''read as a broken case
+    first''. A leaked case never returns to held_out. ''held_out'' is a partition, listed as a source state for
+    the leak move. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled
+    from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names
+    the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVALUATION-PROPOSAL.md#q-cases EM-16
+  - EVALUATION-PROPOSAL.md#cases
+  split_from: case
+- name: case partition
+  states: *id001
+  transitions: *id002
+  also_written:
+  - case (its case set and health)
+  - evaluation case (held-out)
+  decided_by:
+  - EM-18
+  - EM-19
+  - SD-154
+  where: EVALUATION-PROPOSAL.md#cases
+  words: 'CAP -- "passes every trial in two consecutive runs: proposed, and you accept" --> REG["regression case
+    set"]'
+  note: 'Assembled from the 3.2 chart and the 3.3 table. ''broken case'' is the chart''s ''read as a broken case
+    first''. A leaked case never returns to held_out. ''held_out'' is a partition, listed as a source state for
+    the leak move. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled
+    from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names
+    the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVALUATION-PROPOSAL.md#cases
+  - EVALUATION-PROPOSAL.md#q-cases EM-18
+  - DIRECTIVES.md#register SD-154
+  split_from: case
+- name: catalog item (state on its line)
+  states:
+  - proposed
+  - current
+  - newer exists
+  - retired
+  transitions: []
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#line
+  words: State | current, newer exists, retired, proposed, and for a provider's cell beta or preview
+  note: The source lists the states and (section 2) that the catalog changes when an item is published, admitted
+    or retired, but states no moves between them. Left empty rather than guessed.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#line
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#bodies
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#stamp
+- name: catalog row (catalog item, published workflow)
+  states:
+  - proposed
+  - admitted
+  - revoked
+  - retired
+  transitions:
+  - from: null
+    to: retired
+    trigger: Retire
+    guard: null
+    by: A person with owner or approver rights on the published workflow
+    event: null
+  - from: null
+    to: revoked
+    trigger: Revoke, for a version found unsafe
+    guard: null
+    by: The owner of the installation
+    event: null
+  decided_by:
+  - PG-55
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#published
+  words: The catalog already has the states `proposed`, `admitted`, `revoked` and `retired`
+  note: The four states exist in the catalog today (R44); the source maps Retire and Revoke onto them only implicitly.
+    No transition into proposed or admitted is stated in this range.
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#published
+- name: command
+  states:
+  - accepted
+  - applied
+  - refused
+  transitions:
+  - from: null
+    to: accepted
+    trigger: the command is accepted once by its request id in the database
+    guard: the caller's kind, authority and the run's current state
+    by: the caller (person, Mission Control agent, reaction)
+    event: command.accepted
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#guarantees
+  - from: null
+    to: refused
+    trigger: the command fails the check of kind, authority or current state
+    guard: null
+    by: the command surface
+    event: command.refused
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#guarantees
+  - from: accepted
+    to: applied
+    trigger: the unit's next boundary
+    guard: null
+    by: the tick for a command the scheduler owns; the unit's append function (mark_command_applied) for one a unit
+      owns
+    event: command.applied
+    where: RUNTIME-PROPOSAL.md#unit; ANSWERS.md#superseded (FV-D120 EX-6)
+  also_written:
+  - command (receipt)
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#guarantees
+  words: The command is accepted once, by its request id, in the database, before the engine hears of it. Then it
+    is applied at the unit's next boundary, and both moments are events
+  note: 'States are my reading of the three Commands events (command.accepted, command.applied, command.refused)
+    and this guarantee; the source names no state field. Restored by the interviewer on 2026-11-26. A checker deleted
+    this entry as a state machine assembled from prose. The state-machine reconciler had judged it, and its judgement
+    stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#guarantees
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#failure
+  differs:
+  - attr: transitions
+    values:
+    - value: applied inside a decision, by the engine
+      id: events-and-hooks/11-guarantees-autonomy/state_machines/1
+    - value: a command a unit owns is applied by that unit's append function (FV-D120 EX-6)
+    why: the states stand; only the actor of accepted -> applied is replaced by the superseded row for FV-D120 EX-6,
+      taken above
+    stands: events-and-hooks/11-guarantees-autonomy/state_machines/1
+- name: conversation sandbox
+  states:
+  - running
+  - stopped
+  - snapshotted and deleted
+  transitions:
+  - from: running
+    to: stopped
+    trigger: idle
+    guard: null
+    by: null
+    event: null
+  - from: stopped
+    to: running
+    trigger: the person returns
+    guard: null
+    by: the person
+    event: null
+  - from: stopped
+    to: snapshotted and deleted
+    trigger: a retention period the person sets passes
+    guard: null
+    by: null
+    event: null
+  decided_by:
+  - FV-D40
+  where: ANSWERS.md#decisions FV-D40
+  words: Conversation sandboxes stop when idle and resume when the person returns; after a retention period the
+    person sets, they are snapshotted and deleted.
+  note: stopped and snapshotted and deleted are FV-D40's own words; running is a label for the state before idle
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#decided FV-D40
+  - ../../features/mc/mc.sandbox-environment.md#decided FV-D40
+  - ANSWERS.md#decisions FV-D40
+- name: delivery
+  states:
+  - delivered
+  - returned
+  - refused by the bridge
+  - effect failure
+  transitions:
+  - from: delivered
+    to: returned
+    trigger: a person returns the delivered output in the product
+    guard: null
+    by: a person in the product
+    event: recorded as evidence; notice to the sponsor
+  - from: delivered
+    to: refused by the bridge
+    trigger: the bridge refuses
+    guard: null
+    by: the bridge
+    event: recorded as evidence; notice to the sponsor
+  - from: refused by the bridge
+    to: effect failure
+    trigger: null
+    guard: null
+    by: null
+    event: null
+  also_written:
+  - inquiry.delivery
+  - mission output against an obligation (delivery)
+  decided_by:
+  - FV-D144
+  - RQ-K1
+  where: ANSWERS.md#decisions FV-D144
+  words: a returned or refused delivery is recorded as evidence and told to the sponsor, with an offer to revise
+    or rerun; a refusal by the bridge is an effect failure; nothing restarts by itself
+  note: 'Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from
+    prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the
+    source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.output-delivery.md#outcome
+  - ../../SYSTEM-DESIGN.md#law-6
+  - ANSWERS.md#decisions FV-D144
+  - FINAL-QUESTIONS.md#k1 RQ-K1
+  joined:
+    keys:
+    - delivery
+    - inquiry delivery
+    - mission output against an obligation
+    why: all three are an output delivered into the AI Engineer obligation it fulfils and then accepted or returned
+      by a person in the product (law 6, the output-delivery card, FV-D144 RQ-K1); 'delivery' is the transfer proposal's
+      term (FV-D100). submitted and judged belong to the output and unit before delivery
+- name: directive table row
+  states:
+  - enforced
+  - unenforced
+  - waived
+  transitions:
+  - from: null
+    to: enforced
+    trigger: 'a specification is built: its section 16 rows move into the table with the state section 16 gives'
+    guard: All eight keys, a kind of the five, the pair (`id`, `enforcer`) unique; `enforcer` and `test` set and
+      the test's path existing; `paths` not empty; the guide re-rendered
+    by: The implementing session of the issue that builds the enforcer
+    event: null
+  - from: null
+    to: waived
+    trigger: 'a specification is built: its section 16 rows move into the table with the state section 16 gives'
+    guard: All eight keys; a decision id of the form `FV-D<n>` or `SD-<n>` in `waiver`; `paths` not empty; the guide
+      re-rendered
+    by: The implementing session, citing John's decision
+    event: null
+  - from: null
+    to: unenforced
+    trigger: 'a specification is built: its section 16 rows move into the table with the state section 16 gives'
+    guard: All eight keys; the count equals the baseline; the baseline rises above the base's only by the unenforced
+      rows whose ids the table at the base lacked, a specification newly built. At build step 1 the base has no
+      baseline, and the baseline is first written
+    by: The implementing session of the issue that builds the specification
+    event: null
+  - from: unenforced
+    to: enforced
+    trigger: a change to the paths it governs adds its enforcer
+    guard: '"the enforcer is at the highest level that works and a negative test shows it firing". The first half
+      is a question of the clean code review (this specification). Code decides the second half: `enforcer` and
+      `test` are set, the test''s path exists, and the runner of planted violations makes it fire (7.3). In the
+      same change the baseline falls by one'
+    by: The implementing session of the issue that adds the enforcer
+    event: null
+  - from: unenforced
+    to: waived
+    trigger: a change to the paths it governs adds a recorded waiver
+    guard: A decision id in `waiver`; in the same change the baseline falls by one
+    by: The implementing session, citing John's decision
+    event: null
+  also_written:
+  - directive row in an owning repository's table
+  decided_by:
+  - SD-158
+  where: EVALUATION-PROPOSAL.md#enforced
+  words: and its state (enforced, unenforced, waived with an id)
+  note: The source states the three states and the ratchet; the transitions are read from 7.3's "adds its enforcer
+    or a recorded waiver". The count of unenforced rows only falls, so no transition into unenforced is stated.
+  stated_in:
+  - EVALUATION-PROPOSAL.md#enforced
+  - DIRECTIVES.md#register SD-158
+  joined:
+    keys:
+    - directive table row
+    - directive row in an owning repository s table
+    why: 'both are the row of an owning repository''s rule table: unenforced until an enforcer and a firing test
+      are named; evaluation 7.1 adds waived, and the count of unenforced rows only falls'
+  ruled_by:
+  - FV-D135
+- name: draft to approved configuration
+  states:
+  - draft
+  - checked
+  - sealed
+  - approved
+  transitions:
+  - from: null
+    to: draft
+    trigger: a revision saved by Workflow authoring, 21's
+    guard: owned by 21
+    by: the Mission Control agent or a person, through Workflow authoring's operations (21)
+    event: null
+  - from: draft
+    to: draft
+    trigger: 'the draft check refuses or leaves open items: `record_check`, outcome `refused` or `open`'
+    guard: the compile or `check_forecast` returns a refusal, or the compile returns an open item
+    by: an `agent` or a `person`, through `check`
+    event: null
+  - from: draft
+    to: checked
+    trigger: 'the draft check passes: `record_check`, which calls `record_lock`'
+    guard: no refusal and no open item. A warning, `FORECAST_UNAVAILABLE` among them, does not stop it (R-03-21)
+    by: an `agent` or a `person`, through `check`
+    event: null
+  - from: checked
+    to: checked
+    trigger: another draft check of the same bytes
+    guard: 'any outcome. A passing one records its row and its lock; a lock with the same tenant and hash writes
+      nothing new. A refusing one records its row and leaves the earlier lock usable: `prepare_submission` judges
+      the catalog when it is called'
+    by: an `agent` or a `person`, through `check`
+    event: null
+  - from: checked
+    to: sealed
+    trigger: '`submit` reaches the Launch gate: `prepare_submission`, then 04''s seal'
+    guard: 'in this order: 1. the read `check_result_by_lock.sql`, by the tenant, the lock''s hash, the workflow''s
+      id and the manifest''s hash, finds this workflow''s passing row with that lock, this manifest''s first; 2.
+      the bytes sent are the bytes that were checked; 3. the lock is read; 4. the World reader gives a world from
+      the lock, with what each ref as written names now (`world.current`); 5. no locked entry moved, and every locked
+      item may still be used; 6. the `locked` compile, which runs every pass again, refuses nothing'
+    by: an `agent` or a `person`, through `submit`
+    event: null
+  - from: sealed
+    to: approved
+    trigger: a person approves by hash, 04's
+    guard: owned by 04
+    by: a person
+    event: null
+  decided_by:
+  - SN-44
+  - SN-28
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#pin-steps
+  words: '`check` resolves every name once, against the live catalog, and returns the **lock** [...] `submit` takes
+    the draft and its lock and seals them into the effective run configuration. It resolves nothing. If the catalog
+    moved between the check and the submit, submit refuses and names what moved. [...] A person approves the configuration
+    by its hash'
+  note: 'The source writes these as steps (10.1) and a sequence chart; the state names are mine, built from its
+    words. A check that does not pass returns refusals and open items and leaves the draft a draft (SN-28). Restored
+    by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The
+    state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the source does
+    not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#pin-steps
+  ruled_by:
+  - FV-D113
+  - K-140
+- name: durable operation
+  states: []
+  transitions: []
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#surface
+  words: A durable operation returns an id, a status and a result
+  note: 'A durable operation has a status, and knowledge_operation reads its state, result or cancellation; the
+    source names no statuses (it implies done, a typed refusal, and cancellation). Restored by the interviewer on
+    2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#surface
+- name: edge outcome
+  states:
+  - taken
+  - not_taken
+  transitions:
+  - from: null
+    to: taken or not_taken
+    trigger: 'form `route`: A2 rule 3.1, `decide_routes`, applied by `decide_results`'
+    guard: The upstream is `accepted`, its stage holds a route, and no outcome of its routes is stored. A branch
+      whose program is unknown is not taken
+    by: A2 rule 3.1, `decide_routes` (A3 part R, rule 1); `decide_results` applies the `Route`
+    event: null
+  - from: null
+    to: taken or not_taken
+    trigger: '`taken`, form `on_reject`, and `not_taken`, form `on_fail`'
+    guard: The upstream is `rejected`, not held, and its `on_reject` is a route
+    by: the same (part R, rule 2)
+    event: null
+  - from: null
+    to: taken or not_taken
+    trigger: '`taken`, form `on_fail`, and `not_taken`, form `on_reject`'
+    guard: The upstream is `failed`, not held, and its `on_fail` is a route
+    by: the same (part R, rule 3)
+    event: null
+  - from: taken or not_taken
+    to: the same
+    trigger: a repeat, nothing written
+    guard: null
+    by: a repeat of the same `Route`
+    event: null
+  where: ../../specs/mc/05-engine.md#s6-edge 05 6.5
+  words: One row of `edge_outcome` for each upstream, consumer and route form, decided once (FV-D120 EX-36; R-05-13).
+  stated_in:
+  - ../../specs/mc/05-engine.md#s6-edge 05 6.5
+  decided_by:
+  - FV-D120
+  ruled_by:
+  - FV-D120
+- name: effect failure (bridge refusal)
+  states:
+  - effect failure
+  - retried
+  - held for a person
+  transitions:
+  - from: effect failure
+    to: retried
+    trigger: null
+    guard: the failure is passing
+    by: null
+    event: null
+  - from: effect failure
+    to: held for a person
+    trigger: null
+    guard: the failure is not passing
+    by: null
+    event: null
+  decided_by:
+  - RQ-K1
+  where: FINAL-QUESTIONS.md#k1 RQ-K1
+  words: 'A refusal by the bridge is an effect failure: retried when it is passing, otherwise held for you'
+  note: 'Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from
+    prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the
+    source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - FINAL-QUESTIONS.md#k1 RQ-K1
+- name: effect outcome
+  states:
+  - unknown
+  - settled as done
+  - settled as not done
+  - waiting on a person
+  transitions:
+  - from: unknown
+    to: settled as done
+    trigger: the system checks by asking the target by the effect's key
+    guard: the effect kind declares a check
+    by: the system
+    event: one line to the agent
+  - from: unknown
+    to: settled as not done
+    trigger: the system checks by asking the target by the effect's key
+    guard: the effect kind declares a check
+    by: the system
+    event: one line to the agent
+  - from: unknown
+    to: waiting on a person
+    trigger: the effect's target cannot be asked
+    guard: null
+    by: the system
+    event: one line to the agent; the evidence shown to the person
+  decided_by:
+  - FV-D61
+  where: ANSWERS.md#decisions FV-D61
+  words: 'The system checks by itself and settles the outcome. Only an effect whose target cannot be asked waits
+    for a person, with the evidence shown. The agent is told in one line: settled as done, settled as not done,
+    or waiting on a person.'
+  note: 'The two moves out of waiting on a person are the extractor''s reading; the row does not state how a person
+    settles. W-14: the two moves out of waiting on a person removed, the source does not state them'
+  stated_in:
+  - ANSWERS.md#decisions FV-D61
+- name: entry
+  states:
+  - open
+  - closed
+  - abandoned
+  transitions:
+  - from: null
+    to: open
+    trigger: '`open` of a key the session log has no row of; outcome `inserted`'
+    guard: 'Before any call, in the sink: the kind is built, the payload of the phase is A5''s, the key is the kind''s
+      form (R-07-5; R-07-63). In the function: the batch''s fields, the kind among the 32, a blob body `present`
+      (A1 step 6)'
+    by: '06, through the sink: the first time a thing is seen, and a gap filled in from the provider''s own history
+      with `filled_in` true'
+    event: null
+  - from: open
+    to: closed
+    trigger: '`close` naming the row''s count'
+    guard: The count the close names is the row's `reopened`; a null count is the count this batch's open of the
+      key gave (R-07-61)
+    by: '06, through the sink: the mapper for a message or a tool call, the Recorder middleware for a model call,
+      the model wrapper for a provider status; `open_and_close` for the kinds that open and close at once'
+    event: null
+  - from: open
+    to: abandoned
+    trigger: '`abandon` naming the row''s count'
+    guard: The count the abandon names is the row's `reopened`
+    by: 06, through the sink
+    event: null
+  - from: open
+    to: abandoned
+    trigger: '`abandon_open(reason)`'
+    guard: 'None: every row of the session log that is `open`, those this batch opened before it among them'
+    by: 06's `classify`, first on every resume class, with `worker_lost` when the drive is a repeated activity and
+      `interrupted` otherwise, and never on a session's first drive when its activity runs for the first time (R-07-26);
+      the sink, before the `session_ended` entry, with `stopped` when the settlement is `stopped` and `session_failed`
+      otherwise (7.2)
+    event: null
+  - from: abandoned
+    to: open
+    trigger: '`open` of its key; outcome `reopened`'
+    guard: The operation's kind is the row's kind
+    by: '06, through the sink: a model call or a tool call made again after a resume; a gap fill of a key the history
+      shows finished, with `filled_in` true (A6 steps 3 and 4)'
+    event: null
+  - from: open
+    to: open
+    trigger: a repeat that writes nothing
+    guard: null
+    by: '`append_entries`'
+    event: null
+  - from: closed
+    to: closed
+    trigger: a repeat that writes nothing
+    guard: null
+    by: '`append_entries`'
+    event: null
+  - from: abandoned
+    to: abandoned
+    trigger: 'a `close` or an `abandon` of an `abandoned` row: nothing written, the outcome `stale`'
+    guard: null
+    by: '`append_entries`'
+    event: null
+  decided_by:
+  - LV-3
+  - FV-D111
+  - LV-4
+  where: STREAMING-PROPOSAL.md#entry-life
+  words: An entry is one row, written when it opens and completed when it closes.
+  note: 'The events column names the client messages entry.opened and entry.closed (section 2.4); no message for
+    abandoned is named in lines 1 to 622. Section 3.2: ''Open entries of a dead session become abandoned''. W-4:
+    by removed from the first two transitions, the source does not state it'
+  stated_in:
+  - STREAMING-PROPOSAL.md#entry-life
+  - STREAMING-PROPOSAL.md#promises
+  - STREAMING-PROPOSAL.md#q-shape LV-3
+  - ANSWERS.md#decisions FV-D111
+  - ANSWERS.md#superseded
+  ruled_by:
+  - K-156
+- name: entry body
+  states:
+  - present
+  - expired
+  - deleted
+  - lost
+  - not_kept
+  transitions: []
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entry-shape
+  words: 'body | A pointer to the content: hash, size, media type, and its state (present, expired, deleted).'
+  note: 'The source names the three states only, no moves. My note: section 6.4 (retention, and a person deleting
+    the content of a run) is where expired and deleted would come from.'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entry-shape
+  ruled_by:
+  - K-157
+- name: grant row
+  states:
+  - revoked
+  transitions:
+  - from: null
+    to: revoked
+    trigger: revoked
+    guard: takes effect in running work at the next boundary
+    by: null
+    event: recorded as a narrowing
+  also_written:
+  - agent credential (per conversation and per home)
+  - key, host grant or grant row
+  - key, host or grant
+  decided_by:
+  - SD-145
+  - PG-16
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#q-grants PG-16
+  words: a key, host or grant stops in running work at the next boundary as a narrowing
+  note: 'Only the end status is named. Section 3.4 (outside this range) adds lapse at expiry and that a narrowing
+    needs no person. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine
+    assembled from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state
+    names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#q-grants PG-16
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#harness
+  - DIRECTIVES.md#register SD-145
+  joined:
+    keys:
+    - key host or grant
+    - key host grant or grant row
+    - agent credential
+    why: 'PG 3.4 gives one life to a credential, a key, a host grant and a grant row: in force, revoked (stops in
+      running work at the next boundary, a narrowing, no person needed), lapsed at its expiry; SD-145 says the same.
+      ''grant row'' is the terms table''s word (FV-D134)'
+- name: hold
+  states:
+  - name: open
+    meaning: 'something in a run waits on a person: a checkpoint, a rejection held for him, a request, a fault held
+      as uncertain, a recurrence waiting for approval, a link held, a budget wait; it has a deadline and a declared
+      action'
+    where: ANSWERS.md#terms (hold, FV-D137)
+  - name: answered
+    meaning: the person answered (accept, revise, redo, approve, release); the held thing moves on in its own machine
+    where: RUNTIME-PROPOSAL.md#handlers
+  - name: closed
+    meaning: 'closed by its deadline''s action; the outcome is named by kind: closed as not accepted (checkpoint,
+      held rejection), closed (request without a default), closed as not granted (approve or access request), declared
+      default taken (a request that declared one), dropped and recorded (recurrence awaiting approval), release
+      stops (link held), run stops with its partial result (budget wait)'
+    where: FINAL-QUESTIONS.md#i2; ANSWERS.md#decisions FV-D137
+  transitions:
+  - from: null
+    to: open
+    trigger: a checkpoint opens, a rejection is held, a request opens, a fault is held as uncertain, a recurrence
+      waits for approval, a link is held, a budget line holds
+    guard: every hold has a deadline and a declared action (SD-166)
+    by: the engine
+    event: checkpoint.opened, request.opened and the like
+    where: DIRECTIVES.md#register SD-166
+  - from: open
+    to: open
+    trigger: 'a reminder at 24 hours and at 7 days (a recurrence waiting for approval: at once)'
+    guard: null
+    by: the engine
+    event: a notice
+    where: FINAL-QUESTIONS.md#i2
+  - from: open
+    to: answered
+    trigger: the person answers
+    guard: the first committed answer wins (SD-141)
+    by: a person
+    event: checkpoint.resolved, request.answered
+    where: RUNTIME-PROPOSAL.md#handlers; EVENTS-AND-HOOKS-PROPOSAL.md#events
+  - from: open
+    to: closed
+    trigger: the last deadline passes (30 days, a starting value; a workflow may set its own lengths)
+    guard: the kind's declared action; never a default yes for an approval or access request; never for a fault
+      held as uncertain, which keeps holding (SD-7)
+    by: the engine, after escalating to a person (SD-40)
+    event: null
+    where: FINAL-QUESTIONS.md#i2; RUNTIME-PROPOSAL.md#handlers
+  - from: open
+    to: closed
+    trigger: the usage window resets
+    guard: a subscription wait, on his own installation only (E-10)
+    by: the engine, by itself
+    event: null
+    where: ANSWERS.md#decisions FV-D137, FV-D38
+  also_written:
+  - hold (a rejected unit held for a person)
+  - hold (acceptance hold)
+  decided_by:
+  - SD-40
+  - FV-D137
+  - RQ-I2
+  - SD-166
+  where: ANSWERS.md#decisions FV-D137
+  words: He is reminded at 24 hours and at 7 days. At 30 days the hold closes as not accepted, and the run ends
+    when nothing else in it can run. [...] Four exceptions the accepted text forces
+  note: 'The per-kind actions come from the table of RQ-I2 (FINAL-QUESTIONS.md#i2), taken as starting values by
+    FV-D137. A recurrence waiting for approval is reminded "At once", not at 24 hours. No transition for the person
+    answering is stated in these words. Restored by the interviewer on 2026-11-26. A checker deleted this entry
+    as a state machine assembled from prose. The state-machine reconciler had judged it, and its judgement stands
+    (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.human-review.md#decided FV-D137
+  - ../../features/mc/mc.run-control.md#decided FV-D137
+  - RUNTIME-PROPOSAL.md#handlers
+  - ANSWERS.md#decisions FV-D137
+  - FINAL-QUESTIONS.md#i2 RQ-I2
+  - FINAL-QUESTIONS.md#c2 RQ-I2
+  differs:
+  - attr: transitions
+    values:
+    - value: 'two actions at the deadline: keep holding, or close the unit as not accepted'
+      id: runtime-2/08-go-back-handlers-journal/state_machines/3
+    - value: 'the RQ-I2 table: per kind, closed as not accepted, closed, closed as not granted, declared default,
+        keeps holding, dropped, release stops, run stops; a subscription wait resumes'
+      id: answers-e/02-d136-d138/state_machines/1
+    why: FV-D137 is later and says runtime 5.8 stands but its mechanism must also carry FV-D74's declared default;
+      this is the known conflict of the synthesis brief, section 7, row 2, recommended there as the RQ-I2 table
+      (SD-166). No new dispute
+    stands: answers-e/02-d136-d138/state_machines/1
+- name: judge calibration
+  states:
+  - name: uncalibrated
+    meaning: scores shown; they count toward no change, proof or release
+    where: EVALUATION-PROPOSAL.md#evaluators
+  - name: calibrated
+    meaning: its two rates measured on a person's held-out labels, per judge version and model, both at or above
+      the starting value
+    where: EVALUATION-PROPOSAL.md#evaluators; DIRECTIVES.md#register SD-152
+  transitions:
+  - from: null
+    to: uncalibrated
+    trigger: an agent profile for the judge role and its rubric are written
+    guard: null
+    by: null
+    event: null
+    where: EVALUATION-PROPOSAL.md#evaluators
+  - from: uncalibrated
+    to: calibrated
+    trigger: true positive and true negative rates measured on held-out labels
+    guard: at least 50 passing and 50 failing labels; both rates at or above the starting value (0.8)
+    by: a person labels; the engine measures
+    event: null
+    where: EVALUATION-PROPOSAL.md#evaluators
+  - from: calibrated
+    to: uncalibrated
+    trigger: a new judge model or a new rubric revision
+    guard: null
+    by: null
+    event: null
+    where: EVALUATION-PROPOSAL.md#evaluators
+  - from: calibrated
+    to: uncalibrated
+    trigger: the labels or decisions it was built on are erased; the calibration is marked stale
+    guard: null
+    by: null
+    event: null
+    where: PEOPLE-AND-GRANTS-PROPOSAL.md#erasure
+  also_written:
+  - calibration of a judge
+  - judge calibration (per judge version and model)
+  decided_by:
+  - EM-8
+  - SD-152
+  where: EVALUATION-PROPOSAL.md#evaluators
+  words: 'W["agent profile for the judge role and its rubric written"] --> U["uncalibrated: scores shown; they count
+    toward no change, proof or release"]'
+  note: '"written" is the chart''s first node, not a named status; the chart''s L, M and T nodes are steps (see
+    procedures).'
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#erasure
+  - EVALUATION-PROPOSAL.md#q-evaluators EM-8
+  - EVALUATION-PROPOSAL.md#evaluators
+  - EVALUATION-PROPOSAL.md#needs
+  - DIRECTIVES.md#register SD-152
+  joined:
+    keys:
+    - judge calibration
+    - calibration of a judge
+    why: erasing labels marks the calibration stale and returns the judge to uncalibrated (PG erasure); that is
+      the calibrated -> uncalibrated move of evaluation section 17
+- name: ledger entry (Knowledge Services' cost ledger)
+  states:
+  - reserve
+  - claim
+  - settle
+  - uncertain
+  transitions: []
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#engineering
+  words: A real ledger (reserve, claim, settle or uncertain)
+  note: 'The source names the four ledger steps only; no transitions are given here. Whether reserve and claim are
+    statuses or acts is not said. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state
+    machine assembled from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1):
+    state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#engineering
+- name: level of a capability and kind of input
+  states:
+  - lab
+  - proven
+  transitions: []
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#operators
+  words: Levelled | Each capability and each kind of input has a state, from lab to proven, with the evidence and
+    what remains
+  note: 'W-12: transitions removed, the source does not state them; ''from lab to proven'' names a range, not a
+    move. Intermediate states are not named. Section 15 KS-26 and section 12 say a route''s promotion passes the
+    evaluation gate (sitting 15).'
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#operators
+- name: link release
+  states:
+  - waiting
+  - released
+  - held
+  - stopped
+  transitions:
+  - from: waiting
+    to: released
+    trigger: 'the supplier''s run.ended (on: accepted or finished), or its output.accepted (on: output_accepted)'
+    guard: 'on: accepted needs an accepted outcome'
+    by: Link releaser (release_link)
+    event: link.released
+  - from: waiting
+    to: held
+    trigger: 'upstream not accepted with on_upstream_not_accepted: hold, or release_link faults'
+    guard: null
+    by: Link releaser
+    event: link.blocked
+  - from: held
+    to: released
+    trigger: a person's answer releases it
+    guard: null
+    by: a person
+    event: null
+  - from: held
+    to: stopped
+    trigger: a person's answer stops it
+    guard: null
+    by: a person
+    event: null
+  - from: waiting
+    to: stopped
+    trigger: 'upstream not accepted with on_upstream_not_accepted: stop; or upstream cancel with on_upstream_cancel:
+      cancel_downstream'
+    guard: null
+    by: Link releaser
+    event: null
+  - from: waiting
+    to: released
+    trigger: 'upstream not accepted with on_upstream_not_accepted: proceed'
+    guard: every bound input is optional
+    by: Link releaser
+    event: link.released
+  - from: released
+    to: released (stale mark)
+    trigger: 'a new upstream result with a different hash, on_new_upstream_result: mark_stale'
+    guard: different hash
+    by: Link releaser
+    event: null
+  also_written:
+  - linked consumer staleness
+  - release
+  decided_by:
+  - FV-D94 SG-48
+  where: RUNTIME-PROPOSAL.md#chain
+  words: 'A release | One row per link and chain run: `waiting`, `released` (with the frozen revisions), `held`,
+    `stopped`; and a `stale` mark afterwards'
+  note: 'stale is a mark, not a status. Under on_upstream_cancel: continue a waiting release ''is treated as not
+    accepted'' (then on_upstream_not_accepted applies).'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#accumulation
+  - RUNTIME-PROPOSAL.md#chain
+  - RUNTIME-PROPOSAL.md#link-cases
+  joined:
+    keys:
+    - release
+    - linked consumer staleness
+    why: the release row of a link carries the stale mark afterwards (runtime 12, FV-D120); the transfer proposal's
+      'the consumer is marked stale' (FV-D100) is the same mark, made exact as to where it is stored
+  dispute: D-6
+- name: memory
+  states:
+  - name: proposed
+    meaning: an agent proposed it (a lesson at the end of a run; a preference the Mission Control agent suggests)
+    where: ANSWERS.md#decisions FV-D76
+  - name: current
+    meaning: 'admitted and in use; the system admits by the kind''s bar (label: no source names it)'
+    where: ANSWERS.md#decisions FV-D76
+  - name: superseded
+    meaning: a new memory replaced it, history kept
+    where: ANSWERS.md#decisions FV-D78
+  - name: expired
+    meaning: a dead end past its age, to be re-checked; preferences never expire
+    where: ANSWERS.md#decisions FV-D78
+  - name: flagged for retirement
+    meaning: a lesson whose runs do worse; capped and retired (RT-59)
+    where: ANSWERS.md#decisions FV-D78; ANSWERS.md#superseded (FV-D110 RT-59)
+  - name: rolled back
+    meaning: a person rolled it back to an earlier version
+    where: ANSWERS.md#decisions FV-D78
+  transitions:
+  - from: current
+    to: superseded
+    trigger: a new memory supersedes the old one
+    guard: null
+    by: null
+    event: null
+  - from: current
+    to: expired
+    trigger: a dead end expires
+    guard: kind is dead end
+    by: null
+    event: null
+  - from: expired
+    to: re-checked
+    trigger: the re-check job
+    guard: kind is dead end
+    by: re-check job
+    event: null
+  - from: current
+    to: flagged for retirement
+    trigger: runs using the lesson do worse
+    guard: kind is lesson
+    by: null
+    event: null
+  - from: current
+    to: rolled back
+    trigger: roll back
+    guard: null
+    by: null
+    event: null
+  also_written:
+  - lesson
+  - preference
+  decided_by:
+  - FV-D78
+  - FV-D76
+  - FV-D75
+  where: ANSWERS.md#decisions FV-D78
+  words: 'A new memory supersedes the old one with the history kept. Aging is by kind: preferences do not expire;
+    dead ends expire and are re-checked; lessons carry outcome counts and are flagged for retirement when runs using
+    them do worse.'
+  note: 'My state names, built from the source''s verbs; the source names no statuses. Preferences never leave current
+    by aging. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled
+    from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names
+    the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#decided FV-D78
+  - ../../features/mc/mc.observe-explain.md#decided FV-D78
+  - ../../features/mc/mc.scheduled-watch.md#decided FV-D76
+  - ANSWERS.md#decisions FV-D76
+  - ANSWERS.md#decisions FV-D78
+  differs:
+  - attr: states
+    values:
+    - value: no stored statuses named; verbs only
+      id: cards-1/03-decided-d55-d146/state_machines/1
+    - value: re-checked as a state of its own
+      id: answers-c/01-memory-d77-d79/state_machines/1
+    - value: re-checked returns an expired memory to current
+      id: cards-2/09-decided-d36-d79/state_machines/1
+    why: 'a difference of the extractors'' readings, not of the sources: re-checking is an act, so an expired dead
+      end that still holds returns to current. Listed under What is thin: no source names a memory status field'
+    stands: cards-2/09-decided-d36-d79/state_machines/1
+  joined:
+    keys:
+    - memory
+    - lesson
+    - preference
+    why: lessons and preferences are kinds of memory (FV-D75); FV-D76's admission by kind and FV-D78's aging act
+      on the same item, as cards-3's entry already reads them
+- name: the Mission Control agent's commands for a run
+  states:
+  - accepted as usual
+  - held
+  transitions:
+  - from: accepted as usual
+    to: held
+    trigger: three refused commands in a row, or twenty in one run
+    guard: null
+    by: the command surface
+    event: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#autonomy
+  words: After three refused commands in a row, or twenty in one run, the agent's commands for that run are held
+    and a person is told.
+  note: 'The source says only ''held'' and ''a person is told''; the first state name and how the hold ends are
+    not stated. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled
+    from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names
+    the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#autonomy
+- name: notice
+  states:
+  - name: open
+    meaning: one per subject; recorded in the inbox (moment Recorded), maybe rung, not yet read; a second event
+      about the same subject updates it
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#urgency; EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - name: read
+    meaning: returned to the agent or shown to the person (moment Read)
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - name: acknowledged
+    meaning: acknowledged, or acted on with a command that names it (moment Acknowledged)
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - name: closed
+    meaning: its subject settled before it was read; never delivered as news
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#urgency
+  transitions:
+  - from: null
+    to: open
+    trigger: the relay writes the notice and its position in one transaction (Recorded)
+    guard: null
+    by: the Dispatcher and the rule engine
+    event: null
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - from: open
+    to: open
+    trigger: a doorbell rings (Rung), or a second event about the same subject updates it
+    guard: urgency now, after the merge window
+    by: the wake channel; the Inbox
+    event: null
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#notice; EVENTS-AND-HOOKS-PROPOSAL.md#urgency
+  - from: open
+    to: read
+    trigger: returned to the agent (check_in, a doorbell) or shown to the person
+    guard: null
+    by: the agent or the person
+    event: null
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - from: read
+    to: acknowledged
+    trigger: acknowledged, or a command that names it
+    guard: null
+    by: the agent or the person
+    event: null
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - from: open
+    to: closed
+    trigger: the subject is settled before the notice was read
+    guard: not yet read
+    by: the Inbox
+    event: null
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#urgency
+  also_written:
+  - notice (open per subject)
+  - notice (stages of a wake)
+  decided_by:
+  - FV-D109
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  words: 'Each notice records four moments, so that "was the agent told?" always has an answer:'
+  note: 'The source names four recorded moments, not explicit transitions. W-3: guard on Recorded to Rung removed,
+    the source does not state it; the Recorded-to-Read transition (the extractor''s reading of check_in and the
+    floor) removed, the source does not state it.'
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#notice
+  - EVENTS-AND-HOOKS-PROPOSAL.md#urgency
+  - ANSWERS.md#decisions FV-D109
+- name: one-start approval
+  states:
+  - pending
+  - approved
+  - used
+  - lapsed
+  - revoked
+  transitions:
+  - from: null
+    to: pending
+    trigger: '`submit`, `seal_configuration`'
+    guard: The seal's guards (section 8); every blob it names is in Blob custody
+    by: 'The caller of `submit`: `agent` or `person`'
+    event: launch.waiting
+  - from: pending
+    to: approved
+    trigger: '`approve` yes, `record_approval`'
+    guard: The caller is a `person`; the effective state is `pending`; the hash sent is the approval's; the launch
+      plan's hash and renderer version sent are the row's; the `yes` entries of level 1 reach `required`
+    by: A person
+    event: null
+  - from: pending
+    to: revoked
+    trigger: '`approve` no, `record_approval`'
+    guard: As the row above, without the count
+    by: A person
+    event: null
+  - from: pending
+    to: revoked
+    trigger: '`revoke_approval`'
+    guard: The caller is a `person`; the effective state is `pending` or `approved`
+    by: A person
+    event: approval.revoked
+  - from: pending
+    to: lapsed
+    trigger: '30 days pass: computed, nothing written'
+    guard: '`lapses_at` has passed'
+    by: 'Nobody: computed'
+    event: null
+  - from: approved
+    to: used
+    trigger: '`start`, `decide_launch` inside 05''s `start_run`'
+    guard: The effective state is `approved`; the approval's hash is the run's sealed hash; the run is `pending`
+    by: 'The caller of `start`: `agent` or `person`'
+    event: launch.decided
+  - from: approved
+    to: revoked
+    trigger: '`revoke_approval`'
+    guard: As the fourth row
+    by: A person
+    event: approval.revoked
+  - from: approved
+    to: lapsed
+    trigger: '24 hours pass: computed'
+    guard: '`lapses_at` has passed'
+    by: 'Nobody: computed'
+    event: null
+  also_written:
+  - approval
+  - approval (for one start)
+  - approval (lapse)
+  - approval for one start
+  decided_by:
+  - RQ-I2
+  - RT-47
+  - RT-49
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval
+  words: An approval for one start is used once, and lapses unused after a stated time (24 hours to start)
+  note: 'The source says ''lapses unused'' (I write ''lapsed'') and ''A person can revoke it'' (I write ''revoked'').
+    The state of a standing approval before it is revoked is not named. Restored by the interviewer on 2026-11-26.
+    A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged
+    it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval
+  - RUNTIME-PROPOSAL.md#path
+  - FINAL-QUESTIONS.md#i2 RQ-I2
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#q-approval RT-47
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#revoke
+  split_from: approval
+  ruled_by:
+  - FV-D110
+- name: outside candidate
+  states:
+  - outside candidate (never runnable)
+  - proposed to a person
+  - catalog item in custody (version and hash)
+  transitions:
+  - from: outside candidate (never runnable)
+    to: proposed to a person
+    trigger: propose
+    guard: null
+    by: Mission Control agent
+    event: null
+  - from: proposed to a person
+    to: catalog item in custody (version and hash)
+    trigger: approval
+    guard: checked for findability like any item
+    by: a person, or a publisher policy (section 14 step 3)
+    event: null
+  decided_by:
+  - SN-47
+  - FV-D19
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#outside
+  words: Outside candidates are returned only when asked for, in their own group, marked as outside the catalog.
+    [...] `propose` puts one candidate to a person. On approval it is copied into custody in full, checked for findability
+    like any item (section 7.3), and gets a version and a hash.
+  note: 'State names are mine, from the source''s words. What happens on refusal is not said. Restored by the interviewer
+    on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#outside
+- name: outside endpoint subscription
+  states:
+  - 'on'
+  - switched off
+  transitions:
+  - from: 'on'
+    to: switched off
+    trigger: the endpoint keeps failing (sustained failure)
+    guard: null
+    by: null
+    event: subscription.disabled
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#lifetimes
+  words: A subscription to an outside endpoint that keeps failing is switched off, and its owner is told through
+    another channel
+  note: 'The states ''on'' is my word; the source says ''switched off''. The event is my reading of subscription.disabled
+    in the Rules family. Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine
+    assembled from prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state
+    names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#lifetimes
+  - EVENTS-AND-HOOKS-PROPOSAL.md#guarantees
+  - EVENTS-AND-HOOKS-PROPOSAL.md#q-guarantees EH-26
+- name: the path of one attempt through the agent unit workflow
+  states:
+  - Prepare
+  - Deliver
+  - Drive
+  - Wait
+  - Check
+  - Collect
+  - Close
+  transitions:
+  - from: null
+    to: Prepare
+    trigger: The run or scope workflow starts `mc.unit.agent.v2` with a `UnitStart`
+    guard: The tick's work list names the unit
+    by: 05's A6
+    event: null
+  - from: Prepare
+    to: Deliver
+    trigger: '`prepare_session` returns'
+    guard: '`stop` false'
+    by: the workflow
+    event: null
+  - from: Deliver
+    to: Drive
+    trigger: '`deliver_plan` returns'
+    guard: '`stop` false'
+    by: the workflow
+    event: null
+  - from: Drive
+    to: Drive
+    trigger: '`drive_session` returns `segment`, or the workflow''s cancel of it for an interrupt returns as `interrupted`'
+    guard: '`stop` false'
+    by: the workflow
+    event: null
+  - from: Drive
+    to: Wait
+    trigger: '`drive_session` returns `waiting` or `paused`'
+    guard: '`stop` false'
+    by: the workflow
+    event: null
+  - from: Wait
+    to: Wait
+    trigger: A hint arrives, and `read_release` finds the wait not yet released
+    guard: 'none: the wait has no timeout'
+    by: the workflow
+    event: null
+  - from: Wait
+    to: Drive
+    trigger: '`read_release` sets `release_id`'
+    guard: '`stop` false'
+    by: the workflow
+    event: null
+  - from: Drive
+    to: Drive
+    trigger: '`drive_session` returns `relay`; `relay_session` returns the state of the next session'
+    guard: '`stop` false; the new session''s instruction and tool hashes equal the old'
+    by: the workflow
+    event: null
+  - from: Drive
+    to: Check
+    trigger: '`drive_session` returns `ended`'
+    guard: null
+    by: the workflow
+    event: null
+  - from: Check
+    to: Drive
+    trigger: '`check_outputs` returns `owed` not empty'
+    guard: the session ended `complete`, and fewer repair turns were given than `UnitStart.repair_turns`
+    by: the workflow
+    event: null
+  - from: Check
+    to: Collect
+    trigger: '`check_outputs` returns'
+    guard: row 10 does not apply, and `stop` false
+    by: the workflow
+    event: null
+  - from: Check
+    to: Close
+    trigger: '`check_outputs` returns `stop` true'
+    guard: null
+    by: the workflow
+    event: null
+  - from: Collect
+    to: Close
+    trigger: '`collect_and_snapshot` returns'
+    guard: null
+    by: the workflow
+    event: null
+  - from: any
+    to: Close
+    trigger: 05 cancels the unit
+    guard: null
+    by: Temporal
+    event: null
+  - from: any
+    to: Close
+    trigger: An activity raises
+    guard: null
+    by: Temporal, after the retries the error allows
+    event: null
+  - from: Close
+    to: null
+    trigger: The close runs, on every path but continue-as-new
+    guard: null
+    by: the workflow, in `finally`
+    event: null
+  - from: Drive
+    to: Drive
+    trigger: 'Between two drives, `workflow.info().is_continue_as_new_suggested()` is true: Drive, in a new run'
+    guard: No drive runs
+    by: the workflow
+    event: null
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s6-settlement 06 6.3
+  words: Its positions below are places in that code, held in Temporal's history and never in a row.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s6-settlement 06 6.3
+  decided_by: null
+  ruled_by: []
+- name: pending decision
+  states:
+  - pending
+  - decided
+  transitions:
+  - from: pending
+    to: decided
+    trigger: the first committed answer
+    guard: compare-and-set
+    by: a person (for a person's decision)
+    event: null
+  - from: decided
+    to: decided
+    trigger: a later answer
+    guard: null
+    by: null
+    event: a typed refusal naming the first answer
+  decided_by:
+  - PG-11
+  - SD-141
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#q-resolve PG-11
+  words: Two answers to one pending decision? | (a) the first committed wins, and the second gets a typed refusal
+    naming it
+  note: '''decided'' (PG section 2.3, ''decided once'') and ''settled'' (SD-141, ''settled once'') are one state;
+    keep ''decided''. A pending approval (PEOPLE-AND-GRANTS-PROPOSAL.md#resolve) is a pending decision of the kind
+    approval'
+  extractors_reading: true
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#q-resolve PG-11
+  - DIRECTIVES.md#register SD-141
+- name: person-only act requested by a delegated agent
+  states:
+  - requested
+  - confirmation open
+  - completed by the person
+  transitions:
+  - from: requested
+    to: confirmation open
+    trigger: a delegated agent asks for a person-only act
+    guard: null
+    by: delegated agent
+    event: null
+  - from: confirmation open
+    to: completed by the person
+    trigger: the person completes the confirmation on a person surface (web confirmation screen, or harness device-code
+      step-up)
+    guard: person credential
+    by: person
+    event: null
+  where: ../../SYSTEM-DESIGN.md#law-3
+  words: '**A delegated agent asking for a person-only act** opens a confirmation the person completes on a person
+    surface.'
+  note: 'State names are mine. The act is not refused outright and not silently allowed. Restored by the interviewer
+    on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#law-3
+- name: personal content about anyone but the owner
+  states:
+  - held
+  - erased
+  transitions:
+  - from: held
+    to: erased
+    trigger: erasure
+    guard: null
+    by: null
+    event: null
+  decided_by:
+  - SD-151
+  where: DIRECTIVES.md#register SD-151
+  words: 'erasing it leaves nothing linkable: its bytes and its key go, and the skeleton keeps only a keyed hash'
+  note: 'After erasure the skeleton keeps only a keyed hash. Restored by the interviewer on 2026-11-26. A checker
+    deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged it, and
+    its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - DIRECTIVES.md#register SD-151
+- name: prepared snapshot (of a published workflow)
+  states:
+  - built
+  - kept
+  - rebuilt
+  transitions:
+  - from: null
+    to: built
+    trigger: publishing a workflow
+    guard: null
+    by: null
+    event: null
+  - from: built
+    to: kept
+    trigger: the workflow stays published
+    guard: null
+    by: null
+    event: null
+  - from: kept
+    to: rebuilt
+    trigger: a pinned tool gets a newer version
+    guard: null
+    by: the system, in the background
+    event: null
+  decided_by:
+  - FV-D41
+  where: ANSWERS.md#decisions FV-D41
+  words: Publishing a workflow builds its prepared snapshots ahead of time and keeps them while it stays published.
+    When a pinned tool gets a newer version, the snapshot is rebuilt in the background.
+  note: 'Status names are the extractor''s, from the row''s verbs. What happens to snapshots when a workflow is
+    no longer published is implied (kept only while published) but not stated. Restored by the interviewer on 2026-11-26.
+    A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged
+    it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#decisions FV-D41
+- name: principal row
+  states:
+  - active
+  - revoked
+  transitions:
+  - from: null
+    to: active
+    trigger: the installer, `put_principal`; a start, `decide_launch`, for a `run` row
+    guard: Section 8
+    by: The installer; `start_run`
+    event: null
+  - from: active
+    to: revoked
+    trigger: '`revoke_principal`'
+    guard: The caller is a `person` of the row's tenant
+    by: A person
+    event: null
+  - from: active
+    to: revoked
+    trigger: '`expires_at` passes: revoked as read, nothing written'
+    guard: null
+    by: Nobody
+    event: null
+  - from: revoked
+    to: revoked
+    trigger: '`revoke_principal` again; nothing written'
+    guard: null
+    by: A person
+    event: null
+  decided_by:
+  - FV-D134
+  - PG-1
+  where: ANSWERS.md#terms
+  words: The row that joins an issuer and a subject to a principal kind and an id, and can be revoked.
+  note: 'My state names; the source says only ''can be revoked''. Restored by the interviewer on 2026-11-26. A checker
+    deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged it, and
+    its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#terms
+  ruled_by:
+  - FV-D134
+- name: proof state
+  states:
+  - name: not_read
+    meaning: a provider cell nobody has read; shown as 'not read'; provider cells only
+    where: SEARCH-AND-NAVIGATION-PROPOSAL.md#proven
+  - name: documented
+    meaning: a provider cell as a documentation page states it, with the date read; satisfies no guarantee; provider
+      cells only
+    where: SEARCH-AND-NAVIGATION-PROPOSAL.md#proven; EVALUATION-PROPOSAL.md#proof
+  - name: implemented
+    meaning: built
+    where: EVALUATION-PROPOSAL.md#proof
+  - name: tested
+    meaning: its tests pass; not yet integrated or qualified
+    where: EVALUATION-PROPOSAL.md#proof
+  - name: integrated
+    meaning: working with the rest of the system
+    where: EVALUATION-PROPOSAL.md#proof
+  - name: qualified
+    meaning: a named suite passed at the pinned version in a run anyone can open; the only state that satisfies
+      a guarantee
+    where: ANSWERS.md#terms (qualified, proof state)
+  transitions:
+  - from: null
+    to: not_read
+    trigger: a capability is added, or a provider's file is made
+    guard: Every provider's file has a cell for every key, and no other
+    by: a person, by a change of this specification, in a release
+    event: null
+  - from: not_read
+    to: documented
+    trigger: the documentation is read and dated
+    guard: Provider cells only
+    by: a person, in a release
+    event: null
+  - from: documented
+    to: implemented, tested or integrated
+    trigger: the record behind the state exists
+    guard: From `tested` up, the cell names its suite and its run
+    by: a person, in a release, with the run's result
+    event: null
+  - from: documented, implemented, tested or integrated
+    to: qualified
+    trigger: every case of its set passes at the row's pin, with its evidence file
+    guard: A passing deterministic run is its own evidence and needs no signer; a cell that needs a real model stays
+      at most `integrated` until its paid case set passes, at build step 8
+    by: a person's change, in a release, that carries the suite's result
+    event: null
+  - from: qualified
+    to: integrated
+    trigger: a failure reproduces, or the pin moves
+    guard: Until the suite passes again at the pin
+    by: a person, in a release
+    event: null
+  - from: any
+    to: the same
+    trigger: a case set aside
+    guard: The case is set aside, never edited by a machine
+    by: the gate, with a ticket
+    event: null
+  - from: any
+    to: the same
+    trigger: a watch's observation
+    guard: A watch never changes a cell
+    by: the watch (O-06-9)
+    event: null
+  also_written:
+  - cell (proof state)
+  - proof state (claim)
+  - proof state (of a card, a provider capability or a binding port)
+  - proof state (of a card, a provider cell or a binding port)
+  - provider cell proof
+  decided_by:
+  - EM-26
+  - EM-27
+  - EM-28
+  - SD-155
+  - FV-D135
+  - SN-35
+  - SN-39
+  - SN-42
+  where: EVALUATION-PROPOSAL.md#proof
+  words: 'integrated --> qualified: the named suite passes at pin P, run R recorded'
+  note: 'documented applies to provider cells only; a passing deterministic run needs no signer (C-2). W-18: corrected
+    ("until the suite passes at the new pin" is part of the arrow''s label, how long the demotion lasts, not a condition
+    on the move).'
+  stated_in:
+  - ANSWERS.md#terms
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#proven
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#true
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#cell
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#q-providers SN-39
+  - EVALUATION-PROPOSAL.md#q-proof EM-27
+  - EVALUATION-PROPOSAL.md#proof
+  - ANSWERS.md#decisions FV-D135
+  - DIRECTIVES.md#register SD-155
+  differs:
+  - attr: states
+    values:
+    - value: a cell is not read, documented, or tested at the pinned version; tested satisfies a guarantee (FV-D113
+        SN-35)
+      id: search-1/12-provider-table/state_machines/1
+    - value: documented, then proven by a test at the pinned version (FV-D113 SN-35, SN-42)
+      id: search-2/12-second-pass/state_machines/2
+    - value: documented, implemented, tested, integrated, qualified; only qualified satisfies a guarantee (FV-D135
+        EM-26 to EM-28)
+      id: evaluation-1/09-proof/state_machines/1
+    why: 'the superseded table: SD-96 and SN-35 ''a test has proven at the pinned version'' made exact by FV-D135
+      EM-26 to EM-28, proven means qualified. Search''s ''tested'' is evaluation''s ''qualified''; ''absent'' in
+      search-2 is a level (native, emulated, absent), not a proof state; ''observed'' in search-1 is not in 9.4''s
+      table'
+    stands: evaluation-1/09-proof/state_machines/1
+  joined:
+    keys:
+    - proof state
+    - cell
+    - provider cell proof
+    why: 'a provider cell''s proof is a proof state (FV-D135 EM-26: ''a card, a provider cell or a binding port'');
+      not read and documented are the cell''s two lower values, and search''s ''tested'' / ''proven'' is qualified
+      (superseded table, SD-96 and SN-35)'
+  ruled_by:
+  - FV-D135
+- name: proposal to Knowledge Services
+  states:
+  - name: candidate
+    meaning: a stage's write to Knowledge Services, bound to its unit, until its output is accepted
+    where: KNOWLEDGE-SERVICES-PROPOSAL.md#verify; ANSWERS.md#superseded (FV-D127 KS-29, KS-37)
+  - name: verified
+    meaning: admitted by Knowledge Services at publication, by an effect on the chosen line
+    where: KNOWLEDGE-SERVICES-PROPOSAL.md#verify; DIRECTIVES.md#register SD-132
+  transitions:
+  - from: null
+    to: candidate
+    trigger: a stage writes a proposal
+    guard: null
+    by: a research stage
+    event: null
+    where: ANSWERS.md#superseded
+  - from: candidate
+    to: verified
+    trigger: Knowledge Services' admission, at publication
+    guard: the stage's output is accepted; only an effect on the chosen line changes domain knowledge; a person's
+      review relayed where the use is official or consequential
+    by: a publication effect
+    event: null
+    where: KNOWLEDGE-SERVICES-PROPOSAL.md#verify; DIRECTIVES.md#register SD-132
+  also_written:
+  - claim proposal (stage write to Knowledge Services)
+  - claim proposal (to Knowledge Services)
+  - stage write to Knowledge Services
+  decided_by:
+  - SD-132
+  - SD-133
+  - KS-37
+  - FV-D127
+  - KS-29
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#verify
+  words: A research stage only proposes. Its proposals are candidates. [...] A claim becomes verified only by Knowledge
+    Services' admission, at publication.
+  note: 'Only candidate and verified are named as states here; section 13 also names candidate and accepted states
+    for a registered report. The guard is taken from the flow chart and the bullet on consequential use. Restored
+    by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The
+    state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the source does
+    not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#verify
+  - ANSWERS.md#superseded
+  - DIRECTIVES.md#register SD-132
+  joined:
+    keys:
+    - claim proposal
+    - stage write to knowledge services
+    why: SD-132's stage write is a proposal until its output is accepted, the same candidate the KS proposal and
+      the superseded row for FV-D127 KS-29/KS-37 describe
+  dispute: D-7
+- name: quarantine
+  states:
+  - in the case set
+  - quarantined for that run
+  transitions:
+  - from: in the case set
+    to: quarantined for that run
+    trigger: the case flips at an unchanged pin
+    guard: null
+    by: the gate
+    event: a ticket
+  also_written:
+  - case (in one run)
+  - case (its case set and health)
+  - case (membership)
+  - evaluation case (in a gate)
+  decided_by:
+  - FV-D135
+  - EM-19
+  - EM-18
+  - EM-16
+  - SD-162
+  where: ANSWERS.md#terms
+  words: A case that flips at an unchanged pin is set aside by the gate for that run, with a ticket
+  note: 'Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from
+    prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the
+    source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#terms
+  - EVALUATION-PROPOSAL.md#q-cases EM-16
+  - EVALUATION-PROPOSAL.md#cases
+  - DIRECTIVES.md#register SD-162
+  split_from: case
+- name: recurrence
+  states:
+  - due
+  - queued
+  - started
+  - started late
+  - held with a notice
+  - skipped
+  - missed (recorded)
+  - dropped
+  transitions:
+  - from: due
+    to: queued
+    trigger: due while the last still runs
+    guard: overlap rule queue one (installation default); at most one waits
+    by: null
+    event: null
+  - from: queued
+    to: started
+    trigger: the last ends
+    guard: under the lateness threshold
+    by: null
+    event: null
+  - from: due
+    to: skipped
+    trigger: due while the last still runs
+    guard: the schedule declares skip
+    by: null
+    event: null
+  - from: due
+    to: started
+    trigger: due while the last still runs
+    guard: the schedule declares run both
+    by: null
+    event: null
+  - from: due
+    to: started late
+    trigger: late or missed
+    guard: under the lateness threshold
+    by: the system, under the standing approval
+    event: nominal time and real start time recorded
+  - from: due
+    to: held with a notice
+    trigger: late or missed
+    guard: over the threshold; late action he looks (default)
+    by: null
+    event: notice
+  - from: held with a notice
+    to: started
+    trigger: he starts it as it is
+    guard: null
+    by: John
+    event: null
+  - from: held with a notice
+    to: started
+    trigger: he starts it with inputs he changes
+    guard: null
+    by: John
+    event: null
+  - from: held with a notice
+    to: skipped
+    trigger: he skips it
+    guard: null
+    by: John
+    event: null
+  - from: due
+    to: started
+    trigger: late or missed
+    guard: over the threshold; late action refresh stage
+    by: the system, under the standing approval
+    event: null
+  - from: due
+    to: skipped
+    trigger: late or missed
+    guard: over the threshold; late action skip
+    by: null
+    event: null
+  - from: due
+    to: missed (recorded)
+    trigger: a later recurrence was also missed
+    guard: not the latest missed recurrence
+    by: null
+    event: recorded as missed
+  - from: due
+    to: dropped
+    trigger: the next one is due
+    guard: waiting for his approval
+    by: null
+    event: recorded
+  also_written:
+  - a schedule's next run under queue one
+  - recurrence of a schedule
+  - recurrence start
+  decided_by:
+  - FV-D138
+  - FV-D137
+  - RQ-M3
+  - SD-168
+  where: ANSWERS.md#decisions FV-D138
+  words: 'The installation default is to queue one: it starts when the last ends, and at most one waits. [...] Under
+    the threshold the recurrence starts by itself under the standing approval, late [...] Over it, the schedule''s
+    declared **late action** applies.'
+  note: 'Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from
+    prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the
+    source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.scheduled-watch.md#decided FV-D138
+  - ANSWERS.md#terms
+  - DIRECTIVES.md#register SD-168
+  - ANSWERS.md#decisions FV-D138
+  - FINAL-QUESTIONS.md#c3 RQ-M3
+  joined:
+    keys:
+    - recurrence
+    - recurrence of a schedule
+    - recurrence start
+    - schedule s next run under queue one
+    why: 'all four read FV-D138 and SD-168: one recurrence, due, queued under queue one, started (on time or late),
+      held with a notice past the lateness threshold, skipped, missed or dropped. answers-e states it whole'
+- name: registered report
+  states:
+  - candidate
+  - accepted
+  transitions:
+  - from: null
+    to: candidate
+    trigger: submit of the report (register as a candidate)
+    guard: null
+    by: Mission Control engine
+    event: null
+  - from: candidate
+    to: accepted
+    trigger: 'the export is accepted on the chosen line (effect: mark accepted)'
+    guard: workflow accepted on the chosen line; after the checkpoint
+    by: Mission Control (Publisher effect)
+    event: null
+  also_written:
+  - registered report (Knowledge Services)
+  decided_by:
+  - TO-46
+  - SD-33
+  - SD-132
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  words: '### 10.2 Registered reports: candidate, then accepted [...] A report is registered at submit **as a candidate**.
+    Only the judges named in a plan can read it. [...] Mission Control tells Knowledge Services when it is **accepted**.
+    Only then can anything else read it.'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication 10.1 sequence diagram
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#today
+- name: release statement
+  states:
+  - drafted
+  - signed
+  transitions:
+  - from: drafted
+    to: signed
+    trigger: the person signs
+    guard: null
+    by: the release signer (a person)
+    event: null
+  decided_by:
+  - EM-25
+  where: EVALUATION-PROPOSAL.md#q-gate EM-25
+  words: an agent drafts the release statement and you sign it
+  note: 'States named by me from "drafts" and "sign"; the source gives no status names. Restored by the interviewer
+    on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVALUATION-PROPOSAL.md#q-gate EM-25
+- name: request
+  states:
+  - open
+  - answered
+  - defaulted
+  transitions:
+  - from: open
+    to: answered
+    trigger: the caller answers
+    guard: the caller is able to answer
+    by: the caller
+    event: null
+  - from: open
+    to: answered
+    trigger: the Mission Control agent answers, citing its basis
+    guard: a Decide, Review or Stuck request covered by the brief, the planning conversation or an earlier answer
+    by: the Mission Control agent
+    event: the answer records who gave it and on what basis
+  - from: open
+    to: answered
+    trigger: a person answers
+    guard: null
+    by: a person
+    event: the answer records who gave it and on what basis
+  - from: open
+    to: defaulted
+    trigger: the deadline passes
+    guard: the way to wait is default after a deadline; never for approvals or access
+    by: the system
+    event: null
+  decided_by:
+  - FV-D74
+  where: ANSWERS.md#decisions FV-D74
+  words: three ways to wait (block, carry on, default after a deadline); requests go to the nearest party able to
+    answer (the caller, then the Mission Control agent, then a person)
+  note: 'The status names are the extractor''s; the row names the moves, not the statuses. Restored by the interviewer
+    on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler
+    had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#decisions FV-D74
+- name: run
+  states:
+  - name: pending
+    meaning: the configuration is sealed and the run waits for a launch decision; launch.waiting when it needs a
+      person
+    where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement; RUNTIME-PROPOSAL.md#starts
+  - name: active
+    meaning: started by start_run; units are admitted only while the run is active (RT-42)
+    where: RUNTIME-PROPOSAL.md#path; DIRECTIVES.md#register SD-57
+  - name: paused
+    meaning: 'a pause on the run: the scheduler admits nothing under its prefix and running units pause at their
+      next boundary'
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#events (run.paused, run.resumed); RUNTIME-PROPOSAL.md#q-scheduler
+  - name: ended
+    meaning: run.ended, with one of completed, failed, stopped; the run result is written at completion
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#events; TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  transitions:
+  - from: null
+    to: pending
+    trigger: '`submit`, `seal_configuration` through 05''s `create_pending_run`'
+    guard: The seal's guards
+    by: '`seal_configuration`, through 05''s `create_pending_run`'
+    event: launch.waiting
+  - from: pending
+    to: pending
+    trigger: '`start`, refused: nothing is written, the transaction rolling back'
+    guard: No branch of the decision order passes (A5 step 3 d)
+    by: '`start_run`'
+    event: null
+  - from: pending
+    to: active
+    trigger: start
+    guard: 'A launch decision can be written for exactly the sealed hash: at build step 2, the run''s one-start
+      approval is effectively `approved` for that hash'
+    by: '05''s `start_run`: `decide_launch`, then 05''s part'
+    event: launch.decided; run.started
+  - from: active
+    to: paused
+    trigger: pause on the run
+    guard: null
+    by: a person or the Mission Control agent (a command)
+    event: run.paused
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#events; ANSWERS.md#decisions FV-D54
+  - from: paused
+    to: active
+    trigger: resume
+    guard: null
+    by: a person or the Mission Control agent (a command)
+    event: run.resumed
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#events
+  - from: active
+    to: ended
+    trigger: nothing can run and the run is closed (run_closed)
+    guard: outcome completed
+    by: the tick; complete_run writes the run result
+    event: run.ended
+    where: RUNTIME-PROPOSAL.md#handlers
+  - from: active
+    to: ended
+    trigger: fail_fast, or every open unit is a hold past its last deadline and nothing runs
+    guard: outcome failed
+    by: the tick
+    event: run.ended
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle (3.5); RUNTIME-PROPOSAL.md#handlers
+  - from: active
+    to: ended
+    trigger: a person's stop (the cancel saga); a budget wait's last deadline (the run stops with its partial result);
+      the tenant is suspended
+    guard: outcome stopped
+    by: a person; the engine
+    event: run.ended
+    where: RUNTIME-PROPOSAL.md#path; FINAL-QUESTIONS.md#i2; DIRECTIVES.md#register SD-178
+  - from: paused
+    to: ended
+    trigger: a person's stop
+    guard: outcome stopped
+    by: a person
+    event: run.ended
+    where: ANSWERS.md#decisions FV-D54
+  - from: active
+    to: active
+    trigger: '`start` again: the first result, nothing written'
+    guard: The launch decision exists
+    by: a person or an agent, through 04's `start` (`mc_api`)
+    event: null
+  - from: paused
+    to: paused
+    trigger: '`start` again: the first result, nothing written'
+    guard: The launch decision exists
+    by: a person or an agent, through 04's `start` (`mc_api`)
+    event: null
+  - from: ended
+    to: ended
+    trigger: 'a tick of an ended run: the outstanding cancels are listed, no decision row'
+    guard: The decision set is empty
+    by: the tick
+    event: null
+  also_written:
+  - run (after a database restore)
+  - run (at launch)
+  - run (ending on holds)
+  - run (launch)
+  - running mission under run control
+  - running workflow (under the commands)
+  - workflow (budget)
+  - workflow (on an unfixable fault)
+  decided_by:
+  - RT-41
+  - SD-57
+  - SD-104
+  - FV-D110
+  - RT-43
+  - FV-D137
+  - FV-D144
+  - RQ-P3
+  - RT-42
+  - FV-D38
+  - FV-D56
+  - FV-D54
+  - FV-D61
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  words: 'Admission and start are already two steps: submitting a workflow creates a run that waits as pending,
+    and only a start moves it'
+  note: the run's budget and fault behaviour in John's word 'workflow'; merged into the run (see the join). 'needs
+    budget' is D-4; the pause on an unfixable fault of FV-D56 is, in the runtime, the unit's waiting with a task
+    for a person
+  stated_in:
+  - ../../features/mc/mc.run-control.md#outcome
+  - ANSWERS.md#decisions FV-D38
+  - ANSWERS.md#decisions FV-D56
+  - ANSWERS.md#decisions FV-D54
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#directives SD-57
+  - RUNTIME-PROPOSAL.md#handlers
+  - RUNTIME-PROPOSAL.md#can
+  - RUNTIME-PROPOSAL.md#scheduler
+  - RUNTIME-PROPOSAL.md#directives SD-104
+  - RUNTIME-PROPOSAL.md#path
+  - RUNTIME-PROPOSAL.md#starts
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#resolve
+  - ANSWERS.md#decisions FV-D110
+  - DIRECTIVES.md#register SD-57
+  - ANSWERS.md#decisions FV-D137
+  - FINAL-QUESTIONS.md#c2 RQ-I2
+  - ANSWERS.md#decisions FV-D144
+  differs:
+  - attr: transitions
+    values:
+    - value: the run ends failed by fail_fast, by a person's stop, or when nothing can run and nobody answers (FV-D94)
+      id: runtime-2/90-check-missing/state_machines/1
+    - value: run.ended carries completed, failed or stopped (FV-D109 EH-2)
+    - value: the run ends when nothing else in it can run (FV-D137)
+      id: answers-e/02-d136-d138/state_machines/2
+    why: the runtime's 'ends failed' for holds past their deadline stands; whether a person's stop ends the run
+      failed or stopped is D-3
+    stands: runtime-2/90-check-missing/state_machines/1
+  - attr: states
+    values:
+    - value: every run active after the restore point is held for a person (FV-D144 RQ-P3)
+      id: answers-e/05-d144/state_machines/3
+    - value: no run status 'held' in any other source
+    why: 'read as a hold on an active run (the terms row: anything in a run that waits on a person), not a run status
+      of its own; listed under What is thin'
+    stands: answers-e/05-d144/state_machines/3
+  - attr: states
+    values:
+    - value: the workflow waits in a 'needs budget' state (FV-D38)
+      id: answers-a/04-decisions-d32-d40/state_machines/1
+    - value: a declared budget line holds units with the wait reason budget, and the lines warn, wind down and pause
+        (FV-D120 I.6, I.7); a budget wait is a hold (FV-D137)
+    why: 'is ''needs budget'' a stored run status or the name shown for an open budget-wait hold: D-4'
+  joined:
+    keys:
+    - run
+    - workflow
+    - running workflow
+    - running mission under run control
+    why: 'one execution of a workflow: FV-D38''s budget states, FV-D54''s pause, resume and stop, FV-D56''s pause
+      on a fault and the run-control card''s acts all act on the run whose launch states FV-D110 gives'
+  dispute: D-4
+  ruled_by:
+  - FV-D110
+- name: sandbox temperature
+  states:
+  - Cold
+  - Warm
+  - Hot
+  transitions:
+  - from: Cold
+    to: Hot
+    trigger: pull the image, run the kit, place the files (minutes)
+    guard: null
+    by: null
+    event: null
+  - from: Warm
+    to: Hot
+    trigger: restore or resume (seconds)
+    guard: null
+    by: null
+    event: null
+  where: ANSWERS.md#model
+  words: '| Cold | Only the recipe [...] | Warm | A prepared snapshot, or a stopped instance [...] | Hot | A running
+    instance, idle'
+  note: 'The source gives the temperatures and their start paths, not a stated machine; the transitions are my reading
+    of the start-time column. Cooling moves are not stated. Restored by the interviewer on 2026-11-26. A checker
+    deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged it, and
+    its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#model
+- name: schedule (on a new workflow version)
+  states:
+  - on the old version
+  - moved to the new version
+  - waiting
+  transitions:
+  - from: on the old version
+    to: moved to the new version
+    trigger: John moves it on the approval page when he publishes
+    guard: null
+    by: John
+    event: null
+  - from: on the old version
+    to: waiting
+    trigger: not moved at publication
+    guard: not a followed outside item
+    by: null
+    event: waiting notice
+  - from: waiting
+    to: moved to the new version
+    trigger: a person shown the difference approves
+    guard: null
+    by: a person
+    event: null
+  decided_by:
+  - RQ-M6
+  where: FINAL-QUESTIONS.md#m6 RQ-M6
+  words: the next recurrence waits for a person shown the difference [...] the approval page lists the schedules
+    on that workflow and you may move them in the same act. Any not moved wait
+  note: 'Restored by the interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from
+    prose. The state-machine reconciler had judged it, and its judgement stands (ruling SM-R1): state names the
+    source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - FINAL-QUESTIONS.md#m6 RQ-M6
+- name: scope hint flag
+  states:
+  - clear
+  - set
+  transitions:
+  - from: clear
+    to: set
+    trigger: settle_unit_attempt
+    guard: null
+    by: a unit of the scope
+    event: the unit that set it Signals hint to the scope
+  - from: set
+    to: set
+    trigger: settle_unit_attempt
+    guard: null
+    by: another unit of the scope
+    event: null
+  - from: set
+    to: clear
+    trigger: a tick, in a short transaction of its own before it loads state
+    guard: null
+    by: the tick
+    event: null
+  decided_by:
+  - EX-46
+  where: RUNTIME-PROPOSAL.md#unit
+  words: A scope has a flag row. `settle_unit_attempt` sets it, and a unit sends its Signal only if it was the one
+    that set it.
+  note: The state names clear and set are mine; the source says the flag is set and cleared.
+  extractors_reading: true
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+- name: stage sandbox
+  states:
+  - running
+  - stopped and kept
+  - snapshotted
+  transitions:
+  - from: running
+    to: snapshotted
+    trigger: stage end
+    guard: null
+    by: null
+    event: null
+  - from: running
+    to: stopped and kept
+    trigger: the stage waits on a person (a checkpoint, an answer, budget)
+    guard: null
+    by: null
+    event: null
+  - from: stopped and kept
+    to: running
+    trigger: the wait ends
+    guard: null
+    by: null
+    event: null
+  decided_by:
+  - FV-D40
+  where: ANSWERS.md#decisions FV-D40
+  words: Stage sandboxes are short-lived, with a snapshot at stage end; they are stopped and kept only while the
+    stage waits on a person (a checkpoint, an answer, budget).
+  note: '''stopped and kept'' and ''a snapshot at stage end'' are FV-D40''s words; ''running'' is a label; the return
+    from stopped and kept when the wait ends is a reading (cards-3 says it is not stated)'
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#decided FV-D40
+  - ../../features/mc/mc.sandbox-environment.md#decided FV-D40
+  - ANSWERS.md#decisions FV-D40
+- name: standing approval
+  states:
+  - pending
+  - active
+  - lapsed
+  - revoked
+  transitions:
+  - from: null
+    to: pending
+    trigger: 'a schedule, a trigger, a link, or a renewal: 17''s seal of the stable part'
+    guard: The stable part is sealed; a renewal names an `active` or `lapsed` standing approval of the same workflow
+    by: The caller of 17's operation
+    event: null
+  - from: pending
+    to: active
+    trigger: '`approve` yes, `record_approval`'
+    guard: As for the one-start approval; the stable hash sent is the row's
+    by: A person
+    event: null
+  - from: pending
+    to: revoked
+    trigger: '`approve` no'
+    guard: As above
+    by: A person
+    event: null
+  - from: pending
+    to: lapsed
+    trigger: 30 days pass, computed
+    guard: '`lapses_at` has passed'
+    by: 'Nobody: computed'
+    event: null
+  - from: active
+    to: active
+    trigger: 'a start it covers: `start_run`, branch `standing`'
+    guard: The stable part has the approved hash and the per-run part moved only in the allowed ways (FV-D110 RT-44)
+    by: The caller of the start
+    event: null
+  - from: active
+    to: revoked
+    trigger: '`revoke_approval`'
+    guard: The caller is a `person`
+    by: A person
+    event: null
+  - from: active
+    to: lapsed
+    trigger: 90 days pass, or its renewal becomes `active`
+    guard: '`lapses_at` has passed, or the renewal''s transaction'
+    by: Nobody, or `record_approval` of the renewal
+    event: null
+  also_written:
+  - approval
+  - approval (lapse)
+  decided_by:
+  - RQ-I2
+  - PG-16
+  - PG-17
+  - FV-D134
+  - FV-D110
+  - RT-49
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval
+  words: An approval for one start is used once, and lapses unused after a stated time (24 hours to start)
+  note: 'The source says ''lapses unused'' (I write ''lapsed'') and ''A person can revoke it'' (I write ''revoked'').
+    The state of a standing approval before it is revoked is not named. Restored by the interviewer on 2026-11-26.
+    A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged
+    it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval
+  - FINAL-QUESTIONS.md#i2 RQ-I2
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#q-grants PG-17
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#revoke
+  - ANSWERS.md#superseded
+  - ANSWERS.md#decisions FV-D134
+  split_from: approval
+  ruled_by:
+  - FV-D134
+- name: subagent (by the verbs)
+  states:
+  - running
+  - waiting on its caller
+  - waiting on a person
+  - finished
+  - closed
+  transitions:
+  - from: null
+    to: running
+    trigger: spawn
+    guard: null
+    by: the calling agent
+    event: subagent start
+  - from: running
+    to: waiting on its caller
+    trigger: ask back
+    guard: null
+    by: the subagent
+    event: null
+  - from: running
+    to: waiting on a person
+    trigger: the subagent opens a question or an approval for a person
+    guard: null
+    by: the subagent
+    event: one line to the caller that it is waiting on a person
+  - from: running
+    to: running
+    trigger: send or interrupt
+    guard: null
+    by: the calling agent
+    event: null
+  - from: running
+    to: finished
+    trigger: it reports
+    guard: null
+    by: the subagent
+    event: subagent finish
+  - from: finished
+    to: running
+    trigger: resume (context intact)
+    guard: null
+    by: the calling agent
+    event: null
+  - from: finished
+    to: closed
+    trigger: close (releases its sandbox)
+    guard: null
+    by: the calling agent
+    event: null
+  decided_by:
+  - FV-D67
+  - FV-D63
+  where: ANSWERS.md#decisions FV-D67
+  words: ask back (the subagent questions its caller and waits), status (one line per subagent), wait (until one
+    or several report), interrupt (stop one subagent's current step, optionally with a new instruction), resume
+    (follow up with a finished subagent, its context intact), close (end it and release its sandbox)
+  note: 'The status names are the extractor''s, read from the verbs'' meanings; the row names verbs, not statuses.
+    Whether close applies from running too is not stated. Restored by the interviewer on 2026-11-26. A checker deleted
+    this entry as a state machine assembled from prose. The state-machine reconciler had judged it, and its judgement
+    stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#decisions FV-D67
+- name: takeover
+  states:
+  - agent in control
+  - held by a person
+  transitions:
+  - from: agent in control
+    to: held by a person
+    trigger: a person takes the sandbox
+    guard: null
+    by: a person
+    event: null
+  - from: held by a person
+    to: agent in control
+    trigger: control returns
+    guard: null
+    by: null
+    event: a recorded addition of what the person changed
+  also_written:
+  - control of a sandboxed browser, terminal or notebook
+  - sandbox control
+  decided_by:
+  - SD-170
+  where: DIRECTIVES.md#register SD-170
+  words: While a person holds a sandbox, no model receives its screen or input. What the person changed reaches
+    the agent only as a recorded addition when control returns
+  note: 'State names mine; while held, no model receives its screen or input. Restored by the interviewer on 2026-11-26.
+    A checker deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged
+    it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.sandbox-lab.md#outcome
+  - DIRECTIVES.md#register SD-170
+  joined:
+    keys:
+    - sandbox control
+    - control of a sandboxed browser terminal or notebook
+    why: 'both are the person taking a sandbox and handing it back, which the terms table names takeover (FV-D144
+      RQ-F2): no model sees the screen, and the change returns as a recorded addition. Whether the unit it pauses
+      has a stored status `paused` is D-2'
+  dispute: D-2
+- name: tenant
+  states:
+  - suspended
+  transitions:
+  - from: null
+    to: suspended
+    trigger: suspend a tenant
+    guard: null
+    by: the installation's owner
+    event: null
+  also_written:
+  - tenant (suspension)
+  decided_by:
+  - E-6
+  - SD-178
+  - SD-145
+  - FV-D146
+  where: OFFER-AND-ACCESS-PROPOSAL.md#consequences E-6
+  words: 'The installation''s owner can suspend a tenant: it starts nothing, its running work stops at the next
+    boundary, and its record stays'
+  note: only 'suspended' is a source's word; the state before it ('active' in register-2, 'signed up' in answers-e)
+    and any lift of a suspension are not stated
+  extractors_reading: true
+  stated_in:
+  - DIRECTIVES.md#register SD-178
+  - ANSWERS.md#decisions FV-D146
+  - OFFER-AND-ACCESS-PROPOSAL.md#consequences E-6
+- name: tick
+  states:
+  - received
+  - cleared
+  - read
+  - loaded
+  - stepped
+  - committed
+  - returned
+  transitions:
+  - from: received
+    to: returned
+    trigger: 'T-1: `tick_reply`'
+    guard: A tick record with this tick id exists
+    by: '`tick_reply`, A1 step 1'
+    event: null
+  - from: received
+    to: cleared
+    trigger: 'T-2: `clear_hint`'
+    guard: null
+    by: '`clear_hint`, A1 step 3, its own transaction'
+    event: null
+  - from: cleared
+    to: read
+    trigger: 'T-3: `read_capacity`, `run_sealed_values`'
+    guard: A configuration row exists, and its scheduler version is served
+    by: '`read_capacity` and `run_sealed_values`, A1 steps 4 and 5'
+    event: null
+  - from: read
+    to: loaded
+    trigger: 'T-4: `load_state`'
+    guard: The run and its head exist, and the run is not `pending`
+    by: '`load_state`, A1 step 6, one statement'
+    event: null
+  - from: loaded
+    to: stepped
+    trigger: 'T-5: `Scheduler.step`, `seal_plan`'
+    guard: The graph holds only what step 2 builds
+    by: '`Scheduler.step` and `seal_plan`, A1 step 7'
+    event: null
+  - from: stepped
+    to: committed
+    trigger: 'T-6: `apply_decisions`'
+    guard: The tick lock is held; the head is at the loaded position; the run is `active`, or `ended` with no decisions;
+      the kinds are built; the argument is within 4,194,304 bytes
+    by: '`apply_decisions`, A1 step 9'
+    event: null
+  - from: stepped
+    to: returned
+    trigger: 'T-6a: a stored reply'
+    guard: A tick record with this tick id exists, written while this one waited for the tick lock
+    by: '`apply_decisions` step 2'
+    event: null
+  - from: stepped
+    to: loaded
+    trigger: 'T-7: `HEAD_MOVED`, fewer than three times'
+    guard: null
+    by: '`HEAD_MOVED`, fewer than three times'
+    event: null
+  - from: stepped
+    to: returned
+    trigger: 'T-8: `HEAD_MOVED` the third time'
+    guard: null
+    by: '`HEAD_MOVED` the third time'
+    event: null
+  - from: committed
+    to: returned
+    trigger: T-9
+    guard: null
+    by: A1 step 10
+    event: null
+  where: ../../specs/mc/05-engine.md#s6-tick 05 6.7
+  words: One run of the activity `tick`, on the scheduler's queue, under `mc_decider` (7.6; A1).
+  stated_in:
+  - ../../specs/mc/05-engine.md#s6-tick 05 6.7
+  decided_by: null
+  ruled_by: []
+- name: unit
+  states:
+  - name: blocked
+    meaning: its join rule, when and bindings do not yet release it
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle
+  - name: ready
+    meaning: Released and not admitted
+    where: ../../specs/mc/05-engine.md#s6-for-00 05 6.8
+  - name: running
+    meaning: admitted by the tick
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle
+  - name: waiting
+    meaning: needs a person, an event or budget; also a fault nobody inside can fix, with a task for a person
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; RUNTIME-PROPOSAL.md#containers
+  - name: accepted
+    meaning: its outputs passed acceptance; the head moved in a decision
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - name: rejected
+    meaning: its outputs failed after the repair turn and the declared attempts; held for a person (class open)
+      until a revise, a redo or the hold's deadline closes it (class closed)
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; RUNTIME-PROPOSAL.md#activation
+  - name: failed
+    meaning: 'a fault nobody inside can fix, where the author declared on_fail: fail or route; or a retry is needed
+      after a fix'
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle
+  - name: cancelled
+    meaning: a stop, surplus (first, quorum with cancel_rest, map surplus), a go back, or a required upstream that
+      ended without acceptance (reason upstream_not_accepted)
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; RUNTIME-PROPOSAL.md#activation
+  - name: skipped
+    meaning: 'will never run and that is not a failure: route not taken, when false (reason when_false), or a required
+      plain binding from a skipped source'
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; RUNTIME-PROPOSAL.md#activation
+  - name: invalidated
+    meaning: an accepted unit inside a go back or a fork's invalidation set
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; RUNTIME-PROPOSAL.md#go-back
+  - name: paused
+    meaning: a running unit stopped at its boundary by a pause or a takeover; left by resume
+    where: ANSWERS.md#decisions FV-D159
+  transitions:
+  - from: null
+    to: blocked
+    trigger: 'U-1: `start_run`'
+    guard: 04's `decide_launch` passed and did not report a repeat; the run is `pending` (else `MC599` `run_not_pending`)
+    by: '`start_run` step 6, called by 04''s `start` handler under `mc_api`'
+    event: null
+  - from: blocked
+    to: blocked
+    trigger: 'U-2: wait, `upstream`'
+    guard: Activation gives `wait` (A3), and the stored wait reason, detail or release result differ from (`upstream`,
+      the upstream named, `wait`)
+    by: A2 rule 3.2, `wait`
+    event: null
+  - from: blocked
+    to: ready
+    trigger: 'U-3: release'
+    guard: Tables 2 and 3 of A3 release, table 4's `when` holds or is absent, and table 5's bindings release
+    by: A2 rule 3.2, `release`
+    event: stage.ready
+  - from: blocked
+    to: skipped
+    trigger: 'U-4: skip: `route_not_taken`, `input_skipped`, `when_false`, `when_unknown`'
+    guard: 'A3 gives `skip`: `route_not_taken` (table 2, row 2.5), `input_skipped` (rows 2.6, 3.1 to 3.5, table
+      5), `when_false` or `when_unknown` (table 4), and no binding gives `closed`'
+    by: A2 rule 3.2, `skip`
+    event: stage.skipped
+  - from: blocked
+    to: cancelled
+    trigger: 'U-5: closed'
+    guard: 'A3 gives `closed`: a required upstream ended without acceptance (SD-106)'
+    by: A2 rule 3.2, `closed`
+    event: stage.cancelled
+  - from: ready
+    to: ready
+    trigger: 'U-6: wait: `pending_guard`, `declared_cap`, `worker_capacity`'
+    guard: The pending guard is full (`pending_guard`, detail the width), the declared `max_sessions` is reached
+      (`declared_cap`, detail `max_sessions`), or no free slot is left on the unit's queue class (`worker_capacity`,
+      detail the class); and the stored reason or detail differ
+    by: A2 rule 4.4 a, b or c
+    event: null
+  - from: ready
+    to: running
+    trigger: 'U-7: `Admit`, `admit_units`'
+    guard: No rule of 4.4 a to d held it; at `admit_units`, the unit is `ready`, the attempt is its attempt plus
+      1, its transfer plan is present and no row of that attempt exists (else `DECISION_CONFLICT`)
+    by: A2 rule 4.4 e, `Admit`; `admit_units`
+    event: stage.admitted
+  - from: running, paused or waiting, pending
+    to: accepted
+    trigger: 'U-8: a settlement of the current attempt'
+    guard: The settlement of the current attempt is `complete` and holds every required output; at `decide_results`,
+      the attempt row is settled, not yet decided, and its result hash is the decision's (else `DECISION_CONFLICT`)
+    by: A2 rule 1.2 b, the failure policy (A4)
+    event: stage.accepted
+  - from: running, paused or waiting, pending
+    to: rejected
+    trigger: 'U-9: a settlement of the current attempt; not held'
+    guard: Class `incomplete`, `declined` or `cut_short`, or `complete` lacking a required output; the stage declares
+      `on_reject`, of either form
+    by: the same
+    event: stage.rejected
+  - from: running, paused or waiting, pending
+    to: rejected
+    trigger: 'U-10: a settlement of the current attempt; held'
+    guard: The same classes; the stage declares no `on_reject`
+    by: the same
+    event: stage.rejected
+  - from: running, paused or waiting, pending
+    to: failed
+    trigger: 'U-11: a settlement of the current attempt'
+    guard: Class `refused` or `fault`; the stage declares `on_fail`, of either form (ruling Q-5)
+    by: the same
+    event: stage.failed
+  - from: running, paused or waiting, pending
+    to: waiting
+    trigger: 'U-12: a fault'
+    guard: Class `refused` or `fault`; the stage declares no `on_fail`
+    by: the same
+    event: stage.waiting
+  - from: running, paused or waiting, pending
+    to: waiting
+    trigger: 'U-13: an uncertain settlement'
+    guard: Class `uncertain`, whatever the stage declares (ruling Q-8)
+    by: the same
+    event: stage.waiting
+  - from: running, paused or waiting, pending
+    to: cancelled
+    trigger: 'U-14: a settlement `stopped`'
+    guard: Class `stopped`
+    by: the same
+    event: stage.cancelled
+  - from: running, paused or waiting, pending
+    to: waiting
+    trigger: 'U-15: the condition `waiting`'
+    guard: The newest undecided condition of the current attempt is `waiting` (06 recorded it with `record_unit_condition`)
+    by: A2 rule 1.3 b
+    event: stage.waiting, when the status changed
+  - from: running, paused or waiting, pending
+    to: paused
+    trigger: 'U-16: the condition `paused`'
+    guard: The condition is `paused`
+    by: A2 rule 1.3 c
+    event: stage.paused, from build step 4
+  - from: running, paused or waiting, pending
+    to: running
+    trigger: 'U-17: the condition `resumed`'
+    guard: The condition is `resumed`
+    by: A2 rule 1.3 d
+    event: stage.resumed, from build step 4
+  - from: any open unit
+    to: cancelled
+    trigger: 'U-18: `fail_fast`'
+    guard: The graph declares `fail_fast`, and a unit ended `rejected` or `failed`, not held, in this step
+    by: A2 rule 1.6, `fail_fast`
+    event: stage.cancelled
+  - from: an open upstream
+    to: cancelled
+    trigger: 'U-19: `surplus`'
+    guard: The consumer's rule is `first`, or `quorum` with `cancel_rest`, and released while this upstream was
+      open
+    by: A2 rule 3.2, the `surplus` of `release`
+    event: stage.cancelled
+  - from: cancelled, pending
+    to: cancelled
+    trigger: 'U-20: the tick settles the attempt `stopped`'
+    guard: Its start was listed, and it is silent
+    by: A2 rule 1.7
+    event: null
+  - from: any
+    to: unchanged
+    trigger: 'U-21: an absorbed settlement or condition'
+    guard: A settlement or a condition of an attempt that is not the current one, or of a unit that is settled already
+      or no longer pending
+    by: A2 rules 1.2 a, 1.3 a
+    event: null
+  - from: running
+    to: cancelled
+    trigger: 'go back to stage S: a cancel directive'
+    guard: the unit is in the invalidation set
+    by: the tick
+    event: stage.cancelled
+    where: RUNTIME-PROPOSAL.md#go-back
+  - from: rejected
+    to: ready
+    trigger: redo or revise by a person
+    guard: while held (class open)
+    by: a person; decided by the tick
+    event: null
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle
+  - from: failed
+    to: ready
+    trigger: retry after a fix
+    guard: null
+    by: a person
+    event: null
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle
+  - from: waiting
+    to: blocked
+    trigger: 'a checkpoint''s revise or redo: the producing unit gets attempt n+1; the checkpoint opens again when
+      the producer is accepted again'
+    guard: a checkpoint unit
+    by: a person; decided by the tick
+    event: null
+    where: RUNTIME-PROPOSAL.md#go-back
+  - from: waiting
+    to: accepted
+    trigger: a checkpoint is accepted, or the person edits it (the person's revision as the head)
+    guard: a checkpoint unit
+    by: a person; decided by the tick
+    event: checkpoint.resolved
+    where: RUNTIME-PROPOSAL.md#go-back
+  - from: accepted
+    to: invalidated
+    trigger: 'go back or fork: the unit is in the invalidation set'
+    guard: null
+    by: the tick
+    event: stage.invalidated
+    where: STAGE-GRAPH-PROPOSAL.md#lifecycle; RUNTIME-PROPOSAL.md#go-back
+  also_written:
+  - checkpoint unit
+  - unit (as touched by transfer)
+  - unit (consumer of a required upstream)
+  - unit (takeover)
+  - unit (takeover, detail)
+  - unit (the move named by stage.resumed)
+  - unit (timed moments)
+  decided_by:
+  - SG-9
+  - SG-10
+  - LV-36
+  - EX-8
+  - EX-38
+  - EX-11
+  - EX-10
+  - FV-D159
+  - FV-D120
+  - SD-106
+  - FV-D144
+  - RQ-F2
+  - SD-116
+  where: STAGE-GRAPH-PROPOSAL.md#lifecycle
+  words: '[*] --> blocked blocked --> ready: rule and when hold blocked --> skipped: route not taken ready --> running:
+    admitted running --> waiting: needs a person, an event or budget waiting --> running: answered, arrived or raised
+    running --> accepted: outputs pass acceptance running --> rejected: outputs fail, attempts used running -->
+    failed: fault nobody inside can fix running --> cancelled: stop or surplus rejected --> ready: redo or revise
+    failed --> ready: retry after a fix accepted --> invalidated: go back or fork accepted --> [*] skipped --> [*]
+    cancelled --> [*]'
+  note: Section 3.5 implies rejected and failed also wait for a person; section 2.4 adds map row status timed_out,
+    which is not a unit status. The diagram has no transition out of invalidated, rejected or failed to an end state.
+  stated_in:
+  - ANSWERS.md#terms
+  - STAGE-GRAPH-PROPOSAL.md#lifecycle
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - STREAMING-PROPOSAL.md#workflow
+  - STREAMING-PROPOSAL.md#q-workflow LV-36
+  - RUNTIME-PROPOSAL.md#activation
+  - RUNTIME-PROPOSAL.md#containers
+  - RUNTIME-PROPOSAL.md#go-back
+  - RUNTIME-PROPOSAL.md#q-scheduler EX-8
+  - RUNTIME-PROPOSAL.md#touches EX-8
+  - ANSWERS.md#superseded
+  - DIRECTIVES.md#register SD-106
+  - DIRECTIVES.md#register SD-116
+  - ANSWERS.md#decisions FV-D144
+  - FINAL-QUESTIONS.md#f2 RQ-F2
+  differs:
+  - attr: transitions
+    values:
+    - value: 'running -> failed: fault nobody inside can fix (the diagram of 3.4)'
+      id: stage-graph/07-edges/state_machines/1
+    - value: 'a fault nobody inside can fix: waiting and a task for a person (failure policy, FV-D120)'
+      id: runtime-2/06-containers-slots-failure/state_machines/1
+    why: 'Stage Graph''s own table in 3.5 says the default is that the stage waits and a task opens, with on_fail:
+      fail as the author''s choice; the runtime, later, writes the same. The diagram draws only the declared case'
+    stands: runtime-2/06-containers-slots-failure/state_machines/1
+  - attr: states
+    values:
+    - value: '''All eleven statuses are stored on the unit''; the diagram names ten'
+      id: stage-graph/07-edges/state_machines/1
+    - value: the unit is paused while he takes the controls (FV-D144 RQ-F2)
+      id: answers-e/05-d144/state_machines/2
+    - value: paused is a wait reason for a ready unit, and a session result for a running one; no stored unit status
+      id: runtime-2/06-containers-slots-failure/state_machines/1
+    why: the eleventh status is not named anywhere; D-2
+  - attr: transitions
+    values:
+    - value: cancelled by a stop or as surplus (FV-D94, 3.4)
+      id: runtime-1/02-touches/state_machines/1
+    - value: 'one more way: a required upstream ended without acceptance, reason stored (FV-D120 EX-8, SD-106)'
+      id: answers-d/30-superseded-05/state_machines/1
+    why: the superseded table records FV-D120 EX-8 as an addition, taken above as blocked -> cancelled
+    stands: answers-d/30-superseded-05/state_machines/1
+  dispute: D-1
+  joined:
+    keys:
+    - unit
+    - checkpoint unit
+    why: a checkpoint is a unit of the kind checkpoint; its waiting -> accepted and waiting -> blocked moves (runtime
+      go back) are unit transitions, merged into the unit
+  ruled_by:
+  - FV-D159
+  - FV-D167
+  - FV-D159
+- name: unit attempt (start and liveness)
+  states:
+  - admitted
+  - start_listed
+  - session_started
+  - alive
+  - silent
+  - condition_recorded
+  - cancel_listed
+  - settled
+  - decided
+  transitions:
+  - from: null
+    to: admitted
+    trigger: 'A-1: `admit_units`'
+    guard: As U-7
+    by: the tick (`mc_decider`)
+    event: null
+  - from: admitted
+    to: start_listed
+    trigger: 'A-2: `outstanding_work`'
+    guard: The run is not `ended`; the unit is `running`, `paused` or `waiting`; no settlement; never listed
+    by: the tick
+    event: null
+  - from: start_listed
+    to: session_started
+    trigger: 'A-3: `record_session_started`'
+    guard: The row exists and has no settlement
+    by: the unit (`mc_unit`)
+    event: null
+  - from: session_started
+    to: session_started
+    trigger: 'A-4: `mark_alive`, `record_alive`'
+    guard: The row exists
+    by: the unit (`mc_unit`)
+    event: null
+  - from: start_listed or session_started
+    to: silent
+    trigger: 'A-5: no mark within `silence_bound_s`'
+    guard: No mark within `silence_bound_s`, 180 seconds
+    by: nobody
+    event: null
+  - from: silent
+    to: start_listed
+    trigger: 'A-6: `outstanding_work` lists it again'
+    guard: As A-2, and the unit is silent
+    by: the tick
+    event: null
+  - from: any condition with no settlement
+    to: settled
+    trigger: 'A-7: `settle_unit_attempt`'
+    guard: The row exists; the class is one of the eight
+    by: the unit (`mc_unit`)
+    event: null
+  - from: admitted
+    to: settled
+    trigger: 'A-8: `decide_results`, `stopped`: settled and decided by the tick, never listed, the unit `cancelled`'
+    guard: The row has no settlement
+    by: the tick
+    event: null
+  - from: silent
+    to: settled
+    trigger: 'A-9: `decide_results`, `stopped`: settled and decided by the tick, start listed and silent, the unit
+      `cancelled`'
+    guard: The same
+    by: the tick
+    event: null
+  - from: start_listed
+    to: cancel_listed
+    trigger: 'A-10: `outstanding_work`'
+    guard: No cancel listed yet, or the last one is older than the bound and an alive mark is newer than it
+    by: the tick
+    event: null
+  - from: condition_recorded
+    to: session_started
+    trigger: 'A-11: `decide_results`, a `Decide` of cause `condition`: `conditions_decided` becomes the condition''s
+      index plus 1'
+    guard: The condition is the newest undecided one of the attempt
+    by: the tick
+    event: null
+  - from: settled
+    to: decided
+    trigger: 'A-12: `decide_results`'
+    guard: '`settled_at` set, `decided_at` null, the result hash equal'
+    by: the tick
+    event: null
+  decided_by:
+  - SD-107
+  - SD-108
+  - SD-109
+  where: DIRECTIVES.md#register SD-107
+  words: A start that was requested is marked, and a unit is listed again only when it has gone silent
+  note: 'My assembly of SD-107 to SD-109; the source names these conditions but not a status field. The database,
+    not the engine, decides whether an attempt may start (SD-108). Restored by the interviewer on 2026-11-26. A
+    checker deleted this entry as a state machine assembled from prose. The state-machine reconciler had judged
+    it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - DIRECTIVES.md#register SD-107
+  - DIRECTIVES.md#register SD-108
+  - DIRECTIVES.md#register SD-109
+  ruled_by:
+  - K-149
+  - K-150
+- name: unit digest
+  states:
+  - running
+  - stored
+  transitions:
+  - from: running
+    to: stored
+    trigger: the unit's decision commits
+    guard: null
+    by: null
+    event: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  words: Computed by pure code and stored when the unit's decision commits, by the relay that reads the outbox.
+    While the unit runs, a read computes it from the rows there and marks it running
+  note: '''stored'' is my name for the digest stored at commit; the source names only ''running''. Restored by the
+    interviewer on 2026-11-26. A checker deleted this entry as a state machine assembled from prose. The state-machine
+    reconciler had judged it, and its judgement stands (ruling SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  ruled_by:
+  - FV-D110
+- name: wait
+  states:
+  - name: open
+    meaning: opened at admission with a deadline (or 'none' on purpose); an approval or budget wait opens only through
+      the human task service
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks; DIRECTIVES.md#register SD-140
+  - name: released
+    meaning: released in one decision by its own credential or a provider-signed source, or, for an approval or
+      budget wait, by a person through the human task service
+    where: DIRECTIVES.md#register SD-44, SD-140
+  - name: deadline passed
+    meaning: its deadline passed and on_deadline applied
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  - name: stopped
+    meaning: ended by a stop of its unit or run; a later callback is refused naming it
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  transitions:
+  - from: null
+    to: open
+    trigger: 'admit: wait opened, deadline set'
+    guard: an approval or budget wait opens only through the human task service
+    by: the engine; the human task service
+    event: wait.opened
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks; DIRECTIVES.md#register SD-44
+  - from: open
+    to: released
+    trigger: a callback or declared event releases it (one decision)
+    guard: still open and before its deadline; its own credential or a provider-signed source; an approval or budget
+      wait only through the human task service, by a person
+    by: Ingress then the engine; a person
+    event: wait.released
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks; DIRECTIVES.md#register SD-140
+  - from: open
+    to: deadline passed
+    trigger: the deadline passes; on_deadline applies
+    guard: null
+    by: the engine
+    event: wait.deadline_passed
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  - from: open
+    to: stopped
+    trigger: its unit or run is stopped
+    guard: null
+    by: the engine
+    event: null
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  - from: released, deadline passed or stopped
+    to: unchanged
+    trigger: a late callback
+    guard: null
+    by: the engine
+    event: callback.refused, with a typed reason naming how the wait ended
+    where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  also_written:
+  - approval or budget wait
+  - wait (callback view)
+  decided_by:
+  - SD-44
+  - SD-140
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  words: 'E->>W: admit: wait opened, deadline set [...] E->>E: wait still open and before its deadline?'
+  note: 'States are my reading of the typed refusal reasons and the Waits events; the wait stage''s unit statuses
+    themselves are the Stage Graph''s. Restored by the interviewer on 2026-11-26. A checker deleted this entry as
+    a state machine assembled from prose. The state-machine reconciler had judged it, and its judgement stands (ruling
+    SM-R1): state names the source does not use are labels.'
+  extractors_reading: true
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  - DIRECTIVES.md#register SD-44
+  - DIRECTIVES.md#register SD-140
+  joined:
+    keys:
+    - wait
+    - approval or budget wait
+    why: 'SD-140 sharpens SD-44: an approval or budget wait is a wait whose release goes only through the human
+      task service, by a person'

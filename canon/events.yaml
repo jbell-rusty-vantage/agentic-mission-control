@@ -1,0 +1,2469 @@
+family: events
+entries:
+- name: addition
+  fields:
+  - source
+  - hash
+  - size
+  - label (instruction / system speaking)
+  - hook's identity (for a hook)
+  written_by: the engine
+  person_only: false
+  decided_by:
+  - TO-35
+  - FV-D144
+  - RQ-F2
+  - SD-170
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#placement
+  words: '| A person''s or the Mission Control agent''s message, or pushed context (FV-D26) | A command | An addition
+    labelled instruction, with its hash; files by reference |'
+  note: Fields gathered from section 3 (source, hash and size) and 7.4.
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#placement
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#boundaries
+  - DIRECTIVES.md#register SD-170
+  - ANSWERS.md#decisions FV-D144
+  split_from: addition
+  dispute: D-2
+  also_written:
+  - recorded addition
+  - recorded addition (takeover)
+- name: addition (entry kind)
+  fields:
+  - section id
+  - hash
+  - sender
+  - authority
+  - size
+  written_by: null
+  person_only: null
+  also_written:
+  - addition
+  decided_by:
+  - TO-35
+  where: CONTEXT-PROVISION-PROPOSAL.md#additions
+  words: '4. **Every addition is an `addition` entry**: its section id, hash, sender, authority and size.'
+  note: 'Mine: section 14 says an addition is a row accepted as a command or written by the engine, then an addition
+    entry when it is delivered.'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#readers
+  - CONTEXT-PROVISION-PROPOSAL.md#model
+  - CONTEXT-PROVISION-PROPOSAL.md#additions
+  split_from: addition
+  dispute: D-2
+- name: addition.recorded
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`addition.recorded`'
+  note: family Sessions; class detail
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: after a file edit
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list; RS-1 writes it after_file_edit.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  - EVENTS-AND-HOOKS-PROPOSAL.md#manifest
+- name: after a model call
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a model call
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: after a shell command
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: after a tool
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: after an MCP call
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: after compaction
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after compaction
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: amendment (recorded as a decision)
+  fields: null
+  written_by: null
+  person_only: false
+  decided_by:
+  - TO-13
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#authorship
+  words: An amendment is recorded as a decision, applies from the unit's next attempt, and recompiles every consumer's
+    need at once.
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#authorship
+- name: approval (entry)
+  fields:
+  - a tool approval inside a session
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: People | request, approval, addition | What an agent asked and who answered; a tool approval inside a session
+  note: The entry kind is written 'approval'; it is a tool approval inside a session, not the launch approval of
+    section 9.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: approval.revoked
+  fields:
+  - approval
+  written_by: revoke_approval, once for each revocation that writes
+  person_only: true
+  decided_by:
+  - RT-49
+  - EH-2
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval RT-49
+  words: launch.decided and approval.revoked (RT-49).
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval RT-49
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#q-approval RT-49
+  - ANSWERS.md#superseded
+  class: null
+  ruled_by:
+  - FV-D110
+- name: artifact
+  fields:
+  - a web page, document or image an agent made, for preview
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  decided_by:
+  - FV-D31
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: Artifacts | artifact | A web page, document or image an agent made, for preview (FV-D31)
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: assessment
+  fields: null
+  written_by: Knowledge Services
+  person_only: false
+  decided_by:
+  - TO-46
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  words: 'KS-->>MC: assessment'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+- name: before a file edit
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: before a model call
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a model call
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: before a prompt
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before a prompt
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: before a shell command
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list; RS-1 writes it before_shell.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  - EVENTS-AND-HOOKS-PROPOSAL.md#manifest
+- name: before a tool
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: before an MCP call
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after a tool, a shell command, an MCP call and a file edit
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: before compaction
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: before and after compaction
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: budget addition (warn line, reserve, budget raised)
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D38
+  where: CONTEXT-PROVISION-PROPOSAL.md#budget
+  words: one short addition at the warn line you set (FV-D38), and one at the reserve, which opens the wind-down
+    turn. One more when a budget is raised
+  note: 'W-5: person_only removed, the source does not state it.'
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#budget
+- name: budget.line_crossed
+  fields:
+  - 'line: warn, wind down, pause'
+  written_by: settle_usage (Budget), in drive_session
+  person_only: false
+  decided_by:
+  - FV-D38
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: 'Budget | `budget.line_crossed` (warn, wind down, pause: FV-D38), `budget.raised` | attention at pause,
+    else decision'
+  note: family Budget; class attention at pause, else decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#accepted-modules
+- name: budget.raised
+  fields: null
+  written_by: null
+  person_only: a person, for any raise beyond what the launch plan allows (EH section 8); within what the launch
+    plan allows, not stated
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`budget.raised`'
+  note: family Budget; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+- name: callback.refused
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`callback.refused`'
+  note: family Waits; class decision; written when a late callback is refused (section 10)
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: change notice (Knowledge Services)
+  fields: null
+  written_by: Knowledge Services
+  person_only: null
+  decided_by:
+  - FV-D144
+  - RQ-M2
+  where: ANSWERS.md#decisions FV-D144
+  words: webhooks, and later a change notice from Knowledge Services
+  stated_in:
+  - ANSWERS.md#decisions FV-D144
+- name: checkpoint.opened
+  fields: null
+  written_by: decide_results (tick)
+  person_only: false
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: People | `checkpoint.opened`, `checkpoint.resolved`, `request.opened`, `request.answered`, `request.deadline_passed`
+    (FV-D74) | attention
+  note: family People; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: checkpoint.resolved
+  fields: null
+  written_by: decide_results (tick), after accept_command(answer)
+  person_only: 'never the Mission Control agent: a person''s answer (the six actions of FV-D29, EH section 8), or
+    the hold''s declared action at its deadline (FV-D137)'
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`checkpoint.resolved`'
+  note: family People; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: command.accepted
+  fields: null
+  written_by: accept_command (Command desk)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Commands | `command.accepted`, `command.applied`, `command.refused` | decision
+  note: family Commands; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#commands
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: command.applied
+  fields: null
+  written_by: mark_command_applied, in drive_session (the unit that owns the command)
+  person_only: null
+  decided_by:
+  - EX-6
+  - FV-D120
+  - FV-D109
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`command.applied`'
+  note: family Commands; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#commands-at-boundary
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#commands
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#touches EX-6
+  - ANSWERS.md#superseded
+  differs:
+  - attr: written_by
+    values:
+    - value: inside the decision that applies the command at the unit's next boundary
+      id: events-and-hooks/04-catalogue/events/37
+    - value: the unit's own append function, for a command the unit owns
+      id: runtime-3/01-writes/events/2
+    why: 'The superseded table: FV-D109 mechanics ''`command.applied` is written inside a decision'' is superseded
+      by FV-D120 EX-6: ''A command a unit owns is applied by that unit''s append function.'' Settled; for a command
+      no unit owns (a run''s pause, a stop) the decision of the tick still writes it, which no text says in so many
+      words'
+    stands: runtime-3/01-writes/events/2
+- name: command receipt
+  fields: null
+  written_by: the system, for each command
+  person_only: false
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: A command | An Update to the scope that owns the address, applied at the next boundary | A receipt per
+    command
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+  - ../../features/mc/mc.points-fork-revise.md#decided FV-D54
+  - ../../features/mc/mc.run-control.md#outcome
+  - ../../features/mc/mc.run-control.md#design
+  - ANSWERS.md#decisions FV-D54
+  also_written:
+  - receipt (command receipt)
+  - receipt (of a command)
+  decided_by:
+  - FV-D54
+- name: command.refused
+  fields: null
+  written_by: 'the Command desk when it refuses a command at acceptance (EH 5.2: refused with a typed reason)'
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`command.refused`'
+  note: family Commands; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+- name: compaction
+  fields:
+  - occupancy before by source
+  - occupancy after by source
+  - what was dropped
+  - what was put back
+  - a point to fork from
+  written_by: the unit's own append function
+  person_only: null
+  also_written:
+  - compaction (entry)
+  decided_by:
+  - FV-D79
+  where: CONTEXT-PROVISION-PROPOSAL.md#keep
+  words: 'Each compaction is one compaction entry in the record: the occupancy before and after by source, what
+    was dropped, what was put back, and a point to fork from (FV-D79).'
+  note: 'W-15: person_only removed, the source does not state it.'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - CONTEXT-PROVISION-PROPOSAL.md#keep
+  - CONTEXT-PROVISION-PROPOSAL.md#model
+  - CONTEXT-PROVISION-PROPOSAL.md#deep-agents
+  - CONTEXT-PROVISION-PROPOSAL.md#views
+  - CONTEXT-PROVISION-PROPOSAL.md#mechanics
+  - CONTEXT-PROVISION-PROPOSAL.md#scenario
+  - RUNTIME-PROPOSAL.md#window
+  dispute: D-2
+  joined:
+    keys:
+    - compaction
+    - compaction record
+    why: FV-D79's 'each compaction is recorded' is the compaction entry; FV-D134 also bars calling new stored things
+      records
+- name: delivery receipt
+  fields:
+  - the plan's id
+  - the attempt
+  - item
+  written_by: Provider adapter
+  person_only: false
+  decided_by:
+  - SD-20
+  - TO-1
+  where: DIRECTIVES.md#register SD-20
+  words: a delivery receipt per input on every provider
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+  - DIRECTIVES.md#register SD-20
+  - STAGE-GRAPH-PROPOSAL.md#boundary
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#model
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  also_written:
+  - receipt
+  - receipt (delivery receipt per input)
+  - receipt (per delivered item)
+- name: effect receipt
+  fields: null
+  written_by: Application (AI Engineer) and Knowledge Services; recorded by the run result
+  person_only: null
+  also_written:
+  - receipt (publication)
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  words: 'AP-->>MC: receipt [...] MC->>MC: run result records both receipts'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  split_from: receipt
+- name: effect.unknown
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D61
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`effect.unknown` (an outcome that could not be confirmed, FV-D61)'
+  note: family Faults; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: the end of a turn
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: and the end of a turn)
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: ended
+  fields: []
+  written_by: Feed
+  person_only: null
+  also_written:
+  - end
+  - end (stream)
+  decided_by:
+  - LV-9
+  - FV-D111
+  - SD-68
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`ended` | The run is finished and its feed has been sent | Yes'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#q-order LV-9
+  - ANSWERS.md#decisions FV-D111
+  - DIRECTIVES.md#register SD-68
+  differs:
+  - attr: fields
+    values:
+    - value: 'none: ''The run is finished and its feed has been sent'''
+      id: streaming-1/02-feed/events/9
+    - value: a reason from a closed set
+      id: answers-d/08-d111-feed-entries-order/events/3
+    why: FV-D111's decision text and SD-68 say an end is said 'with a reason from a closed set'; the proposal's
+      message table gives `ended` no reason, and section 11 has the stream say `not_allowed` and stop. The decision
+      text is the later statement of the same acceptance
+  dispute: D-5
+  joined:
+    keys:
+    - ended
+    - end
+    why: FV-D111 and SD-68 say 'an end'; the message is `ended`
+- name: entry
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D110
+  - FV-D32
+  where: ANSWERS.md#terms
+  words: the same contract as FV-D32's streamed item
+  note: One typed thing that happened in an agent session.
+  stated_in:
+  - ANSWERS.md#terms
+- name: entry.closed
+  fields:
+  - the entry's fields
+  - its facts
+  - its stored excerpt
+  written_by: Feed
+  person_only: null
+  also_written:
+  - entry closing
+  decided_by:
+  - SD-66
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`entry.opened`, `entry.closed` | The entry''s fields, its facts and its stored excerpt. Never its whole
+    content: that is a pointer the client opens on request | Yes'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#scenario
+  - DIRECTIVES.md#register SD-66
+  joined:
+    keys:
+    - entry closed
+    - entry closing
+    why: SD-66's 'closing' is the message entry.closed
+- name: entry.opened
+  fields:
+  - the entry's fields
+  - its facts
+  - its stored excerpt
+  written_by: Feed
+  person_only: null
+  also_written:
+  - entry opening
+  decided_by:
+  - SD-66
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`entry.opened`, `entry.closed` | The entry''s fields, its facts and its stored excerpt. Never its whole
+    content: that is a pointer the client opens on request | Yes'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#scenario
+  - DIRECTIVES.md#register SD-66
+  joined:
+    keys:
+    - entry opened
+    - entry opening
+    why: SD-66's 'an entry opening' is the message entry.opened
+- name: entry.part
+  fields:
+  - the entry's address
+  - the channel
+  - a part number
+  - text
+  written_by: Feed
+  person_only: null
+  also_written:
+  - part
+  decided_by:
+  - SD-66
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`entry.part` | The entry''s address, the channel, a part number and text | No. It belongs to its entry'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - DIRECTIVES.md#register SD-66
+  joined:
+    keys:
+    - entry part
+    - part
+    why: SD-66's 'a part' is what the entry.part message carries; FV-D111 terms define a part as a piece of an entry
+      still open
+- name: event
+  fields:
+  - the unit's address
+  written_by: the source
+  person_only: null
+  also_written:
+  - event (in the run's journal)
+  - journal event
+  decided_by:
+  - FV-D109
+  - FV-D156
+  - SD-38
+  where: ANSWERS.md#decisions FV-D109
+  words: everything a rule can fire on is an event in the run's journal, from a closed, versioned list written at
+    the source with the unit's address
+  stated_in:
+  - ANSWERS.md#decisions FV-D109
+  - ANSWERS.md#terms
+  - DIRECTIVES.md#register SD-38
+  split_from: event
+  dispute: D-2
+- name: event (stream message)
+  fields:
+  - one journal event, in its envelope (EVENTS-AND-HOOKS-PROPOSAL.md#envelope)
+  written_by: Feed
+  person_only: null
+  also_written:
+  - event
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`event` | One journal event, in its envelope | Yes'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  split_from: event
+  dispute: D-2
+- name: fault
+  fields:
+  - kind
+  - fingerprint
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: a fault with its kind and fingerprint
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: fault.held
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D56
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`fault.held` (nobody inside can fix it, FV-D56)'
+  note: family Faults; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: fault.repeated
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D57
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`fault.repeated` (the same fingerprint again, FV-D57)'
+  note: family Faults; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: file_edit
+  fields:
+  - tool_call fields
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: specialised as shell, web_search, web_read, file_read, file_edit
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: file_read
+  fields:
+  - tool_call fields
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: specialised as shell, web_search, web_read, file_read, file_edit
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: frame
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - SD-65
+  - SD-55
+  - SD-66
+  where: DIRECTIVES.md#register SD-65
+  words: every provider's frames are stored before they are streamed
+  note: A stored unit of a provider's stream; no frame is marked as coming from outside today (SD-55).
+  stated_in:
+  - DIRECTIVES.md#register SD-65
+  - DIRECTIVES.md#register SD-55
+  - DIRECTIVES.md#register SD-66
+- name: gap
+  fields:
+  - a reason
+  - the range affected
+  - what the client can do
+  written_by: Feed
+  person_only: null
+  decided_by:
+  - LV-9
+  - FV-D111
+  - SD-68
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`gap` | A reason, the range affected, and what the client can do | Yes'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#q-order LV-9
+  - ANSWERS.md#decisions FV-D111
+  - DIRECTIVES.md#register SD-68
+  allowed values of reason:
+  - expired
+  - deleted
+  - unknown_cursor
+  - not_allowed
+  - behind
+- name: handoff note, new version
+  fields: null
+  written_by: the engine (merge by id)
+  person_only: false
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#handoff
+  words: MG --> N[("handoff note, new version")]
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#handoff
+- name: hint
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D120
+  - EX-35
+  where: ANSWERS.md#terms
+  words: hint | A push that says only "look again".
+  stated_in:
+  - ANSWERS.md#terms
+  - STREAMING-PROPOSAL.md#mechanics
+- name: hook.denied
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`hook.denied`'
+  note: family Sessions; class detail
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: hook for shell commands
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D27
+  where: ../../features/mc/mc.agent-configuration.md#decided FV-D27
+  words: a hook for shell commands
+  note: A hook point where the approval policy is enforced for shell commands.
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#decided FV-D27
+- name: hook_ran
+  fields:
+  - what a hook did
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: what a hook did
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: hook result
+  fields: null
+  written_by: a hook
+  person_only: false
+  decided_by:
+  - FV-D52
+  where: ANSWERS.md#decisions FV-D52
+  words: a bounded hook result
+  stated_in:
+  - ANSWERS.md#decisions FV-D52
+- name: input_opened
+  fields:
+  - what it then opened
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  also_written:
+  - input opened
+  decided_by:
+  - TO-54
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: plan_delivered, input_opened, skill_loaded, memory_opened [...] what it then opened
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#record-needs
+- name: insufficient_scope
+  fields: null
+  written_by: a remote MCP server, during a run
+  person_only: null
+  decided_by:
+  - PG-36
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#publishers
+  words: A server asks for a scope outside the grant during a run (`insufficient_scope`)
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#publishers
+- name: journal row (decision)
+  fields:
+  - references and digests, never bodies
+  written_by: engine
+  person_only: false
+  decided_by:
+  - SG-15
+  where: STAGE-GRAPH-PROPOSAL.md#state
+  words: 'J[("journal: one row per decision")]'
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#state
+- name: knowledge_read
+  fields:
+  - tool_call fields
+  - purpose
+  written_by: Mission Control's knowledge gateway
+  person_only: null
+  decided_by:
+  - FV-D59
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: The two knowledge kinds add a purpose (FV-D59)
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#workflow
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  differs:
+  - attr: written_by
+    values:
+    - value: the mapper (provider's adapter), as for every entry
+      id: transcript-1/04-entries/events/10
+    - value: Mission Control's knowledge gateway
+      id: knowledge-services/09-workflow/events/2
+    why: FV-D127 is later and says it on purpose for this kind; the transcript's mapper rule stands for every other
+      kind
+    stands: knowledge-services/09-workflow/events/2
+- name: knowledge_write
+  fields:
+  - tool_call fields
+  - purpose
+  written_by: Mission Control's knowledge gateway
+  person_only: null
+  decided_by:
+  - FV-D59
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: The two knowledge kinds add a purpose (FV-D59)
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#workflow
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  purpose: taken by the host from the output the write serves; the agent may add words (FV-D127 KS-35)
+  differs:
+  - attr: written_by
+    values:
+    - value: the mapper (provider's adapter)
+      id: transcript-1/04-entries/events/11
+    - value: Mission Control's knowledge gateway
+      id: knowledge-services/09-workflow/events/3
+    why: FV-D127 is later and specific to the knowledge kinds
+    stands: knowledge-services/09-workflow/events/3
+- name: launch.decided
+  fields:
+  - approval
+  - launch_decision
+  written_by: decide_launch, in the transaction that moves the run from pending to active, before 05's part writes
+    run.started
+  person_only: false
+  decided_by:
+  - RT-49
+  - EH-2
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval RT-49
+  words: launch.decided and approval.revoked (RT-49).
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval RT-49
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#q-approval RT-49
+  - STREAMING-PROPOSAL.md#workflow
+  - ANSWERS.md#superseded
+  class: null
+  ruled_by:
+  - FV-D110
+- name: launch.waiting
+  fields:
+  - approval
+  written_by: seal_configuration, once for each run, when it leaves the run's one-start approval pending
+  person_only: false
+  decided_by:
+  - RT-49
+  - EH-2
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval RT-49
+  words: 'Three events join the closed list of the events proposal, so wake rules can use them: launch.waiting (of
+    the attention class: a run is pending and needs a person)'
+  note: 'Attention class: a run is pending and needs a person.'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#after-approval RT-49
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#manifest
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#q-approval RT-49
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#starts
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#published
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#policy
+  - ANSWERS.md#superseded
+  class: attention
+  ruled_by:
+  - FV-D110
+- name: lifecycle event
+  fields: null
+  written_by: each lane
+  person_only: null
+  also_written:
+  - Hook Event
+  - lifecycle events (per lane)
+  decided_by:
+  - FV-D30
+  - ST-15
+  - FV-D156
+  where: ANSWERS.md#decisions FV-D30
+  words: Each lane's lifecycle events are inspected, and Mission Control can add hooks on them and show which are
+    present.
+  stated_in:
+  - ANSWERS.md#decisions FV-D30
+  - ANSWERS.md#terms
+  joined:
+    keys:
+    - lifecycle events
+    - hook event
+    why: 'FV-D30''s lane lifecycle events and the glossary''s Hook Event are one thing: a provider-neutral point
+      in an agent session''s life where a hook may run (EH 9.3, 17 today, widened by EH-41 b)'
+  dispute: D-1
+- name: link.blocked
+  fields: null
+  written_by: release_link (Link releaser), for a held release
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`link.blocked`'
+  note: family Links; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#walk-linked
+  - RUNTIME-PROPOSAL.md#chain
+  - RUNTIME-PROPOSAL.md#link-cases
+- name: link release
+  fields: null
+  written_by: null
+  person_only: null
+  also_written:
+  - release intent
+  decided_by:
+  - FV-D120
+  - EX-19
+  where: ANSWERS.md#terms
+  words: link releases, unattended starts
+  stated_in:
+  - ANSWERS.md#terms
+  - STAGE-GRAPH-PROPOSAL.md#linked
+  joined:
+    keys:
+    - link release
+    - release intent
+    why: The Stage Graph's release intents written to the outbox are the link releases the Dispatcher reads third
+      in order (FV-D120 EX-19)
+- name: link.released
+  fields: null
+  written_by: release_link (Link releaser, in the Dispatcher)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Links | `link.released`, `link.blocked` | decision
+  note: family Links; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#walk-linked
+- name: list_changed
+  fields: null
+  written_by: a remote MCP server, during a run
+  person_only: null
+  decided_by:
+  - PG-36
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#publishers
+  words: A server's tool list changes during a run (`list_changed`)
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#publishers
+- name: loop.iteration_decided
+  fields: null
+  written_by: the tick (loop controller)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Containers | `loop.iteration_decided`, `map.expanded` | decision
+  note: family Containers; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: map.expanded
+  fields: null
+  written_by: apply_decisions (tick)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`map.expanded`'
+  note: family Containers; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: memory_opened
+  fields:
+  - what it then opened
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: plan_delivered, input_opened, skill_loaded, memory_opened [...] what it then opened
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#record-needs
+- name: message
+  fields:
+  - 'role: person, agent, system'
+  - what was said
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: Talk | message (person, agent, system), reasoning | What was said.
+  note: An entry kind of a session log. Also the fallback for anything a mapper cannot place.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: Mission Control subagent hooks
+  fields: null
+  written_by: Mission Control
+  person_only: null
+  decided_by:
+  - FV-D66
+  where: ../../features/mc/mc.agent-configuration.md#decided FV-D66
+  words: adds its hooks so every subagent is recorded
+  note: Hook points added to a lane so every subagent is recorded.
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#decided FV-D66
+- name: model_call
+  fields:
+  - plan items and sections, by id (by reference)
+  - additions
+  - the history range
+  - the tool definitions' hash
+  - token counts by source (the twelve sources of FV-D112 CP-2)
+  - cache reads and writes
+  - what was added since the previous call
+  - usage
+  - the messages of the call, by hash
+  written_by: the Recorder, through the mapper
+  person_only: null
+  also_written:
+  - context window record of a turn
+  - model_call (entry)
+  - per-turn window record
+  decided_by:
+  - FV-D36
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: 'Model | model_call | What the window held for one call, by reference: plan items, additions, the history
+    range, the tool definitions'' hash. Token counts by source (FV-D36). Usage'
+  stated_in:
+  - ../../features/mc/mc.observe-explain.md#decided FV-D36
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - CONTEXT-PROVISION-PROPOSAL.md#model
+  - CONTEXT-PROVISION-PROPOSAL.md#views
+  - CONTEXT-PROVISION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#materialize
+  - RUNTIME-PROPOSAL.md#window
+  - RUNTIME-PROPOSAL.md#containers
+  joined:
+    keys:
+    - model call
+    - context window record of a turn
+    - per turn window record
+    why: FV-D36's record of what filled the window by source is the model_call entry with its token counts by source
+      (transcript 2.2 cites FV-D36). The transfer row's 'which files and references were opened' is input_opened
+- name: notice
+  fields:
+  - the inner containers' counts
+  written_by: the Dispatcher, reading the outbox in order, through the rule engine, into the recipient's inbox (FV-D120
+    EX-19)
+  person_only: null
+  decided_by:
+  - EX-49
+  - SD-41
+  - EH-22
+  - KS-26
+  - FV-D51
+  - FV-D52
+  - FV-D120
+  - EX-19
+  - FV-D109
+  - FV-D138
+  - RQ-M5
+  - SD-40
+  - TO-53
+  - RT-49
+  - RQ-M6
+  where: RUNTIME-PROPOSAL.md#q-v3 EX-49
+  words: (b) counted into the outer container's one notice
+  note: 'W-14: name removed; the source gives none. The thing is the outer container''s one notice, into which a
+    map or loop inside another is counted.'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#q-v3 EX-49
+  - ../../features/mc/mc.human-review.md#decided FV-D51
+  - ../../features/mc/mc.observe-explain.md#decided FV-D51
+  - ANSWERS.md#decisions FV-D51
+  - ANSWERS.md#terms
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#boundaries
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#person
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#trust
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#manifest
+  - STREAMING-PROPOSAL.md#agent
+  - CONTEXT-PROVISION-PROPOSAL.md#own-window
+  - RUNTIME-PROPOSAL.md#touches EX-49
+  - RUNTIME-PROPOSAL.md#v3-engineering
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#keeping-up
+  - EVALUATION-PROPOSAL.md#knowledge
+  - ANSWERS.md#decisions FV-D109
+  - DIRECTIVES.md#register SD-41
+  - ANSWERS.md#decisions FV-D138
+  - FINAL-QUESTIONS.md#m5 RQ-M5
+  - FINAL-QUESTIONS.md#m6 RQ-M6
+  split_from: ''
+  also_written:
+  - attention notice
+  - notice (a container's one notice)
+  - notice (briefing delivered)
+  - notice (late recurrence held)
+  - notice (wake to the launching conversation)
+  - the scheduled notice (intelligence operator pin)
+  - waiting notice (schedule on an old version)
+  - wake notice
+  - wake notice (stage accepted)
+  - wake-up notification
+  - workflow notification to the launching conversation
+- name: notification (Claude Code mobile app)
+  fields: null
+  written_by: a Claude Code session that has the Mission Control skill
+  person_only: null
+  decided_by:
+  - FV-D136
+  where: ANSWERS.md#decisions FV-D136
+  words: a Claude Code session that has the Mission Control skill sends the notification
+  stated_in:
+  - ANSWERS.md#decisions FV-D136
+- name: nudge
+  fields:
+  - that this is a repeated identical failure
+  - what it tried
+  - to change approach or ask for help
+  written_by: the system
+  person_only: false
+  also_written:
+  - nudge message
+  decided_by:
+  - FV-D57
+  where: ANSWERS.md#decisions FV-D57
+  words: First the agent is told in one line that this is a repeated identical failure, what it tried, and to change
+    approach or ask for help.
+  stated_in:
+  - ANSWERS.md#decisions FV-D57
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#checks
+  joined:
+    keys:
+    - nudge
+    - nudge message
+    why: FV-D57's one line to the agent after a repeated identical failure; EH 3.4 calls it 'the nudge', sent as
+      a reaction's tell (an addition of system authority, CP section 8)
+- name: observation
+  fields:
+  - a claim
+  - a dimension
+  - addresses
+  written_by:
+  - people
+  - the Mission Control agent
+  - detectors
+  - evaluations (suites, online judges)
+  person_only: false
+  also_written:
+  - observation (against a cell)
+  - observation (from search)
+  - observation (provider text drift)
+  - observation against a cell
+  - observation filed
+  - search measure observation (improvement loop)
+  decided_by:
+  - EM-4
+  - RT-63
+  - SN-39
+  - SN-25
+  where: EVALUATION-PROPOSAL.md#q-frame EM-4
+  words: EM-4 | Where does every result land? | (a) as an observation with addresses
+  note: Fields and writers are from sections 1.2 and 3.2 (evaluation-1's range); EM-4 makes it the landing of every
+    result.
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#provider-text
+  - CONTEXT-PROVISION-PROPOSAL.md#caching
+  - CONTEXT-PROVISION-PROPOSAL.md#scenario
+  - CONTEXT-PROVISION-PROPOSAL.md#optimization
+  - CONTEXT-PROVISION-PROPOSAL.md#protected
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#admission
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#true
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#q-providers SN-39
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#q-ranking SN-25
+  - EVALUATION-PROPOSAL.md#q-frame EM-4
+  - EVALUATION-PROPOSAL.md#plain
+  - EVALUATION-PROPOSAL.md#loops
+  joined:
+    keys:
+    - observation
+    - observation against a cell
+    - observation filed
+    - search measure observation
+    why: 'Each files the one improvement-loop observation (claim, dimension, addresses; FV-D135 EM-4): a cell''s
+      documentation watch (SN-39), a result that informs (evaluation 1.2), the search measures (SN-25)'
+  dispute: D-4
+- name: out-of-memory signal
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D42
+  where: ANSWERS.md#decisions FV-D42
+  words: a clear out-of-memory signal to the agent
+  stated_in:
+  - ANSWERS.md#decisions FV-D42
+- name: output.accepted
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`output.accepted`'
+  note: family Outputs; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#link-cases
+  refs: null
+- name: output.check_failed
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`output.check_failed`'
+  note: family Outputs; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: output.delivered
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`output.delivered`'
+  note: family Outputs; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: output.published
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`output.published`'
+  note: family Outputs; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: output read recorded (found run)
+  fields: null
+  written_by: null
+  person_only: false
+  decided_by:
+  - SN-50
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#run-line
+  words: Its outputs are read, each read recorded
+  note: The source says each read is recorded; no event name is given.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#run-line
+- name: output_refused
+  fields:
+  - the refusal
+  - its errors
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: Results | output_submitted, output_refused | The revision and its check results, or the refusal with its
+    errors
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: output.submitted
+  fields:
+  - the revision
+  - its check results
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Outputs | `output.submitted`, `output.check_failed`, `output.accepted`, `output.published`, `output.delivered`
+    | decision
+  note: family Outputs; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#writes
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  split_from: output submitted
+  dispute: D-2
+- name: outside-app notification to the person
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D51
+  where: ANSWERS.md#decisions FV-D51
+  words: The person is also notified outside the app when something waits on them.
+  stated_in:
+  - ANSWERS.md#decisions FV-D51
+- name: plan_delivered
+  fields:
+  - what the session received
+  - its receipts
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: Context | plan_delivered, input_opened, skill_loaded, memory_opened, compaction, relay | What the session
+    received with its receipts; what it then opened; what a compaction dropped and kept; where a relayed session
+    continues
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: point
+  fields:
+  - a recorded point
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  also_written:
+  - point (entry)
+  decided_by:
+  - FV-D30
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: a recorded point
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+- name: progress.stalled
+  fields:
+  - 'minutes (used in the RS-1 rule where: minutes >= 20)'
+  written_by: engine (a condition)
+  person_only: null
+  also_written:
+  - no progress for a time (wake rule)
+  decided_by:
+  - SG-13
+  - FV-D52
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`progress.stalled` (no progress for a time, SG-13)'
+  note: family Faults; class attention
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#q-activation SG-13
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  joined:
+    keys:
+    - progress stalled
+    - no progress for a time
+    why: 'EH 2.2: `progress.stalled` (no progress for a time, SG-13)'
+- name: publication
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D100
+  where: ANSWERS.md#terms
+  words: publication tells another service an accepted export exists
+  stated_in:
+  - ANSWERS.md#terms
+- name: raw frames
+  fields: null
+  written_by: each lane
+  person_only: null
+  also_written:
+  - lane frames
+  decided_by:
+  - FV-D32
+  where: ANSWERS.md#decisions FV-D32
+  words: the stream carries them beside the raw frames
+  stated_in:
+  - ../../features/mc/mc.workspace-web.md#decided FV-D32
+  - ../../SYSTEM-DESIGN.md#law-9
+  - ANSWERS.md#decisions FV-D32
+  joined:
+    keys:
+    - raw frames
+    - lane frames
+    why: FV-D32's raw frames and the card's lane frames are the provider's frames an adapter maps into entries;
+      FV-D111 LV-6 streams them only with a grant to debug
+- name: re-placement of sealed items (keep set after a compaction)
+  fields: null
+  written_by: null
+  person_only: false
+  decided_by:
+  - FV-D79
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#placement
+  words: '| The keep set after a compaction (FV-D79) | The plan''s own standing and memory sections | A re-placement
+    of sealed items, not new content |'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#placement
+- name: reasoning
+  fields:
+  - reasoning text at the level the provider exposes
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: reasoning | What was said. Reasoning at the level the provider exposes
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: recurrence recorded as missed
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D138
+  where: ANSWERS.md#decisions FV-D138
+  words: older ones are recorded as missed
+  stated_in:
+  - ANSWERS.md#decisions FV-D138
+- name: refusal
+  fields:
+  - what failed
+  - where (the field)
+  - why (the rule)
+  - whether trying again is safe
+  - what to do next
+  - full detail in a file
+  written_by: Mission Control (at the submit act)
+  person_only: false
+  also_written:
+  - compile or launch refusal
+  - recorded / refusal with errors (submit reply)
+  - refusal (plan limit)
+  - typed refusal
+  decided_by:
+  - E-5
+  - SD-175
+  - FV-D127
+  - FV-D56
+  - FV-D55
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+  words: 'E -- no --> R["refusal: typed errors, in the same session"]'
+  note: Fields from section 5.4 (the error contract of FV-D56).
+  stated_in:
+  - ANSWERS.md#decisions FV-D56
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#checks
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#routes
+  - ANSWERS.md#decisions FV-D127
+  - OFFER-AND-ACCESS-PROPOSAL.md#consequences E-5
+  joined:
+    keys:
+    - refusal
+    - typed refusal
+    - compile or launch refusal
+    - recorded refusal with errors
+    why: 'One typed refusal shape, FV-D56''s error contract, at every act that can refuse: the submit reply, a compile
+      or launch, a Knowledge Services operation'
+- name: relay
+  fields:
+  - where a relayed session continues (the new log)
+  written_by: the unit's own append function
+  person_only: null
+  also_written:
+  - relay (entry)
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: where a relayed session continues
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#nesting
+  - CONTEXT-PROVISION-PROPOSAL.md#keep
+  - CONTEXT-PROVISION-PROPOSAL.md#model
+  - CONTEXT-PROVISION-PROPOSAL.md#views
+  - RUNTIME-PROPOSAL.md#window
+  dispute: D-2
+- name: relayed review (the checkpoint's answer)
+  fields:
+  - the person
+  - what was shown
+  written_by: Mission Control's host
+  person_only: true
+  decided_by:
+  - KS-38
+  - SD-134
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#verify
+  words: the checkpoint's answer is relayed to Knowledge Services as the person's review
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#verify
+- name: reminder
+  fields: null
+  written_by: null
+  person_only: null
+  also_written:
+  - reminder (hold)
+  - request reminder
+  decided_by:
+  - FV-D137
+  - FV-D74
+  where: ANSWERS.md#decisions FV-D137
+  words: He is reminded at 24 hours and at 7 days.
+  stated_in:
+  - ../../features/mc/mc.human-review.md#decided FV-D137
+  - ANSWERS.md#decisions FV-D74
+  - ANSWERS.md#decisions FV-D137
+  joined:
+    keys:
+    - reminder
+    - request reminder
+    why: A request is a hold (FV-D137 terms); FV-D137's reminders at 24 hours and 7 days are the reminders FV-D74
+      sends through the wake rules
+- name: repair turn
+  fields:
+  - errors as the message
+  written_by: Mission Control
+  person_only: false
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+  words: RT["one repair turn in the same session, errors as the message"]
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+- name: request
+  fields:
+  - what an agent asked
+  - who answered
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: People | request, approval, addition | What an agent asked and who answered; a tool approval inside a session;
+    anything pushed into the window after the start (TO-35)
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: request.answered
+  fields: null
+  written_by: null
+  person_only: for approve, access and material, a person only; for decide, review and stuck, a person, or the Mission
+    Control agent where the brief, the planning conversation or a standing answer covers it and it cites which
+  decided_by:
+  - FV-D74
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`request.answered`'
+  note: family People; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+- name: request.deadline_passed
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D74
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`request.deadline_passed` (FV-D74)'
+  note: family People; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: request.opened
+  fields:
+  - 'request type: approve, access, material, decide, review, stuck (section 3.2)'
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D74
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`request.opened`'
+  note: family People; class attention
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: resync
+  fields:
+  - a reason
+  written_by: Feed
+  person_only: null
+  also_written:
+  - resynchronization
+  decided_by:
+  - FV-D111
+  - SD-68
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`resync` | A reason. A snapshot follows | It resets the position'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#scenario
+  - ANSWERS.md#decisions FV-D111
+  - DIRECTIVES.md#register SD-68
+  joined:
+    keys:
+    - resync
+    - resynchronization
+    why: FV-D111 and SD-68 write the word out; the message is `resync`
+- name: revision stored
+  fields:
+  - bytes by hash
+  - digest
+  - check results
+  written_by: output ledger
+  person_only: false
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+  words: 'REV["revision stored: bytes by hash, digest, check results"]'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+- name: route receipt
+  fields: null
+  written_by: null
+  person_only: null
+  also_written:
+  - receipt (of a route attempt)
+  decided_by:
+  - FV-D127
+  where: ANSWERS.md#decisions FV-D127
+  words: every capability has an ordered route list with a receipt of every attempt and a typed refusal
+  stated_in:
+  - ANSWERS.md#decisions FV-D127
+  split_from: receipt
+- name: rule.failed
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`rule.failed`'
+  note: family Rules; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: rule.fired
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Rules | `rule.fired`, `rule.failed`, `subscription.disabled` | decision
+  note: family Rules; class decision; written with each reaction firing (section 3.4)
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: run.ended
+  fields:
+  - result
+  - accepted
+  written_by: complete_run, inside apply_decisions
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`run.ended` (completed, failed or stopped)'
+  note: family Run; class decision; in the default wake set to launcher and person, now
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#walk-linked
+  - RUNTIME-PROPOSAL.md#link-cases
+  ruled_by:
+  - K-415
+- name: run.paused
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`run.paused`'
+  note: family Run; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: run recorded (qualifying run)
+  fields:
+  - pin
+  - suite
+  - run
+  written_by: null
+  person_only: false
+  decided_by:
+  - EM-26
+  where: EVALUATION-PROPOSAL.md#proof
+  words: the named suite passes at pin P, run R recorded
+  stated_in:
+  - EVALUATION-PROPOSAL.md#proof
+- name: run result
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D100
+  where: ANSWERS.md#terms
+  words: a run result is the record written when a run completes
+  stated_in:
+  - ANSWERS.md#terms
+- name: run.resumed
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`run.resumed`'
+  note: family Run; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: run.started
+  fields:
+  - launch_decision
+  written_by: start_run, step 9, once for each run
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Run | `run.started`, `run.paused`, `run.resumed`, `run.ended` (completed, failed or stopped) | decision
+  note: family Run; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#path
+  ruled_by:
+  - K-414
+- name: secret granted (told to the agent)
+  fields: null
+  written_by: Mission Control
+  person_only: false
+  decided_by:
+  - FV-D74
+  where: ANSWERS.md#decisions FV-D74
+  words: and the agent is told it was granted
+  stated_in:
+  - ANSWERS.md#decisions FV-D74
+- name: session.compacted
+  fields: null
+  written_by: the unit's own append function
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`session.compacted`'
+  note: family Sessions; class detail
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#window
+- name: session end
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: '(17 today: session start and end'
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: session_ended
+  fields:
+  - whether the log is complete, or the gap it names
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: whether the log is complete
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#levels
+- name: session.relayed
+  fields: null
+  written_by: the unit's own append function
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`session.relayed`'
+  note: family Sessions; class detail
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#window
+  - RUNTIME-PROPOSAL.md#dispatcher
+- name: session start
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: '(17 today: session start and end'
+  note: A hook point of the neutral list. The wake kit on Claude Code also uses a hook at session start (section
+    6.2).
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: session.started
+  fields:
+  - the versions loaded
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Sessions | `session.started`, `session.relayed`, `session.compacted`, `turn.ended`, `subagent.started`,
+    `subagent.ended`, `addition.recorded`, `hook.denied` | detail
+  note: family Sessions; class detail
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  split_from: session started
+  dispute: D-2
+- name: shell
+  fields:
+  - tool_call fields
+  - the working folder
+  - exit code
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: shell adds the working folder and exit code.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: signal
+  fields: null
+  written_by: null
+  person_only: null
+  also_written:
+  - named signal
+  - signal (author-declared event)
+  decided_by:
+  - FV-D120
+  - EX-35
+  - FV-D109
+  - FV-D52
+  where: ANSWERS.md#decisions FV-D109
+  words: signals state declared facts and conditions become events
+  note: A signal states declared facts; a hook reaches outside its session only as a declared signal.
+  stated_in:
+  - ANSWERS.md#decisions FV-D52
+  - ANSWERS.md#terms
+  - ANSWERS.md#decisions FV-D109
+  meaning: An event whose name the workflow's author declared, with a small schema for its facts, who may emit it
+    (a hook, the stage's agent, a named outside source) and the least trust it needs. It states a fact and never
+    asks for anything. It is recorded as signal.received with the declared name
+  joined:
+    keys:
+    - signal
+    - named signal
+    why: FV-D52's 'a named signal a hook or agent emits' is the declared signal of FV-D109
+- name: signal.received
+  fields:
+  - the declared name
+  written_by: Ingress
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Signals | `signal.received` with the declared name | as its rule says
+  note: family Signals; class as its rule says
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: signed callback
+  fields:
+  - done, or a typed refusal
+  written_by: Knowledge Services
+  person_only: false
+  also_written:
+  - signed callback (Knowledge Services operation done)
+  - signed message (durable operation callback)
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#knowledge-stage
+  words: 'K-->>G: callback: done, or a typed refusal'
+  note: A hint only; the unit waits durably on the operation id.
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#knowledge-stage
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#surface
+  joined:
+    keys:
+    - signed callback
+    - signed message
+    why: Knowledge Services' callback when a durable operation is done, signed, a hint only (KS 6, 9.1)
+- name: skill_loaded
+  fields:
+  - what it then opened
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: plan_delivered, input_opened, skill_loaded, memory_opened [...] what it then opened
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#record-needs
+- name: snapshot
+  fields:
+  - the position it was taken at
+  - the outline
+  - the derived views in scope
+  - the open entries in scope with what they have accumulated
+  written_by: Feed
+  person_only: null
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`snapshot` | The position it was taken at; the outline; the derived views in scope; the open entries in
+    scope with what they have accumulated | It sets the position'
+  note: A stream message to a client.
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#scenario
+- name: stage.accepted
+  fields:
+  - result_hash
+  written_by: decide_results
+  person_only: false
+  decided_by:
+  - FV-D52
+  - TO-53
+  - SG-19
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  words: An event says which consumers can now start; the wake rule of FV-D52 fires on it
+  note: An unnamed event written at step 3 (decide); the wake rule fires on it.
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  - STAGE-GRAPH-PROPOSAL.md#q-state SG-19
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#q-rest TO-53
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#person 11.2
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+  split_from: ''
+  also_written:
+  - accepted
+  - producer's acceptance (wake rule event)
+  - stage accepted
+  ruled_by:
+  - K-418
+- name: stage.admitted
+  fields:
+  - plan_hash
+  written_by: admit_units, when the attempt row is written and the unit becomes running
+  person_only: null
+  also_written:
+  - plan sealed
+  decided_by:
+  - TO-53
+  - EH-5
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.admitted` (its transfer plan is sealed in the same transaction; this is the "plan sealed" event
+    of TO-53)'
+  note: family Unit; class decision; the plan sealed event; wakes only on request (section 3.2)
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#person
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+  - RUNTIME-PROPOSAL.md#walk-graph
+  refs: null
+  joined:
+    keys:
+    - stage admitted
+    - plan sealed
+    why: 'EH-5: stage.admitted is the ''plan sealed'' moment of TO-53; one transaction, one event'
+  ruled_by:
+  - K-417
+- name: stage.cancelled
+  fields:
+  - reason
+  - result_hash (for a settlement stopped)
+  written_by: decide_results, for fail_fast, surplus, upstream_not_accepted or a settlement stopped
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.cancelled`'
+  note: family Unit; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  ruled_by:
+  - K-422
+- name: stage.failed
+  fields:
+  - result_hash
+  written_by: decide_results
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.failed`'
+  note: family Unit; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  ruled_by:
+  - K-420
+- name: stage.invalidated
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.invalidated`'
+  note: family Unit; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: stage.paused
+  fields: null
+  written_by: null
+  person_only: false
+  decided_by:
+  - FV-D159
+  where: ANSWERS.md#decisions FV-D159
+  words: The closed list of stage events gains `stage.paused` beside `stage.resumed`.
+  stated_in:
+  - ANSWERS.md#decisions FV-D159
+  note: Added by a ruling. Its class, its facts and its writer are not stated; they are set in the events specification.
+  ruled_by:
+  - FV-D159
+- name: stage.ready
+  fields: []
+  written_by: decide_results, when a unit's status becomes ready
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: 'Unit | One event per status of the life of a unit: `stage.ready`, `stage.admitted` (its transfer plan
+    is sealed in the same transaction; this is the "plan sealed" event of TO-53), `stage.waiting`, `stage.accepted`,
+    `stage.rejected`, `stage.failed`, `stage.cancelled`, `stage.skipped`, `stage.invalidated`. The address says
+    whether the unit is a stage, one item of a map or one iteration of a loop | decision'
+  note: family Unit; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  ruled_by:
+  - K-416
+- name: stage.rejected
+  fields:
+  - result_hash
+  written_by: decide_results, held or not
+  person_only: null
+  also_written:
+  - 'stage rejected: hold for a person'
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.rejected`'
+  note: family Unit; class decision
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#enforcement
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+  joined:
+    keys:
+    - stage rejected
+    - stage rejected hold for a person
+    why: The transfer chart's hold after the repair turn is the moment of stage.rejected in the default wake set
+      ('An output was rejected after its repair turn and the stage holds')
+  ruled_by:
+  - K-419
+- name: stage.resumed
+  fields: null
+  written_by: the engine
+  person_only: null
+  decided_by:
+  - LV-36
+  - FV-D111
+  - FV-D109
+  - EH-2
+  where: STREAMING-PROPOSAL.md#workflow
+  words: 'Proposed: `stage.resumed`, of the decision class, never waking by default (LV-36).'
+  note: Of the decision class; never waking by default. Added to the accepted closed list of events (EH-2).
+  stated_in:
+  - STREAMING-PROPOSAL.md#workflow
+  - STREAMING-PROPOSAL.md#q-workflow LV-36
+  - ANSWERS.md#decisions FV-D111
+  - ANSWERS.md#superseded
+  class: decision, never waking by default
+- name: stage.skipped
+  fields:
+  - reason
+  written_by: decide_results, for a Skip
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.skipped`'
+  note: family Unit; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - RUNTIME-PROPOSAL.md#walk-graph
+  ruled_by:
+  - K-423
+- name: stage.waiting
+  fields:
+  - result_hash (from a settlement; none from a condition)
+  written_by: decide_results, when a unit becomes waiting
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`stage.waiting`'
+  note: family Unit; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  ruled_by:
+  - K-421
+- name: stale-stamp reply
+  fields:
+  - the changes that touch the draft
+  written_by: the server
+  person_only: false
+  decided_by:
+  - SN-16
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#q-ways SN-16
+  words: a stale one is answered with the changes that touch the draft
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#q-ways SN-16
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#measures
+- name: stop record
+  fields: null
+  written_by: null
+  person_only: null
+  where: ../../features/mc/mc.run-control.md#evaluation
+  words: a budget of 0 writes only a stop record
+  stated_in:
+  - ../../features/mc/mc.run-control.md#evaluation
+- name: the stream
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D31
+  where: ../../features/mc/mc.workspace-web.md#decided FV-D31
+  words: both are typed views the web app renders from what the stream delivers.
+  note: What the web app renders typed views from.
+  stated_in:
+  - ../../features/mc/mc.workspace-web.md#decided FV-D31
+- name: subagent activity
+  fields: null
+  written_by: each lane
+  person_only: false
+  decided_by:
+  - FV-D63
+  where: ANSWERS.md#decisions FV-D63
+  words: Each lane reports its subagents' start, activity and finish
+  stated_in:
+  - ANSWERS.md#decisions FV-D63
+- name: subagent_call
+  fields:
+  - the four call fields of TO-51
+  - the address of the child's own log
+  - its short answer
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  also_written:
+  - subagent call and return record
+  decided_by:
+  - TO-51
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: Delegation | subagent_call | The four call fields of TO-51, the address of the child's own log, and its
+    short answer
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#handoff
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  joined:
+    keys:
+    - subagent call
+    - subagent call and return record
+    why: TO-51's recorded call and return is the subagent_call entry, which holds TO-51's four call fields, the
+      child's log address and its short answer
+- name: subagent.ended
+  fields: null
+  written_by: null
+  person_only: null
+  also_written:
+  - subagent finish
+  decided_by:
+  - FV-D63
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`subagent.ended`'
+  note: family Sessions; class detail
+  stated_in:
+  - ANSWERS.md#decisions FV-D63
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  joined:
+    keys:
+    - subagent ended
+    - subagent finish
+    why: FV-D63's 'finish' is the event subagent.ended
+- name: a subagent's start
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: a subagent's start and stop
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: a subagent's stop
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - EH-41
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  words: a subagent's start and stop
+  note: A hook point of the neutral list.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+- name: subagent.started
+  fields: null
+  written_by: null
+  person_only: null
+  also_written:
+  - subagent start
+  decided_by:
+  - FV-D63
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`subagent.started`'
+  note: family Sessions; class detail
+  stated_in:
+  - ANSWERS.md#decisions FV-D63
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  joined:
+    keys:
+    - subagent started
+    - subagent start
+    why: FV-D63's 'each lane reports its subagents' start' is recorded as the event subagent.started
+- name: subagent waiting on a person
+  fields: null
+  written_by: the system
+  person_only: false
+  also_written:
+  - subagent waiting on a person (one line to the caller)
+  decided_by:
+  - FV-D67
+  where: ANSWERS.md#decisions FV-D67
+  words: its caller is told in one line that it is waiting on a person
+  stated_in:
+  - ../../features/mc/mc.observe-explain.md#decided FV-D67
+  - ANSWERS.md#decisions FV-D67
+- name: subscription.disabled
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`subscription.disabled`'
+  note: family Rules; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: ticket
+  fields: null
+  written_by: the gate
+  person_only: false
+  also_written:
+  - ticket filed (on quarantine)
+  decided_by:
+  - EM-19
+  where: EVALUATION-PROPOSAL.md#cases
+  words: the gate sets it aside with a ticket filed
+  stated_in:
+  - EVALUATION-PROPOSAL.md#cases
+  joined:
+    keys:
+    - ticket
+    - ticket filed
+    why: EM-19's ticket filed when the gate quarantines a flipping case, named twice
+- name: time records of the engine (SD-116)
+  fields:
+  - every tick's time
+  - every unit's moments from ready to decided
+  written_by: engine
+  person_only: null
+  decided_by:
+  - SD-116
+  where: DIRECTIVES.md#register SD-116
+  words: 'The engine records its own time: every tick, and every unit''s moments from ready to decided'
+  note: Timing records; no name given.
+  stated_in:
+  - DIRECTIVES.md#register SD-116
+  split_from: ''
+- name: tool_call
+  fields:
+  - arguments
+  - result
+  - status
+  - duration
+  - the catalog item with its hash
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: 'The call and its result in one entry: arguments, result, status, duration, and the catalog item with its
+    hash.'
+  note: The call and its result are one entry. Also the fallback for anything a mapper cannot place.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: turn.ended
+  fields:
+  - usage per turn
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`turn.ended`'
+  note: family Sessions; class detail
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  split_from: turn ended
+  dispute: D-2
+- name: unattended start
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D120
+  - EX-19
+  where: ANSWERS.md#terms
+  words: unattended starts, hints sent again
+  stated_in:
+  - ANSWERS.md#terms
+- name: unit digest
+  fields: null
+  written_by: null
+  person_only: null
+  decided_by:
+  - FV-D120
+  - EX-19
+  - FV-D110
+  where: ANSWERS.md#terms
+  words: notices, unit digests, link releases
+  stated_in:
+  - ANSWERS.md#terms
+  - RUNTIME-PROPOSAL.md#picture
+- name: unit result
+  fields:
+  - references
+  - hashes
+  written_by: Provider adapter
+  person_only: false
+  also_written:
+  - result
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  words: 'PV-->>G: unit result: references and hashes only'
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#boundary
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  joined:
+    keys:
+    - unit result
+    - result
+    why: The provider adapter's return of a unit, references and hashes only, in the Stage Graph and transfer charts.
+      A return value, not an event
+- name: UnitSettled
+  fields: address, attempt
+  written_by: AgentUnitWorkflow, to its scope, only when claim_hint says it is needed
+  person_only: false
+  also_written:
+  - UnitSettled (hint)
+  - unit settled (hint)
+  decided_by:
+  - EX-46
+  where: RUNTIME-PROPOSAL.md#unit
+  words: signal("hint", UnitSettled(u.address, u.attempt))
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#parallel
+  joined:
+    keys:
+    - unitsettled
+    - unit settled
+    why: Runtime 6.1's `UnitSettled(u.address, u.attempt)` hint and section 4.2's 'unit settled' are one hint, sent
+      only when claim_hint says it is needed
+- name: view.changed
+  fields:
+  - the view's name
+  - its address
+  - the position it was computed through
+  - its new state within its bound
+  written_by: Feed
+  person_only: null
+  where: STREAMING-PROPOSAL.md#messages
+  words: '`view.changed` | The view''s name, its address, the position it was computed through, and its new state
+    within its bound | No. The latest one wins'
+  stated_in:
+  - STREAMING-PROPOSAL.md#messages
+  - STREAMING-PROPOSAL.md#mechanics
+- name: wait.deadline_passed
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`wait.deadline_passed`'
+  note: family Waits; class attention on a deadline
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: wait.opened
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: Waits | `wait.opened`, `wait.released`, `wait.deadline_passed`, `callback.refused` | decision, attention
+    on a deadline
+  note: family Waits; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: wait.released
+  fields: null
+  written_by: null
+  person_only: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  words: '`wait.released`'
+  note: family Waits; class decision
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+  - STREAMING-PROPOSAL.md#workflow
+- name: wake (to the Mission Control agent)
+  fields: null
+  written_by: null
+  person_only: false
+  decided_by:
+  - FV-D57
+  - FV-D52
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#checks
+  words: a nudge, then a wake to the Mission Control agent
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#checks
+- name: web_read
+  fields:
+  - tool_call fields
+  - addresses
+  - titles
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  also_written:
+  - web_read (entry)
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: web_search and web_read add addresses and titles.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#manifest
+- name: web_search
+  fields:
+  - tool_call fields
+  - addresses
+  - titles
+  written_by: the mapper (provider's adapter)
+  person_only: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+  words: web_search and web_read add addresses and titles.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entries
+- name: webhook
+  fields: null
+  written_by: outside sources
+  person_only: null
+  decided_by:
+  - FV-D144
+  - RQ-M2
+  where: ANSWERS.md#decisions FV-D144
+  words: webhooks, and later a change notice
+  stated_in:
+  - ANSWERS.md#decisions FV-D144
+- name: withheld envelope
+  fields:
+  - the entry's envelope
+  - marked "withheld"
+  written_by: the stream
+  person_only: null
+  also_written:
+  - envelope marked withheld
+  decided_by:
+  - FV-D111
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#stream
+  words: A viewer below an entry's class receives its envelope marked "withheld" (LV-42).
+  note: A stream frame sent in place of an entry the viewer is not cleared for.
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#stream
+  - ANSWERS.md#decisions FV-D111
+  joined:
+    keys:
+    - withheld envelope
+    - envelope marked withheld
+    why: 'FV-D111 and PG (LV-42) describe the same stream frame: an entry above the viewer''s class arrives as its
+      envelope marked withheld'

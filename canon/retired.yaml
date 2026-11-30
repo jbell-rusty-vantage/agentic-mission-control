@@ -1,0 +1,104 @@
+# canon/retired.yaml: made by ./dev canon pull from the naming conventions, section 4. Never edited by hand.
+rows:
+- retired: Mission (for what is launched)
+  written_instead: workflow; one execution is a run
+  decided_by: FV-D8
+- retired: Coordinator (the role)
+  written_instead: Mission Control agent
+  decided_by: FV-D123
+- retired: coordinator process, coordinator queue
+  written_instead: scheduler process; the queue class "scheduler"
+  decided_by: FV-D154
+- retired: lane
+  written_instead: provider. "Lane" means the same and may be read; "provider" is the word written
+  decided_by: FV-D150
+- retired: Harness Execution, execution, thread (inside a workflow), lane session
+  written_instead: agent session
+  decided_by: FV-D157
+- retired: thread (in the web chat)
+  written_instead: conversation
+  decided_by: FV-D8
+- retired: sealed configuration (as the thing's name)
+  written_instead: effective run configuration; "sealed" is its state
+  decided_by: FV-D155
+- retired: workflow contract, the contract (for what is submitted)
+  written_instead: manifest
+  decided_by: FV-D155
+- retired: Provider boundary (as a module)
+  written_instead: Boundary facet
+  decided_by: FV-D156, FV-D120 EX-16
+- retired: Hook Event, Hook Script
+  written_instead: lifecycle event; hook
+  decided_by: FV-D156
+- retired: digest (for a content hash)
+  written_instead: hash
+  decided_by: FV-D100 TO-6
+- retired: sandbox profile, locked profile, networked profile
+  written_instead: 'a locked sandbox, a networked sandbox: the value of a harness profile''s network rule'
+  decided_by: FV-D158
+- retired: model profile
+  written_instead: a row of the model list
+  decided_by: FV-D124, FV-D158
+- retired: capability profile, Subagent Profile
+  written_instead: the four profile layers; an agent profile
+  decided_by: FV-D124, FV-D158
+- retired: operator (a person), operator surface
+  written_instead: the installation's owner; Mission Control's own surface
+  decided_by: FV-D158
+- retired: review packet, context packet
+  written_instead: checkpoint packet
+  decided_by: FV-D161
+- retired: improvement loop
+  written_instead: harness loop, beside the release loop
+  decided_by: FV-D161
+- retired: command surface
+  written_instead: the surfaces
+  decided_by: FV-D161
+- retired: '`mission_guide`, `mission_describe`, `mission_whoami`'
+  written_instead: '`orient`, `describe`'
+  decided_by: FV-D161
+- retired: '`optional` (on an input)'
+  written_instead: '`required: false`'
+  decided_by: FV-D161
+- retired: '`class` (on an entry)'
+  written_instead: '`data_class`'
+  decided_by: FV-D161
+- retired: '`routes` (on a `knowledge` stage, for its route policy)'
+  written_instead: '`route_policy`'
+  decided_by: FV-D161
+- retired: '`admit_unit`, `decide_result`, `record_receipt`, `record_publication`'
+  written_instead: '`admit_units`, `decide_results`, `record_receipts`, `record_effect_outcome`'
+  decided_by: FV-D161
+- retired: spawn (a workflow)
+  written_instead: start. "Spawn" is a subagent verb
+  decided_by: FV-D161
+- retired: mission bridge
+  written_instead: the bridge to the AI Engineer product
+  decided_by: rulings P-D1
+- retired: Record, Views, Pages, Index, Feed, Events, Custody (as module names)
+  written_instead: Session recorder, View builder, Page renderer, Find index, Run feed, Event writer, Blob custody
+  decided_by: FV-D168
+- retired: Composer, Keeper, Dispatcher, Contracts, Authoring, Exporter
+  written_instead: Window composer, Window keeper, Outbox dispatcher, Contract resolver, Workflow authoring, Trace exporter
+  decided_by: FV-D168
+- retired: Expressions, Inbox, Ingress, Provenance, Publisher, Sandbox (as module names)
+  written_instead: Expression evaluator, Notice inbox, Signal ingress, Provenance walker, Export publisher, Sandbox provisioner
+  decided_by: FV-D168
+- retired: '`because` (on a stage); `accepted | all` (a loop''s `exports`)'
+  written_instead: '`serves`; a list of exports, with history reached by binding'
+  decided_by: FV-D167
+- retired: the amendment command
+  written_instead: '`amend`, an act of its own'
+  decided_by: FV-D166
+- retired: '`Plan` (the Rule engine''s)'
+  written_instead: '`evaluate_rules`'
+  decided_by: FV-D169
+- retired: Relay (the outbox's reader)
+  written_instead: Outbox dispatcher. "Relay" is a session handing its work to a fresh one
+  decided_by: FV-D120 EX-35
+- retired: directive (a scheduler's instruction), verdict (activation's return)
+  written_instead: work list; release result
+  decided_by: FV-D120 EX-35
+- retired: lab-proven, designed (as evidence words)
+  written_instead: the proof states; for session 16b with the cards
+  decided_by: rulings CJ-D3

@@ -1,0 +1,5111 @@
+family: tables_and_functions
+entries:
+- name: accept_command
+  kind: function
+  purpose: 'A command is accepted: command row and receipt, event, outbox. Called by the API, by the Dispatcher
+    for a rule''s reaction, and by the drainer for a callback'
+  owner_module: Command desk
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A command is accepted | Command desk | API; the Dispatcher for a rule's reaction; the drainer for a callback
+    | `accept_command` | Command row and receipt, event, outbox
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#commands
+  - RUNTIME-PROPOSAL.md#build
+- name: accept_outputs
+  kind: function
+  purpose: The stand-in of 13's acceptance inside the decision; internal
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: 'An internal function: **no login is granted it.** File `internal/accept_outputs.sql`, a stand-in. The
+    stand-in of 13''s acceptance inside the decision (ruling D-D4).'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: accept_signal
+  kind: function
+  purpose: The drainer's second step for a signal from outside
+  owner_module: Ingress
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A callback or signal from outside | Ingress | Ingress, then the drainer | the quarantine function, then
+    `accept_signal` or `accept_command` | Two steps
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: accepted_head
+  kind: table
+  purpose: The accepted revision of each output of a unit; the stand-in of 13's accepted head until 13 takes the
+    table over at build step 4
+  owner_module: Run ledger
+  where: RUNTIME-PROPOSAL.md#rules EX-6
+  words: 'Only the run''s tick writes decisions: statuses, accepted heads, facts, edge outcomes, the journal'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#rules EX-6
+  also_written:
+  - accepted heads
+  ruled_by:
+  - K-358
+- name: admission key
+  kind: other
+  purpose: A key from the unit's address and attempt, guarding admission
+  owner_module: engine
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: Compare-and-set on the head; a key from the unit's address and attempt
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: admit_units
+  kind: function
+  purpose: Internal to apply_decisions, which checks and moves the head; it stores the plan the tick's stand-in
+    sealed, and 13 seals inside it from build step 4; budget is 15's
+  owner_module: Run ledger
+  also_written:
+  - admit a unit
+  - admit a unit (PostgreSQL function)
+  - admit_unit
+  - the admission function
+  decided_by:
+  - FV-D95
+  - FV-D161
+  - FV-D100
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Units admitted, plans and compositions sealed, budget reserved, provider leases granted | Run ledger, Output
+    ledger, Transfer planner, Composer, Budget and limiter | tick, in `mc.run.v2` | `admit_units` | Many units in
+    one commit, compare-and-set on the head
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D95
+  - ../../features/mc/mc.run-control.md#decided FV-D95
+  - ANSWERS.md#decisions FV-D95
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  - ANSWERS.md#superseded
+  joined:
+    keys:
+    - admit a unit
+    - admit unit
+    - admit units
+    - admission function
+    why: FV-D95's decision, transfer section 13.3's admit_unit, the record proposal's 'admission function' that
+      writes the sealed plan's item, and the runtime's admit_units are one function; FV-D120 EX-5 made it many units
+      per commit
+  dispute: D-1
+  ruled_by:
+  - FV-D168
+- name: AGENTS.md
+  kind: other
+  purpose: A repository instruction file the local session providers load without any declaration (today)
+  owner_module: null
+  decided_by:
+  - SD-88
+  where: DIRECTIVES.md#register SD-88
+  words: The local session providers load the repository's `AGENTS.md` or `CLAUDE.md` and rule files without any
+    declaration
+  stated_in:
+  - DIRECTIVES.md#register SD-88
+- name: AI Engineer database rows describing software, MCP servers and skills
+  kind: other
+  purpose: Knowledge about the world; not what a workflow may run. Nothing merges them with Mission Control's catalog
+  owner_module: null
+  decided_by:
+  - SN-52
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#knowledge
+  words: The AI Engineer database has rows describing software, MCP servers and skills as knowledge about the world.
+  note: The source names no table; the AI Engineer database's own schema is outside this source.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#knowledge
+- name: AI Engineer schema orchestration and observability tables
+  kind: table
+  purpose: Retired or turned into read views; the AI Engineer schema holds references only
+  owner_module: the AI Engineer schema
+  decided_by:
+  - FV-D143
+  - RQ-P4
+  where: ANSWERS.md#decisions FV-D143
+  words: its orchestration and observability tables are retired or become read views, through the unit sessions
+  note: 'W-14: corrected (the repository path is not in the source).'
+  stated_in:
+  - ANSWERS.md#decisions FV-D143
+- name: AI Engineer service operations
+  kind: other
+  purpose: Read by the in-app agent session
+  owner_module: aiengineer/ai-engineer-service
+  where: ../../features/mc/mc.in-app-agent-session.md#design
+  words: 'Reads: `product thread`, `AI Engineer service operations`'
+  stated_in:
+  - ../../features/mc/mc.in-app-agent-session.md#design
+- name: aieng-db
+  kind: other
+  purpose: The AI Engineer database; nothing reaches it without John's go
+  owner_module: null
+  decided_by:
+  - FV-D143
+  where: ANSWERS.md#decisions FV-D143
+  words: Nothing reaches `aieng-db` without his go (SD-173).
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#today
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#build
+  - EVALUATION-PROPOSAL.md#choices
+  - ANSWERS.md#decisions FV-D143
+- name: api (AI Engineer contract functions)
+  kind: function
+  purpose: the AI Engineer contract's api functions with generated types, the model for Mission Control's decision
+    functions
+  owner_module: AI Engineer contract
+  also_written:
+  - api
+  - api.*
+  decided_by:
+  - FV-D95
+  where: ANSWERS.md#decisions FV-D95
+  words: It is the same shape as the AI Engineer contract's `api` functions with generated types.
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#today
+  - ../../SYSTEM-DESIGN.md#ownership
+  - ANSWERS.md#decisions FV-D95
+- name: api.attention_policies
+  kind: other
+  purpose: AIDB attention policies, read by the watch
+  owner_module: AIDB
+  where: ../../features/mc/mc.scheduled-watch.md#design
+  words: '**Reads:** `api.attention_policies`, `api.attention_due`'
+  note: The card does not say whether it is a view or a function.
+  stated_in:
+  - ../../features/mc/mc.scheduled-watch.md#design
+- name: api.search_unified
+  kind: function
+  purpose: The one ranking (search) implementation
+  owner_module: AI Engineer service
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: 'One implementation: AIDB `api.search_unified`'
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+  - ../../SYSTEM-DESIGN.md#modules
+- name: append_entries
+  kind: function
+  purpose: One batch of operations on one session log, in one transaction
+  owner_module: Session recorder
+  decided_by:
+  - SD-50
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Entries (opened, then closed), parts, frames, points | Record | `drive_session` (the mapper) | `append_entries`,
+    `close_entries`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+  ruled_by:
+  - FV-D168
+- name: append_event
+  kind: function
+  purpose: One event row of 05's run_journal, inside the function that makes the change
+  owner_module: Event writer
+  where: ../../specs/mc/07-record.md#s8-append-event 07 8
+  words: 'An internal function: no login is granted it. File internal/append_event.sql. The Event writer at build
+    step 2: one event row of 05''s run_journal, inside the function that makes the change, unpositioned until that
+    function''s last statement (R-07-50).'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-append-event 07 8
+  decided_by: null
+  ruled_by: []
+- name: <application>/<tenant>/sha256/<first two characters>/<hash>
+  kind: other
+  purpose: The key layout of an object in the custody bucket
+  owner_module: Custody
+  decided_by:
+  - RT-53
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#keys
+  words: '`<application>/<tenant>/sha256/<first two characters>/<hash>` in custody.'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#keys
+- name: apply_decisions
+  kind: function
+  purpose: Routes, iterations, map expansion, go back, a subagent request admitted; with the decisions of the same
+    tick
+  owner_module: Run ledger
+  also_written:
+  - expand or iterate or route
+  - expand or iterate or route (PostgreSQL function)
+  decided_by:
+  - FV-D95
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Routes, iterations, map expansion, go back, a subagent request admitted, completion | Run ledger | tick
+    | `apply_decisions`, `complete_run` | With the decisions of the same tick.
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D95
+  - ../../features/mc/mc.run-control.md#decided FV-D95
+  - ANSWERS.md#decisions FV-D95
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  joined:
+    keys:
+    - expand or iterate or route
+    - apply decisions
+    why: The runtime's apply_decisions holds FV-D95's 'expand or iterate or route', with go back and an admitted
+      subagent request added
+  dispute: D-1
+- name: approval
+  kind: table
+  purpose: One row for each approval, of two kinds, each with its own states
+  owner_module: Launch gate
+  also_written:
+  - the approval row
+  - approval row
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  words: 'API->>DB: approval row: who, when, the hash, what was shown'
+  note: The source names a row, not a table.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#resolve
+  ruled_by:
+  - FV-D134
+- name: approval_effective_state
+  kind: function
+  purpose: The database's copy of effective_state
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-effective-state 04 8
+  words: File `functions/approval_effective_state.sql`. `IMMUTABLE`. The database's copy of `effective_state`.
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-effective-state 04 8
+  decided_by: null
+  ruled_by: []
+- name: approval record
+  kind: table
+  purpose: Holds a list of approvals and a required count per level, set to one
+  owner_module: null
+  decided_by:
+  - PG-45
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#people
+  words: An approval record holds a list of approvals and a required count per level
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#people
+- name: approval_view
+  kind: read
+  purpose: One approval as one row, with its state effective at now
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-approval-view 04 8
+  words: '**Columns**, at most one row: `approval_id`, `kind`, `state` (effective at now), `stored_state`, `run_id`,
+    ...'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-approval-view 04 8
+  decided_by: null
+  ruled_by: []
+- name: archive
+  kind: other
+  purpose: Refused (and not admitted) candidates, with evidence
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#loops
+  words: AR[("archive, with evidence")]
+  stated_in:
+  - EVALUATION-PROPOSAL.md#loops
+  - EVALUATION-PROPOSAL.md#gate
+- name: artifacts
+  kind: other
+  purpose: Written by the sandbox-lab feature
+  owner_module: null
+  where: ../../features/mc/mc.sandbox-lab.md#design
+  words: '**Writes:** `artifacts`'
+  stated_in:
+  - ../../features/mc/mc.sandbox-lab.md#design
+- name: attempt:<n> (address segment)
+  kind: other
+  purpose: The address segment of an attempt; revise and redo give the producing unit attempt:<n+1>
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#go-back
+  words: The producing unit gets `attempt:<n+1>`.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#go-back
+- name: attempt_outputs
+  kind: read
+  purpose: The newest submitted output of each name in an attempt
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Tables: entry. Returns, for each output name of the attempt''s closed output_submitted entries in every
+    session of the attempt, the row with the largest position.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by: null
+  ruled_by: []
+- name: <attempt>/session:<g>/bodies/<hash>
+  kind: other
+  purpose: content, on demand
+  owner_module: record workspace
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+  words: session:1/bodies/<hash> content, on demand
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: <attempt>/session:<g>/entries.jsonl
+  kind: other
+  purpose: one entry per line
+  owner_module: record workspace
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+  words: session:1/entries.jsonl one entry per line
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: <attempt>/sub:<name>/entries.jsonl
+  kind: other
+  purpose: a subagent's entries
+  owner_module: record workspace
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+  words: sub:searcher/entries.jsonl
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: attention sweeps
+  kind: other
+  purpose: Written by the watch
+  owner_module: mission-db
+  where: ../../features/mc/mc.scheduled-watch.md#design
+  words: '`attention sweeps`'
+  stated_in:
+  - ../../features/mc/mc.scheduled-watch.md#design
+- name: audit row
+  kind: table
+  purpose: 'One row shape for every act: who it was for, who did it, what let it through, and what it did; written
+    in the transaction of the act by write_audit_row and by nothing else'
+  owner_module: Launch gate
+  decided_by:
+  - PG-54
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#plain
+  words: 'CS["command surface: refuses by kind and grant, writes the audit row"]'
+  note: Section 1.2 calls it one row per act; no table name is given.
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#scope
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#plain
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#principals
+  ruled_by:
+  - FV-D134
+- name: the authoring functions
+  kind: function
+  purpose: Write the turn row
+  owner_module: null
+  also_written:
+  - functions of the contract package
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: The turn | The authoring functions
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  joined:
+    keys:
+    - authoring functions
+    - functions of the contract package
+    why: Both write the conversation turns, answers and brief items (record proposal sections 8.3 and 10.4)
+- name: authoring session
+  kind: table
+  purpose: The nearest existing object to conversation turns, answers and brief items (unused today)
+  owner_module: null
+  also_written:
+  - authoring_session
+  decided_by:
+  - FV-D11
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  words: The unused `authoring_session` table is the nearest existing object
+  stated_in:
+  - ANSWERS.md#decisions FV-D11
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  meaning: A record of the conversation that authors a workflow (a working term of FV-D110); today's unused authoring_session
+    table is the nearest existing object, not the target
+- name: authoring.work
+  kind: other
+  purpose: Authored works; the product report is one of kind report
+  owner_module: AI Engineer service
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: AIDB `authoring.work` of kind `report`
+  note: 'W-18: kind table removed, the source does not state it (other is the form''s value for not stated).'
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+- name: Blob
+  kind: table
+  purpose: 'One row for each blob of a tenant: its hash, size, media type, data class, outside mark and state'
+  owner_module: Blob custody
+  also_written:
+  - index of blobs
+  - the index of locations
+  decided_by:
+  - RT-55
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: 'Blob | Stored object, per tenant | The hash, size, media type, data class, whether it came from outside,
+    where it is, and its state: present, deleted, lost'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#keys
+  - ANSWERS.md#decisions FV-D110
+  joined:
+    keys:
+    - blob
+    - index of blobs
+    - index of locations
+    why: RT-55's 'blob index' is the Blob table of section 10.4, whose 'where it is' is RT-53's 'locations in one
+      index'
+  ruled_by:
+  - FV-D110
+- name: blob_present
+  kind: function
+  purpose: Whether a blob of the hash is present for the tenant, from its row
+  owner_module: Blob custody
+  where: ../../specs/mc/07-record.md#s8-functions 07 8
+  words: 'An internal function: no login is granted it. File internal/blob_present.sql. Whether a blob of the hash
+    is present for the tenant, from its row, with no network call (R-07-42).'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-functions 07 8
+  decided_by: null
+  ruled_by: []
+- name: blob_state
+  kind: read
+  purpose: A blob's state, size, media type, data class and outside mark
+  owner_module: Blob custody
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Login: mc_api, mc_unit. Tables: blob. Returns one row or none, for the transaction''s tenant: state text,
+    size bigint, media_type text, data_class text, outside boolean.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by: null
+  ruled_by: []
+- name: Blob use
+  kind: table
+  purpose: One row for each row that names a blob
+  owner_module: Blob custody
+  also_written:
+  - table of uses
+  decided_by:
+  - RT-55
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: Blob use | Row somewhere that names a blob | The blob, the kind and id of the naming row, the run, and
+    until when it is needed
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - ANSWERS.md#decisions FV-D110
+  joined:
+    keys:
+    - blob use
+    - table of uses
+    why: RT-55's 'table of uses' is the Blob use table of section 10.4
+  ruled_by:
+  - FV-D110
+- name: budget
+  kind: table
+  purpose: Budgets, their nested levels, lines and per-unit reservations
+  owner_module: Budget and limiter
+  also_written:
+  - 'mission-db: budget'
+  where: RUNTIME-PROPOSAL.md#engine-modules
+  words: '| no | budget and lease tables |'
+  note: Added by the checker. The lease table already has an entry with name null (01-writes).
+  stated_in:
+  - ../../features/mc/mc.run-control.md#design
+  - RUNTIME-PROPOSAL.md#engine-modules
+  joined:
+    keys:
+    - mission db budget
+    - budget
+    why: The Budget and limiter's budget tables
+- name: budget envelope
+  kind: other
+  purpose: The run's budget, committed at start; reserved at admission and settled at decision
+  owner_module: Budget and limiter (its budget tables); written inside start_run
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: The run, its units, the budget envelope, pinned versions, the first journal row
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#path
+- name: calibrations
+  kind: other
+  purpose: 'A judge''s calibration, from John''s labels: true positive and true negative rates'
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#evaluators
+  words: your labels in calibrations
+  stated_in:
+  - EVALUATION-PROPOSAL.md#evaluators
+- name: callee run id (named by the calling unit's row)
+  kind: other
+  purpose: The callee of a call has its own run id, as any run; the calling unit's row names it
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#ids
+  words: '| The callee of a `call` | Its own run id, as any run. The calling unit''s row names it | As a run |'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#ids
+- name: '{caller id}/sub:<name>[.n]'
+  kind: other
+  purpose: 'Temporal id of a subagent started by Mission Control''s tool: the caller''s id, then sub:<name> and
+    the spawn''s own number'
+  owner_module: null
+  decided_by:
+  - SD-73
+  where: RUNTIME-PROPOSAL.md#ids
+  words: '| A subagent started by Mission Control''s tool | The caller''s id, then `sub:<name>` and the spawn''s
+    own number'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#ids
+- name: the candidate and its manifest
+  kind: other
+  purpose: What a proposer writes for one component
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#needs
+  words: The candidate and its manifest. Never the frozen set, a gate, or the record
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: the candidate row
+  kind: table
+  purpose: Names a candidate change and its manifest
+  owner_module: the improvement functions
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: A candidate change and its manifest | The candidate row | The improvement functions (section 11)
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: canonical configuration document
+  kind: other
+  purpose: the configuration stored in Custody by hash
+  owner_module: Custody
+  where: RUNTIME-PROPOSAL.md#path
+  words: 'API->>CU: the canonical configuration document, by hash'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#path
+- name: capability_grant
+  kind: table
+  purpose: Holds invocation and side-effect classes and ceilings; used for who may use a catalog item
+  owner_module: null
+  decided_by:
+  - PG-13
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#grants
+  words: '`capability_grant` holds invocation and side-effect classes and ceilings'
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#grants
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#use
+- name: case runs and their results
+  kind: other
+  purpose: The runs of a case, old against new, and their results; written by the runner
+  owner_module: Runner
+  where: EVALUATION-PROPOSAL.md#needs
+  words: Case runs and their results
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: catalog (rows in Mission Control's database)
+  kind: other
+  purpose: read by mc.navigation-workspace (the catalog as the server composed it for the token)
+  owner_module: null
+  also_written:
+  - 'mission-db: catalog'
+  where: ../../features/mc/mc.navigation-workspace.md#outcome
+  words: 'reads: ["mission-db: catalog, templates, manifest schema"]'
+  note: 'W-23: kind removed, the source does not state it (set to ''other'', since the form allows no null here)'
+  stated_in:
+  - ../../features/mc/mc.catalog-selection.md#design
+  - ../../features/mc/mc.navigation-workspace.md#outcome
+- name: catalog bucket
+  kind: other
+  purpose: 'Capability bundles: skills, hooks, profiles, as published versions'
+  owner_module: Catalog store
+  also_written:
+  - Catalog (bucket)
+  - catalog
+  - catalog/
+  - the catalog
+  - the catalog bucket
+  decided_by:
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  words: 'Catalog | Capability bundles: skills, hooks, profiles, as published versions | The publisher''s credential
+    | Workers and sandboxes, by a signed address | With the catalog version'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  - CONTEXT-PROVISION-PROPOSAL.md#counts
+  - CONTEXT-PROVISION-PROPOSAL.md#sections
+  - CONTEXT-PROVISION-PROPOSAL.md#provider-text
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  - RUNTIME-PROPOSAL.md#accepted-modules
+  - ANSWERS.md#decisions FV-D110
+  joined:
+    keys:
+    - catalog
+    - catalog bucket
+    why: The runtime cites 'the catalog bucket of the record proposal'
+- name: catalog/checks/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/contract-profiles/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/frames/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/hooks/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog items (frames)
+  kind: other
+  purpose: Mission Control's own fixed wording, kept as catalog items
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#sections
+  words: Mission Control, as catalog items
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#sections
+- name: catalog/mcp-servers/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  note: Folder spelt mcp-servers; the kind is mcp_server.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/operators/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/plugins/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/profiles/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog row (provider overhead)
+  kind: other
+  purpose: Holds a provider's own text and overhead per version and model
+  owner_module: null
+  also_written:
+  - catalog row (provider overhead, per provider version and model)
+  - catalog row (provider probe)
+  - provider overhead catalog row
+  where: CONTEXT-PROVISION-PROPOSAL.md#provider-text CP-28
+  words: Stored as a catalog row, run again when a pin moves
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#provider-text CP-28
+  - CONTEXT-PROVISION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#window
+  joined:
+    keys:
+    - catalog row
+    - provider overhead catalog row
+    why: A catalog row per provider version and model, written by the probe (CP-28)
+- name: catalog/sandbox-recipes/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/skills/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  note: 'A ref is a path: skill:web-research@2.3.0 is catalog/skills/web-research.md.'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/subagent-profiles/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/templates/<id>/
+  kind: other
+  purpose: The template's manifest with its slots, and a page
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: templates/<id>/ the template's manifest with its slots, and a page
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/tools/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/transfer-profiles/
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog/workflows/<id>/
+  kind: other
+  purpose: 'A published workflow: its inputs, its exports, its record so far'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: 'workflows/<id>/ a published workflow: its inputs, its exports, its record so far'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: chain
+  kind: other
+  purpose: A record of the workflows joined by links, the shared chain budget and each member's share; written by
+    the API when a link is made
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#chain
+  words: A chain | The workflows joined by links, with the shared chain budget and each member's share | The API,
+    when a link is made
+  stated_in:
+  - RUNTIME-PROPOSAL.md#chain
+- name: chain run
+  kind: other
+  purpose: A record of one pass through a chain; written by start_run of the first member
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#chain
+  words: 'A chain run | One pass through a chain: the runs of its members, the envelope, and what started it (a
+    person, or one recurrence of a schedule) | `start_run` of the first member'
+  note: 'W-16: owner_module removed, the source does not state it'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#chain
+- name: the chain view (one view over relations)
+  kind: view
+  purpose: Reads every relation of the chain, both a record's own references and relations-table rows
+  owner_module: Provenance
+  decided_by:
+  - RT-30
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  words: Read through one view
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+- name: check result
+  kind: table
+  purpose: 'One row for each draft check: the check''s result'
+  owner_module: the draft check
+  where: RUNTIME-PROPOSAL.md#path
+  words: Nothing but the check's result with the draft's revision
+  stated_in:
+  - RUNTIME-PROPOSAL.md#path
+  ruled_by:
+  - K-328
+- name: check_result_by_lock
+  kind: read
+  purpose: The passing check result that the operation submit names by its lock's hash, for one workflow
+  owner_module: the draft check
+  where: ../../specs/mc/03-manifest-and-compiler.md#s8-read-by-lock 03 8
+  words: The passing check result that the operation `submit` names by its lock's hash, for one workflow.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s8-read-by-lock 03 8
+  decided_by: null
+  ruled_by: []
+- name: check_result_by_manifest
+  kind: read
+  purpose: The check results of one manifest's bytes, newest first
+  owner_module: the draft check
+  where: ../../specs/mc/03-manifest-and-compiler.md#s8-read-by-manifest 03 8
+  words: The check results of one manifest's bytes, newest first.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s8-read-by-manifest 03 8
+  decided_by: null
+  ruled_by: []
+- name: claim_commands
+  kind: function
+  purpose: Claims the unit's mailbox rows from drive_session
+  owner_module: Command desk
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A command claimed and applied | Command desk | `drive_session` | `claim_commands`, `mark_command_applied`
+    | The unit's mailbox rows, event `command.applied`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: claim_hint
+  kind: function
+  purpose: One hint outstanding for each scope
+  owner_module: Run ledger (unit side)
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: File functions/claim_hint.sql. One hint outstanding for each scope (FV-D120 EX-46; SD-120).
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by:
+  - FV-D120
+  ruled_by:
+  - FV-D120
+- name: claim_provider_session
+  kind: function
+  purpose: Records the newest driver of a session, before its graph runs
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'File functions/claim_provider_session.sql. Records the newest driver of a session, before its graph runs:
+    the saver''s claim (7.3; R-06-90).'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: CLAUDE.md
+  kind: other
+  purpose: A repository instruction file the local session providers load without any declaration (today)
+  owner_module: null
+  decided_by:
+  - SD-88
+  where: DIRECTIVES.md#register SD-88
+  words: The local session providers load the repository's `AGENTS.md` or `CLAUDE.md` and rule files without any
+    declaration
+  stated_in:
+  - DIRECTIVES.md#register SD-88
+- name: clear_hint
+  kind: function
+  purpose: The tick's first call, a short transaction of its own
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: File `functions/clear_hint.sql`. The tick's first call, a short transaction of its own (FV-D120 EX-46).
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by:
+  - FV-D120
+  ruled_by:
+  - FV-D120
+- name: command receipt
+  kind: table
+  purpose: A command's receipt and its stages
+  owner_module: Command desk
+  also_written:
+  - 'mission-db: command receipts'
+  - receipt
+  where: RUNTIME-PROPOSAL.md#engine-modules
+  words: '| no | command and receipt tables |'
+  note: Added by the checker.
+  stated_in:
+  - ../../features/mc/mc.run-control.md#design
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#people
+  joined:
+    keys:
+    - command receipt
+    - receipt
+    - mission db command receipts
+    why: 'The receipt of a command and its stages (FV-D109 EH-24: ''the receipt per command stands'')'
+- name: command row
+  kind: table
+  purpose: A command accepted once by its request id, with the caller's kind and authority checked; the authority
+    on duplicates
+  owner_module: null
+  also_written:
+  - command
+  - command rows
+  - the unit's mailbox rows
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  words: A reaction | A command row written by the same relay
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#failure
+  joined:
+    keys:
+    - command row
+    - command
+    - command rows
+    - unit s mailbox rows
+    why: 'A command accepted once by its request id; runtime section 13.1: ''a unit''s mailbox rows are among them'''
+- name: complete_run
+  kind: function
+  purpose: Completion of a run, with the decisions of the same tick; also writes the run result and the handoff
+    note's new version
+  owner_module: Run ledger
+  also_written:
+  - complete
+  - complete (PostgreSQL function)
+  decided_by:
+  - FV-D95
+  - TO-41
+  where: RUNTIME-PROPOSAL.md#writes
+  words: '`apply_decisions`, `complete_run` | With the decisions of the same tick. `complete_run` also writes the
+    run result and the handoff note''s new version'
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D95
+  - ../../features/mc/mc.run-control.md#decided FV-D95
+  - ANSWERS.md#decisions FV-D95
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  guard: null
+  joined:
+    keys:
+    - complete
+    - complete run
+    why: FV-D95's decision 'complete' is complete_run in transfer section 13.3 and the runtime
+  dispute: D-1
+- name: composition (stored with the sealed plan)
+  kind: other
+  purpose: The composition, stored with the sealed plan at admission
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#mechanics
+  words: Computed by the Composer inside the admission transaction, as part of sealing the plan, and stored with
+    it.
+  note: 'W-7: owner_module removed, the source does not state it'
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#mechanics
+- name: compositions
+  kind: other
+  purpose: Mission Control's own records of compositions
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#limits
+  words: The schema these records need (sections and their hashes, compositions, probes) is Mission Control's own.
+  note: 'Mine: no table name given. W-13: owner_module removed, the source does not state it'
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#limits
+- name: container record
+  kind: table
+  purpose: Stored record of a container's items by status, written in the commit that changes them, readable without
+    loading the items
+  owner_module: null
+  decided_by:
+  - SD-117
+  - EX-44
+  - FV-D120
+  where: DIRECTIVES.md#register SD-117
+  words: Every container has a stored record of its items by status, written in the commit that changes them
+  note: No table name given.
+  stated_in:
+  - DIRECTIVES.md#register SD-117
+  - ANSWERS.md#terms
+  - RUNTIME-PROPOSAL.md#build
+  - RUNTIME-PROPOSAL.md#see
+  - ANSWERS.md#decisions FV-D120
+  split_from: ''
+- name: contract function
+  kind: function
+  purpose: A database function owned by the contract package; the only write path
+  owner_module: contract package
+  decided_by:
+  - SD-26
+  where: DIRECTIVES.md#register SD-26
+  words: 16 call sites use a contract function by name
+  stated_in:
+  - DIRECTIVES.md#register SD-26
+- name: contract_version
+  kind: function
+  purpose: Returns the version of the contract package the schema was cut at; installation-scoped
+  owner_module: the database contract package
+  where: ../../specs/mc/01-architecture.md#s8-functions 01 8
+  words: Returns the version of the contract package the schema was cut at, as `<major>.<minor>.<patch>`. It is
+    installation-scoped.
+  stated_in:
+  - ../../specs/mc/01-architecture.md#s8-functions 01 8
+  decided_by: null
+  ruled_by: []
+- name: conversation
+  kind: table
+  purpose: stores the conversation that led to a workflow, attached to that workflow
+  owner_module: null
+  also_written:
+  - conversation record
+  decided_by:
+  - FV-D11
+  where: ANSWERS.md#decisions FV-D11
+  words: 'Schema: a conversation record in Mission Control''s own database (the unused `authoring_session` table
+    is the nearest existing object)'
+  stated_in:
+  - ANSWERS.md#decisions FV-D11
+  joined:
+    keys:
+    - conversation record
+    - stored planning conversation
+    why: FV-D11's stored conversation that led to a workflow; FV-D110 names this record 'conversation'
+- name: conversation, authoring session, answer, brief item (records)
+  kind: other
+  purpose: the records of the interview (section 8.3)
+  owner_module: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#interview
+  words: Record | Holds
+  note: Four records named; the source does not say they are tables.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#interview
+- name: conversation history file
+  kind: other
+  purpose: Record of a session's conversation; read by the same unit's relay
+  owner_module: null
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#pieces
+  words: '| 11 | Offloaded tool results and the conversation history file | Record. Read by the same unit''s relay
+    | The provider and the engine | None | No |'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#pieces
+- name: the conversation that led to a workflow
+  kind: other
+  purpose: The conversation that led to a workflow, attached beside the sealed Mission Brief
+  owner_module: null
+  decided_by:
+  - FV-D11
+  - FV-D10
+  where: ../../features/mc/mc.mission-compose-launch.md#decided FV-D11
+  words: Mission Control stores the conversation that led to a workflow and attaches it to that workflow
+  note: 'W-28: corrected, the source''s own words put back; FV-D11 does not call it the planning conversation.'
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D11
+- name: copy_provider_thread
+  kind: function
+  purpose: Copies a session's checkpoints to a new session
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'File functions/copy_provider_thread.sql. Copies a session''s checkpoints to a new session: the point p_upto_checkpoint_id
+    of the namespace "" and every ancestor of it, with all their writes.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: cost view (one per level)
+  kind: view
+  purpose: Stored cost read per level, computed on the server
+  owner_module: null
+  decided_by:
+  - FV-D144
+  - RQ-K3
+  where: ANSWERS.md#decisions FV-D144
+  words: one stored cost view per level, computed on the server
+  stated_in:
+  - ANSWERS.md#decisions FV-D144
+- name: count cache
+  kind: other
+  purpose: Counts from the provider's counter, cached by section hash and model
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#mechanics
+  words: cached by section hash and model
+  note: 'Mine: no name given; keyed by section hash and model.'
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#mechanics
+- name: create_pending_run
+  kind: function
+  purpose: The run row, pending, written inside 04's seal_configuration; internal
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: 'An internal function: **no login is granted it.** File `internal/create_pending_run.sql`. 04''s `seal_configuration`
+    calls it in its transaction, so a run exists as `pending` from the moment its configuration is sealed, before
+    any approval.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: create_tenant
+  kind: function
+  purpose: Writes one tenant; installation-scoped
+  owner_module: the installer
+  where: ../../specs/mc/01-architecture.md#s8-functions 01 8
+  words: Writes one tenant. It is installation-scoped. Its one caller in the Deep Agents phase is the installer.
+  stated_in:
+  - ../../specs/mc/01-architecture.md#s8-functions 01 8
+  decided_by: null
+  ruled_by: []
+- name: current_tenant
+  kind: function
+  purpose: Returns the tenant the transaction is bound to
+  owner_module: the tenant scope of a database call
+  where: ../../specs/mc/01-architecture.md#s8-functions 01 8
+  words: Returns the tenant the transaction is bound to. It is `STABLE`, tenant-scoped, and the only place that
+    reads the setting `mc.tenant_id`.
+  stated_in:
+  - ../../specs/mc/01-architecture.md#s8-functions 01 8
+  decided_by: null
+  ruled_by: []
+- name: custody
+  kind: other
+  purpose: Holds output revisions, the text and files of transfer plans, entry and frame content, model call inputs,
+    workspace snapshots, callback and upload bodies once verified, conversations, sealed configurations and rendered
+    launch plans
+  owner_module: Custody
+  also_written:
+  - Bytes stored by hash
+  - Custody (bucket)
+  - Custody object storage
+  - Mission Control storage
+  - Mission Control's storage
+  - custody (bytes under their hash)
+  - custody (key layout by content digest)
+  - object storage, by hash
+  - storage (entry content by hash)
+  decided_by:
+  - FV-D110
+  - FV-D96
+  - TO-46
+  - FV-D108
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  words: 'Custody | Everything Mission Control wrote for workflows: output revisions, the text and files of transfer
+    plans, entry and frame content, model call inputs, workspace snapshots, callback and upload bodies once verified,
+    conversations, sealed configurations and rendered launch plans | Only the Custody module, with the worker''s
+    credential | Nobody. Reads go through the module, or a short signed address it issues | When no row names an
+    object any more'
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#boundary
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#contract
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+  - EVENTS-AND-HOOKS-PROPOSAL.md#callbacks
+  - EVENTS-AND-HOOKS-PROPOSAL.md#hook-may
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#entry-shape
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  - RUNTIME-PROPOSAL.md#picture
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#catalog
+  - ANSWERS.md#decisions FV-D110
+  - ANSWERS.md#decisions FV-D108
+  joined:
+    keys:
+    - custody
+    - mission control s storage
+    - mission control storage
+    - custody object storage
+    - storage
+    - bytes stored by hash
+    - object storage by hash
+    why: Every output's bytes and every entry body above 8 KiB are in the custody bucket by hash (FV-D110, RT-55
+      'every output of every size goes to custody'); FV-D108's 'object storage, by hash' is what FV-D110 then laid
+      out
+- name: cycle:<n> (address segment)
+  kind: other
+  purpose: The address segment of a new cycle after a go back; the replacement units are at cycle:<n+1>
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#go-back
+  words: the address grammar has `cycle:<n>`.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#go-back
+- name: database notification
+  kind: other
+  purpose: Wakes a reader; carries ids only
+  owner_module: null
+  also_written:
+  - database notification per commit
+  where: STREAMING-PROPOSAL.md#mechanics
+  words: A database notification per commit, carrying ids only
+  note: PostgreSQL notification.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  - STREAMING-PROPOSAL.md#mechanics
+  joined:
+    keys:
+    - database notification
+    - database notification per commit
+    why: A PostgreSQL notification per commit, carrying ids only, never relied on
+- name: decide_launch
+  kind: function
+  purpose: The Launch gate's part of start_run; the launch decision, internal, called first by 05's start_run in
+    its transaction
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-decide-launch 04 8
+  words: 'File `internal/decide_launch.sql`. Tenant-scoped; **no login is granted it.** The Launch gate''s part
+    of `start_run` (ruling M1-D7; FV-D134 PG-18): 05''s `start_run`, the only function that moves a run out of `pending`
+    (SD-57; FV-D95), calls it first, in its transaction, with these arguments.'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-decide-launch 04 8
+  decided_by:
+  - FV-D134
+  ruled_by:
+  - FV-D134
+- name: decide_results
+  kind: function
+  purpose: 'A result is decided: statuses, accepted heads, facts, edge outcomes, the outcome by named dimension,
+    budget settlement, journal, events, outbox; called by the tick'
+  owner_module: Run ledger
+  also_written:
+  - decide a result
+  - decide a result (PostgreSQL function)
+  - decide_result
+  - the decision function
+  decided_by:
+  - FV-D95
+  - FV-D161
+  - FV-D100
+  - SD-19
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A result is decided | Run ledger, Output ledger | tick | `decide_results` | Statuses, accepted heads (SD-19),
+    facts, edge outcomes, the outcome by named dimension, budget settlement, journal, events, outbox
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D95
+  - ../../features/mc/mc.run-control.md#decided FV-D95
+  - ANSWERS.md#decisions FV-D95
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  - ANSWERS.md#superseded
+  joined:
+    keys:
+    - decide a result
+    - decide result
+    - decide results
+    - decision function
+    why: FV-D95's decision, transfer section 13.3's decide_result, the record proposal's 'decision function' that
+      assembles the outcome, and the runtime's decide_results are one function
+  dispute: D-1
+  ruled_by:
+  - K-482
+- name: decision and append functions
+  kind: function
+  purpose: Contract functions as SQL files, with roles and grants and generated types
+  owner_module: packages/mission-control-db-contract/
+  where: RUNTIME-PROPOSAL.md#organization
+  words: The tables, the decision and append functions as SQL files, roles and grants, generated types
+  stated_in:
+  - RUNTIME-PROPOSAL.md#organization
+  - RUNTIME-PROPOSAL.md#picture
+- name: delete_provider_thread
+  kind: function
+  purpose: Removes every row of a session, in the three tables and in every namespace, for retention only
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: File functions/delete_provider_thread.sql. Removes every row of a session, in the three tables and in every
+    namespace, for retention only, so that no ancestor of a kept checkpoint is ever removed alone.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: delivery receipt
+  kind: other
+  purpose: One receipt per delivered input, written to PostgreSQL by the provider adapter
+  owner_module: Provider adapter
+  also_written:
+  - delivery receipts
+  - receipts
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: 'PV->>DB: delivery receipt per input'
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#rules EX-6
+  joined:
+    keys:
+    - delivery receipts
+    - receipts
+    why: One receipt per delivered plan item, written by record_receipts; runtime rule R1's 'receipts' among a unit's
+      rows
+- name: deployment file (grants)
+  kind: other
+  purpose: Today holds grants and needs a restart; in the target it only seeds the principal row (PG-1)
+  owner_module: null
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#today
+  words: grants are in a deployment file that needs a restart
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#today
+- name: derived views
+  kind: other
+  purpose: Rows written by the Views worker with the position computed through; served by the Feed
+  owner_module: Views
+  also_written:
+  - derived view row
+  - derived views, stored
+  decided_by:
+  - SD-69
+  where: RUNTIME-PROPOSAL.md#dispatcher
+  words: VW --> VS[("derived views")]
+  note: 'Stored rows, not PostgreSQL views. W-10: corrected; the source calls it ''The view''s row with the position
+    it was computed through'', a stored row, so kind is other, not view'
+  stated_in:
+  - STREAMING-PROPOSAL.md#model
+  - STREAMING-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#dispatcher
+  - DIRECTIVES.md#register SD-69
+  row: null
+  joined:
+    keys:
+    - derived views
+    - derived view row
+    - derived views stored
+    why: The stored derived views and their row, written by the Views worker through write_view
+- name: the domain's own store
+  kind: other
+  purpose: Each domain's store (AI Engineer's database, Biotech's graph), read and written only by its binding.
+  owner_module: the domain's binding
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#plain
+  words: A binding is a small piece of code that reads and writes the domain's own store.
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#plain
+- name: drafts/
+  kind: other
+  purpose: 'The one writable folder: manifests, each with its lock beside it'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: 'drafts/ the one writable folder: manifests, each with its lock beside it'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: due-list in AIDB
+  kind: table
+  purpose: 'Overtaken: the schedule row lives in Mission Control'
+  owner_module: null
+  also_written:
+  - api.attention_due
+  decided_by:
+  - RQ-Z3
+  where: FINAL-QUESTIONS.md#z3 RQ-Z3
+  words: against "due-list in AIDB"
+  stated_in:
+  - ../../features/mc/mc.scheduled-watch.md#design
+  - FINAL-QUESTIONS.md#z3 RQ-Z3
+  joined:
+    keys:
+    - due list in aidb
+    - api attention due
+    why: The watch's due-list in AIDB (api.attention_due today), overtaken by the schedule row (FV-D120 EX-31)
+- name: edge outcome
+  kind: table
+  purpose: The stored outcome of each edge, written by decide_results
+  owner_module: Run ledger
+  also_written:
+  - edge outcomes
+  where: RUNTIME-PROPOSAL.md#engine-modules
+  words: The run, unit, attempt, journal, head, edge outcome and fact tables
+  note: Added by the checker.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - RUNTIME-PROPOSAL.md#rules EX-6
+  joined:
+    keys:
+    - edge outcome
+    - edge outcomes
+    why: The stored outcome of each edge, written only by the tick
+- name: effect key
+  kind: other
+  purpose: A key every effect carries, which its target can be asked about
+  owner_module: null
+  decided_by:
+  - SD-5
+  where: STAGE-GRAPH-PROPOSAL.md#deterministic
+  words: Once | Every effect carries a key its target can be asked about (SD-5)
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#deterministic
+- name: effective_run_configuration
+  kind: table
+  purpose: 'One row for each sealed run: the three hashes, the blobs the seal names, and the sealed engine values
+    the engine reads'
+  owner_module: Launch gate
+  also_written:
+  - the configuration row
+  - configuration row
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: A sealed configuration and the launch plan as shown | The configuration row, the approval row | The launch
+    functions
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - RUNTIME-PROPOSAL.md#path
+  ruled_by:
+  - FV-D155
+- name: entries
+  kind: table
+  purpose: unit-scoped rows a unit's activities append
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#rules EX-6
+  words: 'rows scoped to that unit: entries, points, usage, submissions, receipts'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#rules EX-6
+- name: entries_by_key
+  kind: read
+  purpose: The entries of a session log for the keys asked
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Tables: entry, blob. Returns one row for each key of $3 that the session log holds, found by key_hash
+    and confirmed by key, in seq order.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by: null
+  ruled_by: []
+- name: entry
+  kind: table
+  purpose: One row for each entry of a session log, written when it opens and completed when it closes
+  owner_module: Session recorder
+  where: STREAMING-PROPOSAL.md#mechanics
+  words: An entry, a part | Rows appended by the provider's adapter inside the unit's activity
+  note: 'No table name given; the name is the source''s concept cell. W-3: corrected (the source says nothing of
+    session logs)'
+  stated_in:
+  - STREAMING-PROPOSAL.md#mechanics
+  also_written:
+  - An entry, a part
+  ruled_by:
+  - K-392
+- name: entry_batch
+  kind: table
+  purpose: 'One row for each batch append_entries applied: the reply it returned'
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-entry-batch 07 8
+  words: 'One row for each batch append_entries applied: the reply it returned, under the run, the session log and
+    the batch id (R-07-19, R-07-70).'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-entry-batch 07 8
+  decided_by: null
+  ruled_by: []
+- name: the entry, the frame (rows)
+  kind: table
+  purpose: Name an entry's or a frame's content by hash
+  owner_module: Record
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: An entry's or a frame's content | The entry, the frame | Record
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: evaluation (AI Engineer database schema)
+  kind: other
+  purpose: System evaluation; 30 tables, empty
+  owner_module: AI Engineer service
+  also_written:
+  - AIDB evaluation
+  - evaluation (AIDB space)
+  - the AI Engineer database's evaluation tables
+  decided_by:
+  - RQ-Z3
+  - KS-40
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: AIDB `evaluation` space (30 tables, empty)
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+  - ../../SYSTEM-DESIGN.md#law-7
+  - ../../SYSTEM-DESIGN.md#modules
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#q-seam KS-40
+  - EVALUATION-PROPOSAL.md#limits
+  - FINAL-QUESTIONS.md#z3 RQ-Z3
+  status: 'Not the home of evaluation records: they live in Knowledge Services'' general store (FV-D135 EM-39; RQ-Z3)'
+  joined:
+    keys:
+    - evaluation
+    - aidb evaluation
+    - ai engineer database s evaluation tables
+    why: The AI Engineer database's evaluation space, named three ways; RQ-Z3 and KS-40 rule it out as the home
+      of evaluation records
+- name: evaluation.eval_case
+  kind: table
+  purpose: 'Eval cases: acceptance criteria with the expected result written first'
+  owner_module: Eval Runner
+  where: ../../SYSTEM-DESIGN.md#law-7
+  words: stored as `evaluation.eval_case` rows
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#law-7
+- name: evidence_assessment
+  kind: other
+  purpose: An unused store today, with no reader or writer; to be removed or used
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#today
+  words: '`evidence_assessment` exists with no reader or writer'
+  note: 'The source does not say it is a table; I read it as one. W-5: corrected; the source calls it a store ("An
+    unused store is removed or used"), not a table.'
+  stated_in:
+  - EVALUATION-PROPOSAL.md#today
+- name: exports bucket
+  kind: other
+  purpose: Record workspaces, exports and other files made for a person to download
+  owner_module: Exporter
+  also_written:
+  - Exports (bucket)
+  - exports
+  decided_by:
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  words: Exports | Record workspaces, exports and other files made for a person to download | The export module
+    | The person, by a signed address | Days. They can be rebuilt
+  note: The source says 'The export module' here and names the module Exporter in section 14.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  - ANSWERS.md#decisions FV-D110
+- name: exports key (by run and time)
+  kind: other
+  purpose: The key layout of an object in the exports bucket
+  owner_module: Exporter
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#keys
+  words: Exports use a key by run and time, because they are not shared and end by age.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#keys
+- name: extend
+  kind: function
+  purpose: Extends a unit's own reservation
+  owner_module: null
+  decided_by:
+  - EX-14
+  where: RUNTIME-PROPOSAL.md#q-commands EX-14
+  words: (b) on the unit's own reservation, with a function to extend it
+  note: 'Checker: no function name is given.'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#q-commands EX-14
+  split_from: ''
+- name: fact
+  kind: table
+  purpose: Stored facts, read from accepted bytes at submit time
+  owner_module: Run ledger
+  also_written:
+  - facts
+  where: RUNTIME-PROPOSAL.md#engine-modules
+  words: The run, unit, attempt, journal, head, edge outcome and fact tables
+  note: Added by the checker.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - RUNTIME-PROPOSAL.md#rules EX-6
+  joined:
+    keys:
+    - fact
+    - facts
+    why: The stored facts, written only by the tick
+- name: feed (query)
+  kind: other
+  purpose: A query by run and position over events and entries
+  owner_module: Feed
+  where: STREAMING-PROPOSAL.md#mechanics
+  words: The feed | A query by run and position over events and entries. No table of its own
+  note: No table of its own.
+  stated_in:
+  - STREAMING-PROPOSAL.md#mechanics
+- name: find_principal
+  kind: function
+  purpose: The verifier's read of a principal row by issuer and subject; installation-scoped
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-find-principal 04 8
+  words: 'File `functions/find_principal.sql`. **Installation-scoped**, in 01''s closed list: the verifier learns
+    the caller''s tenant from the row it returns.'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-find-principal 04 8
+  decided_by: null
+  ruled_by: []
+- name: frames
+  kind: other
+  purpose: what the provider emitted, redacted; bodies in storage
+  owner_module: the provider's adapter
+  also_written:
+  - 'mission-db: frames'
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#layers
+  words: Frames | What the provider emitted, redacted, bodies in storage
+  stated_in:
+  - ../../features/mc/mc.child-agents.md#design
+  - ../../features/mc/mc.observe-explain.md#design
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#layers
+  joined:
+    keys:
+    - mission db frames
+    - frames
+    why: What the provider emitted, redacted, bodies in storage
+- name: frames, points, usage per turn
+  kind: other
+  purpose: Stream frames, recorded points and per-turn usage, written to PostgreSQL by the provider adapter
+  owner_module: Provider adapter
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: 'PV->>DB: frames, points, usage per turn'
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: Frozen datasets
+  kind: other
+  purpose: Knowledge Services' frozen, hashed datasets with partitions and a leakage audit; Mission Control's case
+    sets with a held-out part are kept in them, each case pointing to a Mission Control starting point by address
+    and hash
+  owner_module: Knowledge Services
+  decided_by:
+  - EM-39
+  where: EVALUATION-PROPOSAL.md#knowledge
+  words: Case sets with a held-out part | Frozen datasets and the leakage audit
+  stated_in:
+  - EVALUATION-PROPOSAL.md#knowledge
+- name: the frozen set
+  kind: other
+  purpose: The frozen case set; written only by the curator, as a reviewed change; never by the proposer
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#needs
+  words: The frozen set, as a reviewed change
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: full-text search index over entry text and excerpts
+  kind: index
+  purpose: PostgreSQL full-text search over entry text and excerpts, filtered by tenant and grant
+  owner_module: Record
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  words: Search | PostgreSQL full-text search over entry text and excerpts
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+- name: the gate's decision
+  kind: other
+  purpose: The gate's stored decision; the only thing the gate writes
+  owner_module: Gate
+  where: EVALUATION-PROPOSAL.md#needs
+  words: The gate's decision, and nothing else
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: the gate's page
+  kind: other
+  purpose: Shows every dimension of a gate result, cost, tokens, steps and time included
+  owner_module: gate
+  where: EVALUATION-PROPOSAL.md#efficiency
+  words: shown as dimensions on the gate's page
+  note: 'A page, not a database view. W-16: corrected (kind was view; the source names a page).'
+  stated_in:
+  - EVALUATION-PROPOSAL.md#efficiency
+- name: grant row
+  kind: table
+  purpose: 'one grant: holder, actions, resource, conditions, expiry, issuer and parent'
+  owner_module: null
+  also_written:
+  - actor_grant
+  - grant row (paid service admission)
+  decided_by:
+  - FV-D134
+  - PG-13
+  where: ANSWERS.md#terms
+  words: 'A grant is a row: holder, actions, resource, conditions, expiry, issuer and parent.'
+  stated_in:
+  - ANSWERS.md#terms
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#paid
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#grants
+  joined:
+    keys:
+    - grant row
+    - actor grant
+    why: 'People and grants section 3.1: today''s actor_grant is where ''the schema already has room for'' the grant
+      row'
+- name: grant table
+  kind: table
+  purpose: Delegated grants, in the AI Engineer service
+  owner_module: Principal and Grant
+  where: ../../SYSTEM-DESIGN.md#law-3
+  words: A grant table and a step-up flow in the AI Engineer service.
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#law-3
+- name: handoff note
+  kind: other
+  purpose: where a session writes its closing items at a relay; a fresh session starts from it, and its items arrive
+    as an index line to their file
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#ladder
+  words: The session writes its closing items into the handoff note.
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#ladder
+  - CONTEXT-PROVISION-PROPOSAL.md#keep
+  - CONTEXT-PROVISION-PROPOSAL.md#first-message
+- name: handoff note, new version
+  kind: other
+  purpose: The versioned handoff note, merged by id from items
+  owner_module: null
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#handoff
+  words: MG --> N[("handoff note, new version")]
+  note: 'A store in the chart; admitted like any memory. W-16: corrected'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#handoff
+- name: the harness's credential file
+  kind: other
+  purpose: Holds the agent credential in the harness, by design
+  owner_module: null
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+  words: the harness's credential file for the agent
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+- name: hold deadlines
+  kind: other
+  purpose: Stored deadlines of holds; a schema need
+  owner_module: null
+  where: FINAL-QUESTIONS.md#synthesis
+  words: 'Schema needs: schedule and trigger rows, hold deadlines, cost views, the AI Engineer schema''s orchestration
+    tables'
+  stated_in:
+  - FINAL-QUESTIONS.md#synthesis
+- name: human task
+  kind: other
+  purpose: the row a person answers
+  owner_module: null
+  decided_by:
+  - FV-D157
+  where: ANSWERS.md#terms
+  words: A human task is the row a person answers.
+  note: Checker addition; the row says 'row' without naming a table, so 'other'.
+  stated_in:
+  - ANSWERS.md#terms
+- name: human task row
+  kind: table
+  purpose: The row a checkpoint opens for a person, with its packet
+  owner_module: null
+  also_written:
+  - human task records
+  - human task tables
+  - 'mission-db: human tasks'
+  where: RUNTIME-PROPOSAL.md#walk-graph
+  words: '`decide_results`; human task row; event `checkpoint.opened`'
+  stated_in:
+  - ../../features/mc/mc.human-review.md#design
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#pieces
+  - RUNTIME-PROPOSAL.md#topology
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#today
+  joined:
+    keys:
+    - human task row
+    - human task tables
+    - human task records
+    - mission db human tasks
+    why: The row a checkpoint or request opens for a person; the runtime keeps today's human task tables (section
+      15)
+- name: the improvement functions
+  kind: function
+  purpose: Write the candidate row
+  owner_module: Improvement ledger
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: The candidate row | The improvement functions
+  note: owner_module is my link to the Improvement ledger of section 14.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: inbox
+  kind: other
+  purpose: 'The durable list of notices for one recipient: the inbox of the launching conversation, and the person''s
+    inbox'
+  owner_module: Inbox
+  also_written:
+  - 'Inbox: notices'
+  - inbox row
+  - notices
+  decided_by:
+  - SD-39
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#model
+  words: R -- "notice" --> I[("inbox of the launching conversation")] R -- "notice that waits on a person" --> P[("the
+    person's inbox")]
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#model
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#dispatcher
+  - RUNTIME-PROPOSAL.md#picture
+  - DIRECTIVES.md#register SD-39
+  joined:
+    keys:
+    - inbox
+    - inbox row
+    - inbox notices
+    - notices
+    why: 'A notice is a row of the recipient''s inbox; the runtime''s ''Inbox: notices'' and ''notices'' are those
+      rows'
+- name: inbox digest
+  kind: view
+  purpose: A digest of John's inbox over a period, written by code with no model
+  owner_module: null
+  also_written:
+  - inbox digest (derived view)
+  decided_by:
+  - FV-D144
+  - RQ-M5
+  where: FINAL-QUESTIONS.md#m5 RQ-M5
+  words: a digest of your inbox over a period, written by code with no model | One derived view
+  stated_in:
+  - ANSWERS.md#decisions FV-D144
+  - FINAL-QUESTIONS.md#m5 RQ-M5
+- name: index
+  kind: index
+  purpose: Finds catalog items; a case set and its screening members are in it; held-out members are absent for
+    a proposer's grant
+  owner_module: null
+  also_written:
+  - the index
+  where: EVALUATION-PROPOSAL.md#cases
+  words: held-out members are absent from the index for a proposer's grant
+  stated_in:
+  - EVALUATION-PROPOSAL.md#cases
+  split_from: index
+  dispute: D-6
+- name: index.jsonl
+  kind: other
+  purpose: One line per thing, one thing per line. Search it. Never read it whole
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: index.jsonl one line per thing, one thing per line. Search it. Never read it whole
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: index of logs per run
+  kind: other
+  purpose: Lists the session logs of one run
+  owner_module: Record
+  also_written:
+  - index of its logs by address (per run)
+  decided_by:
+  - RT-2
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#q-record RT-2
+  words: one index of logs per run
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#nesting
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#q-record RT-2
+  joined:
+    keys:
+    - index of logs per run
+    - index of its logs by address
+    why: RT-2's one index of logs per run, keyed by address
+- name: ingress role (database role)
+  kind: other
+  purpose: A database role that is function-only today
+  owner_module: null
+  decided_by:
+  - SD-26
+  where: DIRECTIVES.md#register SD-26
+  words: only the ingress role is function-only
+  stated_in:
+  - DIRECTIVES.md#register SD-26
+- name: /inputs/<name>/
+  kind: other
+  purpose: The input path layout in a consumer session, the same on every provider
+  owner_module: Provider adapter, Boundary facet
+  also_written:
+  - /inputs/<name>/...
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  words: the input paths (`/inputs/<name>/...`) are the same everywhere.
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#transfer-moment
+- name: inquiry.brief
+  kind: other
+  purpose: The accepted brief read by compose
+  owner_module: null
+  where: ../../features/mc/mc.mission-compose-launch.md#design
+  words: 'Reads: `inquiry.brief`'
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#design
+- name: inquiry.delivery
+  kind: table
+  purpose: Records a delivery with the idempotency key (mc_run_id, obligation_id, output_revision); has mc_* columns
+  owner_module: AI Engineer service
+  where: ../../features/mc/mc.output-delivery.md#design
+  words: the AI Engineer service records `inquiry.delivery` with the idempotency key (mc_run_id, obligation_id,
+    output_revision). W1 failed at fulfillment, and the `mc_*` columns are empty.
+  stated_in:
+  - ../../features/mc/mc.output-delivery.md#design
+  - ../../SYSTEM-DESIGN.md#today
+  - ../../SYSTEM-DESIGN.md#ownership
+  - ../../SYSTEM-DESIGN.md#law-6
+  - ../../OUTPUTS.md#detail
+- name: inquiry.obligation
+  kind: other
+  purpose: The AI Engineer obligation a mission's outputs fulfil; read by mc.output-delivery
+  owner_module: AI Engineer service
+  where: ../../features/mc/mc.output-delivery.md#design
+  words: 'Reads: `inquiry.obligation`'
+  note: 'W-24: kind removed, the source does not state it (set to ''other'', since the form allows no null here)'
+  stated_in:
+  - ../../features/mc/mc.output-delivery.md#design
+- name: the installation's store
+  kind: other
+  purpose: Holds keys granted to workflows; partitioned per person when a second person exists
+  owner_module: secrets module
+  decided_by:
+  - PG-25
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+  words: The installation's store, held by the secrets module, partitioned per person when a second person exists
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#q-secrets PG-25
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+  partition: Partitioned per tenant, enforced from the start
+  differs:
+  - attr: partition
+    values:
+    - value: partitioned per person when a second person exists
+      id: people-and-grants-2/11-questions-d-f/tables_and_functions/3
+    - value: enforced from the start, per tenant (FV-D139; FV-D146 E-3, E-4)
+    why: Settled by the superseded table and by section 7 of the synthesis brief; nothing to decide
+- name: the intake row
+  kind: table
+  purpose: Names a callback's or an upload's body
+  owner_module: Intake
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: A callback's or an upload's body | The intake row | Intake
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: journal row
+  kind: table
+  purpose: One event in the run's journal
+  owner_module: Events
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  words: An event | A journal row and an outbox row
+  note: The source names no table; a journal of rows in PostgreSQL.
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+- name: 'key layout: by hash under application and tenant'
+  kind: other
+  purpose: How object keys are laid out in the buckets
+  owner_module: Custody
+  decided_by:
+  - FV-D110
+  where: ANSWERS.md#decisions FV-D110
+  words: keys by hash under application and tenant
+  stated_in:
+  - ANSWERS.md#decisions FV-D110
+- name: key per person and data class
+  kind: other
+  purpose: Encrypts personal content about anyone but the owner; deleted at erasure
+  owner_module: null
+  decided_by:
+  - PG-47
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#erasure
+  words: Encrypted under a key per person and data class.
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#erasure
+- name: knowledge_* components
+  kind: other
+  purpose: Knowledge Services' components
+  owner_module: Knowledge Services
+  where: ../../SYSTEM-DESIGN.md#today
+  words: knowledge_* components
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#today
+- name: Knowledge Services' general store
+  kind: other
+  purpose: Holds the case sets, the experiments, the gate and the statistics
+  owner_module: Knowledge Services
+  also_written:
+  - Knowledge Services general evaluation store
+  - Knowledge Services general store
+  - Knowledge Services' general store (evaluation records)
+  decided_by:
+  - C-4
+  - EM-39
+  - RQ-Z3
+  - FV-D135
+  where: EVALUATION-PROPOSAL.md#choices
+  words: Knowledge Services' evaluate operations, extended for workflow outcomes, in its general store
+  stated_in:
+  - EVALUATION-PROPOSAL.md#choices
+  - ANSWERS.md#decisions FV-D135
+  - FINAL-QUESTIONS.md#z3 RQ-Z3
+  joined:
+    keys:
+    - knowledge services general store
+    - knowledge services general evaluation store
+    why: 'FV-D135 EM-39: the case sets, the experiments, the gate and the statistics in Knowledge Services'' general
+      store'
+- name: Knowledge Services index (publish_index)
+  kind: index
+  purpose: Where publish_index publishes embedded content.
+  owner_module: Knowledge Services
+  also_written:
+  - index (embedded content)
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#catalog
+  words: Publish embedded content to an index
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#catalog
+  split_from: index
+  dispute: D-6
+- name: Knowledge Services' operation rows
+  kind: table
+  purpose: One row per Knowledge Services operation run, read through by the trace.
+  owner_module: Knowledge Services
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  words: The gateway's entries and Knowledge Services' operation rows
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+- name: Knowledge Services' own store
+  kind: other
+  purpose: Holds a paid outside service's key for Knowledge Services
+  owner_module: Knowledge Services
+  also_written:
+  - Knowledge Services' store
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+  words: Knowledge Services' own store | Its route only
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#paid
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+  joined:
+    keys:
+    - knowledge services own store
+    - knowledge services store
+    why: Both hold a paid outside service's key for Knowledge Services (people and grants sections 5.1 and 12)
+- name: Knowledge Services' storage
+  kind: other
+  purpose: Where a report output's bytes are held today
+  owner_module: Knowledge Services
+  decided_by:
+  - SD-37
+  where: DIRECTIVES.md#register SD-37
+  words: the bytes are in Knowledge Services' storage
+  stated_in:
+  - DIRECTIVES.md#register SD-37
+- name: labels (a judge's calibration)
+  kind: other
+  purpose: The person's labels of passing and failing examples, from which a judge's calibration is measured
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#needs
+  words: Labels examples for a judge's calibration. A person | The examples | Labels
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: last_approved_configuration
+  kind: read
+  purpose: The configuration a person last approved for a workflow, which changed is computed against
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-last-approved 04 8
+  words: The configuration a person last approved for a workflow, which `changed` is computed against (FV-D110 RT-39).
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-last-approved 04 8
+  decided_by:
+  - FV-D110
+  ruled_by:
+  - FV-D110
+- name: launch decision
+  kind: table
+  purpose: 'One row for each run that started: what let it through; written by decide_launch inside 05''s start_run'
+  owner_module: Launch gate
+  also_written:
+  - launch decision (row)
+  decided_by:
+  - EX-31
+  - SD-57
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  words: write the launch decision, mark the approval used, move the run to active (one transaction)
+  note: Called 'the row' (section 1) and 'The decision row is the record' (9.7); no table name.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  - RUNTIME-PROPOSAL.md#rules EX-31
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#plain
+  ruled_by:
+  - FV-D110
+- name: launch plan record
+  kind: other
+  purpose: A record of the launch plan a person was shown; does not exist today
+  owner_module: null
+  decided_by:
+  - SD-58
+  where: DIRECTIVES.md#register SD-58
+  words: No launch policy, launch plan record or approver exists
+  stated_in:
+  - DIRECTIVES.md#register SD-58
+- name: launch policy function (inside start_run)
+  kind: function
+  purpose: The one function inside start_run that reads the launch policy table and returns the deciding rule's
+    id
+  owner_module: null
+  decided_by:
+  - PG-18
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#policy
+  words: A table in Mission Control's database, read by one function inside `start_run`.
+  note: Unnamed function inside start_run.
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#policy
+  split_from: ''
+- name: launch_policy_rule
+  kind: table
+  purpose: A tenant's launch policy, one row for each version of a rule; no function writes it until build step
+    3 (22)
+  owner_module: Launch gate
+  also_written:
+  - launch policy
+  - launch policy table
+  decided_by:
+  - PG-18
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#q-policy PG-18
+  words: a table in the database with Cedar's semantics and its own test cases
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#q-policy PG-18
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#policy
+  joined:
+    keys:
+    - launch policy
+    - launch policy table
+    why: 'PG-18: the launch policy is a table in Mission Control''s database'
+  ruled_by:
+  - FV-D134
+- name: launch policy test cases
+  kind: table
+  purpose: A table of test cases kept with the policy
+  owner_module: the launch policy
+  also_written:
+  - policy test cases
+  decided_by:
+  - PG-18
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#q-policy PG-18
+  words: and its own test cases
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#q-policy PG-18
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#policy
+  joined:
+    keys:
+    - launch policy test cases
+    - policy test cases
+    why: 'PG-18: the policy''s own test cases'
+- name: launch_view
+  kind: read
+  purpose: The run's launch as one row, read by the API's pre-check and show_launch_plan
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-launch-view 04 8
+  words: '**Callers:** `submit`''s repeat, `show_launch_plan`, `start`''s pre-check. **Login:** `mc_api`.'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-launch-view 04 8
+  decided_by: null
+  ruled_by: []
+- name: learning.mastery_decision
+  kind: other
+  purpose: Example record a story names, by schema space and object
+  owner_module: AIDB
+  where: ../../OUTPUTS.md#detail
+  words: by schema space and object (`inquiry.delivery`, `learning.mastery_decision`)
+  stated_in:
+  - ../../OUTPUTS.md#detail
+  - ../../SYSTEM-DESIGN.md#flows
+- name: lease row
+  kind: table
+  purpose: Provider leases, granted at admission and released at teardown (the lease row)
+  owner_module: Budget and limiter
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Units admitted, plans and compositions sealed, budget reserved, provider leases granted
+  note: The lease row/table is not given a name here.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  - ../../features/mc/mc.placement-transfer.md#design
+  - ../../features/mc/mc.run-control.md#design
+  - RUNTIME-PROPOSAL.md#containers
+  split_from: ''
+  also_written:
+  - 'mission-db: leases'
+  - provider limiter rows (lease rows)
+- name: ledger
+  kind: table
+  purpose: One ledger of every paid call, with usage and cost or an uncertain mark, the unit that caused it, and
+    who paid
+  owner_module: null
+  also_written:
+  - ledger (paid calls)
+  - the ledger
+  decided_by:
+  - E-4
+  - SD-174
+  - FV-D146
+  - FV-D127
+  - RQ-K3
+  - SD-127
+  where: DIRECTIVES.md#register SD-127
+  words: Every paid call is in one ledger with its usage and its cost
+  stated_in:
+  - ANSWERS.md#terms
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#paid
+  - ANSWERS.md#decisions FV-D127
+  - DIRECTIVES.md#register SD-127
+  - DIRECTIVES.md#register SD-174
+  - ANSWERS.md#decisions FV-D146
+  - FINAL-QUESTIONS.md#k3 RQ-K3
+  - OFFER-AND-ACCESS-PROPOSAL.md#consequences E-4
+  dispute: D-8
+- name: lifecycle times
+  kind: other
+  purpose: per unit times from ready to decided
+  owner_module: null
+  also_written:
+  - unit lifecycle times
+  decided_by:
+  - EX-44
+  - SD-116
+  where: RUNTIME-PROPOSAL.md#see
+  words: Lifecycle times (new) | Per unit
+  stated_in:
+  - RUNTIME-PROPOSAL.md#q-v3 EX-44
+  - RUNTIME-PROPOSAL.md#see
+  joined:
+    keys:
+    - lifecycle times
+    - unit lifecycle times
+    why: Per unit, the moments from ready to decided (EX-44, SD-116)
+- name: lines (index rows)
+  kind: table
+  purpose: A row derived from a registry, written when its source changes, with the catalog's generation
+  owner_module: Index
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: 'A line | A row derived from a registry: the manifest schema, the kinds, the catalog''s published definitions,
+    each provider profile, the model list, the refusal codes, a finished run. Written when its source changes, with
+    the catalog''s generation'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: link
+  kind: other
+  purpose: A record holding a link's eight settings between two workflows; written by the API
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#chain
+  words: A link | The eight accepted settings of Stage Graph section 7.2, between two workflows. [...] | The API
+    |
+  stated_in:
+  - RUNTIME-PROPOSAL.md#chain
+- name: link release key
+  kind: other
+  purpose: The link's own key, guarding its release transaction
+  owner_module: engine
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: Release a link | Its own transaction, after the supplier's completion | The link's own key
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: load_state
+  kind: function
+  purpose: Contract function, slice 0
+  owner_module: Run ledger
+  where: RUNTIME-PROPOSAL.md#build
+  words: '`load_state`'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#build
+  ruled_by:
+  - FV-D120
+- name: lock
+  kind: table
+  purpose: A lock is the exact versions and hashes of a draft or a recurrence; a row is content-addressed by its
+    tenant and the hash of its entries
+  owner_module: the draft check
+  also_written:
+  - the lock
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: The lock | A part of a passing check's result, stored with the draft's revision by hash. Submit names it
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#walk
+  split_from: lock
+  dispute: D-5
+  ruled_by:
+  - FV-D113
+- name: lock_by_hash
+  kind: read
+  purpose: One lock by its tenant and hash
+  owner_module: the draft check
+  where: ../../specs/mc/03-manifest-and-compiler.md#s8-read-lock 03 8
+  words: One lock by its tenant and hash.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s8-read-lock 03 8
+  decided_by: null
+  ruled_by: []
+- name: mailbox
+  kind: other
+  purpose: Holds commands' five-state receipts (today)
+  owner_module: null
+  decided_by:
+  - SD-43
+  where: DIRECTIVES.md#register SD-43
+  words: Commands have an idempotent request id and a five-state receipt in a mailbox
+  stated_in:
+  - DIRECTIVES.md#register SD-43
+- name: the map's collection
+  kind: table
+  purpose: The map's results, one row per item with a status (accepted, failed), written in key order
+  owner_module: Run ledger
+  where: RUNTIME-PROPOSAL.md#walk-graph
+  words: '`decide_results`: status `rejected`, reason, a `failed` row in the map''s collection'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: mark_alive
+  kind: function
+  purpose: Writes the unit's alive mark, on the unit's own row of marks, never its status
+  owner_module: Run ledger (unit side)
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A session started; the unit's alive mark | Run ledger (unit side) | `prepare_session`, `drive_session`
+    | `record_session_started`, `mark_alive`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: mark_blob_lost
+  kind: function
+  purpose: The mark of R-07-41, called by get
+  owner_module: Blob custody
+  where: ../../specs/mc/07-record.md#s8-functions 07 8
+  words: File functions/mark_blob_lost.sql. The mark of R-07-41, called by get (A4 step 6).
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-functions 07 8
+  decided_by: null
+  ruled_by: []
+- name: mark_command_applied
+  kind: function
+  purpose: Marks a claimed command applied; writes event command.applied
+  owner_module: Command desk
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A command claimed and applied | Command desk | `drive_session` | `claim_commands`, `mark_command_applied`
+    | The unit's mailbox rows, event `command.applied`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: mc_* columns
+  kind: other
+  purpose: Mission Control columns (on the delivery record); empty today
+  owner_module: null
+  where: ../../features/mc/mc.output-delivery.md#design
+  words: the `mc_*` columns are empty.
+  note: The card does not say which table holds them; read as inquiry.delivery.
+  stated_in:
+  - ../../features/mc/mc.output-delivery.md#design
+- name: mc/{installation}/{application}/run/{run_id}
+  kind: other
+  purpose: Temporal workflow id of the run workflow
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#ids
+  words: '| The run workflow | `mc/{installation}/{application}/run/{run_id}` |'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#ids
+  - RUNTIME-PROPOSAL.md#path
+- name: memory store
+  kind: other
+  purpose: Holds memory at recorded versions; source of the plan's Memory section
+  owner_module: null
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  words: '| 2. Memory | The pinned block; index lines for the rest (section 9) | The memory store, at recorded versions
+    |'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+- name: mission-control/
+  kind: other
+  purpose: The root of the navigation workspace (the tree)
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: 'mission-control/ START_HERE.md the router: sorted by the question you have. At most 3,500 characters'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: Mission Control's database
+  kind: other
+  purpose: 'Mission Control''s PostgreSQL database: the only home of execution state (SD-173), written only through
+    functions the contract package owns (SD-26)'
+  owner_module: contract package
+  also_written:
+  - Mission Control database
+  - PostgreSQL
+  - mission-db
+  - mission-db (via the product service)
+  decided_by:
+  - SD-26
+  - SD-173
+  where: DIRECTIVES.md#register SD-26
+  words: Mission Control's database is written only through functions the contract package owns
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#design
+  - ../../features/mc/mc.navigation-workspace.md#outcome
+  - ../../features/mc/mc.observe-explain.md#design
+  - ../../features/mc/mc.output-delivery.md#design
+  - ../../features/mc/mc.placement-transfer.md#design
+  - ../../features/mc/mc.points-fork-revise.md#design
+  - ../../features/mc/mc.run-control.md#design
+  - ../../features/mc/mc.workspace-web.md#design
+  - ../../SYSTEM-DESIGN.md#today
+  - ../../DIMENSIONS.md#interaction
+  - CONTEXT-PROVISION-PROPOSAL.md#mechanics
+  - DIRECTIVES.md#register SD-26
+  - DIRECTIVES.md#register SD-173
+  joined:
+    keys:
+    - mission control s database
+    - mission db
+    - mission control database
+    - postgresql
+    why: The cards' 'mission-db', the dimensions page's 'Mission Control database' and the context chart's PostgreSQL
+      participant are Mission Control's PostgreSQL database
+- name: Mission Control's evaluation records
+  kind: other
+  purpose: Each case's starting point, the runs, each unit's outcome and the promotion
+  owner_module: Mission Control
+  also_written:
+  - (Mission Control evaluation records)
+  decided_by:
+  - C-4
+  - EM-39
+  where: EVALUATION-PROPOSAL.md#choices
+  words: Mission Control keeps each case's starting point, the runs, each unit's outcome and the promotion
+  stated_in:
+  - EVALUATION-PROPOSAL.md#choices
+  split_from: ''
+- name: 'mission-db: budget settlements'
+  kind: other
+  purpose: written by mc.run-control
+  owner_module: null
+  where: ../../features/mc/mc.run-control.md#design
+  words: 'Writes: `mission-db: command receipts, budget settlements`'
+  stated_in:
+  - ../../features/mc/mc.run-control.md#design
+- name: 'mission-db: checkpoints'
+  kind: other
+  purpose: read by mc.points-fork-revise
+  owner_module: null
+  where: ../../features/mc/mc.points-fork-revise.md#design
+  words: 'Reads: `mission-db: points, checkpoints`'
+  stated_in:
+  - ../../features/mc/mc.points-fork-revise.md#design
+- name: 'mission-db: envelope events (proposed)'
+  kind: other
+  purpose: Envelopes as events, proposed
+  owner_module: null
+  where: ../../features/mc/mc.child-agents.md#design
+  words: 'Writes: `mission-db: envelope events (proposed)`'
+  stated_in:
+  - ../../features/mc/mc.child-agents.md#design
+- name: 'mission-db: environment kits'
+  kind: other
+  purpose: Read by the sandbox-environment feature
+  owner_module: mission-db
+  where: ../../features/mc/mc.sandbox-environment.md#outcome
+  words: 'reads: ["mission-db: sandbox profiles, environment kits, workspace snapshots"]'
+  stated_in:
+  - ../../features/mc/mc.sandbox-environment.md#outcome
+- name: 'mission-db: forks'
+  kind: other
+  purpose: written by mc.points-fork-revise
+  owner_module: null
+  where: ../../features/mc/mc.points-fork-revise.md#design
+  words: 'Writes: `mission-db: forks`'
+  stated_in:
+  - ../../features/mc/mc.points-fork-revise.md#design
+- name: 'mission-db: invocations'
+  kind: other
+  purpose: 'Written by the watch: one logical invocation per tick'
+  owner_module: mission-db
+  where: ../../features/mc/mc.scheduled-watch.md#design
+  words: '**Writes:** `mission-db: invocations`, `attention sweeps`'
+  stated_in:
+  - ../../features/mc/mc.scheduled-watch.md#design
+- name: 'mission-db: lane features'
+  kind: other
+  purpose: Read by agent configuration
+  owner_module: null
+  where: ../../features/mc/mc.agent-configuration.md#design
+  words: 'Reads: `mission-db: lane features, model profiles`'
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#design
+- name: 'mission-db: lineage'
+  kind: other
+  purpose: Read by child agents
+  owner_module: null
+  where: ../../features/mc/mc.child-agents.md#design
+  words: 'Reads: `mission-db: frames, lineage`'
+  stated_in:
+  - ../../features/mc/mc.child-agents.md#design
+- name: 'mission-db: manifest schema'
+  kind: other
+  purpose: read by mc.navigation-workspace
+  owner_module: null
+  where: ../../features/mc/mc.navigation-workspace.md#outcome
+  words: 'reads: ["mission-db: catalog, templates, manifest schema"]'
+  stated_in:
+  - ../../features/mc/mc.navigation-workspace.md#outcome
+- name: 'mission-db: mission'
+  kind: other
+  purpose: Written by compose and launch
+  owner_module: null
+  where: ../../features/mc/mc.mission-compose-launch.md#design
+  words: 'Writes: `mission-db: mission, revision`'
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#design
+- name: 'mission-db: model profiles'
+  kind: other
+  purpose: Read by agent configuration
+  owner_module: null
+  where: ../../features/mc/mc.agent-configuration.md#design
+  words: 'Reads: `mission-db: lane features, model profiles`'
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#design
+- name: 'mission-db: packets'
+  kind: other
+  purpose: Read by human review
+  owner_module: null
+  where: ../../features/mc/mc.human-review.md#design
+  words: 'Reads: `mission-db: human tasks, packets`'
+  stated_in:
+  - ../../features/mc/mc.human-review.md#design
+- name: 'mission-db: pin'
+  kind: other
+  purpose: Written by catalog selection
+  owner_module: null
+  where: ../../features/mc/mc.catalog-selection.md#design
+  words: 'Writes: `mission-db: pin`'
+  stated_in:
+  - ../../features/mc/mc.catalog-selection.md#design
+- name: 'mission-db: placements'
+  kind: other
+  purpose: read by mc.placement-transfer
+  owner_module: null
+  where: ../../features/mc/mc.placement-transfer.md#design
+  words: 'Reads: `mission-db: placements`'
+  stated_in:
+  - ../../features/mc/mc.placement-transfer.md#design
+- name: 'mission-db: prepared snapshots'
+  kind: other
+  purpose: Written by the sandbox-environment feature
+  owner_module: mission-db
+  where: ../../features/mc/mc.sandbox-environment.md#outcome
+  words: 'writes: ["mission-db: sandbox recipes, prepared snapshots, workspace snapshots, sandbox instances"]'
+  stated_in:
+  - ../../features/mc/mc.sandbox-environment.md#outcome
+- name: 'mission-db: resolutions'
+  kind: other
+  purpose: Written by human review
+  owner_module: null
+  where: ../../features/mc/mc.human-review.md#design
+  words: 'Writes: `mission-db: resolutions`'
+  stated_in:
+  - ../../features/mc/mc.human-review.md#design
+- name: 'mission-db: runs'
+  kind: other
+  purpose: Read by search and reuse
+  owner_module: mission-db
+  where: ../../features/mc/mc.search-library.md#design
+  words: '**Reads:** `mission-db: runs, outputs`'
+  stated_in:
+  - ../../features/mc/mc.search-library.md#design
+- name: 'mission-db: sandbox instances'
+  kind: other
+  purpose: Written by the sandbox-environment feature
+  owner_module: mission-db
+  where: ../../features/mc/mc.sandbox-environment.md#outcome
+  words: 'writes: ["mission-db: sandbox recipes, prepared snapshots, workspace snapshots, sandbox instances"]'
+  stated_in:
+  - ../../features/mc/mc.sandbox-environment.md#outcome
+- name: 'mission-db: sandbox profiles'
+  kind: other
+  purpose: Read by the sandbox-environment feature
+  owner_module: mission-db
+  where: ../../features/mc/mc.sandbox-environment.md#outcome
+  words: 'reads: ["mission-db: sandbox profiles, environment kits, workspace snapshots"]'
+  note: The card does not say whether this is a table.
+  stated_in:
+  - ../../features/mc/mc.sandbox-environment.md#outcome
+- name: 'mission-db: sandbox recipes'
+  kind: other
+  purpose: Written by the sandbox-environment feature
+  owner_module: mission-db
+  where: ../../features/mc/mc.sandbox-environment.md#outcome
+  words: 'writes: ["mission-db: sandbox recipes, prepared snapshots, workspace snapshots, sandbox instances"]'
+  stated_in:
+  - ../../features/mc/mc.sandbox-environment.md#outcome
+- name: 'mission-db: sealed agent configuration'
+  kind: other
+  purpose: Written by agent configuration
+  owner_module: null
+  where: ../../features/mc/mc.agent-configuration.md#design
+  words: 'Writes: `mission-db: sealed agent configuration`'
+  stated_in:
+  - ../../features/mc/mc.agent-configuration.md#design
+- name: 'mission-db: seals'
+  kind: other
+  purpose: written by mc.output-delivery
+  owner_module: null
+  where: ../../features/mc/mc.output-delivery.md#design
+  words: 'Writes: `inquiry.delivery`, `mission-db: outputs, seals`'
+  stated_in:
+  - ../../features/mc/mc.output-delivery.md#design
+- name: 'mission-db: session mission'
+  kind: other
+  purpose: Written by the in-app agent session
+  owner_module: null
+  where: ../../features/mc/mc.in-app-agent-session.md#design
+  words: 'Writes: `mission-db: session mission`'
+  stated_in:
+  - ../../features/mc/mc.in-app-agent-session.md#design
+- name: 'mission-db: templates'
+  kind: other
+  purpose: read by mc.navigation-workspace
+  owner_module: null
+  where: ../../features/mc/mc.navigation-workspace.md#outcome
+  words: 'reads: ["mission-db: catalog, templates, manifest schema"]'
+  stated_in:
+  - ../../features/mc/mc.navigation-workspace.md#outcome
+- name: 'mission-db: transcript'
+  kind: other
+  purpose: read by mc.observe-explain
+  owner_module: null
+  where: ../../features/mc/mc.observe-explain.md#design
+  words: 'Reads: `mission-db: frames, transcript, outputs`'
+  stated_in:
+  - ../../features/mc/mc.observe-explain.md#design
+- name: 'mission-db: workspace snapshots'
+  kind: other
+  purpose: Read and written by the sandbox-environment feature
+  owner_module: mission-db
+  where: ../../features/mc/mc.sandbox-environment.md#outcome
+  words: 'writes: ["mission-db: sandbox recipes, prepared snapshots, workspace snapshots, sandbox instances"]'
+  stated_in:
+  - ../../features/mc/mc.sandbox-environment.md#outcome
+- name: model/
+  kind: other
+  purpose: 'The tree''s folder for the workflow model: kinds/, fields/, topics/, tasks/, operations/, refusals/,
+    expressions.md, events.md, manifest.schema.json'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: model/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/events.md
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: expressions.md events.md manifest.schema.json
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/expressions.md
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: expressions.md events.md manifest.schema.json
+  note: 'W-6: purpose removed, the source does not state it; the tree gives only the file name.'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model facets
+  kind: table
+  purpose: Rows generated from the vendors' model endpoints and an open registry, refreshed by a job
+  owner_module: Provider table
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: A model's facets | Rows generated from the vendors' model endpoints and an open registry, refreshed by
+    a job
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: model/fields/
+  kind: other
+  purpose: One page per section of the manifest, from its schema
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: fields/ one page per section of the manifest, from its schema
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/kinds/
+  kind: other
+  purpose: 'agent.md ... wait.md: fields, rules, and an example that compiles'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: 'kinds/ agent.md ... wait.md: fields, rules, and an example that compiles'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/manifest.schema.json
+  kind: other
+  purpose: null
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: expressions.md events.md manifest.schema.json
+  note: The manifest schema the validate helper checks a draft against.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/operations/
+  kind: other
+  purpose: One page per read, act and command
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: operations/ one page per read, act and command
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/refusals/
+  kind: other
+  purpose: One page per refusal code
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: refusals/ one page per refusal code
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/tasks/
+  kind: other
+  purpose: fan-out-over-a-list.md, add-a-review-loop.md, choose-a-provider-for-a-stage.md, ...
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: tasks/ fan-out-over-a-list.md, add-a-review-loop.md, choose-a-provider-for-a-stage.md, ...
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: model/topics/
+  kind: other
+  purpose: edges-and-activation.md, boundary-and-placement.md, contracts-and-acceptance.md, ...
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: topics/ edges-and-activation.md, boundary-and-placement.md, contracts-and-acceptance.md, ...
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: next_wake
+  kind: other
+  purpose: The run's next wake time, through which the Scheduler owns a condition's clock
+  owner_module: Scheduler
+  where: RUNTIME-PROPOSAL.md#accepted-modules
+  words: Scheduler, through the run's `next_wake`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#accepted-modules
+- name: notes file
+  kind: other
+  purpose: the file a session keeps as it works; its index line returns in the keep block and a fresh session starts
+    from it at a relay
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#keep
+  words: the session's own checklist as last recorded, and the index line of its notes file
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#keep
+- name: object storage
+  kind: other
+  purpose: where custody bytes live, in every environment
+  owner_module: null
+  also_written:
+  - object storage (by hash)
+  - object storage (custody bytes)
+  decided_by:
+  - FV-D96
+  where: ANSWERS.md#decisions FV-D96
+  words: live in object storage through one S3-style interface in every environment
+  stated_in:
+  - ../../features/mc/mc.output-delivery.md#decided FV-D96
+  - ANSWERS.md#decisions FV-D96
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  holds: 'The four buckets of FV-D110: custody, quarantine, catalog, exports'
+- name: offloaded tool results
+  kind: other
+  purpose: Record; read by the same unit's relay
+  owner_module: null
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#pieces
+  words: '| 11 | Offloaded tool results and the conversation history file | Record.'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#pieces
+- name: the one relations table
+  kind: table
+  purpose: Holds the provenance chain's links no record owns
+  owner_module: Provenance
+  decided_by:
+  - RT-30
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  words: or a row in the one relations table. Read through one view
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+- name: open_workflow
+  kind: function
+  purpose: The opening of a workflow row, internal until build step 7, called by seal_configuration
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-open-workflow 04 8
+  words: 'File `internal/open_workflow.sql`. Tenant-scoped, internal until build step 7: its one caller at build
+    step 2 is `seal_configuration`, in its transaction, and no login is granted it (01 section 8, rule 1).'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-open-workflow 04 8
+  decided_by: null
+  ruled_by: []
+- name: operating record
+  kind: other
+  purpose: System-wide memory about Mission Control's own operations, computed from knowledge work traces and error
+    fingerprints
+  owner_module: null
+  decided_by:
+  - FV-D75
+  where: ANSWERS.md#decisions FV-D75
+  words: it is computed from the knowledge work traces (FV-D59) and error fingerprints (FV-D57)
+  note: The row does not name a table; recorded as a store because it is computed and read.
+  stated_in:
+  - ANSWERS.md#decisions FV-D75
+- name: operation journal
+  kind: table
+  purpose: Today's operation journal and saved-result settlement, kept and reused
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#today
+  words: the operation journal and saved-result settlement
+  stated_in:
+  - RUNTIME-PROPOSAL.md#today
+- name: operations.ts
+  kind: other
+  purpose: The AI Engineer operation catalog, where API names are checked and person-only acts are recorded
+  owner_module: AI Engineer service
+  where: ../../DIMENSIONS.md#columns
+  words: The AI Engineer operation catalog ([operations.ts](../../../../aiengineer/ai-engineer-service/packages/contracts/src/operations.ts))
+  stated_in:
+  - ../../DIMENSIONS.md#columns
+  - ../../DIMENSIONS.md#decided
+  - ../../SYSTEM-DESIGN.md#law-4
+- name: operator registry
+  kind: table
+  purpose: One row per intelligence operator with its pinned version and the date its public page was read.
+  owner_module: Knowledge Services
+  decided_by:
+  - KS-24
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#keeping-up
+  words: Each registry row holds its pinned version and the date its public page was read.
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#keeping-up
+- name: operator result key
+  kind: other
+  purpose: Key from input digests, parameter digest and operator digest; the same key reuses the stored result
+  owner_module: null
+  where: STAGE-GRAPH-PROPOSAL.md#deterministic
+  words: Input digests, parameter digest and operator digest give a key.
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#deterministic
+- name: operator result row (keyed by input, parameter and operator hashes)
+  kind: table
+  purpose: Holds an operator's result under its key so that a replay, a fork and a go back are cache hits
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#operators
+  words: If a result row with that key exists, the unit is decided in the same tick.
+  note: The source names no table; this is the row it describes.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#operators
+- name: operator result store (by key)
+  kind: other
+  purpose: Stores each intelligence operator result under a key of input, parameters and operator version.
+  owner_module: Knowledge Services
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#operators
+  words: Recorded | The result is stored under a key made of the input, the parameters and the operator's version.
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#operators
+- name: outbox
+  kind: table
+  purpose: Holds release intents and events written in a decision's transaction
+  owner_module: Mission Control engine
+  also_written:
+  - outbox row
+  - the outbox
+  decided_by:
+  - EX-19
+  - FV-D120
+  - SD-39
+  where: STAGE-GRAPH-PROPOSAL.md#linked
+  words: write release intents to the outbox
+  note: No physical table name; kind 'table' is my reading of 'outbox rows' (section 9.3).
+  extractors_reading: true
+  stated_in:
+  - ANSWERS.md#terms
+  - STAGE-GRAPH-PROPOSAL.md#linked
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#containers
+  - RUNTIME-PROPOSAL.md#scheduler
+  - RUNTIME-PROPOSAL.md#dispatcher
+  - RUNTIME-PROPOSAL.md#q-delivery EX-19
+  - RUNTIME-PROPOSAL.md#picture
+  - ANSWERS.md#superseded
+  - DIRECTIVES.md#register SD-39
+  differs:
+  - attr: contents
+    values:
+    - value: release intents and events
+      id: stage-graph/14-linked/tables_and_functions/1
+    - value: 'events only (runtime section 13.2: ''the outbox holds events only'')'
+      id: runtime-3/04-delivery/tables_and_functions/1
+    why: FV-D120 is later and says it on purpose; a link release is now the Dispatcher's reaction to a supplier's
+      event
+    stands: runtime-3/04-delivery/tables_and_functions/1
+  - attr: reader
+    values:
+    - value: a relay, in journal order, per run
+      id: events-and-hooks/17-mechanics/tables_and_functions/2
+    - value: the Dispatcher, one loop per partition of runs, with a claim on its position
+      id: runtime-4/12-second-pass/tables_and_functions/3
+    why: 'The superseded table: FV-D109 and FV-D110 mechanics are replaced by FV-D120 EX-19, EX-35'
+    stands: runtime-4/12-second-pass/tables_and_functions/3
+  joined:
+    keys:
+    - outbox
+    - outbox row
+    why: The table and its row
+- name: Outbox dispatcher position
+  kind: other
+  purpose: The journal position the relay has reached, per run, written with the notice in one transaction
+  owner_module: null
+  where: EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  words: 'RL->>DB: write the notice and the relay position (one transaction): recorded'
+  stated_in:
+  - EVENTS-AND-HOOKS-PROPOSAL.md#mechanics
+  also_written:
+  - relay position
+  ruled_by:
+  - FV-D120
+- name: outcome rows
+  kind: other
+  purpose: 'Per outcome: the check rows (id and hash), the judge rows (profile and rubric hashes, calibration) and
+    the person row (the decision)'
+  owner_module: Mission Control
+  where: EVALUATION-PROPOSAL.md#evaluators
+  words: The check's id and hash on each outcome row
+  note: 'Owner from C-4: Mission Control keeps each unit''s outcome.'
+  stated_in:
+  - EVALUATION-PROPOSAL.md#evaluators
+- name: output revisions, saved result
+  kind: other
+  purpose: Output revisions and the saved result of a unit, written to PostgreSQL by the provider adapter
+  owner_module: Provider adapter
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: 'PV->>DB: output revisions, saved result'
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: output tables
+  kind: table
+  purpose: Revisions, digests, accepted heads; source of the plan's Inputs section at exact revisions
+  owner_module: Output ledger
+  also_written:
+  - 'mission-db: outputs'
+  - output ledger
+  - outputs
+  - the output tables
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#modules
+  words: The only writer of the output tables
+  stated_in:
+  - ../../features/mc/mc.observe-explain.md#design
+  - ../../features/mc/mc.output-delivery.md#design
+  - ../../features/mc/mc.search-library.md#design
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#modules
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#model
+  - CONTEXT-PROVISION-PROPOSAL.md#situation
+  - RUNTIME-PROPOSAL.md#picture
+  joined:
+    keys:
+    - output ledger
+    - outputs
+    - output tables
+    - mission db outputs
+    why: 'The store of output revisions, digests and accepted heads whose only writer is the Output ledger; ''output
+      ledger'' as a store, the pictures'' ''outputs'' and the card''s ''mission-db: outputs'' all name it'
+- name: outstanding_work
+  kind: function
+  purpose: The level-triggered work list, read and stamped in the caller's transaction
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: 'An internal function: no login is granted it. File internal/outstanding_work.sql. The level-triggered
+    work list of A7 step 4, read and stamped in the caller''s transaction.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: page and digest cache
+  kind: other
+  purpose: Rendered pages and digests, cached by ref, level and stamp
+  owner_module: Pages
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: Cached by ref, level and stamp
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: per-decision record
+  kind: other
+  purpose: The record of one decision, capped at 64 KiB today
+  owner_module: null
+  decided_by:
+  - SD-3
+  where: DIRECTIVES.md#register SD-3
+  words: the 64 KiB per-decision record
+  stated_in:
+  - DIRECTIVES.md#register SD-3
+- name: person's mark
+  kind: table
+  purpose: 'One row per person and run: the last position they were shown, for the since view'
+  owner_module: null
+  where: STREAMING-PROPOSAL.md#mechanics
+  words: 'A person''s mark | One row per person and run: the last position they were shown'
+  stated_in:
+  - STREAMING-PROPOSAL.md#mechanics
+- name: pg_advisory_xact_lock
+  kind: function
+  purpose: The transaction-scoped advisory lock used for a lock that must hold for a decision
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A lock that must hold for a decision is a transaction-scoped advisory lock (`pg_advisory_xact_lock`)
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: points
+  kind: table
+  purpose: unit-scoped rows a unit's activities append
+  owner_module: null
+  also_written:
+  - 'mission-db: points'
+  where: RUNTIME-PROPOSAL.md#rules EX-6
+  words: 'rows scoped to that unit: entries, points, usage, submissions, receipts'
+  stated_in:
+  - ../../features/mc/mc.points-fork-revise.md#design
+  - RUNTIME-PROPOSAL.md#rules EX-6
+  joined:
+    keys:
+    - mission db points
+    - points
+    why: Recorded points, rows a unit's activities append
+- name: policy record
+  kind: other
+  purpose: the record the policy layer is rendered from
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#layers
+  words: Rendered from the policy record by pure code
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#layers
+- name: position counter
+  kind: other
+  purpose: Gives positions in commit order to every event and entry of a run
+  owner_module: null
+  also_written:
+  - position counter (one per run)
+  - run's position counter
+  - the run's counter
+  decided_by:
+  - FV-D120
+  - EX-45
+  - SD-120
+  - SD-67
+  where: STREAMING-PROPOSAL.md#mechanics
+  words: Taken from one counter per run when a batch or a decision commits
+  stated_in:
+  - STREAMING-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#live-decided
+  - RUNTIME-PROPOSAL.md#q-v3 EX-45
+  - RUNTIME-PROPOSAL.md#rules EX-6
+  - RUNTIME-PROPOSAL.md#touches
+  - RUNTIME-PROPOSAL.md#v3-engineering
+  - ANSWERS.md#superseded
+  - DIRECTIVES.md#register SD-120
+  when taken: null
+  joined:
+    keys:
+    - position counter
+    - run s position counter
+    - run s counter
+    why: One counter per run (FV-D111 LV-7, FV-D120 EX-45, SD-67, SD-120)
+- name: PostgreSQL functions (called by name)
+  kind: function
+  purpose: Queries abstracted into PostgreSQL functions and used by name, not SQL strings
+  owner_module: null
+  decided_by:
+  - FV-D148
+  where: ANSWERS.md#decisions FV-D148
+  words: SQL written as strings where a PostgreSQL function is called by name (FV-D95)
+  stated_in:
+  - ANSWERS.md#decisions FV-D148
+- name: the price list (versioned)
+  kind: other
+  purpose: prices for computing each turn's cost; its version is stored with the cost
+  owner_module: null
+  decided_by:
+  - RT-9
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#account RT-9
+  words: stored with the version of the price list used
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#account RT-9
+- name: principal
+  kind: table
+  purpose: 'One row for each principal: it joins an issuer and an issuer subject to a principal kind and an id,
+    and it can be revoked and can expire'
+  owner_module: Launch gate
+  also_written:
+  - actor_binding
+  - principal (row)
+  - principal row
+  decided_by:
+  - FV-D134
+  - PG-1
+  - SD-135
+  - SD-150
+  - SD-45
+  where: ANSWERS.md#terms
+  words: principal row | The row that joins an issuer and a subject to a principal kind and an id
+  stated_in:
+  - ANSWERS.md#terms
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#today
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#directives SD-135
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#engineering
+  - DIRECTIVES.md#register SD-45
+  - DIRECTIVES.md#register SD-135
+  today: actor_binding is today's table, seeded only and read by nothing; PG-1 makes it the principal row ('the
+    principal row the schema already has')
+  joined:
+    keys:
+    - principal row
+    - actor binding
+    - principal
+    why: 'PG-1: the kind is read from ''the principal row the schema already has'', today''s actor_binding; SD-45''s
+      ''principal row'' is the same'
+  ruled_by:
+  - FV-D134
+- name: probes
+  kind: other
+  purpose: Mission Control's own records of probes
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#limits
+  words: The schema these records need (sections and their hashes, compositions, probes) is Mission Control's own.
+  note: 'Mine: no table name given.'
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#limits
+- name: product conversation
+  kind: other
+  purpose: Read by the in-app agent session
+  owner_module: null
+  where: ../../features/mc/mc.in-app-agent-session.md#design
+  words: 'Reads: `product thread`, `AI Engineer service operations`'
+  stated_in:
+  - ../../features/mc/mc.in-app-agent-session.md#design
+  also_written:
+  - product thread
+  ruled_by:
+  - FV-D8
+- name: product conversations
+  kind: other
+  purpose: Read and written by the web workspace; owner per S1-2
+  owner_module: null
+  decided_by:
+  - S1-2
+  where: ../../features/mc/mc.workspace-web.md#design
+  words: '**Reads:** `product threads (owner per S1-2)`, `mission-db via the product service`'
+  stated_in:
+  - ../../features/mc/mc.workspace-web.md#design
+  also_written:
+  - product threads
+  ruled_by:
+  - FV-D8
+- name: the promotion
+  kind: other
+  purpose: The record that moves a pin; kept by Mission Control as a checkpoint and an effect
+  owner_module: Mission Control
+  where: EVALUATION-PROPOSAL.md#needs
+  words: The gate's page, every dimension | The promotion
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: prompt cache
+  kind: other
+  purpose: A provider's prompt cache, reused across attempts and iterations because the plan puts stable sections
+    first
+  owner_module: null
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+  words: so that a provider's prompt cache is reused across attempts and
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+- name: provider_checkpoint
+  kind: table
+  purpose: One row for each checkpoint a session wrote
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  words: 'One row for each checkpoint a session wrote. A tenant table: it carries 01''s two policies and the tenant
+    key.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  decided_by: null
+  ruled_by: []
+- name: provider_checkpoint_get
+  kind: read
+  purpose: 'One checkpoint, or the newest: the saver''s aget_tuple'
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'Login: mc_unit. Tables: provider_checkpoint. Returns one row or none: every column of the row. The saver''s
+    aget_tuple, with the next read.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: provider_checkpoint_list
+  kind: read
+  purpose: A session's checkpoints, filtered and bounded
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'Parameters: $1 thread_id text, $2 checkpoint_ns text (null: every namespace), $3 before text, $4 filter
+    jsonb (null: none; otherwise metadata @> $4), $5 limit integer (null: no limit).'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: provider_checkpoint_write
+  kind: table
+  purpose: The writes of tasks, kept with the checkpoint their superstep started from
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  words: The writes of tasks, kept with the checkpoint their superstep started from.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  decided_by: null
+  ruled_by: []
+- name: provider_checkpoint_writes
+  kind: read
+  purpose: The writes that follow one checkpoint, in the library's order
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'Tables: provider_checkpoint_write. Returns every column of the writes that follow that checkpoint, in
+    the order (task_path, task_id, idx), which is the library''s writes_sort_key.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: the provider's own vault
+  kind: other
+  purpose: Holds a key a provider holds, with a host list
+  owner_module: the provider (created by the secrets module)
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+  words: The provider's own vault, created by the secrets module with a host list
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+- name: provider_session
+  kind: table
+  purpose: 'One row for each session the checkpoint store has driven: its newest driver'
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  words: 'One row for each session the checkpoint store has driven: its newest driver (7.3). A tenant table.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-checkpoints 06 8
+  decided_by: null
+  ruled_by: []
+- name: provider table
+  kind: other
+  purpose: 'The one statement of what each provider can do, held as data: capabilities down, providers across, one
+    cell each'
+  owner_module: null
+  also_written:
+  - cells (provider table)
+  decided_by:
+  - SN-32
+  - EX-16
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#one-table
+  words: 'Proposed: one provider table, held as data. A closed list of capabilities down, providers across, one
+    cell each.'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#one-table
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#q-providers EX-16
+  - RUNTIME-PROPOSAL.md#rules EX-16
+  - RUNTIME-PROPOSAL.md#changed
+  - RUNTIME-PROPOSAL.md#one-provider
+  joined:
+    keys:
+    - provider table
+    - cells
+    why: The provider table is held as data, one cell per provider and capability (SN-32); the cell rows are its
+      storage
+- name: providers/
+  kind: other
+  purpose: 'The tree''s folder for the providers: README.md, capabilities/, <provider>/, models/'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: providers/
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: providers/capabilities/
+  kind: other
+  purpose: One page per capability, with every provider's cell
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: capabilities/ one page per capability, with every provider's cell
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: providers/models/
+  kind: other
+  purpose: One page per model
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: models/ one page per model
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: providers/<provider>/delegating.md
+  kind: other
+  purpose: The per-provider page on subagents
+  owner_module: navigation workspace
+  decided_by:
+  - FV-D66
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: <provider>/delegating.md the per-provider page on subagents (FV-D66)
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: providers/<provider>/features/
+  kind: other
+  purpose: What only this provider has
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: <provider>/features/ what only this provider has
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: providers/<provider>/README.md
+  kind: other
+  purpose: 'One provider at its pin: every cell, its limit, how it was proven and when'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: '<provider>/README.md one provider at its pin: every cell, its limit, how it was proven and when'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: providers/README.md
+  kind: other
+  purpose: 'The provider table, compact: capabilities down, providers across'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: 'README.md the provider table, compact: capabilities down, providers across'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: put_principal
+  kind: function
+  purpose: The installer's write of a principal row; installation-scoped
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-put-principal 04 8
+  words: 'File `functions/put_principal.sql`. **Installation-scoped**: the installer writes a principal before any
+    call context exists, on a connection bound to no tenant (this specification''s).'
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-put-principal 04 8
+  decided_by: null
+  ruled_by: []
+- name: put_provider_checkpoint
+  kind: function
+  purpose: 'Writes one checkpoint: the saver''s aput'
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'File functions/put_provider_checkpoint.sql. Writes one checkpoint: the saver''s aput.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: put_provider_checkpoint_writes
+  kind: function
+  purpose: 'Writes the writes of one task: the saver''s aput_writes'
+  owner_module: Provider adapter (its checkpoint store)
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  words: 'File functions/put_provider_checkpoint_writes.sql. Writes the writes of one task: the saver''s aput_writes.'
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
+  decided_by: null
+  ruled_by: []
+- name: pyproject.toml
+  kind: other
+  purpose: Holds Mission Control's deepagents pin
+  owner_module: null
+  decided_by:
+  - FV-D141
+  where: ANSWERS.md#decisions FV-D141
+  words: the pin in Mission Control's `pyproject.toml`, at the build
+  stated_in:
+  - ANSWERS.md#decisions FV-D141
+- name: quarantine bucket
+  kind: other
+  purpose: Bytes an outside caller is uploading, before their size and hash are checked
+  owner_module: Intake
+  also_written:
+  - Quarantine (bucket)
+  - quarantine
+  - quarantine storage
+  decided_by:
+  - FV-D110
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  words: Quarantine | Bytes an outside caller is uploading, before their size and hash are checked | The caller,
+    through a signed upload slot | Only the intake check | A fixed short time. Verified bytes are copied into custody
+    and the upload is deleted, as today
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#buckets
+  - RUNTIME-PROPOSAL.md#picture
+  - ANSWERS.md#decisions FV-D110
+  joined:
+    keys:
+    - quarantine
+    - quarantine storage
+    why: The runtime picture's 'quarantine storage' is the quarantine bucket of FV-D110
+  dispute: D-7
+- name: the quarantine function
+  kind: function
+  purpose: Takes a callback or signal from outside into quarantine at Ingress; the only function mc_ingress may
+    call (exists today)
+  owner_module: Ingress
+  also_written:
+  - quarantine function
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A callback or signal from outside | Ingress | Ingress, then the drainer | the quarantine function, then
+    `accept_signal` or `accept_command` | Two steps
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#picture
+- name: ranking
+  kind: function
+  purpose: 'One pure function over lines: words in, ordered groups out; run by the server and by missionctl find
+    over index.jsonl'
+  owner_module: Index
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: 'The ranking | One pure function over lines: words in, ordered groups out.'
+  note: A code function, not a PostgreSQL function.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: read_capacity
+  kind: function
+  purpose: The free slots of every work process, read by the tick
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: 'Installation-scoped, owned by mc_installation. File functions/read_capacity.sql. Why: the tick needs the
+    free slots of every work process, which belong to no tenant (ruling Q-16).'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: record
+  kind: other
+  purpose: A run's record; every row names the address of the unit it is about
+  owner_module: provider's adapter
+  also_written:
+  - the record (tool result content)
+  - the record (transcript)
+  decided_by:
+  - SD-50
+  - SD-51
+  where: DIRECTIVES.md#register SD-50
+  words: The record is written by the provider's adapter as it happens
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#ladder
+  - RUNTIME-PROPOSAL.md#picture
+  - DIRECTIVES.md#register SD-50
+  meaning: Everything Mission Control keeps about one workflow, from its first planning message to its last delivery
+  dispute: D-9
+- name: record_addition
+  kind: function
+  purpose: 'In one transaction: the addition with its source and hash. Guard: the unit is running'
+  owner_module: null
+  decided_by:
+  - TO-35
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  words: '| `record_addition` | The addition with its source and hash | The unit is running |'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#unit
+- name: record_alive
+  kind: function
+  purpose: The alive mark that 06's drive activity writes on every second heartbeat
+  owner_module: Run ledger (unit side)
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: File functions/record_alive.sql. The alive mark that 06's drive activity writes on every second heartbeat,
+    through UnitServices.record_alive, so that a session in a long tool call with no entries stays alive (R-05-71).
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: record_approval
+  kind: function
+  purpose: record an approval bound to the hash, by a principal of the kind person
+  owner_module: Launch gate
+  where: RUNTIME-PROPOSAL.md#path
+  words: Approve | Launch gate | `record_approval`, bound to the hash, by a principal of the kind "person"
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  - RUNTIME-PROPOSAL.md#path
+- name: the record as a read-only file tree
+  kind: other
+  purpose: The record exposed as a read-only file tree for analysis
+  owner_module: null
+  decided_by:
+  - FV-D110
+  where: ANSWERS.md#decisions FV-D110
+  words: and the record as a read-only file tree for analysis
+  stated_in:
+  - ANSWERS.md#decisions FV-D110
+- name: record_blob
+  kind: function
+  purpose: The blob row, written by put after the bytes are stored
+  owner_module: Blob custody
+  where: ../../specs/mc/07-record.md#s8-functions 07 8
+  words: File functions/record_blob.sql. The blob row, written by put after the bytes are stored (A3 steps 5 and
+    7), in a transaction of its own (R-07-39).
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-functions 07 8
+  decided_by: null
+  ruled_by: []
+- name: record_check
+  kind: function
+  purpose: Writes one draft check's result, and its lock when it passed, in one transaction
+  owner_module: the draft check
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A draft's revision, a check's result with its lock | Authoring, the compiler | API | `save_revision`, `record_check`
+    | One each
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  ruled_by:
+  - FV-D120
+- name: record_check_results
+  kind: function
+  purpose: Records check results 5 and 6 (completeness and cross-output checks) from the check_outputs activity
+  owner_module: Output ledger
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Completeness and cross-output checks | Output ledger | `check_outputs` activity, after the session ends
+    | `record_check_results` | Check results 5 and 6.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: record_effect_intent
+  kind: function
+  purpose: Records an effect's intent, by the effect's key; called in mc.unit.effect.v2
+  owner_module: Publisher or effect runner
+  where: RUNTIME-PROPOSAL.md#writes
+  words: An effect | Publisher or effect runner | `mc.unit.effect.v2` | `record_effect_intent`, `record_effect_outcome`
+    | The effect's key
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#chosen-line
+- name: record_effect_outcome
+  kind: function
+  purpose: Records an effect's outcome, by the effect's key; called in mc.unit.effect.v2
+  owner_module: Publisher or effect runner
+  also_written:
+  - record_publication
+  decided_by:
+  - FV-D161
+  - FV-D100
+  - FV-D95
+  where: RUNTIME-PROPOSAL.md#writes
+  words: An effect | Publisher or effect runner | `mc.unit.effect.v2` | `record_effect_intent`, `record_effect_outcome`
+    | The effect's key
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#writes
+  - ANSWERS.md#superseded
+  joined:
+    keys:
+    - record publication
+    - record effect outcome
+    why: Publication is an effect run by the Publisher in mc.unit.effect.v2 (runtime section 13.2), and both functions
+      record an effect's result against its key; the runtime has no record_publication
+  dispute: D-2
+- name: record_lock
+  kind: function
+  purpose: Writes one lock, content-addressed by its hash; its callers are record_check and 04's unattended start
+  owner_module: the draft check
+  where: ../../specs/mc/03-manifest-and-compiler.md#s8-record-lock 03 8
+  words: Writes one lock, content-addressed by its hash, and returns `p_hash`. Its callers are `record_check` (its
+    step 1) and 04's unattended start, inside the one transaction of `start_unattended` (SD-110; FV-D120).
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s8-record-lock 03 8
+  decided_by:
+  - FV-D120
+  ruled_by:
+  - FV-D120
+- name: record_operator_result
+  kind: function
+  purpose: Records an operator result keyed by the plan's input hashes, the parameter hash and the operator's version
+  owner_module: Output ledger
+  where: RUNTIME-PROPOSAL.md#writes
+  words: An operator result | Output ledger | `operator.run` | `record_operator_result`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#operators
+  - RUNTIME-PROPOSAL.md#writes
+- name: record_receipts
+  kind: function
+  purpose: Delivery receipts, one row per item; called from deliver_plan
+  owner_module: Output ledger (transfer side)
+  also_written:
+  - record_receipt
+  decided_by:
+  - FV-D161
+  - FV-D100
+  - FV-D95
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Delivery receipts | Output ledger (transfer side) | `deliver_plan` | `record_receipts` | One row per item
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+  - ANSWERS.md#superseded
+  joined:
+    keys:
+    - record receipt
+    - record receipts
+    why: 'One function writing one row per delivered plan item: record_receipt in transfer section 13.3, record_receipts
+      in the runtime'
+  dispute: D-1
+- name: record_resolution
+  kind: function
+  purpose: 'Records sources outside PostgreSQL resolved for a unit about to be admitted: the exact references and
+    the pinned knowledge state'
+  owner_module: Transfer planner's source resolvers
+  where: RUNTIME-PROPOSAL.md#writes
+  words: '`resolve_sources` activity, before the admitting tick (section 5.5) | `record_resolution` | The exact
+    references and the pinned knowledge state'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: the record's store (BellLabs record)
+  kind: other
+  purpose: Holds the BellLabs record, with embeddings
+  owner_module: BellLabs record
+  decided_by:
+  - FV-D152
+  where: ANSWERS.md#decisions FV-D152
+  words: it writes to the record's store and spends a small amount on embeddings
+  stated_in:
+  - ANSWERS.md#decisions FV-D152
+- name: record_session_started
+  kind: function
+  purpose: Records that a session started, on the unit's own row of marks, never its status
+  owner_module: Run ledger (unit side)
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A session started; the unit's alive mark | Run ledger (unit side) | `prepare_session`, `drive_session`
+    | `record_session_started`, `mark_alive`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: record_snapshot
+  kind: function
+  purpose: Records a workspace snapshot hash against the attempt; called from collect_and_snapshot
+  owner_module: Custody, Run ledger
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A workspace snapshot | Custody, Run ledger | `collect_and_snapshot` | `record_snapshot` | Snapshot hash
+    against the attempt
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: record_unit_condition
+  kind: function
+  purpose: What happened to a unit at its boundary, for the next tick to decide
+  owner_module: Run ledger (unit side)
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: File functions/record_unit_condition.sql. What happened to a unit at its boundary, for the next tick to
+    decide (ruling Q-9).
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: recurrence lock
+  kind: other
+  purpose: the exact version and hash of each followed item for this recurrence
+  owner_module: unattended start function
+  also_written:
+  - this recurrence's lock
+  decided_by:
+  - FV-D115
+  - SD-99
+  where: RUNTIME-PROPOSAL.md#starts
+  words: writes the exact version and hash into **this recurrence's own lock**
+  stated_in:
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#starts
+  joined:
+    keys:
+    - recurrence lock
+    - this recurrence s lock
+    why: 'Runtime section 3.2: start_unattended ''writes the exact version and hash into this recurrence''s own
+      lock''; a lock in FV-D113''s sense, not a concurrency lock'
+- name: registries the compiler reads
+  kind: other
+  purpose: manifest schema, kinds, operators, catalog, provider profiles, models, refusal codes; the source of the
+    Index and the Pages
+  owner_module: null
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#model
+  words: 'REG["registries the compiler reads: manifest schema, kinds, operators, catalog, provider profiles, models,
+    refusal codes"]'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#model
+- name: release
+  kind: table
+  purpose: One row per link and chain run with its status and frozen revisions; written by release_link
+  owner_module: Link releaser
+  where: RUNTIME-PROPOSAL.md#chain
+  words: 'A release | One row per link and chain run: `waiting`, `released` (with the frozen revisions), `held`,
+    `stopped`; and a `stale` mark afterwards | `release_link`'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#chain
+- name: release_lease
+  kind: function
+  purpose: 'Releases a lease: the lease row, and an outbox row so that waiting runs get a hint; called from teardown'
+  owner_module: Budget and limiter
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A lease released | Budget and limiter | `teardown` | `release_lease`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#engine-modules
+- name: release_link
+  kind: function
+  purpose: Writes a link release from the Dispatcher; reaches start_run's logic inside the database
+  owner_module: Link releaser
+  also_written:
+  - release a link
+  - release a link (PostgreSQL function)
+  decided_by:
+  - FV-D95
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Dispatcher | `write_notices`, `accept_command`, `write_unit_digest`, `release_link`, `write_run_lines`
+    | Each its own, with the Dispatcher's position
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D95
+  - ../../features/mc/mc.run-control.md#decided FV-D95
+  - ANSWERS.md#decisions FV-D95
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#walk-linked
+  - RUNTIME-PROPOSAL.md#chain
+  joined:
+    keys:
+    - release a link
+    - release link
+    why: FV-D95's decision 'release a link' is the runtime's release_link
+  dispute: D-1
+- name: release statement and its signature
+  kind: other
+  purpose: Each card's proof state with its runs at a version cut, drafted by an agent and signed by the person
+  owner_module: null
+  where: EVALUATION-PROPOSAL.md#needs
+  words: Release signer | Signs a release statement. A person | The release statement an agent drafted | The signature
+  stated_in:
+  - EVALUATION-PROPOSAL.md#needs
+- name: report_capacity
+  kind: function
+  purpose: A work process's report of its slots and free slots
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-functions 05 8
+  words: 'Installation-scoped, owned by mc_installation. File functions/report_capacity.sql. Why it cannot be bound
+    to a tenant: a work process serves every tenant''s units, and its row is no tenant''s (E-18).'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-functions 05 8
+  decided_by: null
+  ruled_by: []
+- name: report_revision
+  kind: other
+  purpose: A Knowledge Services verification artifact
+  owner_module: Knowledge Services
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: Knowledge Services' `report_revision` is a verification artifact
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+- name: request_subagent
+  kind: function
+  purpose: Writes the subagent request row; the tick admits it
+  owner_module: Subagent broker
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A subagent requested | Subagent broker | `drive_session` (the tool call) | `request_subagent` | The request
+    row.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#subagents
+  - RUNTIME-PROPOSAL.md#writes
+- name: research.report
+  kind: other
+  purpose: Mission Control's report, which becomes an output delivered into authoring.work
+  owner_module: Mission Control
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: Mission Control's `research.report` becomes an output delivered into it
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+- name: retention table
+  kind: other
+  purpose: Retention per kind of stored thing; gains a row for the workspace snapshot
+  owner_module: null
+  decided_by:
+  - RQ-F3
+  where: FINAL-QUESTIONS.md#f3 RQ-F3
+  words: The accepted [retention table](TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#retention) has no row for a stage's
+    workspace snapshot.
+  stated_in:
+  - FINAL-QUESTIONS.md#f3 RQ-F3
+- name: the revision (output revision row)
+  kind: table
+  purpose: Names an output revision's content, of any form and size, by hash
+  owner_module: Output ledger
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: An output revision, of any form and size | The revision | Output ledger
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: revision of the definition
+  kind: other
+  purpose: a draft's revision, written by Authoring
+  owner_module: Authoring
+  also_written:
+  - draft revisions
+  - 'mission-db: revision'
+  where: RUNTIME-PROPOSAL.md#path
+  words: Draft | Authoring | A revision of the definition
+  stated_in:
+  - ../../features/mc/mc.mission-compose-launch.md#design
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#path
+  joined:
+    keys:
+    - revision of the definition
+    - draft revisions
+    - mission db revision
+    why: 'A draft''s revision, written by Authoring through save_revision; the card''s ''mission-db: revision''
+      is the manifest revision'
+- name: revoke_approval
+  kind: function
+  purpose: The revocation of an approval, called by the handler of revoke_approval
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-revoke-approval 04 8
+  words: File `functions/revoke_approval.sql`. Tenant-scoped. The handler of `revoke_approval` calls it.
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-revoke-approval 04 8
+  decided_by: null
+  ruled_by: []
+- name: revoke_principal
+  kind: function
+  purpose: The revocation of a principal row, called by the handler of revoke_principal
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-revoke-principal 04 8
+  words: File `functions/revoke_principal.sql`. Tenant-scoped. The handler of `revoke_principal` calls it (this
+    specification's).
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-revoke-principal 04 8
+  decided_by: null
+  ruled_by: []
+- name: route receipt
+  kind: other
+  purpose: Records a paid route's run, joined to the unit
+  owner_module: Knowledge Services
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#paid
+  words: The route receipt and the ledger, joined to the unit
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#paid
+- name: route table
+  kind: other
+  purpose: The routes for each capability and kind of input, read by fit at compile.
+  owner_module: Knowledge Services
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#routes
+  words: fit reads the route table at compile
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#routes
+- name: a row saying who deleted what and when
+  kind: table
+  purpose: records the deletion of a run's content
+  owner_module: null
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#retention RT-27
+  words: a row saying who deleted what and when
+  note: No table name is given; the source names a row.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#retention RT-27
+- name: run
+  kind: table
+  purpose: 'One row for each run: its status, its end and the counter of its journal''s positions'
+  owner_module: Run ledger
+  also_written:
+  - 'mission-db: run'
+  - run
+  - run row
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  words: seal the configuration, create the run as pending (one transaction)
+  note: Called 'the run'; no table name.
+  stated_in:
+  - ../../features/mc/mc.run-control.md#design
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - RUNTIME-PROPOSAL.md#path
+  joined:
+    keys:
+    - run
+    - run row
+    - mission db run
+    why: 'The run, created pending and moved to active only by start_run; the card''s ''mission-db: run'' is the
+      same row'
+  ruled_by:
+  - K-353
+- name: <run>/configuration.json
+  kind: other
+  purpose: the effective run configuration and every component hash
+  owner_module: record workspace
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+  words: configuration.json the effective run configuration and every component hash
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: run_head
+  kind: table
+  purpose: 'One row for each scope of a run: its compare-and-set head and its hint flag'
+  owner_module: Run ledger
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: Budget reservation, the sealed transfer plan, the unit's status, a journal row, the head
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#engine-modules
+  differs:
+  - attr: meaning
+    values:
+    - value: The stored head a decision checks by compare-and-set and moves ('check head ... move head'); distinct
+        from accepted output heads
+      id: stage-graph/16-mechanics/tables_and_functions/3
+    - value: A head table in the Run ledger's list, read by the checker as the accepted heads of outputs
+      id: runtime-3/95-check-tables/tables_and_functions/5
+    why: Runtime section 13.1 lists a 'head' table beside 'compare-and-set' and does not say which head; transfer
+      section 14 keeps accepted heads in the Output ledger's tables. See D-4
+  dispute: D-4
+  also_written:
+  - head
+  ruled_by:
+  - FV-D95
+- name: '{run id}/{unit address}/attempt:{n}'
+  kind: other
+  purpose: 'Temporal workflow id of an agent, effect or batch unit: the run''s id, then the unit''s address with
+    its attempt'
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#ids
+  words: The run's id, then the unit's address with its attempt, for example `…/run-7/research/item:langgraph/investigate/attempt:1`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#ids
+- name: run_journal
+  kind: table
+  purpose: 'The run''s one journal, ordered by the run''s position, with two kinds of row: a decision row, written
+    by the Run ledger only, and an event row, written by the Event writer only'
+  owner_module: Run ledger
+  also_written:
+  - 'journal: events'
+  - mission ledger
+  - run's journal
+  - the run's journal
+  - journal
+  decided_by:
+  - SD-112
+  - EX-29
+  - FV-D94
+  - FV-D109
+  - SD-38
+  where: STAGE-GRAPH-PROPOSAL.md#state
+  words: Truth | The journal in PostgreSQL is the truth.
+  note: No physical table name is given; kind 'table' is my reading of 'journal in PostgreSQL', 'one row per decision'.
+  extractors_reading: true
+  stated_in:
+  - ../../features/mc/mc.child-agents.md#design
+  - ANSWERS.md#decisions FV-D94
+  - STAGE-GRAPH-PROPOSAL.md#state
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - EVENTS-AND-HOOKS-PROPOSAL.md#model
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#model
+  - STREAMING-PROPOSAL.md#model
+  - RUNTIME-PROPOSAL.md#journal
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - RUNTIME-PROPOSAL.md#q-writes EX-29
+  - RUNTIME-PROPOSAL.md#scopes
+  - RUNTIME-PROPOSAL.md#picture
+  - RUNTIME-PROPOSAL.md#rules
+  - ANSWERS.md#decisions FV-D109
+  - DIRECTIVES.md#register SD-38
+  - DIRECTIVES.md#register SD-112
+  differs:
+  - attr: row grain
+    values:
+    - value: one row per decision
+      id: stage-graph/08-state/tables_and_functions/1
+    - value: one row per tick holding the whole decision set, as data
+      id: runtime-2/08-go-back-handlers-journal/tables_and_functions/3
+    why: 'The superseded table: FV-D94 SG-15 and section 9.3 are replaced by FV-D120 EX-29 and EX-5'
+    stands: runtime-2/08-go-back-handlers-journal/tables_and_functions/3
+  - attr: what a journal row is
+    values:
+    - value: an event is a journal row and an outbox row
+      id: events-and-hooks/17-mechanics/tables_and_functions/1
+    - value: a tick's journal row holds its whole decision set; Events appends separate event rows
+      id: runtime-4/12-second-pass/tables_and_functions/1
+    why: Not in the superseded table; see D-3
+  joined:
+    keys:
+    - journal
+    - run s journal
+    - journal events
+    - mission ledger
+    why: The run's journal under four names; the cards' 'mission ledger' holds mission events and is the oldest
+      name for it
+  dispute: D-3
+  ruled_by:
+  - FV-D166
+- name: run_journal_rows
+  kind: read
+  purpose: Every journal row of a run, in position order
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Login: mc_api. Tables: run_journal. Returns every row of the run in position order: position bigint, kind
+    text, scope text, body jsonb. Read by the test of A8.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: run lines and output digests
+  kind: table
+  purpose: Searched on the server, in PostgreSQL, cut per reader
+  owner_module: null
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: Past work | Run lines and output digests are searched on the server, in PostgreSQL, as the record's search
+    already is
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: <run>/outline.md
+  kind: other
+  purpose: the outline of the run, in the record workspace
+  owner_module: record workspace
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+  words: run-7/ outline.md
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: run_overview
+  kind: read
+  purpose: One run's status and counts, for show_run
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Login: mc_api. Tables: run, unit, unit_attempt, tick_record. Returns one row, or none: run_id uuid, workflow_id
+    uuid, status text, result text, accepted boolean, created_at, started_at, ended_at timestamptz, position bigint,
+    units jsonb.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: run_projection
+  kind: read
+  purpose: The run's units, edge outcomes, facts and accepted heads, for the test of A8
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Login: mc_api. Tables: run, unit, edge_outcome, fact, accepted_head. Returns one row: units jsonb, edge_outcomes
+    jsonb, facts jsonb, accepted_heads jsonb (unit, output, hash), result text.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: run result record
+  kind: other
+  purpose: The one run result record that links, calls, previous, publication and the wake notice read
+  owner_module: null
+  decided_by:
+  - TO-41
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#q-accumulation TO-41
+  words: Is there one run result record? | (a) yes; (b) readers assemble it | **a.** Links, calls, `previous`, publication
+    and the wake notice read the same thing
+  note: 'Checker: section 14 gives the Output ledger ''Write the run result'' and 13.3 writes it in complete_run;
+    the source names no owner of the record itself.'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#q-accumulation TO-41
+- name: the run's command queue
+  kind: other
+  purpose: Orders steers in commit order
+  owner_module: null
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#people
+  words: Steers join the run's command queue in commit order, which the command receipt already gives (SD-43).
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#people
+- name: run_sealed_values
+  kind: read
+  purpose: The sealed engine values of 04's effective_run_configuration, read by the tick
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'The read is this specification''s: the file reads/run_sealed_values.sql and its entry in declarations.toml
+    are 05''s (ruling B-18).'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: run_sessions
+  kind: read
+  purpose: The run's index of its session logs
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Returns the distinct address text of the run''s entries, in address order: the run''s index of its session
+    logs, from the entry table''s unique key (FV-D110 RT-2).'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by:
+  - FV-D110
+  ruled_by:
+  - FV-D110
+- name: run start idempotency key
+  kind: other
+  purpose: Guards the start-a-run transaction
+  owner_module: engine
+  where: STAGE-GRAPH-PROPOSAL.md#mechanics
+  words: The request's idempotency key
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: run_units
+  kind: read
+  purpose: A page of a run's units, for list_units
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Login: mc_api. Tables: unit, unit_attempt. Returns at most $4 rows in address order, after $3: the columns
+    of UnitLine.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: runtime login (database role)
+  kind: other
+  purpose: The runtime's database role; holds no table write grants (today SELECT, INSERT and UPDATE)
+  owner_module: null
+  decided_by:
+  - SD-26
+  where: DIRECTIVES.md#register SD-26
+  words: the runtime login holds no table write grants
+  stated_in:
+  - DIRECTIVES.md#register SD-26
+- name: sandbox
+  kind: other
+  purpose: Read by the sandbox-lab feature
+  owner_module: null
+  where: ../../features/mc/mc.sandbox-lab.md#design
+  words: '**Reads:** `sandbox`'
+  stated_in:
+  - ../../features/mc/mc.sandbox-lab.md#design
+- name: sandbox_external_job
+  kind: other
+  purpose: Temporal task queue on which a unit for another provider runs
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#walk-graph
+  words: Unit on `sandbox_external_job`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#walk-graph
+- name: save_revision
+  kind: function
+  purpose: Writes a draft's revision; one transaction each; runs in the API
+  owner_module: Authoring
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A draft's revision, a check's result with its lock | Authoring, the compiler | API | `save_revision`, `record_check`
+    | One each
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: saved result row (settlement row of an attempt)
+  kind: table
+  purpose: 'The attempt''s saved result: references and hashes of the submitted outputs, the settlement class'
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#unit
+  words: 'await act(settle_attempt, s) # the saved result row: settle_unit_attempt'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+- name: schedule row
+  kind: table
+  purpose: The published workflow it launches, its timing, its standing approval and its next due time
+  owner_module: null
+  also_written:
+  - schedule
+  - schedule's next due time row
+  decided_by:
+  - EX-31
+  - RQ-M1
+  where: FINAL-QUESTIONS.md#m1 RQ-M1
+  words: A schedule is a row
+  stated_in:
+  - RUNTIME-PROPOSAL.md#build
+  - RUNTIME-PROPOSAL.md#q-launch EX-31
+  - RUNTIME-PROPOSAL.md#starts
+  - FINAL-QUESTIONS.md#m1 RQ-M1
+  joined:
+    keys:
+    - schedule row
+    - schedule
+    - schedule s next due time row
+    why: A schedule is a row with its next due time, claimed by the Dispatcher (EX-31, RQ-M1)
+- name: scheduler version table
+  kind: other
+  purpose: The tick dispatches by it to the run's sealed scheduler semantics version
+  owner_module: Scheduler
+  where: RUNTIME-PROPOSAL.md#versions
+  words: This replaces 19 patch markers with an ordinary, testable version table
+  note: A code table, not a PostgreSQL table, as I read it.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#versions
+- name: scope hint flag row
+  kind: table
+  purpose: 'One flag per scope: set by settle_unit_attempt, cleared by a tick before it loads state, so at most
+    one hint is outstanding per scope'
+  owner_module: null
+  also_written:
+  - outstanding hint (per scope)
+  - scope's hint flag
+  decided_by:
+  - EX-46
+  where: RUNTIME-PROPOSAL.md#unit
+  words: '**Version 3: one hint outstanding per scope.** A scope has a flag row.'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#q-v3 EX-46
+  - RUNTIME-PROPOSAL.md#v3-changed EX-46
+  joined:
+    keys:
+    - scope hint flag row
+    - scope s hint flag
+    - outstanding hint
+    why: 'EX-46: one flag row per scope, so at most one hint is outstanding'
+- name: seal_configuration
+  kind: function
+  purpose: write the configuration with every pin from the lock, the graph in lowered form, the wake rules, the
+    budget envelope, the ceilings, the scheduler version, and the run as pending, in one transaction
+  owner_module: Launch gate
+  where: RUNTIME-PROPOSAL.md#path
+  words: 'seal_configuration: the configuration row and the run, pending (one transaction)'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  - RUNTIME-PROPOSAL.md#path
+- name: the sealed plan's item
+  kind: table
+  purpose: Names text placed inline and a plan's files by hash
+  owner_module: Transfer planner
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: Text placed inline, and a plan's files | The sealed plan's item | Transfer planner, through the admission
+    function
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: search and capture records
+  kind: table
+  purpose: Records of each search and capture, each naming the unit.
+  owner_module: Knowledge Services
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  words: Sources covered | Search and capture records, each naming the unit
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+- name: 'secret: path'
+  kind: other
+  purpose: A manifest path naming a secret, served by the broker
+  owner_module: broker
+  decided_by:
+  - SD-4
+  where: DIRECTIVES.md#register SD-4
+  words: a manifest may name any `secret:` path
+  stated_in:
+  - DIRECTIVES.md#register SD-4
+- name: sections and their hashes
+  kind: other
+  purpose: Mission Control's own records of sections and their hashes
+  owner_module: catalog
+  where: CONTEXT-PROVISION-PROPOSAL.md#limits
+  words: The schema these records need (sections and their hashes, compositions, probes) is Mission Control's own.
+  note: 'Mine: no table name given.'
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#limits
+- name: session ceiling counter row
+  kind: other
+  purpose: a counter row per run for a declared session ceiling, taken in each scope's admission
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#scopes
+  words: A counter row per run, taken in each scope's admission
+  stated_in:
+  - RUNTIME-PROPOSAL.md#scopes
+- name: session_entries
+  kind: read
+  purpose: A page of one session log in seq order, with each body's state
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Login: mc_unit, mc_api. Tables: entry, blob. Returns at most $4 rows of the session log $2, in seq order,
+    after $3.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by: null
+  ruled_by: []
+- name: session:<g> (address segment)
+  kind: other
+  purpose: The session generation of a unit; a relay moves to the next session:<g>
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#commands-at-boundary
+  words: the same unit, the next `session:<g>`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#commands-at-boundary
+  - RUNTIME-PROPOSAL.md#window
+  - RUNTIME-PROPOSAL.md#unit
+- name: session:<g+1>
+  kind: other
+  purpose: The session generation a relay moves to, inside the same unit
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#window
+  words: '`relay_session`: the same unit, `session:<g+1>`.'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#window
+- name: session logs
+  kind: other
+  purpose: Each agent session's own log of typed entries, with the raw frames behind them and the accepted address
+    on every row
+  owner_module: the provider's adapter
+  also_written:
+  - 'Record: session logs'
+  - session log
+  decided_by:
+  - FV-D110
+  where: ANSWERS.md#decisions FV-D110
+  words: each agent session has its own log of typed entries
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#model
+  - STREAMING-PROPOSAL.md#model
+  - ANSWERS.md#decisions FV-D110
+  joined:
+    keys:
+    - session log
+    - session logs
+    - record session logs
+    why: 'Each agent session''s own log of entries and frames (FV-D110); the streaming chart''s ''Record: session
+      logs'' is the same store'
+- name: session_newest_fault
+  kind: read
+  purpose: The newest fault entry of a session log of the kinds asked
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Returns one row or none: the fault entry of the session log with the largest seq whose fact kind is in
+    $3, with the columns of session_entries. What RecordSink.newest_fault reads.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by: null
+  ruled_by: []
+- name: settle_unit_attempt
+  kind: function
+  purpose: 'An attempt settled: the saved result as references and hashes, not a status; called from settle_attempt'
+  owner_module: Run ledger
+  decided_by:
+  - EX-46
+  where: RUNTIME-PROPOSAL.md#writes
+  words: An attempt settled | Run ledger | `settle_attempt` | `settle_unit_attempt`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#engine-modules
+  also writes: null
+- name: settle_usage
+  kind: function
+  purpose: Usage and cost per turn against the unit's own reservation only; writes budget.line_crossed when a line
+    is crossed
+  owner_module: Budget and limiter
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Usage and cost per turn; a budget line crossed | Budget | `drive_session` | `settle_usage`
+  note: The table names the module 'Budget'; section 13.1 names it 'Budget and limiter'.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#writes
+- name: settlement row
+  kind: other
+  purpose: the settlement of a scope's unit, written by the scope's last tick
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#scopes
+  words: and a settlement row for the scope's unit
+  stated_in:
+  - RUNTIME-PROPOSAL.md#scopes
+- name: shortlist
+  kind: table
+  purpose: Computed when the authoring session opens and stored as a row of it, so the chain shows what the agent
+    was shown
+  owner_module: Authoring
+  also_written:
+  - shortlist (row of the authoring session)
+  decided_by:
+  - FV-D113
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: The shortlist | Computed when the authoring session opens and stored as a row of it | So the chain shows
+    what the agent was shown
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#path
+- name: site
+  kind: table
+  purpose: 'A row per registrable domain: its name, the hash of its icon, when it was fetched'
+  owner_module: Site directory
+  where: STREAMING-PROPOSAL.md#mechanics
+  words: 'A site | A row per registrable domain: its name, the hash of its icon, when it was fetched.'
+  stated_in:
+  - STREAMING-PROPOSAL.md#mechanics
+- name: skeleton (after deletion)
+  kind: other
+  purpose: 'What stays after a deletion: journal rows, addresses, hashes (keyed hashes for other people) and who
+    deleted what'
+  owner_module: null
+  where: PEOPLE-AND-GRANTS-PROPOSAL.md#erasure
+  words: a skeleton of journal rows, addresses, hashes and "who deleted what" stays (RT-27)
+  stated_in:
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#erasure
+- name: a small table (of links no record owns)
+  kind: table
+  purpose: 'holds only the links no record owns: a brief item to its answers, an authoring session to a research
+    run, a candidate to its evidence'
+  owner_module: null
+  decided_by:
+  - RT-30
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#links RT-30
+  words: A small table holds only the links no record owns (a brief item to its answers, an authoring session to
+    a research run, a candidate to its evidence).
+  note: Not named in the source.
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#links RT-30
+- name: the snapshot row
+  kind: table
+  purpose: 'Names a workspace snapshot: one archive and a manifest'
+  owner_module: Provider boundary
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: 'A workspace snapshot: one archive and a manifest (SG-40) | The snapshot row | Provider boundary'
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: Source discovery log
+  kind: other
+  purpose: The record of source discovery; its proposed home is the existing Knowledge Services writer, which becomes
+    the only discovery path
+  owner_module: Knowledge Services source discovery writer
+  decided_by:
+  - X02
+  - RV09.1
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: '| Source discovery log | The existing Knowledge Services writer (`source discover/import/select`), which
+    becomes the only discovery path |'
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+- name: stage settlements
+  kind: other
+  purpose: Stage settlements, written to PostgreSQL
+  owner_module: null
+  decided_by:
+  - SD-2
+  where: DIRECTIVES.md#register SD-2
+  words: Stage settlements are written to PostgreSQL
+  note: 'kind ''table'' is my reading. W-48: kind removed, the source does not state it (set to ''other'' because
+    the form allows no null kind)'
+  extractors_reading: true
+  stated_in:
+  - DIRECTIVES.md#register SD-2
+- name: STAMP.json
+  kind: other
+  purpose: The release, the catalog's generation, the provider table's version, the time, the scope
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: STAMP.json the release, the catalog's generation, the provider table's version, the time, the scope
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: stamps
+  kind: table
+  purpose: Records of stamps (one of the record kinds whose schema is Mission Control's own)
+  owner_module: Index
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#limits
+  words: The schema these records need (lines, stamps, drafts, locks, cells) is Mission Control's own.
+  note: The source lists stamps among records needing schema; no table name is given.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#limits
+- name: START_HERE.md
+  kind: other
+  purpose: 'The router: sorted by the question you have. At most 3,500 characters'
+  owner_module: navigation workspace
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  words: 'START_HERE.md the router: sorted by the question you have. At most 3,500 characters'
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#operations
+- name: start_run
+  kind: function
+  purpose: The one database function that starts a run and uses the approval in the same transaction
+  owner_module: Run ledger
+  decided_by:
+  - FV-D110
+  - FV-D95
+  - RT-41
+  - RT-42
+  - SD-57
+  where: ANSWERS.md#decisions FV-D110
+  words: one database function starts a run and uses the approval in the same transaction
+  note: The row gives the function no name.
+  stated_in:
+  - ANSWERS.md#decisions FV-D110
+  - ../../features/mc/mc.mission-compose-launch.md#decided FV-D95
+  - ../../features/mc/mc.run-control.md#decided FV-D95
+  - ANSWERS.md#decisions FV-D95
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#build
+  - RUNTIME-PROPOSAL.md#failure
+  - RUNTIME-PROPOSAL.md#q-launch EX-22
+  - RUNTIME-PROPOSAL.md#rules EX-30
+  - RUNTIME-PROPOSAL.md#path
+  - RUNTIME-PROPOSAL.md#starts
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#door
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#resolve
+  - PEOPLE-AND-GRANTS-PROPOSAL.md#policy
+  split_from: ''
+  also_written:
+  - start a run
+  - start a run (PostgreSQL function)
+  ruled_by:
+  - K-481
+- name: start_unattended
+  kind: function
+  purpose: Resolves the per-run part, writes the recurrence's own lock, compares with the standing approval, seals
+    and starts
+  owner_module: Launch gate
+  decided_by:
+  - EX-31
+  - SD-110
+  where: RUNTIME-PROPOSAL.md#q-launch EX-31
+  words: one function that resolves the per-run part, writes the recurrence's own lock, compares with the standing
+    approval, seals and starts
+  note: No function name is given.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#q-launch EX-31
+  - DIRECTIVES.md#register SD-110
+  - RUNTIME-PROPOSAL.md#writes
+  - RUNTIME-PROPOSAL.md#walk-graph
+  - RUNTIME-PROPOSAL.md#walk-linked
+  - RUNTIME-PROPOSAL.md#starts
+  split_from: ''
+  also_written:
+  - the recurrence function
+- name: the stored, hashed gate definition
+  kind: other
+  purpose: Knowledge Services' stored gate definition, hashed; Mission Control's gate uses it, with workflow-outcome
+    dimensions and the noise floor added
+  owner_module: Knowledge Services
+  decided_by:
+  - EM-39
+  - EM-24
+  where: EVALUATION-PROPOSAL.md#knowledge
+  words: A gate written first | The stored, hashed gate definition
+  stated_in:
+  - EVALUATION-PROPOSAL.md#knowledge
+- name: stored results by key (route rule)
+  kind: other
+  purpose: Stores each operation result with its route receipt and route mark, looked up by key before any work.
+  owner_module: Knowledge Services
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#routes
+  words: G["store the result, its route receipt and its route mark"]
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#routes
+- name: …/sub:<name>, …/sub:<name>.2 (subagent address)
+  kind: other
+  purpose: One address per spawn of a subagent
+  owner_module: null
+  decided_by:
+  - SD-73
+  where: RUNTIME-PROPOSAL.md#subagents
+  words: '`…/sub:searcher`, and `…/sub:searcher.2` for the second spawn of the same name'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#subagents
+- name: subagent conversation rows
+  kind: table
+  purpose: One row pair per exchange of a subagent conversation through Mission Control's tool; the caller's tool
+    call waits for its reply rows
+  owner_module: Subagent broker
+  also_written:
+  - conversation
+  - subagent conversation rows (a row pair per exchange)
+  where: RUNTIME-PROPOSAL.md#subagents
+  words: Each exchange is a row pair; the caller's tool returns the reply
+  stated_in:
+  - RUNTIME-PROPOSAL.md#subagents
+  - RUNTIME-PROPOSAL.md#engine-modules
+  joined:
+    keys:
+    - subagent conversation rows
+    - conversation
+    why: The Subagent broker's conversation rows; not the conversation between a person and the Mission Control
+      agent
+- name: subagent request row
+  kind: table
+  purpose: The row by which a subagent spawn is requested, for the tick to admit
+  owner_module: Subagent broker
+  decided_by:
+  - EX-15
+  where: RUNTIME-PROPOSAL.md#q-providers EX-15
+  words: (c) requested by a row, admitted by the tick like any unit
+  note: No table name is given.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#q-providers EX-15
+  - RUNTIME-PROPOSAL.md#subagents
+  - RUNTIME-PROPOSAL.md#engine-modules
+  split_from: ''
+  also_written:
+  - subagent request
+- name: submissions
+  kind: table
+  purpose: unit-scoped rows a unit's activities append
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#rules EX-6
+  words: 'rows scoped to that unit: entries, points, usage, submissions, receipts'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#rules EX-6
+- name: submit_output
+  kind: function
+  purpose: 'An output submitted: the revision, its hash, the computed part of its digest, check results 1 to 4,
+    output.submitted; called by the submit tool in drive_session'
+  owner_module: Output ledger
+  where: TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  words: '| `submit_output` | The revision, its digest, its check results | The call''s id; the unit is still running;
+    the bytes exist in storage |'
+  stated_in:
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#unit
+  - RUNTIME-PROPOSAL.md#materialize
+  - RUNTIME-PROPOSAL.md#writes
+- name: surface.ts
+  kind: other
+  purpose: Where MCP names are checked for the AI Engineer service
+  owner_module: AI Engineer service
+  where: ../../DIMENSIONS.md#columns
+  words: '[surface.ts](../../../../aiengineer/ai-engineer-service/packages/contracts/src/surface.ts), Mission Control''s
+    operator MCP, the Knowledge Services MCP servers'
+  stated_in:
+  - ../../DIMENSIONS.md#columns
+  - ../../SYSTEM-DESIGN.md#law-4
+- name: table of each rule and its enforcer
+  kind: other
+  purpose: Each rule and its enforcer, in the owning repository, held true by a test; each row names the paths it
+    governs
+  owner_module: the repository that owns the rule
+  also_written:
+  - Boundaries and invariants (rule → what enforces it) table in Mission Control's AGENTS.md
+  - owning repository's rule table
+  - owning repository's table (rule table)
+  - the directive table (in each owning repository)
+  decided_by:
+  - EM-36
+  - EM-37
+  - FV-D135
+  - RQ-T4
+  - SD-158
+  where: EVALUATION-PROPOSAL.md#plain
+  words: The table of each rule and its enforcer lives in the repository that owns the rule.
+  stated_in:
+  - EVALUATION-PROPOSAL.md#enforced
+  - EVALUATION-PROPOSAL.md#plain
+  - ANSWERS.md#decisions FV-D135
+  - DIRECTIVES.md#method
+  - DIRECTIVES.md#next
+  - DIRECTIVES.md#register SD-158
+  joined:
+    keys:
+    - table of each rule and its enforcer
+    - directive table
+    - owning repository s rule table
+    - owning repository s table
+    - boundaries and invariants table in mission control s agents md
+    why: FV-D135's table in each owning repository (SD-158); Mission Control's 'Boundaries and invariants' table
+      is today's partial form of it
+- name: table of what the Mission Control agent may do alone
+  kind: other
+  purpose: Says what the Mission Control agent may do alone; enforced where commands are accepted, by the caller's
+    kind
+  owner_module: null
+  decided_by:
+  - FV-D109
+  where: ANSWERS.md#decisions FV-D109
+  words: what the Mission Control agent may do alone is a table enforced where commands are accepted, by the caller's
+    kind
+  note: A decision table, not necessarily a database table.
+  stated_in:
+  - ANSWERS.md#decisions FV-D109
+- name: take_positions
+  kind: function
+  purpose: The run's one counter of positions
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8-positions 05 8
+  words: 'An internal function: no login is granted it. File internal/take_positions.sql. The run''s one counter
+    of positions (SD-120; FV-D120 EX-45; R-07-12).'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8-positions 05 8
+  decided_by:
+  - FV-D120
+  ruled_by:
+  - FV-D120
+- name: templates/ANSWERS.md
+  kind: other
+  purpose: The template of an answers file
+  owner_module: null
+  where: ../../OUTPUTS.md#records
+  words: '| Answers file | `sessions/FV-Sn/ANSWERS.md` | [ANSWERS](templates/ANSWERS.md#template) |'
+  stated_in:
+  - ../../OUTPUTS.md#records
+- name: templates/FEATURE-CARD.md
+  kind: other
+  purpose: The template of a feature card
+  owner_module: null
+  where: ../../OUTPUTS.md#records
+  words: '| Feature card | `features/<cluster>/<key>.md` | [FEATURE-CARD](templates/FEATURE-CARD.md#template) |'
+  stated_in:
+  - ../../OUTPUTS.md#records
+  - ../../DIMENSIONS.md#grid
+- name: templates/SPEC.md
+  kind: other
+  purpose: The template of a specification
+  owner_module: null
+  where: ../../OUTPUTS.md#records
+  words: '| Specification | `specs/<key>.md` | [SPEC](templates/SPEC.md#template) |'
+  stated_in:
+  - ../../OUTPUTS.md#records
+- name: templates/STORY.md
+  kind: other
+  purpose: The template of a user story
+  owner_module: null
+  where: ../../OUTPUTS.md#records
+  words: '[STORY](templates/STORY.md#template) | The session |'
+  stated_in:
+  - ../../OUTPUTS.md#records
+- name: tenant
+  kind: table
+  purpose: One row for each tenant of the installation
+  owner_module: the installer
+  where: ../../specs/mc/01-architecture.md#s8-tenant 01 8
+  words: 'One row for each tenant of the installation: "Every customer is a tenant with its own owner (a `person`),
+    keys, budgets, launch policy, catalog and record" (FV-D146 E-3).'
+  stated_in:
+  - ../../specs/mc/01-architecture.md#s8-tenant 01 8
+  decided_by:
+  - FV-D146
+  ruled_by:
+  - FV-D146
+- name: tenant_application
+  kind: function
+  purpose: A tenant's application, for the key of an object
+  owner_module: Blob custody
+  where: ../../specs/mc/07-record.md#s8-tenant-application 07 8
+  words: 'File functions/tenant_application.sql. Installation-scoped, owned by mc_installation: Blob custody needs
+    a tenant''s application for the key of an object (R-07-38) and for 01''s Scope, given only the tenant.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-tenant-application 07 8
+  decided_by: null
+  ruled_by: []
+- name: tick lock (per scope)
+  kind: other
+  purpose: the tick's lock, keyed by scope
+  owner_module: Run ledger
+  also_written:
+  - lock (per scope)
+  where: RUNTIME-PROPOSAL.md#scopes
+  words: with the lock and the journal rows keyed by scope
+  stated_in:
+  - RUNTIME-PROPOSAL.md#scopes
+  split_from: lock
+  dispute: D-5
+- name: tick record
+  kind: table
+  purpose: One row for each tick whose apply_decisions committed
+  owner_module: Run ledger
+  also_written:
+  - record per tick
+  - tick records
+  decided_by:
+  - FV-D158
+  - EX-44
+  - SD-116
+  - FV-D120
+  where: RUNTIME-PROPOSAL.md#see
+  words: 'A record per tick (new) | Per tick: its scope, what woke it, the wait for its lock, the units it loaded,
+    what it decided and admitted, how long it took | Is the scheduler the slow part?'
+  stated_in:
+  - ANSWERS.md#terms
+  - RUNTIME-PROPOSAL.md#build
+  - RUNTIME-PROPOSAL.md#see
+  - ANSWERS.md#decisions FV-D120
+  joined:
+    keys:
+    - tick record
+    - tick records
+    - record per tick
+    why: One stored row per tick (FV-D120 C-4 a, EX-44, SD-116)
+  dispute: D-9
+  ruled_by:
+  - FV-D120
+- name: tick_reply
+  kind: read
+  purpose: The work list a tick returned, read first by every tick
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Returns one row, or none: work jsonb, the object apply_decisions returned for that tick (rulings B-3,
+    B-28). The first step of every tick (A1).'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: tick's journal row
+  kind: table
+  purpose: Holds the whole decision set of one tick
+  owner_module: tick
+  decided_by:
+  - FV-D120
+  - EX-29
+  - SD-112
+  where: ANSWERS.md#superseded
+  words: A tick's journal row holds the whole decision set, and the unit rows are its projection, rebuilt from it
+    by a test (SD-112)
+  stated_in:
+  - ANSWERS.md#superseded
+- name: trace (standard output)
+  kind: index
+  purpose: A small stored index of references and hashes, written once when the unit is decided; a reader reads
+    through it
+  owner_module: null
+  also_written:
+  - trace index
+  decided_by:
+  - FV-D127
+  - KS-36
+  where: ANSWERS.md#superseded
+  words: the `trace` output is a small stored index of references and hashes, written once when the unit is decided
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  - ANSWERS.md#superseded
+  joined:
+    keys:
+    - trace
+    - trace index
+    - knowledge work trace index
+    why: 'FV-D127 KS-36: the trace output is a small stored index of references and hashes'
+- name: tree archive
+  kind: other
+  purpose: The same lines and pages written as files, for the caller's token and a scope, on request; an archive
+    the command line unpacks
+  owner_module: Pages
+  decided_by:
+  - FV-D15
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+  words: The tree | The same lines and pages written as files, for the caller's token and a scope, on request. An
+    archive the command line unpacks
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: trigger row
+  kind: table
+  purpose: 'One row per trigger: filter, mapping, duplicate key'
+  owner_module: null
+  decided_by:
+  - FV-D144
+  - RQ-M2
+  where: ANSWERS.md#decisions FV-D144
+  words: each trigger is a row
+  stated_in:
+  - ANSWERS.md#decisions FV-D144
+- name: the turn
+  kind: table
+  purpose: Names a conversation turn, or an uploaded conversation
+  owner_module: the authoring functions
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: A conversation turn, or an uploaded conversation | The turn | The authoring functions
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: unit
+  kind: table
+  purpose: 'One row for each unit of a run: its stored status and everything Activation and the Scheduler decided
+    about it'
+  owner_module: Run ledger
+  also_written:
+  - unit
+  - unit row
+  - units
+  - unit rows
+  decided_by:
+  - SD-112
+  - EX-29
+  - FV-D120
+  where: RUNTIME-PROPOSAL.md#journal
+  words: the unit rows are its projection, written by the same function in the same transaction
+  stated_in:
+  - STAGE-GRAPH-PROPOSAL.md#mechanics
+  - RUNTIME-PROPOSAL.md#journal
+  - RUNTIME-PROPOSAL.md#engine-modules
+  - RUNTIME-PROPOSAL.md#q-writes EX-29
+  - RUNTIME-PROPOSAL.md#picture
+  - ANSWERS.md#superseded
+  - DIRECTIVES.md#register SD-112
+  joined:
+    keys:
+    - unit row
+    - unit rows
+    - unit
+    - units
+    why: The per-unit rows, the journal's projection (FV-D120 EX-29); the runtime's unit table and its picture's
+      'units' are the same
+  ruled_by:
+  - FV-D159
+- name: '{unit address} (operator activity id)'
+  kind: other
+  purpose: Temporal activity id of an operator
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#ids
+  words: '| An operator activity | The unit''s address as the activity id |'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#ids
+- name: unit_attempt
+  kind: table
+  purpose: 'One row for each attempt of a unit: its sealed transfer plan, its liveness marks, its unit conditions
+    and its settlement'
+  owner_module: Run ledger
+  where: RUNTIME-PROPOSAL.md#engine-modules
+  words: The run, unit, attempt, journal, head, edge outcome and fact tables
+  note: Added by the checker.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#engine-modules
+  also_written:
+  - attempt
+  ruled_by:
+  - K-355
+- name: <unit attempt address>/digest.json, plan.json, receipts.json, outcome.json, cost.json
+  kind: other
+  purpose: 'per attempt: the unit digest, the sealed plan, its receipts, the outcome and the cost'
+  owner_module: record workspace
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+  words: research/item:agents-sdk/investigate/attempt:1/ digest.json plan.json receipts.json outcome.json cost.json
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: unit_entries
+  kind: read
+  purpose: A page of a run's entries under an address prefix, in position order
+  owner_module: Session recorder
+  where: ../../specs/mc/07-record.md#s8-reads 07 8
+  words: 'Login: mc_api. Tables: entry, blob. Returns at most $4 rows of the run whose address is $2 or starts with
+    $2 || ''/''.'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-reads 07 8
+  decided_by: null
+  ruled_by: []
+- name: unit_gate
+  kind: read
+  purpose: The state of a run, a unit and an attempt, read by the unit's activities
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Login: mc_unit. Tables: run, unit, unit_attempt. Returns one row, or none when the unit or the attempt
+    does not exist: run_status text, unit_status text, current boolean, settled boolean.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: unit_plan
+  kind: read
+  purpose: An attempt's sealed transfer plan and hashes
+  owner_module: Run ledger
+  where: ../../specs/mc/05-engine.md#s8 05 8
+  words: 'Tables: unit_attempt. Returns one row, or none: plan jsonb, plan_hash text, configuration_hash text, repair_turns
+    integer.'
+  stated_in:
+  - ../../specs/mc/05-engine.md#s8 05 8
+  decided_by: null
+  ruled_by: []
+- name: the unit's append function
+  kind: function
+  purpose: Applies a command the unit owns
+  owner_module: null
+  decided_by:
+  - FV-D120
+  - EX-6
+  where: ANSWERS.md#superseded
+  words: A command a unit owns is applied by that unit's append function
+  stated_in:
+  - ANSWERS.md#superseded
+- name: unit's own reservation
+  kind: table
+  purpose: Where usage settles on the hot path; a function extends it
+  owner_module: null
+  decided_by:
+  - EX-14
+  where: RUNTIME-PROPOSAL.md#q-commands EX-14
+  words: (b) on the unit's own reservation, with a function to extend it
+  stated_in:
+  - RUNTIME-PROPOSAL.md#q-commands EX-14
+- name: the unit's own row of marks
+  kind: table
+  purpose: Where record_session_started and mark_alive write a unit's session start and alive mark; never its status
+  owner_module: Run ledger (unit side)
+  where: RUNTIME-PROPOSAL.md#writes
+  words: The unit's own row of marks, never its status
+  note: Added by the checker. Section 13.1 lists 'the alive marks' among what the Run ledger hides.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: the unit's record
+  kind: other
+  purpose: Mission Control's record of a unit, holding knowledge_read and knowledge_write entries and costs.
+  owner_module: Mission Control
+  decided_by:
+  - FV-D110
+  where: KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+  words: Each read and write, as a knowledge_read or knowledge_write entry with its purpose | The unit's record
+  stated_in:
+  - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+- name: the unit's token reservation
+  kind: other
+  purpose: the reservation the Budget line and the provider's budget signal are set from
+  owner_module: null
+  where: CONTEXT-PROVISION-PROPOSAL.md#budget
+  words: Set once, at the session's start, from the unit's token reservation.
+  stated_in:
+  - CONTEXT-PROVISION-PROPOSAL.md#budget
+- name: usage
+  kind: table
+  purpose: unit-scoped rows a unit's activities append
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#rules EX-6
+  words: 'rows scoped to that unit: entries, points, usage, submissions, receipts'
+  stated_in:
+  - RUNTIME-PROPOSAL.md#rules EX-6
+- name: usage account (per unit)
+  kind: other
+  purpose: each unit's own usage account, so meters work and sessions never queue on one row
+  owner_module: null
+  where: RUNTIME-PROPOSAL.md#ceilings
+  words: Every unit still has its own usage account
+  stated_in:
+  - RUNTIME-PROPOSAL.md#ceilings
+- name: use
+  kind: other
+  purpose: which registered report or content piece relies on which assertions and evidence
+  owner_module: Knowledge Services
+  decided_by:
+  - FV-D127
+  - KS-21
+  where: ANSWERS.md#terms
+  words: use | The record of which registered report or content piece relies on which assertions and evidence
+  stated_in:
+  - ANSWERS.md#terms
+- name: use_blob
+  kind: function
+  purpose: Records that a row uses a blob
+  owner_module: Blob custody
+  where: ../../specs/mc/07-record.md#s8-functions 07 8
+  words: 'An internal function: no login is granted it. File internal/use_blob.sql. Records that a row uses a blob,
+    called by the function that writes a column naming bytes in Blob custody, in its transaction (R-07-42; FV-D95).'
+  stated_in:
+  - ../../specs/mc/07-record.md#s8-functions 07 8
+  decided_by:
+  - FV-D95
+  ruled_by:
+  - FV-D95
+- name: watch policy and due-list
+  kind: other
+  purpose: The watch's policy and due-list, in AIDB
+  owner_module: AI Engineer service
+  where: ../../SYSTEM-DESIGN.md#ownership
+  words: Policy and due-list in AIDB
+  note: The card mc.scheduled-watch names api.attention_policies and api.attention_due.
+  stated_in:
+  - ../../SYSTEM-DESIGN.md#ownership
+- name: work_capacity
+  kind: table
+  purpose: 'One row for each work process and queue class: its slots, its free slots and when it last said so; an
+    installation table'
+  owner_module: Run ledger
+  decided_by:
+  - EX-50
+  where: RUNTIME-PROPOSAL.md#q-v3 EX-50
+  words: (b) as a row the scheduler reads, with the reason `worker_capacity`
+  note: 'Name is mine; the source gives none. W-13: name removed; the source gives none. The thing is the row the
+    scheduler reads for the machine''s capacity, with the reason worker_capacity (the same row as the unnamed entry
+    in 02-processes.yaml).'
+  extractors_reading: true
+  stated_in:
+  - RUNTIME-PROPOSAL.md#organization
+  - RUNTIME-PROPOSAL.md#q-v3 EX-50
+  split_from: ''
+  also_written:
+  - worker free slots
+  ruled_by:
+  - K-360
+- name: worker free slots (row)
+  kind: other
+  purpose: the machine's capacity, read by the scheduler, so waiting for a free worker is the stored reason worker_capacity
+  owner_module: null
+  decided_by:
+  - EX-50
+  where: RUNTIME-PROPOSAL.md#sessions EX-50
+  words: A worker's free slots are a row the scheduler reads
+  note: Checker addition. I.3 words it as 'The machine's capacity is a row the scheduler reads'.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#sessions EX-50
+  - RUNTIME-PROPOSAL.md#v3-engineering
+- name: workflow
+  kind: table
+  purpose: One row for each workflow, by the id it keeps for good
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-workflow 04 8
+  words: One row for each workflow, by the id it keeps for good (FV-D110 RT-31).
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-workflow 04 8
+  decided_by:
+  - FV-D110
+  ruled_by:
+  - FV-D110
+- name: write_audit_row
+  kind: function
+  purpose: Every contract function that writes an act calls it, in its own transaction; internal
+  owner_module: Launch gate
+  where: ../../specs/mc/04-launch.md#s8-write-audit-row 04 8
+  words: File `internal/write_audit_row.sql`. Every contract function that writes an act calls it, in its own transaction
+    (FV-D134 PG-54; SD-136). No login is granted it.
+  stated_in:
+  - ../../specs/mc/04-launch.md#s8-write-audit-row 04 8
+  decided_by:
+  - FV-D134
+  ruled_by:
+  - FV-D134
+- name: write_notices
+  kind: function
+  purpose: Writes notices from the Dispatcher, with the Dispatcher's position
+  owner_module: Inbox
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Notices, reactions, unit digests, a link release, the index lines of a finished run | Inbox, Command desk,
+    Record, Link releaser, Index | Dispatcher | `write_notices`
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: write_run_lines
+  kind: function
+  purpose: Writes the index lines of a finished run from the Dispatcher
+  owner_module: Index
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Dispatcher | `write_notices`, `accept_command`, `write_unit_digest`, `release_link`, `write_run_lines`
+    | Each its own, with the Dispatcher's position
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: write_unit_digest
+  kind: function
+  purpose: Writes a unit digest from the Dispatcher
+  owner_module: Record
+  where: RUNTIME-PROPOSAL.md#writes
+  words: Dispatcher | `write_notices`, `accept_command`, `write_unit_digest`, `release_link`, `write_run_lines`
+    | Each its own, with the Dispatcher's position
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes
+- name: write_view
+  kind: function
+  purpose: 'Writes a derived view: the view''s row with the position it was computed through; called by the Views
+    worker'
+  owner_module: Views
+  where: RUNTIME-PROPOSAL.md#writes
+  words: A derived view | Views | Views worker | `write_view` | The view's row with the position it was computed
+    through
+  stated_in:
+  - RUNTIME-PROPOSAL.md#writes

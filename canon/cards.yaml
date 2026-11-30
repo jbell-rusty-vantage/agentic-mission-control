@@ -1,0 +1,3080 @@
+# canon/cards.yaml: made by ./dev canon pull from the feature cards. Never edited by hand.
+cards:
+- key: mc.agent-configuration
+  path: interviews/features/mc/mc.agent-configuration.md
+  front_matter:
+    type: Feature Card
+    key: mc.agent-configuration
+    title: 'Configure an agent: model, tools, skills, sandbox, memory'
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF05
+      - GF22
+      items:
+      - F18
+      mc_catalog:
+      - A05
+      - A07
+      - C07
+      subunits:
+      - RV23.5
+      - RV23.6
+      - RV23.7
+      - RV23.9
+      service_features:
+      - mission-control:agent-configuration
+    decisions:
+    - CAP-D2
+    - CAP-D3
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D7
+    - FV-D18
+    - FV-D20
+    - FV-D21
+    - FV-D23
+    - FV-D25
+    - FV-D27
+    - FV-D33
+    - FV-D34
+    - FV-D35
+    - FV-D36
+    - FV-D37
+    - FV-D40
+    - FV-D42
+    - FV-D43
+    - FV-D46
+    - FV-D48
+    - FV-D49
+    - FV-D55
+    - FV-D56
+    - FV-D57
+    - FV-D58
+    - FV-D60
+    - FV-D64
+    - FV-D65
+    - FV-D66
+    - FV-D69
+    - FV-D70
+    - FV-D75
+    - FV-D76
+    - FV-D77
+    - FV-D78
+    - FV-D79
+    - FV-D84
+    - FV-D86
+    - FV-D94
+    - FV-D97
+    - FV-D109
+    - FV-D110
+    - FV-D111
+    - FV-D112
+    - FV-D113
+    - FV-D120
+    - FV-D124
+    - FV-D127
+    - FV-D128
+    - FV-D134
+    - FV-D135
+    - FV-D142
+    - FV-D143
+    - FV-D144
+    - FV-D146
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: lane features
+      - model profiles
+      writes:
+      - mission-db: sealed agent configuration
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.catalog-selection
+  path: interviews/features/mc/mc.catalog-selection.md
+  front_matter:
+    type: Feature Card
+    key: mc.catalog-selection
+    title: Find and pin capabilities, lanes, models and profiles
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF05
+      - GF21
+      items:
+      - X13
+      mc_catalog:
+      - A06
+      subunits:
+      - RV23.2
+      - RV23.3
+      - RV23.4
+      - RV25.5
+      service_features:
+      - mission-control:capabilities
+    decisions:
+    - CAP-D1
+    - CAP-D9
+    - CAP-D10
+    - CAP-D11
+    - CAP-D12
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D12
+    - FV-D17
+    - FV-D18
+    - FV-D19
+    - FV-D20
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D41
+    - FV-D43
+    - FV-D45
+    - FV-D48
+    - FV-D58
+    - FV-D64
+    - FV-D65
+    - FV-D75
+    - FV-D76
+    - FV-D77
+    - FV-D86
+    - FV-D94
+    - FV-D109
+    - FV-D110
+    - FV-D112
+    - FV-D113
+    - FV-D114
+    - FV-D115
+    - FV-D124
+    - FV-D127
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: catalog
+      writes:
+      - mission-db: pin
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.child-agents
+  path: interviews/features/mc/mc.child-agents.md
+  front_matter:
+    type: Feature Card
+    key: mc.child-agents
+    title: Delegate to children and talk with them
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF22
+      items: []
+      mc_catalog:
+      - A01
+      - A02
+      - A03
+      - A04
+      - A09
+      subunits: []
+      service_features:
+      - mission-control:deep-agents-children
+    decisions:
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D53
+    - FV-D63
+    - FV-D64
+    - FV-D65
+    - FV-D66
+    - FV-D67
+    - FV-D68
+    - FV-D69
+    - FV-D71
+    - FV-D74
+    - FV-D77
+    - FV-D84
+    - FV-D85
+    - FV-D94
+    - FV-D111
+    - FV-D112
+    - FV-D120
+    - FV-D135
+    - FV-D143
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: frames
+      - lineage
+      writes:
+      - mission-db: envelope events (proposed)
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.human-review
+  path: interviews/features/mc/mc.human-review.md
+  front_matter:
+    type: Feature Card
+    key: mc.human-review
+    title: Review, decide and answer what a mission asks
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF13
+      - GF22
+      items: []
+      mc_catalog:
+      - A08
+      - W04
+      - C08
+      subunits: []
+      service_features:
+      - mission-control:human-gates
+      - mission-control:coordinator-attention
+    decisions:
+    - ADR-0038
+    - ADR-0049
+    - OC-D126
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D23
+    - FV-D25
+    - FV-D26
+    - FV-D27
+    - FV-D28
+    - FV-D29
+    - FV-D33
+    - FV-D35
+    - FV-D38
+    - FV-D44
+    - FV-D51
+    - FV-D56
+    - FV-D57
+    - FV-D61
+    - FV-D67
+    - FV-D71
+    - FV-D74
+    - FV-D76
+    - FV-D87
+    - FV-D94
+    - FV-D109
+    - FV-D110
+    - FV-D134
+    - FV-D135
+    - FV-D136
+    - FV-D137
+    - FV-D143
+    - FV-D144
+    grid:
+    - actor: person
+      role: the installation's owner, reviewing
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, reviewing
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, reviewing
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, reviewing
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, reviewing
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: human tasks
+      - packets
+      writes:
+      - mission-db: resolutions
+    codebases:
+    - platform/agentic-mission-control
+    - platform/mission-control-web
+    issues: []
+    evals: []
+- key: mc.in-app-agent-session
+  path: interviews/features/mc/mc.in-app-agent-session.md
+  front_matter:
+    type: Feature Card
+    key: mc.in-app-agent-session
+    title: The hosted harness inside the web app
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF10
+      - GF21
+      items:
+      - C05
+      mc_catalog:
+      - X06
+      - X08
+      subunits:
+      - RV23.7
+      - RV23.9
+      service_features: []
+    decisions:
+    - EDU-D04
+    - EDU-D12
+    - EDU-D66
+    - FV-D1
+    - FV-D3
+    - FV-D5
+    - FV-D6
+    - FV-D7
+    - FV-D9
+    - FV-D12
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D39
+    - FV-D40
+    - FV-D46
+    - FV-D47
+    - FV-D51
+    - FV-D52
+    - FV-D70
+    - FV-D74
+    - FV-D75
+    - FV-D76
+    - FV-D79
+    - FV-D109
+    - FV-D110
+    - FV-D111
+    - FV-D112
+    - FV-D113
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    - FV-D144
+    - FV-D145
+    grid:
+    - actor: person
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the in-app agent, on the person's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the in-app agent, on the person's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the in-app agent, on the person's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the in-app agent, on the person's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the in-app agent, on the person's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: in_app_agent
+      value: in
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: web
+      value: in
+      operation: null
+      stories: []
+    records:
+      reads:
+      - product thread
+      - AI Engineer service operations
+      writes:
+      - mission-db: session mission
+    codebases:
+    - platform/agentic-mission-control
+    - aiengineer/ai-engineer-services
+    issues: []
+    evals: []
+- key: mc.mission-compose-launch
+  path: interviews/features/mc/mc.mission-compose-launch.md
+  front_matter:
+    type: Feature Card
+    key: mc.mission-compose-launch
+    title: Compose, compile and launch a mission
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF22
+      items:
+      - C13
+      - X12
+      mc_catalog:
+      - W01
+      - W07
+      subunits:
+      - RV22.1
+      - RV22.8
+      service_features:
+      - mission-control:authoring
+    decisions:
+    - CAP-D1
+    - OC-D125
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D7
+    - FV-D8
+    - FV-D10
+    - FV-D11
+    - FV-D14
+    - FV-D17
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D34
+    - FV-D35
+    - FV-D36
+    - FV-D39
+    - FV-D41
+    - FV-D44
+    - FV-D45
+    - FV-D47
+    - FV-D50
+    - FV-D52
+    - FV-D55
+    - FV-D56
+    - FV-D61
+    - FV-D65
+    - FV-D68
+    - FV-D74
+    - FV-D82
+    - FV-D83
+    - FV-D84
+    - FV-D85
+    - FV-D86
+    - FV-D89
+    - FV-D90
+    - FV-D92
+    - FV-D94
+    - FV-D95
+    - FV-D97
+    - FV-D109
+    - FV-D110
+    - FV-D112
+    - FV-D113
+    - FV-D120
+    - FV-D124
+    - FV-D134
+    - FV-D135
+    - FV-D140
+    - FV-D143
+    - FV-D144
+    - FV-D145
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - inquiry.brief
+      writes:
+      - mission-db: mission
+      - revision
+    codebases:
+    - platform/agentic-mission-control
+    - aiengineer/ai-engineer-services
+    issues: []
+    evals: []
+- key: mc.navigation-workspace
+  path: interviews/features/mc/mc.navigation-workspace.md
+  front_matter:
+    type: Feature Card
+    key: mc.navigation-workspace
+    title: A navigable file tree that helps an agent with a filesystem use Mission Control
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys: []
+      items: []
+      mc_catalog: []
+      subunits: []
+      service_features:
+      - mission-control:authoring
+      - mission-control:catalog
+    decisions:
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D13
+    - FV-D14
+    - FV-D15
+    - FV-D16
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D66
+    - FV-D90
+    - FV-D94
+    - FV-D113
+    - FV-D135
+    - FV-D143
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent with a filesystem, on a person's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent with a filesystem, on a person's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent with a filesystem, on a person's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent with a filesystem, on a person's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent with a filesystem, on a person's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - 'mission-db: catalog, templates, manifest schema'
+      writes: []
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.observe-explain
+  path: interviews/features/mc/mc.observe-explain.md
+  front_matter:
+    type: Feature Card
+    key: mc.observe-explain
+    title: See what happened and why it waits
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF23
+      - GF24
+      items: []
+      mc_catalog:
+      - R03
+      - R04
+      - W03
+      subunits:
+      - RV25.1
+      - RV25.2
+      - RV25.3
+      - RV25.4
+      - RV25.6
+      - RV25.7
+      - RV25.8
+      service_features:
+      - mission-control:mission-stream
+    decisions:
+    - ADR-0036
+    - FV-D1
+    - FV-D3
+    - FV-D4
+    - FV-D6
+    - FV-D10
+    - FV-D11
+    - FV-D23
+    - FV-D25
+    - FV-D30
+    - FV-D31
+    - FV-D32
+    - FV-D33
+    - FV-D35
+    - FV-D36
+    - FV-D51
+    - FV-D52
+    - FV-D55
+    - FV-D56
+    - FV-D57
+    - FV-D59
+    - FV-D63
+    - FV-D67
+    - FV-D75
+    - FV-D77
+    - FV-D78
+    - FV-D79
+    - FV-D87
+    - FV-D91
+    - FV-D94
+    - FV-D108
+    - FV-D109
+    - FV-D110
+    - FV-D111
+    - FV-D112
+    - FV-D127
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    - FV-D144
+    - FV-D146
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: in
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: frames
+      - transcript
+      - outputs
+      writes: []
+    codebases:
+    - platform/agentic-mission-control
+    - platform/mission-control-web
+    issues: []
+    evals: []
+- key: mc.output-delivery
+  path: interviews/features/mc/mc.output-delivery.md
+  front_matter:
+    type: Feature Card
+    key: mc.output-delivery
+    title: Outputs that a person accepts in the product (the mission bridge)
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF22
+      - GF03
+      - GF13
+      items:
+      - X16
+      mc_catalog: []
+      subunits:
+      - RV22.2
+      - RV22.5
+      - RV22.9
+      - RV24.1
+      - RV24.7
+      service_features:
+      - mission-control:output-contracts
+      - ai-engineer-service:research-and-datasets
+    decisions:
+    - OC-D51
+    - OC-D130
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D23
+    - FV-D25
+    - FV-D28
+    - FV-D29
+    - FV-D31
+    - FV-D32
+    - FV-D33
+    - FV-D35
+    - FV-D58
+    - FV-D59
+    - FV-D61
+    - FV-D62
+    - FV-D72
+    - FV-D82
+    - FV-D87
+    - FV-D94
+    - FV-D96
+    - FV-D97
+    - FV-D108
+    - FV-D110
+    - FV-D111
+    - FV-D127
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    - FV-D144
+    grid:
+    - actor: person
+      role: the installation's owner, accepting the outputs
+      surface: api
+      value: '?'
+      operation: decide_delivery
+      stories: []
+    - actor: person
+      role: the installation's owner, accepting the outputs
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, accepting the outputs
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, accepting the outputs
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, accepting the outputs
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - inquiry.obligation
+      writes:
+      - inquiry.delivery
+      - mission-db: outputs
+      - seals
+    codebases:
+    - platform/agentic-mission-control
+    - aiengineer/ai-engineer-services
+    issues: []
+    evals: []
+- key: mc.placement-transfer
+  path: interviews/features/mc/mc.placement-transfer.md
+  front_matter:
+    type: Feature Card
+    key: mc.placement-transfer
+    title: Where a mission runs, and moving it
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF10
+      items: []
+      mc_catalog:
+      - L01
+      - L02
+      - L03
+      - L04
+      subunits: []
+      service_features:
+      - mission-control:deployment
+    decisions:
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D22
+    - FV-D23
+    - FV-D24
+    - FV-D25
+    - FV-D26
+    - FV-D33
+    - FV-D35
+    - FV-D94
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: placements
+      writes:
+      - mission-db: leases
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.points-fork-revise
+  path: interviews/features/mc/mc.points-fork-revise.md
+  front_matter:
+    type: Feature Card
+    key: mc.points-fork-revise
+    title: Go back to a point, fork, compare; revise the future
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF23
+      items: []
+      mc_catalog:
+      - W05
+      - W06
+      subunits: []
+      service_features:
+      - mission-control:cross-provider-control
+      - mission-control:revisions
+    decisions:
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D23
+    - FV-D24
+    - FV-D25
+    - FV-D29
+    - FV-D30
+    - FV-D33
+    - FV-D34
+    - FV-D35
+    - FV-D54
+    - FV-D62
+    - FV-D78
+    - FV-D79
+    - FV-D91
+    - FV-D92
+    - FV-D94
+    - FV-D110
+    - FV-D120
+    - FV-D135
+    - FV-D143
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: points
+      - checkpoints
+      writes:
+      - mission-db: forks
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.run-control
+  path: interviews/features/mc/mc.run-control.md
+  front_matter:
+    type: Feature Card
+    key: mc.run-control
+    title: Steer, pause, cancel and budget a running mission
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF22
+      - GF23
+      items:
+      - C23
+      - F17
+      - U16
+      mc_catalog:
+      - W02
+      - W04
+      - A10
+      - A08
+      subunits:
+      - RV24.2
+      - RV24.3
+      - RV24.4
+      - RV24.5
+      - RV24.6
+      service_features:
+      - mission-control:interventions
+      - mission-control:budgets-and-usage
+    decisions:
+    - ADR-0070
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D23
+    - FV-D25
+    - FV-D26
+    - FV-D27
+    - FV-D33
+    - FV-D35
+    - FV-D37
+    - FV-D38
+    - FV-D39
+    - FV-D42
+    - FV-D50
+    - FV-D54
+    - FV-D55
+    - FV-D56
+    - FV-D57
+    - FV-D61
+    - FV-D62
+    - FV-D63
+    - FV-D71
+    - FV-D74
+    - FV-D82
+    - FV-D85
+    - FV-D94
+    - FV-D95
+    - FV-D96
+    - FV-D108
+    - FV-D109
+    - FV-D110
+    - FV-D111
+    - FV-D112
+    - FV-D120
+    - FV-D134
+    - FV-D135
+    - FV-D137
+    - FV-D143
+    - FV-D144
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      today: integrated
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: run
+      - budget
+      writes:
+      - mission-db: command receipts
+      - budget settlements
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.sandbox-environment
+  path: interviews/features/mc/mc.sandbox-environment.md
+  front_matter:
+    type: Feature Card
+    key: mc.sandbox-environment
+    title: 'Sandboxes and environments: recipes, snapshots, sizes, network and keys'
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys: []
+      items: []
+      mc_catalog:
+      - L01
+      subunits:
+      - RV23.9
+      service_features:
+      - mission-control:environments
+    decisions:
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D12
+    - FV-D20
+    - FV-D21
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D34
+    - FV-D35
+    - FV-D40
+    - FV-D41
+    - FV-D42
+    - FV-D43
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    - FV-D144
+    - FV-D146
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - 'mission-db: sandbox profiles, environment kits, workspace snapshots'
+      writes:
+      - 'mission-db: sandbox recipes, prepared snapshots, workspace snapshots, sandbox instances'
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.sandbox-lab
+  path: interviews/features/mc/mc.sandbox-lab.md
+  front_matter:
+    type: Feature Card
+    key: mc.sandbox-lab
+    title: Computer use, terminal, notebooks and code canvas
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF10
+      - GF12
+      items: []
+      mc_catalog:
+      - R06
+      - R07
+      - R08
+      - R10
+      - F05
+      - F11
+      subunits: []
+      service_features: []
+    decisions:
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D20
+    - FV-D21
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D40
+    - FV-D41
+    - FV-D42
+    - FV-D43
+    - FV-D69
+    - FV-D135
+    - FV-D143
+    - FV-D144
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: an agent session inside a run, on the run's grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - sandbox
+      writes:
+      - artifacts
+    codebases:
+    - platform/agentic-mission-control
+    - platform/mission-control-web
+    issues: []
+    evals: []
+- key: mc.scheduled-watch
+  path: interviews/features/mc/mc.scheduled-watch.md
+  front_matter:
+    type: Feature Card
+    key: mc.scheduled-watch
+    title: A watch that runs on a clock within a budget
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF02
+      items:
+      - C24
+      mc_catalog:
+      - A11
+      - X09
+      subunits:
+      - RV22.6
+      - RV22.7
+      - RV22.10
+      service_features:
+      - mission-control:watchers
+    decisions:
+    - FC-D27
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D39
+    - FV-D44
+    - FV-D75
+    - FV-D76
+    - FV-D78
+    - FV-D110
+    - FV-D115
+    - FV-D120
+    - FV-D134
+    - FV-D135
+    - FV-D138
+    - FV-D140
+    - FV-D143
+    - FV-D144
+    grid:
+    - actor: person
+      role: the installation's owner, owning the watch
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, owning the watch
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, owning the watch
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, owning the watch
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner, owning the watch
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a scheduled watch run, on the owner's watch grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a scheduled watch run, on the owner's watch grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a scheduled watch run, on the owner's watch grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a scheduled watch run, on the owner's watch grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a scheduled watch run, on the owner's watch grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - api.attention_policies
+      - api.attention_due
+      writes:
+      - mission-db: invocations
+      - attention sweeps
+    codebases:
+    - platform/agentic-mission-control
+    - aiengineer/ai-engineer-services
+    - platform/agent-knowledge-services
+    issues: []
+    evals: []
+- key: mc.search-library
+  path: interviews/features/mc/mc.search-library.md
+  front_matter:
+    type: Feature Card
+    key: mc.search-library
+    title: Find past missions and outputs and reuse them
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys:
+      - GF21
+      - GF23
+      items: []
+      mc_catalog:
+      - F07
+      - F08
+      - F09
+      - F10
+      - C10
+      subunits:
+      - RV25.5
+      service_features: []
+    decisions:
+    - CAP-D9
+    - FV-D1
+    - FV-D3
+    - FV-D6
+    - FV-D10
+    - FV-D11
+    - FV-D17
+    - FV-D23
+    - FV-D25
+    - FV-D33
+    - FV-D35
+    - FV-D59
+    - FV-D110
+    - FV-D111
+    - FV-D113
+    - FV-D127
+    - FV-D134
+    - FV-D135
+    - FV-D143
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      today: implemented
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - mission-db: runs
+      - outputs
+      writes: []
+    codebases:
+    - platform/agentic-mission-control
+    issues: []
+    evals: []
+- key: mc.workspace-web
+  path: interviews/features/mc/mc.workspace-web.md
+  front_matter:
+    type: Feature Card
+    key: mc.workspace-web
+    title: 'The web workspace: chats, projects, artifacts, rich and generated UI'
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: '?'
+    aliases:
+      journeys:
+      - GF10
+      - GF23
+      items: []
+      mc_catalog:
+      - C01
+      - C02
+      - C03
+      - C04
+      - C05
+      - C06
+      - C09
+      - R01
+      - R02
+      - R05
+      - F01
+      - F02
+      - F03
+      - F04
+      - F06
+      - X02
+      - X10
+      subunits: []
+      service_features: []
+    decisions:
+    - ADR-0016
+    - FV-D1
+    - FV-D3
+    - FV-D4
+    - FV-D5
+    - FV-D6
+    - FV-D23
+    - FV-D25
+    - FV-D26
+    - FV-D28
+    - FV-D30
+    - FV-D31
+    - FV-D32
+    - FV-D33
+    - FV-D35
+    - FV-D45
+    - FV-D47
+    - FV-D62
+    - FV-D63
+    - FV-D68
+    - FV-D72
+    - FV-D94
+    - FV-D111
+    - FV-D135
+    - FV-D143
+    - FV-D145
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: in
+      today: implemented
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: an external agent in the owner's harness, on the owner's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      role: a product's user, through the product's backend
+      surface: web
+      value: in
+      today: implemented
+      operation: null
+      stories: []
+    records:
+      reads:
+      - product threads (owner per S1-2)
+      - mission-db via the product service
+      writes:
+      - product threads
+    codebases:
+    - platform/mission-control-web
+    issues: []
+    evals: []

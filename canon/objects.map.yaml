@@ -1,0 +1,182 @@
+# One name for each object that carries contract fields.
+#
+# Written by the interviewer (Fable 5.2) in session 16a from synthesis/reconcile/OBJECTS.tsv, which lists the 555
+# names the thirty-two inventories use for an object. A row here says: these written names are one object, and
+# the canon files its fields under `keep`. An object name that is in no row is kept as written.
+#
+# The pattern for a kind of stage is "stage (<kind>)", because every kind shares the fields of "stage".
+# Names are matched without regard to case or punctuation. Nothing here renames a field.
+objects:
+  - keep: "workflow"
+    names: ["workflow", "workflow manifest", "workflow (manifest)", "manifest (top level)", "manifest",
+            "launch plan; workflow manifest", "workflow (transfer)", "workflow (memory)", "workflow (reviewer list)",
+            "workflow (per named outside item)"]
+  - keep: "environment"
+    names: ["environment", "workflow (environment)", "workflow environment", "workflow manifest (environment)",
+            "stage (environment)"]
+  - keep: "workflow export"
+    names: ["workflow export", "workflow exports"]
+  - keep: "stage"
+    names: ["stage", "stage (every kind)"]
+  - keep: "stage (agent)"
+    names: ["agent stage", "stage (agent)", "stage (kind agent)"]
+  - keep: "stage (agent, judge role)"
+    names: ["agent stage (role: judge)", "stage (agent, judge role)"]
+  - keep: "stage (agent) subagents"
+    names: ["stage (kind agent) subagents", "subagent roster"]
+  - keep: "stage (loop)"
+    names: ["loop", "loop stage", "stage (loop)", "stage (kind loop)"]
+  - keep: "stage (loop) export"
+    names: ["loop export", "stage (loop) export", "stage (kind loop) export"]
+  - keep: "stage (map)"
+    names: ["map", "map (container)", "map (stage)", "stage (map)", "stage (kind map)"]
+  - keep: "stage (map, loop)"
+    names: ["stage (map, loop)", "stage (kind map, loop)"]
+  - keep: "stage (subgraph)"
+    names: ["subgraph"]
+  - keep: "stage (call)"
+    names: ["call"]
+  - keep: "stage (batch)"
+    names: ["batch"]
+  - keep: "stage (operator)"
+    names: ["operator stage", "stage (operator)", "stage (kind operator)"]
+  - keep: "stage (effect)"
+    names: ["effect stage", "stage (kind effect)"]
+  - keep: "stage (checkpoint)"
+    names: ["checkpoint", "checkpoint stage", "stage (checkpoint)", "stage (kind checkpoint)"]
+  - keep: "stage (checkpoint) output"
+    names: ["checkpoint output", "checkpoint stage outputs"]
+  - keep: "stage (wait)"
+    names: ["wait", "wait stage", "wait stage (on an event)"]
+  - keep: "stage (wait) output"
+    names: ["wait output", "wait stage output"]
+  - keep: "stage (knowledge)"
+    names: ["knowledge stage"]
+  - keep: "stage (memory)"
+    names: ["stage (memory)", "stage (memory per stage)"]
+  - keep: "stage (context budget)"
+    names: ["stage (context budget)", "stage context budget", "context budget"]
+  - keep: "stage (session)"
+    names: ["stage (session)", "stage (session lines)", "stage (session mode's lines)"]
+  - keep: "stage input binding"
+    names: ["binding", "binding (input)", "stage input", "stage input binding", "input binding (per input)",
+            "consumer input"]
+  - keep: "stage input binding (need)"
+    names: ["stage input binding (need)", "needs block"]
+  - keep: "stage input binding (knowledge)"
+    names: ["binding (from: knowledge)", "binding (knowledge input)"]
+  - keep: "output contract"
+    names: ["output contract", "declared output", "stage output", "output contract (repair)"]
+  - keep: "fact (declared)"
+    names: ["declared fact", "stage fact", "output fact"]
+  - keep: "system facts"
+    names: ["system facts (every stage)", "system facts", "output (system facts)"]
+  - keep: "route"
+    names: ["route", "stage route"]
+  - keep: "route branch"
+    names: ["route branch", "stage route branch"]
+  - keep: "activation rule (group)"
+    names: ["activation rule group", "join rule group"]
+  - keep: "activation rule (quorum)"
+    names: ["activation rule quorum", "join rule quorum"]
+  - keep: "link"
+    names: ["link", "link / chain"]
+  - keep: "verdict"
+    names: ["judge verdict", "verdict (judge)", "verdict (typed)", "verdict"]
+  - keep: "transfer plan"
+    names: ["transfer plan", "sealed plan (transfer plan)", "plan (sealed transfer plan)", "unit plan (sealed)"]
+  - keep: "transfer plan item"
+    names: ["transfer plan item", "transfer plan (per input)"]
+  - keep: "effective run configuration"            # John, FV-D155; "sealed" is its state
+    names: ["effective run configuration", "sealed configuration", "sealed configuration (run)", "sealed configuration (per workflow)",
+            "run (sealed configuration)", "setting (sealed configuration)", "effective value (sealed configuration)",
+            "effective value", "sealed ceilings (configuration)"]
+  - keep: "approval"
+    names: ["approval", "approval (of the effective run configuration)", "approval record", "approval row"]
+  - keep: "audit row"
+    names: ["audit row", "act record", "act record (what every act records)", "act record (audit row)"]
+  - keep: "principal row"
+    names: ["principal row", "actor_binding (principal row)", "actor_binding", "principal"]
+  - keep: "Blob (row)"
+    names: ["Blob (row)", "blob"]
+  - keep: "Blob use (row)"
+    names: ["Blob use (row)", "blob use"]
+  - keep: "grant row"
+    names: ["grant", "grant row", "grant (key)"]
+  - keep: "entry"
+    names: ["entry", "entry (what every entry carries)", "entry (as streamed)", "entry (of the record and its stream)",
+            "session log row (entry)"]
+  - keep: "derived view"
+    names: ["derived view", "derived view row"]
+  - keep: "unit"
+    names: ["unit", "unit (runtime record)", "unit (running)", "unit (ready, not started)", "unit (cancelled consumer)"]
+  - keep: "attempt"
+    names: ["attempt", "unit attempt"]
+  - keep: "run"
+    names: ["run", "run (at start_run)", "run (start)", "start (of a run)", "run record"]
+  - keep: "schedule"
+    names: ["schedule", "schedule (RS-1)"]
+  - keep: "recurrence"
+    names: ["recurrence (run start)", "recurrence (run started by a schedule)", "run started by a schedule or trigger"]
+  - keep: "case"
+    names: ["case", "case (in a case set)"]
+  - keep: "case set revision (gate definition)"
+    names: ["case set revision (gate definition)", "case_set revision (gate definition)"]
+  - keep: "launch plan"
+    names: ["launch plan", "launch plan (page, in this order)"]
+  - keep: "STAMP.json"
+    names: ["STAMP.json", "STAMP.json (navigation workspace stamp)"]
+  - keep: "ledger row"
+    names: ["ledger row", "ledger row (paid call)"]
+  - keep: "Knowledge Services call"
+    names: ["knowledge call (what a call carries)", "Knowledge Services call (read or write)", "Knowledge Services call",
+            "Knowledge Services read or write", "Knowledge Services read", "operation call"]
+  - keep: "error contract"
+    names: ["error (error contract)", "error contract (short typed error)", "error contract", "error"]
+  - keep: "subagent call"
+    names: ["subagent call", "subagent call (spawn)", "spawn (subagent verb)"]
+  - keep: "secret"
+    names: ["secret", "secret (key)"]
+  - keep: "Mission Control agent's credential"
+    names: ["agent credential (the Mission Control agent's)", "Mission Control agent's credential"]
+  - keep: "feature card (front matter)"
+    names: ["feature card (front matter)", "Feature Card (front matter)"]
+  - keep: "feature card grid cell"
+    names: ["feature card grid cell", "grid cell", "grid cell (card)"]
+  - keep: "provider table cell"
+    names: ["cell", "provider table cell", "provider cell (experience)"]
+  - keep: "profile layers"
+    names: ["profile layers",
+            "profile layers (agent profile, harness profile, workflow profile, stage override)"]
+  - keep: "operator (catalog item)"
+    names: ["operator (catalog item)", "operator catalog item"]
+  - keep: "directive table row (owning repository)"
+    names: ["directive row (owning repository's rule table)", "directive table row (owning repository)",
+            "row of the table of each rule and its enforcer"]
+  - keep: "published workflow"
+    names: ["published workflow", "published workflow (catalog item)"]
+  - keep: "plan (of a tenant)"
+    names: ["plan", "plan (subscription)"]
+  - keep: "catalog item"
+    names: ["catalog item", "catalog entry", "catalog row"]
+  - keep: "followed item"
+    names: ["followed catalog item", "followed item"]
+  - keep: "budget"
+    names: ["budget", "budget (each level)"]
+  - keep: "memory kind"
+    names: ["kind of memory", "memory kind"]
+  - keep: "wake rule"
+    names: ["wake rule", "wake rules (family F)"]
+  - keep: "redo command"
+    names: ["redo command", "redo (checkpoint action)"]
+  - keep: "workflow profile"
+    names: ["workflow profile", "workflow profile (route)"]
+  - keep: "client (skill bundle, missionctl)"
+    names: ["client (skill bundle, missionctl)", "client; skill bundle"]
+  - keep: "find reply"
+    names: ["find reply", "find reply; page"]
+  - keep: "line (past run)"
+    names: ["run line", "line (past run)"]
+  - keep: "operation declaration (tool, command, route)"
+    names: ["tool, command and route", "tool, command or route (in Mission Control's one registry)",
+            "operation declaration (tool, command, route)"]
