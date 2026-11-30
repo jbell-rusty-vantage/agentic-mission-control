@@ -1,46 +1,46 @@
 {
   "schema": "mc.retrieval-baseline.v1",
-  "repo_head": "da8b4b065a357d3e26bd9ec401c47ec73dd9c248",
+  "repo_head": "aba001f8e294e40fac512742ff6078be15c1622e",
   "summary": {
     "screening": {
       "queries": 23,
-      "recall_at_3": 1.0,
+      "recall_at_3": 0.739,
       "recall_at_10": 1.0,
-      "mrr": 0.891,
+      "mrr": 0.627,
       "tasks": 4,
-      "task_concepts_set_recall": 0.471,
-      "task_modules_set_recall": 0.083,
+      "task_concepts_set_recall": 0.371,
+      "task_modules_set_recall": 0.062,
       "task_research_set_recall": 0.0,
-      "task_facts_set_recall": 1.0
+      "task_facts_set_recall": 0.875
     },
     "heldout": {
       "queries": 16,
-      "recall_at_3": 1.0,
-      "recall_at_10": 1.0,
-      "mrr": 0.854,
+      "recall_at_3": 0.75,
+      "recall_at_10": 0.812,
+      "mrr": 0.661,
       "tasks": 5,
-      "task_concepts_set_recall": 0.54,
-      "task_modules_set_recall": 0.5,
-      "task_research_set_recall": 1.0,
+      "task_concepts_set_recall": 0.4,
+      "task_modules_set_recall": 0.633,
+      "task_research_set_recall": 0.0,
       "task_facts_set_recall": 1.0
     },
     "negative": {
       "cases": 3,
-      "abstained": 1
+      "abstained": 0
     },
     "critical": {
-      "passed": 12,
+      "passed": 8,
       "total": 15,
       "cases": {
         "S01": "pass",
         "S02": "pass",
-        "S03": "pass",
+        "S03": "fail",
         "S05": "pass",
-        "S06": "pass",
-        "S07": "pass",
+        "S06": "fail",
+        "S07": "fail",
         "S10": "pass",
         "S15": "pass",
-        "S19": "pass",
+        "S19": "fail",
         "S20": "pass",
         "S21": "pass",
         "H06": "pass",
@@ -58,30 +58,29 @@
       "critical": true,
       "top10": [
         "docs/knowledge/stage-graph.md",
+        "tests/AGENTS.md",
         "src/mission_control/domain/programs/AGENTS.md",
         "src/mission_control/domain/authoring/AGENTS.md",
         "docs/knowledge/parallel-swarm.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/workflow-systems.md",
-        "docs/adr/0068-parallel-swarm-is-a-stage-graph-profile-and-evaluator-optimizer-runs-on-goal-loop-machinery.md",
-        "docs/knowledge/index.md",
-        "GLOSSARY.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "src/mission_control/application/programs/AGENTS.md"
       ],
       "best_rank": 1,
       "hit_at_3": true,
       "hit_at_10": true,
       "rr": 1.0,
       "set_recall": {
-        "concepts": 1.0,
+        "concepts": 0.5,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
         "concepts": [
-          "stage-graph",
-          "workflow-systems"
+          "stage-graph"
         ],
         "research": [],
         "modules": [],
@@ -96,21 +95,21 @@
       "partition": "screening",
       "critical": true,
       "top10": [
-        "src/mission_control/domain/programs/AGENTS.md",
         "docs/knowledge/goal-loop.md",
+        "src/mission_control/domain/programs/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
         "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/evaluator-optimizer.md",
-        "GLOSSARY.md",
-        "docs/knowledge/index.md",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
         "docs/knowledge/workflow-systems.md",
-        "docs/knowledge/human-gates.md",
-        "docs/knowledge/deployment.md",
-        "docs/knowledge/temporal-synthesis.md"
+        "docs/knowledge/evaluator-optimizer.md",
+        "canon/modules.yaml"
       ],
-      "best_rank": 2,
+      "best_rank": 1,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 0.5,
+      "rr": 1.0,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -135,20 +134,20 @@
       "critical": true,
       "top10": [
         "docs/adr/0068-parallel-swarm-is-a-stage-graph-profile-and-evaluator-optimizer-runs-on-goal-loop-machinery.md",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
         "docs/knowledge/workflow-systems.md",
+        "canon/closed-sets.yaml",
         "docs/knowledge/parallel-swarm.md",
-        "GLOSSARY.md",
         "src/mission_control/domain/programs/AGENTS.md",
-        "GLOSSARY.md",
-        "GLOSSARY.md",
-        "docs/knowledge/recursive-composition.md",
-        "src/mission_control/domain/authoring/AGENTS.md",
-        "docs/knowledge/evaluator-optimizer.md"
+        "canon/closed-sets.yaml",
+        "canon/procedures.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 2,
-      "hit_at_3": true,
+      "best_rank": 4,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 0.5,
+      "rr": 0.25,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -165,7 +164,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "S04",
@@ -174,30 +173,29 @@
       "critical": false,
       "top10": [
         "docs/knowledge/evaluator-optimizer.md",
-        "src/mission_control/domain/programs/AGENTS.md",
-        "docs/knowledge/workflow-systems.md",
         "docs/adr/0068-parallel-swarm-is-a-stage-graph-profile-and-evaluator-optimizer-runs-on-goal-loop-machinery.md",
-        "docs/knowledge/recursive-composition.md",
+        "src/mission_control/domain/programs/AGENTS.md",
+        "canon/closed-sets.yaml",
+        "docs/knowledge/workflow-systems.md",
+        "canon/glossary.yaml",
         "src/mission_control/application/programs/AGENTS.md",
-        "src/mission_control/domain/authoring/AGENTS.md",
-        "GLOSSARY.md",
-        "GLOSSARY.md",
-        "docs/knowledge/goal-loop.md"
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
       "hit_at_10": true,
       "rr": 1.0,
       "set_recall": {
-        "concepts": 1.0,
+        "concepts": 0.5,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
         "concepts": [
-          "evaluator-optimizer",
-          "goal-loop"
+          "evaluator-optimizer"
         ],
         "research": [],
         "modules": [],
@@ -214,14 +212,14 @@
       "top10": [
         "docs/adr/0029-mission-chains-compile-to-linked-missions-released-by-outbox.md",
         "docs/knowledge/mission-chains.md",
-        "docs/knowledge/workflow-systems.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "src/mission_control/application/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/adr/0068-parallel-swarm-is-a-stage-graph-profile-and-evaluator-optimizer-runs-on-goal-loop-machinery.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md",
-        "docs/knowledge/qualification.md",
-        "docs/knowledge/temporal-synthesis.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/events.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/procedures.yaml",
+        "canon/state-machines.yaml",
+        "canon/events.yaml"
       ],
       "best_rank": 2,
       "hit_at_3": true,
@@ -250,21 +248,21 @@
       "partition": "screening",
       "critical": true,
       "top10": [
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/events.yaml",
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
         "docs/knowledge/output-contracts.md",
-        "src/mission_control/domain/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/knowledge/completion.md",
-        "docs/knowledge/goal-loop.md",
-        "GLOSSARY.md",
-        "GLOSSARY.md",
-        "docs/knowledge/collections-and-current-sets.md",
-        "docs/knowledge/index.md",
-        "GLOSSARY.md"
+        "canon/data.yaml",
+        "canon/data.yaml",
+        "canon/state-machines.yaml"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
+      "best_rank": 7,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.14285714285714285,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -280,7 +278,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "S07",
@@ -288,21 +286,21 @@
       "partition": "screening",
       "critical": true,
       "top10": [
-        "src/mission_control/application/programs/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
         "docs/knowledge/output-contracts.md",
-        "docs/knowledge/human-gates.md",
-        "docs/knowledge/stage-graph.md",
-        "docs/knowledge/recursive-composition.md",
-        "src/mission_control/domain/AGENTS.md",
-        "docs/knowledge/workflow-systems.md",
-        "docs/knowledge/index.md",
-        "docs/knowledge/coordinator-attention.md",
-        "docs/knowledge/trusted-judgment.md"
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 2,
-      "hit_at_3": true,
+      "best_rank": 7,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 0.5,
+      "rr": 0.14285714285714285,
       "set_recall": {
         "concepts": 0.5,
         "research": null,
@@ -318,7 +316,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "S08",
@@ -326,21 +324,21 @@
       "partition": "screening",
       "critical": false,
       "top10": [
-        "docs/knowledge/interventions.md",
+        "docs/adr/0070-operator-instructions-and-the-deep-agents-gentle-steer.md",
         "src/mission_control/application/AGENTS.md",
-        "src/mission_control/adapters/postgres/AGENTS.md",
-        "tests/AGENTS.md",
+        "docs/knowledge/interventions.md",
         "src/mission_control/application/missions/AGENTS.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/revisions.md",
-        "docs/adr/0057-the-precise-fork-closure-family-position-and-the-seed-head.md",
-        "src/mission_control/adapters/temporal/AGENTS.md",
-        "docs/knowledge/precise-fork.md"
+        "canon/glossary.yaml",
+        "src/mission_control/adapters/postgres/AGENTS.md",
+        "canon/operations.yaml",
+        "src/mission_control/application/recovery/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/procedures.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 3,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.3333333333333333,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -364,21 +362,21 @@
       "partition": "screening",
       "critical": false,
       "top10": [
+        "canon/glossary.yaml",
+        "canon/data.yaml",
+        "canon/glossary.yaml",
+        "canon/data.yaml",
+        "canon/closed-sets.yaml",
+        "canon/operations.yaml",
+        "docs/adr/0069-cross-provider-control-cognition-points-time-travel-and-intervention-on-every-lane.md",
         "docs/knowledge/precise-fork.md",
-        "docs/knowledge/recovery.md",
-        "docs/knowledge/interventions.md",
-        "docs/knowledge/qualification.md",
-        "src/mission_control/adapters/postgres/AGENTS.md",
-        "docs/adr/0054-the-mission-transcript-is-the-replayable-record.md",
-        "docs/knowledge/index.md",
-        "src/mission_control/adapters/cursor/AGENTS.md",
-        "docs/adr/0057-the-precise-fork-closure-family-position-and-the-seed-head.md",
-        "docs/adr/0031-temporal-lifecycle-synthesis-observe-activity-updates-seeded-forks.md"
+        "canon/operations.yaml",
+        "docs/knowledge/recovery.md"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
+      "best_rank": 8,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.125,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -395,7 +393,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "S10",
@@ -406,13 +404,13 @@
         "docs/knowledge/agent-configuration.md",
         "src/mission_control/adapters/deep_agents/AGENTS.md",
         "src/mission_control/application/authoring/AGENTS.md",
-        "docs/research/mission-control/capability-evolution-2026-10-14.md",
-        "docs/knowledge/deep-agents-children.md",
-        "docs/knowledge/capabilities.md",
-        "docs/knowledge/hook-contributions.md",
-        "docs/knowledge/mission-manifest.md",
-        "docs/knowledge/log.md",
-        "docs/knowledge/model-catalog.md"
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
+        "canon/data.yaml",
+        "canon/modules.yaml",
+        "canon/fields.yaml",
+        "canon/procedures.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -442,15 +440,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/model-catalog.md",
-        "docs/knowledge/agent-configuration.md",
-        "GLOSSARY.md",
-        "docs/adr/0063-one-resolution-seam-over-declared-lane-model-and-application-registries.md",
-        "src/mission_control/interfaces/http/AGENTS.md",
-        "src/mission_control/adapters/deep_agents/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/knowledge/selection-workspace.md",
-        "docs/knowledge/interfaces.md",
-        "docs/knowledge/mission-manifest.md"
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/data.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/operations.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -480,15 +478,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/mission-control.md",
+        "docs/adr/0031-temporal-lifecycle-synthesis-observe-activity-updates-seeded-forks.md",
         "src/mission_control/adapters/temporal/AGENTS.md",
         "docs/adr/0036-mission-stream-is-socket-io-over-shared-handlers-postgres-replay-redis-fanout.md",
-        "docs/adr/0031-temporal-lifecycle-synthesis-observe-activity-updates-seeded-forks.md",
         "src/mission_control/application/missions/AGENTS.md",
-        "docs/knowledge/deep-agents-lane.md",
-        "docs/knowledge/index.md",
-        "docs/knowledge/mission-stream.md",
-        "docs/knowledge/recovery.md"
+        "docs/knowledge/mission-control.md",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "docs/knowledge/lifecycle.md",
+        "canon/closed-sets.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -517,21 +515,21 @@
       "partition": "screening",
       "critical": false,
       "top10": [
+        "src/mission_control/adapters/agent_server/AGENTS.md",
         "docs/knowledge/deep-agents-children.md",
         "src/mission_control/application/authoring/AGENTS.md",
-        "src/mission_control/adapters/agent_server/AGENTS.md",
         "src/mission_control/adapters/deep_agents/AGENTS.md",
-        "docs/research/deep-agents/surface-0.7.5.md",
-        "docs/knowledge/deep-agents-lane.md",
         "docs/knowledge/agent-configuration.md",
-        "docs/research/mission-control/capability-evolution-2026-10-14.md",
-        "docs/knowledge/lanes-and-harness.md",
-        "docs/knowledge/log.md"
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "docs/research/deep-agents/surface-0.7.5.md",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 2,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.5,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -556,15 +554,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/provider-batch.md",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
         "src/mission_control/adapters/temporal/AGENTS.md",
         "docs/research/provider-batch/batch-apis.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/goals.md",
-        "docs/knowledge/index.md",
-        "docs/knowledge/evaluator-attempts.md",
-        "docs/knowledge/trusted-judgment.md",
-        "docs/research/eve/facts.md",
-        "docs/knowledge/wake-channels.md"
+        "canon/procedures.yaml",
+        "canon/closed-sets.yaml",
+        "canon/modules.yaml",
+        "canon/closed-sets.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -596,30 +594,29 @@
       "critical": true,
       "top10": [
         "docs/knowledge/human-gates.md",
-        "docs/knowledge/goals.md",
-        "docs/knowledge/coordinator-surface.md",
-        "docs/knowledge/goal-loop.md",
+        "canon/operations.yaml",
+        "canon/fields.yaml",
         "docs/adr/0038-two-origins-of-human-control-over-one-human-task-service.md",
         "src/mission_control/domain/programs/AGENTS.md",
         "src/mission_control/application/programs/AGENTS.md",
-        "GLOSSARY.md",
-        "src/mission_control/interfaces/mcp/AGENTS.md",
-        "docs/research/mission-control/capability-evolution-2026-10-14.md"
+        "canon/data.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
       "hit_at_10": true,
       "rr": 1.0,
       "set_recall": {
-        "concepts": 1.0,
+        "concepts": 0.5,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
         "concepts": [
-          "human-gates",
-          "goals"
+          "human-gates"
         ],
         "research": [],
         "modules": [],
@@ -635,15 +632,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/database-component.md",
-        "packages/mission-control-db-contract/AGENTS.md",
-        "docs/knowledge/persistence.md",
         "deployments/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/knowledge/applications.md",
-        "GLOSSARY.md",
-        "docs/knowledge/mission-control.md",
+        "docs/knowledge/persistence.md",
+        "docs/adr/0002-one-service-two-applications-schema-per-app-database.md",
         "docs/adr/0003-common-sql-owned-by-db-contract-package.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/APPLICATION-PORTS.md"
+        "docs/knowledge/application-profile.md",
+        "src/mission_control/bootstrap/AGENTS.md",
+        "canon/modules.yaml",
+        "docs/knowledge/applications.md",
+        "docs/adr/0020-capability-kinds-canonical-in-catalog.md"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -673,21 +670,21 @@
       "partition": "screening",
       "critical": false,
       "top10": [
-        "docs/knowledge/mission-stream.md",
         "src/mission_control/interfaces/AGENTS.md",
         "docs/adr/0036-mission-stream-is-socket-io-over-shared-handlers-postgres-replay-redis-fanout.md",
+        "docs/knowledge/mission-stream.md",
         "src/mission_control/application/AGENTS.md",
-        "src/mission_control/adapters/AGENTS.md",
+        "canon/modules.yaml",
+        "canon/operations.yaml",
         "src/mission_control/contracts/AGENTS.md",
-        "docs/knowledge/unit-and-point-joinability.md",
-        "docs/knowledge/mission-control.md",
-        "docs/knowledge/decisions.md",
-        "docs/adr/0016-required-ui-surfaces-with-fallback.md"
+        "src/mission_control/adapters/AGENTS.md",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 3,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.3333333333333333,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -712,20 +709,20 @@
       "critical": false,
       "top10": [
         "src/mission_control/application/selection/AGENTS.md",
-        "docs/knowledge/selection-workspace.md",
         "src/mission_control/adapters/capabilities/AGENTS.md",
-        "docs/DEVELOPMENT.md",
+        "docs/knowledge/selection-workspace.md",
         "tests/AGENTS.md",
-        "docs/knowledge/capability-seeds.md",
-        "packages/mission-control-db-contract/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/knowledge/applications.md",
-        "docs/knowledge/mission-manifest.md"
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml",
+        "canon/operations.yaml",
+        "canon/data.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 2,
+      "best_rank": 3,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 0.5,
+      "rr": 0.3333333333333333,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -749,38 +746,37 @@
       "partition": "screening",
       "critical": true,
       "top10": [
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
         "docs/knowledge/budgets-and-usage.md",
-        "docs/knowledge/decisions.md",
-        "src/mission_control/domain/execution/AGENTS.md",
+        "canon/glossary.yaml",
         "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md",
-        "src/mission_control/bootstrap/AGENTS.md",
-        "docs/knowledge/qualification.md",
-        "docs/knowledge/application-profile.md",
-        "docs/knowledge/deployment.md",
-        "docs/knowledge/model-catalog.md",
-        "src/mission_control/interfaces/http/AGENTS.md"
+        "canon/glossary.yaml",
+        "canon/procedures.yaml"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
+      "best_rank": 6,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.16666666666666666,
       "set_recall": {
-        "concepts": 1.0,
+        "concepts": 0.5,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
         "concepts": [
-          "budgets-and-usage",
-          "decisions"
+          "budgets-and-usage"
         ],
         "research": [],
         "modules": [],
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "S20",
@@ -788,31 +784,30 @@
       "partition": "screening",
       "critical": true,
       "top10": [
-        "docs/knowledge/applications.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md",
         "docs/adr/0001-one-python-distribution-clean-transformation.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/APPLICATION-PORTS.md",
-        "docs/knowledge/decisions.md",
-        "integrations/biotech/AGENTS.md",
-        "docs/adr/0059-application-content-and-shared-knowledge-authority.md",
-        "docs/knowledge/persistence.md",
-        "GLOSSARY.md",
-        "deployments/AGENTS.md"
+        "docs/knowledge/applications.md",
+        "canon/glossary.yaml",
+        "canon/data.yaml",
+        "canon/closed-sets.yaml",
+        "canon/state-machines.yaml",
+        "canon/procedures.yaml",
+        "canon/data.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 2,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.5,
       "set_recall": {
-        "concepts": 0.6666666666666666,
+        "concepts": 0.3333333333333333,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
         "concepts": [
-          "applications",
-          "persistence"
+          "applications"
         ],
         "research": [],
         "modules": [],
@@ -827,16 +822,16 @@
       "partition": "screening",
       "critical": true,
       "top10": [
-        "docs/knowledge/qualification.md",
-        "docs/knowledge/selection-workspace.md",
-        "docs/DEVELOPMENT.md",
-        "docs/knowledge/watchers.md",
-        "docs/knowledge/workspace-closure.md",
-        "src/mission_control/adapters/temporal/AGENTS.md",
-        "docs/knowledge/signal-ingress.md",
-        "src/mission_control/application/authoring/AGENTS.md",
         "tests/AGENTS.md",
-        "docs/agents/documentation-surfaces.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "docs/knowledge/qualification.md",
+        "canon/data.yaml",
+        "src/mission_control/application/selection/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -870,15 +865,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/decisions.md",
+        "canon/fields.yaml",
+        "canon/events.yaml",
         "docs/agents/program-workspace.md",
-        "docs/adr/0064-one-vendored-sdlc-toolchain-per-repository.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md",
-        "docs/knowledge/deployment.md",
-        "docs/knowledge/human-gates.md",
-        "docs/adr/0055-retention-follows-the-mission.md",
-        "GLOSSARY.md",
-        "docs/knowledge/log.md",
-        "docs/knowledge/coordinator-surface.md"
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/modules.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -907,21 +902,21 @@
       "partition": "screening",
       "critical": false,
       "top10": [
-        "docs/knowledge/knowledge-services.md",
-        "docs/knowledge/application-profile.md",
-        "GLOSSARY.md",
-        "integrations/biotech/AGENTS.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/APPLICATION-PORTS.md",
-        "docs/knowledge/trusted-judgment.md",
-        "docs/knowledge/durable-reactions.md",
-        "GLOSSARY.md",
-        "src/mission_control/adapters/AGENTS.md",
-        "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md"
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/modules.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/closed-sets.yaml",
+        "canon/operations.yaml",
+        "docs/knowledge/knowledge-services.md"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
+      "best_rank": 10,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.1,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -937,7 +932,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "H01",
@@ -946,15 +941,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/stage-graph.md",
+        "tests/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
         "src/mission_control/domain/authoring/AGENTS.md",
         "src/mission_control/domain/programs/AGENTS.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/durable-controls.md",
-        "src/mission_control/domain/AGENTS.md",
-        "docs/knowledge/budgets-and-usage.md",
-        "src/mission_control/adapters/AGENTS.md",
-        "docs/knowledge/evaluator-optimizer.md",
-        "docs/adr/0068-parallel-swarm-is-a-stage-graph-profile-and-evaluator-optimizer-runs-on-goal-loop-machinery.md"
+        "canon/glossary.yaml",
+        "src/mission_control/application/programs/AGENTS.md"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -983,37 +978,35 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
-        "docs/knowledge/recursive-composition.md",
-        "docs/knowledge/index.md",
-        "docs/knowledge/human-gates.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/output-contracts.md",
-        "docs/knowledge/stage-graph.md",
-        "docs/knowledge/deep-agents-children.md",
-        "GLOSSARY.md",
-        "docs/knowledge/completion.md",
-        "docs/knowledge/deep-agents-lane.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "src/mission_control/domain/programs/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "src/mission_control/application/programs/AGENTS.md"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
-      "hit_at_10": true,
-      "rr": 1.0,
+      "best_rank": null,
+      "hit_at_3": false,
+      "hit_at_10": false,
+      "rr": 0.0,
       "set_recall": {
-        "concepts": 0.5,
+        "concepts": 0.0,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
-        "concepts": [
-          "recursive-composition"
-        ],
+        "concepts": [],
         "research": [],
         "modules": [],
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "H03",
@@ -1021,37 +1014,35 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
-        "docs/knowledge/completion.md",
-        "docs/adr/0048-knowledge-workspaces-and-mission-branches.md",
-        "src/mission_control/domain/execution/AGENTS.md",
-        "src/mission_control/domain/AGENTS.md",
-        "docs/adr/0050-nine-lane-profiles-claude-managed-and-codex-agents-and-the-mission-data-class.md",
-        "docs/adr/0056-agents-never-write-tables.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/saved-result-settlement.md",
-        "docs/adr/0049-deprecate-mission-subscribe-push-in-favour-of-inbox-wait-channels.md",
-        "docs/adr/0052-remote-session-lane-base-shared-machinery-for-provider-session-apis.md"
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
-      "hit_at_10": true,
-      "rr": 1.0,
+      "best_rank": null,
+      "hit_at_3": false,
+      "hit_at_10": false,
+      "rr": 0.0,
       "set_recall": {
-        "concepts": 1.0,
+        "concepts": 0.0,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
-        "concepts": [
-          "completion"
-        ],
+        "concepts": [],
         "research": [],
         "modules": [],
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "H04",
@@ -1059,21 +1050,21 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
-        "docs/knowledge/environments.md",
-        "docs/knowledge/signal-ingress.md",
         "docs/knowledge/secret-broker.md",
-        "docs/knowledge/index.md",
+        "canon/glossary.yaml",
+        "docs/knowledge/environments.md",
         "docs/adr/0043-secret-broker-per-lane-delivery-minted-signal-credentials-never-commit-secrets.md",
-        "docs/adr/0030-cursor-lane-two-profiles-reducer-from-frames-hydrated-fork.md",
-        "docs/adr/0042-environment-kits-and-two-layer-base-mission-setup-with-one-bootstrap-entrypoint.md",
-        "src/mission_control/adapters/AGENTS.md",
-        "docs/knowledge/owner-probe-bootstrap.md",
-        "docs/knowledge/owner-prerequisites.md"
+        "canon/closed-sets.yaml",
+        "docs/knowledge/index.md",
+        "src/mission_control/application/recovery/AGENTS.md",
+        "canon/operations.yaml",
+        "docs/adr/0019-coding-lanes-worker-hosted-local-first.md",
+        "src/mission_control/adapters/cursor/AGENTS.md"
       ],
-      "best_rank": 3,
+      "best_rank": 1,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 0.3333333333333333,
+      "rr": 1.0,
       "set_recall": {
         "concepts": 1.0,
         "research": null,
@@ -1098,15 +1089,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/workspace-closure.md",
-        "GLOSSARY.md",
-        "docs/knowledge/index.md",
-        "docs/knowledge/hook-contributions.md",
-        "src/mission_control/interfaces/http/AGENTS.md",
-        "src/mission_control/adapters/deep_agents/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/knowledge/saved-result-settlement.md",
-        "docs/knowledge/deep-agents-lane.md",
-        "docs/adr/0027-context-packet-tiers-and-workspace-materialization.md"
+        "canon/closed-sets.yaml",
+        "canon/data.yaml",
+        "canon/data.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/state-machines.yaml",
+        "canon/fields.yaml",
+        "canon/events.yaml",
+        "canon/data.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1138,13 +1129,13 @@
         "docs/research/deep-agents/sandbox-providers.md",
         "docs/knowledge/deep-agents-lane.md",
         "docs/research/daytona/sandbox-tiers.md",
-        "docs/knowledge/workspace-closure.md",
-        "src/mission_control/adapters/deep_agents/AGENTS.md",
-        "docs/knowledge/agent-configuration.md",
         "src/mission_control/application/environments/AGENTS.md",
-        "docs/knowledge/hook-contributions.md",
+        "src/mission_control/adapters/deep_agents/AGENTS.md",
+        "canon/modules.yaml",
+        "canon/procedures.yaml",
+        "docs/knowledge/agent-configuration.md",
         "docs/research/deep-agents/surface-0.7.5.md",
-        "docs/knowledge/deployment.md"
+        "canon/glossary.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1180,21 +1171,21 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "src/mission_control/adapters/agent_server/AGENTS.md",
         "docs/knowledge/wake-channels.md",
-        "src/mission_control/interfaces/cli/AGENTS.md",
+        "canon/data.yaml",
         "src/mission_control/interfaces/mcp/AGENTS.md",
-        "src/mission_control/bootstrap/AGENTS.md",
-        "docs/adr/0049-deprecate-mission-subscribe-push-in-favour-of-inbox-wait-channels.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/index.md",
-        "docs/knowledge/provider-lanes.md",
-        "docs/knowledge/saved-result-settlement.md",
-        "docs/knowledge/mission-chains.md"
+        "src/mission_control/application/authoring/AGENTS.md",
+        "canon/glossary.yaml",
+        "src/mission_control/interfaces/cli/AGENTS.md",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 1,
-      "hit_at_3": true,
+      "best_rank": 4,
+      "hit_at_3": false,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.25,
       "set_recall": {
         "concepts": 0.5,
         "research": null,
@@ -1210,7 +1201,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "H08",
@@ -1220,14 +1211,14 @@
       "top10": [
         "docs/knowledge/session-ownership-and-dispatch.md",
         "src/mission_control/adapters/temporal/AGENTS.md",
-        "docs/adr/0052-remote-session-lane-base-shared-machinery-for-provider-session-apis.md",
-        "docs/knowledge/saved-result-settlement.md",
-        "docs/knowledge/interventions.md",
-        "docs/knowledge/provider-batch.md",
-        "GLOSSARY.md",
-        "docs/adr/0041-continuation-is-a-persisted-phase-machine-driven-by-the-operation-workflow.md",
+        "canon/glossary.yaml",
         "docs/knowledge/placement-admission.md",
-        "docs/knowledge/budgets-and-usage.md"
+        "docs/adr/0041-continuation-is-a-persisted-phase-machine-driven-by-the-operation-workflow.md",
+        "canon/glossary.yaml",
+        "canon/data.yaml",
+        "canon/closed-sets.yaml",
+        "docs/knowledge/saved-result-settlement.md",
+        "canon/fields.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1256,16 +1247,16 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
-        "src/mission_control/domain/authoring/AGENTS.md",
         "docs/adr/0022-mission-manifest-yaml-authoring-surface.md",
+        "src/mission_control/domain/authoring/AGENTS.md",
         "docs/knowledge/mission-manifest.md",
-        "docs/knowledge/revisions.md",
-        "GLOSSARY.md",
-        "docs/knowledge/placement-admission.md",
-        "docs/knowledge/authoring.md",
         "src/mission_control/application/authoring/AGENTS.md",
-        "docs/adr/0046-watchers-as-compiled-bounded-deterministic-descriptors.md",
-        "docs/knowledge/watchers.md"
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "docs/knowledge/authoring.md",
+        "docs/knowledge/revisions.md",
+        "canon/closed-sets.yaml",
+        "docs/adr/0034-mission-manifest-v1-settled-environment-inheritance-chains-agents-hooks.md"
       ],
       "best_rank": 3,
       "hit_at_3": true,
@@ -1294,21 +1285,21 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
+        "canon/closed-sets.yaml",
         "docs/knowledge/revisions.md",
-        "src/mission_control/adapters/postgres/AGENTS.md",
+        "canon/glossary.yaml",
         "src/mission_control/domain/authoring/AGENTS.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/interventions.md",
-        "src/mission_control/application/AGENTS.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/goal-loop.md",
-        "tests/AGENTS.md",
-        "src/mission_control/application/missions/AGENTS.md"
+        "canon/glossary.yaml",
+        "src/mission_control/adapters/postgres/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/procedures.yaml",
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 2,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.5,
       "set_recall": {
         "concepts": 0.5,
         "research": null,
@@ -1333,29 +1324,28 @@
       "critical": false,
       "top10": [
         "docs/knowledge/deployment.md",
-        "docs/knowledge/lanes-and-harness.md",
-        "docs/research/2026-10-07-coding-lane-surfaces.md",
-        "docs/research/cursor/sdk-facts.md",
-        "docs/knowledge/goals.md",
-        "docs/research/mission-control/capability-evolution-2026-10-14.md",
-        "docs/WSL2_WORKER_RUNBOOK.md",
-        "docs/knowledge/cursor-lane.md",
-        "docs/adr/0052-remote-session-lane-base-shared-machinery-for-provider-session-apis.md",
-        "src/mission_control/adapters/cursor/AGENTS.md"
+        "canon/glossary.yaml",
+        "canon/procedures.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/data.yaml",
+        "canon/data.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
       "hit_at_10": true,
       "rr": 1.0,
       "set_recall": {
-        "concepts": 1.0,
+        "concepts": 0.5,
         "research": null,
         "modules": null,
         "facts": null
       },
       "found": {
         "concepts": [
-          "goals",
           "deployment"
         ],
         "research": [],
@@ -1372,15 +1362,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/durable-controls.md",
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml",
+        "canon/fields.yaml",
         "src/mission_control/adapters/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/data.yaml",
         "src/mission_control/domain/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/knowledge/human-gates.md",
-        "docs/knowledge/provider-batch.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/index.md",
-        "GLOSSARY.md",
-        "docs/knowledge/workflow-systems.md"
+        "docs/knowledge/human-gates.md"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1412,14 +1402,14 @@
       "top10": [
         "docs/adr/0046-watchers-as-compiled-bounded-deterministic-descriptors.md",
         "docs/knowledge/watchers.md",
-        "GLOSSARY.md",
         "src/mission_control/adapters/temporal/AGENTS.md",
-        "GLOSSARY.md",
-        "GLOSSARY.md",
-        "docs/adr/0065-documentation-automation-bound-to-git-events-not-a-scheduler.md",
-        "GLOSSARY.md",
-        "docs/adr/0022-mission-manifest-yaml-authoring-surface.md",
-        "GLOSSARY.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/modules.yaml",
+        "canon/glossary.yaml"
       ],
       "best_rank": 2,
       "hit_at_3": true,
@@ -1449,15 +1439,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/hook-contributions.md",
-        "GLOSSARY.md",
-        "src/mission_control/contracts/AGENTS.md",
-        "src/mission_control/adapters/deep_agents/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/adr/0039-four-independent-progress-mechanisms-compaction-native-first-continuation-sealed.md",
-        "GLOSSARY.md",
-        "docs/knowledge/deep-agents-lane.md",
-        "docs/knowledge/log.md",
-        "GLOSSARY.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/operations.yaml",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
+        "canon/modules.yaml",
+        "canon/modules.yaml",
+        "canon/glossary.yaml",
+        "canon/operations.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1487,15 +1477,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/lanes-and-harness.md",
-        "GLOSSARY.md",
         "docs/adr/0018-coding-agents-are-execution-lanes.md",
+        "canon/modules.yaml",
         "docs/knowledge/session-ownership-and-dispatch.md",
-        "docs/research/2026-10-07-coding-lane-surfaces.md",
-        "tests/AGENTS.md",
-        "docs/knowledge/cursor-lane.md",
-        "docs/knowledge/provider-lanes.md",
         "src/mission_control/domain/execution/AGENTS.md",
-        "src/mission_control/adapters/codex/AGENTS.md"
+        "docs/adr/0069-cross-provider-control-cognition-points-time-travel-and-intervention-on-every-lane.md",
+        "canon/data.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
+        "docs/adr/0063-one-resolution-seam-over-declared-lane-model-and-application-registries.md"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1524,39 +1514,35 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
-        "docs/research/mission-control/capability-evolution-2026-10-14.md",
-        "docs/knowledge/cursor-lane.md",
-        "docs/research/cursor/sdk-facts.md",
-        "docs/WSL2_WORKER_RUNBOOK.md",
-        "docs/research/2026-10-07-coding-lane-surfaces.md",
-        "docs/knowledge/provider-lanes.md",
-        "docs/adr/0035-seven-lane-profiles-versioned-provider-contracts-and-mission-v2.md",
-        "docs/research/eve/facts.md",
-        "src/mission_control/adapters/cursor/AGENTS.md",
-        "docs/knowledge/owner-prerequisites.md"
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/closed-sets.yaml",
+        "canon/fields.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
+        "canon/procedures.yaml"
       ],
-      "best_rank": 2,
-      "hit_at_3": true,
-      "hit_at_10": true,
-      "rr": 0.5,
+      "best_rank": null,
+      "hit_at_3": false,
+      "hit_at_10": false,
+      "rr": 0.0,
       "set_recall": {
-        "concepts": 1.0,
-        "research": 1.0,
+        "concepts": 0.0,
+        "research": 0.0,
         "modules": null,
         "facts": null
       },
       "found": {
-        "concepts": [
-          "cursor-lane"
-        ],
-        "research": [
-          "cursor/sdk-facts"
-        ],
+        "concepts": [],
+        "research": [],
         "modules": [],
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "N01",
@@ -1564,16 +1550,16 @@
       "partition": "negative",
       "critical": false,
       "top10": [
-        "docs/knowledge/documentation-retrieval-fixtures.md",
+        "canon/modules.yaml",
+        "canon/modules.yaml",
+        "canon/modules.yaml",
+        "canon/modules.yaml",
         "docs/adr/0012-coding-effects-are-separate-capabilities.md",
+        "canon/procedures.yaml",
+        "canon/data.yaml",
         "docs/adr/0037-mission-control-allocates-workspaces-fork-is-snapshot-plus-packet-plus-conversation.md",
-        "docs/knowledge/durable-reactions.md",
         "docs/adr/0065-documentation-automation-bound-to-git-events-not-a-scheduler.md",
-        "docs/research/deep-agents/surface-0.7.5.md",
-        "docs/adr/0029-mission-chains-compile-to-linked-missions-released-by-outbox.md",
-        "docs/adr/0064-one-vendored-sdlc-toolchain-per-repository.md",
-        "docs/WSL2_WORKER_RUNBOOK.md",
-        "docs/knowledge/index.md"
+        "docs/knowledge/documentation-retrieval-fixtures.md"
       ],
       "best_rank": null,
       "hit_at_3": false,
@@ -1599,7 +1585,18 @@
       "kind": "query",
       "partition": "negative",
       "critical": false,
-      "top10": [],
+      "top10": [
+        "canon/glossary.yaml",
+        "canon/operations.yaml",
+        "canon/modules.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml",
+        "canon/fields.yaml"
+      ],
       "best_rank": null,
       "hit_at_3": false,
       "hit_at_10": false,
@@ -1617,7 +1614,7 @@
         "facts": []
       },
       "strict_modules_found": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "N03",
@@ -1625,16 +1622,16 @@
       "partition": "negative",
       "critical": false,
       "top10": [
-        "skills/AGENTS.md",
-        "docs/knowledge/signal-ingress.md",
-        "GLOSSARY.md",
-        "docs/adr/0045-signal-ingress-trust-tiers-signals-are-evidence-never-authority.md",
-        "docs/knowledge/deployment.md",
-        "GLOSSARY.md",
-        "src/mission_control/adapters/AGENTS.md",
-        "GLOSSARY.md",
-        "deployments/AGENTS.md",
-        "docs/research/deep-agents/sandbox-providers.md"
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "canon/fields.yaml",
+        "canon/procedures.yaml",
+        "canon/procedures.yaml",
+        "canon/modules.yaml",
+        "canon/modules.yaml"
       ],
       "best_rank": null,
       "hit_at_3": false,
@@ -1661,26 +1658,26 @@
       "partition": "screening",
       "critical": true,
       "top10": [
-        "docs/research/mission-control/capability-evolution-2026-10-14.md",
-        "docs/knowledge/goals.md",
-        "docs/knowledge/deployment.md",
-        "GLOSSARY.md",
+        "docs/adr/0005-deep-agents-first-extend-not-fork.md",
+        "canon/modules.yaml",
+        "docs/knowledge/agent-configuration.md",
+        "canon/procedures.yaml",
+        "canon/fields.yaml",
+        "canon/glossary.yaml",
+        "canon/procedures.yaml",
         "docs/knowledge/deep-agents-lane.md",
-        "docs/research/eve/facts.md",
-        "docs/agents/documentation-surfaces.md",
-        "docs/knowledge/lanes-and-harness.md",
-        "docs/MISSION_CONTROL_LOCAL_API.md",
-        "docs/knowledge/agent-configuration.md"
+        "canon/glossary.yaml",
+        "src/mission_control/adapters/deep_agents/AGENTS.md"
       ],
-      "best_rank": 5,
-      "hit_at_3": false,
+      "best_rank": 3,
+      "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 0.2,
+      "rr": 0.3333333333333333,
       "set_recall": {
         "concepts": 0.2857142857142857,
         "research": 0.0,
-        "modules": 0.0,
-        "facts": 1.0
+        "modules": 0.25,
+        "facts": 0.5
       },
       "found": {
         "concepts": [
@@ -1688,13 +1685,16 @@
           "agent-configuration"
         ],
         "research": [],
-        "modules": [],
+        "modules": [
+          "src/mission_control/adapters/deep_agents"
+        ],
         "facts": [
-          "daytona admitted by contract but no materializer factory",
-          "active systems: StageGraph, GoalDirected"
+          "daytona admitted by contract but no materializer factory"
         ]
       },
-      "strict_modules_found": [],
+      "strict_modules_found": [
+        "src/mission_control/adapters/deep_agents"
+      ],
       "pass": false
     },
     {
@@ -1703,62 +1703,16 @@
       "partition": "screening",
       "critical": true,
       "top10": [
+        "canon/procedures.yaml",
         "docs/knowledge/output-contracts.md",
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml",
         "docs/knowledge/stage-graph.md",
-        "docs/knowledge/parallel-swarm.md",
-        "docs/knowledge/workflow-systems.md",
-        "docs/knowledge/human-gates.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/recursive-composition.md",
-        "src/mission_control/domain/AGENTS.md",
-        "src/mission_control/application/programs/AGENTS.md",
-        "docs/knowledge/completion.md"
-      ],
-      "best_rank": 1,
-      "hit_at_3": true,
-      "hit_at_10": true,
-      "rr": 1.0,
-      "set_recall": {
-        "concepts": 0.6,
-        "research": null,
-        "modules": 0.3333333333333333,
-        "facts": 1.0
-      },
-      "found": {
-        "concepts": [
-          "output-contracts",
-          "stage-graph",
-          "completion"
-        ],
-        "research": [],
-        "modules": [
-          "src/mission_control/application/programs"
-        ],
-        "facts": [
-          "obligations are fulfilled through one submission act"
-        ]
-      },
-      "strict_modules_found": [
-        "src/mission_control/application/programs"
-      ],
-      "pass": false
-    },
-    {
-      "id": "T003",
-      "kind": "task",
-      "partition": "screening",
-      "critical": true,
-      "top10": [
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/interventions.md",
-        "docs/knowledge/recursive-composition.md",
-        "docs/adr/0057-the-precise-fork-closure-family-position-and-the-seed-head.md",
-        "docs/knowledge/revisions.md",
-        "docs/knowledge/goals.md",
-        "tests/AGENTS.md",
-        "src/mission_control/adapters/postgres/AGENTS.md",
-        "docs/knowledge/context-and-continuation.md",
-        "docs/knowledge/index.md"
+        "canon/fields.yaml",
+        "canon/glossary.yaml"
       ],
       "best_rank": 2,
       "hit_at_3": true,
@@ -1772,8 +1726,49 @@
       },
       "found": {
         "concepts": [
+          "output-contracts",
+          "stage-graph"
+        ],
+        "research": [],
+        "modules": [],
+        "facts": [
+          "obligations are fulfilled through one submission act"
+        ]
+      },
+      "strict_modules_found": [],
+      "pass": false
+    },
+    {
+      "id": "T003",
+      "kind": "task",
+      "partition": "screening",
+      "critical": true,
+      "top10": [
+        "docs/adr/0070-operator-instructions-and-the-deep-agents-gentle-steer.md",
+        "src/mission_control/application/programs/AGENTS.md",
+        "docs/knowledge/goals.md",
+        "docs/knowledge/goal-loop.md",
+        "docs/knowledge/revisions.md",
+        "docs/knowledge/temporal-synthesis.md",
+        "canon/glossary.yaml",
+        "docs/knowledge/interventions.md",
+        "canon/glossary.yaml",
+        "canon/glossary.yaml"
+      ],
+      "best_rank": 4,
+      "hit_at_3": false,
+      "hit_at_10": true,
+      "rr": 0.25,
+      "set_recall": {
+        "concepts": 0.4,
+        "research": null,
+        "modules": 0.0,
+        "facts": 1.0
+      },
+      "found": {
+        "concepts": [
           "interventions",
-          "context-and-continuation"
+          "goal-loop"
         ],
         "research": [],
         "modules": [],
@@ -1790,23 +1785,23 @@
       "partition": "screening",
       "critical": false,
       "top10": [
-        "src/mission_control/adapters/cursor/AGENTS.md",
-        "docs/knowledge/context-and-continuation.md",
-        "docs/knowledge/recovery.md",
-        "docs/knowledge/temporal-synthesis.md",
+        "canon/glossary.yaml",
         "docs/knowledge/precise-fork.md",
+        "docs/knowledge/recovery.md",
+        "canon/fields.yaml",
+        "docs/adr/0070-operator-instructions-and-the-deep-agents-gentle-steer.md",
         "docs/adr/0057-the-precise-fork-closure-family-position-and-the-seed-head.md",
-        "docs/knowledge/interventions.md",
-        "tests/AGENTS.md",
-        "docs/knowledge/human-gates.md",
-        "docs/knowledge/index.md"
+        "canon/closed-sets.yaml",
+        "canon/closed-sets.yaml",
+        "src/mission_control/adapters/cursor/AGENTS.md",
+        "canon/operations.yaml"
       ],
-      "best_rank": 3,
+      "best_rank": 2,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 0.3333333333333333,
+      "rr": 0.5,
       "set_recall": {
-        "concepts": 0.6,
+        "concepts": 0.4,
         "research": null,
         "modules": 0.0,
         "facts": 1.0
@@ -1814,8 +1809,7 @@
       "found": {
         "concepts": [
           "precise-fork",
-          "recovery",
-          "interventions"
+          "recovery"
         ],
         "research": [],
         "modules": [],
@@ -1833,15 +1827,15 @@
       "critical": false,
       "top10": [
         "src/mission_control/adapters/deep_agents/AGENTS.md",
+        "canon/glossary.yaml",
         "docs/knowledge/model-catalog.md",
-        "docs/research/deep-agents/surface-0.7.5.md",
+        "canon/modules.yaml",
         "docs/knowledge/agent-configuration.md",
-        "docs/adr/0063-one-resolution-seam-over-declared-lane-model-and-application-registries.md",
-        "docs/knowledge/hook-contributions.md",
-        "docs/knowledge/log.md",
-        "docs/knowledge/deep-agents-children.md",
+        "canon/modules.yaml",
+        "canon/modules.yaml",
         "deployments/AGENTS.md",
-        "docs/research/mission-control/capability-evolution-2026-10-14.md"
+        "src/mission_control/application/environments/AGENTS.md",
+        "canon/fields.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -1849,7 +1843,7 @@
       "rr": 1.0,
       "set_recall": {
         "concepts": 0.4,
-        "research": 1.0,
+        "research": 0.0,
         "modules": 0.3333333333333333,
         "facts": 1.0
       },
@@ -1858,9 +1852,7 @@
           "model-catalog",
           "agent-configuration"
         ],
-        "research": [
-          "deep-agents/surface-0.7.5"
-        ],
+        "research": [],
         "modules": [
           "src/mission_control/adapters/deep_agents"
         ],
@@ -1879,44 +1871,41 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
+        "canon/modules.yaml",
+        "canon/modules.yaml",
         "docs/knowledge/lanes-and-harness.md",
-        "src/mission_control/domain/execution/AGENTS.md",
-        "tests/AGENTS.md",
-        "src/mission_control/application/AGENTS.md",
-        "src/mission_control/adapters/temporal/AGENTS.md",
-        "docs/knowledge/deep-agents-lane.md",
-        "docs/knowledge/deep-agents-children.md",
+        "canon/glossary.yaml",
         "src/mission_control/adapters/deep_agents/AGENTS.md",
-        "docs/adr/0063-one-resolution-seam-over-declared-lane-model-and-application-registries.md",
-        "src/mission_control/application/environments/AGENTS.md"
+        "canon/closed-sets.yaml",
+        "src/mission_control/domain/execution/AGENTS.md",
+        "canon/modules.yaml",
+        "src/mission_control/application/environments/AGENTS.md",
+        "canon/modules.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 3,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.3333333333333333,
       "set_recall": {
-        "concepts": 0.4,
+        "concepts": 0.2,
         "research": null,
-        "modules": 0.6666666666666666,
+        "modules": 0.3333333333333333,
         "facts": 1.0
       },
       "found": {
         "concepts": [
-          "lanes-and-harness",
-          "deep-agents-lane"
+          "lanes-and-harness"
         ],
         "research": [],
         "modules": [
-          "src/mission_control/adapters/deep_agents",
-          "src/mission_control/application"
+          "src/mission_control/adapters/deep_agents"
         ],
         "facts": [
           "every lane follows the harness protocol"
         ]
       },
       "strict_modules_found": [
-        "src/mission_control/adapters/deep_agents",
-        "src/mission_control/application"
+        "src/mission_control/adapters/deep_agents"
       ],
       "pass": false
     },
@@ -1926,36 +1915,32 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
         "docs/knowledge/provider-batch.md",
+        "canon/operations.yaml",
+        "canon/glossary.yaml",
         "src/mission_control/adapters/temporal/AGENTS.md",
-        "src/mission_control/domain/AGENTS.md",
-        "docs/knowledge/temporal-synthesis.md",
-        "docs/knowledge/saved-result-settlement.md",
-        "docs/research/provider-batch/batch-apis.md",
-        "docs/knowledge/goals.md",
-        "docs/adr/0054-the-mission-transcript-is-the-replayable-record.md",
-        "docs/DEVELOPMENT.md",
-        "docs/knowledge/human-gates.md"
+        "canon/glossary.yaml",
+        "canon/fields.yaml",
+        "canon/procedures.yaml",
+        "canon/glossary.yaml"
       ],
-      "best_rank": 1,
+      "best_rank": 3,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.3333333333333333,
       "set_recall": {
-        "concepts": 0.75,
-        "research": 1.0,
+        "concepts": 0.25,
+        "research": 0.0,
         "modules": 1.0,
         "facts": 1.0
       },
       "found": {
         "concepts": [
-          "provider-batch",
-          "temporal-synthesis",
-          "goals"
+          "provider-batch"
         ],
-        "research": [
-          "provider-batch/batch-apis"
-        ],
+        "research": [],
         "modules": [
           "src/mission_control/adapters/temporal"
         ],
@@ -1966,7 +1951,7 @@
       "strict_modules_found": [
         "src/mission_control/adapters/temporal"
       ],
-      "pass": true
+      "pass": false
     },
     {
       "id": "T008",
@@ -1974,21 +1959,21 @@
       "partition": "heldout",
       "critical": false,
       "top10": [
-        "docs/knowledge/persistence.md",
-        "packages/mission-control-db-contract/AGENTS.md",
-        "docs/knowledge/database-component.md",
         "docs/adr/0002-one-service-two-applications-schema-per-app-database.md",
-        "docs/knowledge/applications.md",
-        "docs/knowledge/mission-control.md",
         "deployments/AGENTS.md",
-        "GLOSSARY.md",
-        "docs/MISSION_CONTROL_LOCAL_API.md",
-        "GLOSSARY.md"
+        "docs/knowledge/applications.md",
+        "docs/knowledge/persistence.md",
+        "docs/knowledge/database-component.md",
+        "docs/adr/0003-common-sql-owned-by-db-contract-package.md",
+        "docs/adr/0017-agent-server-runtime-persistence-separate-database.md",
+        "src/mission_control/bootstrap/AGENTS.md",
+        "canon/modules.yaml",
+        "docs/knowledge/mission-control.md"
       ],
-      "best_rank": 1,
+      "best_rank": 3,
       "hit_at_3": true,
       "hit_at_10": true,
-      "rr": 1.0,
+      "rr": 0.3333333333333333,
       "set_recall": {
         "concepts": 0.75,
         "research": null,
@@ -2003,14 +1988,14 @@
         ],
         "research": [],
         "modules": [
-          "packages/mission-control-db-contract"
+          "src/mission_control/bootstrap"
         ],
         "facts": [
           "the common SQL lives only in the db-contract package"
         ]
       },
       "strict_modules_found": [
-        "packages/mission-control-db-contract"
+        "src/mission_control/bootstrap"
       ],
       "pass": true
     },
@@ -2021,15 +2006,15 @@
       "critical": false,
       "top10": [
         "docs/knowledge/selection-workspace.md",
-        "GLOSSARY.md",
-        "docs/knowledge/deep-agents-lane.md",
+        "canon/glossary.yaml",
+        "src/mission_control/application/selection/AGENTS.md",
+        "canon/glossary.yaml",
+        "canon/closed-sets.yaml",
         "docs/knowledge/goals.md",
-        "docs/research/mission-control/capability-evolution-2026-10-14.md",
-        "GLOSSARY.md",
-        "docs/knowledge/provider-batch.md",
-        "docs/knowledge/mission-manifest.md",
-        "docs/research/deep-agents/surface-0.7.5.md",
-        "docs/knowledge/cursor-lane.md"
+        "docs/knowledge/deep-agents-lane.md",
+        "canon/data.yaml",
+        "docs/knowledge/temporal-synthesis.md",
+        "canon/procedures.yaml"
       ],
       "best_rank": 1,
       "hit_at_3": true,
@@ -2038,7 +2023,7 @@
       "set_recall": {
         "concepts": 0.4,
         "research": null,
-        "modules": 0.0,
+        "modules": 1.0,
         "facts": 1.0
       },
       "found": {
@@ -2047,13 +2032,17 @@
           "goals"
         ],
         "research": [],
-        "modules": [],
+        "modules": [
+          "src/mission_control/application/selection"
+        ],
         "facts": [
           "the Catalog Workspace is not built",
           "missionctl search posts to the API"
         ]
       },
-      "strict_modules_found": [],
+      "strict_modules_found": [
+        "src/mission_control/application/selection"
+      ],
       "pass": false
     }
   ]

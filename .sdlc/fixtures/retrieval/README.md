@@ -10,7 +10,7 @@ the runtime. Run them with `python docs/tools/bench_retrieval.py` (add `--gate` 
 | --- | --- |
 | `queries.json` | the cases |
 | `baseline-before.json` | the run against the documentation before the refactor (commit `66185d2e`, the last commit before the OVE-206 truth pass) |
-| `baseline.json` | the run after the refactor (2026-11-01): the baseline the next round must not fall below; its failing cases, five of them critical, are the next round's work |
+| `baseline.json` | re-recorded on 2026-11-30 at `aba001f`, run in the repository's environment (`uv run --no-sync`, so the canon's rows count), by John's decision so that `--gate` passes again. When MCB-4 took the glossary's virtual documents out of the search and put the canon's rows in, the documents' concept hit@3 fell from 36 to 28 of 39 (00's build questions, entry 13); the bench's own query hit@3 is 29 of 39 here, against 39 of 39 in the run of 2026-11-01. Its failing cases (S03, S06, S07, S19 and T001 to T003 critical) are not mended here: MCB-6's search cases (`tools/search/cases/`) replace this bench |
 
 ## Case format
 
