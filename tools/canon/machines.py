@@ -26,6 +26,7 @@ from names import (
     code_spelling,
     find_key_lines,
     read_file,
+    read_member_names,
     read_yaml_list,
     toml_string,
 )
@@ -67,7 +68,7 @@ def machine_tables(machines: list[dict[str, Any]], rows: list[MachineRow]) -> di
                 " corrected; it gets no table until its rows are"
             )
             continue
-        labels = [_read_label(state) for state in entry.get("states") or []]
+        labels = read_member_names(entry.get("states"))
         bad = [label for label in labels if not _CODE_WRITTEN.fullmatch(label)]
         for label in bad:
             lines.append(
@@ -141,13 +142,6 @@ def _find_entry(machines: list[dict[str, Any]], machine: str) -> dict[str, Any] 
     matching = [e for e in machines if code_spelling(str(e.get("name", ""))) == wanted]
     exact = [e for e in matching if e.get("name") == machine]
     return (exact or matching or [None])[0]
-
-
-def _read_label(state: object) -> str:
-    """A state is written as a string, or as a mapping with its `name` (the proof state's)."""
-    if isinstance(state, dict):
-        return str(state.get("name", ""))
-    return str(state)
 
 
 def _make_table(

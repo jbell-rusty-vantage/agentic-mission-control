@@ -38,6 +38,8 @@ PAGE = "tests/acceptance/data/00-canon-and-provenance/why-page.md"
 CANON_IN_WORKSPACE = "interviews/sessions/FV-S1/synthesis/canon"
 CARDS_IN_WORKSPACE = "interviews/features/mc"
 # 5.2: the ten files copied from the workspace, and the two the pull makes; then the record.
+# Written here as 5.2 writes them, not taken from `names.FILES`: the walk holds the pull's record
+# to the specification independently of the code it walks.
 COPIED = (
     "glossary.yaml", "fields.yaml", "state-machines.yaml", "procedures.yaml", "modules.yaml",
     "closed-sets.yaml", "events.yaml", "operations.yaml", "data.yaml", "objects.map.yaml",
@@ -404,12 +406,27 @@ def test_ac_4_a_word_of_the_canon_by_search(tmp_path: Path) -> None:
     walk = pull_into_tree(tmp_path)
     assert walk.pulled.returncode == 0, walk.pulled.stdout + walk.pulled.stderr
 
-    # Step 1: `./dev docs`.
-    docs = run_docs(walk.tree, base_env())
-    assert docs.returncode == 0, docs.stdout + docs.stderr
+    # Step 1: `./dev docs`. 18.3 asks nothing of its exit, as AC-1 step 7 does not: the fixture
+    # tree lacks 02's other sources of `./dev docs` (00's build questions, entry 15).
+    run_docs(walk.tree, base_env())
 
-    # Step 2: `./dev search "blob states"`.
-    done = run_dev("search", "blob states", "--root", str(walk.tree), env=base_env())
+    # Step 2: `./dev search "blob states"`: the closed set's row, with its members and its ids.
+    result = search_one(walk.tree, "blob states", "canon/closed-sets.yaml#blob states")
+    assert result[0].split("] ", 1)[0].endswith("[closed set"), result
+    assert any("present, deleted, lost" in line for line in result[1:]), result
+    assert result[-1] == "Decided by: FV-D110", result
+
+    # A field's row has the path 7.3 gives it, `canon/fields.yaml#<object> . <name>`, and the
+    # type of its family; a row with no `decided_by` says so on its last line.
+    result = search_one(walk.tree, "data class", "canon/fields.yaml#Blob (row) . data class")
+    assert result[0].split("] ", 1)[0].endswith("[contract field"), result
+    assert result[-1] == "Decided by: none", result
+
+
+def search_one(tree: Path, words: str, path: str) -> list[str]:
+    """`./dev search <words>` on a tree: the lines of the result whose path is `path`, its first
+    line and each line after it, stripped."""
+    done = run_dev("search", words, "--root", str(tree), env=base_env())
     assert done.returncode == 0, done.stdout + done.stderr
     results: list[list[str]] = []
     for line in done.stdout.splitlines():
@@ -417,8 +434,6 @@ def test_ac_4_a_word_of_the_canon_by_search(tmp_path: Path) -> None:
             results.append([line])
         elif results:
             results[-1].append(line.strip())
-    found = [r for r in results if "(canon/closed-sets.yaml#blob states)" in r[0]]
+    found = [result for result in results if f"({path})" in result[0]]
     assert found, done.stdout
-    result = found[0]
-    assert any("present, deleted, lost" in line for line in result[1:]), result
-    assert result[-1] == "Decided by: FV-D110", result
+    return found[0]

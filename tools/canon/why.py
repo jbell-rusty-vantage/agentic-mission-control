@@ -86,12 +86,16 @@ class Found:
     line: int
     text: str  # the row as it stands; the last row of a cut output: its printed part, the cut line
 
-    def first_line(self) -> str:
+    def format_first_line(self) -> str:
         where = f"{self.path}#{self.anchor}" if self.anchor else self.path
         return f"{self.id}  {self.form}  {where}  line {self.line}"
 
-    def printed(self) -> str:
-        return f"{self.first_line()}\n{self.text}\n" if self.text else f"{self.first_line()}\n"
+    def format_printed(self) -> str:
+        return (
+            f"{self.format_first_line()}\n{self.text}\n"
+            if self.text
+            else f"{self.format_first_line()}\n"
+        )
 
 
 # ------------------------------------------------------------------------------------ reading
@@ -105,41 +109,41 @@ class Doc:
     lines: tuple[str, ...]
     fenced: tuple[bool, ...]  # True for a line inside (or opening or closing) a code fence
 
-    def anchor_at(self, index: int) -> str | None:
+    def read_anchor(self, index: int) -> str | None:
         if self.fenced[index]:
             return None
         match = ANCHOR.match(self.lines[index])
         return match.group(1) if match else None
 
-    def heading_level(self, index: int) -> int:
+    def read_heading_level(self, index: int) -> int:
         if self.fenced[index]:
             return 0
         match = HEADING.match(self.lines[index])
         return len(match.group(1)) if match else 0
 
-    def anchor_before(self, index: int) -> str:
+    def find_anchor_before(self, index: int) -> str:
         for i in range(index, -1, -1):
-            anchor = self.anchor_at(i)
+            anchor = self.read_anchor(i)
             if anchor:
                 return anchor
         return ""
 
-    def under_anchor(self, anchor: str) -> range:
+    def find_lines_under(self, anchor: str) -> range:
         """The lines from an anchor to the next heading of its heading's level or above."""
 
-        start = next((i for i in range(len(self.lines)) if self.anchor_at(i) == anchor), None)
+        start = next((i for i in range(len(self.lines)) if self.read_anchor(i) == anchor), None)
         if start is None:
             return range(0)
         level, i = 0, start + 1
         while i < len(self.lines):
-            if level == 0 and self.heading_level(i):
-                level = self.heading_level(i)
-            elif level and 0 < self.heading_level(i) <= level:
+            if level == 0 and self.read_heading_level(i):
+                level = self.read_heading_level(i)
+            elif level and 0 < self.read_heading_level(i) <= level:
                 break
             i += 1
         return range(start, i)
 
-    def section(self, number: int) -> range:
+    def find_section(self, number: int) -> range:
         """A specification's numbered section: from `## <number>. ` to the next `## ` heading."""
 
         heading = re.compile(rf"^##\s+{number}\.\s")
@@ -147,14 +151,14 @@ class Doc:
             (
                 i
                 for i in range(len(self.lines))
-                if self.heading_level(i) == 2 and heading.match(self.lines[i])
+                if self.read_heading_level(i) == 2 and heading.match(self.lines[i])
             ),
             None,
         )
         if start is None:
             return range(0)
         end = next(
-            (i for i in range(start + 1, len(self.lines)) if 0 < self.heading_level(i) <= 2),
+            (i for i in range(start + 1, len(self.lines)) if 0 < self.read_heading_level(i) <= 2),
             len(self.lines),
         )
         return range(start, end)
@@ -295,8 +299,8 @@ def read_block(doc: Doc, start: int, stop: re.Pattern[str] | None, end: int) -> 
     lines = [doc.lines[start]]
     for i in range(start + 1, end):
         if not doc.fenced[i] and (
-            doc.heading_level(i)
-            or doc.anchor_at(i)
+            doc.read_heading_level(i)
+            or doc.read_anchor(i)
             or (stop is not None and stop.match(doc.lines[i]))
         ):
             break
@@ -317,34 +321,39 @@ class Places:
     workspace: Path
     sessions: Path
 
-    def doc(self, path: Path) -> Doc:
+    def open_doc(self, path: Path) -> Doc:
         return read_doc(path, path.relative_to(self.workspace).as_posix())
 
-    def answers(self) -> Doc:
-        return self.doc(self.sessions / "ANSWERS.md")
+    def read_answers(self) -> Doc:
+        return self.open_doc(self.sessions / "ANSWERS.md")
 
-    def specification(self, kk: str) -> Doc | None:
+    def find_specification(self, kk: str) -> Doc | None:
         folder, stem = (self.specs / "ks", kk) if kk.startswith("K") else (self.specs / "mc", kk)
         found = sorted(p for p in folder.glob(f"{stem}-*.md") if p.is_file())
-        return self.doc(found[0]) if found else None
+        return self.open_doc(found[0]) if found else None
 
 
 def make_found(ident: str, form: str, doc: Doc, row: Row) -> Found:
     return Found(
-        ident, form, doc.path, doc.anchor_before(row.index), row.index + 1, format_row(row, ident)
+        ident,
+        form,
+        doc.path,
+        doc.find_anchor_before(row.index),
+        row.index + 1,
+        format_row(row, ident),
     )
 
 
 def find_decision(places: Places, ident: str) -> list[Found]:
-    answers = places.answers()
+    answers = places.read_answers()
     rows = [
         make_found(ident, "decision", answers, row)
-        for row in read_table_rows(answers, answers.under_anchor("decisions"))
+        for row in read_table_rows(answers, answers.find_lines_under("decisions"))
         if strip_emphasis(row.cells[0]) == ident
     ]
     superseded = [
         make_found(ident, "superseded", answers, row)
-        for row in read_table_rows(answers, answers.under_anchor("superseded"))
+        for row in read_table_rows(answers, answers.find_lines_under("superseded"))
         if any(has_word(ident, cell) for cell in row.cells[:2])
     ]
     if rows and not superseded:
@@ -356,8 +365,8 @@ def find_decision(places: Places, ident: str) -> list[Found]:
 
 
 def find_statement(places: Places, ident: str) -> list[Found]:
-    answers = places.answers()
-    lines = answers.under_anchor("statements")
+    answers = places.read_answers()
+    lines = answers.find_lines_under("statements")
     for i in lines:
         if not answers.fenced[i] and answers.lines[i].startswith(f"**{ident} ("):
             paragraph = [answers.lines[i]]
@@ -372,10 +381,10 @@ def find_statement(places: Places, ident: str) -> list[Found]:
 
 
 def find_directive(places: Places, ident: str) -> list[Found]:
-    register = places.doc(places.sessions / "DIRECTIVES.md")
+    register = places.open_doc(places.sessions / "DIRECTIVES.md")
     return [
         make_found(ident, "directive", register, row)
-        for row in read_table_rows(register, register.under_anchor("register"))
+        for row in read_table_rows(register, register.find_lines_under("register"))
         if strip_emphasis(row.cells[0]) == ident
     ]
 
@@ -383,46 +392,46 @@ def find_directive(places: Places, ident: str) -> list[Found]:
 def find_issue(places: Places, ident: str) -> list[Found]:
     found: list[Found] = []
     for path in sorted((places.specs / "issues").glob(f"*/{ident}-*.md")):
-        doc = places.doc(path)
+        doc = places.open_doc(path)
         text = "\n".join(doc.lines).rstrip()
-        found.append(Found(ident, "issue", doc.path, doc.anchor_before(0), 1, text))
+        found.append(Found(ident, "issue", doc.path, doc.find_anchor_before(0), 1, text))
     return found
 
 
 def find_requirement(places: Places, ident: str) -> list[Found]:
-    spec = places.specification(ident.split("-")[1])
+    spec = places.find_specification(ident.split("-")[1])
     if spec is None:
         return []
     return [
-        Found(ident, "requirement", spec.path, spec.anchor_before(i), i + 1, spec.lines[i])
+        Found(ident, "requirement", spec.path, spec.find_anchor_before(i), i + 1, spec.lines[i])
         for i in range(len(spec.lines))
         if not spec.fenced[i] and spec.lines[i].startswith(f"- **{ident}**")
     ]
 
 
 def find_open_item(places: Places, ident: str) -> list[Found]:
-    spec = places.specification(ident.split("-")[1])
+    spec = places.find_specification(ident.split("-")[1])
     if spec is None:
         return []
     return [
         make_found(ident, "open item", spec, row)
-        for row in read_table_rows(spec, spec.section(19))
+        for row in read_table_rows(spec, spec.find_section(19))
         if strip_emphasis(row.cells[0]) == ident
     ]
 
 
 def find_criterion(places: Places, ident: str) -> list[Found]:
     kk, own = ident.split(":", 1)
-    spec = places.specification(kk)
+    spec = places.find_specification(kk)
     if spec is None:
         return []
-    lines = spec.section(18)
+    lines = spec.find_section(18)
     return [
         Found(
             ident,
             "criterion",
             spec.path,
-            spec.anchor_before(i),
+            spec.find_anchor_before(i),
             i + 1,
             read_block(spec, i, CRITERION_START, lines.stop),
         )
@@ -433,17 +442,17 @@ def find_criterion(places: Places, ident: str) -> list[Found]:
 
 def find_algorithm(places: Places, ident: str) -> list[Found]:
     kk, own = ident.split(":", 1)
-    spec = places.specification(kk)
+    spec = places.find_specification(kk)
     if spec is None:
         return []
     anchor = own.lower()
-    start = next((i for i in range(len(spec.lines)) if spec.anchor_at(i) == anchor), None)
+    start = next((i for i in range(len(spec.lines)) if spec.read_anchor(i) == anchor), None)
     if start is None:
         return []
     first = start + 1
     while first < len(spec.lines) and not spec.lines[first].strip():
         first += 1
-    end = next((i for i in range(first, len(spec.lines)) if spec.anchor_at(i)), len(spec.lines))
+    end = next((i for i in range(first, len(spec.lines)) if spec.read_anchor(i)), len(spec.lines))
     lines = list(spec.lines[first:end])
     while lines and not lines[-1].strip():
         lines.pop()
@@ -452,10 +461,10 @@ def find_algorithm(places: Places, ident: str) -> list[Found]:
 
 def find_specification_ruling(places: Places, ident: str) -> list[Found]:
     kk, own = ident.split(":", 1)
-    spec = places.specification(kk)
+    spec = places.find_specification(kk)
     if spec is None:
         return []
-    lines = spec.section(3)
+    lines = spec.find_section(3)
     found = [
         replace(make_found(own, "ruling", spec, row), id=ident)
         for row in read_table_rows(spec, lines)
@@ -466,7 +475,7 @@ def find_specification_ruling(places: Places, ident: str) -> list[Found]:
             ident,
             "ruling",
             spec.path,
-            spec.anchor_before(i),
+            spec.find_anchor_before(i),
             i + 1,
             read_block(spec, i, RULING_START, lines.stop),
         )
@@ -477,7 +486,7 @@ def find_specification_ruling(places: Places, ident: str) -> list[Found]:
 
 
 def find_synthesis_ruling(places: Places, ident: str) -> list[Found]:
-    rulings = places.doc(places.sessions / "synthesis" / "RULINGS.md")
+    rulings = places.open_doc(places.sessions / "synthesis" / "RULINGS.md")
     return [
         make_found(ident, "ruling", rulings, row)
         for row in read_table_rows(rulings, range(len(rulings.lines)))
@@ -485,7 +494,7 @@ def find_synthesis_ruling(places: Places, ident: str) -> list[Found]:
     ]
 
 
-def range_covers(ident: str, text: str) -> bool:
+def is_covered_by_range(ident: str, text: str) -> bool:
     """A range of the question's family that holds it: `EX-1 to EX-50` or `EX-1..EX-50`."""
 
     family, number = ident.split("-", 1)
@@ -495,23 +504,25 @@ def range_covers(ident: str, text: str) -> bool:
 
 
 def find_question(places: Places, ident: str) -> list[Found]:
-    sources = sorted(places.sessions.glob("*-PROPOSAL.md"))
-    final = places.sessions / "FINAL-QUESTIONS.md"
-    if final.is_file():
-        sources.append(final)
+    # 5.6: the proposals and FINAL-QUESTIONS.md; a missing FINAL-QUESTIONS.md exits 2, as every
+    # file `why` reads does (A4).
+    sources = [
+        *sorted(places.sessions.glob("*-PROPOSAL.md")),
+        places.sessions / "FINAL-QUESTIONS.md",
+    ]
     found: list[Found] = []
     begins = re.compile(rf"^{re.escape(ident)}(?![\w])")
     for path in sources:
-        doc = places.doc(path)
+        doc = places.open_doc(path)
         found += [
             make_found(ident, "question", doc, row)
             for row in read_table_rows(doc, range(len(doc.lines)))
             if begins.match(row.cells[0].lstrip("*[ "))
         ]
-    answers = places.answers()
-    for row in read_table_rows(answers, answers.under_anchor("decisions")):
+    answers = places.read_answers()
+    for row in read_table_rows(answers, answers.find_lines_under("decisions")):
         line = answers.lines[row.index]
-        if has_word(ident, line) or range_covers(ident, line):
+        if has_word(ident, line) or is_covered_by_range(ident, line):
             own = strip_emphasis(row.cells[0])
             found.append(make_found(own, "decision", answers, row))
     return found
@@ -587,7 +598,7 @@ def cut(rows: list[Found], limit: int) -> list[Found]:
     """A4 step 5: stop at `limit` characters in all, the cut line among them, and name the first
     row not printed in full. The cut falls at a line's end when that loses little."""
 
-    total = sum(len(row.printed()) for row in rows)
+    total = sum(len(row.format_printed()) for row in rows)
     if total <= limit:
         return rows
     # Room for the cut line at its longest: no count it names exceeds the whole output.
@@ -596,7 +607,7 @@ def cut(rows: list[Found], limit: int) -> list[Found]:
     kept: list[Found] = []
     used = 0
     for row in rows:
-        printed = row.printed()
+        printed = row.format_printed()
         if used + len(printed) > budget:
             break
         kept.append(row)
@@ -605,7 +616,7 @@ def cut(rows: list[Found], limit: int) -> list[Found]:
     # as many of its lines as fit, or of its characters when a line's end would lose too much,
     # and then the cut line.
     row = rows[len(kept)]
-    head = len(row.first_line()) + 1
+    head = len(row.format_first_line()) + 1
     body = row.text[: max(budget - used - head - 1, 0)]
     newline = max(body.rfind("\n"), 0)  # 0: at the row's own start, after the rows before it
     if len(body) - newline <= 1000:
@@ -691,7 +702,7 @@ def main(argv: list[str] | None = None) -> int:
     if not found:
         print(f"why: {args[0].strip()} does not resolve")
         return 1
-    sys.stdout.write("".join(row.printed() for row in found))
+    sys.stdout.write("".join(row.format_printed() for row in found))
     return 0
 
 

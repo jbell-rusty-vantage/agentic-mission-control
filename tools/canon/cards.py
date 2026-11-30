@@ -91,8 +91,8 @@ class _Card:
     def say(self, line: int, what: str) -> None:
         self.lines.append((line, what))
 
-    def text(self) -> list[str]:
-        ordered = sorted(self.lines, key=_first)
+    def format_lines(self) -> list[str]:
+        ordered = sorted(self.lines, key=lambda said: said[0])
         return [f"cards: {self.path}:{line}: {what}" for line, what in ordered]
 
 
@@ -104,7 +104,7 @@ def check_cards(cards: dict[str, str]) -> list[str]:
         if card.data is not None and card.node is not None:
             _check_card(card, card.data, card.node)
     _check_unique_keys(read)
-    return [line for card in read for line in card.text()]
+    return [line for card in read for line in card.format_lines()]
 
 
 def make_cards_yaml(cards: dict[str, str]) -> str:
@@ -129,13 +129,12 @@ def make_cards_yaml(cards: dict[str, str]) -> str:
 
 
 def read_front_matter(text: str) -> dict[str, Any]:
-    """The YAML between a card's first two lines `---`, as YAML gives it."""
+    """The YAML between a card's first two lines `---`, as YAML gives it. Read only of a card
+    that passed `check_cards`, which holds that it has both lines and is a mapping."""
     rows = text.splitlines()
     end = next(i for i in range(1, len(rows)) if rows[i].strip() == "---")
-    data = yaml.load("\n".join(rows[1:end]), Loader=yaml.SafeLoader)
-    if not isinstance(data, dict):
-        raise ValueError("the front matter is not a mapping")
-    return data
+    front: dict[str, Any] = yaml.load("\n".join(rows[1:end]), Loader=yaml.SafeLoader)
+    return front
 
 
 def feature_keys(cards: dict[str, Any]) -> str:
@@ -163,20 +162,20 @@ def write_feature_keys(root: Path) -> dict[str, str]:
 
 
 def _check_card(card: _Card, data: dict[str, Any], node: yaml.MappingNode) -> None:
-    where = _places(node)
+    where = _map_keys(node)
 
     def line(key: str) -> int:
-        return _line(where[key][0]) if key in where else 1
+        return _find_line(where[key][0]) if key in where else 1
 
     for key in CARD_KEYS:
         if key not in data:
             card.say(1, f"the front matter has no {key}")
 
     if "type" in data and data["type"] != "Feature Card":
-        card.say(line("type"), f'type "{_shown(data["type"])}" is not Feature Card')
+        card.say(line("type"), f'type "{_show(data["type"])}" is not Feature Card')
     cluster = data.get("cluster")
     if "cluster" in data and cluster != "mc":
-        card.say(line("cluster"), f'cluster "{_shown(cluster)}" is not mc')
+        card.say(line("cluster"), f'cluster "{_show(cluster)}" is not mc')
     if "key" in data:
         key = data["key"]
         match = _KEY.fullmatch(key) if isinstance(key, str) else None
@@ -185,22 +184,22 @@ def _check_card(card: _Card, data: dict[str, Any], node: yaml.MappingNode) -> No
             or match["cluster"] not in CLUSTERS
             or (cluster in CLUSTERS and match["cluster"] != cluster)
         ):
-            card.say(line("key"), f'key "{_shown(key)}" is not <cluster>.<slug>')
+            card.say(line("key"), f'key "{_show(key)}" is not <cluster>.<slug>')
     if "title" in data and (not isinstance(data["title"], str) or not data["title"].strip()):
         card.say(line("title"), "title is not a plain name")
     if "status" in data and data["status"] not in STATUSES:
         card.say(
             line("status"),
-            f'status "{_shown(data["status"])}" is not draft, in-interview, final or superseded',
+            f'status "{_show(data["status"])}" is not draft, in-interview, final or superseded',
         )
     if "release" in data and data["release"] not in RELEASES:
         card.say(
             line("release"),
-            f'release "{_shown(data["release"])}" is not "?", "R1", "later" or "out"',
+            f'release "{_show(data["release"])}" is not "?", "R1", "later" or "out"',
         )
     if "eval_target" in data and data["eval_target"] not in (*PROOF_STATES, "?"):
         card.say(
-            line("eval_target"), f'eval_target "{_shown(data["eval_target"])}" is not a proof state'
+            line("eval_target"), f'eval_target "{_show(data["eval_target"])}" is not a proof state'
         )
     aliases = data.get("aliases")
     if "aliases" in data and (
@@ -218,9 +217,9 @@ def _check_card(card: _Card, data: dict[str, Any], node: yaml.MappingNode) -> No
     if "records" in data and (not isinstance(records, dict) or set(records) != {"reads", "writes"}):
         card.say(line("records"), "records holds the lists reads and writes")
     for key in ("decisions", "codebases", "issues", "evals"):
-        if key in data and not _strings(data[key]):
+        if key in data and not _is_string_list(data[key]):
             card.say(line(key), f"{key} is not a list of strings")
-    if _strings(data.get("issues")):
+    if _is_string_list(data.get("issues")):
         for issue in data["issues"]:
             if not _ISSUE.fullmatch(issue):
                 card.say(line("issues"), f'issue "{issue}" is not MCB-<n> or OVE-<n>')
@@ -255,24 +254,24 @@ def _check_cell(
     final: bool,
     seen: set[tuple[str, str]],
 ) -> None:
-    at = _line(node)
+    at = _find_line(node)
     if not isinstance(cell, dict) or not isinstance(node, yaml.MappingNode):
         card.say(at, "the cell is not a mapping")
         return
-    where = _places(node)
+    where = _map_keys(node)
 
     def line(key: str) -> int:
-        return _line(where[key][0]) if key in where else at
+        return _find_line(where[key][0]) if key in where else at
 
     for key in CELL_KEYS:
         if key not in cell:
             card.say(at, f"the cell has no {key}")
     actor, surface, value = cell.get("actor"), cell.get("surface"), cell.get("value")
     if "actor" in cell and actor not in CALLERS:
-        card.say(line("actor"), f'actor "{_shown(actor)}" is not one of {", ".join(CALLERS)}')
+        card.say(line("actor"), f'actor "{_show(actor)}" is not one of {", ".join(CALLERS)}')
     if "surface" in cell and surface not in SURFACES:
         surfaces = ", ".join(SURFACES)
-        card.say(line("surface"), f'surface "{_shown(surface)}" is not one of {surfaces}')
+        card.say(line("surface"), f'surface "{_show(surface)}" is not one of {surfaces}')
     if actor in CALLERS and surface in SURFACES:
         pair = (str(actor), str(surface))
         if pair in seen:
@@ -281,24 +280,24 @@ def _check_cell(
     if "value" in cell and not (
         value in ("in", "?") or (isinstance(value, str) and re.fullmatch(r"N:.+", value))
     ):
-        card.say(line("value"), f'value "{_shown(value)}" is not "in", "N:<reason>" or "?"')
+        card.say(line("value"), f'value "{_show(value)}" is not "in", "N:<reason>" or "?"')
     if "order" in cell:
         order = cell["order"]
         if value != "in":
             card.say(line("order"), 'order is a note of a cell whose value is "in"')
         elif not (order == "first" or (isinstance(order, str) and _LATER.fullmatch(order))):
-            card.say(line("order"), f'order "{_shown(order)}" is not first or later:<condition>')
+            card.say(line("order"), f'order "{_show(order)}" is not first or later:<condition>')
     if "today" in cell and cell["today"] not in CELL_PROOF_STATES:
         card.say(
             line("today"),
-            f'today "{_shown(cell["today"])}" is not a proof state of a cell; a cell where nothing'
+            f'today "{_show(cell["today"])}" is not a proof state of a cell; a cell where nothing'
             " exists has no today",
         )
     operation = cell.get("operation")
     if "operation" in cell and not (operation is None or isinstance(operation, str)):
         card.say(line("operation"), "operation is not a canon name or null")
     stories = cell.get("stories")
-    if "stories" in cell and not _strings(stories):
+    if "stories" in cell and not _is_string_list(stories):
         card.say(line("stories"), "stories is not a list of strings")
     if final and value == "in" and not stories:
         card.say(at, 'the card is final and this cell is "in" with no story')
@@ -319,11 +318,11 @@ def _check_unique_keys(read: list[_Card]) -> None:
         for card in cards:
             if card is not first:
                 assert card.node is not None
-                at = _line(_places(card.node)["key"][0])
+                at = _find_line(_map_keys(card.node)["key"][0])
                 card.say(at, f'key "{key}" is also the key of {first.path}')
 
 
-def _places(node: yaml.MappingNode) -> dict[str, tuple[yaml.Node, yaml.Node]]:
+def _map_keys(node: yaml.MappingNode) -> dict[str, tuple[yaml.Node, yaml.Node]]:
     return {
         str(key.value): (key, value)
         for key, value in node.value
@@ -331,19 +330,15 @@ def _places(node: yaml.MappingNode) -> dict[str, tuple[yaml.Node, yaml.Node]]:
     }
 
 
-def _line(node: yaml.Node) -> int:
+def _find_line(node: yaml.Node) -> int:
     return _FIRST_LINE + node.start_mark.line
 
 
-def _first(item: tuple[int, str]) -> int:
-    return item[0]
-
-
-def _strings(value: object) -> bool:
+def _is_string_list(value: object) -> bool:
     return isinstance(value, list) and all(isinstance(item, str) for item in value)
 
 
-def _shown(value: object) -> str:
+def _show(value: object) -> str:
     if value is None:
         return "null"
     if isinstance(value, bool):

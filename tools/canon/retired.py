@@ -41,7 +41,7 @@ def make_retired_yaml(naming_text: str, path: str) -> str:
     A row of other than three cells raises `Refusal` with 5.9's line, for every such row."""
     rows: list[dict[str, str]] = []
     refused: list[str] = []
-    for number, cells in _table_rows(naming_text, path):
+    for number, cells in _read_table_rows(naming_text, path):
         if len(cells) != len(_CELLS):
             refused.append(
                 f"canon pull: {path}:{number}: a row of section 4 has {len(cells)} cells, not 3"
@@ -109,7 +109,7 @@ class _Word:
 
 
 def _retire(rows: list[dict[str, Any]], readings: list[dict[str, Any]]) -> tuple[str, list[str]]:
-    words, notes = _parts(rows)
+    words, notes = _read_words(rows)
     by_word = {reading.get("word"): reading for reading in readings}
     refused = [
         f"retired: {READINGS_TOML}{':' + str(reading['line']) if reading.get('line') else ''}:"
@@ -137,16 +137,16 @@ def _retire(rows: list[dict[str, Any]], readings: list[dict[str, Any]]) -> tuple
     return "\n".join(out) + "\n", notes
 
 
-def _parts(rows: list[dict[str, Any]]) -> tuple[dict[str, _Word], list[str]]:
+def _read_words(rows: list[dict[str, Any]]) -> tuple[dict[str, _Word], list[str]]:
     """A7, steps 1 to 5: every word, in the page's order, and the notes of step 3."""
     words: dict[str, _Word] = {}
     notes: list[str] = []
     for row in rows:
         retired = str(row["retired"])
-        written = _first_part(str(row["written_instead"]))
+        written = _take_first_part(str(row["written_instead"]))
         decided = str(row["decided_by"])
         for part in _split(retired, (", ", "; ")):
-            word = _word(part)
+            word = _find_word(part)
             if word is None:
                 notes.append(f"retired: note: {part} gives no name; the clean code review holds it")
                 continue
@@ -155,9 +155,9 @@ def _parts(rows: list[dict[str, Any]]) -> tuple[dict[str, _Word], list[str]]:
     return words, notes
 
 
-def _word(part: str) -> str | None:
+def _find_word(part: str) -> str | None:
     """A7, step 2: the part's word, or None where its rest keeps a character of no name (step 3)."""
-    rest = _outside_brackets(part).replace("`", "").strip()
+    rest = _drop_brackets(part).replace("`", "").strip()
     article = _ARTICLE.match(rest)
     if article is not None and article.end() < len(rest):
         rest = rest[article.end() :]
@@ -166,7 +166,7 @@ def _word(part: str) -> str | None:
     return re.sub(r"[ -]", "_", rest.lower())
 
 
-def _first_part(written_instead: str) -> str:
+def _take_first_part(written_instead: str) -> str:
     """A7, step 5: the cell up to its first ";" or ".", as written."""
     return re.split(r"[;.]", written_instead, maxsplit=1)[0].strip()
 
@@ -193,7 +193,7 @@ def _split(text: str, separators: tuple[str, ...]) -> list[str]:
     return [part for part in parts if part]
 
 
-def _outside_brackets(text: str) -> str:
+def _drop_brackets(text: str) -> str:
     """The text with what stands in brackets (the qualifier) set aside."""
     kept: list[str] = []
     depth = 0
@@ -207,18 +207,18 @@ def _outside_brackets(text: str) -> str:
     return "".join(kept)
 
 
-def _table_rows(naming_text: str, path: str) -> list[tuple[int, list[str]]]:
+def _read_table_rows(naming_text: str, path: str) -> list[tuple[int, list[str]]]:
     """The rows of the table from the anchor `retired` to the next anchor, each with its line;
     the table's header and separator rows are not rows."""
     lines = naming_text.splitlines()
-    start = next((i for i, line in enumerate(lines) if _anchor(line) == "retired"), None)
+    start = next((i for i, line in enumerate(lines) if _find_anchor(line) == "retired"), None)
     if start is None:
         raise Refusal([f'canon pull: {path}: no anchor "retired"'])
     rows: list[tuple[int, list[str]]] = []
     header_seen = False
     for index in range(start + 1, len(lines)):
         line = lines[index].strip()
-        if _anchor(line) is not None:
+        if _find_anchor(line) is not None:
             break
         if not line.startswith("|"):
             continue
@@ -231,7 +231,7 @@ def _table_rows(naming_text: str, path: str) -> list[tuple[int, list[str]]]:
     return rows
 
 
-def _anchor(line: str) -> str | None:
+def _find_anchor(line: str) -> str | None:
     found = _ANCHOR.search(line)
     return found[1] if found else None
 

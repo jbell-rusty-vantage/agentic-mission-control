@@ -1,0 +1,9 @@
+# 00, 5.2 and A2 step 1: a tree with no canon/ at all is the one line of 5.2, exit 1.
+group: names
+source: as-given
+tree:
+  .generated/registry.json: |
+    {"entries": {}, "codes": {}}
+exit: 1
+lines:
+- "canon.source: canon/: missing; run ./dev canon pull"

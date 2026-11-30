@@ -10,9 +10,10 @@ section 4 of the naming conventions, writes `canon/SOURCE.toml`, then writes aga
 derived from `canon/` alone (the machine tables, `feature_keys.py`, `retired-names.toml`), stages
 exactly what it wrote and prints the commit message. It refuses a staged index, an uncommitted
 change in the workspace, a missing file, a card that breaks 00's 5.5 and a row of section 4 that
-is not three cells; on a refusal `canon/` and the derived files are left as they were.
-Exit 0 pulled or nothing to pull, 1 refused, 2 could not run (a failed Git, a file that does not
-parse; `.canon-pull/` is removed).
+is not three cells; on a refusal `canon/` and the derived files are left as they were, and on any
+failure of a generator `canon/` is put back before the failure is raised.
+Exit 0 pulled or nothing to pull, 1 refused, 2 could not run (no Git or a failed one, a file that
+does not parse, is not UTF-8 or cannot be read or written; `.canon-pull/` is removed).
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ import machines
 import retired
 from names import (
     COPIED,
+    FAMILY_FILES,
     FILES,
     CanonUnreadable,
     Refusal,
@@ -42,8 +44,9 @@ from names import (
     join_lines,
     read_yaml,
     take_list,
+    toml_string,
 )
-from source import RECORD, check_source, file_hash
+from source import RECORD, check_source, hash_file
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 # The two other places of the research workspace a pull reads (A3): the cards, and the naming
@@ -70,10 +73,14 @@ class Pulled:
 
 
 def run_git(where: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", "-C", str(where), *args],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
-    )  # fmt: skip
+    """Git in `where`. Raises PullError (exit 2) where there is no Git to run."""
+    try:
+        return subprocess.run(
+            ["git", "-C", str(where), *args],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+        )  # fmt: skip
+    except FileNotFoundError as error:
+        raise PullError("canon pull: git: not found; install Git or put it on PATH") from error
 
 
 def read_canon_dir() -> Path:
@@ -138,9 +145,7 @@ def find_spelling_notes(folder: Path, canon_rel: str) -> list[str]:
     """A3 step 5a: each two entries of one family that have one code spelling, as a note. A file
     that does not parse, or has no list `entries`, raises CanonUnreadable (exit 2)."""
     notes: list[str] = []
-    for name in COPIED:
-        if name == "objects.map.yaml":
-            continue
+    for name in FAMILY_FILES:
         shown = f"{canon_rel}/{name}"
         document = read_yaml(folder / name, shown, "canon pull")
         entries = take_list(document, "entries", shown, "canon pull")
@@ -202,9 +207,19 @@ def make_folder(
         folder / "retired.yaml",
         retired.make_retired_yaml(naming.read_text(encoding="utf-8"), NAMING),
     )
-    hashes = "".join(f'"{name}" = "{file_hash(folder / name)}"\n' for name in sorted(FILES))
-    write_text(
-        folder / RECORD, f'{SOURCE_HEAD}commit = "{commit}"\ndate = "{date}"\n\n[files]\n{hashes}'
+    hashes = {name: hash_file(folder / name) for name in FILES}
+    write_text(folder / RECORD, make_record(commit, date, hashes))
+
+
+def make_record(commit: str, date: str, hashes: dict[str, str]) -> str:
+    """The text of `canon/SOURCE.toml` (5.2): its first line, `commit`, `date` and `files`, the
+    hash of each file name, by name. Pure."""
+    files = "".join(
+        f"{toml_string(name)} = {toml_string(hashes[name])}\n" for name in sorted(hashes)
+    )
+    return (
+        f"{SOURCE_HEAD}commit = {toml_string(commit)}\ndate = {toml_string(date)}\n\n"
+        f"[files]\n{files}"
     )
 
 
@@ -307,7 +322,9 @@ def pull(root: Path, canon_dir: Path) -> Pulled:
     staging.rename(canon)
     try:
         derived, derived_notes = derive(root)
-    except (Refusal, CanonUnreadable) as error:
+    except BaseException as error:
+        # Any failure of a generator, a refusal or not, puts canon/ back as it was first (A3,
+        # step 6); nothing derived has been written yet.
         shutil.rmtree(canon)
         if before.exists():
             before.rename(canon)
@@ -353,6 +370,10 @@ def main(argv: list[str]) -> int:
         pulled = pull(root, read_canon_dir())
     except (PullError, CanonUnreadable) as error:
         print(error, file=sys.stderr)
+        return 2
+    except (OSError, UnicodeDecodeError) as error:
+        # A file that cannot be read, written or renamed, or that is not UTF-8: could not run.
+        print(f"canon pull: could not run: {join_lines(error)}", file=sys.stderr)
         return 2
     except Refusal as refusal:
         print("\n".join(refusal.lines))

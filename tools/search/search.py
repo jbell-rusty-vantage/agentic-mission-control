@@ -44,6 +44,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools" / "canon"))
 from names import (  # noqa: E402 (tools/canon is a folder of modules, not a package)
     FILES,
     CanonUnreadable,
+    read_member_names,
     read_yaml,
     take_list,
 )
@@ -341,32 +342,27 @@ def load_corpus(root: Path, paths: list[Path]) -> list[Doc]:
 # --- the canon's rows (00, section 7.3) ---------------------------------------------------------
 
 
-def _text(value: Any) -> str:
+def _format_text(value: Any) -> str:
+    """A cell as text; a missing cell is the empty text."""
     return "" if value is None else str(value)
 
 
-def _names(value: Any) -> str:
-    """A list of members or states: each a string, or the `name` of a mapping."""
-    if not isinstance(value, list):
-        return _text(value)
-    out = []
-    for item in value:
-        out.append(_text(item.get("name")) if isinstance(item, dict) else _text(item))
-    return ", ".join(s for s in out if s)
-
-
-def _strings(value: Any) -> list[str]:
+def _list_texts(value: Any) -> list[str]:
+    """A cell that holds a list, or one value, as a list of texts; a missing value is left out."""
     if not isinstance(value, list):
         return [] if value is None else [str(value)]
     return [str(v) for v in value if v is not None]
 
 
 def describe_row(row: dict[str, Any]) -> str:
+    """A row's description: the first of DESCRIPTION_KEYS it has; members and states joined."""
     for key in DESCRIPTION_KEYS:
         value = row.get(key)
         if value in (None, "", []):
             continue
-        return _names(value) if key in ("members", "states") else _text(value)
+        if key in ("members", "states") and isinstance(value, list):
+            return ", ".join(read_member_names(value))
+        return _format_text(value)
     return ""
 
 
@@ -395,12 +391,12 @@ def find_words_lines(text: str, count: int) -> list[int] | None:
 
 
 def make_canon_row(file: str, doc_type: str, row: dict[str, Any], line_base: int | None) -> Doc:
-    name = _text(row.get("name"))
+    name = _format_text(row.get("name"))
     if file == "fields.yaml":
-        name = f"{_text(row.get('object'))} . {name}"
-    aliases = _strings(row.get("also_written"))
+        name = f"{_format_text(row.get('object'))} . {name}"
+    aliases = _list_texts(row.get("also_written"))
     description = describe_row(row)
-    words = _text(row.get("words"))
+    words = _format_text(row.get("words"))
     return Doc(
         path=f"canon/{file}#{name}",
         doc_type=doc_type,
@@ -415,7 +411,7 @@ def make_canon_row(file: str, doc_type: str, row: dict[str, Any], line_base: int
         },
         lines=[line.rstrip() for line in words.splitlines()],
         line_base=line_base,
-        ids=_strings(row.get("decided_by")),
+        ids=_list_texts(row.get("decided_by")),
     )
 
 

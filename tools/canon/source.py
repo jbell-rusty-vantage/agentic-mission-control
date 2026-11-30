@@ -14,15 +14,16 @@ import re
 import tomllib
 from datetime import datetime
 from pathlib import Path
+from typing import Any, NoReturn
 
-from names import FILES, CanonUnreadable, Violation
+from names import FILES, CanonUnreadable, Violation, join_lines
 
 RECORD = "SOURCE.toml"
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _HASH = re.compile(r"sha256:[0-9a-f]{64}")
 
 
-def file_hash(path: Path) -> str:
+def hash_file(path: Path) -> str:
     """The hash of a file's bytes as SOURCE.toml writes it."""
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -44,7 +45,7 @@ def report_line(path: str, what: str) -> Violation:
 
 def check_source(root: Path) -> list[Violation]:
     """A2: the lines of `canon.source` for the tree at `root`. Raises CanonUnreadable (exit 2) when
-    `canon/SOURCE.toml` does not parse."""
+    `canon/SOURCE.toml` does not parse, or a file of `canon/` cannot be read."""
     canon = root / "canon"
     if not canon.is_dir():
         return [report_line("canon/", "missing; run ./dev canon pull")]
@@ -57,6 +58,25 @@ def check_source(root: Path) -> list[Violation]:
         raise CanonUnreadable(
             report_line(f"canon/{RECORD}", f"does not parse: {error}").text()
         ) from error
+    except OSError as error:
+        raise_unreadable(f"canon/{RECORD}", error)
+    try:
+        return check_record(canon, data)
+    except OSError as error:
+        where = Path(error.filename) if error.filename else canon
+        shown = where.relative_to(root) if where.is_relative_to(root) else where
+        raise_unreadable(shown.as_posix(), error)
+
+
+def raise_unreadable(shown: str, error: OSError) -> NoReturn:
+    """CanonUnreadable for a path of `canon/` that cannot be read: one line, exit 2."""
+    raise CanonUnreadable(
+        report_line(shown, f"cannot be read: {join_lines(error.strerror or error)}").text()
+    ) from error
+
+
+def check_record(canon: Path, data: dict[str, Any]) -> list[Violation]:
+    """A2 steps 3 to 5: the record's fields, then each file of `canon/` held to it."""
     found: list[Violation] = []
     where = f"canon/{RECORD}"
     commit = data.get("commit")
@@ -78,7 +98,7 @@ def check_source(root: Path) -> list[Violation]:
         if not path.is_file():
             found.append(report_line(f"canon/{name}", f"listed in canon/{RECORD} and missing"))
         elif not (isinstance(files[name], str) and _HASH.fullmatch(files[name])) or (
-            file_hash(path) != files[name]
+            hash_file(path) != files[name]
         ):
             found.append(
                 report_line(

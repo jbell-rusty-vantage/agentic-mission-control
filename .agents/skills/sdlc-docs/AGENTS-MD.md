@@ -6,8 +6,8 @@
 2. Read before editing: the directive, branch and dirty-work checks, the ideas pointer (hand-written).
 3. `<!-- BEGIN:sdlc-infra -->`: the pointer to `docs/INFRASTRUCTURE.md` and the most used commands
    (generated, ≤400 B).
-4. Invariants, starting with the **Authority** line: code is the truth for what runs, ADRs for what
-   was decided, concepts explain both, programs are working material (hand-written).
+4. Invariants (hand-written). In Mission Control the order of authority is not one of them: its root guide
+   carries the three sentences of specification 00's 14.5 under "Provenance", and no other guide restates them.
 5. `<!-- BEGIN:sdlc v=<version> src=<digest> -->` (generated, ≤8 KiB): repository guide; knowledge by
    category (one `- name — questions[0]` line per concept; a category above twelve concepts collapses
    to names only, pinned concepts first); the **code map** (`<dir> — <purpose>`, one line per module

@@ -11,12 +11,14 @@ and never imports a file it reads; it reads SQL and JSON as text (00, 7.1, invar
 What the rest of `tools/canon/` and `tools/search/` share is here too: the types of 7.1, the one
 refusal (`Refusal`, exit 1) and the one "could not read" (`CanonUnreadable`, exit 2), the twelve
 file names of `canon/` (`COPIED`, `MADE`, `FILES`), the one reader of a canon YAML file
-(`read_yaml`), and the one writer of a TOML string (`toml_string`).
+(`read_yaml`), the one reader of a set's members or a machine's states (`read_member_names`), and
+the one writer of a TOML string (`toml_string`).
 
 `tools/canon/` is a folder of modules, not a package: an entry script puts this folder on
-`sys.path`. It imports nothing under `src/` or `packages/`. PyYAML is imported only inside the
-functions that read YAML, so a module that needs only the shared types (`why.py`) runs on the
-standard library.
+`sys.path`. It imports nothing under `src/` or `packages/`, and nothing of `tools/quality/`: the
+Canon enforcer reads the waiting list and gives `name_rule` its paths. PyYAML is imported only
+inside the functions that read YAML, so a module that needs only the shared types (`why.py`) runs
+on the standard library.
 """
 
 from __future__ import annotations
@@ -24,7 +26,6 @@ from __future__ import annotations
 import ast
 import json
 import re
-import sys
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -238,7 +239,7 @@ def _read_canon_file(canon_dir: Path, name: str, key: str) -> list[dict[str, Any
     return [item for item in items if isinstance(item, dict)]
 
 
-def _strings(value: object) -> list[str]:
+def _take_strings(value: object) -> list[str]:
     """The strings of a cell that holds a string or a list of them; nothing else is read."""
     if isinstance(value, str):
         return [value]
@@ -247,8 +248,10 @@ def _strings(value: object) -> list[str]:
     return []
 
 
-def _member_names(value: object) -> list[str]:
-    """A set's members or a machine's states: each a string, or the `name` of a mapping."""
+def read_member_names(value: object) -> list[str]:
+    """A set's `members` or a machine's `states`, as the canon writes them: each a string, or the
+    `name` of a mapping; nothing else is read. The one reader of both, for the name rule, the
+    machine tables and the search."""
     names: list[str] = []
     for item in value if isinstance(value, list) else []:
         if isinstance(item, str):
@@ -258,7 +261,7 @@ def _member_names(value: object) -> list[str]:
     return names
 
 
-def _spelled(entries: list[dict[str, Any]], held: frozenset[str]) -> dict[str, str]:
+def _map_spellings(entries: list[dict[str, Any]], held: frozenset[str]) -> dict[str, str]:
     """For each entry, the code spelling of each `also_written` value that is not itself a name of
     the family, mapped to the entry's name as the canon writes it (A1, step 1). The first entry
     of the file wins where two map one spelling."""
@@ -267,14 +270,14 @@ def _spelled(entries: list[dict[str, Any]], held: frozenset[str]) -> dict[str, s
         name = entry.get("name")
         if not isinstance(name, str):
             continue
-        for other in _strings(entry.get("also_written")):
+        for other in _take_strings(entry.get("also_written")):
             spelling = code_spelling(other)
             if spelling and spelling not in held:
                 spelled.setdefault(spelling, name)
     return spelled
 
 
-def _wholly_bracketed(name: str) -> bool:
+def _is_wholly_bracketed(name: str) -> bool:
     return not code_spelling(name)
 
 
@@ -303,17 +306,17 @@ def load_canon(canon_dir: Path) -> Canon:
     object_written: dict[str, str] = {}
     for entry in files["fields.yaml"]:
         obj, name = entry.get("object"), entry.get("name")
-        if not isinstance(obj, str) or not isinstance(name, str) or _wholly_bracketed(name):
+        if not isinstance(obj, str) or not isinstance(name, str) or _is_wholly_bracketed(name):
             continue
         key = code_spelling(obj)
         fields.setdefault(key, set()).add(code_spelling(name))
         object_written.setdefault(key, obj)
     for entry in files["fields.yaml"]:
         obj, name = entry.get("object"), entry.get("name")
-        if not isinstance(obj, str) or not isinstance(name, str) or _wholly_bracketed(name):
+        if not isinstance(obj, str) or not isinstance(name, str) or _is_wholly_bracketed(name):
             continue
         key = code_spelling(obj)
-        for other in _strings(entry.get("also_written")):
+        for other in _take_strings(entry.get("also_written")):
             spelling = code_spelling(other)
             if spelling and spelling not in fields[key]:
                 field_spelled.setdefault(key, {}).setdefault(spelling, name)
@@ -328,16 +331,18 @@ def load_canon(canon_dir: Path) -> Canon:
             continue
         kept = code_spelling(keep)
         object_written[kept] = keep
-        for name in [keep, *_strings(row.get("names"))]:
+        for name in [keep, *_take_strings(row.get("names"))]:
             objects.setdefault(code_spelling(name), kept)
 
     set_members = frozenset(
-        code_spelling(m) for e in files["closed-sets.yaml"] for m in _member_names(e.get("members"))
+        code_spelling(m)
+        for e in files["closed-sets.yaml"]
+        for m in read_member_names(e.get("members"))
     )
     states = frozenset(
         code_spelling(state)
         for entry in files["state-machines.yaml"]
-        for state in _member_names(entry.get("states"))
+        for state in read_member_names(entry.get("states"))
     )
 
     def names_of(entries: list[dict[str, Any]]) -> frozenset[str]:
@@ -362,11 +367,11 @@ def load_canon(canon_dir: Path) -> Canon:
         operations=operations,
         codes=frozenset(m.upper() for m in set_members),
         spelled={
-            "table": _spelled(table_entries, held_data),
-            "function": _spelled(function_entries, held_data),
-            "read": _spelled(read_entries, held_data),
-            "event type": _spelled(files["events.yaml"], events),
-            "operation": _spelled(files["operations.yaml"], operations),
+            "table": _map_spellings(table_entries, held_data),
+            "function": _map_spellings(function_entries, held_data),
+            "read": _map_spellings(read_entries, held_data),
+            "event type": _map_spellings(files["events.yaml"], events),
+            "operation": _map_spellings(files["operations.yaml"], operations),
         },
         field_spelled=field_spelled,
         object_written=object_written,
@@ -380,14 +385,13 @@ def load_canon(canon_dir: Path) -> Canon:
 CONTRACT = "packages/mission-control-db-contract"
 DOMAIN = "src/mission_control/domain"
 SNAPSHOT = ".generated/registry.json"
-WAITING_LIST = "tools/quality/waiting.toml"
 STAND_INS = "tools/quality/stand-ins.toml"
 # The row of `tools/quality/stand-ins.toml` that lets the rule run without the registry's snapshot
 # until MCB-3 commits the first one (MCB-4, "Then complete"). Its `name` is matched exactly.
 SNAPSHOT_STANDIN = "canon.name without the registry's snapshot"
 
 
-def _covered(path: str, waiting: frozenset[str]) -> bool:
+def _is_covered(path: str, waiting: frozenset[str]) -> bool:
     """True when the waiting list covers `path` (A1, step 2), or when it lies under
     `tests/enforcers/`. An entry covers its own path and every path under it, as
     `waiting.Entry.covers` says: here as the path and each folder above it."""
@@ -451,7 +455,7 @@ def _skip_literal(text: str, i: int) -> int:
     return i
 
 
-def _closing(text: str, opening: int) -> int:
+def _find_closing(text: str, opening: int) -> int:
     """The offset of the bracket that closes the one at `opening`, literals skipped; the end of
     the text when it is not closed."""
     depth, i = 0, opening
@@ -499,7 +503,7 @@ def _split_items(text: str, start: int, end: int) -> list[tuple[int, str]]:
     return items
 
 
-def _line(text: str, offset: int) -> int:
+def _find_line(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
@@ -521,60 +525,62 @@ _LITERAL = re.compile(r"'((?:[^']|'')*)'")
 _APPEND_EVENT = re.compile(r"\bappend_event\s*\(", re.IGNORECASE)
 
 
-def _table_names(path: str, sql: str) -> Iterator[Declared]:
+def _read_table_names(path: str, sql: str) -> Iterator[Declared]:
     """A1, step 3a: each table, its columns as fields, and each quoted literal of a `CHECK (... IN
     (...))` list as a member."""
     for match in _CREATE_TABLE.finditer(sql):
         table = match.group(1)
-        yield Declared("table", table, path, _line(sql, match.start(1)), None)
+        yield Declared("table", table, path, _find_line(sql, match.start(1)), None)
         opening = match.end() - 1
-        for offset, item in _split_items(sql, opening + 1, _closing(sql, opening)):
+        for offset, item in _split_items(sql, opening + 1, _find_closing(sql, opening)):
             if _NOT_A_COLUMN.match(item):
                 continue
             word = _FIRST_WORD.match(item)
             if word:
-                yield Declared("field", word.group(1), path, _line(sql, offset), table)
+                yield Declared("field", word.group(1), path, _find_line(sql, offset), table)
     for check in _CHECK.finditer(sql):
         opening = check.end() - 1
-        end = _closing(sql, opening)
+        end = _find_closing(sql, opening)
         for listed in _IN_LIST.finditer(sql, opening, end):
             list_open = listed.end() - 1
-            list_end = _closing(sql, list_open)
+            list_end = _find_closing(sql, list_open)
             for literal in _LITERAL.finditer(sql, list_open, list_end):
                 member = literal.group(1).replace("''", "'")
-                yield Declared("member", member, path, _line(sql, literal.start()), None)
+                yield Declared("member", member, path, _find_line(sql, literal.start()), None)
 
 
-def _function_names(path: str, sql: str) -> Iterator[Declared]:
+def _read_function_names(path: str, sql: str) -> Iterator[Declared]:
     """A1, step 3b: each function, and the quoted `p_type` of each call of `append_event`."""
     for match in _CREATE_FUNCTION.finditer(sql):
-        yield Declared("function", match.group(1), path, _line(sql, match.start(1)), None)
+        yield Declared("function", match.group(1), path, _find_line(sql, match.start(1)), None)
     for call in _APPEND_EVENT.finditer(sql):
         opening = call.end() - 1
-        arguments = _split_items(sql, opening + 1, _closing(sql, opening))
+        arguments = _split_items(sql, opening + 1, _find_closing(sql, opening))
         if len(arguments) < 3:
             continue
         offset, third = arguments[2]
         literal = _LITERAL.fullmatch(third)
         if literal:
             event = literal.group(1).replace("''", "'")
-            yield Declared("event type", event, path, _line(sql, offset), None)
+            yield Declared("event type", event, path, _find_line(sql, offset), None)
 
 
-def _sql_names(root: Path, waiting: frozenset[str]) -> Iterator[Declared]:
+def _read_sql_names(root: Path, waiting: frozenset[str]) -> Iterator[Declared]:
     for folder in ("tables", "functions", "internal", "reads"):
         base = root / CONTRACT / folder
         if not base.is_dir():
             continue
         for file in sorted(base.glob("*.sql")):
             path = f"{CONTRACT}/{folder}/{file.name}"
-            if _covered(path, waiting):
+            if _is_covered(path, waiting):
                 continue
             if folder == "reads":  # 3c: the file's name is the read; nothing inside it is read
                 yield Declared("read", file.stem, path, None, None)
                 continue
             sql = _blank_comments(_read_text(root, path))
-            yield from (_table_names if folder == "tables" else _function_names)(path, sql)
+            yield from (_read_table_names if folder == "tables" else _read_function_names)(
+                path, sql
+            )
 
 
 # --- Place two: the Python of the domain ---------------------------------------------------------
@@ -586,17 +592,17 @@ def _is_name(node: ast.expr, name: str) -> bool:
     )
 
 
-def _literal_strings(node: ast.expr) -> list[ast.Constant] | None:
+def _read_literal_strings(node: ast.expr) -> list[ast.Constant] | None:
     """The string constants of a `Literal[...]`, nested Literals and unions of Literals flattened;
     None when the value is no Literal at all."""
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        parts = [_literal_strings(node.left), _literal_strings(node.right)]
+        parts = [_read_literal_strings(node.left), _read_literal_strings(node.right)]
         if all(part is None for part in parts):
             return None
         return [constant for part in parts if part for constant in part]
     if isinstance(node, ast.Subscript) and _is_name(node.value, "Union"):
         elements = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
-        found = [_literal_strings(element) for element in elements]
+        found = [_read_literal_strings(element) for element in elements]
         if all(part is None for part in found):
             return None
         return [constant for part in found if part for constant in part]
@@ -607,12 +613,12 @@ def _literal_strings(node: ast.expr) -> list[ast.Constant] | None:
             if isinstance(element, ast.Constant) and isinstance(element.value, str):
                 constants.append(element)
             else:
-                constants.extend(_literal_strings(element) or [])
+                constants.extend(_read_literal_strings(element) or [])
         return constants
     return None
 
 
-def _python_names(path: str, source: str) -> Iterator[Declared]:
+def _read_python_names(path: str, source: str) -> Iterator[Declared]:
     """A1, step 4: the members of the module-level `Literal` aliases and `StrEnum` classes whose
     names do not begin with `_`. An import, a function's body and a class's body are not read."""
     try:
@@ -633,17 +639,17 @@ def _python_names(path: str, source: str) -> Iterator[Declared]:
         elif isinstance(statement, ast.TypeAlias) and isinstance(statement.name, ast.Name):
             alias, value = statement.name.id, statement.value
         if alias is not None and value is not None and not alias.startswith("_"):
-            for constant in _literal_strings(value) or []:
+            for constant in _read_literal_strings(value) or []:
                 yield Declared("member", constant.value, path, constant.lineno, None)
         if (
             isinstance(statement, ast.ClassDef)
             and not statement.name.startswith("_")
             and any(_is_name(base, "StrEnum") for base in statement.bases)
         ):
-            yield from _enum_members(path, statement)
+            yield from _read_enum_members(path, statement)
 
 
-def _enum_members(path: str, enum: ast.ClassDef) -> Iterator[Declared]:
+def _read_enum_members(path: str, enum: ast.ClassDef) -> Iterator[Declared]:
     for statement in enum.body:
         target: ast.expr | None = None
         value: ast.expr | None = None
@@ -659,20 +665,20 @@ def _enum_members(path: str, enum: ast.ClassDef) -> Iterator[Declared]:
             yield Declared("member", target.id.lower(), path, statement.lineno, None)
 
 
-def _domain_names(root: Path, waiting: frozenset[str]) -> Iterator[Declared]:
+def _read_domain_names(root: Path, waiting: frozenset[str]) -> Iterator[Declared]:
     base = root / DOMAIN
     if not base.is_dir():
         return
     for file in sorted(base.rglob("*.py")):
         path = file.relative_to(root).as_posix()
-        if not _covered(path, waiting):
-            yield from _python_names(path, _read_text(root, path))
+        if not _is_covered(path, waiting):
+            yield from _read_python_names(path, _read_text(root, path))
 
 
 # --- Place three: the registry's snapshot ----------------------------------------------------
 
 
-def _snapshot_names(root: Path) -> Iterator[Declared]:
+def _read_snapshot_names(root: Path) -> Iterator[Declared]:
     """A1, step 5: the operations, the top-level fields of each request and reply schema, and the
     refusal codes of `.generated/registry.json`."""
     file = root / SNAPSHOT
@@ -707,9 +713,9 @@ def declared_names(root: Path, waiting: frozenset[str], *, snapshot: bool = True
     """A1, steps 2 to 5: every name declared in the three places, but on a path the waiting list
     covers or under `tests/enforcers/`. With `snapshot` false, the registry's snapshot is not
     read (the stand-in of `tools/quality/stand-ins.toml`). Raises CanonUnreadable."""
-    declared = [*_sql_names(root, waiting), *_domain_names(root, waiting)]
-    if snapshot and not _covered(SNAPSHOT, waiting):
-        declared.extend(_snapshot_names(root))
+    declared = [*_read_sql_names(root, waiting), *_read_domain_names(root, waiting)]
+    if snapshot and not _is_covered(SNAPSHOT, waiting):
+        declared.extend(_read_snapshot_names(root))
     return declared
 
 
@@ -720,7 +726,7 @@ def declared_names(root: Path, waiting: frozenset[str], *, snapshot: bool = True
 MEMBER_FILES = "canon/closed-sets.yaml, canon/state-machines.yaml"
 
 
-def _another_way(name: str, held: frozenset[str], spelled: dict[str, str]) -> str | None:
+def _find_other_spelling(name: str, held: frozenset[str], spelled: dict[str, str]) -> str | None:
     """The canon's spelling of a name that failed, when its code spelling is held or `spelled`
     maps it (A1, step 6c): the held code spelling, or the canon's name `spelled` gives."""
     spelling = code_spelling(name)
@@ -729,7 +735,7 @@ def _another_way(name: str, held: frozenset[str], spelled: dict[str, str]) -> st
     return spelled.get(spelling)
 
 
-def _held(
+def _check_held(
     declared: Declared,
     held: frozenset[str],
     spelled: dict[str, str],
@@ -739,7 +745,7 @@ def _held(
 ) -> Violation | None:
     if declared.name in held:
         return None
-    other = _another_way(declared.name, held, spelled)
+    other = _find_other_spelling(declared.name, held, spelled)
     what = (
         f"{subject} is spelled another way; the canon writes {other} ({source})"
         if other is not None
@@ -761,7 +767,7 @@ def _check_field(
         subject = f"field {declared.name} of {owner}"
     else:
         subject = f"column {declared.name} of table {owner}"
-    return _held(
+    return _check_held(
         declared,
         canon.fields[obj],
         canon.field_spelled.get(obj, {}),
@@ -771,7 +777,7 @@ def _check_field(
     )
 
 
-def _unheld_owner(path: str, owner: str, line: int | None) -> Violation:
+def _report_unheld_owner(path: str, owner: str, line: int | None) -> Violation:
     if path == SNAPSHOT:
         side = "request" if owner.endswith(" request") else "reply"
         what = (
@@ -795,7 +801,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
         violation: Violation | None = None
         match d.name_class:
             case "table":
-                violation = _held(
+                violation = _check_held(
                     d,
                     canon.tables,
                     canon.spelled.get("table", {}),
@@ -804,7 +810,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
                     "canon/data.yaml",
                 )
             case "function":
-                violation = _held(
+                violation = _check_held(
                     d,
                     canon.functions,
                     canon.spelled.get("function", {}),
@@ -813,7 +819,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
                     "canon/data.yaml",
                 )
             case "read":
-                violation = _held(
+                violation = _check_held(
                     d,
                     canon.reads,
                     canon.spelled.get("read", {}),
@@ -824,7 +830,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
             case "field":
                 violation = _check_field(canon, d, unheld)
             case "member":
-                violation = _held(
+                violation = _check_held(
                     d,
                     canon.members,
                     {},
@@ -833,7 +839,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
                     MEMBER_FILES,
                 )
             case "event type":
-                violation = _held(
+                violation = _check_held(
                     d,
                     canon.events,
                     canon.spelled.get("event type", {}),
@@ -842,7 +848,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
                     "canon/events.yaml",
                 )
             case "operation":
-                violation = _held(
+                violation = _check_held(
                     d,
                     canon.operations,
                     canon.spelled.get("operation", {}),
@@ -864,7 +870,7 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
         if violation is not None:
             found.append(violation)
     for (path, owner), line in unheld.items():
-        found.append(_unheld_owner(path, owner, table_lines.get((path, owner), line)))
+        found.append(_report_unheld_owner(path, owner, table_lines.get((path, owner), line)))
     return sorted(found, key=lambda v: (v.path, v.line or 0))
 
 
@@ -885,29 +891,7 @@ def _read_toml(root: Path, path: str) -> dict[str, Any] | None:
         raise CanonUnreadable(f"canon.name: {path}: does not parse: {join_lines(error)}") from error
 
 
-def read_waiting(root: Path) -> frozenset[str]:
-    """The `path` of every entry of the root's waiting list, read by the Waiting enforcer's own
-    reader (`waiting.parse_list`, 02's 5.16); a missing list is an empty one. Raises
-    CanonUnreadable where that reader refuses the list."""
-    file = root / WAITING_LIST
-    if not file.is_file():
-        return frozenset()
-    quality = str(Path(__file__).resolve().parents[1] / "quality")
-    if quality not in sys.path:
-        sys.path.append(quality)  # tools/quality is a folder of modules, not a package
-    from _enforcer import EnforcerError
-    from waiting import parse_list
-
-    text = read_file(root, WAITING_LIST, "canon.name")
-    try:
-        entries = parse_list(text, WAITING_LIST)
-    except EnforcerError as error:
-        what = str(error).removeprefix(WAITING_LIST).removeprefix(":").strip()
-        raise CanonUnreadable(f"canon.name: {WAITING_LIST}: {what}") from error
-    return frozenset(entry.path for entry in entries)
-
-
-def _snapshot_stood_in(root: Path) -> bool:
+def _is_snapshot_stood_in(root: Path) -> bool:
     data = _read_toml(root, STAND_INS)
     rows = data.get("standin", []) if data is not None else []
     return isinstance(rows, list) and any(
@@ -915,18 +899,18 @@ def _snapshot_stood_in(root: Path) -> bool:
     )
 
 
-def name_rule(root: Path) -> tuple[list[Violation], list[str]]:
+def name_rule(root: Path, waiting: frozenset[str]) -> tuple[list[Violation], list[str]]:
     """The rule `canon.name` on a root: its lines, and the notes for standard error.
 
-    Raises CanonUnreadable, whose message is the whole line, where A1 exits 2. While the
+    `waiting` is the `path` of every entry of the root's waiting list, which the Canon enforcer
+    reads. Raises CanonUnreadable, whose message is the whole line, where A1 exits 2. While the
     registry's snapshot is missing and the root's `tools/quality/stand-ins.toml` holds the row
     SNAPSHOT_STANDIN, the rule reads its two other places and notes that the snapshot's names are
     not read yet, in place of A1 step 5's exit 2 (MCB-4; MCB-3 removes the row)."""
     canon = load_canon(root / "canon")
-    waiting = read_waiting(root)
     notes: list[str] = []
     snapshot = True
-    if not (root / SNAPSHOT).is_file() and _snapshot_stood_in(root):
+    if not (root / SNAPSHOT).is_file() and _is_snapshot_stood_in(root):
         snapshot = False
         notes.append(
             f"canon.name: {SNAPSHOT}: missing; the operations, the refusal codes and the fields "

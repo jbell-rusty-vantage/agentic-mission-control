@@ -29,7 +29,6 @@ cannot be read.
 
 from __future__ import annotations
 
-import hashlib
 import subprocess
 import sys
 from collections.abc import Callable
@@ -51,6 +50,7 @@ import machines  # noqa: E402
 import pull  # noqa: E402
 import retired  # noqa: E402
 from names import CanonUnreadable, Refusal  # noqa: E402
+from source import RECORD, hash_file  # noqa: E402
 
 Case = dict[str, Any]
 Seen = dict[str, Any]
@@ -72,23 +72,19 @@ def write_tree(tree: Path, files: dict[str, str]) -> None:
 
 
 def write_source(tree: Path, record: dict[str, str]) -> None:
-    """The record a pull would write: every file of the tree's `canon/`, hashed, with the case's
-    `commit` and `date` where it gives them."""
+    """The record a pull would write, by the pull's own writer: every file of the tree's `canon/`,
+    hashed, with the case's `commit` and `date` where it gives them."""
     canon = tree / "canon"
-    lines = [
-        "# canon/SOURCE.toml: written by ./dev canon pull. Never edited by hand.",
-        f'commit = "{record.get("commit", SOURCE_COMMIT)}"',
-        f'date = "{record.get("date", SOURCE_DATE)}"',
-        "",
-        "[files]",
-    ]
-    if canon.is_dir():
-        for file in sorted(canon.iterdir()):
-            if file.is_file() and file.name != "SOURCE.toml":
-                digest = hashlib.sha256(file.read_bytes()).hexdigest()
-                lines.append(f'"{file.name}" = "sha256:{digest}"')
     canon.mkdir(parents=True, exist_ok=True)
-    (canon / "SOURCE.toml").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+    hashes = {
+        file.name: hash_file(file)
+        for file in canon.iterdir()
+        if file.is_file() and file.name != RECORD
+    }
+    text = pull.make_record(
+        record.get("commit", SOURCE_COMMIT), record.get("date", SOURCE_DATE), hashes
+    )
+    (canon / RECORD).write_bytes(text.encode("utf-8"))
 
 
 def run_case(call: Callable[[], Seen]) -> Seen:

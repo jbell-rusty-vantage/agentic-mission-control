@@ -757,7 +757,10 @@ def check_refs(graph: Graph, where: str, info: dict[str, Any]) -> list[str]:
 def resolve_hint(ident: str) -> str:
     kind = kind_of(ident)
     if kind == "issue":
-        return "not in the Linear snapshot; `./dev trace linear pull` refreshes it"
+        return (
+            "not in the Linear snapshot; "
+            "`python -X utf8 docs/tools/trace.py linear pull` refreshes it"
+        )
     if kind == "session":
         return "no answers file has this `id:`"
     if kind == "decision":
