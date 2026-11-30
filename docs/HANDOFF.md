@@ -10,7 +10,61 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## Last closed: MCB-4, the canon in the repository (OVE-247), 2026-11-30
+## Last closed: MCB-3, the registry, the surfaces, the four processes and the installer (OVE-246), 2026-11-30
+
+**One registry entry gives three surfaces on four processes.** `show_status` answers the same, field for field but the
+request id, through `POST /v1/reads/show_status`, the MCP tool at `/mcp` and `missionctl show_status --json`, on the four
+processes `./dev up` starts after the installer.
+
+- **The edge** (01's 7.2 to 7.6): `domain/surface/` (`edge_types`, `operation_registry` with A1's every reason, `shape`,
+  `contract_hash`, `snapshot`, `changed_since`, `reads_compatible`, RFC 8785 JSON; `surface_generator` with `routes`,
+  `mcp_tools`, `cli_commands`, `skill_entries`, `check_ceilings`, `tool_list_items`, `envelope`, `to_wire`;
+  `local_operations`, empty until step 2); `application/edge/` (`edge_codes` holds the ten codes and every `why` and
+  remedy as templates, `request_parse` with the one request-id rule, `request_verifier`, `operation_dispatcher` with
+  `dispatch`, `dispatch_for_agent`, `authenticate`, `fault_refusal`, `repeat_passing`, `local_dispatch`, `show_status`,
+  `startup`); `adapters/local/` (`local_issuer_keys`, Ed25519; `seed_principals`, YAML 1.2).
+- **The processes** (7.8, A8): `bootstrap/api_process`, `scheduler_process`, `work_process`, `ingress_process` start through
+  `bootstrap/serving.py` (one request id per start, the start-up checks, and nothing but `GET /healthz` answered until
+  they pass); `bootstrap/process_settings.py` reads 01's `MC_` settings and nothing else (today's `bootstrap/settings.py`
+  waits for its readers); `release.py`; `adapters/postgres/scope.py` holds 7.7 alone (the wrappers type-checked again);
+  `adapters/temporal/temporal_client.py`; `adapters/storage/object_storage_probe.py`.
+- **The installer** `mission-control install [--mint]` (`bootstrap/install.py`, 7.9): schema 1.0.0 under the installer
+  lock, the seed file's tenant, the issuer's keys, the owner's `missionctl` profile; `./dev up` runs it before the
+  processes.
+- **The binders** (7.4): `interfaces/http/api_binder.py`, `interfaces/mcp/mcp_binder.py` (stateless JSON-RPC at `/mcp`),
+  `interfaces/socketio/socketio_binder.py` (authenticates at connect, nothing more), `interfaces/cli/missionctl.py`. Each
+  calls the dispatcher and holds no rule.
+- **`.generated/registry.json`** is the first snapshot, tracked; `canon.name` reads the operations from it. It is written
+  from `snapshot` by a script in the ledger until MCB-6's `./dev docs --snapshot`; `missionctl` reads it.
+- **Deleted**: Redis (code, settings, pin), today's socket server, `bootstrap/cli.py`, `technical_api.py`, `realtime.py`,
+  `interfaces/mcp/__main__.py`, the `token` command, `adapters/auth/operator_token.py`, `scripts/socketio_smoke.py`, and the
+  canon's stand-in path for the missing snapshot.
+- **Stand-ins** (`tools/quality/stand-ins.toml`): `SeedPrincipals` (step 2), `OwnerAuthority` (3), the installer's minting
+  (3), `approximate_tokens` (3), the snapshot's codes being the edge's ten (2). **`directives.toml`** holds 01's 34 rows of
+  16.2 (15 `unenforced` until MCB-6's enforcers).
+- **Tests**: five tables (`operation_registry`, `surface_generator`, `operation_dispatcher`, `startup`, and `missionctl`, a
+  sixth file 01's 18.2 does not name: 01's build questions, entry 26); `tests/acceptance/test_01_architecture.py`.
+- **Evidence**: `./dev accept 01-architecture`: AC-1 to AC-13 pass; AC-14 is written and waits for `./dev docs` (MCB-6).
+  `./dev accept 02-code-organization-and-build-protocol`: AC-4 closes here (with AC-5, AC-6, AC-8).
+- **Readings and conflicts** are 01's build questions, entries 2 to 46 (the research workspace): among them the 7.10
+  signatures the code changed, 5.8 against 9.3 on the profile, EdDSA against `Ed25519`, and the step-1 waiting entries
+  below.
+
+**Left for later issues, by name:**
+
+- **Step 1's gate** must rule on seven step-1 waiting entries of 01 whose importers belong to later steps
+  (`bootstrap/api.py`, `bootstrap/worker.py`, `adapters/temporal/client.py`, `adapters/auth/jwt.py`,
+  `interfaces/cli/exits.py`, `application/guide/operations.py`, `skills/mission-control/references/operations.json`),
+  and on `bootstrap/settings.py` (step 2, readers to step 6) and today's scope helpers in
+  `adapters/postgres/run_control/canonical.py`, which still set `mc.tenant_id` for 25 waiting callers (entries 24, 34, 45).
+- **MCB-6**: `./dev docs` writes `.generated/registry.json`, `skills/mission-control/entries.json` (AC-14), the directives
+  block of `AGENTS.md` and its baseline; `./dev cut release` and the `surfaces.ceilings` enforcer call `check_ceilings` and
+  `reads_compatible`; Redis in `docker-compose.yml` and `.env.example`; `.sdlc/modules.json` still says "make preflight";
+  `.agents/error-solutions/python-inline-async-def.yaml` names the deleted `scripts/socketio_smoke.py`.
+- **Step 2 (04)**: `SeedPrincipals` gives way to the principal table; the edge's four refusals step 1 cannot show
+  (`PERSON_ONLY`, a revoked principal, an `acting_for` with no person, a `service` principal off the API) are walked there.
+
+## Closed before it: MCB-4, the canon in the repository (OVE-247), 2026-11-30
 
 **The canon is in `canon/`**: the ten files of the research workspace's `synthesis/canon/`, byte for byte, with
 `cards.yaml` (the seventeen feature cards' front matter), `retired.yaml` (the naming conventions' section 4) and
