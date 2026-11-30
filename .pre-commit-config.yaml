@@ -7,7 +7,7 @@
 # ty gives type feedback here in seconds.
 
 minimum_pre_commit_version: "3.2.0"
-default_install_hook_types: [pre-commit, commit-msg]
+default_install_hook_types: [pre-commit, commit-msg, post-commit]
 default_stages: [pre-commit]
 
 repos:
@@ -70,6 +70,18 @@ repos:
         language: system
         stages: [commit-msg]
         verbose: true
+      # The first pass after a commit, with no model (owner decisions FV-D183, FV-D186). It writes
+      # what the commit leaves owed (a document that names a changed path, code with no test changed
+      # beside it) into the owed queue, or nothing for a commit of documents, generated files or
+      # formatting. The second pass, a Claude Code hook in .claude/settings.json, acts on that queue.
+      # It cannot fail a commit: Git has already made it.
+      - id: commit-owed
+        name: what the commit leaves owed (first pass, no model)
+        entry: python -X utf8 tools/hooks/commit_owed.py
+        language: system
+        stages: [post-commit]
+        always_run: true
+        pass_filenames: false
       - id: deptry
         name: deptry (dependency drift)
         entry: uv run --no-sync deptry src

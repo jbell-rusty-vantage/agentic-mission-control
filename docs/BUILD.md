@@ -62,6 +62,32 @@ A fixture that proves a part may cost a few dollars. A whole run of a full fixtu
 A gate spends nothing: its proof runs on the scripted model. Read every paid run's cost back and write it in the
 issue's completion and in the handoff.
 
+## The two passes after a commit
+
+Documents and tests are kept in step with the code by two passes that run by themselves after a commit.
+
+1. **Git's pass, with no model**, for every commit by any tool or person: the `post-commit` hook runs
+   `tools/hooks/commit_owed.py`. It writes what the commit leaves owed into the owed queue
+   (`.ledger/owed/<repository>/`): a document that names a path the commit deleted, renamed or changed a good
+   deal; a module guide whose folder gained or lost files; code changed with no file under `tests/` changed
+   beside it. For a commit of documents, generated files, formatting or waiting paths it writes nothing.
+2. **The second pass, on Sonnet 5.5**, after a `git commit` made through Claude Code, by a session or by a
+   sub-agent: the hook in `.claude/settings.json` runs `tools/hooks/second_pass.py`. When something is owed it
+   starts one headless session with hooks off, a spend limit of 0.50 dollars and permission to edit documents
+   only. It edits documents in your working tree, never code and never a test, and it commits nothing. Its
+   report reaches you on your next turn, or at your next commit, sub-agent return or session start.
+
+What this asks of you: when the report says it edited documents, read the diff and commit them with your next
+commit. Its lines under TESTS are a report, not a change: you decide which test earns its place. A commit made
+by Codex or by hand is classified by the first pass and waits in the queue; the second pass takes it at the next
+commit made through Claude Code, or run `python tools/hooks/second_pass.py --drain`.
+
+To leave a commit out, end its message with the trailer `Second-pass: skip`. To switch both passes off for a
+shell, set `DEV_SECOND_PASS=off`. The Git hook is installed by `make hooks` (`prek install`).
+
+The passes are a net, not the contract. The three reviews at a major commit and the issue's "Done when" still
+decide whether the work is complete.
+
 ## The first minute
 
 1. Read `AGENTS.md`, this page, and both tools' `build/STATE.md` in the ledger with the newest handoff of each.
