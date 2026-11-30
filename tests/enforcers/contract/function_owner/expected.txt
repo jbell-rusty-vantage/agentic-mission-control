@@ -1,0 +1,1 @@
+contract.function_owner: create_tenant: owned by mc_owner and in the closed list of installation-scoped functions

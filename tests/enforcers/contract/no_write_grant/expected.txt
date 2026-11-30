@@ -1,0 +1,1 @@
+contract.no_write_grant: lock: mc_api holds INSERT

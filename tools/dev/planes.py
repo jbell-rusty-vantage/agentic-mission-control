@@ -2,7 +2,7 @@
 """Data-plane access, local by default: the registry view and read-only database sessions.
 
 The shared module of the repository kit's K3 part (SPEC-03). One registry of identities,
-``config/planes.toml``, names every plane, its posture, its endpoints and the NAMES of the
+``tools/dev/planes.toml``, names every plane, its posture, its endpoints and the NAMES of the
 variables that hold its credentials; this module never stores or prints a credential value.
 
   planes list                       every plane: kind, location, posture (JSON)
@@ -35,7 +35,7 @@ The ``planes`` commands are standard library only. The ``db`` commands need ``ps
 Exit codes: 0 ok, 1 a query failed, 2 usage error, 3 not ready (driver, credential
 or container missing), 4 refused by policy.
 
-To adopt in another repository: copy this file and ``config/planes.toml`` (keep the planes it
+To adopt in another repository: copy this file and ``tools/dev/planes.toml`` (keep the planes it
 reaches, set ``[registry] workspace``, ``installer`` and ``heads``), then wire ``planes`` and
 ``db`` into its ``./dev``.
 """
@@ -56,7 +56,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-DEFAULT_REGISTRY = Path(__file__).resolve().parents[2] / "config" / "planes.toml"
+DEFAULT_REGISTRY = Path(__file__).resolve().parent / "planes.toml"
+STACK_ENV = (
+    Path(__file__).resolve().parents[2] / "deployments" / "local" / ".generated" / "local.env"
+)
 
 ROLES = ("reader", "runtime", "admin")
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -185,7 +188,9 @@ def load(path: Path | None = None) -> Registry:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise NotReady("NO_REGISTRY", f"{path} does not exist", "add config/planes.toml") from None
+        raise NotReady(
+            "NO_REGISTRY", f"{path} does not exist", "add tools/dev/planes.toml"
+        ) from None
     except tomllib.TOMLDecodeError as error:
         raise PlaneError(
             "REGISTRY_INVALID", f"{path.name} is not valid TOML: {error}", "fix the file"
@@ -305,7 +310,7 @@ def _from_container(names: list[str], port: int, role: str) -> Credential:
             raise Refused(
                 "PORT_MISMATCH",
                 f"container {name} does not publish the registered port {port}",
-                "fix config/planes.toml or the container; the registry is the identity",
+                "fix tools/dev/planes.toml or the container; the registry is the identity",
             )
         env = dict(item.partition("=")[::2] for item in info.get("Config", {}).get("Env", []))
         password = env.get("POSTGRES_PASSWORD", "")
@@ -342,7 +347,7 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
     path = source_path(reg, spec)
     if path is None:
         return _from_container(
-            spec.get("containers") or [spec["container"]], int(plane["port"]), role
+            spec.get("containers") or [spec["container"]], plane_port(plane), role
         )
     name = spec["name"]
     value = read_env_file(path).get(name, "")
@@ -352,15 +357,28 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
     return _from_url(value, role, f"{path.name}:{name}")
 
 
+def plane_port(plane: dict[str, Any]) -> int:
+    """A local plane's port: its `port`, or the value of its `port_setting` in the local stack's
+    `deployments/local/.generated/local.env` when the first `./dev up` wrote another there."""
+    setting = plane.get("port_setting")
+    if setting:
+        local_env = STACK_ENV
+        if local_env.is_file():
+            value = read_env_file(local_env).get(str(setting), "")
+            if value.isdigit():
+                return int(value)
+    return int(plane["port"])
+
+
 def guard_identity(plane_name: str, plane: dict[str, Any], cred: Credential) -> None:
     """Refuse a resolved login that does not point at the registered plane."""
     host, port = str(cred.connect.get("host", "")), int(cred.connect.get("port", 5432))
     if plane["location"] == "local":
-        if host not in LOOPBACK or port != plane["port"]:
+        if host not in LOOPBACK or port != plane_port(plane):
             raise Refused(
                 "NOT_LOOPBACK",
                 f"{plane_name} is local but its {cred.role} login points at another host or port",
-                f"point {cred.source} at 127.0.0.1:{plane['port']}",
+                f"point {cred.source} at 127.0.0.1:{plane_port(plane)}",
             )
         cred.connect.setdefault("sslmode", "disable")
         return

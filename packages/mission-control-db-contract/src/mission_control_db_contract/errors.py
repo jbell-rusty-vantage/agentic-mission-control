@@ -1,17 +1,18 @@
-"""Safe, credential-free diagnostics."""
+"""The two refusals of `mc-db-contract`."""
 
 from __future__ import annotations
 
 
-class ContractError(ValueError):
-    """A blocked gate. Messages never contain credentials, DSNs or row contents."""
+class ContractError(Exception):
+    """A source, a declaration or a cut is refused.
 
-    def __init__(self, message: str, *, code: str = "BLOCKED") -> None:
-        super().__init__(message)
-        self.code = code
+    The tool prints `mc-db-contract <verb>: <it>`."""
 
 
-def sqlstate(exc: BaseException) -> str:
-    """Return only the SQLSTATE of a driver error (never its message/detail text)."""
-    value = getattr(exc, "sqlstate", None)
-    return value if isinstance(value, str) and len(value) == 5 else "unknown"
+class InstallRefused(ContractError):
+    """`install` refuses a database that holds another version, naming both (02, 8, the install)."""
+
+    def __init__(self, held: str, asked: str) -> None:
+        super().__init__(f"the database holds schema version {held}; {asked} was asked for")
+        self.held = held
+        self.asked = asked

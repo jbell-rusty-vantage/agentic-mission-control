@@ -1,0 +1,1 @@
+contract.installation_tables: stray: not in the closed list of installation tables

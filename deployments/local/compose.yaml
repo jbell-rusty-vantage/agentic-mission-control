@@ -1,0 +1,81 @@
+# The local stack of Mission Control (specification 02, 7.4; 07, 7.7): `./dev up` and `./dev down`.
+# Four services: postgres, temporal, temporal-store and object-storage. Every file it reads from
+# `.generated/` is written by the first `./dev up` and never committed.
+#
+# Ports: 7.4's are the defaults. A machine where one is taken sets another in `.generated/local.env`
+# (John's ruling of 2026-11-29; 02's BUILD-QUESTIONS.md, entry 13); `./dev up` passes that file to compose.
+name: mission-control-local
+
+services:
+  postgres:
+    image: postgres:16
+    env_file: .generated/postgres.env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    ports:
+      - "127.0.0.1:${MC_LOCAL_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  temporal-store:
+    # Temporal's own PostgreSQL, apart from the application's; reached only on the compose network.
+    image: postgres:16
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: temporal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    expose:
+      - "5432"
+    volumes:
+      - temporal-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  temporal:
+    # The server image has no schema tool: `./dev up` applies Temporal's schema to temporal-store
+    # with temporalio/admin-tools:1.31.0 before it starts this service (02's BUILD-QUESTIONS.md, entry 14).
+    image: temporalio/server:1.31.0
+    depends_on:
+      temporal-store:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal
+      POSTGRES_SEEDS: temporal-store
+      BIND_ON_IP: 0.0.0.0
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "7233"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    ports:
+      - "127.0.0.1:${MC_LOCAL_TEMPORAL_PORT:-7233}:7233"
+    volumes:
+      - ./temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    restart: unless-stopped
+
+  object-storage:
+    # SeaweedFS in one container, its default command `weed mini -dir=/data` (07, 7.7). It makes the
+    # custody bucket S3_BUCKET names when it starts.
+    image: chrislusf/seaweedfs:4.55
+    env_file: .generated/object-storage.env
+    ports:
+      - "127.0.0.1:${MC_LOCAL_OBJECT_STORAGE_PORT:-8333}:8333"
+    volumes:
+      - object-storage-data:/data
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  temporal-data:
+  object-storage-data:

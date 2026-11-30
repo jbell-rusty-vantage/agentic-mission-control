@@ -103,11 +103,6 @@ step = 1
 owner = "none"
 
 [[waiting]]
-path = "config/planes.toml"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "deployments/AGENTS.md"
 step = 1
 owner = "02"
@@ -373,7 +368,17 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "infra"
+path = "infra/application-postgres/init/001-runtime-user.sql"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "infra/capability-pins/research-capabilities.json"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "infra/temporal/scripts/create-namespace.sh"
 step = 1
 owner = "02"
 
@@ -399,11 +404,6 @@ owner = "01"
 
 [[waiting]]
 path = "packages/mission-control-db-contract/component"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/pyproject.toml"
 step = 1
 owner = "01"
 
@@ -629,11 +629,6 @@ owner = "01"
 
 [[waiting]]
 path = "packages/mission-control-db-contract/seeds/watcher_library.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/src"
 step = 1
 owner = "01"
 

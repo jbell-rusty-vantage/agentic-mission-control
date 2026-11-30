@@ -8,7 +8,7 @@ General runtime that admits missions, schedules them on Temporal and runs bounde
 
 ## Commands
 - `./dev setup` once in a clone (every pinned tool, and the Git hooks) · `./dev status` to orient (JSON) · `./dev check` before finishing: every enforcer of `tools/quality/` and their planted violations, run by the `pre-commit` hook too; today's paths wait on `tools/quality/waiting.toml`, which only shrinks · `./dev accept <key>` walks a specification's acceptance file into `evidence/acceptance/` · `./dev trace check` for provenance gaps. The code behind `./dev` is in `tools/dev/`.
-- `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show` shows the registry [config/planes.toml](config/planes.toml) (identities and credential names, never values).
+- `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show` shows the registry [tools/dev/planes.toml](tools/dev/planes.toml) (identities and credential names, never values).
 <!-- BEGIN:sdlc-infra -->
 Data planes, credentials, MCP servers: [workspace registry](../../docs/navigation/DATA-PLANES-AND-CREDENTIALS.md). Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md).
 `make dev` (compose up, healthy) · `make check` (lint and types, beside `./dev check`, until MCB-6) · `make preflight` (read-only installation check).

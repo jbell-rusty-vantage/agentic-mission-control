@@ -235,3 +235,6 @@ internal_hidden_docs/
 
 # Machine-local capability bundles (rebuilt by scripts/publish_skill_bundle.py; never commit)
 .runtime/
+
+# The local stack's generated files (02, 7.4): never committed.
+deployments/local/.generated/

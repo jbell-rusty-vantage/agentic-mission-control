@@ -10,10 +10,13 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev check [ENFORCER] [--root P] [--base C] [--step N] [--report F]
                                        every rule that needs nothing, and their planted violations
   ./dev accept KEY|all                 walk a specification's acceptance file; store its result
+  ./dev up [--fresh] | down            the local stack (deployments/local/compose.yaml), installed
+  ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
+  ./dev cut schema VERSION             a schema cut: mc-db-contract cut VERSION
   ./dev status                         orient in one call: branch, ahead, dirty, hooks, trace
   ./dev doctor                         read-only readiness; each failure prints its fix
   ./dev trace show|build|check|linear  the provenance chain (docs/tools/trace.py), until ./dev why
-  ./dev planes list|show P            the data-plane registry config/planes.toml (no network)
+  ./dev planes list|show P            the data-plane registry tools/dev/planes.toml (no network)
   ./dev db status|schema|query --plane P   read-only database sessions (tools/dev/planes.py)
 
 Exit codes: 0 ok, 1 a check failed, 2 usage error or a check that could not run, 3 the
@@ -39,6 +42,13 @@ ROOT = Path(__file__).resolve().parents[2]
 TRACE = ROOT / "docs" / "tools" / "trace.py"
 PLANES = ROOT / "tools" / "dev" / "planes.py"
 ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
+STACK = ROOT / "tools" / "dev" / "stack.py"
+STACK_COMMANDS = {
+    "up": "up [--fresh]: the local stack from deployments/local/compose.yaml, then the install",
+    "down": "stop the local stack; its volumes stay",
+    "restart": "restart PROCESS [--set KEY=VALUE]...: one process again",
+    "stack": "stack versions: the stack's versions as JSON",
+}
 
 
 def read_git(*args: str) -> str:
@@ -191,6 +201,18 @@ def planes(group: str, args: list[str]) -> int:
     return subprocess.run(command, cwd=ROOT, check=False).returncode
 
 
+# ------------------------------------------------------------------- the stack and the cut
+
+
+def in_environment(args: list[str]) -> int:
+    """Run a Python entry of the repository's environment (`uv run`): the stack and the cut need
+    psycopg, temporalio, botocore and the contract package, which the standard library lacks."""
+    if not shutil.which("uv"):
+        return fail("this command needs the repository environment", "./dev setup", 3)
+    command = ["uv", "run", "--no-sync", "python", "-X", "utf8", *args]
+    return subprocess.run(command, cwd=ROOT, check=False).returncode
+
+
 # --------------------------------------------------------------------------------------- main
 
 
@@ -246,7 +268,19 @@ def main() -> int:
         description="Example: ./dev db status --plane lab-aieng-build04",
         add_help=False,
     )
+    for name, text in STACK_COMMANDS.items():
+        sub.add_parser(name, help=text, add_help=False)
+    sub.add_parser(
+        "cut", help="cut schema VERSION: a schema cut (mc-db-contract cut)", add_help=False
+    )
     argv = sys.argv[1:]
+    if argv and argv[0] in STACK_COMMANDS:
+        verb = argv[1:] if argv[0] == "stack" else argv
+        return in_environment([str(STACK), *verb])
+    if argv and argv[0] == "cut":
+        if len(argv) < 3 or argv[1] != "schema":
+            return fail("usage: ./dev cut schema <version>", "./dev cut schema 1.0.0")
+        return in_environment(["-m", "mission_control_db_contract.cli", "cut", *argv[2:]])
     if argv and argv[0] == "trace":
         return trace(argv[1:])
     if argv and argv[0] in {"planes", "db"}:

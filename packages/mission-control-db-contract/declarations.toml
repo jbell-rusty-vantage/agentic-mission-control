@@ -1,0 +1,509 @@
+# What the SQL of the package does not say (specification 02, 5.13): the **Login:**, **Reads:** and
+# **Writes:** lines of each specification's section 8. Grants, policies and the tenant foreign key
+# are generated from this file and from the rules of 01's section 8, and from nothing else.
+
+# ---------------------------------------------------------------------- 01-architecture, section 8
+
+[table.tenant]
+scope = "tenant"                 # its tenant column is `id`
+reason = ""
+
+[function.current_tenant]
+scope = "tenant"
+reason = ""
+logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress"]
+reads = []
+writes = {}
+
+[function.contract_version]
+scope = "installation"
+reason = "It is called at start-up, before any call, and reads no table"
+logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress"]
+reads = []
+writes = {}
+
+[function.create_tenant]
+scope = "installation"
+reason = "It creates the tenant a transaction would be bound to"
+logins = []                      # the installer calls it as mc_installation, on the admin connection
+reads = ["tenant"]
+writes = {tenant = ["insert"]}
+
+# ---------------------------------------------------------------------- 03-manifest-and-compiler, section 8
+
+[table.lock]
+scope = "tenant"
+reason = ""
+
+[table.check_result]
+scope = "tenant"
+reason = ""
+
+[function.record_check]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.record_lock]               # internal/: reached inside record_check and 04's start_unattended
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[read.check_result_by_manifest]
+logins = ["mc_api"]
+tables = ["check_result"]
+
+[read.check_result_by_lock]
+logins = ["mc_api"]
+tables = ["check_result"]
+
+[read.lock_by_hash]
+logins = ["mc_api"]
+tables = ["lock"]
+
+# ---------------------------------------------------------------------- 04-launch, section 8
+# start_run, create_pending_run and run_sealed_values are 05's entries, not repeated here.
+
+[table.principal]
+scope = "tenant"
+reason = ""
+
+[table.workflow]
+scope = "tenant"
+reason = ""
+
+[table.effective_run_configuration]
+scope = "tenant"
+reason = ""
+
+[table.approval]
+scope = "tenant"
+reason = ""
+
+[table.launch_decision]
+scope = "tenant"
+reason = ""
+
+[table.audit_row]
+scope = "tenant"
+reason = ""
+
+[table.launch_policy_rule]
+scope = "tenant"
+reason = ""
+
+[function.find_principal]
+scope = "installation"
+reason = "The verifier learns the caller's tenant from the row this returns (01 section 7.5)"
+logins = ["mc_api"]
+reads = ["principal", "tenant"]
+writes = {}
+
+[function.put_principal]
+scope = "installation"
+reason = "The installer writes a principal before any call context exists, bound to no tenant"
+logins = []                      # the installer calls it as mc_installation, on the admin connection
+reads = ["principal", "tenant"]
+writes = {principal = ["insert"]}
+
+[function.revoke_principal]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.seal_configuration]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.record_approval]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.revoke_approval]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.approval_effective_state]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.open_workflow]         # internal/ until build step 7
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.decide_launch]         # internal/: called by 05's start_run
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.write_audit_row]       # internal/
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[read.launch_view]
+logins = ["mc_api"]
+tables = ["effective_run_configuration", "run", "approval", "launch_decision"]
+
+[read.approval_view]
+logins = ["mc_api"]
+tables = ["approval"]
+
+[read.last_approved_configuration]
+logins = ["mc_api"]
+tables = ["effective_run_configuration", "approval"]
+
+# ---------------------------------------------------------------------- 05-engine, section 8
+
+[table.run]
+scope = "tenant"
+reason = ""
+[table.unit]
+scope = "tenant"
+reason = ""
+[table.unit_attempt]
+scope = "tenant"
+reason = ""
+[table.run_journal]
+scope = "tenant"
+reason = ""
+[table.run_head]
+scope = "tenant"
+reason = ""
+[table.edge_outcome]
+scope = "tenant"
+reason = ""
+[table.fact]
+scope = "tenant"
+reason = ""
+[table.accepted_head]
+scope = "tenant"
+reason = ""
+[table.tick_record]
+scope = "tenant"
+reason = ""
+[table.work_capacity]
+scope = "installation"
+reason = "A work process serves the units of every tenant; its free capacity is no tenant's row (E-18)"
+
+[function.start_run]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]                       # mc_decider is added in the version that builds `call` (12)
+reads = []
+writes = {}
+[function.clear_hint]
+scope = "tenant"
+reason = ""
+logins = ["mc_decider"]
+reads = []
+writes = {}
+[function.load_state]
+scope = "tenant"
+reason = ""
+logins = ["mc_decider"]
+reads = []
+writes = {}
+[function.apply_decisions]
+scope = "tenant"
+reason = ""
+logins = ["mc_decider"]
+reads = []
+writes = {}
+[function.record_session_started]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.record_alive]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.record_unit_condition]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.settle_unit_attempt]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.claim_hint]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.report_capacity]
+scope = "installation"
+reason = "A work process serves every tenant's units; its row is no tenant's (E-18)"
+logins = ["mc_unit"]
+reads = ["work_capacity"]
+writes = { work_capacity = ["insert", "update", "delete"] }
+[function.read_capacity]
+scope = "installation"
+reason = "The tick reads the free slots of every work process, which belong to no tenant (ruling Q-16)"
+logins = ["mc_decider"]
+reads = ["work_capacity"]
+writes = {}
+
+[function.create_pending_run]              # internal/: no login
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.decide_results]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.admit_units]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.accept_outputs]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.complete_run]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.outstanding_work]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.take_positions]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.mark_alive]                      # internal/: called by 07's append_entries
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[read.tick_reply]
+logins = ["mc_decider"]
+tables = ["tick_record"]
+[read.unit_gate]
+logins = ["mc_unit"]
+tables = ["run", "unit", "unit_attempt"]
+[read.unit_plan]
+logins = ["mc_unit"]
+tables = ["unit_attempt"]
+[read.run_sealed_values]
+logins = ["mc_decider"]
+tables = ["effective_run_configuration"]
+[read.run_overview]
+logins = ["mc_api"]
+tables = ["run", "unit", "unit_attempt", "tick_record"]
+[read.run_units]
+logins = ["mc_api"]
+tables = ["unit", "unit_attempt"]
+[read.run_journal_rows]
+logins = ["mc_api"]
+tables = ["run_journal"]
+[read.run_projection]
+logins = ["mc_api"]
+tables = ["run", "unit", "edge_outcome", "fact", "accepted_head"]
+
+# ---------------------------------------------------------------------- 06-provider-port-and-deep-agents-adapter, section 8
+
+[table.provider_checkpoint]
+scope = "tenant"
+reason = ""
+
+[table.provider_checkpoint_write]
+scope = "tenant"
+reason = ""
+
+[table.provider_session]
+scope = "tenant"
+reason = ""
+
+[function.put_provider_checkpoint]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.put_provider_checkpoint_writes]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.claim_provider_session]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.copy_provider_thread]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.delete_provider_thread]
+scope = "tenant"
+reason = ""
+logins = ["mc_dispatcher"]
+reads = []
+writes = {}
+
+[read.provider_checkpoint_get]
+logins = ["mc_unit"]
+tables = ["provider_checkpoint"]
+
+[read.provider_checkpoint_list]
+logins = ["mc_unit", "mc_api"]
+tables = ["provider_checkpoint"]
+
+[read.provider_checkpoint_writes]
+logins = ["mc_unit"]
+tables = ["provider_checkpoint_write"]
+
+# ---------------------------------------------------------------------- 07-record, section 8
+
+[table.entry]
+scope = "tenant"
+reason = ""
+
+[table.entry_batch]
+scope = "tenant"
+reason = ""
+
+[table.blob]
+scope = "tenant"
+reason = ""
+
+[table.blob_use]
+scope = "tenant"
+reason = ""
+
+[function.append_entries]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["entry", "entry_batch", "blob", "unit_attempt"]
+writes = {entry = ["insert", "update"], blob_use = ["insert"], unit_attempt = ["update"], run = ["update"], entry_batch = ["insert"]}
+
+[function.record_blob]
+scope = "tenant"
+reason = ""
+logins = ["mc_api", "mc_unit"]
+reads = ["blob"]
+writes = {blob = ["insert", "update"]}
+
+[function.mark_blob_lost]
+scope = "tenant"
+reason = ""
+logins = ["mc_api", "mc_unit"]
+reads = ["blob"]
+writes = {blob = ["update"]}
+
+[function.tenant_application]
+scope = "installation"
+reason = "Blob custody is given only a tenant and needs its application for an object's key"
+logins = ["mc_api", "mc_unit"]
+reads = ["tenant"]
+writes = {}
+
+[function.blob_present]           # internal/: no login
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["blob"]
+writes = {}
+
+[function.use_blob]               # internal/: no login
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["blob"]
+writes = {blob_use = ["insert"]}
+
+[function.append_event]           # internal/: no login
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["run_journal"]           # no **Reads:** line in 07; it reads its transaction's rows for `ordinal`
+writes = {run_journal = ["insert"]}
+
+[read.session_entries]
+logins = ["mc_unit", "mc_api"]
+tables = ["entry", "blob"]
+
+[read.entries_by_key]
+logins = ["mc_unit"]
+tables = ["entry", "blob"]
+
+[read.session_newest_fault]
+logins = ["mc_unit"]
+tables = ["entry", "blob"]
+
+[read.attempt_outputs]
+logins = ["mc_unit"]
+tables = ["entry"]
+
+[read.unit_entries]
+logins = ["mc_api"]
+tables = ["entry", "blob"]
+
+[read.run_sessions]
+logins = ["mc_api"]
+tables = ["entry"]
+
+[read.blob_state]
+logins = ["mc_api", "mc_unit"]
+tables = ["blob"]
