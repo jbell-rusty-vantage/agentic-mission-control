@@ -10,3 +10,9 @@ capabilities:
     group: out_of_stage
     class: guarantee
     routes: [in_process, event_stream, provider_mcp, environment_mcp]
+  - {key: approval_shell, group: risk, class: guarantee}
+  - {key: approval_file_tools, group: risk, class: guarantee}
+  - {key: approval_mcp_tools, group: risk, class: guarantee}
+  - {key: approval_host_tools, group: risk, class: guarantee}
+  - {key: approval_network, group: risk, class: guarantee}
+  - {key: approval_computer_use, group: risk, class: guarantee}

@@ -1,0 +1,18 @@
+# 18.3: SLOT_UNFILLED: one template slot left unfilled, in the form 21 gives a slot.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: SLOT_UNFILLED
+    reason: null
+    where: /workflow/stages/summarize/instruction
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/instruction
+  value: '{{slot: summary_style}}'
+seed: f0
+pending: '21 gives the form of a template slot; `{{slot: <name>}}` is a placeholder for it'

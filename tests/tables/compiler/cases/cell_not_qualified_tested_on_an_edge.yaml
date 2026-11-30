@@ -1,0 +1,39 @@
+# 18.3: CELL_NOT_QUALIFIED, tested, on an edge: the promise and the need at 120,000 bytes, on a
+# provider where the only placement that would work, `file`, rests on a cell to receive files that
+# is `tested`.
+expect:
+  outcome: refused
+  refusals:
+  - code: CELL_NOT_QUALIFIED
+    reason: tested
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/max_bytes
+  value: 120000
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/max_bytes
+  value: 120000
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: tested}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: absent, stability: ga, proof_state: not_read}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n"

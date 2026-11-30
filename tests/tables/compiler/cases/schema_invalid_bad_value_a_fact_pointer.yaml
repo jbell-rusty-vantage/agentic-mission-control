@@ -1,0 +1,18 @@
+# 18.3: SCHEMA_INVALID, bad_value, pass contracts: the fact's `pointer` set to `/sdk_total`, which
+# the schema shows cannot exist.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/scan/outputs/sdks/facts/sdk_count/pointer
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/facts/sdk_count/pointer
+  value: /sdk_total
+seed: f0

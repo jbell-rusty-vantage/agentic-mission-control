@@ -1,0 +1,27 @@
+# 18.3: PLACEMENT_NOT_ALLOWED, does_not_fit: `placement: inline`, the promise and the need at
+# 120,000 bytes; Deep Agents' cell to receive files is `qualified`, so `file` is workable and the
+# edit is `remove`.
+expect:
+  outcome: refused
+  refusals:
+  - code: PLACEMENT_NOT_ALLOWED
+    reason: does_not_fit
+    where: /workflow/stages/summarize/inputs/sdks/placement
+    edit:
+      op: remove
+      pointer: /workflow/stages/summarize/inputs/sdks/placement
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/max_bytes
+  value: 120000
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/max_bytes
+  value: 120000
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/placement
+  value: inline
+seed: f0

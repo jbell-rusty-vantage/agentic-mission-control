@@ -1,0 +1,48 @@
+# 18.3: ENVIRONMENT_WIDENED, gated_tool_classes: `gated_tool_classes: [network]`, where the
+# workflow profile gates `shell` and `network` (fragment: 08, as above).
+expect:
+  outcome: refused
+  refusals:
+  - code: ENVIRONMENT_WIDENED
+    reason: gated_tool_classes
+    where: /workflow/gated_tool_classes
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/gated_tool_classes
+  value:
+  - network
+- op: add
+  path: /workflow/profile
+  value: workflow_profile:narrow@1
+seed: f0
+seed_files:
+  workflow_profile/narrow@1.yaml: "ref: \"workflow_profile:narrow@1\"\nbody:\n  settings:\n    gated_tool_classes:\
+    \ [shell, network]\n"
+registrations:
+  fragments:
+  - owner: 08
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        profile:
+          type: string
+    references:
+    - pointer: profile
+      to: catalog_item
+    layers:
+    - pointer: profile
+      layer: workflow_profile
+provider_rows:
+  providers/deep_agents.yaml: "provider: \"provider:deep_agents\"\npin: \"0.7.43\"\ncells:\n  receive_files:\
+    \ {level: emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability:\
+    \ ga, proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n  approval_shell: {level: native, stability: ga, proof_state:\
+    \ qualified}\n  approval_network: {level: native, stability: ga, proof_state: qualified}\n"

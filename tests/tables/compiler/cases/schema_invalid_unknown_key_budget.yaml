@@ -1,0 +1,19 @@
+# 18.3: SCHEMA_INVALID, unknown_key: at build step 2, `budget: {usd: 40}` in the workflow's
+# `environment`: 15's key, unknown before 15 registers its fragment.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: unknown_key
+    where: /workflow/environment/budget
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/environment/budget
+  value:
+    usd: 40
+seed: f0

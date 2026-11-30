@@ -1,0 +1,51 @@
+# 18.3: PLACEMENT_NOT_ALLOWED, provider_cannot: `sdks` a `file` of `application/pdf`, the need a
+# `file`, `when` removed, `placement: file`, on a provider that receives files but not binary
+# files and opens no reference; no placement is workable, so `edit` is null.
+expect:
+  outcome: refused
+  refusals:
+  - code: PLACEMENT_NOT_ALLOWED
+    reason: provider_cannot
+    where: /workflow/stages/summarize/inputs/sdks/placement
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks
+  value:
+    name: sdks
+    form: file
+    media_type: application/pdf
+    max_bytes: 20000
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs
+  value:
+    form: file
+    max_bytes: 20000
+- op: remove
+  path: /workflow/stages/summarize/when
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/placement
+  value: file
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: absent, stability: ga, proof_state: not_read}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n  receive_binary: {level: absent, stability: ga, proof_state:\
+    \ not_read}\n"

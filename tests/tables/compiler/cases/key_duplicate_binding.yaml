@@ -1,0 +1,27 @@
+# 18.3: KEY_DUPLICATE, binding: a copy of the binding `sdks`.
+expect:
+  outcome: refused
+  refusals:
+  - code: KEY_DUPLICATE
+    reason: binding
+    where: /workflow/stages/summarize/inputs
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/-
+  value:
+    name: sdks
+    from: scan.sdks
+    needs:
+      form: structured
+      fields:
+      - sdks
+      - sdk_count
+      facts:
+      - sdk_count
+      max_bytes: 20000
+seed: f0

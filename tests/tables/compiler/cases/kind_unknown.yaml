@@ -1,0 +1,20 @@
+# 18.3: KIND_UNKNOWN: `kind: agnet`; the remedy carries the edit `replace` to `agent`.
+expect:
+  outcome: refused
+  refusals:
+  - code: KIND_UNKNOWN
+    reason: null
+    where: /workflow/stages/scan/kind
+    edit:
+      op: replace
+      pointer: /workflow/stages/scan/kind
+      value: agent
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/kind
+  value: agnet
+seed: f0

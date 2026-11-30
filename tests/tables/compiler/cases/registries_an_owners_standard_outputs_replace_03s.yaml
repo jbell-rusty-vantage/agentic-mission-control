@@ -1,0 +1,27 @@
+# 18.3: An owner's standard outputs replace 03's placeholders: `notes` for `agent` as `structured`
+# with `schema:sdk-list@1`; `summarize` gains `{name: notes, from: scan.notes, needs: {form:
+# structured}}` (fragment: 13).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/-
+  value:
+    name: notes
+    from: scan.notes
+    needs:
+      form: structured
+seed: f0
+registrations:
+  standard_outputs:
+  - kind: agent
+    owner: '13'
+    schema: schema:sdk-list@1
+    outputs:
+    - name: notes
+      form: structured

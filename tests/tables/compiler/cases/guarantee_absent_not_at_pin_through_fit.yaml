@@ -1,0 +1,43 @@
+# 18.3: GUARANTEE_ABSENT, not_at_pin, through `fit`: the line for `summarize`'s own provider holds
+# the refusal, judged at the exact ref the catalog resolved; the line of every other provider, at
+# its row's pin, never holds `not_at_pin`.
+expect:
+  outcome: refused
+  refusals:
+  - code: GUARANTEE_ABSENT
+    reason: not_at_pin
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  fit_lines:
+    provider:fixture@1:
+      refusals:
+      - code: GUARANTEE_ABSENT
+        reason: not_at_pin
+        where: /workflow/stages/summarize/environment/provider
+        edit: null
+      warnings: []
+    provider:deep_agents@0.7.43:
+      refusals: []
+      warnings: []
+mode: fit
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+fit_stage: /workflow/stages/summarize
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"2\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n"

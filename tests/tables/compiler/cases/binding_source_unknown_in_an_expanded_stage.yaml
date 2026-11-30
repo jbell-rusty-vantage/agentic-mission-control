@@ -1,0 +1,45 @@
+# 18.3: BINDING_SOURCE_UNKNOWN: a test fragment whose `expand` returns one stage that binds `from:
+# transcript`; the refusal points at its `expanded_from`, and the manifest's bytes are unchanged
+# but for the entry.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_SOURCE_UNKNOWN
+    reason: null
+    where: /workflow/expanding/late
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/expanding
+  value:
+  - name: late
+seed: f0
+registrations:
+  fragments:
+  - owner: test
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        expanding:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+    expands: expanding/*
+    expand_stages:
+    - key: late
+      kind: agent
+      instruction: Late.
+      inputs:
+      - name: t
+        from: transcript
+      outputs:
+      - name: out
+        form: text

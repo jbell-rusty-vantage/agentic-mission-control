@@ -1,0 +1,46 @@
+# 18.3: Earns nothing: a fact of each of the five types, each declared to CEL with its type.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: has_beta
+    pointer: /has_beta
+    type: boolean
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: coverage
+    pointer: /coverage
+    type: number
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: top_vendor
+    pointer: /top_vendor
+    type: string
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: tags
+    pointer: /tags
+    type: list_of_string
+- op: replace
+  path: /workflow/stages/summarize/when
+  value: scan.sdk_count > 0 && scan.has_beta && scan.coverage >= 0.5 && scan.top_vendor == "acme" && "beta"
+    in scan.tags
+seed: f0
+seed_files:
+  schema/sdk-list@1.yaml: "ref: \"schema:sdk-list@1\"\nbody:\n  document:\n    type: object\n    additionalProperties:\
+    \ false\n    required: [sdks, sdk_count]\n    properties:\n      sdk_count: {type: integer, minimum:\
+    \ 0}\n      has_beta: {type: boolean}\n      coverage: {type: number}\n      top_vendor: {type: string}\n\
+    \      tags: {type: array, items: {type: string}}\n      sdks:\n        type: array\n        items:\n\
+    \          type: object\n          additionalProperties: false\n          required: [name, version]\n\
+    \          properties:\n            name: {type: string, minLength: 1}\n            version: {type:\
+    \ string}\n"

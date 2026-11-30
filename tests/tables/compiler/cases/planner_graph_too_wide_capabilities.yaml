@@ -1,0 +1,55 @@
+# 18.3: PLANNER_GRAPH_TOO_WIDE, capabilities: `compile_fragment` of a fragment whose stage `fetch`
+# goes beyond the host stage's `capabilities` (fragment: 08).
+expect:
+  outcome: refused
+  refusals:
+  - code: PLANNER_GRAPH_TOO_WIDE
+    reason: capabilities
+    where: /stages/fetch/environment/capabilities
+    edit: null
+  open_items: []
+  warnings: []
+mode: compile_fragment
+manifest_text: "stages:\n  - key: fetch\n    kind: agent\n    instruction: \"Fetch the page.\"\n    environment:\
+  \ {capabilities: [\"skill:web@1\"]}\n    outputs: [{name: page, form: text}]\n"
+seed: f0
+lock_of: f0.yaml
+lock_of_patch:
+- op: add
+  path: /workflow/environment/capabilities
+  value:
+  - skill:sdk-notes@1
+host:
+  stage: scan
+lock_add:
+- skill:web@1
+seed_files:
+  skill/sdk-notes@1.yaml: 'ref: "skill:sdk-notes@1"
+
+    body: {}
+
+    '
+  skill/web@1.yaml: 'ref: "skill:web@1"
+
+    body: {}
+
+    '
+registrations:
+  fragments:
+  - owner: 08
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        capabilities:
+          type: array
+          items:
+            type: string
+    settings:
+    - name: capabilities
+      pointer: capabilities
+      rule: authority
+      narrows: subset
+    references:
+    - pointer: capabilities/*
+      to: catalog_item

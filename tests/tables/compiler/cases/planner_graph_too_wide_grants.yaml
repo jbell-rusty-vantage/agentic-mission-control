@@ -1,0 +1,43 @@
+# 18.3: PLANNER_GRAPH_TOO_WIDE, grants: `compile_fragment` of a fragment whose stage `fetch` goes
+# beyond the host stage's `grants` (fragment: 10).
+expect:
+  outcome: refused
+  refusals:
+  - code: PLANNER_GRAPH_TOO_WIDE
+    reason: grants
+    where: /stages/fetch/environment/sandbox
+    edit: null
+  open_items: []
+  warnings: []
+mode: compile_fragment
+manifest_text: "stages:\n  - key: fetch\n    kind: agent\n    instruction: \"Fetch the page.\"\n    environment:\
+  \ {sandbox: {hosts: [example.com]}}\n    outputs: [{name: page, form: text}]\n"
+seed: f0
+lock_of: f0.yaml
+lock_of_patch:
+- op: add
+  path: /workflow/environment/sandbox
+  value:
+    hosts:
+    - pypi.org
+host:
+  stage: scan
+registrations:
+  fragments:
+  - owner: '10'
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        sandbox:
+          type: object
+          properties:
+            hosts:
+              type: array
+              items:
+                type: string
+    settings:
+    - name: grants
+      pointer: sandbox
+      rule: authority
+      narrows: subset

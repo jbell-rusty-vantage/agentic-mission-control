@@ -1,0 +1,23 @@
+# 18.3: Earns nothing: `schema:sdk-list@1` gains `$schema`, a `$defs` entry reached by a `$ref`,
+# and properties, none required, using every keyword of 5.7.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+mode: draft
+manifest: f0.yaml
+seed: f0
+seed_files:
+  schema/sdk-list@1.yaml: "ref: \"schema:sdk-list@1\"\nbody:\n  document:\n    $schema: \"https://json-schema.org/draft/2020-12/schema\"\
+    \n    type: object\n    additionalProperties: false\n    required: [sdks, sdk_count]\n    properties:\n\
+    \      sdk_count: {type: integer, minimum: 0}\n      vendor: {$ref: \"#/$defs/vendor\"}\n      label:\
+    \ {type: string, title: Label, description: A label., maxLength: 40}\n      grade: {enum: [draft,\
+    \ final]}\n      unit: {const: sdk}\n      score: {type: number, maximum: 1}\n      seen: {type: array,\
+    \ minItems: 1, maxItems: 9, items: {type: string}}\n      day: {type: string, format: date}\n    \
+    \  at: {type: string, format: date-time}\n      home: {type: string, format: uri}\n      id: {type:\
+    \ string, format: uuid}\n      note: {type: [string, \"null\"]}\n      sdks:\n        type: array\n\
+    \        items:\n          type: object\n          additionalProperties: false\n          required:\
+    \ [name, version]\n          properties:\n            name: {type: string, minLength: 1}\n       \
+    \     version: {type: string}\n    $defs:\n      vendor: {type: string, pattern: \"^[a-z0-9-]+$\"\
+    }\n"

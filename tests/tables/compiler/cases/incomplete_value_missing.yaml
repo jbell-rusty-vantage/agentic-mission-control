@@ -1,0 +1,22 @@
+# 18.3: INCOMPLETE, value_missing: `provider` removed from the workflow's `environment`, with no
+# profile layer giving one, in `locked` mode.
+expect:
+  outcome: refused
+  refusals:
+  - code: INCOMPLETE
+    reason: value_missing
+    where: /workflow/stages/scan/environment/provider
+    edit: null
+  - code: INCOMPLETE
+    reason: value_missing
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  open_items: []
+  warnings: []
+mode: locked
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/environment/provider
+seed: f0
+lock_of: f0.yaml

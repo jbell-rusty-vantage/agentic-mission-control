@@ -1,0 +1,32 @@
+# 18.3: CELL_NOT_STABLE, preview: `summarize` on its own fixture provider whose cell for reaching
+# the submit tool is `qualified` and of stability `preview`.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings:
+  - code: CELL_NOT_STABLE
+    reason: preview
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: preview, proof_state: qualified}\n"

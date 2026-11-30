@@ -1,0 +1,19 @@
+# 18.3: SCHEMA_INVALID, reserved_name: a second output of `scan`, `{name: notes, form: text}`.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: reserved_name
+    where: /workflow/stages/scan/outputs/notes/name
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/-
+  value:
+    name: notes
+    form: text
+seed: f0

@@ -226,10 +226,11 @@ def _replace_03s[T](
         raise RegistrationError(f"a second registration of the {what} {key}")
 
 
-def registries_of_03() -> CompilerRegistries:
+def registries_of_03(registries: CompilerRegistries | None = None) -> CompilerRegistries:
     """The registries as 03 fills them at build step 2, still open, so that an owner or a test
-    may register before the first call."""
-    registries = CompilerRegistries()
+    may register before the first call; given registries an owner already registered in, 03
+    registers after it, and the owner's kinds stand."""
+    registries = registries if registries is not None else CompilerRegistries()
     for kind in KINDS:
         registries.register_kind_of_03(KindEntry(kind, KIND_OWNERS[kind], kind == "agent"))
     registries.register_fragment(AGENT_FRAGMENT)

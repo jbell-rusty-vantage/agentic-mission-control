@@ -1,0 +1,49 @@
+# 18.3: ROUTE_INVALID, other_container: a route on `scan` whose branch releases a stage inside the
+# body of a `subgraph` (fragment: 12); no REF_UNRESOLVED as well.
+expect:
+  outcome: refused
+  refusals:
+  - code: ROUTE_INVALID
+    reason: other_container
+    where: /workflow/stages/scan/routes/0/branches/0/release/0
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/-
+  value:
+    key: box
+    kind: subgraph
+    body:
+    - key: inner
+      kind: agent
+      instruction: Write a note.
+      outputs:
+      - name: note
+        form: text
+- op: add
+  path: /workflow/stages/scan/routes
+  value:
+  - mode: exclusive
+    branches:
+    - when: scan.sdk_count > 0
+      release:
+      - inner
+seed: f0
+registrations:
+  kinds:
+  - kind: subgraph
+    owner: '12'
+    has_runtime: true
+  fragments:
+  - owner: '12'
+    applies_to: kind:subgraph
+    document:
+      type: object
+      properties:
+        body:
+          type: array
+    body: body

@@ -1,0 +1,58 @@
+# 18.3: EXPERIENCE_MISSING, absent: `summarize` on its own fixture provider, with a test check of
+# phase `cells` that judges one experience cell, `absent` there (fragment: a test check of phase
+# `cells`).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings:
+  - code: EXPERIENCE_MISSING
+    reason: absent
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  capabilities.yaml: "capabilities:\n  - {key: receive_files, group: into_stage, class: guarantee}\n \
+    \ - {key: receive_binary, group: into_stage, class: guarantee}\n  - {key: inline_ceiling, group: into_stage,\
+    \ class: bound, unit: bytes}\n  - {key: open_reference, group: into_stage, class: guarantee}\n  -\
+    \ {key: return_structured, group: out_of_stage, class: guarantee, routes: [tool, provider_schema]}\n\
+    \  - {key: return_files, group: out_of_stage, class: guarantee}\n  - key: submit_tool\n    group:\
+    \ out_of_stage\n    class: guarantee\n    routes: [in_process, event_stream, provider_mcp, environment_mcp]\n\
+    \  - {key: test_experience, group: session, class: experience}\n"
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n  test_experience: {level: absent, stability: ga, proof_state:\
+    \ not_read}\n"
+  providers/deep_agents.yaml: "provider: \"provider:deep_agents\"\npin: \"0.7.43\"\ncells:\n  receive_files:\
+    \ {level: emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability:\
+    \ ga, proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n  test_experience: {level: native, stability: ga, proof_state:\
+    \ qualified}\n"
+registrations:
+  checks:
+  - name: experience
+    owner: test
+    phase: cells
+    codes:
+    - EXPERIENCE_MISSING
+    judges:
+      cell: test_experience
+      need: use the test experience

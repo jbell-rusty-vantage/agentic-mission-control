@@ -1,0 +1,21 @@
+# 18.3: INCOMPLETE, slot_unfilled: one template slot left unfilled, in the form 21 gives a slot,
+# in `locked` mode.
+expect:
+  outcome: refused
+  refusals:
+  - code: INCOMPLETE
+    reason: slot_unfilled
+    where: /workflow/stages/summarize/instruction
+    edit: null
+  open_items: []
+  warnings: []
+mode: locked
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/instruction
+  value: '{{slot: summary_style}}'
+seed: f0
+lock_of: f0.yaml
+pending: '21 gives the form of a template slot; `{{slot: <name>}}` is a placeholder for it, and no test
+  registration can say what a slot is until 21''s fragment or 03''s text does'

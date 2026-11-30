@@ -41,20 +41,46 @@ def named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
             named.append((workflow.transfer.profile, JsonPointer("/workflow/transfer/profile")))
     for stage in state.stages:
         decl = stage.decl
+        expanded = stage.expanded_from is not None
         if decl.environment is not None:
             for field in ("provider", "model"):
                 value = getattr(decl.environment, field)
                 if value is not None:
-                    named.append((value, join(stage.where, "environment", field)))
+                    at = stage.where if expanded else join(stage.where, "environment", field)
+                    named.append((value, at))
         for output in decl.outputs:
-            base = join(stage.where, "outputs", output.name)
+            base = stage.where if expanded else join(stage.where, "outputs", output.name)
             if output.profile is not None:
-                named.append((output.profile, join(base, "profile")))
+                named.append((output.profile, base if expanded else join(base, "profile")))
             if output.schema is not None:
-                named.append((output.schema, join(base, "schema")))
+                named.append((output.schema, base if expanded else join(base, "schema")))
             for i, check in enumerate(output.checks or ()):
-                named.append((check.use, join(base, "checks", i, "use")))
+                named.append((check.use, base if expanded else join(base, "checks", i, "use")))
+    named += fragment_names(state)
     named.sort(key=lambda pair: state.order(pair[1]))
+    return named
+
+
+def fragment_names(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
+    """Every name a fragment declares: a `catalog_item` reference, a key that names a profile
+    layer (7.4, `layers`), and a `call` stage's callee."""
+    from mission_control.domain.engine.compiler.fragment_places import match, matches, places
+    from mission_control.domain.engine.compiler.graph_passes import _fragments
+
+    named: list[tuple[Ref, JsonPointer]] = []
+    for fragment in _fragments(state):
+        patterns = [r.pointer for r in fragment.references if r.to == "catalog_item"]
+        patterns += [k.pointer for k in fragment.layers]
+        for pattern in patterns:
+            for found in matches(state, fragment.applies_to, pattern):
+                for value in found.value if isinstance(found.value, list) else [found.value]:
+                    if isinstance(value, str):
+                        named.append((Ref(value), found.where))
+        if fragment.callee is not None:
+            for place in places(state, fragment.applies_to):
+                for found in match(state, place, fragment.callee):
+                    if isinstance(found.value, str):
+                        named.append((Ref(found.value), found.where))
     return named
 
 
@@ -251,6 +277,69 @@ def resolve_names(state: Compilation) -> None:
         state.items[written] = item
         queue += [(ref, where, outer) for ref in refs_named_by(item)]  # 9. the same pointer
     _mark_reached_refusals(state)
+    _call_cycles(state)  # 10.
+
+
+def calls_of(world: CompileWorld | None, exact: Ref) -> list[Ref]:
+    """The exact refs a published workflow calls, read through its typed view (7.6)."""
+    item = _by_exact(world, exact)
+    calls = item.body.get("calls") if item is not None else None
+    return [Ref(c) for c in calls if isinstance(c, str)] if isinstance(calls, list) else []
+
+
+def _by_exact(world: CompileWorld | None, exact: Ref) -> CatalogItem | None:
+    if world is None:
+        return None
+    if world.catalog is not None and exact in world.catalog.items:
+        return world.catalog.items[exact]
+    for item in world.items.values():
+        if item.ref == exact:
+            return item
+    return None
+
+
+def _call_cycles(state: Compilation) -> None:
+    """A2 step 10: follow each resolved `call` stage's callee through the `calls` of its typed
+    view; a path that reaches the workflow being compiled, at any version, is CALL_CYCLE at the
+    `call` stage's callee field (FV-D120 EX-30)."""
+    from mission_control.domain.engine.compiler.fragment_places import match, places
+    from mission_control.domain.engine.compiler.graph_passes import _fragments
+
+    if state.manifest is None:
+        return
+    own = f"workflow:{state.manifest.workflow.key}"
+    for fragment in _fragments(state):
+        if fragment.callee is None:
+            continue
+        for place in places(state, fragment.applies_to):
+            for found in match(state, place, fragment.callee):
+                entry = state.entries.get(Ref(str(found.value)))
+                if entry is None:
+                    continue
+                path = _path_to(state, entry.exact, own)
+                if path is None:
+                    continue
+                shown = " -> ".join(f"`{ref}`" for ref in path)
+                what = f"The `call` stage reaches this workflow again: {shown}."
+                why = "A call cycle is refused at compile."
+                text = "Call another workflow, or write the work as stages."
+                state.add(
+                    DraftFinding("CALL_CYCLE", None, found.where, what, why, Remedy(text)), step=7
+                )
+
+
+def _path_to(state: Compilation, start: Ref, own: str) -> list[Ref] | None:
+    queue: list[list[Ref]] = [[start]]
+    seen = {start}
+    while queue:
+        path = queue.pop(0)
+        if str(path[-1]).split("@", 1)[0] == own:
+            return path
+        for callee in calls_of(state.world, path[-1]):
+            if callee not in seen:
+                seen.add(callee)
+                queue.append([*path, callee])
+    return None
 
 
 def _mark_reached_refusals(state: Compilation) -> None:

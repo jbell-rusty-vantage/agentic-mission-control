@@ -1,0 +1,18 @@
+# 18.3: SCHEMA_INVALID, bad_value, pass contracts: the fact's `type` set to `string`, where the
+# schema says `integer` at `/sdk_count`.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/scan/outputs/sdks/facts/sdk_count/type
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/facts/sdk_count/type
+  value: string
+seed: f0

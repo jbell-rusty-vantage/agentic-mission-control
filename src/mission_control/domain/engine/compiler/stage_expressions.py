@@ -43,7 +43,8 @@ def _facts_of(
         for fact in declared:
             name = f"{key}.{fact.name}"
             facts[name] = fact.type
-            if promise is None or not state.output_whole(stage, output.name):
+            unresolved = promise is None and state.world is not None
+            if unresolved or not state.output_whole(stage, output.name):
                 broken.add(name)
     for name, kind in SYSTEM_FACTS:
         facts[f"{key}.{name}"] = kind  # type: ignore[assignment]
@@ -56,46 +57,111 @@ def _facts_of(
     return facts, broken
 
 
+Offered = Mapping[str, tuple[dict[str, FactType], set[str]]]
+
+
 def compile_expressions(state: Compilation) -> None:
-    offered: dict[str, tuple[dict[str, FactType], set[str]]] = {}
-    for index, stage in enumerate(state.stages):
-        if stage.first:
-            offered[stage.decl.key] = _facts_of(state, index, stage)
+    """Every expression of the base schema and of the fragments, each program kept under its
+    pointer in its stage's programs or the workflow's."""
+    from mission_control.domain.engine.compiler.fragment_places import matches
+    from mission_control.domain.engine.compiler.graph_passes import _fragments
+
+    facts_by_stage = {
+        id(stage): _facts_of(state, index, stage)
+        for index, stage in enumerate(state.stages)
+        if stage.first
+    }
+
+    def offered_by(
+        stages: Sequence[PlannedStage],
+    ) -> dict[str, tuple[dict[str, FactType], set[str]]]:
+        return {s.decl.key: facts_by_stage[id(s)] for s in stages if id(s) in facts_by_stage}
+
+    def scope_of(stage: PlannedStage | None) -> list[PlannedStage]:
+        if stage is None:
+            return [s for s in state.stages if s.container == "" and s.first]
+        visible = state.visible_containers(stage)
+        return [s for s in state.stages if s.first and s.container in visible and s is not stage]
+
     for stage in state.stages:
         if not (stage.whole and stage.first):
             continue
-        others = [k for k in offered if k != stage.decl.key]
+        scope = offered_by(scope_of(stage))
         if stage.decl.when is not None:
-            _one(state, stage, stage.decl.when, join(stage.where, "when"), others, offered)
+            where = join(stage.where, "when") if stage.expanded_from is None else stage.where
+            _one(state, stage, stage.decl.when, where, scope)
+        with_own = {**scope, **offered_by([stage])}
         for r, route in enumerate(stage.decl.routes):
             for b, branch in enumerate(route.branches):
                 where = join(stage.where, "routes", r, "branches", b, "when")
-                _one(state, stage, branch.when, where, [*others, stage.decl.key], offered)
+                _one(state, stage, branch.when, where, with_own)
+    for fragment in _fragments(state):
+        for expression in fragment.expressions:
+            for found in matches(state, fragment.applies_to, expression.pointer):
+                if not isinstance(found.value, str):
+                    continue
+                holder = found.stage
+                if holder is not None and not (holder.whole and holder.first):
+                    continue
+                if expression.reads == "roots":
+                    roots = {"": (dict(expression.roots), set[str]())}
+                    _one(state, holder, found.value, found.where, roots, flat=True)
+                elif expression.reads == "body" and holder is not None:
+                    inner = [s for s in state.stages if s.first and s.container == holder.address]
+                    _one(state, holder, found.value, found.where, offered_by(inner))
+                else:
+                    _one(state, holder, found.value, found.where, offered_by(scope_of(holder)))
 
 
 def _one(
     state: Compilation,
-    stage: PlannedStage,
+    stage: PlannedStage | None,
     text: str,
     where: JsonPointer,
-    keys: Sequence[str],
-    offered: Mapping[str, tuple[dict[str, FactType], set[str]]],
+    offered: Offered,
+    *,
+    flat: bool = False,
 ) -> None:
     facts: dict[FactName, FactType] = {}
     broken: set[str] = set()
-    for key in keys:
-        given, not_whole = offered[key]
-        facts.update({FactName(k): v for k, v in given.items()})
+    for given, not_whole in offered.values():
+        facts.update({FactName(k): v for k, v in given.items() if k not in not_whole})
         broken |= not_whole
     result = state.evaluator.compile(text, FactTypes(facts))
     if isinstance(result, CelProgram):
-        if any(name in broken for name in result.reads):
-            return  # it reads what is not whole: skipped, with no finding
-        stage.programs[where] = result
+        if stage is None:
+            state.workflow_programs[where] = result
+        else:
+            stage.programs[where] = result
         return
-    finding = _finding(state, text, where, result, offered)
+    if result.code == "FACT_UNKNOWN" and _reads_what_is_not_whole(
+        state, _read_name(text, result), broken
+    ):
+        return  # it reads a fact of a stage or an output that is not whole: no finding
+    if state.world is None and result.code == "FACT_UNKNOWN":
+        name = _read_name(text, result)
+        state.not_checked.append(
+            f"{where}: `{text}` reads `{name}`, which `validate` cannot see: a contract profile "
+            "may declare it, and `check` judges it."
+        )
+        return
+    finding = _finding(state, text, where, result, {} if flat else offered)
     if finding is not None:
-        state.add(finding, step=11, subject=stage.address)
+        state.add(finding, step=11, subject=stage.address if stage is not None else "")
+
+
+def _reads_what_is_not_whole(state: Compilation, name: str, broken: set[str]) -> bool:
+    """A name an expression reads that is a fact of a stage or an output that is not whole, or
+    that such an output may declare through its contract profile."""
+    if name in broken:
+        return True
+    stage_key = name.partition(".")[0]
+    for index, stage in enumerate(state.stages):
+        if stage.decl.key != stage_key or not stage.first:
+            continue
+        if not stage.whole or any(i == index for i, _ in state.outputs_not_whole):
+            return True
+    return False
 
 
 def _read_name(text: str, error: ExpressionError) -> str:

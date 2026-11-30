@@ -1,6 +1,6 @@
-"""What one compile keeps from pass to pass (03, A1): the document, the stages with their addresses
-and pointers, whole-ness per stage, output, binding and workflow input, the findings, and what each
-pass gives the next. Pure; one value per call of the compiler.
+"""What one compile keeps from pass to pass (03, A1): the document, the stages with their addresses,
+pointers and containers, whole-ness per stage, output, binding and workflow input, the findings,
+and what each pass gives the next. Pure; one value per call of the compiler.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from mission_control.domain.engine.compiler.canonical_json import Hash
+from mission_control.domain.engine.compiler.canonical_json import Hash, hash_canonical
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CatalogItem,
@@ -17,12 +17,15 @@ from mission_control.domain.engine.compiler.compile_types import (
     CompileWorld,
     Edge,
     LayerValues,
+    Lock,
     LockEntry,
     Need,
+    PrincipalId,
     ProviderTableSlice,
     ResolvedGraph,
     ResolvedOutputs,
     ResolvedStage,
+    TenantId,
     WorldRead,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import ContractResolver
@@ -41,17 +44,21 @@ from mission_control.domain.engine.compiler.registry.registries import (
 )
 from mission_control.domain.engine.expressions import CelProgram, ExpressionEvaluator
 
+TOP = Address("")  # the top container
 # Passes 1 to 9 mark what they refuse or leave open as not whole (A1).
 MARKING_STEPS = range(1, 10)
+# The kinds whose bodies see only their own declared inputs (03, 5.6, the scope rule).
+CLOSED_BODIES = ("subgraph", "call")
 
 
 class RegistryError(RegistrationError):
-    """A registered check returned a code that is not in its own `codes` list: a defect, which
-    reaches the caller as 01's INTERNAL_ERROR (7.3, invariant 6)."""
+    """A registered check returned a code that is not in its own `codes` list, or a code is not
+    registered: a defect, which reaches the caller as 01's INTERNAL_ERROR (7.3, invariant 6)."""
 
 
 class LockBodyMissing(Exception):
-    """In `locked` mode, a lock entry whose body the world does not hold: a defect (A2 step 2)."""
+    """In `locked` mode, a lock entry whose body the world does not hold, or holds with another
+    hash: a defect (A2 step 2; A9)."""
 
 
 @dataclass
@@ -71,6 +78,8 @@ class PlannedStage:
     needs: Sequence[Need] = ()
     placements: Mapping[str, Sequence[Placement | None]] = field(default_factory=dict)
     programs: dict[JsonPointer, CelProgram] = field(default_factory=dict)
+    container: Address = TOP  # the address of the container whose body holds it
+    expanded_from: JsonPointer | None = None  # the entry an expanded stage came from
 
 
 def order_of(
@@ -95,12 +104,29 @@ def order_of(
     return order
 
 
+def empty_world() -> CompileWorld:
+    """The world of `validate`, which has none: nothing in it."""
+    return CompileWorld(
+        tenant=TenantId(""),
+        owner=PrincipalId(""),
+        release="",
+        catalog=None,
+        lock=None,
+        current=None,
+        items={},
+        asked=frozenset(),
+        provider_table=ProviderTableSlice("", {}),
+        lookups={},
+        read_at=WorldRead("", "", ""),
+    )
+
+
 @dataclass
 class Compilation:
     registries: CompilerRegistries
     evaluator: ExpressionEvaluator
     resolver: ContractResolver
-    world: CompileWorld | None
+    world: CompileWorld | None  # None: `validate`
     mode: CompileMode
     document: dict[str, object]
     positions: Mapping[tuple[PathPart, ...], tuple[int, int]]
@@ -113,6 +139,7 @@ class Compilation:
     outputs_not_whole: set[tuple[int, str]] = field(default_factory=set)
     bindings_not_whole: set[tuple[int, str]] = field(default_factory=set)
     inputs_not_whole: set[str] = field(default_factory=set)
+    not_checked: list[str] = field(default_factory=list)  # `validate`: what needs a world
     # Pass 6
     edges: list[Edge] = field(default_factory=list)
     # Pass 7
@@ -146,14 +173,28 @@ class Compilation:
     # --- stages ---------------------------------------------------------------------------------
 
     def set_stages(self, decls: Sequence[StageDecl], at: tuple[PathPart, ...]) -> None:
-        """The stages of the top container, each with its path, pointer and address."""
+        """The stages of the top container, and of every container's body as its kind's fragment
+        names it (7.4, invariant 12), each with its path, pointer and address, the container
+        before its body."""
         self.stages_at = at
+        prefix = self.host.address if self.host is not None else ""
+        self._add_stages(decls, at, Address(""), prefix)
+
+    def _add_stages(
+        self, decls: Sequence[StageDecl], at: tuple[PathPart, ...], container: Address, prefix: str
+    ) -> None:
+        from mission_control.domain.engine.compiler.manifest_parse import to_stages
+
         node: Any = self.document
         for part in at:
-            node = node.get(part) if isinstance(node, dict) else None
+            if isinstance(node, dict):
+                node = node.get(part)
+            elif isinstance(node, list) and isinstance(part, int) and part < len(node):
+                node = node[part]
+            else:
+                node = None
         entries = node if isinstance(node, list) else []
         positions = [i for i, entry in enumerate(entries) if isinstance(entry, dict)]
-        prefix = f"{self.host.address}/" if self.host is not None else ""
         seen: set[str] = set()
         for decl, position in zip(decls, positions, strict=True):
             path = (*at, position)
@@ -161,17 +202,87 @@ class Compilation:
                 decl=decl,
                 path=path,
                 where=pointer_of(self.document, path),
-                address=Address(prefix + decl.key),
+                address=Address(f"{prefix}/{decl.key}" if prefix else decl.key),
                 first=decl.key not in seen,
+                container=container,
             )
             seen.add(decl.key)
             self.stages.append(planned)
+            fragment = self.registries.fragment(decl.kind)
+            body = fragment.body if fragment is not None else None
+            if body and isinstance(decl.kind_fields.get(body), list):
+                inner = to_stages(decl.kind_fields[body])
+                self._add_stages(inner, (*path, body), planned.address, planned.address)
 
-    def first_stage(self, key: str) -> PlannedStage | None:
+    def add_expanded(
+        self, decls: Sequence[StageDecl], entry: JsonPointer, container: Address
+    ) -> None:
+        """Stages a fragment's `expand` returned for one entry, joining the entry's container
+        (7.4, invariant 6). A finding about one points at the entry it came from."""
+        taken = {s.decl.key for s in self.stages if s.container == container}
+        for decl in decls:
+            self.stages.append(
+                PlannedStage(
+                    decl=decl,
+                    path=(),
+                    where=entry,
+                    address=Address(f"{container}/{decl.key}" if container else decl.key),
+                    first=decl.key not in taken,
+                    container=container,
+                    expanded_from=entry,
+                )
+            )
+            taken.add(decl.key)
+
+    def stage_at(self, address: str) -> PlannedStage | None:
         for stage in self.stages:
-            if stage.decl.key == key and stage.first:
+            if stage.address == address and stage.first:
                 return stage
         return None
+
+    def visible_containers(self, stage: PlannedStage) -> list[Address]:
+        """The containers whose stages `stage` may name under the scope rule: its own, then each
+        enclosing one, stopping at the body of a `subgraph` or a `call`, which sees only its own
+        declared inputs."""
+        out = [stage.container]
+        current = stage.container
+        while current:
+            holder = self.stage_at(current)
+            if holder is None or holder.decl.kind in CLOSED_BODIES:
+                break
+            current = holder.container
+            out.append(current)
+        return out
+
+    def find_stage(
+        self, key: str, consumer: PlannedStage | None
+    ) -> tuple[PlannedStage | None, bool]:
+        """The stage a key names from `consumer`, and whether the scope rule allows it: the first
+        of that key in the nearest container it may name, else the first anywhere, out of scope."""
+        if consumer is not None:
+            for container in self.visible_containers(consumer):
+                for stage in self.stages:
+                    if stage.container == container and stage.decl.key == key and stage.first:
+                        return stage, True
+        for stage in self.stages:
+            if stage.decl.key == key and stage.first:
+                return stage, consumer is None
+        return None, False
+
+    def enclosing(self, stage: PlannedStage, kind: str) -> PlannedStage | None:
+        """The nearest container of the kind that encloses the stage."""
+        current = stage.container
+        while current:
+            holder = self.stage_at(current)
+            if holder is None:
+                return None
+            if holder.decl.kind == kind:
+                return holder
+            current = holder.container
+        return None
+
+    def first_stage(self, key: str) -> PlannedStage | None:
+        return self.find_stage(key, None)[0]
 
     def whole_stages(self) -> list[PlannedStage]:
         return [s for s in self.stages if s.whole and s.first]
@@ -202,37 +313,34 @@ class Compilation:
         if self.host is None and where.startswith(inputs_at):
             self.inputs_not_whole.add(where[len(inputs_at) :].split("/", 1)[0])
             return
+        for stage in self.stages:  # an expanded stage: the pointer of its entry
+            if stage.expanded_from is not None and where == stage.where:
+                stage.whole = False
+        best: tuple[int, PlannedStage] | None = None
         for index, stage in enumerate(self.stages):
+            if stage.expanded_from is not None:
+                continue
             if where != stage.where and not where.startswith(stage.where + "/"):
                 continue
-            rest = where[len(stage.where) :].split("/")[1:]
-            if len(rest) >= 2 and rest[0] == "outputs":
-                self.outputs_not_whole.add((index, rest[1]))
-            elif len(rest) >= 2 and rest[0] == "inputs":
-                self.bindings_not_whole.add((index, rest[1]))
-            else:
-                stage.whole = False
+            if best is None or len(stage.where) > len(best[1].where):
+                best = (index, stage)
+        if best is None:
+            return
+        index, stage = best
+        rest = where[len(stage.where) :].split("/")[1:]
+        if len(rest) >= 2 and rest[0] == "outputs":
+            self.outputs_not_whole.add((index, rest[1]))
+        elif len(rest) >= 2 and rest[0] == "inputs":
+            self.bindings_not_whole.add((index, rest[1]))
+        elif rest[:2] == ["environment", "provider"] or rest[:2] == ["environment", "model"]:
+            return
+        else:
+            stage.whole = False
 
     # --- what the later passes read -------------------------------------------------------------
 
     def world_or_empty(self) -> CompileWorld:
-        if self.world is not None:
-            return self.world
-        from mission_control.domain.engine.compiler.compile_types import PrincipalId, TenantId
-
-        return CompileWorld(
-            tenant=TenantId(""),
-            owner=PrincipalId(""),
-            release="",
-            catalog=None,
-            lock=None,
-            current=None,
-            items={},
-            asked=frozenset(),
-            provider_table=ProviderTableSlice("", {}),
-            lookups={},
-            read_at=WorldRead("", "", ""),
-        )
+        return self.world if self.world is not None else empty_world()
 
     def transfer_item(self, stage: PlannedStage | None) -> CatalogItem | None:
         values = stage.environment.values if stage is not None else self.workflow_values.values
@@ -253,7 +361,7 @@ class Compilation:
             address=stage.address,
             where=stage.where,
             decl=stage.decl,
-            expanded_from=None,
+            expanded_from=stage.expanded_from,
             environment=stage.environment,
             opens_session=stage.opens_session,
             provider=stage.provider,
@@ -265,9 +373,6 @@ class Compilation:
         )
 
     def resolved_graph(self) -> ResolvedGraph:
-        from mission_control.domain.engine.compiler.canonical_json import hash_canonical
-        from mission_control.domain.engine.compiler.compile_types import Lock
-
         lock = None
         if self.mode == "draft":
             entries = dict(sorted(self.entries.items()))

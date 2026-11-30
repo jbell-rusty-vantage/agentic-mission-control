@@ -1,0 +1,32 @@
+# 18.3: GUARANTEE_ABSENT, not_at_pin: `summarize` on its own fixture provider, whose row's `pin`
+# is not the exact version the catalog resolves.
+expect:
+  outcome: refused
+  refusals:
+  - code: GUARANTEE_ABSENT
+    reason: not_at_pin
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"2\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n"

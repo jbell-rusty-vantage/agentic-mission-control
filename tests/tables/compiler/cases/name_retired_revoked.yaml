@@ -1,0 +1,19 @@
+# 18.3: NAME_RETIRED, revoked: the item file of `schema:sdk-list@1` says `state: revoked`.
+expect:
+  outcome: refused
+  refusals:
+  - code: NAME_RETIRED
+    reason: revoked
+    where: /workflow/stages/scan/outputs/sdks/schema
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+seed: f0
+seed_files:
+  schema/sdk-list@1.yaml: "ref: \"schema:sdk-list@1\"\nstate: revoked\nbody:\n  document:\n    type: object\n\
+    \    additionalProperties: false\n    required: [sdks, sdk_count]\n    properties:\n      sdk_count:\
+    \ {type: integer, minimum: 0}\n      sdks:\n        type: array\n        items:\n          type: object\n\
+    \          additionalProperties: false\n          required: [name, version]\n          properties:\n\
+    \            name: {type: string, minLength: 1}\n            version: {type: string}\n"

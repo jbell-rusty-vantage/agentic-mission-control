@@ -1,0 +1,16 @@
+# 18.3: OUTPUT_MISSING: `outputs` removed from `summarize`.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: OUTPUT_MISSING
+    reason: null
+    where: /workflow/stages/summarize/outputs
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/stages/summarize/outputs
+seed: f0

@@ -1,0 +1,16 @@
+# 18.3: SCHEMA_INVALID, duplicate_key: `kind: agent` written twice on `summarize`.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: duplicate_key
+    where: /workflow/stages/summarize
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+text_edits:
+- old: "    - key: summarize\n      kind: agent\n"
+  new: "    - key: summarize\n      kind: agent\n      kind: agent\n"
+seed: f0

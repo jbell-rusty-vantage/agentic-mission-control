@@ -1,0 +1,27 @@
+# 18.3: Earns nothing: `sdks` declares `tags`, a list of strings; `when` becomes
+# `scan.tags.exists(t, t == "beta")`; `t` is not looked up as a fact.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: tags
+    pointer: /tags
+    type: list_of_string
+- op: replace
+  path: /workflow/stages/summarize/when
+  value: scan.tags.exists(t, t == "beta")
+seed: f0
+seed_files:
+  schema/sdk-list@1.yaml: "ref: \"schema:sdk-list@1\"\nbody:\n  document:\n    type: object\n    additionalProperties:\
+    \ false\n    required: [sdks, sdk_count]\n    properties:\n      sdk_count: {type: integer, minimum:\
+    \ 0}\n      tags: {type: array, items: {type: string}}\n      sdks:\n        type: array\n       \
+    \ items:\n          type: object\n          additionalProperties: false\n          required: [name,\
+    \ version]\n          properties:\n            name: {type: string, minLength: 1}\n            version:\
+    \ {type: string}\n"

@@ -11,7 +11,7 @@ passes run on a document that has findings (R-03-46); what pass 1 refused is not
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 
 import jsonschema
@@ -154,16 +154,13 @@ def schema_findings(
     document: Mapping[str, object],
     schema: Mapping[str, object],
     kind_keys: Callable[[str], frozenset[str] | None],
-    standard_outputs: Callable[[str], frozenset[str]],
 ) -> list[DraftFinding]:
-    """Step 1.3. `kind_keys(kind)` gives the keys a kind's fragment adds, or None when no fragment
-    is registered for the kind, whose own fields are then not validated; `standard_outputs(kind)`
-    gives the names of the kind's standard outputs, which no output of it may take."""
+    """Step 1.3, by the schema. `kind_keys(kind)` gives the keys a kind's fragment adds, or None
+    when no fragment is registered for the kind, whose own fields are then not validated."""
     validator = jsonschema.Draft202012Validator(schema)
     found: list[DraftFinding] = []
     for error in validator.iter_errors(document):
         found += _from_error(document, error, kind_keys)
-    found += _beyond_schema(document, standard_outputs)
     return found
 
 
@@ -242,20 +239,27 @@ def _show(value: object) -> str:
     return f"`{value}`"
 
 
-def _beyond_schema(
-    document: Mapping[str, object], standard_outputs: Callable[[str], frozenset[str]]
+def stage_findings(
+    document: Mapping[str, object],
+    paths: Sequence[Sequence[str | int]],
+    standard_outputs: Callable[[str], frozenset[str]],
 ) -> list[DraftFinding]:
-    """What the schema cannot say: reserved names, exactly one binding source, and a schema or a
-    media type on a form that takes none."""
+    """What the schema cannot say, for the stage at each path: reserved names, exactly one
+    binding source, and a schema or a media type on a form that takes none."""
     found: list[DraftFinding] = []
-    workflow = document.get("workflow")
-    stages = workflow.get("stages") if isinstance(workflow, dict) else None
-    if not isinstance(stages, list):
-        return found
-    for s, stage in enumerate(stages):
-        if not isinstance(stage, dict):
+    for path in paths:
+        node: Any = document
+        for part in path:
+            if isinstance(node, dict):
+                node = node.get(part)
+            elif isinstance(node, list) and isinstance(part, int) and part < len(node):
+                node = node[part]
+            else:
+                node = None
+        if not isinstance(node, dict):
             continue
-        base: list[str | int] = ["workflow", "stages", s]
+        stage = node
+        base: list[str | int] = list(path)
         key = stage.get("key")
         if isinstance(key, str) and (key in CEL_RESERVED or key in SOURCE_WORDS):
             where = pointer_of(document, [*base, "key"])

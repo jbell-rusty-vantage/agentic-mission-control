@@ -7,7 +7,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from mission_control.domain.engine.compiler.compile_state import Compilation, PlannedStage
+from mission_control.domain.engine.compiler.compile_state import (
+    CLOSED_BODIES,
+    Compilation,
+    PlannedStage,
+)
 from mission_control.domain.engine.compiler.compile_types import (
     BindingForm,
     Need,
@@ -75,10 +79,37 @@ def resolve_contracts(state: Compilation) -> None:
                 standard, stage=stage.address, max_bytes=size, set_by=set_by, standard=True
             )
         stage.outputs = ResolvedOutputs(stage.address, outputs, resolved.findings)
+        _digest_loosened(state, stage)
     state.mark_from_findings()
     for index, stage in enumerate(state.stages):
         if stage.whole and stage.first:
             stage.needs = tuple(_needs(state, index, stage))
+
+
+def _digest_loosened(state: Compilation, stage: PlannedStage) -> None:
+    """`digest` is 13's: an author's digest that 13's fragment says loosens the contract
+    profile's is PROFILE_LOOSENED, `digest` (A4's table). A fragment says it through `loosens`."""
+    from mission_control.domain.engine.compiler.graph_passes import _fragments
+
+    for output in stage.decl.outputs:
+        item = state.items.get(output.profile) if output.profile is not None else None
+        fields = item.body.get("fields") if item is not None else None
+        theirs = fields.get("digest") if isinstance(fields, dict) else None
+        if output.digest is None or theirs is None:
+            continue
+        for fragment in _fragments(state):
+            loosens = getattr(fragment, "loosens", None)
+            if loosens is not None and loosens("digest", output.digest, theirs):
+                where = join(stage.where, "outputs", output.name, "digest")
+                what = f"The output `{output.name}` writes a `digest` that loosens its profile's."
+                why = "A contract may tighten a profile, never loosen it."
+                text = "Keep the contract profile's `digest`, or tighten it."
+                state.add(
+                    DraftFinding("PROFILE_LOOSENED", "digest", where, what, why, Remedy(text)),
+                    step=9,
+                    subject=stage.address,
+                )
+                break
 
 
 def _host_inputs(state: Compilation) -> ResolvedOutputs:
@@ -93,15 +124,46 @@ def _host_inputs(state: Compilation) -> ResolvedOutputs:
     return ResolvedOutputs(state.host.address, outputs, ())
 
 
-def _promise(state: Compilation, source: Source) -> ResolvedOutputContract | None:
+def _closed_holder(state: Compilation, stage: PlannedStage) -> PlannedStage | None:
+    current = stage.container
+    while current:
+        holder = state.stage_at(current)
+        if holder is None:
+            return None
+        if holder.decl.kind in CLOSED_BODIES:
+            return holder
+        current = holder.container
+    return None
+
+
+def _need_promise(holder: PlannedStage, name: str) -> ResolvedOutputContract | None:
+    for need in holder.needs:
+        if need.binding == name:
+            return next((s.promise for s in need.sources if s.promise is not None), None)
+    return None
+
+
+def _promise(
+    state: Compilation, stage: PlannedStage, source: Source
+) -> ResolvedOutputContract | None:
     if source.form == "input":
+        holder = _closed_holder(state, stage)
+        if holder is not None:  # a subgraph body's inputs: the subgraph's own bindings
+            return _need_promise(holder, source.rest)
         if state.inputs is None:
             return None
         return state.inputs.outputs.get(source.rest)
+    if source.form == "selector" and source.text.split(".", 1)[0] in ("item", "carry"):
+        word = source.text.split(".", 1)[0]
+        holder = state.enclosing(stage, "map" if word == "item" else "loop")
+        fragment = state.registries.fragment(holder.decl.kind) if holder is not None else None
+        if holder is None or fragment is None:
+            return None
+        return fragment.promises(holder.decl, state.world).get(source.text)
     if source.form != "output":
         return None
-    producer = state.first_stage(source.stage)
-    if producer is None or not producer.whole or producer.outputs is None:
+    producer, in_scope = state.find_stage(source.stage, stage)
+    if producer is None or not in_scope or not producer.whole or producer.outputs is None:
         return None
     promise = producer.outputs.outputs.get(source.rest)
     if promise is not None:
@@ -120,13 +182,19 @@ def _needs(state: Compilation, index: int, stage: PlannedStage) -> list[Need]:
         form: BindingForm = (
             "from" if binding.from_ is not None else "from_any" if binding.from_any else "collect"
         )
-        sources = [NeedSource(s.text, _promise(state, s)) for s in sources_of(stage, binding)]
+        sources = [
+            NeedSource(s.text, _promise(state, stage, s)) for s in sources_of(stage, binding)
+        ]
         decl = binding.needs
         needs.append(
             Need(
                 consumer=stage.address,
                 binding=binding.name,
-                where=join(stage.where, "inputs", binding.name),
+                where=(
+                    join(stage.where, "inputs", binding.name)
+                    if stage.expanded_from is None
+                    else stage.where
+                ),
                 binding_form=form,
                 sources=tuple(sources),
                 select=binding.select,

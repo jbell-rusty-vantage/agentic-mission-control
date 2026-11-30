@@ -1,0 +1,43 @@
+# 18.3: PLANNER_GRAPH_TOO_WIDE, approval_policy: `compile_fragment` of a fragment whose stage
+# `fetch` goes beyond the host stage's `approval_policy` (fragment: 14).
+expect:
+  outcome: refused
+  refusals:
+  - code: PLANNER_GRAPH_TOO_WIDE
+    reason: approval_policy
+    where: /stages/fetch/environment/approval_policy
+    edit: null
+  open_items: []
+  warnings: []
+mode: compile_fragment
+manifest_text: "stages:\n  - key: fetch\n    kind: agent\n    instruction: \"Fetch the page.\"\n    environment:\
+  \ {approval_policy: {asks: []}}\n    outputs: [{name: page, form: text}]\n"
+seed: f0
+lock_of: f0.yaml
+lock_of_patch:
+- op: add
+  path: /workflow/environment/approval_policy
+  value:
+    asks:
+    - shell
+host:
+  stage: scan
+registrations:
+  fragments:
+  - owner: '14'
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        approval_policy:
+          type: object
+          properties:
+            asks:
+              type: array
+              items:
+                type: string
+    settings:
+    - name: approval_policy
+      pointer: approval_policy
+      rule: authority
+      narrows: asks

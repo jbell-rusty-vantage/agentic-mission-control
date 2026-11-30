@@ -1,0 +1,11 @@
+# 18.3: Earns nothing: F1's `CompileResult`, encoded by A8's canonical form and decoded back,
+# equals the one compiled; every union F1 holds is told apart.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  round_trip: true
+mode: draft
+manifest: f1.yaml
+seed: f1

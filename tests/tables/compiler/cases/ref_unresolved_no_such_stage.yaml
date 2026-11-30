@@ -1,0 +1,22 @@
+# 18.3: REF_UNRESOLVED, no_such_stage: `after: [sacn]` on `summarize`; the edit `replace` to
+# `scan`.
+expect:
+  outcome: refused
+  refusals:
+  - code: REF_UNRESOLVED
+    reason: no_such_stage
+    where: /workflow/stages/summarize/after/0
+    edit:
+      op: replace
+      pointer: /workflow/stages/summarize/after/0
+      value: scan
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/after
+  value:
+  - sacn
+seed: f0

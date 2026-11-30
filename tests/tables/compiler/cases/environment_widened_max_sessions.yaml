@@ -1,0 +1,40 @@
+# 18.3: ENVIRONMENT_WIDENED, max_sessions: `max_sessions: 8`, where the workflow profile the
+# workflow names declares 4 (fragment: 08, the keys that name a workflow profile, O-03-23;
+# `profile` here).
+expect:
+  outcome: refused
+  refusals:
+  - code: ENVIRONMENT_WIDENED
+    reason: max_sessions
+    where: /workflow/environment/max_sessions
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/environment/max_sessions
+  value: 8
+- op: add
+  path: /workflow/profile
+  value: workflow_profile:narrow@1
+seed: f0
+seed_files:
+  workflow_profile/narrow@1.yaml: "ref: \"workflow_profile:narrow@1\"\nbody:\n  settings:\n    max_sessions:\
+    \ 4\n"
+registrations:
+  fragments:
+  - owner: 08
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        profile:
+          type: string
+    references:
+    - pointer: profile
+      to: catalog_item
+    layers:
+    - pointer: profile
+      layer: workflow_profile

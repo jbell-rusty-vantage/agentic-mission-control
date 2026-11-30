@@ -1,0 +1,18 @@
+# 18.3: SCHEMA_INVALID, unknown_key: `max_pending: 64` in the workflow's `environment` (ruling
+# R-J).
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: unknown_key
+    where: /workflow/environment/max_pending
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/environment/max_pending
+  value: 64
+seed: f0

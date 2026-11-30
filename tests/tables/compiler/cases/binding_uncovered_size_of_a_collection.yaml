@@ -1,0 +1,26 @@
+# 18.3: BINDING_UNCOVERED, size: the binding replaced by `{name: notes, collect: [scan.notes,
+# scan.trace], needs: {form: text, max_bytes: 100000}}`; the members' sum, 131,072, is above the
+# need.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: size
+    where: /workflow/stages/summarize/inputs/notes
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks
+  value:
+    name: notes
+    collect:
+    - scan.notes
+    - scan.trace
+    needs:
+      form: text
+      max_bytes: 100000
+seed: f0

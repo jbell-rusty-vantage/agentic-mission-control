@@ -1,0 +1,21 @@
+# 18.3: VALUE_MISSING: `provider` removed from the workflow's `environment`, with no profile layer
+# giving one.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/scan/environment/provider
+    edit: null
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/environment/provider
+seed: f0

@@ -1,0 +1,17 @@
+# 18.3: BINDING_UNCOVERED, size: `needs.max_bytes: 10000`; the promise is 20,000.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: size
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/max_bytes
+  value: 10000
+seed: f0

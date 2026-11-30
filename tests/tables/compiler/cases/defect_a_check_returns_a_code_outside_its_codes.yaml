@@ -1,0 +1,19 @@
+# 18.3, failures with no code of 03: a registered check returns a code that is not in its own
+# `codes` list. In process it is a defect the compile raises (7.4; `needs_person` once 01's
+# envelope carries it), and no code of 03 is returned.
+expect:
+  raises: RegistryError
+mode: draft
+manifest: f0.yaml
+seed: f0
+registrations:
+  codes:
+    - {code: TEST_DECLARED, owner: test}
+    - {code: TEST_STRAY, owner: test}
+  checks:
+    - name: stray
+      owner: test
+      phase: compile
+      codes: [TEST_DECLARED]
+      returns:
+        - {code: TEST_STRAY, where: "", what: "The test check returns a code it does not declare."}

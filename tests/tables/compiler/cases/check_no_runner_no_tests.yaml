@@ -1,0 +1,17 @@
+# 18.3: CHECK_NO_RUNNER, no_tests: the item file of `check:unique_keys@1` has no `samples`.
+expect:
+  outcome: refused
+  refusals:
+  - code: CHECK_NO_RUNNER
+    reason: no_tests
+    where: /workflow/stages/scan/outputs/sdks/checks/0/use
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+manifest: f0.yaml
+seed: f0
+seed_files:
+  check/unique_keys@1.yaml: "ref: \"check:unique_keys@1\"\nbody:\n  runner: \"checks.unique_keys\"\n \
+    \ params_schema:\n    type: object\n    properties:\n      field: {type: string}\n    additionalProperties:\
+    \ false\n"

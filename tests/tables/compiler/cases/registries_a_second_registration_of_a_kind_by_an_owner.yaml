@@ -1,0 +1,15 @@
+# 18.3: Any other second registration raises at start, and the error names it: a second
+# registration of a kind by an owner.
+expect:
+  raises: RegistrationError
+mode: draft
+manifest: f0.yaml
+seed: f0
+registrations:
+  kinds:
+  - kind: subgraph
+    owner: '12'
+    has_runtime: true
+  - kind: subgraph
+    owner: '12'
+    has_runtime: true

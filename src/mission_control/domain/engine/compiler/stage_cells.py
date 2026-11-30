@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
+from mission_control.domain.engine.compiler.compile_state import RegistryError
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     Cell,
@@ -248,7 +249,12 @@ def judge_stage(
         if found is not None:
             out.drafts.append(found)
     for check in cells_checks:  # 6.
-        out.drafts += check.run(stage, row, where, world)
+        for draft in check.run(stage, row, where, world):
+            if draft.code not in check.codes:
+                raise RegistryError(
+                    f"the check {check.name} returned {draft.code}, which its codes lack"
+                )
+            out.drafts.append(draft)
     return out
 
 

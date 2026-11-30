@@ -1,0 +1,24 @@
+# 18.3: ROUTE_INVALID, own_stage: `routes: [{mode: exclusive, branches: [{when: "scan.sdk_count >
+# 0", release: [scan]}]}]` on `scan`; a route's `when` reads its own stage's facts, so no
+# FACT_UNKNOWN.
+expect:
+  outcome: refused
+  refusals:
+  - code: ROUTE_INVALID
+    reason: own_stage
+    where: /workflow/stages/scan/routes/0/branches/0/release/0
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/routes
+  value:
+  - mode: exclusive
+    branches:
+    - when: scan.sdk_count > 0
+      release:
+      - scan
+seed: f0

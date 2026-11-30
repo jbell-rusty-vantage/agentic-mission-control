@@ -1,0 +1,16 @@
+# 18.3: VALUE_MISSING: `transfer` removed, with no profile layer naming a transfer profile.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/transfer/profile
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/transfer
+seed: f0

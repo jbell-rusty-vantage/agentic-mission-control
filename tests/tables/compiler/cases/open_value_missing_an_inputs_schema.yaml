@@ -1,0 +1,20 @@
+# 18.3: VALUE_MISSING: the workflow input `topic` given `form: structured`, and its `schema`
+# removed.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/inputs/topic/schema
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/inputs/topic/form
+  value: structured
+- op: remove
+  path: /workflow/inputs/topic/schema
+seed: f0

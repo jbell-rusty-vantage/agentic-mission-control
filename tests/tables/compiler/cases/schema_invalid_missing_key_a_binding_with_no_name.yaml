@@ -1,0 +1,17 @@
+# 18.3: SCHEMA_INVALID, missing_key: the binding `sdks` written with no `name`, addressed by its
+# position.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: missing_key
+    where: /workflow/stages/summarize/inputs/0
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/stages/summarize/inputs/sdks/name
+seed: f0

@@ -1,0 +1,17 @@
+# 18.3: NAME_NOT_IN_LOCK: F0 unchanged, in `locked` mode, with a lock that lacks the entry
+# `schema:sdk-list@1`.
+expect:
+  outcome: refused
+  refusals:
+  - code: NAME_NOT_IN_LOCK
+    reason: null
+    where: /workflow/stages/scan/outputs/sdks/schema
+    edit: null
+  open_items: []
+  warnings: []
+mode: locked
+manifest: f0.yaml
+seed: f0
+lock_of: f0.yaml
+lock_remove:
+- schema:sdk-list@1

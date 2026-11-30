@@ -1,0 +1,56 @@
+# 18.3: BINDING_UNCOVERED, field: a `call` stage `report` naming a published workflow whose locked
+# exports give `sdks` the schema `schema:sdk-list@1`; `summarize` binds `report.sdks` with
+# `needs.fields: [sdks, licence]` (fragment: 12).
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: field
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/1
+  value:
+    key: report
+    kind: call
+    workflow: workflow:sdk-report@1
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/from
+  value: report.sdks
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/fields
+  value:
+  - sdks
+  - licence
+- op: remove
+  path: /workflow/stages/summarize/inputs/sdks/needs/facts
+seed: f0
+seed_files:
+  workflow/sdk-report@1.yaml: "ref: \"workflow:sdk-report@1\"\nbody:\n  exports:\n    - {name: sdks, form:\
+    \ structured, schema: \"schema:sdk-list@1\"}\n"
+registrations:
+  kinds:
+  - kind: call
+    owner: '12'
+    has_runtime: true
+  fragments:
+  - owner: '12'
+    applies_to: kind:call
+    document:
+      type: object
+      properties:
+        workflow:
+          type: string
+    callee: workflow
+    references:
+    - pointer: workflow
+      to: catalog_item
+    promises:
+      sdks:
+        form: structured
+        schema: schema:sdk-list@1

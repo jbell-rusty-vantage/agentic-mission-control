@@ -1,0 +1,28 @@
+# 18.3: BINDING_SELECTOR_NOT_ALLOWED, never_authored: the newest submitted revision of
+# `scan.sdks`, in the written form 13 gives it (fragment: 13). `latest_revision` stands for 13's
+# form.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_SELECTOR_NOT_ALLOWED
+    reason: never_authored
+    where: /workflow/stages/summarize/inputs/sdks/from
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/from
+  value: scan.sdks.latest_revision
+seed: f0
+registrations:
+  fragments:
+  - owner: '13'
+    applies_to: binding
+    document:
+      type: object
+      properties: {}
+    never_authored:
+    - latest_revision

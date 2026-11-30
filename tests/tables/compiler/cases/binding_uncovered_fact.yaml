@@ -1,0 +1,18 @@
+# 18.3: BINDING_UNCOVERED, fact: `needs.facts: [sdk_total]`.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: fact
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/facts
+  value:
+  - sdk_total
+seed: f0

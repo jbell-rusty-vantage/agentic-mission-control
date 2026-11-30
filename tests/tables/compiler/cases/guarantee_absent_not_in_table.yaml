@@ -1,0 +1,25 @@
+# 18.3: GUARANTEE_ABSENT, not_in_table: `summarize` on its own fixture provider, which the catalog
+# holds and the provider table lacks; the only finding of that stage.
+expect:
+  outcome: refused
+  refusals:
+  - code: GUARANTEE_ABSENT
+    reason: not_in_table
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '

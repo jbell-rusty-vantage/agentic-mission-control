@@ -1,0 +1,18 @@
+# 18.3: BINDING_SELECTOR_NOT_ALLOWED, wrong_place: `from: carry.sdks`; `summarize` is in no `loop`
+# body.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_SELECTOR_NOT_ALLOWED
+    reason: wrong_place
+    where: /workflow/stages/summarize/inputs/sdks/from
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/from
+  value: carry.sdks
+seed: f0

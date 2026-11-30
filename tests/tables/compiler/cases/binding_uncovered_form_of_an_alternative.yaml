@@ -1,0 +1,24 @@
+# 18.3: BINDING_UNCOVERED, form: the binding `sdks` written `from_any: [scan.sdks, scan.notes]`
+# with `needs: {form: structured}`; `scan.notes`, a `text` standard output, does not cover it.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: form
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks
+  value:
+    name: sdks
+    from_any:
+    - scan.sdks
+    - scan.notes
+    needs:
+      form: structured
+seed: f0

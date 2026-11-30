@@ -1,0 +1,21 @@
+# 18.3: REF_UNRESOLVED, no_such_input: `from: inputs.topics`; the edit `replace` to
+# `inputs.topic`.
+expect:
+  outcome: refused
+  refusals:
+  - code: REF_UNRESOLVED
+    reason: no_such_input
+    where: /workflow/stages/scan/inputs/topic/from
+    edit:
+      op: replace
+      pointer: /workflow/stages/scan/inputs/topic/from
+      value: inputs.topic
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/inputs/topic/from
+  value: inputs.topics
+seed: f0

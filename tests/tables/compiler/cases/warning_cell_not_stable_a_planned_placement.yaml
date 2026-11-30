@@ -1,0 +1,38 @@
+# 18.3: CELL_NOT_STABLE, beta, a planned placement: the promise and the need at 120,000 bytes, on
+# a provider whose cell to receive files, on which `file` is planned, is `qualified` and `beta`.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings:
+  - code: CELL_NOT_STABLE
+    reason: beta
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/max_bytes
+  value: 120000
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/max_bytes
+  value: 120000
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: beta, proof_state: qualified}\n  inline_ceiling: {level: native, stability:\
+    \ ga, proof_state: documented}\n  open_reference: {level: absent, stability: ga, proof_state: not_read}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n"

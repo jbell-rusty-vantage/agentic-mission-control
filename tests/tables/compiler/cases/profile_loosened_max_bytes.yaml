@@ -1,0 +1,24 @@
+# 18.3: PROFILE_LOOSENED, max_bytes: the contract profile's `max_bytes` is 10,000 and the author's
+# 20,000; the edit `remove`.
+expect:
+  outcome: refused
+  refusals:
+  - code: PROFILE_LOOSENED
+    reason: max_bytes
+    where: /workflow/stages/scan/outputs/sdks/max_bytes
+    edit:
+      op: remove
+      pointer: /workflow/stages/scan/outputs/sdks/max_bytes
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/profile
+  value: contract_profile:sdk-list@1
+seed: f0
+seed_files:
+  contract_profile/sdk-list@1.yaml: "ref: \"contract_profile:sdk-list@1\"\nbody:\n  fields:\n    form:\
+    \ structured\n    schema: \"schema:sdk-list@1\"\n    max_bytes: 10000\n    checks:\n      - {use:\
+    \ \"check:unique_keys@1\"}\n    facts:\n      - {name: sdk_count, pointer: /sdk_count, type: integer}\n"

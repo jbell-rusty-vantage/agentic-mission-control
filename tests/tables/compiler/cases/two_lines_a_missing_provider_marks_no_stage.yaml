@@ -1,0 +1,28 @@
+# 18.3: A fixture that earns two lines (A1): `provider` removed from the workflow, and
+# `needs.form: text`; `summarize` stays whole, and pass 10 judges its need with no cells.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: form
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items:
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/scan/environment/provider
+    edit: null
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/summarize/environment/provider
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/environment/provider
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/form
+  value: text
+seed: f0

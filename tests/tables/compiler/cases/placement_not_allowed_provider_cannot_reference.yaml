@@ -1,0 +1,38 @@
+# 18.3: PLACEMENT_NOT_ALLOWED, provider_cannot: `placement: reference`, `summarize` on its own
+# fixture provider whose cell to open a reference is `absent`; the edit `remove`, because `inline`
+# is workable.
+expect:
+  outcome: refused
+  refusals:
+  - code: PLACEMENT_NOT_ALLOWED
+    reason: provider_cannot
+    where: /workflow/stages/summarize/inputs/sdks/placement
+    edit:
+      op: remove
+      pointer: /workflow/stages/summarize/inputs/sdks/placement
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/placement
+  value: reference
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    provider: provider:fixture@1
+seed: f0
+seed_files:
+  provider/fixture@1.yaml: 'ref: "provider:fixture@1"
+
+    body: {}
+
+    '
+provider_rows:
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+    \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
+    \ proof_state: documented}\n  open_reference: {level: absent, stability: ga, proof_state: not_read}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: qualified}\n"

@@ -1,0 +1,33 @@
+# 18.3: The test check's code: in `draft` mode, a test check of phase `forecast` that refuses, run
+# by `check_forecast` on a Window composer fixture's forecast; the outcome is `refused` and no
+# lock is returned.
+expect:
+  outcome: refused
+  refusals:
+  - code: TEST_FORECAST_REFUSED
+    reason: null
+    where: ''
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+manifest: f0.yaml
+seed: f0
+forecast:
+  windows:
+  - stage: summarize
+    tokens: 1000
+registrations:
+  codes:
+  - code: TEST_FORECAST_REFUSED
+    owner: test
+  checks:
+  - name: forecast_refuses
+    owner: test
+    phase: forecast
+    codes:
+    - TEST_FORECAST_REFUSED
+    returns:
+    - code: TEST_FORECAST_REFUSED
+      where: ''
+      what: The test check refuses every forecast.

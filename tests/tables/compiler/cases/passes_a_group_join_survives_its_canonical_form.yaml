@@ -1,0 +1,12 @@
+# 18.3: A round trip of the graph's form, F1's `quorum` join rewritten as a `group` join: both
+# objects of `JoinRule` are told apart. It compiles nothing, so 05's refusal of `group` at step 2
+# does not bear on it.
+expect:
+  round_trip: true
+  compiles: false
+mode: draft
+base: f1.yaml
+text_edits:
+- old: 'join: {quorum: {k: 1, cancel_rest: false}}'
+  new: 'join: {group: {members: [scan_quick, scan_deep], threshold: 1, subjects: [sdks]}}'
+seed: f1

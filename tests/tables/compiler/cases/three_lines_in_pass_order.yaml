@@ -1,0 +1,35 @@
+# 18.3: A fixture that earns three lines, in pass order (R-03-46): `from: inputs.topics`,
+# `needs.max_bytes: 10000` and `when: "scan.sdk_count + 1"`.
+expect:
+  outcome: refused
+  refusals:
+  - code: REF_UNRESOLVED
+    reason: no_such_input
+    where: /workflow/stages/scan/inputs/topic/from
+    edit:
+      op: replace
+      pointer: /workflow/stages/scan/inputs/topic/from
+      value: inputs.topic
+  - code: BINDING_UNCOVERED
+    reason: size
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  - code: EXPRESSION_INVALID
+    reason: not_boolean
+    where: /workflow/stages/summarize/when
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/inputs/topic/from
+  value: inputs.topics
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/max_bytes
+  value: 10000
+- op: replace
+  path: /workflow/stages/summarize/when
+  value: scan.sdk_count + 1
+seed: f0

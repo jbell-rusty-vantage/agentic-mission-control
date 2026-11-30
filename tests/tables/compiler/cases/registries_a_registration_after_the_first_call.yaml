@@ -1,0 +1,13 @@
+# 18.3: A registration after the first call is refused: a test check registered after F0 was
+# compiled once raises, and a second compile gives the same result (7.3 invariant 9).
+expect:
+  raises: RegistrationError
+mode: draft
+manifest: f0.yaml
+seed: f0
+late_registrations:
+  checks:
+  - name: late
+    owner: test
+    phase: compile
+    codes: []

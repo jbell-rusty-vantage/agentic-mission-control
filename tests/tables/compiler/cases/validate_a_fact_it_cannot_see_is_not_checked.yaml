@@ -1,0 +1,18 @@
+# 18.3: `validate`: a line of `not_checked` naming the expression, and no FACT_UNKNOWN: `sdks`
+# written as `{name: sdks, profile: "contract_profile:sdk-count@1"}`, whose fact `validate` cannot
+# see.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  not_checked:
+  - /workflow/stages/summarize/when
+mode: validate
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks
+  value:
+    name: sdks
+    profile: contract_profile:sdk-count@1
+seed: f0

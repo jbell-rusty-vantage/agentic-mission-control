@@ -1,0 +1,17 @@
+# 18.3: SCHEMA_INVALID, reserved_name: `summarize`'s key changed to `in`, a reserved word of CEL.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: reserved_name
+    where: /workflow/stages/in/key
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/key
+  value: in
+seed: f0

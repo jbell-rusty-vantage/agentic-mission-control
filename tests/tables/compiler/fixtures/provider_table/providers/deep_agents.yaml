@@ -1,5 +1,6 @@
 # Deep Agents in the fixture: every cell F0's and F1's stages read is qualified at the pin
-# (03, 18.1 and 18.9), the cells for returning and receiving a file among them.
+# (03, 18.1 and 18.9), the cells for returning and receiving a file among them; and the six
+# approval cells, so that a line that gates a tool class earns only its own finding.
 provider: "provider:deep_agents"
 pin: "0.7.43"
 cells:
@@ -9,3 +10,9 @@ cells:
   return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}
   return_files: {level: native, stability: ga, proof_state: qualified}
   submit_tool: {level: native, route: in_process, stability: ga, proof_state: qualified}
+  approval_shell: {level: native, stability: ga, proof_state: qualified}
+  approval_file_tools: {level: native, stability: ga, proof_state: qualified}
+  approval_mcp_tools: {level: native, stability: ga, proof_state: qualified}
+  approval_host_tools: {level: native, stability: ga, proof_state: qualified}
+  approval_network: {level: native, stability: ga, proof_state: qualified}
+  approval_computer_use: {level: native, stability: ga, proof_state: qualified}

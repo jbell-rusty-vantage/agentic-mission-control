@@ -1,0 +1,18 @@
+# 18.3: NAME_NOT_FOUND: `schema: "schema:sdk-list@9"`, a version the catalog fixture does not
+# hold.
+expect:
+  outcome: refused
+  refusals:
+  - code: NAME_NOT_FOUND
+    reason: null
+    where: /workflow/stages/scan/outputs/sdks/schema
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/schema
+  value: schema:sdk-list@9
+seed: f0

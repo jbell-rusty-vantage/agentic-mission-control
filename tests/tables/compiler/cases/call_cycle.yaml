@@ -1,0 +1,47 @@
+# 18.3: CALL_CYCLE: a stage of kind `call` naming a published workflow whose lock calls `sdk-scan`
+# (fragment: 12).
+expect:
+  outcome: refused
+  refusals:
+  - code: CALL_CYCLE
+    reason: null
+    where: /workflow/stages/again/workflow
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/-
+  value:
+    key: again
+    kind: call
+    workflow: workflow:sdk-report@1
+seed: f0
+seed_files:
+  workflow/sdk-report@1.yaml: "ref: \"workflow:sdk-report@1\"\nbody:\n  key: sdk-report\n  calls: [\"\
+    workflow:sdk-scan@1\"]\n"
+registrations:
+  kinds:
+  - kind: call
+    owner: '12'
+    has_runtime: true
+  fragments:
+  - owner: '12'
+    applies_to: kind:call
+    document:
+      type: object
+      properties:
+        workflow:
+          type: string
+    callee: workflow
+    references:
+    - pointer: workflow
+      to: catalog_item
+    promises:
+      sdks:
+        form: structured
+        schema: schema:sdk-list@1
+# The published workflow's item gives `calls` as 03's 7.6 types it (its typed view); how 12 and 04 write
+# it is theirs. The workflow being compiled is known as `sdk-scan`.

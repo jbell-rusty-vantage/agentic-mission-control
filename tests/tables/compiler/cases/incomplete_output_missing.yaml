@@ -1,0 +1,17 @@
+# 18.3: INCOMPLETE, output_missing: `outputs` removed from `summarize`, in `locked` mode.
+expect:
+  outcome: refused
+  refusals:
+  - code: INCOMPLETE
+    reason: output_missing
+    where: /workflow/stages/summarize/outputs
+    edit: null
+  open_items: []
+  warnings: []
+mode: locked
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/stages/summarize/outputs
+seed: f0
+lock_of: f0.yaml

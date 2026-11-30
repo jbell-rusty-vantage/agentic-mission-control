@@ -1,0 +1,46 @@
+# 18.3: REF_UNRESOLVED, fragment_reference: a workflow export `{name: report, from:
+# summarise.summary}`; the edit `replace` to `summarize.summary` (fragment: 13).
+expect:
+  outcome: refused
+  refusals:
+  - code: REF_UNRESOLVED
+    reason: fragment_reference
+    where: /workflow/exports/report/from
+    edit:
+      op: replace
+      pointer: /workflow/exports/report/from
+      value: summarize.summary
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/exports
+  value:
+  - name: report
+    from: summarise.summary
+seed: f0
+registrations:
+  fragments:
+  - owner: '13'
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        exports:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - from
+            properties:
+              name:
+                type: string
+              from:
+                type: string
+    references:
+    - pointer: exports/*/from
+      to: output

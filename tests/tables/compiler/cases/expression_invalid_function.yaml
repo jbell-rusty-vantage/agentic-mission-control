@@ -1,0 +1,17 @@
+# 18.3: EXPRESSION_INVALID, function: `when: "myfn(scan.sdk_count)"`.
+expect:
+  outcome: refused
+  refusals:
+  - code: EXPRESSION_INVALID
+    reason: function
+    where: /workflow/stages/summarize/when
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/when
+  value: myfn(scan.sdk_count)
+seed: f0

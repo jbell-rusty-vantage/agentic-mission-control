@@ -1,0 +1,30 @@
+# 18.3: NAME_RETIRED, retired: `sdks` written as `{name: sdks, profile: "contract_profile:sdk-
+# list@1"}`, F1's profile, which names a retired `schema:sdk-list@1`; the refusal points at the
+# field that named the profile (A2).
+expect:
+  outcome: refused
+  refusals:
+  - code: NAME_RETIRED
+    reason: retired
+    where: /workflow/stages/scan/outputs/sdks/profile
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks
+  value:
+    name: sdks
+    profile: contract_profile:sdk-list@1
+seed: f0
+seed_files:
+  contract_profile/sdk-list@1.yaml: "ref: \"contract_profile:sdk-list@1\"\nbody:\n  fields:\n    form:\
+    \ structured\n    schema: \"schema:sdk-list@1\"\n    max_bytes: 20000\n    checks:\n      - {use:\
+    \ \"check:unique_keys@1\"}\n    facts:\n      - {name: sdk_count, pointer: /sdk_count, type: integer}\n"
+  schema/sdk-list@1.yaml: "ref: \"schema:sdk-list@1\"\nstate: retired\nbody:\n  document:\n    type: object\n\
+    \    additionalProperties: false\n    required: [sdks, sdk_count]\n    properties:\n      sdk_count:\
+    \ {type: integer, minimum: 0}\n      sdks:\n        type: array\n        items:\n          type: object\n\
+    \          additionalProperties: false\n          required: [name, version]\n          properties:\n\
+    \            name: {type: string, minLength: 1}\n            version: {type: string}\n"

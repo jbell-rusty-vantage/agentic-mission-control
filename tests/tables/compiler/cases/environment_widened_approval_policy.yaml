@@ -1,0 +1,44 @@
+# 18.3: ENVIRONMENT_WIDENED, approval_policy: the workflow's approval policy holds one ask, and
+# `summarize`'s holds none (fragment: 14).
+expect:
+  outcome: refused
+  refusals:
+  - code: ENVIRONMENT_WIDENED
+    reason: approval_policy
+    where: /workflow/stages/summarize/environment/approval_policy
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/environment/approval_policy
+  value:
+    asks:
+    - shell
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    approval_policy:
+      asks: []
+seed: f0
+registrations:
+  fragments:
+  - owner: '14'
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        approval_policy:
+          type: object
+          properties:
+            asks:
+              type: array
+              items:
+                type: string
+    settings:
+    - name: approval_policy
+      pointer: approval_policy
+      rule: authority
+      narrows: asks

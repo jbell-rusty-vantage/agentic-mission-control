@@ -1,0 +1,19 @@
+# 18.3: KEY_DUPLICATE, input: a copy of the workflow input `topic`.
+expect:
+  outcome: refused
+  refusals:
+  - code: KEY_DUPLICATE
+    reason: input
+    where: /workflow/inputs
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/inputs/-
+  value:
+    name: topic
+    schema: schema:text@1
+seed: f0

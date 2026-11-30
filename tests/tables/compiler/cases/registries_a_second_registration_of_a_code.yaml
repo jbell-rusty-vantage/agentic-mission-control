@@ -1,0 +1,13 @@
+# 18.3: Any other second registration raises at start, and the error names it: a second
+# registration of a code.
+expect:
+  raises: RegistrationError
+mode: draft
+manifest: f0.yaml
+seed: f0
+registrations:
+  codes:
+  - code: TEST_TWICE
+    owner: test
+  - code: TEST_TWICE
+    owner: test

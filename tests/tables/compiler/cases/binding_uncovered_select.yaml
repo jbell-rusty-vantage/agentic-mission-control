@@ -1,0 +1,18 @@
+# 18.3: BINDING_UNCOVERED, select: `select: /releases`, which the schema shows cannot exist; the
+# rest of that need's cover is skipped.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: select
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/select
+  value: /releases
+seed: f0

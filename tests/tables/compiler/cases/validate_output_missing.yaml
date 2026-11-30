@@ -1,0 +1,15 @@
+# 18.3: `validate`: OUTPUT_MISSING, `outputs` removed from `summarize`; no world is passed.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: OUTPUT_MISSING
+    reason: null
+    where: /workflow/stages/summarize/outputs
+    edit: null
+mode: validate
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/stages/summarize/outputs
+seed: f0

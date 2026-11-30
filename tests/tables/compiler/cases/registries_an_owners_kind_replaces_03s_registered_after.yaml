@@ -1,0 +1,18 @@
+# 18.3: The same, registered after 03's.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/kind
+  value: checkpoint
+seed: f0
+registrations:
+  kinds:
+  - kind: checkpoint
+    owner: '14'
+    has_runtime: true

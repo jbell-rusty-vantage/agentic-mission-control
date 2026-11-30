@@ -1,0 +1,16 @@
+# 18.3: SCHEMA_INVALID, not_yaml: a tag, `!!str`, on `summarize`'s `when`.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: not_yaml
+    where: ''
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+text_edits:
+- old: 'when: "scan.sdk_count > 0"'
+  new: 'when: !!str "scan.sdk_count > 0"'
+seed: f0

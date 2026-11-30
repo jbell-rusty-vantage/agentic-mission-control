@@ -1,0 +1,22 @@
+# 18.3: CELL_NOT_QUALIFIED, integrated, inherited provider: F0's own provider, set on the
+# workflow, with the cell for reaching the submit tool `integrated`; one refusal, whose `what` is
+# `scan`'s, then ` Also: summarize.`
+expect:
+  outcome: refused
+  refusals:
+  - code: CELL_NOT_QUALIFIED
+    reason: integrated
+    where: /workflow/environment/provider
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+manifest: f0.yaml
+seed: f0
+provider_rows:
+  providers/deep_agents.yaml: "provider: \"provider:deep_agents\"\npin: \"0.7.43\"\ncells:\n  receive_files:\
+    \ {level: emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability:\
+    \ ga, proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
+    \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
+    \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
+    \ stability: ga, proof_state: integrated}\n"

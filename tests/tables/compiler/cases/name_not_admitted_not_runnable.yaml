@@ -1,0 +1,20 @@
+# 18.3: NAME_NOT_ADMITTED, not_runnable: the item file of `check:unique_keys@1` says `runnable:
+# false`.
+expect:
+  outcome: refused
+  refusals:
+  - code: NAME_NOT_ADMITTED
+    reason: not_runnable
+    where: /workflow/stages/scan/outputs/sdks/checks/0/use
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+seed: f0
+seed_files:
+  check/unique_keys@1.yaml: "ref: \"check:unique_keys@1\"\nrunnable: false\nbody:\n  runner: \"checks.unique_keys\"\
+    \n  samples:\n    good: {sdk_count: 2, sdks: [{name: \"a\", version: \"1\"}, {name: \"b\", version:\
+    \ \"1\"}]}\n    bad: {sdk_count: 2, sdks: [{name: \"a\", version: \"1\"}, {name: \"a\", version: \"\
+    2\"}]}\n  params_schema:\n    type: object\n    properties:\n      field: {type: string}\n    additionalProperties:\
+    \ false\n"

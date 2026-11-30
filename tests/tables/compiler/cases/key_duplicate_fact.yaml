@@ -1,0 +1,20 @@
+# 18.3: KEY_DUPLICATE, fact: a copy of the fact `sdk_count` on `sdks`.
+expect:
+  outcome: refused
+  refusals:
+  - code: KEY_DUPLICATE
+    reason: fact
+    where: /workflow/stages/scan/outputs/sdks/facts
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: sdk_count
+    pointer: /sdk_count
+    type: integer
+seed: f0

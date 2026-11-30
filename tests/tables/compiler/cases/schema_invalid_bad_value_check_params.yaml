@@ -1,0 +1,19 @@
+# 18.3: SCHEMA_INVALID, bad_value, pass contracts: the check given `params: {field: 3}`, which the
+# `params_schema` of `check:unique_keys@1` refuses.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/scan/outputs/sdks/checks/0/params
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/checks/0/params
+  value:
+    field: 3
+seed: f0

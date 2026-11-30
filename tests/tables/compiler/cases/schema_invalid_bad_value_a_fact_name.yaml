@@ -1,0 +1,21 @@
+# 18.3: SCHEMA_INVALID, bad_value: a second declared fact on `sdks`, `{name: sdk-total, pointer:
+# /sdk_count, type: integer}`.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/scan/outputs/sdks/facts/sdk-total/name
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/facts/-
+  value:
+    name: sdk-total
+    pointer: /sdk_count
+    type: integer
+seed: f0

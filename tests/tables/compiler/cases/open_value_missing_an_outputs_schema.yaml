@@ -1,0 +1,17 @@
+# 18.3: VALUE_MISSING: `schema` removed from the `structured` output `sdks`, which names no
+# contract profile.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/scan/outputs/sdks/schema
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/stages/scan/outputs/sdks/schema
+seed: f0

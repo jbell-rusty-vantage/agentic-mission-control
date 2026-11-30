@@ -1,0 +1,21 @@
+# 18.3: EXPRESSION_TOO_COSTLY, nodes: 17 comparisons joined by `||`, more than 64 nodes within
+# 2,048 characters.
+expect:
+  outcome: refused
+  refusals:
+  - code: EXPRESSION_TOO_COSTLY
+    reason: nodes
+    where: /workflow/stages/summarize/when
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/when
+  value: scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count
+    > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count
+    > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count
+    > 0 || scan.sdk_count > 0 || scan.sdk_count > 0
+seed: f0

@@ -1,0 +1,55 @@
+# 18.3: ENVIRONMENT_WIDENED, capabilities: the workflow's `environment` lists one skill and
+# `summarize`'s lists it and a second, both item files the line adds (fragment: 08).
+expect:
+  outcome: refused
+  refusals:
+  - code: ENVIRONMENT_WIDENED
+    reason: capabilities
+    where: /workflow/stages/summarize/environment/capabilities
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/environment/capabilities
+  value:
+  - skill:sdk-notes@1
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    capabilities:
+    - skill:sdk-notes@1
+    - skill:web@1
+seed: f0
+seed_files:
+  skill/sdk-notes@1.yaml: 'ref: "skill:sdk-notes@1"
+
+    body: {}
+
+    '
+  skill/web@1.yaml: 'ref: "skill:web@1"
+
+    body: {}
+
+    '
+registrations:
+  fragments:
+  - owner: 08
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        capabilities:
+          type: array
+          items:
+            type: string
+    settings:
+    - name: capabilities
+      pointer: capabilities
+      rule: authority
+      narrows: subset
+    references:
+    - pointer: capabilities/*
+      to: catalog_item

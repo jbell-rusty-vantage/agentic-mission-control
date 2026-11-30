@@ -1,0 +1,26 @@
+# 18.3: PROFILE_LOOSENED, checks: the contract profile holds `check:row_count@1` and the author's
+# `checks` omit it.
+expect:
+  outcome: refused
+  refusals:
+  - code: PROFILE_LOOSENED
+    reason: checks
+    where: /workflow/stages/scan/outputs/sdks/checks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/profile
+  value: contract_profile:sdk-list@1
+seed: f0
+seed_files:
+  check/row_count@1.yaml: "ref: \"check:row_count@1\"\nbody:\n  runner: \"checks.row_count\"\n  samples:\n\
+    \    good: {sdk_count: 1, sdks: [{name: \"a\", version: \"1\"}]}\n    bad: {sdk_count: 2, sdks: [{name:\
+    \ \"a\", version: \"1\"}]}\n"
+  contract_profile/sdk-list@1.yaml: "ref: \"contract_profile:sdk-list@1\"\nbody:\n  fields:\n    form:\
+    \ structured\n    schema: \"schema:sdk-list@1\"\n    max_bytes: 20000\n    checks:\n      - {use:\
+    \ \"check:unique_keys@1\"}\n      - {use: \"check:row_count@1\"}\n    facts:\n      - {name: sdk_count,\
+    \ pointer: /sdk_count, type: integer}\n"

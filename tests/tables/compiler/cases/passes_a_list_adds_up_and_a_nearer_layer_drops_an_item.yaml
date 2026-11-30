@@ -1,0 +1,58 @@
+# 18.3: Earns nothing: a list setting a test fragment declares, set on the workflow and on
+# `summarize`, where `summarize` drops one item of the workflow's; `dropped` records it.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  effective:
+  - stage: summarize
+    setting: test_tags
+    value:
+    - b
+    - c
+    set_by: stage
+    dropped:
+    - a
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/test_tags
+  value:
+  - a
+  - b
+- op: add
+  path: /workflow/stages/summarize/test_tags
+  value:
+  - c
+  - -a
+seed: f0
+registrations:
+  fragments:
+  - owner: test
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        test_tags:
+          type: array
+          items:
+            type: string
+    settings:
+    - name: test_tags
+      pointer: test_tags
+      rule: list
+  - owner: test
+    applies_to: stage
+    document:
+      type: object
+      properties:
+        test_tags:
+          type: array
+          items:
+            type: string
+    settings:
+    - name: test_tags
+      pointer: test_tags
+      rule: list

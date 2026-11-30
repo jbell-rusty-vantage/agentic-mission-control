@@ -1,0 +1,41 @@
+# 18.3: BINDING_UNCOVERED, form: a stage `box` of a test container kind whose `promises` gives its
+# export `sdks` the form `text`; `summarize` binds `box.sdks` with F0's need (fragment: 12).
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: form
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/1
+  value:
+    key: box
+    kind: test_container
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/from
+  value: box.sdks
+- op: remove
+  path: /workflow/stages/summarize/inputs/sdks/needs/fields
+- op: remove
+  path: /workflow/stages/summarize/inputs/sdks/needs/facts
+seed: f0
+registrations:
+  kinds:
+  - kind: test_container
+    owner: test
+    has_runtime: true
+  fragments:
+  - owner: test
+    applies_to: kind:test_container
+    document:
+      type: object
+      properties: {}
+    promises:
+      sdks:
+        form: text

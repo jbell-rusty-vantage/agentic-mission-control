@@ -1,0 +1,45 @@
+# 18.3: ENVIRONMENT_WIDENED, grants: the workflow grants one network host and `summarize` grants
+# another (fragment: 10); the grant's place is 10's, `sandbox` here.
+expect:
+  outcome: refused
+  refusals:
+  - code: ENVIRONMENT_WIDENED
+    reason: grants
+    where: /workflow/stages/summarize/environment/sandbox
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/environment/sandbox
+  value:
+    hosts:
+    - pypi.org
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    sandbox:
+      hosts:
+      - example.com
+seed: f0
+registrations:
+  fragments:
+  - owner: '10'
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        sandbox:
+          type: object
+          properties:
+            hosts:
+              type: array
+              items:
+                type: string
+    settings:
+    - name: grants
+      pointer: sandbox
+      rule: authority
+      narrows: subset

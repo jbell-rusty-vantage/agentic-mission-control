@@ -1,0 +1,18 @@
+# 18.3: KIND_NO_RUNTIME: at build step 2, `kind: checkpoint`, which 03 registers with
+# `has_runtime` false.
+expect:
+  outcome: refused
+  refusals:
+  - code: KIND_NO_RUNTIME
+    reason: null
+    where: /workflow/stages/scan/kind
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/scan/kind
+  value: checkpoint
+seed: f0

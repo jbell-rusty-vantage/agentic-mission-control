@@ -1,0 +1,35 @@
+# 18.3: KEY_DUPLICATE, stage: a copy of the whole stage `scan` after it; only the first enters the
+# resolved graph.
+expect:
+  outcome: refused
+  refusals:
+  - code: KEY_DUPLICATE
+    reason: stage
+    where: /workflow/stages
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/1
+  value:
+    key: scan
+    kind: agent
+    instruction: List the agent SDKs released for the topic, with their versions.
+    inputs:
+    - name: topic
+      from: inputs.topic
+    outputs:
+    - name: sdks
+      form: structured
+      schema: schema:sdk-list@1
+      max_bytes: 20000
+      checks:
+      - use: check:unique_keys@1
+      facts:
+      - name: sdk_count
+        pointer: /sdk_count
+        type: integer
+seed: f0

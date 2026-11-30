@@ -1,0 +1,19 @@
+# 18.3: BINDING_UNCOVERED, field: `needs.fields: [sdks, licence]`.
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: field
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/fields
+  value:
+  - sdks
+  - licence
+seed: f0

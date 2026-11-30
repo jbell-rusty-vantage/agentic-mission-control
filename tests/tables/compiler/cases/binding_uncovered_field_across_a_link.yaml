@@ -1,0 +1,34 @@
+# 18.3: BINDING_UNCOVERED, field: a link to another workflow whose pinned exports give `sdks` the
+# schema `schema:sdk-list@1`, and a consumer across the link whose need holds `fields: [sdks,
+# licence]` (fragment: 17).
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: field
+    where: /links/0/consumer/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /links
+  value:
+  - to: workflow:sdk-report@1
+    consumer:
+      inputs:
+      - name: sdks
+        from: sdk-report.sdks
+        needs:
+          fields:
+          - sdks
+          - licence
+seed: f0
+seed_files:
+  workflow/sdk-report@1.yaml: "ref: \"workflow:sdk-report@1\"\nbody:\n  exports:\n    - {name: sdks, form:\
+    \ structured, schema: \"schema:sdk-list@1\"}\n"
+pending: 17's fragment of `links` (its keys, and how a consumer across the link is judged) is not given
+  anywhere a test registration can copy; the link's shape here and the pointer are placeholders until
+  17 registers it

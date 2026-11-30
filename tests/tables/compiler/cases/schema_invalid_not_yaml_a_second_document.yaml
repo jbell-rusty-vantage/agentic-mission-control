@@ -1,0 +1,24 @@
+# 18.3: SCHEMA_INVALID, not_yaml: a second YAML document after `---` at the end.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: not_yaml
+    where: ''
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+text_edits:
+- old: '        - {name: summary, form: text, media_type: text/markdown}
+
+    '
+  new: '        - {name: summary, form: text, media_type: text/markdown}
+
+    ---
+
+    manifest_version: 1
+
+    '
+seed: f0

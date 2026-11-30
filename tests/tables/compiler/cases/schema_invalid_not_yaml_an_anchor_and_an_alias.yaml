@@ -1,0 +1,23 @@
+# 18.3: SCHEMA_INVALID, not_yaml: an anchor `&a` on `scan`'s `inputs` and the alias `*a` on
+# `summarize`'s.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: not_yaml
+    where: ''
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+text_edits:
+- old: "      inputs:\n        - {name: topic, from: inputs.topic}\n"
+  new: "      inputs: &a\n        - {name: topic, from: inputs.topic}\n"
+- old: "      inputs:\n        - name: sdks\n          from: scan.sdks\n          needs:\n           \
+    \ form: structured\n            fields: [sdks, sdk_count]\n            facts: [sdk_count]\n      \
+    \      max_bytes: 20000\n"
+  new: '      inputs: *a
+
+    '
+seed: f0

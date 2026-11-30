@@ -1,0 +1,57 @@
+# 18.3: BINDING_OUT_OF_SCOPE: `scan` moved into the body of a `subgraph` stage that binds `topic`;
+# `summarize`, outside it, still binds `scan.sdks`; its `when` removed (fragment: 12).
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_OUT_OF_SCOPE
+    reason: null
+    where: /workflow/stages/summarize/inputs/sdks/from
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/stages/summarize/when
+- op: replace
+  path: /workflow/stages/scan
+  value:
+    key: box
+    kind: subgraph
+    inputs:
+    - name: topic
+      from: inputs.topic
+    body:
+    - key: scan
+      kind: agent
+      instruction: List the agent SDKs released for the topic, with their versions.
+      inputs:
+      - name: topic
+        from: inputs.topic
+      outputs:
+      - name: sdks
+        form: structured
+        schema: schema:sdk-list@1
+        max_bytes: 20000
+        checks:
+        - use: check:unique_keys@1
+        facts:
+        - name: sdk_count
+          pointer: /sdk_count
+          type: integer
+seed: f0
+registrations:
+  kinds:
+  - kind: subgraph
+    owner: '12'
+    has_runtime: true
+  fragments:
+  - owner: '12'
+    applies_to: kind:subgraph
+    document:
+      type: object
+      properties:
+        body:
+          type: array
+    body: body

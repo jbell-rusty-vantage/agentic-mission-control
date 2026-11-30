@@ -1,0 +1,17 @@
+# 18.3: SCHEMA_INVALID, unknown_key: `priority: high` on the binding `sdks`.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: unknown_key
+    where: /workflow/stages/summarize/inputs/sdks/priority
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/priority
+  value: high
+seed: f0

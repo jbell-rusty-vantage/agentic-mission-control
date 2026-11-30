@@ -1,0 +1,27 @@
+# 18.3: PROFILE_LOOSENED, form: `sdks` names a contract profile whose `form` is `structured`, and
+# the author writes `collection`; the edit `remove`.
+expect:
+  outcome: refused
+  refusals:
+  - code: PROFILE_LOOSENED
+    reason: form
+    where: /workflow/stages/scan/outputs/sdks/form
+    edit:
+      op: remove
+      pointer: /workflow/stages/scan/outputs/sdks/form
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/sdks/profile
+  value: contract_profile:sdk-list@1
+- op: replace
+  path: /workflow/stages/scan/outputs/sdks/form
+  value: collection
+seed: f0
+seed_files:
+  contract_profile/sdk-list@1.yaml: "ref: \"contract_profile:sdk-list@1\"\nbody:\n  fields:\n    form:\
+    \ structured\n    schema: \"schema:sdk-list@1\"\n    max_bytes: 20000\n    checks:\n      - {use:\
+    \ \"check:unique_keys@1\"}\n    facts:\n      - {name: sdk_count, pointer: /sdk_count, type: integer}\n"

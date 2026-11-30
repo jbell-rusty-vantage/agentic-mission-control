@@ -1,0 +1,18 @@
+# 18.3: SCHEMA_INVALID, bad_value: `summarize`'s key changed to `sum-up`; no stage binds or names
+# it.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/sum-up/key
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/key
+  value: sum-up
+seed: f0

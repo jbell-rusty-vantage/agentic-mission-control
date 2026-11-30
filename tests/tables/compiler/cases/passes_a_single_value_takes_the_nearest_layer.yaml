@@ -1,0 +1,40 @@
+# 18.3: Earns nothing: `scan` gains `environment: {model: "model:default@1"}`: the nearest layer
+# wins, and every value records its layer (A3).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  effective:
+  - stage: scan
+    setting: model
+    value: model:default@1
+    set_by: stage
+  - stage: summarize
+    setting: model
+    value: model:default@latest
+    set_by: workflow
+  - stage: scan
+    setting: attempts
+    value: 1
+    set_by: built_in
+  - stage: summarize
+    setting: attempts
+    value: 1
+    set_by: built_in
+  - stage: scan
+    setting: fail_fast
+    value: false
+    set_by: built_in
+  - stage: summarize
+    setting: fail_fast
+    value: false
+    set_by: built_in
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/environment
+  value:
+    model: model:default@1
+seed: f0

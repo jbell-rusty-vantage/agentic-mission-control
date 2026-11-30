@@ -1,0 +1,20 @@
+# 18.3: VALUE_MISSING: `model` removed, as above.
+expect:
+  outcome: open
+  refusals: []
+  open_items:
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/scan/environment/model
+    edit: null
+  - code: VALUE_MISSING
+    reason: null
+    where: /workflow/stages/summarize/environment/model
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: remove
+  path: /workflow/environment/model
+seed: f0

@@ -1,0 +1,23 @@
+# 18.3: KEY_DUPLICATE, output: a copy of the output `sdks` without its `facts`.
+expect:
+  outcome: refused
+  refusals:
+  - code: KEY_DUPLICATE
+    reason: output
+    where: /workflow/stages/scan/outputs
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/scan/outputs/-
+  value:
+    name: sdks
+    form: structured
+    schema: schema:sdk-list@1
+    max_bytes: 20000
+    checks:
+    - use: check:unique_keys@1
+seed: f0

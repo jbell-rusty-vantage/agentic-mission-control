@@ -1,0 +1,19 @@
+# 18.3: Earns nothing: the binding gains `select: /sdks` and its need becomes `{form: structured,
+# max_bytes: 20000}`.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/select
+  value: /sdks
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs
+  value:
+    form: structured
+    max_bytes: 20000
+seed: f0

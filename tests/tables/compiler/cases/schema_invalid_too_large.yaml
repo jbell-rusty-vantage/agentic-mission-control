@@ -1,0 +1,14 @@
+# 18.3: SCHEMA_INVALID, too_large: F0 padded with a comment to 1,048,577 bytes.
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: too_large
+    where: ''
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+pad_to: 1048577
+seed: f0
