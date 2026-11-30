@@ -15,14 +15,14 @@ from mission_control.domain.engine.compiler.stage_cells import (
 
 
 def check_edges_and_cells(state: Compilation) -> None:
-    for planned in state.whole_stages():
+    for planned in state.list_whole_stages():
         stage = state.resolved_stage(planned)
         if stage.opens_session and stage.provider is not None:
             judged = judge_stage(
                 state.resolver,
                 stage,
                 stage.provider,
-                state.world_or_empty(),
+                state.read_world(),
                 state.inline_limit(planned),
                 state.registries,
                 lambda _p, _w: None,  # step 0 never fires in a compile (A5)
@@ -35,6 +35,7 @@ def check_edges_and_cells(state: Compilation) -> None:
                 None,
                 state.inline_limit(planned),
                 provider_pointer(stage),
+                stage.where,
             )
             judge_needs(state.resolver, stage.needs, consumer, judged)
         for draft in judged.drafts:

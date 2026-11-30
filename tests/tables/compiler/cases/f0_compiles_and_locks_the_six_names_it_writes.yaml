@@ -13,7 +13,10 @@ expect:
     "schema:sdk-list@1": "schema:sdk-list@1"
     "check:unique_keys@1": "check:unique_keys@1"
   # Each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}), computed from
-  # the item files by a script apart from the code (scratchpad independent_hashes.py; TE-4).
+  # the item files by a script apart from the code (TE-4):
+  # D:\dev\BellLabs\.ledger\claude\build\MCB-8\scripts\independent_hashes.py, run as
+  # `python independent_hashes.py tests/tables/compiler/fixtures/seed_f0 <ref>...` on
+  # F0's six exact refs.
   lock_hashes:
     "schema:text@1": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2"
     "provider:deep_agents@latest": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1"

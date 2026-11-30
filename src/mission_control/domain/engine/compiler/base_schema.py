@@ -35,8 +35,6 @@ MEDIA_TYPE_PATTERN = (
     r"^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$"
 )
 
-PLACES = ("manifest", "workflow", "workflow_input", "stage", "environment", "binding", "output")
-
 _REF = {"type": "string", "pattern": REF_PATTERN}
 _KEY = {"type": "string", "pattern": KEY_PATTERN}
 _CEL_KEY = {"type": "string", "pattern": CEL_KEY_PATTERN}

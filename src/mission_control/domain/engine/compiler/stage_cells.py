@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
 from mission_control.domain.engine.compiler.compile_types import (
+    UNSTABLE,
     Address,
     Cell,
     CompileWorld,
@@ -32,8 +33,8 @@ from mission_control.domain.engine.compiler.manifest_types import (
     JsonPointer,
     Placement,
     Ref,
-    key_of,
-    name_ref,
+    drop_version,
+    read_key,
     split_ref,
 )
 from mission_control.domain.engine.compiler.refusal_texts import (
@@ -57,13 +58,20 @@ FORM_NEEDS = {
 
 
 def judge_cell(
-    cell_read: Cell, where: JsonPointer, stage: Address, provider: Ref, need: str
+    cell_read: Cell,
+    where: JsonPointer,
+    stage: Address,
+    provider: Ref,
+    need: str,
+    *,
+    stage_where: JsonPointer,
 ) -> DraftFinding | None:
-    """The rule of 11.2 as one function: a draft finding, or None when the cell is enough."""
-    key = key_of(stage)
-    name = name_ref(provider)
+    """The rule of 11.2 as one function: a draft finding, or None when the cell is enough.
+    `stage_where` is the stage's own pointer, which the `fit` remedy names (reading 28)."""
+    key = read_key(stage)
+    name = drop_version(provider)
     cell_name = f"cell:{name.split(':', 1)[-1]}/{cell_read.name}"
-    remedy = Remedy(write_fit_remedy(where, stage))
+    remedy = Remedy(write_fit_remedy(stage_where, stage))
     if not cell_read.guarantee:
         if cell_read.level == "absent":
             what = f"Stage `{key}` would {need}. Provider `{name}` does not offer it."
@@ -71,7 +79,7 @@ def judge_cell(
             return DraftFinding("EXPERIENCE_MISSING", "absent", where, what, why, remedy)
         return None
     if cell_read.level != "absent" and cell_read.proof_state == "qualified":
-        if cell_read.stability in ("beta", "preview"):
+        if cell_read.stability in UNSTABLE:
             what = (
                 f"Stage `{key}` must {need}. Provider `{name}` keeps it on a "
                 f"`{cell_read.stability}` cell."
@@ -91,7 +99,7 @@ def judge_cell(
             "guarantee refuses at compile unless Mission Control can enforce it another way."
         )
         return DraftFinding("GUARANTEE_ABSENT", None, where, what, why, remedy)
-    what = f"Stage `{key}` must {need}. Provider `{name}` is not qualified to."
+    what = f"Stage `{key}` must {need}. Provider `{name}` is not qualified to {need}."
     why = f"`{cell_name}` is `{cell_read.proof_state}` at its pin, not `qualified`."
     return DraftFinding("CELL_NOT_QUALIFIED", cell_read.proof_state, where, what, why, remedy)
 
@@ -215,26 +223,11 @@ def judge_stage(
     if isinstance(row, str):
         out.drafts.append(_no_cells(row, stage, provider, where, world.provider_table))
         return out
-    consumer = EdgeConsumer(stage.address, stage.decl.kind, row, inline_limit, where)
+    consumer = EdgeConsumer(stage.address, stage.decl.kind, row, inline_limit, where, stage.where)
     judge_needs(resolver, stage.needs, consumer, out)  # 2.
-    for output in stage.outputs.outputs.values():  # 3.
-        name = FORM_CELLS.get(output.form)
-        if name is not None:
-            found = judge_cell(
-                read_cell(row, name), where, stage.address, provider, FORM_NEEDS[output.form]
-            )
-            if found is not None:
-                out.drafts.append(found)
-    if stage.opens_session:  # 4.
+    for cell_name, need in list_cells_to_judge(stage):  # 3. to 5.
         found = judge_cell(
-            read_cell(row, "submit_tool"), where, stage.address, provider, "reach the submit tool"
-        )
-        if found is not None:
-            out.drafts.append(found)
-    gated = stage.environment.values.get("gated_tool_classes")
-    for klass in gated.value if gated is not None and isinstance(gated.value, list | tuple) else ():
-        found = judge_cell(
-            read_cell(row, f"approval_{klass}"), where, stage.address, provider, f"gate {klass}"
+            read_cell(row, cell_name), where, stage.address, provider, need, stage_where=stage.where
         )
         if found is not None:
             out.drafts.append(found)
@@ -244,10 +237,27 @@ def judge_stage(
     return out
 
 
+def list_cells_to_judge(stage: ResolvedStage) -> list[tuple[str, str]]:
+    """Each cell `judge_cell` judges for the stage, with what the stage needs of it: the cell of
+    each output's form (3.), the submit tool's (4.), and the approval cell of each gated tool
+    class (5.)."""
+    cells = [
+        (FORM_CELLS[output.form], FORM_NEEDS[output.form])
+        for output in stage.outputs.outputs.values()
+        if output.form in FORM_CELLS
+    ]
+    if stage.opens_session:
+        cells.append(("submit_tool", "reach the submit tool"))
+    gated = stage.environment.values.get("gated_tool_classes")
+    classes = gated.value if gated is not None and isinstance(gated.value, list | tuple) else ()
+    cells.extend((f"approval_{klass}", f"gate {klass}") for klass in classes)
+    return cells
+
+
 def _no_cells(
     reason: str, stage: ResolvedStage, provider: Ref, where: JsonPointer, table: ProviderTableSlice
 ) -> DraftFinding:
-    key = key_of(stage.address)
+    key = read_key(stage.address)
     name, version = split_ref(provider)
     if reason == "not_in_table":
         what = f"Stage `{key}` runs on `{provider}`, which the Provider table does not hold."
@@ -258,5 +268,10 @@ def _no_cells(
         what = f"Stage `{key}` runs on `{provider}`, which is not the Provider table's pin."
         why = f"The Provider table holds `{name}` at the pin `{pin}`; the stage names `{version}`."
     return DraftFinding(
-        "GUARANTEE_ABSENT", reason, where, what, why, Remedy(write_fit_remedy(where, stage.address))
+        "GUARANTEE_ABSENT",
+        reason,
+        where,
+        what,
+        why,
+        Remedy(write_fit_remedy(stage.where, stage.address)),
     )

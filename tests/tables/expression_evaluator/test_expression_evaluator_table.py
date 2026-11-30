@@ -1,7 +1,9 @@
 """The one runner of the Expression evaluator's table of cases (specification 03, section 18.4).
 
 Each case is one file of `cases/`, named for the behaviour it earns, with its `call` and inputs and
-then what is expected. The runner never computes an expected value.
+then what is expected, read by the compiler's YAML 1.2 reader. The runner never computes an
+expected value; what it sees has exactly the keys the case expects (a `result` is never taken for
+a `raises`), each cut to the fields the case gives.
 
 - `compile`: `text` and `facts` (a fact's name to its type: the `FactTypes` of the place). It
   expects `program`, the fields of the `CelProgram` the case gives (`checked` as UTF-8 text, the
@@ -22,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
+from tests.tables.compiler.test_compiler_table import read_yaml
 
 from mission_control.domain.engine.expressions import (
     CEL_LIBRARY,
@@ -44,7 +46,7 @@ Case = dict[str, Any]
 def list_cases() -> list[Any]:
     found = []
     for path in sorted(CASES.glob("*.yaml")):
-        case = yaml.safe_load(path.read_text(encoding="utf-8"))
+        case = read_yaml(path.read_bytes())
         found.append(pytest.param(case, id=f"{case['call']}:{path.stem}"))
     return found
 
@@ -115,4 +117,5 @@ def cut_to_case(expected: Any, seen: Any) -> Any:
 def test_case(case: Case) -> None:
     seen = RUNNERS[case["call"]](case)
     expected = {key: case[key] for key in EXPECTED if key in case}
+    assert set(seen) == set(expected), f"the case expects {sorted(expected)}, seen {seen}"
     assert cut_to_case(expected, seen) == expected

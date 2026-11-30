@@ -39,13 +39,13 @@ from mission_control.domain.engine.compiler.graph_passes import (
 )
 from mission_control.domain.engine.compiler.layer_rules import combine_layers
 from mission_control.domain.engine.compiler.manifest_parse import (
+    check_schema,
+    check_stage_fields,
     read_manifest,
-    schema_findings,
-    stage_findings,
     to_manifest,
     to_stages,
 )
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, name_ref
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, drop_version
 from mission_control.domain.engine.compiler.names_and_lock import (
     collect_named_refs,
     collect_reached_refs,
@@ -115,7 +115,7 @@ class Compiler:
         if isinstance(state, CompileResult):
             return ValidateResult(tuple(state.refusals), (), NOT_CHECKED)
         check_structure(state)  # 2 to 6
-        for stage in state.whole_stages():  # 9: only the test that needs the kind's fragment
+        for stage in state.list_whole_stages():  # 9: only the test that needs the kind's fragment
             check_output_missing(state, stage)
         compile_expressions(state)  # 11
         refusals, open_items, _ = state.findings.complete(
@@ -168,7 +168,7 @@ class Compiler:
             host=host,
         )
         schema = self._schema(fragment=host is not None)
-        for draft in schema_findings(parsed.value, schema, self._kind_keys):  # 1.3
+        for draft in check_schema(parsed.value, schema, self._kind_keys):  # 1.3
             state.add(draft, step=1)
         if host is None:
             state.manifest = to_manifest(parsed.value)
@@ -176,7 +176,7 @@ class Compiler:
         else:
             state.set_stages(to_stages(parsed.value.get("stages")), ("stages",))
         paths = [s.path for s in state.stages]
-        for draft in stage_findings(parsed.value, paths, self._standard_names):
+        for draft in check_stage_fields(parsed.value, paths, self._standard_names):
             state.add(draft, step=1)
         return state
 
@@ -251,43 +251,13 @@ class Compiler:
         if not isinstance(state, Compilation):
             return ()
         expand_entries(state)
-        wanted: list[WorldNeed] = []
-        named = collect_named_refs(state)
-        if world.lock is not None:
-            for entry in world.lock.entries.values():
-                if entry.exact not in world.asked:
-                    wanted.append(WorldNeed("catalog_item", entry.exact))
-        else:
-            asked = world.catalog.resolved if world.catalog is not None else {}
-            written = [ref for ref, _ in named]
-            refs = [*written, *collect_reached_refs(state, written)]
-            for ref in refs:
-                exact = asked.get(ref)
-                for callee in _callees(world, exact):
-                    if callee not in refs:
-                        refs.append(callee)
-            wanted += [WorldNeed("catalog_item", ref) for ref in refs if ref not in asked]
-        providers = {name_ref(ref) for ref, _ in named if str(ref).startswith("provider:")}
-        if host is not None and host.provider is not None:
-            providers.add(name_ref(host.provider))
-        wanted += [
-            WorldNeed("provider", name)
-            for name in sorted(providers)
-            if name not in world.provider_table.cells
+        written = [ref for ref, _ in collect_named_refs(state)]
+        wanted = [
+            *_list_catalog_needs(state, world, written),
+            *_list_provider_needs(world, written, host),
+            *_list_lookup_needs(self.registries, state, world),
         ]
-        for check in self.registries.all_checks():
-            got = world.lookups.get(check.name, {})
-            for key in check.lookup_keys(state.document, world):
-                if key not in got:
-                    wanted.append(WorldNeed("lookup", None, check.name, key))
-        seen: set[tuple[str, str | None, str | None, str | None]] = set()
-        out = []
-        for need in wanted:
-            mark = (need.kind, need.ref, need.lookup, need.key)
-            if mark not in seen:
-                seen.add(mark)
-                out.append(need)
-        return tuple(out)
+        return tuple(dict.fromkeys(wanted))  # each need once, in the order first asked
 
     # --- the registries, as the passes read them ------------------------------------------------
 
@@ -318,6 +288,53 @@ class Compiler:
 
     def _standard_names(self, kind: str) -> frozenset[str]:
         return frozenset(o.name for o in self.registries.standard_outputs(kind))
+
+
+def _list_catalog_needs(
+    state: Compilation, world: CompileWorld, written: Sequence[Ref]
+) -> list[WorldNeed]:
+    """In `locked` mode, every exact ref of the lock whose body was not asked for; in `draft`
+    mode, every ref written or reached that was not asked, with each called workflow's callees
+    until none is new."""
+    if world.lock is not None:
+        return [
+            WorldNeed("catalog_item", entry.exact)
+            for entry in world.lock.entries.values()
+            if entry.exact not in world.asked
+        ]
+    asked = world.catalog.resolved if world.catalog is not None else {}
+    refs = [*written, *collect_reached_refs(state, written)]
+    for ref in refs:  # grows as it goes: a callee's callees are read in turn
+        for callee in _callees(world, asked.get(ref)):
+            if callee not in refs:
+                refs.append(callee)
+    return [WorldNeed("catalog_item", ref) for ref in refs if ref not in asked]
+
+
+def _list_provider_needs(
+    world: CompileWorld, written: Sequence[Ref], host: ResolvedStage | None
+) -> list[WorldNeed]:
+    """Every provider the document names, and with a host the host's, whose row was not read."""
+    providers = {drop_version(ref) for ref in written if str(ref).startswith("provider:")}
+    if host is not None and host.provider is not None:
+        providers.add(drop_version(host.provider))
+    return [
+        WorldNeed("provider", name)
+        for name in sorted(providers)
+        if name not in world.provider_table.cells
+    ]
+
+
+def _list_lookup_needs(
+    registries: CompilerRegistries, state: Compilation, world: CompileWorld
+) -> list[WorldNeed]:
+    """For each registered check, of every phase, each key its lookup returns that was not read."""
+    return [
+        WorldNeed("lookup", None, check.name, key)
+        for check in registries.all_checks()
+        for key in check.lookup_keys(state.document, world)
+        if key not in world.lookups.get(check.name, {})
+    ]
 
 
 def _callees(world: CompileWorld, exact: Ref | None) -> list[Ref]:

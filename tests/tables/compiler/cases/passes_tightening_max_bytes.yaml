@@ -1,7 +1,9 @@
 # 18.3: Earns nothing: `sdks` gains F1's profile, whose `max_bytes` is 20,000, and the author
 # writes 10,000; the lock holds an entry for the profile and each name its file reaches (SD-64).
 # `lock_hashes`: each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}),
-# computed from the item files by a script independent of the code (the lead's ledger).
+# computed from the item files by a script independent of the code:
+# D:\dev\BellLabs\.ledger\claude\build\MCB-8\scripts\lock_hashes.py, run on F0's six seed
+# files and F1's `contract_profile/sdk-list@1.yaml`.
 expect:
   outcome: passed
   refusals: []

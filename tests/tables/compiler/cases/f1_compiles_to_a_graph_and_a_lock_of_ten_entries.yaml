@@ -17,7 +17,10 @@ expect:
     "contract_profile:sdk-list@1": "contract_profile:sdk-list@1"
     "schema:sdk-stats@1": "schema:sdk-stats@1"
   # Each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}), computed from
-  # the item files by a script apart from the code (scratchpad independent_hashes.py; TE-4).
+  # the item files by a script apart from the code (TE-4):
+  # D:\dev\BellLabs\.ledger\claude\build\MCB-8\scripts\independent_hashes.py, run as
+  # `python independent_hashes.py tests/tables/compiler/fixtures/seed_f1 <ref>...` on
+  # F1's ten exact refs.
   lock_hashes:
     "schema:text@1": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2"
     "schema:scan-plan@1": "sha256:7c10c2b2794c9461b0ca3abe0dc330fca408dabe7199ab1b25ca2d702dfca68d"

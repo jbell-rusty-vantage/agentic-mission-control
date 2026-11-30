@@ -17,8 +17,8 @@ The document, one of:
 - and `pad_to`: the document padded with a comment line to exactly that many bytes.
 
 The world:
-- `seed` (`f0` or `f1`) with `seed_files` (a path under the seed directory to an item file's
-  text, or null to remove the file);
+- `seed` (`f0` or `f1`, or `shipped`: the seed directory that ships) with `seed_files` (a path
+  under the seed directory to an item file's text, or null to remove the file);
 - `provider_rows`: files of the Provider table fixture (`capabilities.yaml`,
   `providers/<id>.yaml`) to add or replace, or null to remove; a row holds a cell for every
   capability, and one the fixture leaves out is `absent` (06, 5.7);
@@ -27,10 +27,11 @@ The world:
   ref of `lock_add` and none for each ref of `lock_remove`;
 - `host: {stage}`: for `compile_fragment`, the host, a stage of that `draft` compile;
 - `registrations`: test registrations made in the test registries before the first call (03, 18.3,
-  "(fragment: NN)"): `kinds` (`{kind, owner, has_runtime, before_03}`), `fragments`, `checks`,
-  `codes`, `standard_outputs` (`{kind, owner, outputs, schema}`); see `build_fragment` and
-  `build_check` for their keys. `late_registrations`, of the same form, are made after a first
-  compile of the document, and the document is compiled again;
+  "(fragment: NN)"): `kinds` (`{kind, owner, has_runtime}`), `fragments`, `checks`, `codes`,
+  `standard_outputs` (`{kind, owner, outputs, schema}`); see `build_fragment` and `build_check`
+  for their keys. Each is registered after 03's registrations, or before them, as an owner
+  registering first, when it writes `before_03: true`. `late_registrations`, of the same form,
+  are made after a first compile of the document, and the document is compiled again;
 - `forecast`: a forecast, as data, given to `check_forecast` after a `draft` compile whose result
   has a resolved graph; its findings are added to the compile's for `outcome` and the lists, as
   the draft check (MCB-10) will add them; the lock is judged on the compile's own result;
@@ -51,15 +52,16 @@ What it expects (`expect`):
   entry's hash), `graph` (`order`, `transfer_rows`), `effective` (`{stage, setting, value, set_by,
   dropped}`, `stage` an address or `workflow`), `reads` (how many reads the `needs` loop made);
 - `fit_lines`: for `fit`, by provider ref, `{refusals, warnings}` compared as above;
+- `code_reasons`: by code, the reasons its entry in the registry of codes holds, in order;
 - `round_trip`: the result survives A8's canonical form (`compiles: false`: only that, with a
   graph);
 - `raises` (the name of the exception the compile or a registration raises, a defect),
   `raises_naming` (a text its message holds), `same_result` (with `late_registrations`: the
   compiles before and after the refused registration give the same result).
 
-What the same-bytes test (18.6) imports from here: `make_compiler`, `write_seed`,
-`read_provider_table`, `read_document`, `gather_world`, `count_reads`, `read_yaml`, `FIXTURES`,
-`TENANT`, `OWNER`, `RELEASE`.
+What other tests import from here: the same-bytes test (18.6) `register`, `write_seed`,
+`read_provider_table`, `gather_world` and `FIXTURES`; the evaluator's and the resolver's runners
+`read_yaml`.
 """
 
 from __future__ import annotations
@@ -67,13 +69,13 @@ from __future__ import annotations
 import json
 import shutil
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from mission_control.application.authoring.seed_catalog import SeedCatalog
+from mission_control.application.authoring.seed_catalog import SHIPPED_SEED_DIR, SeedCatalog
 from mission_control.domain.engine.canonical_json import (
     decode_value,
     encode_value,
@@ -116,7 +118,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     FragmentReference,
 )
 from mission_control.domain.engine.compiler.manifest_parse import to_stage
-from mission_control.domain.engine.compiler.manifest_types import DeclaredFact, Group, Quorum
+from mission_control.domain.engine.compiler.manifest_types import DeclaredFact
 from mission_control.domain.engine.compiler.names_and_lock import find_item
 from mission_control.domain.engine.compiler.stage_cells import read_cell
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
@@ -191,8 +193,11 @@ def pad(data: bytes, size: int | None) -> bytes:
 
 
 def write_seed(tmp: Path, case: Mapping[str, Any]) -> Path:
+    """The case's seed directory, copied: `f0` or `f1` (a fixture), or `shipped`, the directory
+    that ships with Mission Control (`SHIPPED_SEED_DIR`); then changed by `seed_files`."""
     seed = tmp / "seed"
-    shutil.copytree(FIXTURES / f"seed_{case.get('seed', 'f0')}", seed)
+    name = case.get("seed", "f0")
+    shutil.copytree(SHIPPED_SEED_DIR if name == "shipped" else FIXTURES / f"seed_{name}", seed)
     for name, text in (case.get("seed_files") or {}).items():
         target = seed / name
         if text is None:
@@ -496,6 +501,7 @@ class CaseCheck:
                 stage.address,
                 cells.provider,
                 self.judges.get("need", "use it"),
+                stage_where=stage.where,
             )
             return () if found is None else (found,)
         return tuple(
@@ -530,14 +536,19 @@ def register(
     before_03: bool,
     seed: Path | None = None,
 ) -> None:
-    for kind in data.get("kinds", ()):
-        if bool(kind.get("before_03", False)) == before_03:
-            registries.register_kind(
-                KindEntry(kind["kind"], str(kind.get("owner", "12")), bool(kind["has_runtime"]))
-            )
-    if before_03:
-        return
-    for code in data.get("codes", ()):
+    """The registrations of `data` whose `before_03` is `before_03` (false when not written):
+    those made before 03 registers, as an owner registering first, or after."""
+
+    def chosen(key: str) -> list[Mapping[str, Any]]:
+        return [
+            item for item in data.get(key, ()) if bool(item.get("before_03", False)) == before_03
+        ]
+
+    for kind in chosen("kinds"):
+        registries.register_kind(
+            KindEntry(kind["kind"], str(kind.get("owner", "12")), bool(kind["has_runtime"]))
+        )
+    for code in chosen("codes"):
         registries.register_code(
             CodeEntry(
                 code["code"],
@@ -550,11 +561,11 @@ def register(
                 code.get("what_to_change", ""),
             )
         )
-    for fragment in data.get("fragments", ()):
+    for fragment in chosen("fragments"):
         registries.register_fragment(build_fragment(fragment))
-    for check in data.get("checks", ()):
+    for check in chosen("checks"):
         registries.register_check(build_check(check))
-    for standard in data.get("standard_outputs", ()):
+    for standard in chosen("standard_outputs"):
         outputs = []
         for output in standard["outputs"]:
             outputs.append(
@@ -614,11 +625,18 @@ class CaseRun:
     document: bytes
     reads: int = 0
     fit_lines: dict[str, Any] = field(default_factory=dict)
+    registries: CompilerRegistries | None = None
 
 
 def run_case(case: Mapping[str, Any], tmp: Path, document: bytes | None = None) -> CaseRun:
     seed = write_seed(tmp, case)
     compiler = make_compiler(case, seed)
+    return replace(_run_mode(case, compiler, seed, document), registries=compiler.registries)
+
+
+def _run_mode(
+    case: Mapping[str, Any], compiler: Compiler, seed: Path, document: bytes | None
+) -> CaseRun:
     catalog = SeedCatalog(seed)
     table = read_provider_table(case)
     document = read_document(case) if document is None else document
@@ -879,18 +897,34 @@ def check_product(expect: Mapping[str, Any], run: CaseRun) -> None:
     for ref, line in (expect.get("fit_lines") or {}).items():
         compare(line.get("refusals", []), list(run.fit_lines[ref].refusals))
         compare(line.get("warnings", []), list(run.fit_lines[ref].warnings))
+    for code, reasons in (expect.get("code_reasons") or {}).items():
+        assert run.registries is not None
+        assert list(run.registries.entry(code).reasons) == reasons, code
 
 
 def survives_its_canonical_form(result: CompileResult) -> None:
-    """A8: the result, encoded by the canonical form and decoded by its declared types, is the
-    same value; every union is told apart by the decoder, which builds each member's class."""
+    """A8 and 18.3: the result, encoded by the canonical form and decoded by its declared types,
+    equals the one compiled: every dataclass of the same class with equal fields, read by
+    `_shape`, which reads a tuple and a list alike (the one field typed `object`,
+    `EffectiveValue.value`, decodes a JSON array as a list)."""
     encoded = encode_value(result)
     decoded = decode_value(CompileResult, encoded)
-    assert isinstance(decoded, CompileResult)
+    assert _shape(decoded) == _shape(result)
     assert write_canonical(encode_value(decoded)) == write_canonical(encoded)
-    assert decoded.graph is not None
-    for stage in decoded.graph.stages.values():
-        assert isinstance(stage.join, str | Quorum | Group), stage.join
+
+
+def _shape(value: object) -> object:
+    """A value as the round trip compares it: a dataclass as its class's name and its fields."""
+    if is_dataclass(value) and not isinstance(value, type):
+        named = {f.name: _shape(getattr(value, f.name)) for f in fields(value)}
+        return (type(value).__name__, named)
+    if isinstance(value, Mapping):
+        return {key: _shape(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_shape(item) for item in value]
+    if isinstance(value, set | frozenset):
+        return sorted((_shape(item) for item in value), key=repr)
+    return value
 
 
 def _plain(value: object) -> object:

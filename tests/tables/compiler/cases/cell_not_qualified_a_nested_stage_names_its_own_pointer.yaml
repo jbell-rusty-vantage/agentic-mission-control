@@ -1,0 +1,59 @@
+# 5.9, CELL_NOT_QUALIFIED's remedy (CC-1): "Run `fit <the stage's pointer>`" names the stage's own
+# manifest pointer, here a stage in a `subgraph` body, whose provider the workflow sets (the
+# finding points at `/workflow/environment/provider`); the cell for returning a file is
+# `documented` (fragment: 12).
+expect:
+  outcome: refused
+  refusals:
+  - code: CELL_NOT_QUALIFIED
+    reason: documented
+    where: /workflow/environment/provider
+    what: "Stage `inner` must return a file. Provider `provider:deep_agents` is not qualified to return a file."
+    remedy:
+      text: "Run `fit /workflow/stages/box/body/inner` to see which providers pass, or run `inner` on one of them."
+      edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/-
+  value:
+    key: box
+    kind: subgraph
+    inputs:
+    - {name: topic, from: inputs.topic}
+    body:
+    - key: inner
+      kind: agent
+      instruction: "Write the topic to a file."
+      inputs:
+      - {name: topic, from: inputs.topic}
+      outputs:
+      - {name: note, form: file, media_type: text/plain}
+seed: f0
+provider_rows:
+  providers/deep_agents.yaml: |
+    provider: "provider:deep_agents"
+    pin: "0.7.43"
+    cells:
+      receive_files: {level: emulated, stability: ga, proof_state: qualified}
+      inline_ceiling: {level: native, stability: ga, proof_state: qualified}
+      open_reference: {level: emulated, stability: ga, proof_state: qualified}
+      return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}
+      return_files: {level: native, stability: ga, proof_state: documented}
+      submit_tool: {level: native, route: in_process, stability: ga, proof_state: qualified}
+registrations:
+  kinds:
+  - {kind: subgraph, owner: '12', has_runtime: true}
+  fragments:
+  - owner: '12'
+    applies_to: kind:subgraph
+    document:
+      type: object
+      properties:
+        body:
+          type: array
+          items: {$ref: "#/$defs/stage"}
+    body: body

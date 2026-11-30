@@ -42,6 +42,15 @@ MAX_EXPRESSION_DEPTH: Final = 12
 
 CEL_LIBRARY: Final = "cel-expr-python"  # the distribution whose pin enters `checked`
 CEL_LIBRARY_VERSION: Final = "0.1.4"  # its exact pin in uv.lock (02, 7.6; R-02-57)
+# CEL's reserved words (cel-spec, langdef "Syntax"): a stage key or a fact name, which an expression
+# reads as an identifier, is never one of them (R-03-5).
+CEL_RESERVED: Final = frozenset(
+    {
+        "as", "break", "const", "continue", "else", "false", "for", "function", "if", "import",
+        "in", "let", "loop", "namespace", "null", "package", "return", "true", "var", "void",
+        "while",
+    }
+)  # fmt: skip
 
 EXPRESSION_INVALID: Final = RefusalCode("EXPRESSION_INVALID")
 EXPRESSION_TOO_COSTLY: Final = RefusalCode("EXPRESSION_TOO_COSTLY")
@@ -753,12 +762,6 @@ def _to_cel_value(name: str, fact_type: str, value: object) -> object:
     raise ExpressionFault(f"the fact `{name}` is declared `{fact_type}` and given {value!r}")
 
 
-def _make_error(
-    code: RefusalCode, reason: str | None, message: str, offset: int
-) -> ExpressionError:
-    return ExpressionError(code=code, reason=reason, message=message, offset=offset)
-
-
 class CelExpressionEvaluator:
     """The Expression evaluator over `cel-expr-python`."""
 
@@ -767,7 +770,7 @@ class CelExpressionEvaluator:
 
     def compile(self, text: str, fact_types: FactTypes) -> CelProgram | ExpressionError:
         if len(text) > MAX_EXPRESSION_CHARS:  # 1.
-            return _make_error(
+            return ExpressionError(
                 EXPRESSION_TOO_COSTLY,
                 "length",
                 f"the expression is {len(text)} characters; the bound is {MAX_EXPRESSION_CHARS}",
@@ -778,7 +781,7 @@ class CelExpressionEvaluator:
             return refusal
         measure = _measure_tree(tree)
         if measure.nodes > MAX_EXPRESSION_NODES:  # 3.
-            return _make_error(
+            return ExpressionError(
                 EXPRESSION_TOO_COSTLY,
                 "nodes",
                 f"the expression has {measure.nodes} nodes; the bound is {MAX_EXPRESSION_NODES}",
@@ -794,7 +797,7 @@ class CelExpressionEvaluator:
                 )
         for name, offset in _find_calls(tree):  # 6.
             if name not in _FUNCTION_NAMES:
-                return _make_error(
+                return ExpressionError(
                     EXPRESSION_INVALID,
                     "function",
                     f"`{name}` is not a function the Expression evaluator lists",
@@ -805,10 +808,10 @@ class CelExpressionEvaluator:
             program = _make_checking_env(facts).compile(text)
         except RuntimeError as error:
             message, offset = _read_library_error(text, error)
-            return _make_error(EXPRESSION_INVALID, "type", message, offset)
+            return ExpressionError(EXPRESSION_INVALID, "type", message, offset)
         result = program.return_type()
         if result != cel.Type.BOOL:  # 8.
-            return _make_error(
+            return ExpressionError(
                 EXPRESSION_INVALID,
                 "not_boolean",
                 f"the result is {str(result.name()).lower()}, not bool",
@@ -848,7 +851,7 @@ class CelExpressionEvaluator:
         if surrogate is not None:
             return (
                 empty,
-                _make_error(EXPRESSION_INVALID, "parse", "not valid Unicode", surrogate),
+                ExpressionError(EXPRESSION_INVALID, "parse", "not valid Unicode", surrogate),
                 False,
             )
         deep = False
@@ -857,7 +860,7 @@ class CelExpressionEvaluator:
         except RuntimeError as error:
             if _RECURSION not in str(error):
                 message, offset = _read_library_error(text, error)
-                return empty, _make_error(EXPRESSION_INVALID, "parse", message, offset), False
+                return empty, ExpressionError(EXPRESSION_INVALID, "parse", message, offset), False
             deep = True
         try:
             return _Parser(text).parse(), None, deep
@@ -868,7 +871,7 @@ class CelExpressionEvaluator:
                 return empty, CelExpressionEvaluator._refuse_too_deep(None, error.offset), True
             return (
                 empty,
-                _make_error(EXPRESSION_INVALID, "parse", error.message, error.offset),
+                ExpressionError(EXPRESSION_INVALID, "parse", error.message, error.offset),
                 False,
             )
 
@@ -881,12 +884,13 @@ class CelExpressionEvaluator:
             )
         else:
             message = f"the expression is {depth} deep; the bound is {MAX_EXPRESSION_DEPTH}"
-        return _make_error(EXPRESSION_TOO_COSTLY, "depth", message, offset)
+        return ExpressionError(EXPRESSION_TOO_COSTLY, "depth", message, offset)
 
 
 __all__ = [
     "CEL_LIBRARY",
     "CEL_LIBRARY_VERSION",
+    "CEL_RESERVED",
     "EXPRESSION_INVALID",
     "EXPRESSION_TOO_COSTLY",
     "FACT_UNKNOWN",

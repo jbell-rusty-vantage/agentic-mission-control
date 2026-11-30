@@ -1,0 +1,47 @@
+# Section 2, "What ships", and rule 6: the seed directory that ships with Mission Control
+# (`SHIPPED_SEED_DIR`) is read through `SeedCatalog`, each file by the manifest's rules, and a
+# one-stage workflow naming only its four items compiles and locks them.
+# `lock_hashes`: each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}),
+# computed from the shipped item files by a script apart from the code:
+# D:\dev\BellLabs\.ledger\claude\build\MCB-8\scripts\independent_hashes.py, run as
+# `python independent_hashes.py src/mission_control/application/authoring/seed_items <ref>...`
+# on the four exact refs.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  lock:
+    "schema:text@1": "schema:text@1"
+    "provider:deep_agents@latest": "provider:deep_agents@0.7.43"
+    "model:default@latest": "model:default@1"
+    "transfer_profile:standard@1": "transfer_profile:standard@1"
+  lock_hashes:
+    "schema:text@1": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2"
+    "provider:deep_agents@latest": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1"
+    "model:default@latest": "sha256:12fb21137b280526d62e6663acb7aecebcf2dbc5a6c1c9eddbb3b6d3fe0e1e03"
+    "transfer_profile:standard@1": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4"
+  graph:
+    order: [answer]
+    transfer_rows: 1
+mode: draft
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: shipped
+    inputs:
+      - {name: topic, schema: "schema:text@1"}
+    environment:
+      provider: "provider:deep_agents@latest"
+      model: "model:default@latest"
+    transfer:
+      profile: "transfer_profile:standard@1"
+    stages:
+      - key: answer
+        kind: agent
+        instruction: "Answer the topic in one page."
+        inputs:
+          - {name: topic, from: inputs.topic}
+        outputs:
+          - {name: answer, form: text}
+seed: shipped

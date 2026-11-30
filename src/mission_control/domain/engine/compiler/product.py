@@ -103,7 +103,7 @@ def _output(state: Compilation, output: ResolvedOutputContract) -> ResolvedOutpu
 def _addresses(state: Compilation, keys: object) -> tuple[Address, ...]:
     out = []
     for key in keys if isinstance(keys, list | tuple) else ():
-        stage = state.first_stage(str(key))
+        stage = state.find_first_stage(str(key))
         if stage is not None:
             out.append(stage.address)
     return tuple(out)

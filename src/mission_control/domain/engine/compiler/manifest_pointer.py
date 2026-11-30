@@ -85,12 +85,12 @@ def make_pointer(
 
 
 def find_entry(node: Sequence[object], token: str) -> int | None:
-    """The position of the entry of a list a token addresses: by its key or name, else by a
-    position of digits."""
+    """The position of the entry of a list a token addresses: by its key or name; by a position
+    of digits only an entry that carries neither, never a keyed entry (R-H)."""
     for index, entry in enumerate(node):
         if entry_name(entry) == token:
             return index
-    if token.isdigit() and int(token) < len(node):
+    if token.isdigit() and int(token) < len(node) and entry_name(node[int(token)]) is None:
         return int(token)
     return None
 

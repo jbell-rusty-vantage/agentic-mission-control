@@ -1,0 +1,13 @@
+# 7.3 and ruling R-H: in a list whose entries carry a `key` or a `name`, an entry is addressed by
+# it, never by its position: `/workflow/stages/0` addresses nothing in F0, so the edit raises
+# (the runner applies `patch` with `apply_edit`, the one resolver of manifest pointers).
+expect:
+  raises: PointerError
+  raises_naming: "no entry `0`"
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/0/instruction
+  value: "List the agent SDKs."
+seed: f0

@@ -46,12 +46,12 @@ def split_ref(ref: str) -> tuple[str, str]:
     return name, version
 
 
-def name_ref(ref: str) -> str:
+def drop_version(ref: str) -> str:
     """A ref's `kind:id`, with no version: one item, one provider."""
     return split_ref(ref)[0]
 
 
-def key_of(address: str) -> str:
+def read_key(address: str) -> str:
     """A stage's own key: the last part of its address."""
     return address.rsplit("/", 1)[-1]
 

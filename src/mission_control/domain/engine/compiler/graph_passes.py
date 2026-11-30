@@ -19,7 +19,7 @@ from mission_control.domain.engine.compiler.compile_state import (
 )
 from mission_control.domain.engine.compiler.compile_types import Edge
 from mission_control.domain.engine.compiler.edit_distance import nearest_one
-from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
+from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, make_draft
 from mission_control.domain.engine.compiler.fragment_places import find_matches
 from mission_control.domain.engine.compiler.manifest_pointer import join, make_pointer
 from mission_control.domain.engine.compiler.manifest_types import (
@@ -29,6 +29,8 @@ from mission_control.domain.engine.compiler.manifest_types import (
 )
 from mission_control.domain.engine.compiler.refusal_texts import (
     FACT_UNIQUE_WHY,
+    RENAME_TEXT,
+    write_fact_twice,
 )
 
 ONE_WORD_SOURCES = ("item", "knowledge", "records", "navigation")
@@ -74,18 +76,6 @@ def _classify(text: str, where: JsonPointer) -> Source:
     if len(parts) == 2 or (len(parts) == 3 and parts[1] in ("results", "history")):
         return Source(text, where, "output", stage=parts[0], rest=".".join(parts[1:]))
     return Source(text, where, "unknown")
-
-
-def _draft(
-    code: str,
-    reason: str | None,
-    where: str,
-    what: str,
-    why: str,
-    text: str,
-    edit: Edit | None = None,
-) -> DraftFinding:
-    return DraftFinding(code, reason, JsonPointer(where), what, why, Remedy(text, edit))
 
 
 def check_structure(state: Compilation) -> None:
@@ -138,7 +128,7 @@ def check_kinds(state: Compilation) -> None:
                 "cannot invent a kind."
             )
             text = f"Write one of the kinds: {', '.join(registered)}."
-            state.add(_draft("KIND_UNKNOWN", None, where, what, why, text, edit), step=3)
+            state.add(make_draft("KIND_UNKNOWN", None, where, what, why, text, edit), step=3)
             stage.whole = False
         elif not entry.has_runtime:
             what = (
@@ -150,7 +140,7 @@ def check_kinds(state: Compilation) -> None:
                 f"This release of Mission Control has no runtime for the kind `{kind}`; "
                 "use another kind."
             )
-            state.add(_draft("KIND_NO_RUNTIME", None, where, what, why, text), step=3)
+            state.add(make_draft("KIND_NO_RUNTIME", None, where, what, why, text), step=3)
             stage.whole = False
         else:
             fragment = state.registries.fragment(kind)
@@ -173,7 +163,7 @@ def _key_duplicate(state: Compilation, reason: str, where: str, name: str, at: l
     why = "A key is one part of an address, so it is unique where it is written."
     if reason == "fact":
         why = FACT_UNIQUE_WHY
-    state.add(_draft("KEY_DUPLICATE", reason, where, what, why, "Rename one of them."), step=4)
+    state.add(make_draft("KEY_DUPLICATE", reason, where, what, why, RENAME_TEXT), step=4)
 
 
 def _containers(state: Compilation) -> dict[str, list[PlannedStage]]:
@@ -226,15 +216,7 @@ def _stage_duplicates(state: Compilation, stage: PlannedStage) -> None:
             state.outputs_not_whole.add((stage.address, output.name))
         for name in dict.fromkeys(facts):
             if name in seen and seen[name] != output.name:
-                what = (
-                    f"The fact `{name}` is declared by the outputs `{seen[name]}` "
-                    f"and `{output.name}`."
-                )
-                why = FACT_UNIQUE_WHY
-                state.add(
-                    _draft("KEY_DUPLICATE", "fact", where, what, why, "Rename one of them."),
-                    step=4,
-                )
+                state.add(write_fact_twice(name, seen[name], output.name, where), step=4)
                 state.outputs_not_whole.add((stage.address, output.name))
             seen.setdefault(name, output.name)
 
@@ -265,7 +247,7 @@ def _source_finding(
             "repeats."
         )
         text = "Bind the accepted head, `<stage>.<output>`."
-        return _draft(
+        return make_draft(
             "BINDING_SELECTOR_NOT_ALLOWED", "never_authored", source.where, what, why, text
         )
     if source.form == "unknown":
@@ -276,7 +258,7 @@ def _source_finding(
             "`<stage>.notes`, `<stage>.trace`, `<stage>.answers`, `<map>.results`, `item`, "
             "`carry.<output>`, `<loop>.history.<output>`, `knowledge`, `records`, `navigation`."
         )
-        return _draft("BINDING_SOURCE_UNKNOWN", None, source.where, what, why, text)
+        return make_draft("BINDING_SOURCE_UNKNOWN", None, source.where, what, why, text)
     if source.form == "output":
         producer, in_scope = state.find_stage(source.stage, stage)
         if producer is not None and not in_scope:
@@ -293,7 +275,7 @@ def _source_finding(
                 "Bind the container's export; inside a `subgraph`, declare an input of the "
                 "subgraph and bind it from outside."
             )
-            return _draft("BINDING_OUT_OF_SCOPE", None, source.where, what, why, text)
+            return make_draft("BINDING_OUT_OF_SCOPE", None, source.where, what, why, text)
         return None
     if source.form != "selector":
         return None
@@ -314,7 +296,7 @@ def _source_finding(
         return None
     what = f"Stage `{key}` binds `{source.text}`, a selector not allowed there."
     why = "The binding sources table says who may use each selector."
-    return _draft(
+    return make_draft(
         "BINDING_SELECTOR_NOT_ALLOWED",
         "wrong_place",
         source.where,
@@ -328,7 +310,7 @@ def _containers_between(state: Compilation, consumer: PlannedStage, producer: Pl
     names = []
     current = producer.container
     while current and current != consumer.container:
-        holder = state.stage_at(current)
+        holder = state.find_stage_by_address(current)
         if holder is None:
             break
         names.append(f"`{holder.decl.key}`")
@@ -345,7 +327,7 @@ def _input_names(state: Compilation, stage: PlannedStage) -> list[str]:
     closed = None
     current = stage.container
     while current:
-        holder = state.stage_at(current)
+        holder = state.find_stage_by_address(current)
         if holder is None:
             break
         if holder.decl.kind in CLOSED_BODIES:
@@ -372,7 +354,7 @@ def check_references(state: Compilation) -> None:
         keys = _keys_visible(state, stage)
         for binding in decl.inputs:
             for source in list_sources(stage, binding):
-                if (stage.address, binding.name) in state.bindings_not_whole:
+                if not state.binding_whole(stage, binding.name):
                     break
                 found = _reference_finding(state, stage, source, keys)
                 if found is not None:
@@ -414,7 +396,7 @@ def _unresolved_stage(
         what = f"`{whole}` names the stage `{key}`, which does not exist."
     why = f"The stages are: {', '.join(keys)}."
     text = f"Name `{near}`." if near is not None else f"Name one of the stages: {', '.join(keys)}."
-    return _draft("REF_UNRESOLVED", "no_such_stage", where, what, why, text, edit)
+    return make_draft("REF_UNRESOLVED", "no_such_stage", where, what, why, text, edit)
 
 
 def _stage_ref(
@@ -445,7 +427,9 @@ def _route_ref(
     what = f"Stage `{stage.decl.key}` releases `{key}`, in the container `{container}`."
     why = "A route releases stages of its own container other than its own stage."
     state.add(
-        _draft("ROUTE_INVALID", reason, where, what, why, "Release a stage of the same container."),
+        make_draft(
+            "ROUTE_INVALID", reason, where, what, why, "Release a stage of the same container."
+        ),
         step=5,
     )
     stage.whole = False
@@ -479,7 +463,7 @@ def _reference_finding(
             if near is not None
             else "Bind a declared input, or declare this one."
         )
-        return _draft("REF_UNRESOLVED", "no_such_input", source.where, what, why, text, edit)
+        return make_draft("REF_UNRESOLVED", "no_such_input", source.where, what, why, text, edit)
     if source.form != "output":
         return None
     producer, in_scope = state.find_stage(source.stage, stage)
@@ -510,7 +494,7 @@ def _reference_finding(
         else f"Bind an output `{source.stage}` declares, or declare `{source.rest}` "
         f"on `{source.stage}`."
     )
-    return _draft("BINDING_UNCOVERED", "no_such_output", source.where, what, why, text, edit)
+    return make_draft("BINDING_UNCOVERED", "no_such_output", source.where, what, why, text, edit)
 
 
 def _fragment_references(state: Compilation) -> None:
@@ -556,7 +540,7 @@ def _fragment_references(state: Compilation) -> None:
                 what = f"`{found.value}` names no output of a stage of this manifest."
                 why = f"The stages are: {', '.join(every)}."
                 state.add(
-                    _draft(
+                    make_draft(
                         "REF_UNRESOLVED", "fragment_reference", found.where, what, why, text, edit
                     ),
                     step=5,
@@ -590,7 +574,7 @@ def _arcs(state: Compilation) -> list[_Arc]:
         if not stage.first:
             continue
         for binding in stage.decl.inputs:
-            if (stage.address, binding.name) in state.bindings_not_whole:
+            if not state.binding_whole(stage, binding.name):
                 continue
             for source in list_sources(stage, binding):
                 if source.form != "output":
@@ -684,7 +668,7 @@ def _refuse_cycle(
         if len(steps) > 1
         else "Remove the edge. To run the stage more than once, put it in the body of a `loop`."
     )
-    state.add(_draft("GRAPH_CYCLE", None, state.stages[first].where, what, why, text), step=6)
+    state.add(make_draft("GRAPH_CYCLE", None, state.stages[first].where, what, why, text), step=6)
     for m in members:
         state.stages[m].whole = False
 

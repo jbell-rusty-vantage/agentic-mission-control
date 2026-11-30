@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
+from tests.tables.compiler.test_compiler_table import read_yaml
 
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
@@ -53,7 +53,7 @@ Case = dict[str, Any]
 def list_cases() -> list[Any]:
     found = []
     for path in sorted(CASES.glob("*.yaml")):
-        case = yaml.safe_load(path.read_text(encoding="utf-8"))
+        case = read_yaml(path.read_bytes())
         found.append(pytest.param(case, id=f"{case['call']}:{path.stem}"))
     return found
 

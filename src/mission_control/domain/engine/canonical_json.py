@@ -1,10 +1,10 @@
 """The canonical form of 03's section A8, and the hashes made over it (RFC 8785).
 
-    write_canonical(value) -> bytes        RFC 8785 JSON of a JSON value, UTF-8
+    write_canonical(value) -> bytes       RFC 8785 JSON of a JSON value, UTF-8
     encode_value(value) -> object         A8's canonical form of a dataclass, a union or a set
-    decode_value(kind, value) -> object the form read backwards, by the declared types
-    hash_bytes(data) -> Hash               `sha256:` and 64 hex digits over raw bytes
-    hash_canonical(value) -> Hash          the same over `write_canonical(encode_value(value))`
+    decode_value(kind, value) -> object   the form read backwards, by the declared types
+    hash_bytes(data) -> Hash              `sha256:` and 64 hex digits over raw bytes
+    hash_canonical(value) -> Hash         the same over `write_canonical(encode_value(value))`
 
 A dataclass is an object of its fields by name, a Python name with a trailing underscore written
 without it; None is null; a set is a sorted list; bytes are base64; a UUID is its lower-case text;

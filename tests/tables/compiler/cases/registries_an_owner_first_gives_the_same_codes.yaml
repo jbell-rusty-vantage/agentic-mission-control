@@ -1,0 +1,67 @@
+# 7.3 ("whatever the order"), 5.9 and R-03-42: the registry of codes is the same in any order of
+# registration. An owner registers before 03 does: a fragment whose authority setting
+# `test_reach` must become a reason of ENVIRONMENT_WIDENED and PLANNER_GRAPH_TOO_WIDE, and a check
+# naming ENVIRONMENT_WIDENED, a code 03 registers after it; a second fragment, registered after
+# 03, adds `test_access`. F0 sets neither field and passes.
+# `code_reasons`: 5.9's reasons of each code, then the two settings' names, sorted.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  code_reasons:
+    ENVIRONMENT_WIDENED:
+    - max_sessions
+    - gated_tool_classes
+    - capabilities
+    - approval_policy
+    - grants
+    - test_access
+    - test_reach
+    PLANNER_GRAPH_TOO_WIDE:
+    - capabilities
+    - approval_policy
+    - grants
+    - test_access
+    - test_reach
+mode: draft
+manifest: f0.yaml
+seed: f0
+registrations:
+  fragments:
+  - owner: test
+    before_03: true
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        test_reach:
+          type: array
+          items:
+            type: string
+    settings:
+    - name: test_reach
+      pointer: test_reach
+      rule: authority
+      narrows: subset
+  - owner: test
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        test_access:
+          type: array
+          items:
+            type: string
+    settings:
+    - name: test_access
+      pointer: test_access
+      rule: authority
+      narrows: subset
+  checks:
+  - name: widening_first
+    owner: test
+    before_03: true
+    phase: compile
+    codes:
+    - ENVIRONMENT_WIDENED

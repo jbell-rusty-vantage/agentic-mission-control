@@ -24,7 +24,7 @@ from mission_control.domain.engine.compiler.fragment_places import (
     match_pattern,
 )
 from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, name_ref
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, drop_version
 
 
 def collect_named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
@@ -87,7 +87,7 @@ def collect_fragment_names(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
     return named
 
 
-def refs_named_by(item: CatalogItem) -> list[Ref]:
+def list_refs_named_by(item: CatalogItem) -> list[Ref]:
     """The refs an item names, read through its typed view (7.6): a contract profile names its
     `schema` and each check's `use`."""
     if not str(item.ref).startswith("contract_profile:"):
@@ -125,7 +125,7 @@ def collect_reached_refs(state: Compilation, written: Sequence[Ref]) -> list[Ref
     seen = set(queue)
     while queue:
         item = find_item(state.world, queue.pop(0))
-        for ref in refs_named_by(item) if item is not None else ():
+        for ref in list_refs_named_by(item) if item is not None else ():
             if ref not in seen:
                 seen.add(ref)
                 out.append(ref)
@@ -215,8 +215,8 @@ def _not_in_lock(state: Compilation, written: Ref, where: JsonPointer, outer: Re
             "A manifest compiled in `locked` mode takes every name from its lock only, and may "
             "name nothing the lock does not hold."
         )
-    kind_and_id = name_ref(written)
-    same = [w for w in state.world.lock.entries if name_ref(w) == kind_and_id]
+    kind_and_id = drop_version(written)
+    same = [w for w in state.world.lock.entries if drop_version(w) == kind_and_id]
     if fragment and len(same) == 1 and written == outer:
         text = f"Name `{same[0]}`, the entry the lock holds for this item."
         return DraftFinding(
@@ -279,7 +279,7 @@ def resolve_names(state: Compilation) -> None:
             entry = LockEntry(written, exact, item.hash, item.tool_definitions, item.footprint)
         state.entries[written] = entry  # 8.
         state.items[written] = item
-        queue += [(ref, where, outer) for ref in refs_named_by(item)]  # 9. the same pointer
+        queue += [(ref, where, outer) for ref in list_refs_named_by(item)]  # 9. the same pointer
     _call_cycles(state)  # 10.
 
 
@@ -334,7 +334,7 @@ def _path_to(state: Compilation, start: Ref, own: str) -> list[Ref] | None:
     seen = {start}
     while queue:
         path = queue.pop(0)
-        if name_ref(path[-1]) == own:
+        if drop_version(path[-1]) == own:
             return path
         for callee in read_calls(state.world, path[-1]):
             if callee not in seen:

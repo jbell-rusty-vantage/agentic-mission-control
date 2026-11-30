@@ -10,7 +10,8 @@ else the highest; 4. every ref asked is a key of `resolved`, and `granted` is th
 `tool_definitions` and `footprint` are none; 6. an item file is read by the manifest's rules, and a
 bad file fails the read, naming it.
 
-The directory is given by the caller; `MC_SEED_DIR` is read in `bootstrap/` only.
+The directory is given by the caller. `SHIPPED_SEED_DIR` names the directory that ships; reading
+`MC_SEED_DIR` against it is the World reader's, which is not built yet (nothing reads it here).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from pathlib import Path
-from typing import cast
+from typing import get_args
 
 from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.engine.compiler.base_schema import REF_PATTERN
@@ -33,8 +34,7 @@ from mission_control.domain.engine.compiler.manifest_types import Ref, split_ref
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 
 ITEM_KEYS = frozenset({"ref", "state", "admitted", "runnable", "granted", "body"})
-STATES = ("active", "retired", "revoked")
-_FILE = re.compile(r"^([a-z][a-z0-9_]*)/([a-z0-9][a-z0-9_-]*)@([0-9][0-9a-z.]*)\.yaml$")
+STATES: tuple[ItemState, ...] = get_args(ItemState)
 _REF = re.compile(REF_PATTERN)
 # The seed directory that ships with Mission Control (section 2, "What ships"): what `MC_SEED_DIR`
 # names in an installation, read by the bootstrap (01, 7.8).
@@ -109,10 +109,13 @@ class SeedCatalog:
 
     @staticmethod
     def _read_file(file: Path, relative: str) -> CatalogItem:
-        match = _FILE.match(relative)
-        if match is None:
+        kind, _, stem = relative.removesuffix(".yaml").partition("/")
+        if (
+            not relative.endswith(".yaml")
+            or not _REF.match(f"{kind}:{stem}")
+            or stem.endswith("@latest")
+        ):
             raise CatalogReadError(f"{relative}: not a path `<kind>/<id>@<version>.yaml`")
-        kind, name, version = match.groups()
         parsed = read_document(file.read_bytes())
         if not isinstance(parsed, ParsedDocument):
             raise CatalogReadError(f"{relative}: {parsed.what}")
@@ -121,7 +124,7 @@ class SeedCatalog:
         if extra:
             raise CatalogReadError(f"{relative}: it holds the key {', '.join(extra)}")
         ref = value.get("ref")
-        if ref != f"{kind}:{name}@{version}":
+        if ref != f"{kind}:{stem}":
             raise CatalogReadError(f"{relative}: its ref {ref!r} is not its path")
         state = value.get("state", "active")
         if state not in STATES:
@@ -142,7 +145,7 @@ class SeedCatalog:
         return CatalogItem(
             ref=Ref(ref),
             hash=hash_canonical({"body": body, "ref": ref}),
-            state=cast(ItemState, state),
+            state=state,
             admitted=flags["admitted"],
             runnable=flags["runnable"],
             granted=flags["granted"],

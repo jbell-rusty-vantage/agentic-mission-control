@@ -29,6 +29,7 @@ from mission_control.domain.engine.compiler.compile_types import (
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import ContractResolver
 from mission_control.domain.engine.compiler.findings import DraftFinding, Findings
+from mission_control.domain.engine.compiler.manifest_parse import to_stages
 from mission_control.domain.engine.compiler.manifest_pointer import (
     PathPart,
     make_pointer,
@@ -175,8 +176,6 @@ class Compilation:
     def _add_stages(
         self, decls: Sequence[StageDecl], at: tuple[PathPart, ...], container: Address, prefix: str
     ) -> None:
-        from mission_control.domain.engine.compiler.manifest_parse import to_stages
-
         node = walk_path(self.document, at)
         entries = node if isinstance(node, list) else []
         positions = [i for i, entry in enumerate(entries) if isinstance(entry, dict)]
@@ -219,7 +218,7 @@ class Compilation:
             )
             taken.add(decl.key)
 
-    def stage_at(self, address: str) -> PlannedStage | None:
+    def find_stage_by_address(self, address: str) -> PlannedStage | None:
         for stage in self.stages:
             if stage.address == address and stage.first:
                 return stage
@@ -232,7 +231,7 @@ class Compilation:
         out = [stage.container]
         current = stage.container
         while current:
-            holder = self.stage_at(current)
+            holder = self.find_stage_by_address(current)
             if holder is None or holder.decl.kind in CLOSED_BODIES:
                 break
             current = holder.container
@@ -258,7 +257,7 @@ class Compilation:
         """The nearest container of the kind that encloses the stage."""
         current = stage.container
         while current:
-            holder = self.stage_at(current)
+            holder = self.find_stage_by_address(current)
             if holder is None:
                 return None
             if holder.decl.kind == kind:
@@ -266,20 +265,30 @@ class Compilation:
             current = holder.container
         return None
 
-    def first_stage(self, key: str) -> PlannedStage | None:
+    def find_first_stage(self, key: str) -> PlannedStage | None:
         return self.find_stage(key, None)[0]
 
-    def whole_stages(self) -> list[PlannedStage]:
+    def list_whole_stages(self) -> list[PlannedStage]:
         return [s for s in self.stages if s.whole and s.first]
 
-    def index_of(self, stage: PlannedStage) -> int:
+    def find_index(self, stage: PlannedStage) -> int:
         return self.stages.index(stage)
+
+    # Whole-ness is read through these four only (A1: a pass reads what the passes before it
+    # left whole).
+
+    def input_whole(self, name: str) -> bool:
+        return name not in self.inputs_not_whole
 
     def output_whole(self, stage: PlannedStage, name: str) -> bool:
         return stage.whole and (stage.address, name) not in self.outputs_not_whole
 
     def binding_whole(self, stage: PlannedStage, name: str) -> bool:
         return stage.whole and (stage.address, name) not in self.bindings_not_whole
+
+    def list_outputs_not_whole(self, stage: PlannedStage) -> frozenset[str]:
+        """The names of the stage's outputs a finding marked not whole."""
+        return frozenset(name for at, name in self.outputs_not_whole if at == stage.address)
 
     def mark_from_findings(self) -> None:
         """Mark as not whole what a refusal or an open item of passes 1 to 9 is about (A1). A
@@ -317,14 +326,12 @@ class Compilation:
             self.outputs_not_whole.add((stage.address, rest[1]))
         elif len(rest) >= 2 and rest[0] == "inputs":
             self.bindings_not_whole.add((stage.address, rest[1]))
-        elif rest[:2] == ["environment", "provider"] or rest[:2] == ["environment", "model"]:
-            return
         else:
             stage.whole = False
 
     # --- what the later passes read -------------------------------------------------------------
 
-    def world_or_empty(self) -> CompileWorld:
+    def read_world(self) -> CompileWorld:
         return self.world if self.world is not None else make_empty_world()
 
     def transfer_item(self, stage: PlannedStage | None) -> CatalogItem | None:

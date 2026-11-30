@@ -6,6 +6,11 @@ They are filled when the process starts, from code, and closed before the first 
 registration of a kind (or of a kind's standard outputs, or of a kind's fragment) replaces 03's,
 whatever the order of the two; any other second registration raises at start.
 
+What the registries hold does not depend on the order of registration (7.3; 18.6): a check's
+`codes` are checked when the registries close, so an owner may register a check naming 03's codes
+before 03 registers them; the reasons a fragment's authority settings add to two of 03's codes
+are read when the code is read; and every list is returned in an order of its own.
+
 `registries_of_03()` is what 03 registers at build step 2: all eleven kinds, only `agent` with a
 runtime; `AGENT_FRAGMENT`; `AGENT_STANDARD_OUTPUTS`; and 03's codes.
 """
@@ -38,10 +43,11 @@ from mission_control.domain.engine.compiler.registry.standard_outputs import (
     AGENT_STANDARD_OUTPUTS,
 )
 
-# The owner of each kind's own fields (5.3): `agent` 08, `checkpoint` 14, `knowledge` 23, the rest
-# 12.
 # The owner of each kind's own fields (5.3), by the specification's key where a section gives
 # it; 12, 14 and 23 are given no key yet, so their number stands (reading 24).
+# The two codes whose reasons grow by the registered authority settings (5.9).
+WIDENING_CODES = ("ENVIRONMENT_WIDENED", "PLANNER_GRAPH_TOO_WIDE")
+
 KIND_OWNERS = dict.fromkeys(KINDS, "12") | {
     "agent": "08-agent-configuration",
     "checkpoint": "14",
@@ -103,7 +109,6 @@ class CompilerRegistries:
 
     def register_fragment(self, fragment: SchemaFragment) -> None:
         self._refuse_if_closed(f"fragment of {fragment.owner} at {fragment.applies_to}")
-        self._add_setting_reasons(fragment)
         if fragment.applies_to.startswith("kind:"):
             kind = fragment.applies_to.removeprefix("kind:")
             _replace_03s(
@@ -120,28 +125,12 @@ class CompilerRegistries:
         self._place_fragments.append(fragment)
 
     def register_check(self, check: RegisteredCheck) -> None:
-        """A check whose `codes` are each registered (7.4): a code it may return must be
-        completed from its entry."""
+        """A check; each of its `codes` must be registered by the time the registries close
+        (7.4), in whichever order the two are registered."""
         self._refuse_if_closed(f"check {check.name}")
         if check.name in self._checks:
             raise RegistrationError(f"a second registration of the check {check.name}")
-        missing = [code for code in check.codes if code not in self._codes]
-        if missing:
-            raise RegistrationError(
-                f"the check {check.name} names codes that are not registered: {', '.join(missing)}"
-            )
         self._checks[check.name] = check
-
-    def _add_setting_reasons(self, fragment: SchemaFragment) -> None:
-        """Each authority setting a fragment declares is a reason of ENVIRONMENT_WIDENED and of
-        PLANNER_GRAPH_TOO_WIDE, by its name (5.9; R-03-42)."""
-        names = [s.name for s in fragment.settings if s.rule == "authority"]
-        for code in ("ENVIRONMENT_WIDENED", "PLANNER_GRAPH_TOO_WIDE"):
-            entry = self._codes.get(code)
-            if entry is None or not names:
-                continue
-            reasons = (*entry.reasons, *(n for n in names if n not in entry.reasons))
-            self._codes[code] = replace(entry, reasons=reasons)
 
     def register_code(self, code: CodeEntry) -> None:
         self._refuse_if_closed(f"code {code.code}")
@@ -150,13 +139,25 @@ class CompilerRegistries:
         self._codes[code.code] = code
 
     def close(self) -> None:
-        """Close the registries; the compiler's first call does it (7.3, invariant 9)."""
+        """Close the registries; the compiler's first call does it (7.3, invariant 9). A check
+        naming a code that is not registered is a defect at start: it raises, and the registries
+        stay open."""
+        if self._closed:
+            return
+        for check in self.all_checks():
+            missing = [code for code in check.codes if code not in self._codes]
+            if missing:
+                raise RegistrationError(
+                    f"the check {check.name} names codes that are not registered: "
+                    f"{', '.join(missing)}"
+                )
         self._closed = True
 
     # --- reading ----------------------------------------------------------------------------
 
     def kinds(self) -> Sequence[KindEntry]:
-        return tuple(held.value for held in self._kinds.values())
+        """Every registered kind, by name."""
+        return tuple(self._kinds[kind].value for kind in sorted(self._kinds))
 
     def kind(self, kind: str) -> KindEntry | None:
         held = self._kinds.get(kind)
@@ -171,12 +172,10 @@ class CompilerRegistries:
         return () if held is None else held.value
 
     def fragments(self) -> Sequence[SchemaFragment]:
-        """Every registered fragment: each kind's, then those of the seven places."""
-        kinds = (held.value for held in self._kind_fragments.values())
-        return (*kinds, *self._place_fragments)
-
-    def place_fragments(self) -> Sequence[SchemaFragment]:
-        return tuple(self._place_fragments)
+        """Every registered fragment: each kind's by kind, then those of the seven places by
+        (place, owner)."""
+        kinds = (self._kind_fragments[kind].value for kind in sorted(self._kind_fragments))
+        return (*kinds, *_sorted_places(self._place_fragments))
 
     def checks(self, phase: Literal["compile", "cells", "forecast"]) -> Sequence[RegisteredCheck]:
         found = [check for check in self._checks.values() if check.phase == phase]
@@ -196,18 +195,35 @@ class CompilerRegistries:
         return tuple(cast(ForecastCheck, check) for check in self.checks("forecast"))
 
     def codes(self) -> Sequence[CodeEntry]:
-        return tuple(self._codes.values())
+        """Every registered code, by code, each as `code` reads it."""
+        return tuple(self._with_setting_reasons(self._codes[code]) for code in sorted(self._codes))
 
     def code(self, code: str) -> CodeEntry | None:
-        return self._codes.get(code)
+        entry = self._codes.get(code)
+        return None if entry is None else self._with_setting_reasons(entry)
 
     def entry(self, code: str) -> CodeEntry:
         """The code's entry. A code that is not registered is a defect (R-03-42; 7.3, invariant
         6): it raises, and no result is returned."""
-        entry = self._codes.get(code)
+        entry = self.code(code)
         if entry is None:
             raise RegistryError(f"the code {code} is not registered")
         return entry
+
+    def _with_setting_reasons(self, entry: CodeEntry) -> CodeEntry:
+        """ENVIRONMENT_WIDENED and PLANNER_GRAPH_TOO_WIDE with a reason for each authority
+        setting a registered fragment declares, by its name, sorted after 03's own (5.9;
+        R-03-42); whichever of the code and the fragment registered first."""
+        if entry.code not in WIDENING_CODES:
+            return entry
+        names = {
+            setting.name
+            for fragment in self.fragments()
+            for setting in fragment.settings
+            if setting.rule == "authority"
+        }
+        added = sorted(names - set(entry.reasons))
+        return replace(entry, reasons=(*entry.reasons, *added)) if added else entry
 
     def list_of(self, code: str) -> Literal["refusal", "open_item", "warning"]:
         return self.entry(code).list
@@ -249,7 +265,7 @@ class CompilerRegistries:
                 "else": {"additionalProperties": True},
             }
         )
-        for fragment in self._place_fragments:
+        for fragment in _sorted_places(self._place_fragments):
             document = fragment.document
             properties = document.get("properties", {})
             if not isinstance(properties, Mapping):
@@ -265,6 +281,10 @@ class CompilerRegistries:
                 if isinstance(required, list) and required:
                     place.setdefault("required", []).extend(required)
         return schema
+
+
+def _sorted_places(fragments: Sequence[SchemaFragment]) -> list[SchemaFragment]:
+    return sorted(fragments, key=lambda fragment: (fragment.applies_to, fragment.owner))
 
 
 def _keys_of(fragment: SchemaFragment) -> set[str]:
@@ -288,8 +308,8 @@ def _replace_03s[T](
 
 def registries_of_03(registries: CompilerRegistries | None = None) -> CompilerRegistries:
     """The registries as 03 fills them at build step 2, still open, so that an owner or a test
-    may register before the first call; given registries an owner already registered in, 03
-    registers after it, and the owner's kinds stand."""
+    may register before the first call; given registries an owner already registered in (kinds,
+    fragments, checks naming 03's codes), 03 registers after it, and the owner's entries stand."""
     registries = registries if registries is not None else CompilerRegistries()
     for entry in CODES_OF_03:
         registries.register_code(entry)

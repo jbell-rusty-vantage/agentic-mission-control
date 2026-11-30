@@ -13,6 +13,8 @@ from typing import Literal, NewType
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.findings import (
     DraftFinding,
+    FailureKind,
+    FindingList,
     OpenItem,
     Refusal,
     Warning,  # noqa: A004 (5.9's name)
@@ -24,6 +26,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
     JsonPointer,
     Placement,
     Ref,
+    RouteMode,
     Severity,
     StageDecl,
 )
@@ -37,6 +40,8 @@ CompileMode = Literal["draft", "locked"]
 CellLevel = Literal["native", "emulated", "absent"]
 ProofState = Literal["not_read", "documented", "implemented", "tested", "integrated", "qualified"]
 Stability = Literal["ga", "beta", "preview"]
+# The stabilities a `qualified` cell may still have that are a line on the launch plan (11.2).
+UNSTABLE: tuple[Stability, ...] = ("beta", "preview")
 ItemState = Literal["active", "retired", "revoked"]
 Layer = Literal[
     "built_in",
@@ -180,6 +185,8 @@ class EdgeConsumer:
     cells: ProviderCells | None
     inline_limit_bytes: int | None
     provider_where: JsonPointer
+    # The stage's own pointer, which the `fit` remedy names; no address gives it (reading 28).
+    stage_where: JsonPointer
 
 
 @dataclass(frozen=True)
@@ -325,7 +332,7 @@ class GraphBinding:
 
 @dataclass(frozen=True)
 class GraphRoute:
-    mode: Literal["exclusive", "multi"]
+    mode: RouteMode
     branches: Sequence[tuple[CelProgram, Sequence[Address]]]
     otherwise: Sequence[Address]
 
@@ -407,10 +414,10 @@ class StageCellsResult:
 @dataclass(frozen=True)
 class CodeEntry:
     code: str
-    list: Literal["refusal", "open_item", "warning"]
+    list: FindingList
     owner: str
     reasons: Sequence[str]
-    kind: Literal["passing", "fixable", "needs_person"] | None
+    kind: FailureKind | None
     retry_safe: bool | None
     meaning: str
     what_to_change: str

@@ -2,7 +2,7 @@
 against the manifest schema, and the document to the manifest's types of section 5.
 
     read_manifest(data) -> ParsedDocument | DraftFinding     1.1 and 1.2; a refusal ends the compile
-    schema_findings(document, schema, ...) -> [DraftFinding]  1.3, with what a schema cannot say
+    check_schema(document, schema, ...) -> [DraftFinding]  1.3, with what a schema cannot say
     to_manifest(document) -> Manifest                         the declared types, read leniently
 
 `to_manifest` reads every value it can and leaves out what has the wrong shape, so that the later
@@ -57,32 +57,8 @@ from mission_control.domain.engine.compiler.yaml_document import (
     ParsedDocument,
     read_document,
 )
+from mission_control.domain.engine.expressions import CEL_RESERVED
 
-CEL_RESERVED = frozenset(
-    {
-        "as",
-        "break",
-        "const",
-        "continue",
-        "else",
-        "false",
-        "for",
-        "function",
-        "if",
-        "import",
-        "in",
-        "let",
-        "loop",
-        "namespace",
-        "null",
-        "package",
-        "return",
-        "true",
-        "var",
-        "void",
-        "while",
-    }
-)
 SOURCE_WORDS = frozenset(
     {"inputs", "item", "carry", "previous", "knowledge", "records", "navigation"}
 )
@@ -161,7 +137,7 @@ def read_manifest(data: bytes) -> ParsedDocument | DraftFinding:
 # --- 1.3: the schema, and what it cannot say ----------------------------------------------------
 
 
-def schema_findings(
+def check_schema(
     document: Mapping[str, object],
     schema: Mapping[str, object],
     kind_keys: Callable[[str], frozenset[str] | None],
@@ -250,7 +226,7 @@ def _show(value: object) -> str:
     return f"`{value}`"
 
 
-def stage_findings(
+def check_stage_fields(
     document: Mapping[str, object],
     paths: Sequence[Sequence[str | int]],
     standard_outputs: Callable[[str], frozenset[str]],
@@ -541,9 +517,9 @@ def to_manifest(document: Mapping[str, object]) -> Manifest:
 
 __all__ = [
     "SYSTEM_FACTS",
+    "check_schema",
     "entry_name",
     "read_manifest",
-    "schema_findings",
     "to_manifest",
     "to_stage",
     "to_stages",

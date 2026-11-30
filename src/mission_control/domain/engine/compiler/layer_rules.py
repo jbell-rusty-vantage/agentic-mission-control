@@ -137,11 +137,12 @@ def combine(
                     f"inherited {_show(bound)}."
                 )
                 why = "A stage narrows what it inherits and never widens it."
-                if widened == "PLANNER_GRAPH_TOO_WIDE":
+                text = "Narrow the value, or change the inherited layer."
+                if widened == "PLANNER_GRAPH_TOO_WIDE":  # 5.9: the host stage is not the author's
                     why = (
                         "A planner stage's graph may never hold more than the stage that hosts it."
                     )
-                text = "Narrow the value, or change the inherited layer."
+                    text = "Narrow the value."
                 if _already(state, widened, setting.name, written.where):
                     continue
                 state.add(
@@ -250,7 +251,7 @@ def _setting_layers(
                 if place.stage is None:
                     workflow[setting.name] = LayerWrite("workflow", found.value, found.where)
                 else:
-                    index = state.index_of(place.stage)
+                    index = state.find_index(place.stage)
                     by_stage.setdefault(index, {})[setting.name] = LayerWrite(
                         "stage", found.value, found.where
                     )
@@ -277,7 +278,7 @@ def _profile_layers(
                 if found.stage is None:
                     workflow.append(entry)
                 else:
-                    by_stage.setdefault(state.index_of(found.stage), []).append(entry)
+                    by_stage.setdefault(state.find_index(found.stage), []).append(entry)
     return workflow, by_stage
 
 

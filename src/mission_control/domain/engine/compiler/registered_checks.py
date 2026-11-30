@@ -25,7 +25,7 @@ def run_compile_checks(state: Compilation) -> None:
         return
     graph = state.resolved_graph()
     for check in checks:
-        for draft in check.run(graph, state.world_or_empty()):
+        for draft in check.run(graph, state.read_world()):
             state.add(state.registries.accept(check, draft), step=12)
 
 

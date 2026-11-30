@@ -15,6 +15,7 @@ from typing import Any, Literal, cast
 import jsonschema
 
 from mission_control.domain.engine.compiler.compile_types import (
+    UNSTABLE,
     Address,
     CatalogItem,
     Cell,
@@ -33,14 +34,14 @@ from mission_control.domain.engine.compiler.compile_types import (
     TransferProfile,
 )
 from mission_control.domain.engine.compiler.contracts.schema_dialect import (
-    may_emit,
-    outside_dialect,
-    pointer_may_exist,
-    properties_of,
-    schema_at,
-    type_agrees,
+    allows_pointer,
+    compare_fact_type,
+    emits_field,
+    find_outside_dialect,
+    find_schema_at,
+    list_properties,
 )
-from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
+from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, make_draft
 from mission_control.domain.engine.compiler.manifest_pointer import escape, join
 from mission_control.domain.engine.compiler.manifest_types import (
     PLACEMENTS,
@@ -52,13 +53,13 @@ from mission_control.domain.engine.compiler.manifest_types import (
     Ref,
     StageDecl,
     WorkflowInput,
-    key_of,
-    name_ref,
+    drop_version,
+    read_key,
 )
 from mission_control.domain.engine.compiler.refusal_texts import (
-    FACT_UNIQUE_WHY,
     LOOSENED_WHY,
     UNSTABLE_TEXT,
+    write_fact_twice,
     write_fit_remedy,
     write_outside_dialect,
 )
@@ -83,7 +84,7 @@ def read_cell(cells: ProviderCells, name: str) -> Cell:
 
 def name_provider(cells: ProviderCells) -> str:
     """`provider:<id>`, the provider without its version, as a finding names it."""
-    return name_ref(cells.provider)
+    return drop_version(cells.provider)
 
 
 def name_cell(cells: ProviderCells, name: str) -> str:
@@ -110,16 +111,44 @@ def _worst(a: CellState, b: CellState) -> CellState:
     return a if rank(a) <= rank(b) else b
 
 
-def _draft(
-    code: str,
-    reason: str | None,
-    where: str,
-    what: str,
-    why: str,
-    text: str,
-    edit: Edit | None = None,
-) -> DraftFinding:
-    return DraftFinding(code, reason, JsonPointer(where), what, why, Remedy(text, edit))
+@dataclass(frozen=True)
+class PlacementStates:
+    """What each placement's cell allows for one edge on one provider (A4): the state of each,
+    the cell each reads, those that work in the fixed order, and the inline limit."""
+
+    state: Mapping[str, CellState]
+    cell_of: Mapping[str, str]
+    workable: tuple[Placement, ...]
+    inline_limit: int
+
+
+def _judge_placements(
+    promise: ResolvedOutputContract, consumer: EdgeConsumer, cells: ProviderCells
+) -> PlacementStates:
+    assert promise.max_bytes is not None and consumer.inline_limit_bytes is not None
+    ceiling = read_cell(cells, "inline_ceiling").limit
+    inline_limit = (
+        consumer.inline_limit_bytes
+        if ceiling is None
+        else min(consumer.inline_limit_bytes, ceiling)
+    )
+    binary = promise.form == "file" and not (promise.media_type or "").startswith("text/")
+    file_cell = "receive_files"
+    file_state = classify_cell(cells, "receive_files")
+    if binary:
+        binary_state = classify_cell(cells, "receive_binary")
+        if _worst(file_state, binary_state) != file_state:
+            file_cell, file_state = "receive_binary", binary_state
+    fits = promise.form in ("text", "structured") and promise.max_bytes <= inline_limit
+    state: dict[str, CellState] = {
+        "inline": "usable" if fits else "does_not_fit",
+        "file": file_state,
+        "reference": classify_cell(cells, "open_reference"),
+    }
+    workable = tuple(p for p in PLACEMENTS if state[p] == "usable")
+    return PlacementStates(
+        state, {"file": file_cell, "reference": "open_reference"}, workable, inline_limit
+    )
 
 
 def _source_of(promise: ResolvedOutputContract) -> str:
@@ -169,12 +198,7 @@ class ContractResolver:
             first = fact_owner.get(fact.name)
             if first is not None and first != output.name:
                 where = join(base, "facts") if output.facts is not None else join(base, "profile")
-                what = (
-                    f"The fact `{fact.name}` is declared by the outputs `{first}` and "
-                    f"`{output.name}` of one stage."
-                )
-                why = FACT_UNIQUE_WHY
-                return _draft("KEY_DUPLICATE", "fact", where, what, why, "Rename one of them.")
+                return write_fact_twice(fact.name, first, output.name, where)
         for fact in resolved.facts:
             fact_owner.setdefault(fact.name, output.name)
         return None
@@ -196,9 +220,9 @@ class ContractResolver:
         found += _open_items(output, layered, base)  # step 1
         schema = _schema_of(layered.value("schema"), items)
         if schema is not None:  # step 2
-            outside = outside_dialect(schema.document)
+            outside = find_outside_dialect(schema.document)
             if outside:
-                where = join(base, layered.field_of("schema"))
+                where = join(base, layered.read_field("schema"))
                 found.append(write_outside_dialect(str(schema.ref), outside, where))
         checks, check_findings, missing = _resolve_checks(layered, base, items)  # step 3
         found += check_findings
@@ -206,7 +230,7 @@ class ContractResolver:
             return None, found
         facts = _facts(layered.value("facts"))
         if schema is not None:  # step 4
-            found += _check_facts(facts, schema, base, layered.field_of("facts"))
+            found += _check_facts(facts, schema, base, layered.read_field("facts"))
         form = layered.value("form")
         if found or form is None:
             return None, found
@@ -254,7 +278,7 @@ class ContractResolver:
                 else f"Keep every entry of the contract profile's `{field}`."
             )
             found.append(
-                _draft(
+                make_draft(
                     "PROFILE_LOOSENED",
                     field,
                     at,
@@ -339,7 +363,7 @@ class ContractResolver:
                     given.schema, item.hash, document if isinstance(document, dict) else {}
                 )
                 set_by["schema"] = "workflow"
-                outside = outside_dialect(schema.document)
+                outside = find_outside_dialect(schema.document)
                 if outside:
                     findings.append(
                         write_outside_dialect(str(given.schema), outside, join(base, "schema"))
@@ -377,37 +401,37 @@ class ContractResolver:
     ) -> EdgeResult:
         found: list[DraftFinding] = []
         source = _source_of(promise)
-        head = f"Stage `{key_of(need.consumer)}` binds `{source}`."
+        head = f"Stage `{read_key(need.consumer)}` binds `{source}`."
         both = "Change the producer's output contract, or the consumer's need."
         if need.select is not None:
             document = promise.schema.document if promise.schema is not None else None
-            if document is None or not pointer_may_exist(document, need.select):
+            if document is None or not allows_pointer(document, need.select):
                 what = f"{head} The pointer `{need.select}` cannot exist in its schema."
                 why = f"`{source}` promises the schema `{_schema_ref(promise)}`."
-                found.append(_draft("BINDING_UNCOVERED", "select", need.where, what, why, both))
+                found.append(make_draft("BINDING_UNCOVERED", "select", need.where, what, why, both))
                 return EdgeResult(None, (), tuple(found))
             promise = narrow_promise(promise, need.select)
         row = promise.form == "collection"
         for name in need.fields:
             document = promise.schema.document if promise.schema is not None else None
-            if document is None or not may_emit(document, name, row=row):
-                emits = ", ".join(properties_of(document)) if document is not None else "no field"
+            if document is None or not emits_field(document, name, row=row):
+                emits = ", ".join(list_properties(document)) if document is not None else "no field"
                 what = f"{head} Its schema cannot emit the field `{name}`."
                 why = (
                     f"`{source}` promises the schema `{_schema_ref(promise)}`, whose fields are: "
                     f"{emits}."
                 )
-                found.append(_draft("BINDING_UNCOVERED", "field", need.where, what, why, both))
+                found.append(make_draft("BINDING_UNCOVERED", "field", need.where, what, why, both))
         if need.form is not None and need.form != promise.form:
             what = f"{head} Its form is `{promise.form}`; the need asks for `{need.form}`."
             why = f"`{source}` promises the form `{promise.form}`."
-            found.append(_draft("BINDING_UNCOVERED", "form", need.where, what, why, both))
+            found.append(make_draft("BINDING_UNCOVERED", "form", need.where, what, why, both))
         declared = [f.name for f in promise.facts]
         for name in need.facts:
             if name not in declared:
                 what = f"{head} It declares no fact `{name}`."
                 why = f"`{source}` declares the facts: {', '.join(declared) or 'none'}."
-                found.append(_draft("BINDING_UNCOVERED", "fact", need.where, what, why, both))
+                found.append(make_draft("BINDING_UNCOVERED", "fact", need.where, what, why, both))
         if (
             need.max_bytes is not None
             and promise.max_bytes is not None
@@ -418,7 +442,7 @@ class ContractResolver:
                 f"{need.max_bytes:,}."
             )
             why = f"`{source}` promises at most {promise.max_bytes:,} bytes."
-            found.append(_draft("BINDING_UNCOVERED", "size", need.where, what, why, both))
+            found.append(make_draft("BINDING_UNCOVERED", "size", need.where, what, why, both))
         if (
             consumer.cells is None
             or promise.max_bytes is None
@@ -436,105 +460,90 @@ class ContractResolver:
         placement: Placement | None,
         found: list[DraftFinding],
     ) -> EdgeResult:
-        assert promise.max_bytes is not None and consumer.inline_limit_bytes is not None
-        ceiling = read_cell(cells, "inline_ceiling").limit
-        inline_limit = (
-            consumer.inline_limit_bytes
-            if ceiling is None
-            else min(consumer.inline_limit_bytes, ceiling)
+        """A4's placement of one edge on a provider's cells: what each placement's cell allows,
+        then the author's placement, or the fixed rule's first workable one, or the refusal."""
+        states = _judge_placements(promise, consumer, cells)
+        if placement is not None and placement not in states.workable:
+            found.append(self._refuse_placement(promise, need, consumer, cells, placement, states))
+            return EdgeResult(None, states.workable, tuple(found))
+        planned = placement if placement is not None else next(iter(states.workable), None)
+        if planned is None:
+            found.append(self._refuse_every_placement(promise, need, consumer, cells, states))
+            return EdgeResult(None, (), tuple(found))
+        warnings = self._unstable(cells, planned, states.cell_of, consumer, need)
+        return EdgeResult(planned, states.workable, (*found, *warnings))
+
+    def _refuse_placement(
+        self,
+        promise: ResolvedOutputContract,
+        need: Need,
+        consumer: EdgeConsumer,
+        cells: ProviderCells,
+        placement: Placement,
+        states: PlacementStates,
+    ) -> DraftFinding:
+        """The author's placement is not allowed: it does not fit, or its cell is absent or below
+        `qualified`."""
+        state = states.state[placement]
+        name = states.cell_of.get(placement, "")
+        if state not in ("does_not_fit", "absent"):
+            return self._not_qualified(cells, consumer, need, placement, name, state, None)
+        at = join(need.where, "placement")
+        edit = Edit("remove", at) if states.workable else None
+        text = (
+            "Remove `placement`, so that the fixed rule places the input."
+            if states.workable
+            else "Change the provider, or the promise, so that a placement can hold."
         )
-        binary = promise.form == "file" and not (promise.media_type or "").startswith("text/")
-        file_cell = "receive_files"
-        file_state = classify_cell(cells, "receive_files")
-        if binary:
-            binary_state = classify_cell(cells, "receive_binary")
-            if _worst(file_state, binary_state) != file_state:
-                file_cell, file_state = "receive_binary", binary_state
-        fits = promise.form in ("text", "structured") and promise.max_bytes <= inline_limit
-        state: dict[str, CellState] = {
-            "inline": "usable" if fits else "does_not_fit",
-            "file": file_state,
-            "reference": classify_cell(cells, "open_reference"),
-        }
-        cell_of = {"file": file_cell, "reference": "open_reference"}
-        workable = tuple(p for p in PLACEMENTS if state[p] == "usable")
-        warnings: list[DraftFinding] = []
-        stage_key = key_of(need.consumer)
-        if placement is not None:
-            if placement in workable:
-                warnings += self._unstable(cells, placement, cell_of, consumer, need)
-                return EdgeResult(placement, workable, (*found, *warnings))
-            at = join(need.where, "placement")
-            edit = Edit("remove", at) if workable else None
-            text = (
-                "Remove `placement`, so that the fixed rule places the input."
-                if workable
-                else "Change the provider, or the promise, so that a placement can hold."
+        why = "A placement is used only if it is allowed: it fits, and the provider can do it."
+        stage_key = read_key(need.consumer)
+        if state == "does_not_fit":
+            what = (
+                f"Stage `{stage_key}` places `{need.binding}` `inline`, and it does not fit: "
+                f"{self._why_not_inline(promise, states.inline_limit)}."
             )
-            why_place = (
-                "A placement is used only if it is allowed: it fits, and the provider can do it."
-            )
-            if state[placement] == "does_not_fit":
-                what = (
-                    f"Stage `{stage_key}` places `{need.binding}` `inline`, and it does not fit: "
-                    f"{self._why_not_inline(promise, inline_limit)}."
-                )
-                found.append(
-                    _draft("PLACEMENT_NOT_ALLOWED", "does_not_fit", at, what, why_place, text, edit)
-                )
-            elif state[placement] == "absent":
-                name = cell_of[placement]
-                what = (
-                    f"Stage `{stage_key}` places `{need.binding}` as a {placement}, and "
-                    f"`{name_cell(cells, name)}` is `absent`."
-                )
-                found.append(
-                    _draft(
-                        "PLACEMENT_NOT_ALLOWED", "provider_cannot", at, what, why_place, text, edit
-                    )
-                )
-            else:
-                name = cell_of[placement]
-                found.append(
-                    self._not_qualified(
-                        cells, consumer, need, placement, name, state[placement], None
-                    )
-                )
-            return EdgeResult(None, workable, tuple(found))
-        if workable:
-            planned = workable[0]
-            warnings += self._unstable(cells, planned, cell_of, consumer, need)
-            return EdgeResult(planned, workable, (*found, *warnings))
-        held = [p for p in ("file", "reference") if state[p] not in ("usable", "absent")]
+            return make_draft("PLACEMENT_NOT_ALLOWED", "does_not_fit", at, what, why, text, edit)
+        what = (
+            f"Stage `{stage_key}` places `{need.binding}` as a {placement}, and "
+            f"`{name_cell(cells, name)}` is `absent`."
+        )
+        return make_draft("PLACEMENT_NOT_ALLOWED", "provider_cannot", at, what, why, text, edit)
+
+    def _refuse_every_placement(
+        self,
+        promise: ResolvedOutputContract,
+        need: Need,
+        consumer: EdgeConsumer,
+        cells: ProviderCells,
+        states: PlacementStates,
+    ) -> DraftFinding:
+        """No placement works: the first held below `qualified` is CELL_NOT_QUALIFIED; with none
+        held, the edge is not receivable."""
+        held = [p for p in ("file", "reference") if states.state[p] not in ("usable", "absent")]
         if held:
             first = held[0]
             other = "reference" if first == "file" else "file"
             tail = (
                 f"{self._why_not_inline_short(promise, need)}, and "
-                f"`{name_cell(cells, cell_of[other])}` "
-                f"is `{state[other]}`."
+                f"`{name_cell(cells, states.cell_of[other])}` is `{states.state[other]}`."
             )
-            found.append(
-                self._not_qualified(
-                    cells, consumer, need, first, cell_of[first], state[first], tail
-                )
+            return self._not_qualified(
+                cells, consumer, need, first, states.cell_of[first], states.state[first], tail
             )
-        else:
-            what = (
-                f"Stage `{stage_key}` cannot receive `{need.binding}` on provider "
-                f"`{name_provider(cells)}`."
-            )
-            why = (
-                f"{self._why_not_inline_short(promise, need)}, "
-                f"`{name_cell(cells, cell_of['file'])}` "
-                f"is `absent` and `{name_cell(cells, 'open_reference')}` is `absent`."
-            )
-            text = (
-                "Place it as a file, bind a part of it with `select`, raise the budget, add a "
-                "condense stage, or run the stage on another provider."
-            )
-            found.append(_draft("EDGE_NOT_RECEIVABLE", None, need.where, what, why, text))
-        return EdgeResult(None, (), tuple(found))
+        what = (
+            f"Stage `{read_key(need.consumer)}` cannot receive `{need.binding}` on provider "
+            f"`{name_provider(cells)}`."
+        )
+        why = (
+            f"{self._why_not_inline_short(promise, need)}, "
+            f"`{name_cell(cells, states.cell_of['file'])}` "
+            f"is `absent` and `{name_cell(cells, 'open_reference')}` is `absent`."
+        )
+        text = (
+            "Place it as a file, bind a part of it with `select`, raise the budget, add a "
+            "condense stage, or run the stage on another provider."
+        )
+        return make_draft("EDGE_NOT_RECEIVABLE", None, need.where, what, why, text)
 
     @staticmethod
     def _why_not_inline(promise: ResolvedOutputContract, inline_limit: int) -> str:
@@ -563,7 +572,7 @@ class ContractResolver:
         state: CellState,
         tail: str | None,
     ) -> DraftFinding:
-        stage_key = key_of(need.consumer)
+        stage_key = read_key(need.consumer)
         what = (
             f"Stage `{stage_key}` receives `{need.binding}` as a {placement}. Provider "
             f"`{name_provider(cells)}` is not qualified to {CELL_NEEDS[name]}."
@@ -571,13 +580,13 @@ class ContractResolver:
         why = f"`{name_cell(cells, name)}` is `{state}` at its pin, not `qualified`."
         if tail is not None:
             why = f"{why} {tail}"
-        return _draft(
+        return make_draft(
             "CELL_NOT_QUALIFIED",
             state,
             consumer.provider_where,
             what,
             why,
-            write_fit_remedy(consumer.provider_where, need.consumer),
+            write_fit_remedy(consumer.stage_where, need.consumer),
         )
 
     @staticmethod
@@ -595,15 +604,17 @@ class ContractResolver:
             names = ["receive_files", "receive_binary"]
         for name in names:
             stability = read_cell(cells, name).stability
-            if stability in ("beta", "preview"):
+            if stability in UNSTABLE:
                 what = (
-                    f"Stage `{key_of(need.consumer)}` receives `{need.binding}` as a {placement} "
+                    f"Stage `{read_key(need.consumer)}` receives `{need.binding}` as a {placement} "
                     f"on `{name_cell(cells, name)}`, which is `{stability}`."
                 )
                 why = "A planned placement rests on a cell that is not generally available."
                 text = UNSTABLE_TEXT
                 return [
-                    _draft("CELL_NOT_STABLE", stability, consumer.provider_where, what, why, text)
+                    make_draft(
+                        "CELL_NOT_STABLE", stability, consumer.provider_where, what, why, text
+                    )
                 ]
         return []
 
@@ -647,7 +658,7 @@ def narrow_promise(promise: ResolvedOutputContract, pointer: str) -> ResolvedOut
     """The promise narrowed to the schema at a `select` pointer: `structured` when that is an
     object or an array, else `text`; the whole output's size; no facts (5.6)."""
     assert promise.schema is not None
-    node = schema_at(promise.schema.document, pointer) or {}
+    node = find_schema_at(promise.schema.document, pointer) or {}
     kind = node.get("type")
     kinds = kind if isinstance(kind, list) else [kind]
     structured = (
@@ -666,7 +677,7 @@ def _value_missing(where: str, what: str) -> DraftFinding:
         "Write the value on the workflow, the stage, the output or the input, or name a profile "
         "layer that gives it."
     )
-    return _draft("VALUE_MISSING", None, where, what, "", text)
+    return make_draft("VALUE_MISSING", None, where, what, "", text)
 
 
 def _no_runner(reason: str, where: str, ref: str) -> DraftFinding:
@@ -679,7 +690,7 @@ def _no_runner(reason: str, where: str, ref: str) -> DraftFinding:
         "Each check has a version, a runner and test cases with a known-good and a known-bad "
         "sample."
     )
-    return _draft(
+    return make_draft(
         "CHECK_NO_RUNNER",
         reason,
         where,
@@ -748,7 +759,7 @@ class LayeredOutput:
     def value(self, name: str) -> object:
         return self.values.get(name)
 
-    def field_of(self, name: str) -> str:
+    def read_field(self, name: str) -> str:
         """The field a finding about a value points at: the author's field when the author wrote
         it, else the output's `profile`, which named the value (A2)."""
         return name if self.set_by.get(name) == "stage" else "profile"
@@ -810,7 +821,7 @@ def _resolve_checks(
     `params_schema`; whether a check's item is missing (refused in pass 7)."""
     checks: list[ResolvedCheck] = []
     found: list[DraftFinding] = []
-    by_author = layered.field_of("checks") == "checks"
+    by_author = layered.read_field("checks") == "checks"
     for position, (ref, params, severity, has_params) in enumerate(
         _checks(layered.value("checks"))
     ):
@@ -837,7 +848,7 @@ def _resolve_checks(
             what = f"The check `{ref}` refuses its params: {errors[0].message}."
             why = "A check's `params` are typed by its `params_schema`."
             text = "Write params the check's `params_schema` accepts."
-            found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
+            found.append(make_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
         checks.append(ResolvedCheck(Ref(ref), item.hash, params, severity))
     return checks, found, False
 
@@ -850,7 +861,7 @@ def _check_facts(
     found: list[DraftFinding] = []
     for fact in facts:
         at_fact = join(base, "facts", fact.name)
-        node = schema_at(schema.document, fact.pointer)
+        node = find_schema_at(schema.document, fact.pointer)
         if node is None:
             where = join(at_fact, "pointer") if field == "facts" else join(base, "profile")
             what = (
@@ -859,8 +870,8 @@ def _check_facts(
             )
             why = "A fact's pointer is checked against the output's schema."
             text = "Point at a value the schema holds."
-            found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
-        elif type_agrees(fact.type, node) is False:
+            found.append(make_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
+        elif compare_fact_type(fact.type, node) is False:
             where = join(at_fact, "type") if field == "facts" else join(base, "profile")
             what = (
                 f"The fact `{fact.name}` is `{fact.type}`, and the schema gives "
@@ -868,5 +879,5 @@ def _check_facts(
             )
             why = "A fact's type agrees with the schema's type at its pointer."
             text = "Write the type the schema gives."
-            found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
+            found.append(make_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
     return found

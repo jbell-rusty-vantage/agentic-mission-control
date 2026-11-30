@@ -1,7 +1,7 @@
 # 18.3: CELL_NOT_QUALIFIED, integrated, inherited provider: F0's own provider, set on the
 # workflow, with the cell for reaching the submit tool `integrated`; one refusal, whose `what` is
 # `scan`'s, then ` Also: summarize.`
-# `what_has`: each text is found in the refusal's `what` (18.3).
+# `what` and `why` compared whole: the merged `what` is `scan`'s, then ` Also: summarize.` (A1).
 expect:
   outcome: refused
   refusals:
@@ -9,9 +9,8 @@ expect:
     reason: integrated
     where: /workflow/environment/provider
     edit: null
-    what_has:
-    - Stage `scan`
-    - ' Also: summarize.'
+    what: 'Stage `scan` must reach the submit tool. Provider `provider:deep_agents` is not qualified to reach the submit tool. Also: summarize.'
+    why: '`cell:deep_agents/submit_tool` is `integrated` at its pin, not `qualified`.'
   open_items: []
   warnings: []
 mode: draft

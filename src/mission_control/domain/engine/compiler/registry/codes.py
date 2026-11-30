@@ -7,7 +7,7 @@ and safe to retry. An open item's code and a warning's code carry no kind and no
 
 from __future__ import annotations
 
-from mission_control.domain.engine.compiler.compile_types import CodeEntry
+from mission_control.domain.engine.compiler.compile_types import UNSTABLE, CodeEntry
 
 OWNER = "03-manifest-and-compiler"  # the owning specification's key (7.4)
 
@@ -288,7 +288,7 @@ CODES_OF_03: tuple[CodeEntry, ...] = (
     ),
     _warning(
         "CELL_NOT_STABLE",
-        ("beta", "preview"),
+        UNSTABLE,
         "A guarantee or a planned placement rests on a cell that is not generally available.",
         "Nothing; a launch policy may refuse it.",
     ),

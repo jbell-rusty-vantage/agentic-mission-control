@@ -52,7 +52,7 @@ def resolve_contracts(state: Compilation) -> None:
     if state.host is not None:
         state.inputs = _host_inputs(state)
     elif state.manifest is not None:
-        inputs = [i for i in state.manifest.workflow.inputs if i.name not in state.inputs_not_whole]
+        inputs = [i for i in state.manifest.workflow.inputs if state.input_whole(i.name)]
         state.inputs = state.resolver.resolve_inputs(inputs, transfer, state.items)
         for draft in state.inputs.findings:
             state.add(draft, step=9)
@@ -60,7 +60,7 @@ def resolve_contracts(state: Compilation) -> None:
         if not (stage.whole and stage.first):
             continue
         check_output_missing(state, stage)  # step 5
-        skip = frozenset(name for a, name in state.outputs_not_whole if a == stage.address)
+        skip = state.list_outputs_not_whole(stage)
         at = StageAt(stage.address, stage.where, skip)
         stage_transfer = read_transfer_profile(state, stage)
         resolved = state.resolver.resolve_outputs(stage.decl, at, stage_transfer, state.items)
@@ -122,7 +122,7 @@ def _host_inputs(state: Compilation) -> ResolvedOutputs:
 def _closed_holder(state: Compilation, stage: PlannedStage) -> PlannedStage | None:
     current = stage.container
     while current:
-        holder = state.stage_at(current)
+        holder = state.find_stage_by_address(current)
         if holder is None:
             return None
         if holder.decl.kind in CLOSED_BODIES:
@@ -172,7 +172,7 @@ def _promise(
 def _needs(state: Compilation, stage: PlannedStage) -> list[Need]:
     needs: list[Need] = []
     for binding in stage.decl.inputs:
-        if (stage.address, binding.name) in state.bindings_not_whole:
+        if not state.binding_whole(stage, binding.name):
             continue
         form: BindingForm = (
             "from" if binding.from_ is not None else "from_any" if binding.from_any else "collect"

@@ -1,11 +1,11 @@
 """The schema dialect of 03's section 5.7 (O-03-1), and what a schema shows (A4).
 
-    outside_dialect(document) -> [(keyword, pointer)]   every keyword and value outside the dialect
-    schema_at(document, pointer) -> schema | None        the schema a pointer reaches, through
-    `$ref`
-    pointer_may_exist(document, pointer) -> bool         A4's rule
-    may_emit(document, field) -> bool                    a top-level property of an object schema
-    type_agrees(fact_type, schema) -> bool | None        None: the schema gives no type there
+    find_outside_dialect(document) -> [(keyword, pointer)]  each keyword outside the dialect
+    find_schema_at(document, pointer) -> schema | None       the schema a pointer reaches
+    allows_pointer(document, pointer) -> bool                A4's rule
+    emits_field(document, field) -> bool                     a property of an object schema
+    list_properties(document) -> [name]                      its top-level properties, sorted
+    compare_fact_type(fact_type, schema) -> bool | None      None: the schema gives no type
 
 A pointer inside a schema is plain RFC 6901. Pure.
 """
@@ -53,7 +53,7 @@ def is_object_schema(schema: Mapping[str, object]) -> bool:
     )
 
 
-def outside_dialect(document: Mapping[str, object]) -> list[tuple[str, str]]:
+def find_outside_dialect(document: Mapping[str, object]) -> list[tuple[str, str]]:
     """Every keyword outside the dialect, with its pointer inside the schema document, in the
     order of a walk from the root."""
     found: list[tuple[str, str]] = []
@@ -171,7 +171,7 @@ def _follow(document: Mapping[str, object], schema: object) -> Mapping[str, obje
     return None
 
 
-def schema_at(document: Mapping[str, object], pointer: str) -> Mapping[str, object] | None:
+def find_schema_at(document: Mapping[str, object], pointer: str) -> Mapping[str, object] | None:
     """The schema a pointer reaches when each token, walked from the root and through `$ref`, is a
     name in `properties` of an object schema or a position in an array schema (A4); None when the
     schema shows it cannot exist."""
@@ -189,11 +189,11 @@ def schema_at(document: Mapping[str, object], pointer: str) -> Mapping[str, obje
     return node
 
 
-def pointer_may_exist(document: Mapping[str, object], pointer: str) -> bool:
-    return schema_at(document, pointer) is not None
+def allows_pointer(document: Mapping[str, object], pointer: str) -> bool:
+    return find_schema_at(document, pointer) is not None
 
 
-def may_emit(document: Mapping[str, object], field: str, *, row: bool = False) -> bool:
+def emits_field(document: Mapping[str, object], field: str, *, row: bool = False) -> bool:
     """A schema emits a field when it is an object schema with that name in `properties`; for a
     `collection`, the row's schema (its `items`) is judged."""
     node = _follow(document, document)
@@ -205,16 +205,15 @@ def may_emit(document: Mapping[str, object], field: str, *, row: bool = False) -
     return isinstance(properties, Mapping) and field in properties
 
 
-def properties_of(document: Mapping[str, object]) -> Sequence[str]:
+def list_properties(document: Mapping[str, object]) -> Sequence[str]:
     node = _follow(document, document)
     properties = node.get("properties") if node is not None else None
     return sorted(properties) if isinstance(properties, Mapping) else []
 
 
-def type_agrees(fact_type: str, schema: Mapping[str, object]) -> bool | None:
+def compare_fact_type(fact_type: str, schema: Mapping[str, object]) -> bool | None:
     """Whether a fact's type agrees with the schema's at its pointer (A4); None when the schema
-    gives
-    no type there, which is not compared."""
+    gives no type there, which is not compared."""
     written = schema.get("type")
     if written is None:
         return None

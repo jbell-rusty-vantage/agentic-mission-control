@@ -84,6 +84,19 @@ class DraftFinding:  # what a check returns; the compiler completes it (7.4)
     remedy: Remedy
 
 
+def make_draft(
+    code: str,
+    reason: str | None,
+    where: str,
+    what: str,
+    why: str,
+    text: str,
+    edit: Edit | None = None,
+) -> DraftFinding:
+    """A draft finding from its texts, the remedy's text and edit given apart."""
+    return DraftFinding(code, reason, JsonPointer(where), what, why, Remedy(text, edit))
+
+
 def encode_remedy(remedy: Remedy) -> dict[str, object]:
     """A remedy in its canonical form: an edit's `value` is left out for `remove` (5.9)."""
     if remedy.edit is None:
@@ -223,8 +236,9 @@ def _merge(found: Sequence[KeptFinding]) -> list[KeptFinding]:
         what = first.draft.what
         if others:
             what = f"{what} Also: {', '.join(others)}."
-        edits = {repr(f.draft.remedy.edit) for f in group}
-        edit = first.draft.remedy.edit if len(edits) == 1 else None
+        edit = first.draft.remedy.edit
+        if any(f.draft.remedy.edit != edit for f in group):  # by value: no one edit fits all
+            edit = None
         remedy = Remedy(first.draft.remedy.text, edit)
         out.append(replace(first, draft=replace(first.draft, what=what, remedy=remedy)))
     out.sort(key=lambda f: (f.step, f.order))
