@@ -1,0 +1,5 @@
+family: operations
+entries:
+- {name: cancel}
+- {name: show_status}
+- {name: add context, also_written: [add_context, push context, queue context]}

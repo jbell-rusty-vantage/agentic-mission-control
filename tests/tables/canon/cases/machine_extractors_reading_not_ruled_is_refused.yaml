@@ -1,0 +1,25 @@
+# 00 A5 step 2: a listed machine marked as an extractor's reading with no `ruled_by` gets no table
+group: machines
+machines_toml: |
+  [[machine]]
+  machine = "unit digest"
+  specification = "07"
+  step = 2
+state_machines: |
+  family: state_machines
+  entries:
+  - name: unit digest
+    states:
+    - running
+    - stored
+    transitions:
+    - from: running
+      to: stored
+      trigger: the unit's decision commits
+      guard: null
+      by: null
+      event: null
+    extractors_reading: true
+exit: 1
+lines:
+  - "machines: tools/canon/machines.toml:2: \"unit digest\" is an extractor's reading the canon has not corrected; it gets no table until its rows are"

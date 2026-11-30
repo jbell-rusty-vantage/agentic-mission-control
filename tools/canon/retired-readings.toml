@@ -1,0 +1,185 @@
+# tools/canon/retired-readings.toml: the readings section 4 does not give. Written by hand.
+[[reading]]
+word = "mission"
+match = "word"
+except = ["mission_control", "missionctl"]
+
+[[reading]]
+word = "execution"
+match = "review"
+except = []
+
+[[reading]]
+word = "thread"
+match = "review"
+except = []
+
+[[reading]]
+word = "contract"
+match = "review"
+except = []
+
+[[reading]]
+word = "digest"
+match = "review"
+except = []
+
+[[reading]]
+word = "operator"
+match = "review"
+except = []
+
+[[reading]]
+word = "optional"
+match = "review"
+except = []
+
+[[reading]]
+word = "class"
+match = "review"
+except = []
+
+[[reading]]
+word = "routes"
+match = "review"
+except = []
+
+[[reading]]
+word = "admit_unit"
+match = "word"
+except = ["admit_units"]
+
+[[reading]]
+word = "decide_result"
+match = "word"
+except = ["decide_results"]
+
+[[reading]]
+word = "record_receipt"
+match = "word"
+except = ["record_receipts"]
+
+[[reading]]
+word = "spawn"
+match = "review"
+except = []
+
+[[reading]]
+word = "record"
+match = "review"
+except = []
+
+[[reading]]
+word = "views"
+match = "name"
+except = []
+
+[[reading]]
+word = "pages"
+match = "name"
+except = []
+
+[[reading]]
+word = "index"
+match = "review"
+except = []
+
+[[reading]]
+word = "feed"
+match = "name"
+except = []
+
+[[reading]]
+word = "events"
+match = "review"
+except = []
+
+[[reading]]
+word = "custody"
+match = "name"
+except = []
+
+[[reading]]
+word = "composer"
+match = "name"
+except = []
+
+[[reading]]
+word = "keeper"
+match = "name"
+except = []
+
+[[reading]]
+word = "dispatcher"
+match = "name"
+except = []
+
+[[reading]]
+word = "contracts"
+match = "name"
+except = []
+
+[[reading]]
+word = "authoring"
+match = "name"
+except = []
+
+[[reading]]
+word = "exporter"
+match = "name"
+except = []
+
+[[reading]]
+word = "expressions"
+match = "name"
+except = []
+
+[[reading]]
+word = "inbox"
+match = "name"
+except = []
+
+[[reading]]
+word = "ingress"
+match = "name"
+except = []
+
+[[reading]]
+word = "provenance"
+match = "name"
+except = []
+
+[[reading]]
+word = "publisher"
+match = "name"
+except = []
+
+[[reading]]
+word = "sandbox"
+match = "name"
+except = []
+
+[[reading]]
+word = "plan"
+match = "review"
+except = []
+
+[[reading]]
+word = "relay"
+match = "review"
+except = []
+
+[[reading]]
+word = "directive"
+match = "review"
+except = []
+
+[[reading]]
+word = "verdict"
+match = "review"
+except = []
+
+[[reading]]
+word = "designed"
+match = "review"
+except = []

@@ -6,19 +6,20 @@ The chain and its record formats are SPEC-02
 Linear is read from a cached snapshot; the trace is derived and never edited. Standard library
 only, so it runs before ``uv sync``; this copy is the one other repos take (AS-D41, AS-D65).
 
+``show`` is gone: it was refactored in place into ``./dev why`` (tools/canon/why.py; specification
+00, A4 and C-16). ``check`` stays until 02's ``commits.trailers`` replaces it (MCB-6).
+
 Usage:
-  python -X utf8 docs/tools/trace.py show OVE-225       # the chain around any id
-  python -X utf8 docs/tools/trace.py show AS-S3 --json
   python -X utf8 docs/tools/trace.py build              # .sdlc/trace/trace.json + COVERAGE.md
   python -X utf8 docs/tools/trace.py check              # records, issues, commits since cutover
   python -X utf8 docs/tools/trace.py check --message-file .git/COMMIT_EDITMSG   # commit-msg hook
   python -X utf8 docs/tools/trace.py check --range origin/main..HEAD          # CI
   python -X utf8 docs/tools/trace.py linear pull        # snapshot via GraphQL (LINEAR_API_KEY)
 
-Ids: OVE-n (issue), <FAM>-S<n> (session), <FAM>-D<n> (decision), ADR-NNNN, ID-n (idea), a commit
-SHA or a path. ``check`` reports and exits 0 under SDLC_TRACE=warn (the default) and exits 1 on a
-problem under SDLC_TRACE=block.
-Exit codes: 0 ok, 1 problems (block mode), 2 usage, 3 id not found, 4 Linear unreachable or no key.
+Ids: OVE-n (issue), <FAM>-S<n> (session), <FAM>-D<n> (decision), ADR-NNNN, ID-n (idea).
+``check`` reports and exits 0 under SDLC_TRACE=warn (the default) and exits 1 on a problem under
+SDLC_TRACE=block.
+Exit codes: 0 ok, 1 problems (block mode), 2 usage, 4 Linear unreachable or no key.
 """
 
 from __future__ import annotations
@@ -49,7 +50,6 @@ SESSION = re.compile(r"^[A-Z][A-Z0-9]*-S\d+$")
 DECISION = re.compile(r"^[A-Z][A-Z0-9]*-D\d+$")
 ADR = re.compile(r"^ADR-\d{4}$")
 IDEA = re.compile(r"^ID-\d+$")
-SHA = re.compile(r"^[0-9a-f]{7,40}$")
 ANY_ID = re.compile(r"(?<![\w-])(?:OVE-\d+|ADR-\d{4}|ID-\d+|[A-Z][A-Z0-9]*-[SD]\d+)(?![\w-])")
 SUBJECT_ISSUE = re.compile(r"\((OVE-\d+)\)\s*$")
 TRAILER = re.compile(r"^([A-Za-z][A-Za-z0-9-]*):\s*(.*)$")
@@ -62,8 +62,6 @@ PROVENANCE_KEYS = ("Session", "Decisions", "Spec", "ADR", "Idea", "Conversation"
 COMPLETION_KEYS = ("Commits", "Checks", "Evidence", "Level", "Verified-by")
 LEVELS = ("implemented", "tested", "integrated", "qualified")
 OTHER_REPO_GOALS = re.compile(r"^(?:IG[1-6]|CP[1-7]|K[1-5])$")
-WEAK_EDGES = {"child_of", "tracks"}
-CHAIN_ORDER = ("idea", "session", "decision", "spec", "adr", "issue", "commit", "doc")
 
 
 def kind_of(ident: str) -> str:
@@ -857,168 +855,6 @@ def report(problems: list[str], mode: str) -> int:
     return 1 if problems and mode == "block" else 0
 
 
-# -------------------------------------------------------------------------------------- show
-
-
-def resolve_start(graph: Graph, ident: str) -> str | None:
-    if ident in graph.nodes and not graph.nodes[ident].get("stub"):
-        return ident
-    if SHA.match(ident):
-        return find_commit(graph, ident)
-    candidate = (Path.cwd() / ident) if not Path(ident).is_absolute() else Path(ident)
-    if candidate.is_file():
-        try:
-            path_rel = rel(candidate)
-        except ValueError:
-            return None
-        return path_rel if path_rel in graph.nodes else None
-    return ident if ident in graph.nodes else None
-
-
-def follows(graph: Graph, current: str, edge_kind: str, outgoing: bool) -> bool:
-    """Which edges a record reached mid-walk may follow, so a long-lived record (a parent issue,
-    a sitting with forty decisions, an ADR) is shown without pulling in its whole history."""
-
-    kind = graph.nodes[current]["kind"]
-    if kind == "issue":
-        return (outgoing and edge_kind in ("provenance", "completes", "child_of")) or (
-            not outgoing and edge_kind == "implements"
-        )
-    if kind == "decision":
-        return outgoing or edge_kind == "decides"
-    if kind == "commit":
-        return outgoing
-    return False  # sessions, specs, ideas, ADRs and documents are leaves mid-walk
-
-
-def neighbourhood(graph: Graph, start: str, depth: int = 5) -> set[str]:
-    seen = {start}
-    frontier = deque([(start, 0, True)])
-    while frontier:
-        current, level, expand = frontier.popleft()
-        if level >= depth or not expand or graph.nodes[current].get("stub"):
-            continue
-        for src, kind, dst in graph.edges:
-            if src == current:
-                nxt, outgoing = dst, True
-            elif dst == current:
-                nxt, outgoing = src, False
-            else:
-                continue
-            if current != start and not follows(graph, current, kind, outgoing):
-                continue
-            if nxt not in seen:
-                seen.add(nxt)
-                # A parent or a tracked issue reached on the way is shown, not walked.
-                weak = kind in WEAK_EDGES and current != start
-                frontier.append((nxt, level + 1, not weak))
-    return seen
-
-
-def describe(ident: str, node: dict[str, Any]) -> list[str]:
-    kind = node["kind"]
-    if node.get("stub"):
-        return [f"{ident}  (cited, no record found here)"]
-    if kind == "session":
-        return [
-            f"{ident}  {node.get('title', '')}  [{node.get('date', '')}, {node.get('status', '')}]",
-            f"    {node.get('path', '')}  harness {node.get('harness_session') or 'unrecorded'}",
-        ]
-    if kind == "decision":
-        if node.get("table_only"):
-            return [f"{ident}  (decision table in {node.get('path')})"]
-        answer = node.get("answer", "")
-        answer = answer if len(answer) <= 160 else answer[:157] + "..."
-        return [
-            f"{ident}  {node.get('question', '')}",
-            f"    owner: {answer}",
-            f"    becomes: {node.get('becomes', '')}",
-        ]
-    if kind == "issue":
-        lines = [f"{ident}  [{node.get('state', 'not in snapshot')}]  {node.get('title', '')}"]
-        if node.get("goal"):
-            lines.append(f"    goal: {', '.join(node['goal'])}")
-        completion = node.get("completion") or {}
-        if completion:
-            lines.append(
-                "    completion: "
-                + "; ".join(f"{k} {completion[k]}" for k in COMPLETION_KEYS if k in completion)
-            )
-        if node.get("url"):
-            lines.append(f"    {node['url']}")
-        return lines
-    if kind == "commit":
-        refs = ", ".join(node.get("refs", [])) or (
-            f"none {node['refs_none']}" if node.get("refs_none") else "-"
-        )
-        return [f"{node['short']}  {node['date'][:10]}  {node['subject']}", f"    refs: {refs}"]
-    title = node.get("title", "")
-    status = f"  [{node['status']}]" if node.get("status") else ""
-    return [f"{ident}  {title}{status}"]
-
-
-def show(ident: str, as_json: bool) -> int:
-    graph = load()
-    start = resolve_start(graph, ident)
-    if start is None:
-        print(
-            f"trace: no record named {ident!r} (ids look like OVE-225, AS-S3, AS-D40, ADR-0064, "
-            "ID-1, a commit SHA or a repository path; issues need a Linear snapshot)",
-            file=sys.stderr,
-        )
-        return 3
-    members = neighbourhood(graph, start)
-    if as_json:
-        print(
-            json.dumps(
-                {
-                    "start": start,
-                    "nodes": {i: graph.nodes[i] for i in members},
-                    "edges": [
-                        {"from": a, "kind": k, "to": b}
-                        for a, k, b in graph.edges
-                        if a in members and b in members
-                    ],
-                },
-                indent=2,
-                ensure_ascii=False,
-                default=str,
-            )
-        )
-        return 0
-    labels = {
-        "idea": "Idea",
-        "session": "Interview",
-        "decision": "Decisions",
-        "spec": "Spec",
-        "adr": "ADRs",
-        "issue": "Issues",
-        "commit": "Commits",
-        "doc": "Folded into",
-    }
-    print(f"Chain around {start}")
-    for kind in CHAIN_ORDER:
-        group = sorted(
-            (i for i in members if graph.nodes[i]["kind"] == kind),
-            key=lambda i: (
-                str(graph.nodes[i].get("date", "")),
-                [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", i)],
-            ),
-        )
-        if not group:
-            continue
-        print(f"\n{labels[kind]}")
-        for member in group:
-            for line in describe(member, graph.nodes[member]):
-                print(f"  {line}")
-    if not graph.snapshot:
-        print(
-            "\n(no Linear snapshot: issue state and completion are not shown; "
-            "`./dev trace linear pull`)"
-        )
-    return 0
-
-
 # -------------------------------------------------------------------------------------- main
 
 
@@ -1029,9 +865,6 @@ def main() -> int:
         prog="trace", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    p_show = sub.add_parser("show", help="print the chain around an id")
-    p_show.add_argument("id")
-    p_show.add_argument("--json", action="store_true")
     sub.add_parser("build", help="write .sdlc/trace/trace.json and COVERAGE.md")
     p_check = sub.add_parser("check", help="report provenance gaps")
     group = p_check.add_mutually_exclusive_group()
@@ -1048,8 +881,6 @@ def main() -> int:
     p_linear.add_argument("action", choices=("pull",))
     args = parser.parse_args()
 
-    if args.command == "show":
-        return show(args.id, args.json)
     if args.command == "build":
         return build()
     if args.command == "linear":

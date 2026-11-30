@@ -1,0 +1,18 @@
+# 00 A5 step 1: a listed machine whose code spelling no entry of canon/state-machines.yaml has
+group: machines
+machines_toml: |
+  # tools/canon/machines.toml: the machines that get a generated table, written by hand by the issue that builds each
+  [[machine]]
+  machine = "tick"
+  specification = "05"
+  step = 2
+state_machines: |
+  family: state_machines
+  entries:
+  - name: directive table row
+    states:
+    - enforced
+    transitions: []
+exit: 1
+lines:
+  - "machines: tools/canon/machines.toml:3: no machine \"tick\" in canon/state-machines.yaml"

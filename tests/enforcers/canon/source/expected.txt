@@ -1,0 +1,1 @@
+canon.source: canon/data.yaml: its SHA-256 is not the one canon/SOURCE.toml records; canon/ changes only by ./dev canon pull

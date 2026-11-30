@@ -1,0 +1,17 @@
+# 00 A7 step 8: a reading whose word no part of section 4 gives any longer is the one refusal
+group: retired
+retired_yaml: |
+  # canon/retired.yaml: made by ./dev canon pull from the naming conventions, section 4. Never edited by hand.
+  rows:
+  - retired: Coordinator (the role)
+    written_instead: Mission Control agent
+    decided_by: FV-D123
+readings_toml: |
+  # tools/canon/retired-readings.toml: the readings section 4 does not give. Written by hand.
+  [[reading]]
+  word = "feed"
+  match = "name"
+  except = []
+exit: 1
+lines:
+  - "retired: tools/canon/retired-readings.toml:3: no word \"feed\" in the naming conventions' section 4"

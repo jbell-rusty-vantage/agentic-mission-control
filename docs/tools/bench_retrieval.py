@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the retrieval fixtures (.sdlc/fixtures/retrieval/queries.json) against okf_search.py.
+"""Run the retrieval fixtures (.sdlc/fixtures/retrieval/queries.json) against tools/search.
 
 Usage:
   python docs/tools/bench_retrieval.py --out .sdlc/fixtures/retrieval/baseline.json
@@ -9,7 +9,7 @@ Usage:
 Scoring (documented in .sdlc/fixtures/retrieval/README.md):
   query cases   hit@3, hit@10 (any expected document in the top k), reciprocal rank of the first.
   task cases    set recall per expect field over the top 10 (concepts, modules, research, facts).
-  negative      passes when search returns no result at all (okf_search never abstains today).
+  negative      passes when search returns no result at all (the search never abstains today).
   critical      query: hit@3; task: every gate threshold in the case's `gate` met.
                 `--gate` fails on a regression or new failure against the baseline;
                 known failures are only listed.
@@ -32,7 +32,7 @@ def run_search(repo: Path, text: str, limit: int = 10) -> list[dict]:
     proc = subprocess.run(
         [
             sys.executable,
-            str(repo / "docs" / "tools" / "okf_search.py"),
+            str(repo / "tools" / "search" / "search.py"),
             "--limit",
             str(limit),
             "--json",
@@ -207,7 +207,10 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument(
-        "--repo", type=Path, default=REPO_ROOT, help="repository whose okf_search.py is measured"
+        "--repo",
+        type=Path,
+        default=REPO_ROOT,
+        help="repository whose tools/search/search.py is measured",
     )
     ap.add_argument("--queries", type=Path, default=DEFAULT_QUERIES)
     ap.add_argument("--out", type=Path)

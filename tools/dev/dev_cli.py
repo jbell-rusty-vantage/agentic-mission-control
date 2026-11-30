@@ -14,9 +14,11 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
   ./dev cut schema VERSION [--specification KEY]...
                                        a schema cut: mc-db-contract cut VERSION
-  ./dev status                         orient in one call: branch, ahead, dirty, hooks, trace
+  ./dev canon pull                     the canon into canon/ from DEV_CANON_DIR, and what derives
+  ./dev why ID | --page PATH           the row an id names, from DEV_SPECS_DIR (tools/canon/why.py)
+  ./dev search WORDS [--limit N]       the documents and the canon's rows (tools/search/search.py)
+  ./dev status                         orient in one call: branch, ahead, dirty, hooks
   ./dev doctor                         read-only readiness; each failure prints its fix
-  ./dev trace show|build|check|linear  the provenance chain (docs/tools/trace.py), until ./dev why
   ./dev planes list|show P            the data-plane registry tools/dev/planes.toml (no network)
   ./dev db status|schema|query --plane P   read-only database sessions (tools/dev/planes.py)
 
@@ -28,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -40,7 +41,9 @@ from dev_setup import read_installed_hooks, set_up
 from toolchain import run_git
 
 ROOT = Path(__file__).resolve().parents[2]
-TRACE = ROOT / "docs" / "tools" / "trace.py"
+PULL = ROOT / "tools" / "canon" / "pull.py"
+WHY = ROOT / "tools" / "canon" / "why.py"
+SEARCH = ROOT / "tools" / "search" / "search.py"
 PLANES = ROOT / "tools" / "dev" / "planes.py"
 ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
 STACK = ROOT / "tools" / "dev" / "stack.py"
@@ -82,23 +85,11 @@ def status() -> int:
             behind, ahead = int(counts[0]), int(counts[1])
     porcelain = [line for line in read_git("status", "--porcelain").splitlines() if line]
     hooks = read_installed_hooks()
-    trace_dir = ROOT / ".sdlc" / "trace"
-    snapshot = trace_dir / "linear-snapshot.json"
-    fetched = None
-    if snapshot.is_file():
-        try:
-            fetched = json.loads(snapshot.read_text(encoding="utf-8")).get("fetched_at")
-        except (OSError, json.JSONDecodeError):
-            fetched = "unreadable"
     hints = []
     if ahead:
         hints.append(f"{ahead} commit(s) not pushed to {upstream}")
     if not all(hooks.values()):
         hints.append("a Git hook is missing: run `./dev setup`")
-    if fetched is None:
-        hints.append(
-            "no Linear snapshot: `./dev trace linear pull` (or write it from the Linear MCP)"
-        )
     emit(
         {
             "repo": "mission-control",
@@ -110,12 +101,6 @@ def status() -> int:
             "modified": sum(1 for line in porcelain if not line.startswith("??")),
             "untracked": sum(1 for line in porcelain if line.startswith("??")),
             "hooks": hooks,
-            "trace": {
-                "snapshot_fetched_at": fetched,
-                "coverage": ".sdlc/trace/COVERAGE.md"
-                if (trace_dir / "COVERAGE.md").is_file()
-                else None,
-            },
             "entrypoints": ENTRYPOINTS,
             "hints": hints,
         }
@@ -176,13 +161,20 @@ def doctor() -> int:
     return 3 if failed else 0
 
 
-# ------------------------------------------------------------------------ trace and planes
+# --------------------------------------------------------------------- the canon and planes
 
 
-def trace(args: list[str]) -> int:
-    if not args:
-        args = ["--help"]
-    return run([sys.executable, "-X", "utf8", str(TRACE), *args], env=dict(os.environ))
+def canon(args: list[str]) -> int:
+    """`./dev canon pull`: 00's A3, in the repository's environment (the canon is YAML)."""
+    if not args or args[0] != "pull":
+        return fail("usage: ./dev canon pull", "./dev canon pull, with DEV_CANON_DIR set")
+    return run_in_environment([str(PULL), *args[1:]])
+
+
+def why(args: list[str]) -> int:
+    """`./dev why <id>` and `./dev why --page <path>`: 00's A4, standard library only."""
+    command = [sys.executable, "-X", "utf8", str(WHY), *args]
+    return subprocess.run(command, cwd=ROOT, check=False).returncode
 
 
 def planes(group: str, args: list[str]) -> int:
@@ -251,9 +243,18 @@ def main() -> int:
     )
     p_accept.add_argument("key", help="a specification's whole key, or all")
     sub.add_parser(
-        "trace",
-        help="the provenance chain: show ID | build | check | linear pull",
-        description="Examples: ./dev trace show OVE-225   ./dev trace check   ./dev trace build",
+        "canon",
+        help="canon pull: the canon into canon/ from DEV_CANON_DIR, and what derives from it",
+        add_help=False,
+    )
+    sub.add_parser(
+        "why",
+        help="the row an id names (FV-D175, R-02-15, 02:A7, ...), or --page PATH",
+        add_help=False,
+    )
+    sub.add_parser(
+        "search",
+        help="the best passages for WORDS, among the documents and the canon's rows",
         add_help=False,
     )
     sub.add_parser(
@@ -280,8 +281,12 @@ def main() -> int:
         if len(argv) < 3 or argv[1] != "schema":
             return fail("usage: ./dev cut schema <version>", "./dev cut schema 1.0.0")
         return run_in_environment(["-m", "mission_control_db_contract.cli", "cut", *argv[2:]])
-    if argv and argv[0] == "trace":
-        return trace(argv[1:])
+    if argv and argv[0] == "canon":
+        return canon(argv[1:])
+    if argv and argv[0] == "why":
+        return why(argv[1:])
+    if argv and argv[0] == "search":
+        return run_in_environment([str(SEARCH), *argv[1:]])
     if argv and argv[0] in {"planes", "db"}:
         return planes(argv[0], argv[1:] or ["--help"])
     args = parser.parse_args(argv)

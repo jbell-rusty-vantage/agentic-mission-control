@@ -333,11 +333,6 @@ step = 1
 owner = "02"
 
 [[waiting]]
-path = "docs/tools/okf_search.py"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "docs/tools/program_ledger.py"
 step = 1
 owner = "none"

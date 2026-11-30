@@ -1,0 +1,27 @@
+# 00 A5 step 3, 18.4, R-00-39: a state written with a space is not written as the code writes it
+group: machines
+machines_toml: |
+  [[machine]]
+  machine = "unit attempt (start and liveness)"
+  specification = "05"
+  step = 2
+state_machines: |
+  family: state_machines
+  entries:
+  - name: unit attempt (start and liveness)
+    states:
+    - running
+    - gone silent
+    - settled
+    transitions:
+    - from: running
+      to: gone silent
+      trigger: no mark within the bound
+      guard: null
+      by: null
+      event: null
+    ruled_by:
+    - K-149
+exit: 1
+lines:
+  - "machines: canon/state-machines.yaml: state \"gone silent\" of \"unit attempt (start and liveness)\" is not written as the code writes it"
