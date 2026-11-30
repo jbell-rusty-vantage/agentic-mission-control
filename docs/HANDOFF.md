@@ -57,3 +57,6 @@ gives CI its three jobs and deletes the `Makefile`.
    `.mcp.json`) wait with step 14, the last build step, until you rule (02, 17.3).
 5. **1,960 files that no section 17 places** wait with step 2 and owner `none`; the gate of step 2 (MCB-14)
    rules on each, placed or deleted.
+6. **Linear's OVE-245** holds the issue as it now reads, with its completion (synced). The Linear MCP server was
+   not connected in the closing session, so the completion is not posted as a comment and the issue is not
+   moved to Done: yours, or the next session's with the server connected.
