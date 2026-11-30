@@ -1,10 +1,12 @@
 # Git hooks, run by prek (a Rust reimplementation of pre-commit that reads this same file).
 #
-#   make hooks        # uv run prek install   -> hooks run on every commit
-#   make precommit    # uv run prek run --all-files
+#   ./dev setup       # uv sync, then prek install for pre-commit, commit-msg and post-commit
 #
-# mypy is intentionally not a hook (minutes on a cold cache); `make typecheck` / `make ci` own it.
-# ty gives type feedback here in seconds.
+# The pre-commit stage runs `./dev check` (specification 02, 7.4): every rule that needs nothing
+# and the runner of their planted violations. The other hooks stay until the issue that replaces
+# them: ruff, ty and detect-private-key until MCB-6's lint, types and secrets enforcers; deptry,
+# uv-lock and the file hooks until John rules on them (02, 17.3). mypy is not a hook (minutes on
+# a cold cache); `make typecheck` / `make ci` own it.
 
 minimum_pre_commit_version: "3.2.0"
 default_install_hook_types: [pre-commit, commit-msg, post-commit]
@@ -56,14 +58,22 @@ repos:
 
   - repo: local
     hooks:
+      # Every rule that needs nothing and the runner of their planted violations, against the
+      # staged tree, with HEAD as the base (02, 7.3 "The base"). It takes no network and no stack.
+      - id: dev-check
+        name: ./dev check
+        entry: sh ./dev check
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: ty
         name: ty check (fast types)
         entry: uv run --no-sync ty check
         language: system
         types: [python]
         pass_filenames: false
-      # SPEC-02 §5: the message ends with `Refs:` naming an issue or a record. Warn-only
-      # (SDLC_TRACE=warn, the default) until the owner switches it to block.
+      # The message ends with `Refs:` naming an issue or a record. Warn-only (SDLC_TRACE=warn,
+      # the default); MCB-6 puts `./dev check commits` here, which blocks.
       - id: provenance-trailers
         name: provenance trailers (warn-only)
         entry: uv run --no-sync python -X utf8 docs/tools/trace.py check --message-file

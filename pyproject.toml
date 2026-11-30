@@ -215,6 +215,7 @@ known-first-party = ["mission_control", "mission_control_db_contract", "biotech_
 "packages/*/tests/**" = ["T201", "S105", "S106", "S107", "RUF012"]
 # Operator-facing entrypoints print by design.
 "scripts/**" = ["T201"]
+"tools/**" = ["T201"]
 "docs/tools/**" = ["T201"]
 "docs/specs/**" = ["T201", "E501"]
 "packages/*/scripts/**" = ["T201"]

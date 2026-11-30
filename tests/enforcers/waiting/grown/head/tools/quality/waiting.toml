@@ -1,0 +1,11 @@
+# A planted violation of the Waiting enforcer (specification 02, 18.4). Not a real list.
+
+[[waiting]]
+path = "kept.txt"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "added.txt"
+step = 2
+owner = "none"

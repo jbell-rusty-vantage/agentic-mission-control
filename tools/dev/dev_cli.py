@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""./dev: one front door for a coding agent working on this repository.
+"""./dev: the one entry point of the build protocol in this repository (specification 02, 7.4).
 
-Not the service CLI: ``missionctl`` stays the product surface. ``./dev`` wraps what exists
-(make targets, docs/tools) behind one grammar: every input is a flag, ``--help`` everywhere, JSON on
-stdout where a result is data, typed exit codes, and an error names the fix. Groups are added
-only when a feature needs them (handoff 2026-11-17 §3.1; SPEC-02). Standard library only, so
-``./dev status`` and ``./dev doctor`` work before ``uv sync``.
+Not the service CLI: ``missionctl`` stays the product surface. Every input is a flag, ``--help``
+everywhere, JSON on stdout where a result is data, typed exit codes, and an error names the fix.
+Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor`` run before
+``uv sync``. The code behind it lives in ``tools/dev/``; ``dev`` and ``dev.ps1`` are its shims.
 
+  ./dev setup                          install every pinned tool and the Git hooks, once in a clone
+  ./dev check [ENFORCER] [--root P] [--base C] [--step N] [--report F]
+                                       every rule that needs nothing, and their planted violations
+  ./dev accept KEY|all                 walk a specification's acceptance file; store its result
   ./dev status                         orient in one call: branch, ahead, dirty, hooks, trace
   ./dev doctor                         read-only readiness; each failure prints its fix
-  ./dev check [--full]                 make check (fast gate) or make ci + the provenance check
-  ./dev test LAYER [-k EXPR] [PATH..]  unit, arch, conformance, integration, acceptance, db-contract
-  ./dev trace show|build|check|linear  the provenance chain (docs/tools/trace.py)
+  ./dev trace show|build|check|linear  the provenance chain (docs/tools/trace.py), until ./dev why
   ./dev planes list|show P|check       the data-plane registry config/planes.toml (no network)
-  ./dev db status|schema|query --plane P   read-only database sessions (scripts/dev/planes.py)
+  ./dev db status|schema|query --plane P   read-only database sessions (tools/dev/planes.py)
 
-Exit codes: 0 ok, 1 a check or test failed, 2 usage error, 3 the environment is not ready,
-4 refused by policy (`./dev db`).
+Exit codes: 0 ok, 1 a check failed, 2 usage error or a check that could not run, 3 the
+environment is not ready, 4 refused by policy (`./dev db`).
 """
 
 from __future__ import annotations
@@ -29,23 +30,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dev_accept import accept
+from dev_check import check
+from dev_setup import installed_hooks, setup
+
 ROOT = Path(__file__).resolve().parents[2]
 TRACE = ROOT / "docs" / "tools" / "trace.py"
-PLANES = ROOT / "scripts" / "dev" / "planes.py"
-ENTRYPOINTS = [
-    "AGENTS.md",
-    "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md",
-    "docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md",
-]
-LAYERS = {
-    "unit": ["tests/unit"],
-    "arch": ["tests/architecture"],
-    "conformance": ["tests/conformance"],
-    "integration": ["tests/integration"],
-    "acceptance": ["tests/acceptance"],
-    "db-contract": ["packages/mission-control-db-contract/tests"],
-}
-NEEDS_STACK = {"integration", "acceptance"}
+PLANES = ROOT / "tools" / "dev" / "planes.py"
+ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
 
 
 def git(*args: str) -> str:
@@ -86,7 +78,7 @@ def status() -> int:
         if len(counts) == 2:
             behind, ahead = int(counts[0]), int(counts[1])
     porcelain = [line for line in git("status", "--porcelain").splitlines() if line]
-    hooks = ROOT / ".git" / "hooks"
+    hooks = installed_hooks()
     trace_dir = ROOT / ".sdlc" / "trace"
     snapshot = trace_dir / "linear-snapshot.json"
     fetched = None
@@ -98,8 +90,8 @@ def status() -> int:
     hints = []
     if ahead:
         hints.append(f"{ahead} commit(s) not pushed to {upstream}")
-    if not (hooks / "commit-msg").is_file():
-        hints.append("the commit-msg hook is missing: run `make hooks`")
+    if not all(hooks.values()):
+        hints.append("a Git hook is missing: run `./dev setup`")
     if fetched is None:
         hints.append(
             "no Linear snapshot: `./dev trace linear pull` (or write it from the Linear MCP)"
@@ -114,7 +106,7 @@ def status() -> int:
             "behind": behind,
             "modified": sum(1 for line in porcelain if not line.startswith("??")),
             "untracked": sum(1 for line in porcelain if line.startswith("??")),
-            "hooks": {name: (hooks / name).is_file() for name in ("pre-commit", "commit-msg")},
+            "hooks": hooks,
             "trace": {
                 "snapshot_fetched_at": fetched,
                 "coverage": ".sdlc/trace/COVERAGE.md"
@@ -140,7 +132,6 @@ def doctor() -> int:
     for tool, fix in (
         ("git", "install Git for Windows"),
         ("uv", "install uv: https://docs.astral.sh/uv/"),
-        ("make", "install GNU make (choco install make)"),
         ("docker", "install Docker Desktop; only the runtime stack needs it"),
     ):
         found = shutil.which(tool)
@@ -152,7 +143,7 @@ def doctor() -> int:
         "use Python 3.12 or newer (uv python install)",
     )
     venv = ROOT / ".venv"
-    record("venv", venv.is_dir(), ".venv present" if venv.is_dir() else "absent", "make install")
+    record("venv", venv.is_dir(), ".venv present" if venv.is_dir() else "absent", "./dev setup")
     env_file = ROOT / ".env"
     record(
         ".env",
@@ -160,9 +151,8 @@ def doctor() -> int:
         "present (values not read)" if env_file.is_file() else "absent",
         "copy .env.example to .env; then `make env-check` lists missing names",
     )
-    hooks = ROOT / ".git" / "hooks"
-    for hook in ("pre-commit", "commit-msg"):
-        record(f"hook {hook}", (hooks / hook).is_file(), str(hooks / hook), "make hooks")
+    for hook, ok in installed_hooks().items():
+        record(f"hook {hook}", ok, "installed" if ok else "missing", "./dev setup")
     if shutil.which("docker"):
         try:
             daemon = subprocess.run(
@@ -183,37 +173,7 @@ def doctor() -> int:
     return 3 if failed else 0
 
 
-# ---------------------------------------------------------------------------- check and test
-
-
-def check(full: bool) -> int:
-    if not shutil.which("make"):
-        return fail("make is not on PATH", "install GNU make, or run `./dev doctor`", 3)
-    planes_code = run([sys.executable, "-X", "utf8", str(PLANES), "planes", "check"])
-    code = run(["make", "ci" if full else "check"]) or planes_code
-    if full:
-        upstream = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
-        revision_range = f"{upstream}..HEAD" if upstream else "HEAD~1..HEAD"
-        trace_code = run(
-            [sys.executable, "-X", "utf8", str(TRACE), "check", "--range", revision_range]
-        )
-        code = code or trace_code
-    return 1 if code else 0
-
-
-def test(layer: str, expression: str | None, paths: list[str]) -> int:
-    if not shutil.which("uv"):
-        return fail("uv is not on PATH", "install uv, then `make install`", 3)
-    command = ["uv", "run", "--no-sync", "pytest", *(paths or LAYERS[layer])]
-    if expression:
-        command += ["-k", expression]
-    if layer in NEEDS_STACK:
-        print(
-            f"dev: {layer} tests need the compose services (`make dev`); unreachable services "
-            "fail the run",
-            file=sys.stderr,
-        )
-    return 1 if run(command) else 0
+# ------------------------------------------------------------------------ trace and planes
 
 
 def trace(args: list[str]) -> int:
@@ -232,7 +192,7 @@ def planes(group: str, args: list[str]) -> int:
         except ImportError:
             if not shutil.which("uv"):
                 return fail(
-                    "`./dev db` needs psycopg from the repository environment", "make install", 3
+                    "`./dev db` needs psycopg from the repository environment", "./dev setup", 3
                 )
             command = ["uv", "run", "--no-sync", "python", "-X", "utf8", str(PLANES), group, *args]
     return subprocess.run(command, cwd=ROOT, check=False).returncode
@@ -252,20 +212,29 @@ def main() -> int:
         "doctor", help="read-only readiness (JSON); each failure names its fix",
         description="Example: ./dev doctor",
     )  # fmt: skip
+    sub.add_parser(
+        "setup",
+        help="install every pinned tool (uv sync) and the Git hooks (prek install), once",
+        description="Example: ./dev setup",
+    )
     p_check = sub.add_parser(
         "check",
-        help="the gate: make check, or --full for make ci + the provenance check",
-        description="Examples: ./dev check   ./dev check --full",
+        help="every rule that needs nothing, and the runner of their planted violations",
+        description="Examples: ./dev check   ./dev check waiting --base HEAD~1",
     )
-    p_check.add_argument("--full", action="store_true", help="what CI runs")
-    p_test = sub.add_parser(
-        "test",
-        help="one test layer",
-        description="Examples: ./dev test unit -k trace   ./dev test unit tests/unit/docs_tools",
+    p_check.add_argument(
+        "enforcer", nargs="?", help="one enforcer of tools/quality/, such as waiting"
     )
-    p_test.add_argument("layer", choices=sorted(LAYERS))
-    p_test.add_argument("-k", dest="expression", help="pytest -k expression")
-    p_test.add_argument("paths", nargs="*", help="narrow to these paths")
+    p_check.add_argument("--root", type=Path, default=ROOT, help="the tree to check")
+    p_check.add_argument("--base", help="the commit to compare with (default: HEAD)")
+    p_check.add_argument("--step", type=int, help="the step of a gate (waiting.due)")
+    p_check.add_argument("--report", type=Path, help="also write each part's outcome as JSON")
+    p_accept = sub.add_parser(
+        "accept",
+        help="walk tests/acceptance/test_KEY.py and write evidence/acceptance/KEY.json",
+        description="Example: ./dev accept 02-code-organization-and-build-protocol",
+    )
+    p_accept.add_argument("key", help="a specification's whole key, or all")
     sub.add_parser(
         "trace",
         help="the provenance chain: show ID | build | check | linear pull",
@@ -297,9 +266,11 @@ def main() -> int:
         return status()
     if args.command == "doctor":
         return doctor()
+    if args.command == "setup":
+        return setup()
     if args.command == "check":
-        return check(args.full)
-    return test(args.layer, args.expression, args.paths)
+        return check(args.enforcer, args.root.resolve(), args.base, args.step, args.report)
+    return accept(args.key)
 
 
 if __name__ == "__main__":

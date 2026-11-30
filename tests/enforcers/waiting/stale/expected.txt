@@ -1,0 +1,1 @@
+waiting.stale: gone.txt: on the waiting list, and does not exist

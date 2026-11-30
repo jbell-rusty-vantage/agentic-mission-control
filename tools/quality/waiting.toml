@@ -1,0 +1,5383 @@
+# The waiting list: every path of today's code that is not yet as its specification says
+# (specification 02, sections 5.16 and 7.1; R-02-63). Each entry is `path` (a file, or a folder standing
+# for everything under it that was in the tree at the tag step-0), `step` (the build step by whose gate
+# the entry must be gone) and `owner` (the specification that owns the path, or "none" for a path that is
+# only deleted).
+#
+# Every enforcer skips these paths, but `secrets` and `commits`. The list only shrinks: the commit that
+# moves or deletes a waiting file removes its entry, or narrows its folder (a folder entry replaced by
+# entries for what remains under it, no step raised), in that same commit. `./dev check waiting` holds
+# it: `waiting.grown`, `waiting.stale`, and at a gate `waiting.due`. It is empty at the last gate.
+#
+# Written by MCB-2 from the tree at step-0 and the section 17 of 00 to 07. A tracked path that no section 17
+# places waits with step 2 and owner "none", and the gate of step 2 (MCB-14) rules on each: placed or deleted.
+
+[[waiting]]
+path = ".agents"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".claude"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".cursor"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".dockerignore"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = ".env.example"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = ".gitattributes"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = ".github"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = ".gitignore"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = ".mcp.json"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".python-version"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = ".sdlc"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "CLAUDE.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "Dockerfile.schema-experiment"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "GLOSSARY.md"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "Makefile"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "README.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "agent_server"
+step = 3
+owner = "none"
+
+[[waiting]]
+path = "config/env.registry.yaml"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "deployments/AGENTS.md"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/ai-engineer/application.toml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/ai-engineer/models.toml"
+step = 2
+owner = "08"
+
+[[waiting]]
+path = "deployments/ai-engineer/release.lock.json"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/ai-engineer/target.toml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/biotech/application.toml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/biotech/graph.toml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/biotech/models.toml"
+step = 2
+owner = "08"
+
+[[waiting]]
+path = "deployments/biotech/release.lock.json"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/biotech/target.toml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/cloud_runtime"
+step = 9
+owner = "25"
+
+[[waiting]]
+path = "deployments/cognition-profiles"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/docker"
+step = 9
+owner = "25"
+
+[[waiting]]
+path = "deployments/examples"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/hosted-packs"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "deployments/ingress-vercel"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "deployments/worker-aws"
+step = 9
+owner = "25"
+
+[[waiting]]
+path = "docker-compose.temporal.yml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docker-compose.yml"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/CODE-MAP.md"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/DEPLOYMENT_OPTIONS_2026-10-12.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/DEVELOPMENT.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/ENVIRONMENT.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/MISSION_CONTROL_LOCAL_API.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/README.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/REPORT_SOURCE_FOUNDATION.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/REPOSITORY-HISTORY.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/WSL2_WORKER_RUNBOOK.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/adr"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/documentation-surfaces.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/domain.md"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/agents/index-notes.toml"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/issue-tracker.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/matt-pocock-skills.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/program-workspace.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/templates"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/agents/triage-labels.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/knowledge"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "docs/organization"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/qualification"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/research"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/specs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "docs/tools/agents_docs_index.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/tools/bench_retrieval.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/tools/check_docs.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "docs/tools/check_links.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "docs/tools/okf_frontmatter.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/tools/okf_search.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "docs/tools/program_ledger.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "docs/tools/trace.py"
+step = 1
+owner = "00"
+
+[[waiting]]
+path = "docs/tools/validate_okf.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "envkits"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "experiments"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "infra"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "integrations"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/AGENTS.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/README.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/bundle-sources"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/component"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/pyproject.toml"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/releases"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/runtime/AGENT_SERVER_TOPOLOGY.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/runtime/README.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/runtime/descriptor.json"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/runtime/generate_descriptor.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/scripts"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/AGENT_CAPABILITY_SEED_NOTES.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/README.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/agent_capabilities.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/agent_skills.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/ai-engineer"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/artifact_schemas.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/biotech"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/cognition_profiles.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.0.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.1.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.2.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.3.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.1.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.2.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.3.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.artifact-schemas-1.0.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.artifact-schemas-1.0.1.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.0.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.1.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.2.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.runtime-profiles-1.0.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.runtime-profiles-1.0.1.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.0.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.1.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.2.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.3.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.4.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.5.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.storage.capability-bundles-1.0.0.json"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/common/mc.storage.mission-payloads-1.0.0.json"
+step = 9
+owner = "25"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/environment_kits.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/generate_catalog_seeds.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/graph_route_schemas.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/knowledge_tools.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/qualification"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/sdlc_report_schemas.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/signal_skills.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/seeds/watcher_library.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "packages/mission-control-db-contract/src"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "scripts/aieng_stagegraph.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/aieng_watch"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/aieng_watch_mission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/capture_mcp_tool_snapshot.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/codex_schema_refresh.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/consumer_surface_eval.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/dev/check_matt_pocock_skills.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/clean_caches.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/env_check.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/link_claude_skills.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/local_installation.py"
+step = 2
+owner = "01"
+
+[[waiting]]
+path = "scripts/dev/local_stack.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/make_help.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/temporal_search_attributes.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/dev/wait_for_services.py"
+step = 1
+owner = "02"
+
+[[waiting]]
+path = "scripts/diagnose_recent_schema_runs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/discover_external_capabilities.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/experiment_loop_driver.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/fast_track_dry_run.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/hooks"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/hosted_launch_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/ks_evaluation_parity.mjs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/ks_operation_id_parity.mjs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/ks_registration_parity.mjs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/lane_qualify.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/manifest_schemas.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/oc_r2_migrate_histories.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/offline_operator_stack.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/overnight_evidence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/pin_research_capabilities.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_codex_describe_successor.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1100.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1110.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1120.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1130.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1140.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1150.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_1160.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_143.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_144.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_150.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_160.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_170.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_180.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/prepare_release_190.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/process_capability_search_projection_events.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/promote_coordinator_surface.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/prove_mcp_allowlist.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/publish_schema_to_s3.ps1"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/publish_skill_bundle.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/qualia_stagegraph.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/qualify_two_disposables.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/query_agentic_components.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/rebuild_capability_search_projection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/register_belllabs_search_attributes.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/register_supabase_skill_bundle.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1100"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1110"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1120"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1130"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1140"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1150"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_1160"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_143"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_144"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_150"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_160"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_170"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_180"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/release_190"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "scripts/report_source_context.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/report_source_sandbox.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/run_scenario_b_live.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/search_capability_catalog.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/seeds_publish_bundles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/seeds_validate.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/skills_from_guide.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/skills_import.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/skills_manifest.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/socketio_smoke.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_deployment_file.py"
+step = 2
+owner = "01"
+
+[[waiting]]
+path = "scripts/sprint_oc_describe_conformance.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_mint_bundle_tokens.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_runtime_env.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_w0_local_proofs.mjs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_w1_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_w1_driver.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sprint_oc_w1_pack.mjs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/sync_codex_agents_pack.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/temporal_cloud"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/verify_capability_search_projection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "scripts/wsl"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/.gitattributes"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/biotech-knowledge-charter/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/biotech-knowledge-charter/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/biotech-knowledge-charter/references"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-cite-and-verify/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-cite-and-verify/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-code-review/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-code-review/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-diagnosing-bugs/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-diagnosing-bugs/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-ingest/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-ingest/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-knowledge-services/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-knowledge-services/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-pr/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-pr/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-research/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-research/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-cognition-tdd/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-cognition-tdd/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mc-signals/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mc-signals/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control/references/guide-index.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control/references/operations.json"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control/references/whoami.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-author/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control-author/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-author/references"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-catalog/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control-catalog/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-catalog/references"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-compose/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control-compose/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-compose/references"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-intervene/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control-intervene/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-intervene/references"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-observe/SKILL.md"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "skills/mission-control-observe/manifest.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills/mission-control-observe/references"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "skills-lock.json"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = "src/mission_control/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/__main__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/agent_server"
+step = 3
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/agents"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/anthropic_managed"
+step = 10
+owner = "26"
+
+[[waiting]]
+path = "src/mission_control/adapters/auth/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/auth/jwt.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/adapters/auth/operator_token.py"
+step = 2
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/adapters/auth/provider_oidc.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/agentic_components"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/browser_subprocess.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/capability_bundles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/capability_embeddings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/capability_pins.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/local_bundle_store.py"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/mcp_registry.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/npx_skills_discovery.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/quarantine_inspection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/capabilities/quarantine_static_scan.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/claude"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/codex"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/cursor"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/AGENTS.md"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/__init__.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/adapter.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/async_subagents.py"
+step = 3
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/binding.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/browser_tool.py"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/budget.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/capability_lineage.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/checkpoint_history.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/checkpoint_reads.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/checkpoint_verifier.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/child_adoption.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/child_binding.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/cognition_points.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/compaction.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/compile.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/describe.py"
+step = 3
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/docker_sandbox.py"
+step = 3
+owner = "10"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/evaluators.py"
+step = 4
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/features"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/frames.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/harness.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/hook_contributions.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/hooks.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/hooks_callback.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/host_files.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/knowledge_tools.py"
+step = 4
+owner = "23"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/lane.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/materializer.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/model_retry.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/output_format.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/persistence.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/routes.py"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/runtime_persistence_verifier.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/steering.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/structured_response.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/time_travel.py"
+step = 4
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/transfer.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/deep_agents/workspace_closure.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/document_models"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/github"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/knowledge/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/knowledge/credentials.py"
+step = 4
+owner = "23"
+
+[[waiting]]
+path = "src/mission_control/adapters/knowledge/decisions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/knowledge/http_client.py"
+step = 4
+owner = "23"
+
+[[waiting]]
+path = "src/mission_control/adapters/knowledge/invocation_locator.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/knowledge/memory.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/langsmith/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/langsmith/tracing.py"
+step = 6
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/openai_agents"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/operations/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/operations/runtime_ports.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/outputs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/approvals/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/approvals/context.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/approvals/correlations.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/approvals/intents.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/approvals/proposed_0033.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/approvals/tasks.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/async_subagents/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/async_subagents/async_subagent_detail_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/async_subagents/async_subagents.py"
+step = 3
+owner = "09"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/async_subagents/sealed_child_custody.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/capability"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/capability_bundles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/chains/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/chains/exports.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/chains/goal_findings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/chains/store.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/closed_workflow.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/connections.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/context"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/control_plane/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/control_plane/catalog_assets.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/control_plane/definition_repository.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/control_plane/manifest_submission.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/control_plane/mission_revisions.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/control_plane/nested_runs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/coordinator/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/coordinator/coordinator_audit_repository.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/coordinator/launch_ticket_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/coordinator/workflow_result_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/cursor_costs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/documents.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/environments"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/identity.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/repository.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/retention.py"
+step = 6
+owner = "19"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/transcript_entries.py"
+step = 5
+owner = "18"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/transcript_projection.py"
+step = 5
+owner = "18"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/frames/transcript_reads.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/human_tasks/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/human_tasks/repository.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/ingress.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/ingress_drainer.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/attention_events.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/handles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/invocation_locator.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/lineage.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/operations.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/output_contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/output_fulfillment.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/output_inspection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/retained_reads.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/run_actors.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/submissions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/knowledge/use_decisions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/lanes/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/lanes/execution_state.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/lanes/hook_tokens.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/lanes/placement.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/lanes/workspace_leases.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/migrations"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/operations/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/operations/checkpoint_lineage.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/operations/cognition_points.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/operations/invocation_settlement.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/operations/operation_binding_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/operations/operation_journal.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/orchestration"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/prerequisites"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/reactions.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/__init__.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/canonical.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/cluster_bindings.py"
+step = 4
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/inspection_repository.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/inspection_sections.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/mailbox.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/run_control_repository.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/run_control/stop_fence.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/runtime"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/scope.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/subscriptions/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/subscriptions/attention.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/subscriptions/coordinator_inbox.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/subscriptions/store.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/terminal_adoption_context.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/watchers.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspace_candidate_contents.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspace_closures.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspaces/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspaces/artifact_metadata_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspaces/artifact_repository.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspaces/snapshot_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/postgres/workspaces/workspace_manifest_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/prerequisites"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/provider_auth"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/realtime"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/remote_session"
+step = 10
+owner = "26"
+
+[[waiting]]
+path = "src/mission_control/adapters/secrets"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/artifact_payloads.py"
+step = 4
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/context_files.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/control_plane_payloads.py"
+step = 4
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/filesystem_workspace.py"
+step = 3
+owner = "10"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/frame_body_promoter.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/s3.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/adapters/storage/snapshot_payloads.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/subscriptions"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/supabase_storage/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/supabase_storage/bundles.py"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "src/mission_control/adapters/supabase_storage/client.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/supabase_storage/ingress.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/continuation.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/control_plane.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/cursor_costs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/fork_seed.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/frames_expire.py"
+step = 6
+owner = "19"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/goal_directed.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/human_gate.py"
+step = 4
+owner = "14"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/lane_turn.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/operation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/session_retention.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/source_watches.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/transcript_projection.py"
+step = 5
+owner = "18"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/activities/watchers.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/artifact_activities.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/artifact_submission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/artifact_workflow.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/boundary_activities.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/boundary_commands.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/client.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/closed_workflow.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/cloud_namespace.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/continuation_composition.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/coordinator_runtime.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/deployment_composition.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/family_failure_activity.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/hosted_lane_composition.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/human_gate_wake.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/linked_run_activities.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/linked_run_workflow.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/local_signals.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/native_inputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/nested_program_activities.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/operation_activities.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/orchestration_activities.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/provider_lane_composition.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/reaction_dispatch.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/registration"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/search_attributes.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/submission.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/terminal_adoption_inputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/unit_reconciliation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/versioning.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/visibility.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/watcher_composition.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/watcher_starter.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/worker.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflow_sandbox.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/belllabs_run.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/budget_controls.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/cursor_costs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/fork_seed.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/frames_expire.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/goal_directed.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/human_gate.py"
+step = 4
+owner = "14"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/linked_run.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/mission_run.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/nested_body.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/operation.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/payload_contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/session_retention.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/stagegraph.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/transcript_projection.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/adapters/temporal/workflows/watchers.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/adapters/workspaces"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/agentic_components"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/artifacts/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/artifacts/artifact_promotion.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/artifacts/goal_workspace.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/artifacts/sandbox_snapshots.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/artifacts/workspace_candidates.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/artifacts/workspace_materialization.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/capability_summaries.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/completion_support.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/control_plane_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/cursor_launch.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/goal_verifier_objective.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/manifest_fork_admission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/manifest_launch_inputs.py"
+step = 4
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/manifest_service.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/manifest_submit.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/manifest_v2_admission.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/provider_launch.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/purpose_card.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/run_brief.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/service.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/subagent_discriminator.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/authoring/subagent_support.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/capabilities"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/chains/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/chains/cancellation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/chains/packet.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/chains/reducer.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/application/chains/relay.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/application/chains/service.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/application/context/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/continuation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/facts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/fork_context.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/hook_contributions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/hydrators.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/lane_continuation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/lane_support.py"
+step = 3
+owner = "11"
+
+[[waiting]]
+path = "src/mission_control/application/context/linked_transfer.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/materialization.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/pack_service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/context/phases.py"
+step = 3
+owner = "11"
+
+[[waiting]]
+path = "src/mission_control/application/context/resolution.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/coordinator_facade.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/coordinator_launch.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/coordinator_results.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/coordinator_run_resources.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/coordinator_semantic_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/coordinator/coordinator_surface_promotion.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/effects"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/bootstrap.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/discovery.py"
+step = 3
+owner = "10"
+
+[[waiting]]
+path = "src/mission_control/application/environments/kits.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/mission_layer.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/network.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/preparation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/provider_environments.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/requirements.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/environments/resolver.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/approvals.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/approvals_broker.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/approvals_coverage.py"
+step = 4
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/execution/approvals_governed.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/approvals_memory.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/auth_admission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/boundary_interventions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/boundary_relay.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/application/execution/child_environment.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/cognition_point_reads.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/cognition_points.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/family_failure.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/budget_controls.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/controls.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/describe.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/dispatch.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/hook_callbacks.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/inject.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/lane_turns.py"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/leases.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/native_run_usage.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/points.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/protocol.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/retention.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/sessions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/state.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/harness/time_travel.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/hosted_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/inspection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/inspection_cursor.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/liability_hints.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/mailbox.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/checkpoint_lineage.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/invocation_settlement.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/journaled_operation_execution.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/lane_outputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/operation_execution.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/operation_executor.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/operation_journal.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/operation_progress.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/operation_submission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/point_reconciliation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/semantic_operation_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/operations/unit_reconciliation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/run_control_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/run_launch.py"
+step = 4
+owner = "13"
+
+[[waiting]]
+path = "src/mission_control/application/execution/service.py"
+step = 4
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/execution/stop_fence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/execution/unstarted_cancellation.py"
+step = 9
+owner = "25"
+
+[[waiting]]
+path = "src/mission_control/application/execution/usage_admission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/artifact_bodies.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/application/frames/body_refs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/capture_policy.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/cost.py"
+step = 6
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/frames/kinds.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/frames/lineage.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/lineage_stream.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/projection_trigger.py"
+step = 5
+owner = "18"
+
+[[waiting]]
+path = "src/mission_control/application/frames/projections.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/provider_mapping.py"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/frames/reducer.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/application/frames/replay.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/application/frames/search.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/sink.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/application/frames/streams.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/frames/transcript.py"
+step = 5
+owner = "18"
+
+[[waiting]]
+path = "src/mission_control/application/frames/writer.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/application/guide/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/manifest_reference.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/mission_templates.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/operations.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/application/guide/pages"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/pages.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/templates"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/tool_docs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/tools"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/guide/whoami.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/human_tasks"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/installations"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/knowledge"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/missions/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/missions/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/missions/admission.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/missions/completion_evidence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/missions/inspection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/missions/retrieval.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/missions/runtime.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/application/missions/service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/outputs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/ports/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/ports/knowledge.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/ports/outputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/ports/payloads.py"
+step = 4
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/application/ports/provider_errors.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/bootstrap_probe.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/catalog.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/generators.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/oauth.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/preflight.py"
+step = 4
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/probes.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/prerequisites/setup.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/artifact_validation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/completion_validation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/control_admission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/fork_templates.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/goal_context.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/goal_directed.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/application/programs/human_gates.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/linked_context.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/linked_runs.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/application/programs/named_outputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/nested_bodies.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/nested_launch.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/application/programs/orchestration_binding_repository.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/orchestration_routing.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/route_facts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/programs/service.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/application/programs/stage_inputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/reactions"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/closed_workflow.py"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/cognitive_seed.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/fork_outputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/fork_seed.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/run_forks.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_bootstrap.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_decisions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_execution_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_lineage.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_neutral_operations.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_reconciliation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_recovery.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_resources.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/runtime_run_plan.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/terminal_evidence_adoption.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/terminal_evidence_capture.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/recovery/terminal_lane_adoption.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/describe_only.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/lane_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/lane_listing.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/lane_options.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/model_listing.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/ports.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/registries.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/application/resolution/resolver.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/secrets"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/selection"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/artifacts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/drainer.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/launch.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/application/signals/ports.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/verification.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/signals/wake.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/streams"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subordinates"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/aliases.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/coordinator.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/coordinator_ports.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/coordinator_service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/launcher.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/notice_content.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/ports.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/relay.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/service.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/subscriptions/webhook_signing.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/watchers"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/application/workspaces"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/api.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/application_profiles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/binding_summary.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/bundle_custody.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/catalog.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/catalog_scope.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/cli.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/common_installation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/composition.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/coordinator_composition.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/cursor_bridges.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/frame_capture.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/guide.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/host_preflight.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/host_projection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/hosted_readonly.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/ingress.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/ingress_drainer.py"
+step = 5
+owner = "16"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/installation_config.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/lanes.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/launch_promises.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/local_operator.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/manifests.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/model_profiles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/nested_programs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/operation_recovery_composition.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/owner_probe.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/payload_custody.py"
+step = 1
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/preflight.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/prerequisites.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/provider_auth.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/realtime.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/resolution.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/runners"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/runtime_control.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/selection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/session_time_travel.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/settings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/signals.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/subscriptions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/technical_api.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/trusted_judgment.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/watch_sources.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/worker.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/worker_ingress.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/bootstrap/workspace_closures.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/admission_contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/canonical.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/context_packet.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/database_release.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/hooks.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/identities.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/contracts/json.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/knowledge_assessment.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/knowledge_protocol.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/knowledge_protocol_results.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/realtime.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/run_evidence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/runtime_contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/schemas/mc.chain.v1.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/schemas/mc.chain_link.v1.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/schemas/mc.context_packet.v1.schema.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/schemas/mc.context_selection.v1.schema.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/contracts/schemas/mc.mission_manifest.v1.json"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/contracts/schemas/mc.mission_manifest.v2.json"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/domain/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/agentic_components"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/brief.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/canonical.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/compiler.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/contracts.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/environment_kits.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/errors.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/extensions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/fixtures.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/graph_routes.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/identity.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/manifest.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/manifest_lowering.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/manifest_v2.py"
+step = 2
+owner = "03"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/mission_definition.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/mission_environment.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/mission_watchers.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/nested_bodies.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/nested_lowering.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/provider_options.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/authoring/stagegraph_builder.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/bundles.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/catalog_entry.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/features/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/features/configuration.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/features/deep_agents.py"
+step = 3
+owner = "08"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/features/registry.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/gates.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/hooks.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/host_support.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/layouts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/pins.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/plugins.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/subagent_overrides.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/capabilities/subagents.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/composition"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/coordinator"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/approvals.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/async_child_admission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/async_subagent_reconciliation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/budget_controls.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/checkpoint_lineage.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/cognition_points.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/contracts.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/cursor_costs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/data_class.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/delegation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/discovery.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/environment_preparation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/errors.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/heartbeats.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/history_reconciliation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/invocation_settlement.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/journal.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/lane_requirements.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/lane_turns.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/lanes.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/live_invocation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/materialization.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/materialization_receipt.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/network_policy.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/placement.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/session_retention.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/subagent_support.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/usage_admission.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/execution/workspace_closure.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/body.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/contracts.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/facts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/lifecycle.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/render.py"
+step = 5
+owner = "18"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/run_query.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/transcript.py"
+step = 2
+owner = "07"
+
+[[waiting]]
+path = "src/mission_control/domain/frames/usage.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/domain/graph_runtime/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/graph_runtime/contracts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/graph_runtime/definitions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/graph_runtime/governance.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/graph_runtime/identities.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/domain/graph_runtime/kernel.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/knowledge"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/outputs"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/policies"
+step = 4
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/domain/prerequisites"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/completion.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/contracts.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/dependencies.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/family_failure.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/goal_directed.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/goal_directed_runtime.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/human_gate.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/human_review.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/interpreter.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/nested.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/routing.py"
+step = 2
+owner = "05"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/runtime_units.py"
+step = 4
+owner = "12"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/search_attributes.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/stagegraph_bounds.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/watcher_conditions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/programs/watchers.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/reactions"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/configuration.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/item_config.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/profiles.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/resolved.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/sealed.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/resolution/selection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/subscriptions"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/__main__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/exits.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/guide.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/knowledge.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/main.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/outputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/selection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/setup.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/token.py"
+step = 2
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/wait.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/cli/wizard_library.sh"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/artifacts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/catalog.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/chains.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/cognition_points.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/continuation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/control_plane.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/coordinator_inbox.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/dependencies.py"
+step = 3
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/graph_runtime_schemas.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/guide.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/hook_callback.py"
+step = 4
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/human_tasks.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/ingress.py"
+step = 5
+owner = "17"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/knowledge_reviews.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/lanes.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/middleware"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/mission_control.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/missions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/models.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/output_inspection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/run_control.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/run_evidence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/run_forks.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/runtime_inspection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/selection.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/stop_fence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/subscriptions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/http/transcript.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/__main__.py"
+step = 1
+owner = "01"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/catalog_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/cognition_point_tools.py"
+step = 4
+owner = "15"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/coordinator_auth.py"
+step = 2
+owner = "04"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/coordinator_bootstrap.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/coordinator_http_client.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/coordinator_prompts.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/coordinator_resources.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/coordinator_server.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/governed_elicitation.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/governed_gateway.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/guide_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/human_task_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/knowledge_review_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/mission_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/operator_server.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/run_control_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/selection_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/signal_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/subscriptions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/mcp/transcript_tools.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/interfaces/socketio"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/AGENTS.md"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/capability_search_eval.json"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/catalog"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/database_release"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/histories"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/knowledge_protocol"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/manifests"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/mcp"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/projections"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/provider_auth"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/provider_frames"
+step = 12
+owner = "06"
+
+[[waiting]]
+path = "tests/fixtures/report-source-foundation"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/schema_context"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/fixtures/skills"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/qualification"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/acceptance"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/capability_search.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/checkpoint_lineage.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/db.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/db_env.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/deep_agents.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/deep_agents_runtime.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/ids.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/integration"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/knowledge"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/lane_bindings.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/large_result_mcp_server.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/manifest_runtime.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/manifests"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/model_catalog.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/models.py"
+step = 2
+owner = "06"
+
+[[waiting]]
+path = "tests/support/operations.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/prerequisite_inputs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/production_stack.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/run_control.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/scenarios"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/stack.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/support/tcp_proxy.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "tests/unit"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "uv.lock"
+step = 2
+owner = "06"

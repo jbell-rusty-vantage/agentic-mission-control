@@ -1,0 +1,101 @@
+"""The rule framework every enforcer of `tools/quality/` plugs into (specification 02, section 7.3).
+
+An enforcer is one file, `tools/quality/<enforcer>.py`, run as
+`./dev check <enforcer> [--root <path>] [--base <commit>] [--step <n>]`. It names its rules, and for
+each violation prints one line, `<enforcer>.<rule>: <path>[:<line>]: <what is wrong>`. It exits 0
+with none, 1 with any, and 2 when it could not run; a data file it reads that does not parse is a
+case of 2. Each rule has one planted violation under `tests/enforcers/<enforcer>/<rule>/`, which
+`tests/enforcers/test_enforcers_fire.py` runs.
+
+Standard library only, so that an enforcer runs before `uv sync`. This file is not an enforcer:
+`./dev check` runs every file of `tools/quality/` whose name does not start with `_`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+
+class CannotRun(Exception):
+    """The enforcer could not run. It exits 2 and prints this message on stderr."""
+
+
+@dataclass(frozen=True)
+class Violation:
+    rule: str
+    path: str
+    message: str
+    line: int | None = None
+
+    def render(self, enforcer: str) -> str:
+        where = self.path if self.line is None else f"{self.path}:{self.line}"
+        return f"{enforcer}.{self.rule}: {where}: {self.message}"
+
+
+@dataclass(frozen=True)
+class Context:
+    """What a run is given: the root it reads, and the base and the step of 7.3, "The base"."""
+
+    root: Path
+    base: str | None
+    step: int | None
+
+    def git(self, *args: str) -> str:
+        done = subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if done.returncode != 0:
+            raise CannotRun(f"git {' '.join(args)} failed: {done.stderr.strip()}")
+        return done.stdout
+
+    def is_repository(self) -> bool:
+        """True when the root is the top of a Git working tree (not a folder inside one)."""
+        done = subprocess.run(
+            ["git", "-C", str(self.root), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode != 0:
+            return False
+        return Path(done.stdout.strip()).resolve() == self.root.resolve()
+
+
+Rules = Callable[[Context], Iterable[Violation]]
+
+
+def main(enforcer: str, rules: tuple[str, ...], check: Rules, argv: list[str] | None = None) -> int:
+    """Run one enforcer: parse the arguments of 7.3, print each violation, return the exit code."""
+    parser = argparse.ArgumentParser(prog=f"./dev check {enforcer}")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="the tree to read")
+    parser.add_argument("--base", help="the commit a rule that compares two states compares with")
+    parser.add_argument("--step", type=int, help="the step of a gate, for the rules that need one")
+    parser.add_argument("--rules", action="store_true", help="print the rule names, one a line")
+    args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    if args.rules:
+        for rule in rules:
+            print(rule)
+        return 0
+    if not args.root.is_dir():
+        print(f"{enforcer}: the root {args.root} is not a folder", file=sys.stderr)
+        return 2
+    context = Context(root=args.root.resolve(), base=args.base, step=args.step)
+    try:
+        violations = list(check(context))
+    except CannotRun as error:
+        print(f"{enforcer}: could not run: {error}", file=sys.stderr)
+        return 2
+    for violation in violations:
+        print(violation.render(enforcer))
+    return 1 if violations else 0
