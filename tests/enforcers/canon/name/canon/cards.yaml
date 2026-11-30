@@ -1,0 +1,39 @@
+# canon/cards.yaml: made by ./dev canon pull from the feature cards. Never edited by hand.
+cards:
+- key: mc.sandbox-lab
+  path: interviews/features/mc/mc.sandbox-lab.md
+  front_matter:
+    type: Feature Card
+    key: mc.sandbox-lab
+    title: Computer use, terminal, notebooks and code canvas
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases: {journeys: [], items: [], mc_catalog: [], subunits: [], service_features: []}
+    decisions: [FV-D143]
+    grid:
+    - {actor: person, surface: api, value: '?', operation: null, stories: []}
+    - {actor: person, surface: mcp, value: '?', operation: null, stories: []}
+    - {actor: person, surface: harness, value: '?', operation: null, stories: []}
+    - {actor: person, surface: in_app_agent, value: '?', operation: null, stories: []}
+    - {actor: person, surface: web, value: '?', operation: null, stories: []}
+    - {actor: agent, surface: api, value: '?', operation: null, stories: []}
+    - {actor: agent, surface: mcp, value: '?', operation: null, stories: []}
+    - {actor: agent, surface: harness, value: '?', operation: null, stories: []}
+    - {actor: agent, surface: in_app_agent, value: '?', operation: null, stories: []}
+    - {actor: agent, surface: web, value: '?', operation: null, stories: []}
+    - {actor: run, surface: api, value: '?', operation: null, stories: []}
+    - {actor: run, surface: mcp, value: '?', operation: null, stories: []}
+    - {actor: run, surface: harness, value: '?', operation: null, stories: []}
+    - {actor: run, surface: in_app_agent, value: '?', operation: null, stories: []}
+    - {actor: run, surface: web, value: '?', operation: null, stories: []}
+    - {actor: service, surface: api, value: '?', operation: null, stories: []}
+    - {actor: service, surface: mcp, value: '?', operation: null, stories: []}
+    - {actor: service, surface: harness, value: '?', operation: null, stories: []}
+    - {actor: service, surface: in_app_agent, value: '?', operation: null, stories: []}
+    - {actor: service, surface: web, value: '?', operation: null, stories: []}
+    records: {reads: [], writes: []}
+    codebases: [platform/agentic-mission-control]
+    issues: []
+    evals: []

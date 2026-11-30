@@ -1,0 +1,7 @@
+family: closed_sets
+entries:
+- {name: blob states, members: [present, deleted, lost]}
+- name: refusal codes of the edge
+  members:
+  - {name: UNAUTHENTICATED}
+  - {name: PERSON_ONLY}

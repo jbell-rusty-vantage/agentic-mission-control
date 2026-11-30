@@ -1,0 +1,5 @@
+# canon/retired.yaml: made by ./dev canon pull from the naming conventions, section 4. Never edited by hand.
+rows:
+- retired: Mission (for what is launched)
+  written_instead: workflow; one execution is a run
+  decided_by: FV-D8

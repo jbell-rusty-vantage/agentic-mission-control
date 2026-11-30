@@ -1,0 +1,111 @@
+# A1, step 1: canon/events.yaml is missing; the record lists it, so canon.source fails too.
+group: names
+source: as-given
+tree:
+  .generated/registry.json: |
+    {
+      "entries": {
+        "cancel": {
+          "request_schema": {
+            "type": "object",
+            "properties": {
+              "run_id": {
+                "type": "string"
+              }
+            }
+          },
+          "reply_schema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      },
+      "codes": {
+        "UNAUTHENTICATED": {
+          "status": 401
+        }
+      }
+    }
+  canon/SOURCE.toml: |
+    # canon/SOURCE.toml: written by ./dev canon pull. Never edited by hand.
+    commit = "0000000000000000000000000000000000000000"
+    date = "2026-11-29T22:43:34-05:00"
+
+    [files]
+    "cards.yaml" = "sha256:bf65d5f55cce1a2f48abc6e8c0f839fce364dc17cdf767de73a95d03e108fa39"
+    "closed-sets.yaml" = "sha256:b1f1ed83a472b5a2e43e66d2e7bfd0c41b8dada7873451387fe116bcb81a9115"
+    "data.yaml" = "sha256:41e90d0867d5b01d223fc6099b3b06e3b0073824da5b9e7c87e0734e97a8297d"
+    "events.yaml" = "sha256:6abe0eec40703925c3928ead39c22cf1a86cd36d749b7153d150df37de8a71e8"
+    "fields.yaml" = "sha256:2a6711d5ad097737d12f565f65d0d1ab4108cf28dac662cb61d9d6d6eb3e2f21"
+    "glossary.yaml" = "sha256:afa2bac662ae535e2192acb03a276898d6d5a757756badea67a41373439b8cd6"
+    "modules.yaml" = "sha256:bd2ee2620313d70dfc2f7e127a2a4efc0a8c6ef1c14df0b6b6f4814028106e87"
+    "objects.map.yaml" = "sha256:30e860334cc8a33485b64753977d497cc5a5f362cf298f17bfa6b627b7a4fd60"
+    "operations.yaml" = "sha256:ffe70d370b3ad2a1142cb0246d0befc6ec19a7d1d14bbc4857d534cf45b63fbc"
+    "procedures.yaml" = "sha256:95d5916f4d5092701fd0c679f3ba0fa8e26607d434a1a333d2947068dcba594d"
+    "retired.yaml" = "sha256:73fdf21e19d72554d856b3c027fb427f8090ffdbce49de2b6b623ce8d0f41946"
+    "state-machines.yaml" = "sha256:5722d3bfbd7ea17142b37f6665caaf5f8c2efda26704f6ff2f75723a9f17c987"
+  canon/cards.yaml: |
+    cards: []
+  canon/closed-sets.yaml: |
+    family: closed_sets
+    entries:
+    - {name: blob states, members: [present, deleted, lost]}
+    - name: refusal codes of the edge
+      members:
+      - {name: UNAUTHENTICATED}
+      - {name: PERSON_ONLY}
+  canon/data.yaml: |
+    family: tables_and_functions
+    entries:
+    - {name: Blob, kind: table, also_written: [index of blobs]}
+    - {name: tick record, kind: table}
+    - {name: admit_units, kind: function}
+    - {name: start_run, kind: function}
+    - {name: session_entries, kind: read}
+    - {name: blob index, kind: index}
+  canon/fields.yaml: |
+    family: contract_fields
+    entries:
+    - {object: Blob (row), name: hash, type: text}
+    - {object: Blob (row), name: state, type: text, allowed_values: [present, deleted, lost]}
+    - {object: Blob (row), name: data class, type: null, allowed_values: null, required: null, default: null}
+    - {object: Blob (row), name: (the bytes themselves)}
+    - {object: null, name: (a field of no object)}
+    - {object: cancel request, name: run id}
+    - {object: show_status reply, name: production}
+  canon/glossary.yaml: |
+    family: terms
+    entries:
+    - {name: canon, meaning: one language of the system, as prose and as data files}
+  canon/modules.yaml: |
+    family: modules
+    entries:
+    - {name: Canon tooling}
+  canon/objects.map.yaml: |
+    objects:
+    - keep: Blob (row)
+      names: [Blob (row), blob, blobs]
+  canon/operations.yaml: |
+    family: operations
+    entries:
+    - {name: cancel}
+    - {name: show_status}
+    - {name: add context, also_written: [add_context, push context, queue context]}
+  canon/procedures.yaml: |
+    family: procedures
+    entries:
+    - {name: a pull}
+  canon/retired.yaml: |
+    rows: []
+  canon/state-machines.yaml: |
+    family: state_machines
+    entries:
+    - name: proof state
+      states:
+      - {name: not read}
+      - {name: documented}
+      - {name: implemented}
+exit: 2
+lines:
+- "canon.source: canon/events.yaml: listed in canon/SOURCE.toml and missing"
+- "canon.name: canon/events.yaml: missing; run ./dev canon pull"

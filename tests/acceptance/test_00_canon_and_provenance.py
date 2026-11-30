@@ -324,13 +324,16 @@ def test_ac_2_a_hand_edit_of_canon_is_refused(tmp_path: Path) -> None:
         "canon.source: canon/dropped.yaml: canon/SOURCE.toml does not list this file\n"
     )
 
-    # Step 3: removed; canon/events.yaml deleted.
+    # Step 3: removed; canon/events.yaml deleted. With both rules in the enforcer, canon.name cannot
+    # run on a canon that lacks a file (A1 step 1), so the enforcer exits 2 with both lines (00's
+    # build questions, entry 14, answered by John on 2026-11-30: A1's reading).
     (canon / "dropped.yaml").unlink()
     (canon / "events.yaml").unlink()
     checked = walk.check_canon()
-    assert checked.returncode == 1, checked.stdout + checked.stderr
+    assert checked.returncode == 2, checked.stdout + checked.stderr
     assert checked.stdout == (
         "canon.source: canon/events.yaml: listed in canon/SOURCE.toml and missing\n"
+        "canon.name: canon/events.yaml: missing; run ./dev canon pull\n"
     )
 
     # Step 4: the pull, then the check, which exits 0.

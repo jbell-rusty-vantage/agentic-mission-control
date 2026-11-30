@@ -1,0 +1,18 @@
+# The accepted stand-ins (specification 02, sections 2.4 and 5.4; R-02-26): one row for each part
+# of our own system that serves in place of one built later, until the step at which its owner
+# takes it over. `doubles.standin` holds each row to the code, and at a gate to its step.
+#
+# Written by hand, in the issue that writes the stand-in. 01's rows come with the issues that build
+# what they stand in for.
+
+# MCB-4 ("Then complete"): until MCB-3 commits the registry's first snapshot,
+# `.generated/registry.json`, `canon.name` reads its two other places (the contract package's SQL
+# and the domain's Python) and prints on stderr that the operations are not read yet, in place of
+# the exit 2 of 00's 15.1. MCB-3 removes this row with its first snapshot. The rule matches the row
+# by its `name` (`SNAPSHOT_STANDIN` of `tools/canon/names.py`).
+[[standin]]
+name = "canon.name without the registry's snapshot"
+path = "tools/canon/names.py"
+stands_in_for = "01's operation registry snapshot, .generated/registry.json, read by canon.name (A1, step 5); MCB-3 builds the registry and commits its first snapshot"
+specification = "00-canon-and-provenance"
+ends_at_step = 1

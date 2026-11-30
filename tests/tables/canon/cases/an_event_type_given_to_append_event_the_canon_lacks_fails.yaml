@@ -1,0 +1,102 @@
+# A1, class event type: the quoted third argument of append_event in a function's body.
+group: names
+tree:
+  .generated/registry.json: |
+    {
+      "entries": {
+        "cancel": {
+          "request_schema": {
+            "type": "object",
+            "properties": {
+              "run_id": {
+                "type": "string"
+              }
+            }
+          },
+          "reply_schema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      },
+      "codes": {
+        "UNAUTHENTICATED": {
+          "status": 401
+        }
+      }
+    }
+  canon/cards.yaml: |
+    cards: []
+  canon/closed-sets.yaml: |
+    family: closed_sets
+    entries:
+    - {name: blob states, members: [present, deleted, lost]}
+    - name: refusal codes of the edge
+      members:
+      - {name: UNAUTHENTICATED}
+      - {name: PERSON_ONLY}
+  canon/data.yaml: |
+    family: tables_and_functions
+    entries:
+    - {name: Blob, kind: table, also_written: [index of blobs]}
+    - {name: tick record, kind: table}
+    - {name: admit_units, kind: function}
+    - {name: start_run, kind: function}
+    - {name: session_entries, kind: read}
+    - {name: blob index, kind: index}
+  canon/events.yaml: |
+    family: events
+    entries:
+    - {name: run.started}
+  canon/fields.yaml: |
+    family: contract_fields
+    entries:
+    - {object: Blob (row), name: hash, type: text}
+    - {object: Blob (row), name: state, type: text, allowed_values: [present, deleted, lost]}
+    - {object: Blob (row), name: data class, type: null, allowed_values: null, required: null, default: null}
+    - {object: Blob (row), name: (the bytes themselves)}
+    - {object: null, name: (a field of no object)}
+    - {object: cancel request, name: run id}
+    - {object: show_status reply, name: production}
+  canon/glossary.yaml: |
+    family: terms
+    entries:
+    - {name: canon, meaning: one language of the system, as prose and as data files}
+  canon/modules.yaml: |
+    family: modules
+    entries:
+    - {name: Canon tooling}
+  canon/objects.map.yaml: |
+    objects:
+    - keep: Blob (row)
+      names: [Blob (row), blob, blobs]
+  canon/operations.yaml: |
+    family: operations
+    entries:
+    - {name: cancel}
+    - {name: show_status}
+    - {name: add context, also_written: [add_context, push context, queue context]}
+  canon/procedures.yaml: |
+    family: procedures
+    entries:
+    - {name: a pull}
+  canon/retired.yaml: |
+    rows: []
+  canon/state-machines.yaml: |
+    family: state_machines
+    entries:
+    - name: proof state
+      states:
+      - {name: not read}
+      - {name: documented}
+      - {name: implemented}
+  packages/mission-control-db-contract/functions/start_run.sql: |
+    CREATE FUNCTION mission_control.start_run(p_run_id uuid) RETURNS void
+    LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM mission_control.append_event(p_run_id, '', 'run.begun', '', 0, '{}'::jsonb);
+    END;
+    $$;
+exit: 1
+lines:
+- "canon.name: packages/mission-control-db-contract/functions/start_run.sql:4: event type run.begun given to append_event is not an event of the canon (canon/events.yaml)"

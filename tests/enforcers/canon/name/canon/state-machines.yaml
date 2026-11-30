@@ -1,0 +1,7 @@
+family: state_machines
+entries:
+- name: proof state
+  states:
+  - {name: not read}
+  - {name: documented}
+  - {name: implemented}

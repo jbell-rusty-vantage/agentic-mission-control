@@ -1,0 +1,23 @@
+{
+  "entries": {
+    "cancel": {
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string"
+          }
+        }
+      },
+      "reply_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  "codes": {
+    "UNAUTHENTICATED": {
+      "status": 401
+    }
+  }
+}

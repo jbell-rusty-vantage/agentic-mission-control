@@ -1,0 +1,9 @@
+family: contract_fields
+entries:
+- {object: Blob (row), name: hash, type: text}
+- {object: Blob (row), name: state, type: text, allowed_values: [present, deleted, lost]}
+- {object: Blob (row), name: data class, type: null, allowed_values: null, required: null, default: null}
+- {object: Blob (row), name: (the bytes themselves)}
+- {object: null, name: (a field of no object)}
+- {object: cancel request, name: run id}
+- {object: show_status reply, name: production}
