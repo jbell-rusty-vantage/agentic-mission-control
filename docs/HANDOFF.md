@@ -23,13 +23,16 @@ only by a pull, as a commit of its own.
   `src/mission_control/domain/surface/feature_keys.py`, `tools/quality/retired-names.toml`), stages exactly those
   and prints the commit message. It refuses a staged index, an uncommitted workspace, a card that breaks 5.5; a pull at
   the recorded commit says "nothing to pull", or writes again what a hand edit broke. `--root` names another tree.
-- **The Canon enforcer** (`tools/quality/canon.py`) runs **`canon.source`** (00's A2) in `./dev check`, the hook and CI.
-- **`canon.name`** (00's A1, `tools/canon/names.py`) **is built and not in the enforcer**: its first run refuses eight
-  members of 1.0.0's CHECK lists that no closed set of the canon holds (`entry`: `null`, `entry`;
-  `launch_policy_rule`: `permit`; `lock`: `draft_check`, `unattended_start`; `provider_checkpoint`: `msgpack`,
-  `bytearray`, `null`). By John's rulings it waits, with its enforcer, planted violation, cases and stand-in row, in
-  the ledger (`.ledger/claude/build/MCB-4/parked/`, its README says how), and MCB-4 closes without it. The names are
-  asked of the interviewer in the build questions of 00 (entry 1), 03, 04, 06 and 07.
+- **The Canon enforcer** (`tools/quality/canon.py`) runs **`canon.source`** (00's A2) and **`canon.name`** (A1) in
+  `./dev check`, the hook and CI.
+- **`canon.name`** (00's A1, `tools/canon/names.py`) **runs in the Canon enforcer** since 2026-11-30 (`d154cf4`),
+  beside `canon.source`. Its first run had refused eight members of 1.0.0's CHECK lists that no closed set of the
+  canon held; by John's decision FV-D187 the canon gained five closed sets that hold them (kinds of an entry's cause,
+  effects of a launch policy rule, writers of a lock, types of a provider checkpoint's body, JSON value types),
+  pulled at `1f88b8d`. Its planted violation (`tests/enforcers/canon/name/`), its 28 cases and the stand-in row for
+  the missing registry snapshot (`tools/quality/stand-ins.toml`, which MCB-3 removes with its first
+  `.generated/registry.json`) came in with it. A canon that lacks a file now exits 2 with both rules' lines (00's
+  entry 14), and AC-2 step 3 says so.
 - **`./dev why <id>`** (`tools/canon/why.py`, 00's A4) prints the row an id names from `DEV_SPECS_DIR` and the session
   files: every form of 00's 5.6, its refusals, at most 6,000 characters with a cut line; `--page <path>` checks a
   page's ids. `docs/tools/trace.py` keeps only `check` (the commit-msg hook, CI) until MCB-6.
@@ -37,7 +40,8 @@ only by a pull, as a commit of its own.
   one entry for each row of `canon/`'s nine family files, with its `Decided by:` line.
 - **`docs/provenance.md`** says what an agent is given and never reads; the root `AGENTS.md` carries 00's three
   sentences under "Provenance".
-- **Evidence**: `./dev accept 00-canon-and-provenance`: AC-2 and AC-3 pass. AC-1 and AC-4 are written whole and wait
+- **Evidence**: `./dev accept 00-canon-and-provenance`: AC-2 and AC-3 pass (last at `d154cf4`, evidence `a91459f`).
+  AC-1 and AC-4 are written whole and wait
   for MCB-6's `./dev docs` (which must take `--root`: 00's build questions, entry 15). The pull's refusals that no walk
   reaches are held by `tests/checks/test_canon_pull_refusals.py`, but for an uncommitted `NAMING.md` (A3 step 3's
   last part), which no test holds.
@@ -85,27 +89,22 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 pure modules) may start now that MCB-4 is closed. What MCB-5 left for MCB-3 is in its section above. What MCB-4 leaves:
 
 - `src/mission_control/domain/surface/` exists, with `feature_keys.py` as its first file (generated; never by hand).
-- MCB-3's first registry snapshot `.generated/registry.json`: 00's build questions, entry 6 (tracked or not), and the
-  parked stand-in row of `canon.name` (entry 5), which the snapshot makes unneeded.
-- **Wiring in `canon.name`** falls to the session that pulls the canon once the interviewer has answered entry 1:
-  pull, then copy the four parked parts into the repository and commit them after the pull, as the parked README says.
+- MCB-3's first registry snapshot `.generated/registry.json` (00's build questions, entry 6: tracked or not) makes
+  `canon.name` read the operations, and MCB-3 removes the stand-in row of `tools/quality/stand-ins.toml` with it.
 - **MCB-6**: `./dev docs` runs the three generators (`machines.write_tables`, `cards.write_feature_keys`,
   `retired.write_retired_names`) and `./dev why --page docs/provenance.md`, takes `--root`, and walks AC-1 and AC-4;
   `commits.trailers` replaces `trace.py check`; the search's index and its cases; `shells.generated`.
 
 ## For John
 
-1. **The build questions MCB-4 wrote**, a reading each, to confirm or refuse: 00 entries 1 to 21 (a new file,
-   `00-canon-and-provenance/BUILD-QUESTIONS.md`), and 03 entry 9, 04 entry 16, 06 entry 16, 07 entry 19 (the eight
-   names). Entry 1 waits for the interviewer; until it is answered `canon.name` is parked.
-2. **The retrieval bench** (`docs/tools/bench_retrieval.py --gate`) fails three more cases since the glossary's virtual
-   documents left the search, and the canon's rows rank above documents (entry 13): its baseline, or MCB-6's search
-   cases in its place, is yours to rule.
+1. **Answered on 2026-11-30**: MCB-4's build questions (00 entries 2 to 21, and 03 entry 9, 04 entry 16, 06 entry
+   16, 07 entry 19: the builders' readings stand), 00's entry 1 (FV-D187: the canon gains the names; `canon.name`
+   wired in), the retrieval bench (its baseline re-recorded at the head, `d5cc37b`; MCB-6's search cases replace it),
+   and the owed queue (cleared into the ledger, `.ledger/claude/build/owed-cleared-2026-11-30/`, not drained).
+2. **CI** was red from MCB-5's close (the stack job called deleted `make` targets) and MCB-4's (`search.py` lost its
+   executable bit); both mended at `aba001f`, and CI is green again.
 3. **Other orders of authority** still stand in hand-written guides and a dev-time skill (entry 17); 02's deletions and
    your ruling on the skills remove them.
 4. From MCB-5's close, unchanged: its build questions, the three cuts of 1.0.0, the `biotech-*` containers, the hooks
    of 02's 17.3, the dev-time skills, the unplaced files.
-5. **The owed queue** (`.ledger/owed/agentic-mission-control/`) holds the first pass's entries for MCB-4's commits:
-   MCB-4 spent nothing, so the paid second pass did not run on them; the documents were brought up to date by hand and
-   by the reviews. Drain it (`python tools/hooks/second_pass.py --drain`) or clear it, as you rule.
-6. **Linear**: OVE-247 holds MCB-4's completion as a comment and is Done.
+5. **Linear**: OVE-247 holds MCB-4's completion as a comment and is Done.
