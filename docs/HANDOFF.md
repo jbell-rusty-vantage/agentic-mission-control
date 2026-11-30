@@ -10,7 +10,48 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## Last closed: MCB-3, the registry, the surfaces, the four processes and the installer (OVE-246), 2026-11-30
+## Last closed: MCB-8, the compiler's pure modules (OVE-251), 2026-11-30
+
+**A manifest's bytes go into `Compiler.compile` with a `CompileWorld` and come out as a `GraphIR` and a lock, or as
+refusals, open items and warnings in the one refusal shape**, with no server, no database and no clock. Built in a Git
+worktree (`wt/MCB-8`) beside MCB-3 and landed on `main` by a fast-forward after a rebase.
+
+- **The Expression evaluator** (03's 7.1, A7) in `domain/engine/expressions/`, over `cel-expr-python==0.1.4` (the only
+  importer, `[drivers].cel` of `tools/quality/imports.toml`): `compile` with its three bounds counted on its own parse of
+  CEL (the library gives no tree), the boolean result, `checked` bytes of RFC 8785 JSON with the pin as a constant;
+  `eval` gives `None` only for CEL's missing fact and raises `ExpressionFault` for any other fault; `functions()`;
+  `CEL_RESERVED`. The watcher grammar's bounds come from it.
+- **The compiler** (7.2 to 7.6, A1 to A8, A11, A12) in `domain/engine/compiler/`: the manifest's types and YAML 1.2
+  parse; one base schema (`manifest_schema()`); the four registries (`registry/compiler_registries.py`; the registry
+  of codes the same in any order of registration); the Contract resolver (`contracts/`); the thirteen passes in both
+  modes with containers, fragments, layers and whole-ness; `validate`, `needs`, `compile_fragment`, `check_forecast`,
+  `check_stage_cells`, `judge_cell` (03's five arguments, `stage_where` optional), `resolve_pointer` and `apply_edit`
+  (the one resolver); `domain/engine/canonical_json.py` (A8's form, read both ways).
+- **`SeedCatalog`** (`application/authoring/seed_catalog.py`, section 2's rules 1 to 6) and **the seed directory that
+  ships**, `application/authoring/seed_items/` (`SHIPPED_SEED_DIR`; its transfer limits are F0's until 13 gives them).
+- **Stand-ins**: `SeedCatalog` (step 3), `AGENT_FRAGMENT` (3), `AGENT_STANDARD_OUTPUTS` (4).
+- **Tests** (all in `./dev check`): the compiler's table (F0; F1 to a `GraphIR` and a lock of ten entries; the five
+  refusals of 5.10 compared whole; one case per in-process line of 18.3, each edit applied and compiled again; 3
+  pending for 21's slot form and 17's `links`), the evaluator's and the resolver's tables of 18.4, and
+  `tests/checks/test_compiler_same_bytes.py` (18.6). The independent scripts that computed the lock hashes and chose the
+  hash seeds are in the ledger, `.ledger/claude/build/MCB-8/scripts/`.
+- **`./dev check`** starts its pytest run without the repository variables Git exports to a hook (`652a265`): in a
+  linked worktree they once made the planted runner write the worktree's index and set `core.bare` (02's build
+  questions, entry 27).
+- **No criterion of 03's acceptance closes here**: every one walks the stack (MCB-10, MCB-11).
+- **Readings and conflicts** are 03's build questions from entry 10 (the research workspace).
+
+**For MCB-10** (also written into its issue file): the World reader (`for_draft`, `for_lock`, A9's loop over
+`Compiler.needs`, `WORLD_UNAVAILABLE`, the defect after eight reads, `MC_SEED_DIR` against `SHIPPED_SEED_DIR`); the draft
+check (`check`, `prepare_submission`, `NoWindowComposer`, `FORECAST_UNAVAILABLE`, the `detail_ref` puts, the lock's join:
+no lock when the forecast refuses); the operations `validate`, `check`, `submit`, `fit` (stand-ins `NoWindowComposer`,
+`CheckRequest`, `derive_workflow_id`) and 18.5; the API's snapshot of codes from `CompilerRegistries.codes()`, the
+take-over of 01's stand-in; and the deletion of today's manifest code with its callers, module by module (listed in
+MCB-10's issue file). Elsewhere: `watcher_conditions.py`'s grammar waits for 16; `imports.toml`'s required tables are
+MCB-6's; `TenantId` and `PrincipalId` are declared in `compile_types.py` until 01's arrive; `.sdlc/modules.json` lacks the
+evaluator's entry.
+
+## Closed before it: MCB-3, the registry, the surfaces, the four processes and the installer (OVE-246), 2026-11-30
 
 **One registry entry gives three surfaces on four processes.** `show_status` answers the same, field for field but the
 request id, through `POST /v1/reads/show_status`, the MCP tool at `/mcp` and `missionctl show_status --json`, on the four
@@ -139,26 +180,31 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 
 ## Next
 
-**MCB-3** (the registry, the processes, the installer), which stands on MCB-4 and MCB-5. **MCB-8** (the compiler's
-pure modules) may start now that MCB-4 is closed. What MCB-5 left for MCB-3 is in its section above. What MCB-4 leaves:
+**MCB-6** (every enforcer with its planted violation, the build protocol's commands and CI), then **MCB-7**, the gate of
+step 1, which must rule on what MCB-3 left at step 1 (its section above; 01's build questions 24, 34, 45). **MCB-9** (the
+pure rules of launch, the engine, the Provider table and the record) stands on what is built and may run beside MCB-6;
+**MCB-10** stands on MCB-3, MCB-5, MCB-8 and MCB-9. What each closed issue leaves is in its section above. For MCB-6 in
+particular:
 
-- `src/mission_control/domain/surface/` exists, with `feature_keys.py` as its first file (generated; never by hand).
-- MCB-3's first registry snapshot `.generated/registry.json` (00's build questions, entry 6: tracked or not) makes
-  `canon.name` read the operations, and MCB-3 removes the stand-in row of `tools/quality/stand-ins.toml` with it.
-- **MCB-6**: `./dev docs` runs the three generators (`machines.write_tables`, `cards.write_feature_keys`,
-  `retired.write_retired_names`) and `./dev why --page docs/provenance.md`, takes `--root`, and walks AC-1 and AC-4;
-  `commits.trailers` replaces `trace.py check`; the search's index and its cases; `shells.generated`.
+- `./dev docs`: the three canon generators (`machines.write_tables`, `cards.write_feature_keys`,
+  `retired.write_retired_names`), `./dev why --page docs/provenance.md`, `--root`, 00's AC-1 and AC-4; the registry's
+  snapshot `.generated/registry.json` (today written by a script in the ledger, `MCB-3/`) and `--snapshot`;
+  `skills/mission-control/entries.json` (01's AC-14); the directives block of `AGENTS.md` and its baseline
+  (`directives.toml`: 15 rows `unenforced`).
+- The enforcers that hold what step 1 built: `imports.*` (the scheduler loads nothing of `adapters/storage/`),
+  `sql.setting`, `surfaces.ceilings` (the caller of `check_ceilings`), `commits.trailers` (replaces `trace.py check`),
+  `shells.generated`; `imports.toml`'s required tables (only `[drivers].cel` today).
+- Redis still in `docker-compose.yml` and `.env.example`; `.sdlc/modules.json` still says "make preflight" and lacks the
+  Expression evaluator.
 
 ## For John
 
-1. **Answered on 2026-11-30**: MCB-4's build questions (00 entries 2 to 21, and 03 entry 9, 04 entry 16, 06 entry
-   16, 07 entry 19: the builders' readings stand), 00's entry 1 (FV-D187: the canon gains the names; `canon.name`
-   wired in), the retrieval bench (its baseline re-recorded at the head, `d5cc37b`; MCB-6's search cases replace it),
-   and the owed queue (cleared into the ledger, `.ledger/claude/build/owed-cleared-2026-11-30/`, not drained).
-2. **CI** was red from MCB-5's close (the stack job called deleted `make` targets) and MCB-4's (`search.py` lost its
-   executable bit); both mended at `aba001f`, and CI is green again.
-3. **Other orders of authority** still stand in hand-written guides and a dev-time skill (entry 17); 02's deletions and
-   your ruling on the skills remove them.
-4. From MCB-5's close, unchanged: its build questions, the three cuts of 1.0.0, the `biotech-*` containers, the hooks
-   of 02's 17.3, the dev-time skills, the unplaced files.
-5. **Linear**: OVE-247 holds MCB-4's completion as a comment and is Done.
+1. **Build questions to confirm or refuse**: 01's entries 2 to 46 (MCB-3), 03's from entry 10 and 02's entry 27 (MCB-8),
+   each a builder's reading or a conflict the reviews found. Among them, for step 1's gate (MCB-7): seven step-1 waiting
+   entries of 01 whose importers belong to later steps, `bootstrap/settings.py` (step 2, readers to step 6), and today's
+   scope helpers, which still set `mc.tenant_id` for 25 waiting callers.
+2. **Answered on 2026-11-30**: MCB-4's build questions, 00's entry 1 (FV-D187), the retrieval bench, the owed queue.
+3. **Other orders of authority** still stand in hand-written guides and a dev-time skill (00's entry 17).
+4. From MCB-5's close, unchanged: its build questions, the three cuts of 1.0.0, the `biotech-*` containers, the hooks of
+   02's 17.3, the dev-time skills, the unplaced files.
+5. **Linear**: OVE-246 (MCB-3) and OVE-251 (MCB-8) hold their completions as comments and are Done.
