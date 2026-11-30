@@ -1,0 +1,5 @@
+# A2: an API that serves a registry other than the one its release shipped refuses to start.
+group: snapshot
+own: {release: 0.1.0, registry_hash: 'sha256:1111111111111111111111111111111111111111111111111111111111111111'}
+shipped: {release: 0.1.0, registry_hash: 'sha256:2222222222222222222222222222222222222222222222222222222222222222'}
+code: INTERNAL_ERROR

@@ -1,0 +1,17 @@
+# A8 step 0: a setting the process reads that is not set; its `what` begins with the process.
+group: settings
+reader: work
+environment:
+  MC_INSTALLATION: belllabs-local
+  MC_DATABASE_URL_UNIT: postgresql://mc_unit:secret@127.0.0.1:55432/mission_control
+  MC_TEMPORAL_ADDRESS: 127.0.0.1:7233
+  MC_TEMPORAL_NAMESPACE: mission-control
+  MC_OBJECT_STORAGE_URL: http://127.0.0.1:8333
+  MC_OBJECT_STORAGE_REGION: us-east-1
+  MC_OBJECT_STORAGE_BUCKET: mc-belllabs-local-custody
+  MC_OBJECT_STORAGE_ACCESS_KEY_FILE: object-storage-key.json
+refusals:
+  - code: REQUEST_INVALID
+    reason: missing_field
+    what: 'work: The request does not fit the operation.'
+    why: 'The setting `MC_WORK_HEALTH_BIND` is not set.'

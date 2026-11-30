@@ -1,0 +1,17 @@
+# A8 step 0: a health address must be a host and a port.
+group: settings
+reader: scheduler
+environment:
+  MC_INSTALLATION: belllabs-local
+  MC_DATABASE_URL_DECIDER: postgresql://mc_decider:s@127.0.0.1:55432/mission_control
+  MC_DATABASE_URL_DISPATCHER: postgresql://mc_dispatcher:s@127.0.0.1:55432/mission_control
+  MC_DATABASE_URL_VIEWS: postgresql://mc_views:s@127.0.0.1:55432/mission_control
+  MC_DATABASE_URL_DRAINER: postgresql://mc_drainer:s@127.0.0.1:55432/mission_control
+  MC_TEMPORAL_ADDRESS: 127.0.0.1:7233
+  MC_TEMPORAL_NAMESPACE: mission-control
+  MC_SCHEDULER_HEALTH_BIND: 127.0.0.1
+refusals:
+  - code: REQUEST_INVALID
+    reason: wrong_type
+    what: 'scheduler: The request does not fit the operation.'
+    why: 'The setting `MC_SCHEDULER_HEALTH_BIND` is not a host and a port, `<host>:<port>`.'

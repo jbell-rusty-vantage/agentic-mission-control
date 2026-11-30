@@ -15,7 +15,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import uuid
 from collections.abc import Iterator, Mapping
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -24,6 +27,11 @@ import httpx
 import psycopg
 import pytest
 
+from mission_control.adapters.local.local_issuer_keys import (
+    generate_issuer_key,
+    mint_credential,
+    read_issuer_key,
+)
 from mission_control_db_contract.disposable import find_generated_folder, read_env_file
 
 # 01's acceptance criteria, in the order of its 18.3. A literal: `./dev accept` reads it unimported.
@@ -250,3 +258,307 @@ def test_ac_5_no_credential_on_each_surface(env: Mapping[str, str], empty_home: 
     done = missionctl("show_status", "--json", home=empty_home)
     assert done.returncode == 3, done.stdout + done.stderr
     assert_unauthenticated(json.loads(done.stdout), "missionctl")
+
+
+# ------------------------------------------------------------------------- AC-6 to AC-14
+
+
+def read_seed_subject() -> str:
+    seed = (find_generated_folder(ROOT) / "installation.yaml").read_text(encoding="utf-8")
+    for line in seed.splitlines():
+        key, _, value = line.strip().partition(":")
+        if key == "subject":
+            return value.strip()
+    raise AssertionError("the seed file names no owner.subject")
+
+
+def api_log_lines(request_id: str) -> list[dict[str, Any]]:
+    """The API process's log lines that are JSON and name `request_id`."""
+    found = []
+    log = find_generated_folder(ROOT) / "logs" / "api.log"
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        if request_id not in line:
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(record, dict) and record.get("request_id") == request_id:
+            found.append(record)
+    return found
+
+
+def stack_module() -> Any:
+    """`tools/dev/stack.py`, whose compose and process helpers the walks of AC-9 and AC-10 use."""
+    sys.path.insert(0, str(ROOT / "tools" / "dev"))
+    import stack
+
+    return stack
+
+
+def without_request_id(document: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in document.items() if key != "request_id"}
+
+
+def test_ac_6_a_credential_of_another_key_and_one_that_expired(env: Mapping[str, str]) -> None:
+    issuer = env.get("MC_ISSUER") or f"mc:{env['MC_INSTALLATION']}"
+    subject = read_seed_subject()
+    now = datetime.now(UTC)
+    # Step 1: a key pair of the walk's own, the owner's claims.
+    stranger = mint_credential(generate_issuer_key(), issuer, subject, now, timedelta(hours=1))
+    # Step 2: the issuer's key, an `exp` in the past.
+    issuer_key = read_issuer_key(Path(env["MC_ISSUER_KEY_FILE"]))
+    expired = mint_credential(
+        issuer_key, issuer, subject, now - timedelta(hours=2), timedelta(hours=1)
+    )
+    answers = [show_status(env, **bearer(token)) for token in (stranger, expired)]
+    for answered in answers:
+        assert answered.status_code == 401, answered.text
+        assert_unauthenticated(answered.json(), "show_status")
+    first, second = (answered.json() for answered in answers)
+    assert without_request_id(first) == without_request_id(second)
+    reasons = []
+    for document in (first, second):
+        lines: list[dict[str, Any]] = []
+        for _ in range(20):
+            lines = api_log_lines(document["request_id"])
+            if lines:
+                break
+            time.sleep(0.25)
+        (line,) = (record for record in lines if record.get("event") == "credential_refused")
+        reasons.append(line["reason"])
+    assert reasons[0] != reasons[1], reasons
+
+
+def test_ac_7_an_unknown_name_the_wrong_modes_path_and_an_unknown_command(
+    env: Mapping[str, str],
+) -> None:
+    token = owner_token(env)
+    for path, reason in (
+        ("/v1/reads/no_such_operation", "no_such_name"),
+        ("/v1/acts/show_status", "wrong_mode"),
+    ):
+        answered = httpx.post(f"{api(env)}{path}", headers=bearer(token), timeout=30)
+        assert answered.status_code == 404, answered.text
+        (refusal,) = answered.json()["refusals"]
+        assert (refusal["code"], refusal["reason"]) == ("OPERATION_UNKNOWN", reason)
+    done = missionctl("no_such_operation", "--json")
+    assert done.returncode == 1, done.stdout + done.stderr
+    (refusal,) = json.loads(done.stdout)["refusals"]
+    assert refusal["code"] == "OPERATION_UNKNOWN"
+
+
+def test_ac_8_an_unknown_field_and_an_unknown_flag(env: Mapping[str, str]) -> None:
+    answered = httpx.post(
+        f"{api(env)}/v1/reads/show_status",
+        headers=bearer(owner_token(env)),
+        json={"verbose": True},
+        timeout=30,
+    )
+    assert answered.status_code == 400, answered.text
+    (refusal,) = answered.json()["refusals"]
+    assert (refusal["code"], refusal["reason"]) == ("REQUEST_INVALID", "unknown_field")
+    assert "`verbose`" in refusal["why"]
+    done = missionctl("show_status", "--verbose", "--json")
+    assert done.returncode == 1, done.stdout + done.stderr
+    (refusal,) = json.loads(done.stdout)["refusals"]
+    assert (refusal["code"], refusal["reason"]) == ("REQUEST_INVALID", "unknown_field")
+    assert "`--verbose`" in refusal["why"]
+
+
+def test_ac_9_the_database_stopped_then_started_again(env: Mapping[str, str]) -> None:
+    stack = stack_module()
+    token = owner_token(env)
+    stack.compose("stop", "postgres")
+    try:
+        # Step 1: the database stopped.
+        answered = show_status(env, **bearer(token))
+        assert answered.status_code == 200, answered.text
+        reply = answered.json()["reply"]
+        assert reply["reachable"]["database"] is False
+        assert reply["contract_version"] is None
+    finally:
+        stack.compose("start", "postgres")
+    # Step 2: until the database is reachable again, at most 30 seconds (a starting value).
+    deadline = time.monotonic() + 30
+    reply = {}
+    while time.monotonic() < deadline:
+        answered = show_status(env, **bearer(token))
+        assert answered.status_code == 200, answered.text
+        reply = answered.json()["reply"]
+        if reply["reachable"]["database"]:
+            break
+        time.sleep(1)
+    assert reply["reachable"]["database"] is True, reply
+    assert reply["contract_version"] is not None
+
+
+def test_ac_10_a_process_started_with_the_database_stopped(env: Mapping[str, str]) -> None:
+    stack = stack_module()
+    # Step 1: the four processes and the compose service `postgres` stopped.
+    for process in stack.PROCESSES:
+        stack.stop_process(process)
+    stack.compose("stop", "postgres")
+    try:
+        # Step 2: each entry point alone, with the settings of local.env.
+        for process, (module, bind_setting) in stack.PROCESSES.items():
+            started = subprocess.Popen(
+                [sys.executable, "-X", "utf8", "-m", module],
+                cwd=ROOT, env={**os.environ, **env}, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+            )  # fmt: skip
+            healthy = False
+            while started.poll() is None:
+                try:
+                    reply = httpx.get(f"http://{env[bind_setting]}/healthz", timeout=1)
+                    healthy = healthy or reply.status_code == 200
+                except httpx.HTTPError:
+                    pass
+                time.sleep(0.1)
+            _, stderr = started.communicate(timeout=60)
+            assert started.returncode == 1, (process, stderr)
+            assert not healthy, process
+            lines = [line for line in stderr.splitlines() if line.startswith("{")]
+            (document,) = (json.loads(line) for line in lines if '"refusals"' in line)
+            (refusal,) = document["refusals"]
+            assert (refusal["code"], refusal["reason"]) == ("STORE_UNAVAILABLE", "database")
+            assert re.search(
+                r"The login `mc_[a-z]+` could not reach the database\.", refusal["why"]
+            )
+            assert refusal["what"].startswith(f"{process}: ")
+    finally:
+        # Step 3: the stack again, for the walks after this one.
+        done = run_dev("up")
+        assert done.returncode == 0, done.stderr
+    for setting in HEALTH:
+        assert httpx.get(f"http://{env[setting]}/healthz", timeout=5).status_code == 200
+
+
+def test_ac_11_the_contract_check_on_the_database_ac_1_built() -> None:
+    done = run_dev("check", "contract")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.strip() == "", done.stdout
+
+
+def test_ac_12_transactions_bound_to_no_tenant_and_to_another(env: Mapping[str, str]) -> None:
+    with psycopg.connect(env["MC_DATABASE_URL_ADMIN"]) as connection:
+        connection.execute("SET ROLE mc_installation")
+        (tenant_a,) = connection.execute("SELECT id FROM mission_control.tenant").fetchone() or (
+            None,
+        )
+        connection.rollback()
+    assert tenant_a is not None
+    tenant_b = uuid.uuid4()
+    insert = (
+        "INSERT INTO mission_control.tenant (id, application, slug)"
+        " VALUES (%s, 'ai-engineer', 'walk-ac-12')"
+    )
+
+    def attempt(bind: UUID | None, statement: str, *params: Any) -> str | None:
+        """One transaction as mc_owner, rolled back at its end: the SQLSTATE it failed with."""
+        with psycopg.connect(env["MC_DATABASE_URL_ADMIN"]) as connection:
+            try:
+                connection.execute("SET ROLE mc_owner")
+                if bind is not None:
+                    connection.execute("SELECT set_config('mc.tenant_id', %s, true)", (str(bind),))
+                connection.execute(statement, params)
+            except psycopg.Error as error:
+                return error.sqlstate
+            finally:
+                connection.rollback()
+        return None
+
+    assert attempt(None, insert, tenant_b) == "MC001"
+    assert attempt(None, "SELECT * FROM mission_control.tenant") == "MC001"
+    assert attempt(tenant_a, insert, tenant_b) == "42501"
+
+
+def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
+    """AC-13 step 2: the roles and their attributes, the schema's objects and grants, the tenant
+    rows, and the bytes of the key file, the key set and the profile."""
+    with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
+        roles = connection.execute(
+            "SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin,"
+            " rolbypassrls FROM pg_roles WHERE rolname LIKE 'mc\\_%' ORDER BY rolname"
+        ).fetchall()
+        objects = connection.execute(
+            "SELECT c.relname, c.relkind, c.relacl::text FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE n.nspname = 'mission_control' ORDER BY 1"
+        ).fetchall()
+        functions = connection.execute(
+            "SELECT p.oid::regprocedure::text, p.proacl::text, pg_get_userbyid(p.proowner)"
+            " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
+            " WHERE n.nspname = 'mission_control' ORDER BY 1"
+        ).fetchall()
+        schema = connection.execute(
+            "SELECT nspacl::text, pg_get_userbyid(nspowner) FROM pg_namespace"
+            " WHERE nspname = 'mission_control'"
+        ).fetchall()
+        connection.execute("SET ROLE mc_installation")
+        tenants = connection.execute(
+            "SELECT id, application, slug FROM mission_control.tenant ORDER BY id"
+        ).fetchall()
+    return {
+        "roles": roles,
+        "objects": objects,
+        "functions": functions,
+        "schema": schema,
+        "tenants": tenants,
+        "key": Path(env["MC_ISSUER_KEY_FILE"]).read_bytes(),
+        "key_set": Path(env["MC_ISSUER_JWKS"]).read_bytes(),
+        "profile": profile_path(env).read_bytes(),
+    }
+
+
+def run_installer(env: Mapping[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-X", "utf8", "-m", "mission_control.bootstrap.install", "install", *args],
+        cwd=ROOT, env={**os.environ, **env}, capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=False, timeout=300,
+    )  # fmt: skip
+
+
+def test_ac_13_the_installer_run_a_second_time_then_with_mint(env: Mapping[str, str]) -> None:
+    # Step 1: the admin role is no superuser.
+    with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
+        row = connection.execute(
+            "SELECT rolsuper FROM pg_roles WHERE rolname = current_user"
+        ).fetchone()
+    assert row == (False,)
+    # Steps 2 and 3: a second plain run changes nothing that exists.
+    before = read_installation(env)
+    done = run_installer(env)
+    assert done.returncode == 0, done.stderr
+    assert read_installation(env) == before
+    # Step 4: --mint writes a new token into the profile, and nothing else changes.
+    time.sleep(1.1)  # a credential's `iat` counts seconds: the new one is another
+    done = run_installer(env, "--mint")
+    assert done.returncode == 0, done.stderr
+    after = read_installation(env)
+    profile_before = json.loads(before.pop("profile"))
+    profile_after = json.loads(after.pop("profile"))
+    assert after == before
+    assert profile_after["server"] == profile_before["server"]
+    assert profile_after["token"] != profile_before["token"]
+    assert set(profile_after) == {"server", "token"}
+    answered = show_status(env, **bearer(profile_after["token"]))
+    assert answered.status_code == 200, answered.text
+    assert set(answered.json()) == {"request_id", "reply"}
+
+
+def test_ac_14_the_skills_generated_entries_and_the_tool_descriptions(
+    env: Mapping[str, str],
+) -> None:
+    # Step 1: the file `./dev docs` writes from the registry with `skill_entries` (MCB-6).
+    entries = json.loads(
+        (ROOT / "skills" / "mission-control" / "entries.json").read_text(encoding="utf-8")
+    )
+    listed = entries["entries"] if isinstance(entries, dict) else entries
+    by_name = {entry["name"]: entry for entry in listed}
+    assert by_name["show_status"]["command_line"] == "missionctl show_status"
+    assert all(entry["command_line"].startswith("missionctl ") for entry in listed)
+    # Step 2: the tool descriptions of AC-4's list.
+    answered = mcp(env, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, owner_token(env))
+    for tool in answered.json()["result"]["tools"]:
+        assert "missionctl" not in tool["description"]

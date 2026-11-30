@@ -7,7 +7,7 @@
 
 [infra]
 pointer = "Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md)."
-commands = "`make dev` (compose up, healthy) · `make check` (fast gate) · `make preflight` (read-only installation check)."
+commands = "`make dev` (compose up, healthy) · `make check` (fast gate)."
 
 [repository]
 guide = "General Mission Control runtime and the common database component. Provider consolidation, one provider at a time; Deep Agents is the primary lane and the reference adapter shape (ADR-0005). Not here: application knowledge (`integrations/biotech`, never imported by the kernel), AI Engineer or Biotech schema authority, Knowledge Services internals."

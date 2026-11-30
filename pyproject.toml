@@ -47,7 +47,6 @@ dependencies = [
   "pydantic-settings>=2.10,<3",
   "python-socketio>=5.13,<6",
   "pyyaml>=6,<7",
-  "redis>=6,<7",
   "referencing>=0.36",
   # Imported directly by the coordinator MCP mount; declared for the same reason as pydantic.
   "starlette>=0.47",

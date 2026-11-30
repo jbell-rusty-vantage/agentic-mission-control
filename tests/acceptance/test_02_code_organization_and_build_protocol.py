@@ -324,6 +324,78 @@ def read_walk_catalog(connection: psycopg.Connection) -> list[tuple[str, ...]]:
     return connection.execute(WALK_CATALOG, {"roles": roles}).fetchall()
 
 
+# The settings of 01 that `./dev up` writes for build step 1 (01, 5.9 and 7.8); MC_SEED_DIR and
+# MC_PROVIDER_TABLE_DIR are read from build step 2, and MC_HOLD_DIR is never written by `./dev up`.
+SETTINGS_OF_01 = (
+    "MC_INSTALLATION", "MC_DATABASE_URL_ADMIN", "MC_TEMPORAL_ADDRESS", "MC_TEMPORAL_NAMESPACE",
+    "MC_API_BIND", "MC_INGRESS_BIND", "MC_SCHEDULER_HEALTH_BIND", "MC_WORK_HEALTH_BIND",
+    "MC_API_URL", "MC_AGENT_SLOTS", "MC_ISSUER", "MC_ISSUER_JWKS", "MC_ISSUER_KEY_FILE",
+    "MC_INSTALLATION_FILE", "MC_PRODUCTION",
+)  # fmt: skip
+HEALTH_SETTINGS = (
+    "MC_API_BIND",
+    "MC_INGRESS_BIND",
+    "MC_SCHEDULER_HEALTH_BIND",
+    "MC_WORK_HEALTH_BIND",
+)
+SERVICES = ("object-storage", "postgres", "temporal", "temporal-store")
+
+
+def test_ac_4_the_stack_starts_on_a_machine_with_no_database() -> None:
+    import urllib.request
+
+    from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
+    from mission_control_db_contract.disposable import (
+        find_generated_folder,
+        find_stack_tree,
+        read_env_file,
+    )
+
+    # Step 1: `./dev up --fresh`.
+    done = run_dev("up", "--fresh")
+    assert done.returncode == 0, done.stderr
+    tree = find_stack_tree(ROOT)  # the stack is the main tree's, as `./dev up` finds it
+    local_env = find_generated_folder(ROOT) / "local.env"
+    env = read_env_file(local_env)
+    # The compose file's four services run.
+    compose = [
+        "docker", "compose", "--project-name", "mission-control-local",
+        "-f", str(tree / "deployments" / "local" / "compose.yaml"), "--env-file", str(local_env),
+        "ps", "--services", "--status", "running",
+    ]  # fmt: skip
+    running = subprocess.run(compose, capture_output=True, text=True, check=False)
+    assert running.returncode == 0, running.stderr
+    assert sorted(running.stdout.split()) == list(SERVICES)
+    # The installer ran: contract_version() is a version the release serves.
+    with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
+        connection.execute("SET ROLE mc_installation")
+        row = connection.execute("SELECT mission_control.contract_version()").fetchone()
+    assert row is not None
+    version = tuple(int(part) for part in str(row[0]).split("."))
+    assert CONTRACT_MIN <= version < CONTRACT_BELOW
+    # Step 2: each health check answers 200.
+    for setting in HEALTH_SETTINGS:
+        with urllib.request.urlopen(f"http://{env[setting]}/healthz", timeout=5) as reply:
+            assert reply.status == 200, setting
+    # local.env holds a password for each of the seven logins and every setting of 01.
+    for login in LOGINS:
+        url = env[f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}"]
+        assert unquote(urlsplit(url).password or ""), login
+    assert all(env.get(name) for name in SETTINGS_OF_01), [
+        name for name in SETTINGS_OF_01 if not env.get(name)
+    ]
+    # Step 3: the file is ignored, and `git status` does not list it.
+    relative = local_env.relative_to(tree).as_posix()
+    ignored = subprocess.run(
+        ["git", "check-ignore", relative], cwd=tree, capture_output=True, text=True, check=False
+    )
+    assert ignored.returncode == 0 and ignored.stdout.strip() == relative, ignored
+    status = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=tree, capture_output=True, text=True, check=False
+    )
+    assert "local.env" not in status.stdout
+
+
 def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> None:
     """AC-5. Proves R-02-14, R-02-30; SD-26."""
     # Step 1: the contract enforcer, as a session runs it, on the database ./dev up built.

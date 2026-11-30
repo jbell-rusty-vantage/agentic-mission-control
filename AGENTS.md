@@ -11,7 +11,7 @@ General runtime that admits missions, schedules them on Temporal and runs bounde
 - `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show` shows the registry [tools/dev/planes.toml](tools/dev/planes.toml) (identities and credential names, never values).
 <!-- BEGIN:sdlc-infra -->
 Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md).
-`./dev up [--fresh]` / `./dev down` (the local stack of `deployments/local/compose.yaml`, schema version 1.0.0 installed) · `make check` (lint and types, beside `./dev check`, until MCB-6) · `make preflight` (read-only installation check).
+`./dev up [--fresh]` / `./dev down` (the local stack of `deployments/local/compose.yaml`, schema version 1.0.0 installed) · `make check` (lint and types, beside `./dev check`, until MCB-6) · `./dev restart <process>` (one of the four processes).
 <!-- END:sdlc-infra -->
 
 ## Provenance

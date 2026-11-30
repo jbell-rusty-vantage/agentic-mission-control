@@ -1,0 +1,7 @@
+# A8 step 2: 1.10.0 is inside a range from 1.9.0: integers, not text.
+group: version
+value: '1.10.0'
+minimum: 1.9.0
+below: 2.0.0
+what: api
+refused: false

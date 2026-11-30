@@ -1,0 +1,8 @@
+# A8 step 2: CONTRACT_BELOW is not served: the range ends before it.
+group: version
+value: '2.0.0'
+minimum: 1.0.0
+below: 2.0.0
+what: api
+code: CONTRACT_VERSION_UNSERVED
+why: 'The database is at contract version `2.0.0`; this release serves `1.0.0` up to, not including, `2.0.0`.'

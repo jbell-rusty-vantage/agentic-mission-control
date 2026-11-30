@@ -17,9 +17,9 @@ RUN       ?= $(UV) run --no-sync
 COMPOSE   ?= docker compose
 COMPOSE_TEMPORAL_ONLY ?= docker compose -f docker-compose.temporal.yml
 COMPOSE_APPLICATION   ?= docker compose -f deployments/docker/compose.yml
-# The one console entrypoint per process role (`mission-control api | worker | preflight`), in
-# its module form so it runs before the environment is re-synced after a pull.
-MISSION_CONTROL ?= $(RUN) python -m mission_control.bootstrap.cli
+# The installer, `mission-control install [--mint]` (01, 7.9), in its module form so it runs
+# before the environment is re-synced after a pull. The four processes are `./dev up`'s.
+MISSION_CONTROL ?= $(RUN) python -X utf8 -m mission_control.bootstrap.install
 
 # --- Application processes --------------------------------------------------------------
 HOST        ?= 127.0.0.1
@@ -161,20 +161,15 @@ redis-cli: ## Open redis-cli on the compose Redis
 # ========================================================================================
 ##@ Application processes
 
-preflight: ## Read-only validation of the configured Mission Control installation (mission-control preflight; ARGS="..." passes through)
-	$(MISSION_CONTROL) preflight $(ARGS)
+server: ## Start the API process again, with local.env (./dev restart api)
+	./dev restart api
 
-server: ## Start the scoped Mission Control API (mission-control api; RELOAD=1 for autoreload)
-	$(MISSION_CONTROL) api $(API_FLAGS)
-
-worker: ## Start the installation-bound Temporal worker (mission-control worker)
-	$(MISSION_CONTROL) worker
+worker: ## Start the scheduler and the work process again, with local.env (./dev restart)
+	./dev restart scheduler
+	./dev restart work
 
 agent-server: ## Start the bounded Agent Server (langgraph dev)
 	$(RUN) langgraph dev --config agent_server/langgraph.json --host $(HOST) --port $(AGENT_PORT) --no-browser
-
-mcp-server: ## Start the Coordinator FastMCP server (Streamable HTTP) for Cursor/dashboard testing
-	$(RUN) python -m mission_control.interfaces.mcp --host $(HOST) --port $(MCP_PORT) --path $(MCP_PATH) $(ARGS)
 
 health: ## Probe the API liveness and readiness endpoints
 	curl -fsS http://$(HOST):$(PORT)/health/live && echo

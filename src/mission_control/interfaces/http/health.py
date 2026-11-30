@@ -24,6 +24,7 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
+from starlette.types import ASGIApp
 
 from mission_control.application.edge.startup import refusal_line
 from mission_control.domain.surface.edge_types import Refusal
@@ -67,7 +68,7 @@ def split_bind(bind: str) -> tuple[str, int]:
 class Serving:
     """An ASGI app served on one address until it stops."""
 
-    def __init__(self, app: Starlette, bind: str) -> None:
+    def __init__(self, app: ASGIApp, bind: str) -> None:
         host, port = split_bind(bind)
         config = uvicorn.Config(
             app, host=host, port=port, log_level="warning", access_log=False, lifespan="off"
@@ -102,7 +103,7 @@ def configure_log() -> None:
 
 
 async def run_process(
-    app: Starlette,
+    app: ASGIApp,
     bind: str,
     health: Health,
     startup: Startup,

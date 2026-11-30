@@ -958,11 +958,6 @@ step = 1
 owner = "01"
 
 [[waiting]]
-path = "src/mission_control/adapters/auth/operator_token.py"
-step = 2
-owner = "01"
-
-[[waiting]]
 path = "src/mission_control/adapters/auth/provider_oidc.py"
 step = 2
 owner = "none"
@@ -1793,10 +1788,14 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/adapters/realtime"
+path = "src/mission_control/adapters/realtime/__init__.py"
 step = 2
 owner = "none"
 
+[[waiting]]
+path = "src/mission_control/adapters/realtime/stream_source.py"
+step = 2
+owner = "none"
 [[waiting]]
 path = "src/mission_control/adapters/remote_session"
 step = 10
@@ -3613,11 +3612,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/bootstrap/realtime.py"
-step = 1
-owner = "01"
-
-[[waiting]]
 path = "src/mission_control/bootstrap/resolution.py"
 step = 2
 owner = "none"
@@ -4468,11 +4462,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/interfaces/cli/token.py"
-step = 2
-owner = "01"
-
-[[waiting]]
 path = "src/mission_control/interfaces/cli/wait.py"
 step = 2
 owner = "none"
@@ -4743,7 +4732,7 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/interfaces/socketio"
+path = "src/mission_control/interfaces/socketio/__init__.py"
 step = 2
 owner = "none"
 

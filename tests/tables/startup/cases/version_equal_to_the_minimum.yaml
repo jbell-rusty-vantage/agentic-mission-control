@@ -1,0 +1,7 @@
+# A8 step 2: CONTRACT_MIN itself is served.
+group: version
+value: '1.0.0'
+minimum: 1.0.0
+below: 2.0.0
+what: api
+refused: false

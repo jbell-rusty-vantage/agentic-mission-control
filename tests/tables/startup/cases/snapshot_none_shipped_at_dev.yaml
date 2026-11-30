@@ -1,0 +1,5 @@
+# A2: at the release `dev` nothing is shipped, and a working tree starts.
+group: snapshot
+own: {release: dev, registry_hash: 'sha256:1111111111111111111111111111111111111111111111111111111111111111'}
+shipped: null
+refused: false

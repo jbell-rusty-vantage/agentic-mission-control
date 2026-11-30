@@ -1,7 +1,8 @@
 """The API process, `python -m mission_control.bootstrap.api_process` (01, 7.8 and 9.5).
 
 It holds every surface a person, an agent or a service calls (R-01-2): the API's two route
-families, the MCP server at `/mcp`, and its health check, all on `MC_API_BIND`. It connects to the
+families, the MCP server at `/mcp`, the Socket.IO namespace at `/socket.io`, and its health check,
+all on `MC_API_BIND`. It connects to the
 database with `mc_api` alone (R-01-17) and is a Temporal client only (R-01-3): at build step 1 it
 asks Temporal only whether it answers, for `show_status`.
 
@@ -56,6 +57,7 @@ from mission_control.domain.surface.operation_registry import (
 from mission_control.interfaces.http.api_binder import ApiBinder
 from mission_control.interfaces.http.health import Health, configure_log, make_app, run_process
 from mission_control.interfaces.mcp.mcp_binder import McpBinder
+from mission_control.interfaces.socketio.socketio_binder import SocketIoBinder
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN, RELEASE
 
 PROCESS: ProcessName = "api"
@@ -175,7 +177,8 @@ class ApiProcess:
         health = Health()
         api = ApiBinder(self.dispatcher, self.snapshot)
         mcp = McpBinder(self.dispatcher, self.snapshot)
-        app = make_app(health, [*api.routes(), *mcp.routes()])
+        sockets = SocketIoBinder(self.dispatcher)
+        app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes()]))
         try:
             return await run_process(app, self.settings.bind, health, self.startup)
         finally:

@@ -1,0 +1,8 @@
+# A8 step 2: A version below CONTRACT_MIN is refused.
+group: version
+value: '0.9.9'
+minimum: 1.0.0
+below: 2.0.0
+what: api
+code: CONTRACT_VERSION_UNSERVED
+why: 'The database is at contract version `0.9.9`; this release serves `1.0.0` up to, not including, `2.0.0`.'

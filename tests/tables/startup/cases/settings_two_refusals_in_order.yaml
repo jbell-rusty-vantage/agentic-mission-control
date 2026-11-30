@@ -1,0 +1,21 @@
+# A8 step 0: every setting is held, in the order the process reads them; MC_PRODUCTION may be
+# absent, and when set must be true or false.
+group: settings
+reader: ingress
+environment:
+  MC_INSTALLATION: belllabs-local
+  MC_DATABASE_URL_INGRESS: mysql://mc_ingress@127.0.0.1/mission_control
+  MC_PRODUCTION: 'yes'
+refusals:
+  - code: REQUEST_INVALID
+    reason: wrong_type
+    what: 'ingress: The request does not fit the operation.'
+    why: 'The setting `MC_DATABASE_URL_INGRESS` is not a `postgresql://` address with a login.'
+  - code: REQUEST_INVALID
+    reason: missing_field
+    what: 'ingress: The request does not fit the operation.'
+    why: 'The setting `MC_INGRESS_BIND` is not set.'
+  - code: REQUEST_INVALID
+    reason: wrong_type
+    what: 'ingress: The request does not fit the operation.'
+    why: 'The setting `MC_PRODUCTION` is not `true` or `false`.'

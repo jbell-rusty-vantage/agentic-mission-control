@@ -24,7 +24,6 @@ from mission_control.interfaces.cli.knowledge import add_knowledge_parsers, run_
 from mission_control.interfaces.cli.outputs import add_output_parsers, run_outputs
 from mission_control.interfaces.cli.selection import add_selection_parsers, run_selection
 from mission_control.interfaces.cli.setup import add_setup_parsers, run_setup
-from mission_control.interfaces.cli.token import add_token_parser, run_token
 from mission_control.interfaces.cli.wait import add_wait_parsers, run_inbox, run_wait
 
 _BUNDLE_PREFIXES = {"skill_bundle": "skill", "hook_script": "hook", "subagent_profile": "subagent"}
@@ -1246,7 +1245,6 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--timeout", type=float, help="per-request HTTP timeout in seconds")
     parser = argparse.ArgumentParser(prog="missionctl", parents=[common])
     groups = parser.add_subparsers(dest="group", required=True)
-    add_token_parser(groups)
     preflight = groups.add_parser("preflight", parents=[common])
     preflight.add_argument("file")
     preflight.set_defaults(action="preflight")
@@ -1538,8 +1536,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.group == "token":
-        return run_token(args)
     if args.group == "mission" and (args.action == "schema" or getattr(args, "offline", False)):
         return mission_local(args)
     if args.group == "lane" and args.action == "async-graphs":

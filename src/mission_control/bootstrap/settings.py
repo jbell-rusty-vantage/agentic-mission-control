@@ -571,7 +571,6 @@ class Settings(BaseSettings):
     )
 
     mission_control_catalog_scope: str | None = None
-    redis_url: SecretStr = SecretStr("redis://localhost:16379/0")
     runtime_realtime_required: bool = False
     runtime_approval_timeout_seconds: int = Field(default=900, ge=30, le=86_400)
     runtime_checkpoint_signing_key: SecretStr | None = None
@@ -698,15 +697,6 @@ class Settings(BaseSettings):
     mission_control_secret_keyring_service: str = "mission-control"  # noqa: S105 - a name
     mission_control_secret_vault_dsn: SecretStr | None = None
     mission_control_provider_held_secrets: tuple[str, ...] = ()
-    # MP-14 `/missions` socket (`bootstrap/realtime.py`): relay presence and commit hints
-    # between API processes over `redis_url`; off serves one process with PostgreSQL replay.
-    mission_socket_redis_fanout: bool = False
-    # The 0032 `mc_stream_hint` LISTEN source, one connection per application database.
-    mission_socket_postgres_hints: bool = True
-    # SPEC-04: an idle connection's credential is re-verified this often (revocation, expiry);
-    # a command's accepted/delivered/applied receipts are followed for at most this long.
-    mission_socket_reauthorize_seconds: float = Field(default=5.0, gt=0, le=300)
-    mission_socket_command_follow_seconds: float = Field(default=120.0, gt=0, le=3_600)
     # MP-15 webhook egress: callbacks go to global addresses over https only; loopback and
     # private networks are admitted only when listed here (local development, in-cluster
     # receivers). Every delivery is pinned to the validated address.

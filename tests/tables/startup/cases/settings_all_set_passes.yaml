@@ -1,0 +1,8 @@
+# A8 step 0: every setting Signal ingress reads is set and well formed.
+group: settings
+reader: ingress
+environment:
+  MC_INSTALLATION: belllabs-local
+  MC_DATABASE_URL_INGRESS: postgresql://mc_ingress:secret@127.0.0.1:55432/mission_control
+  MC_INGRESS_BIND: 127.0.0.1:8701
+refusals: []

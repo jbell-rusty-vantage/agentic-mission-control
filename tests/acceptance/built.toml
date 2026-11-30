@@ -3,5 +3,8 @@
 # The commit that completes an issue adds the criteria it closes, so CI needs no issue file.
 
 "00-canon-and-provenance" = ["AC-2", "AC-3"]  # MCB-4; AC-1 and AC-4 need ./dev docs (MCB-6)
-"02-code-organization-and-build-protocol" = ["AC-5", "AC-6", "AC-8"]  # MCB-2: AC-8; MCB-5: AC-5, AC-6
-"01-architecture" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5"]  # MCB-3, round 1; the rest with round 2
+"02-code-organization-and-build-protocol" = ["AC-4", "AC-5", "AC-6", "AC-8"]  # MCB-2: AC-8; MCB-5: AC-5, AC-6; MCB-3: AC-4
+"01-architecture" = [
+    "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11",
+    "AC-12", "AC-13",
+]  # MCB-3; AC-14 needs ./dev docs (MCB-6)
