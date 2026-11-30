@@ -166,8 +166,10 @@ location = "local"
 posture = "disposable"  # `./dev up --fresh` removes its volume and installs again (02, 7.4)
 # The `postgres` service of deployments/local/compose.yaml; the name is compose's
 # `<project>-<service>-1`, kept here as data of the registry, which identifies a plane by its
-# container (`./dev up` reads the project from the compose file itself). Its port is 7.4's 55432 unless the first `./dev up` found it taken and
-# wrote another as `port_setting` in deployments/local/.generated/local.env.
+# container (`./dev up` reads the project from the compose file itself). Its port is 7.4's 55432
+# unless the first `./dev up` found it taken and wrote another as `port_setting` in
+# deployments/local/.generated/local.env. Its login is the stack's admin, `mc_admin`, from that
+# local.env (7.4); `database` is the default of `--database`.
 container = "mission-control-local-postgres-1"
 compose_service = "postgres"
 port = 55432
@@ -177,4 +179,4 @@ up = "./dev up"
 sources = ["platform/agentic-mission-control/deployments/local/compose.yaml"]
 
 [plane.local-stack.roles]
-admin = { container = "mission-control-local-postgres-1", verified = true }
+admin = { stack = "local.env", name = "MC_DATABASE_URL_ADMIN", verified = true }

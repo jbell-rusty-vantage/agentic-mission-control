@@ -35,13 +35,16 @@ BEGIN
   END IF;
   -- guard 3: attempt and session at least 1; thread id 1 to 64 characters
   -- reading: a null namespace, checkpoint id, run id or unit address is checkpoint_key_invalid too (no error
-  -- outside the class MC); and so is a key whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>' would
-  -- exceed 07's 1,000 characters, so that 07's MC708 BLOB_INVALID never rises inside this function. The bound is
-  -- taken with a thread id of 64 characters, so that a copy to any target (copy_provider_thread) holds it too.
+  -- outside the class MC); and so is a key, given with a body hash, whose holder id
+  -- '<thread_id>/<checkpoint_ns>/<checkpoint_id>' would exceed 07's 1,000 characters, so that 07's MC708
+  -- BLOB_INVALID never rises inside this function. A row with an inline body forms no holder id, so the bound
+  -- holds only where a hash is given, taken with the given thread id's own length.
   IF p_attempt IS NULL OR p_attempt < 1 OR p_session IS NULL OR p_session < 1
      OR p_thread_id IS NULL OR char_length(p_thread_id) NOT BETWEEN 1 AND 64
      OR p_checkpoint_ns IS NULL OR p_checkpoint_id IS NULL OR p_run_id IS NULL OR p_unit_address IS NULL
-     OR 64 + 2 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) > 1000 THEN
+     OR (p_body_hash IS NOT NULL
+         AND char_length(p_thread_id) + 2 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id)
+             > 1000) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC603', MESSAGE = 'checkpoint_key_invalid',
       DETAIL = json_build_object('guard', 3, 'thread_id', p_thread_id, 'attempt', p_attempt,
         'session', p_session, 'checkpoint_ns_length', char_length(p_checkpoint_ns),

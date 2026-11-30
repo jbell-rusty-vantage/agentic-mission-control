@@ -2538,6 +2538,27 @@ BEGIN
   )
   SELECT array_agg(checkpoint_ns), array_agg(checkpoint_id) INTO v_key_ns, v_key_id FROM keys;
 
+  -- reading: a row that names a hash forms a holder id under the target thread for 07's use_blob, bounded at
+  -- 1,000 characters; a copy whose holder id would pass it is checkpoint_copy_invalid before anything is written,
+  -- so that 07's BLOB_INVALID cannot rise inside this function (the completeness review of MCB-5, CO-15).
+  IF EXISTS (
+    SELECT 1 FROM mission_control.provider_checkpoint c
+    JOIN unnest(v_key_ns, v_key_id) AS k (checkpoint_ns, checkpoint_id)
+      ON k.checkpoint_ns = c.checkpoint_ns AND k.checkpoint_id = c.checkpoint_id
+    WHERE c.tenant_id = v_tenant AND c.thread_id = p_from_thread_id AND c.body_hash IS NOT NULL
+      AND char_length(p_to_thread_id) + 2 + char_length(c.checkpoint_ns) + char_length(c.checkpoint_id) > 1000
+  ) OR EXISTS (
+    SELECT 1 FROM mission_control.provider_checkpoint_write w
+    JOIN unnest(v_key_ns, v_key_id) AS k (checkpoint_ns, checkpoint_id)
+      ON k.checkpoint_ns = w.checkpoint_ns AND k.checkpoint_id = w.checkpoint_id
+    WHERE w.tenant_id = v_tenant AND w.thread_id = p_from_thread_id AND w.value_hash IS NOT NULL
+      AND char_length(p_to_thread_id) + 4 + char_length(w.checkpoint_ns) + char_length(w.checkpoint_id)
+        + char_length(w.task_id) + char_length(w.idx::text) > 1000
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC606', MESSAGE = 'checkpoint_copy_invalid',
+      DETAIL = json_build_object('to_thread_id', p_to_thread_id, 'field', 'holder_id')::text;
+  END IF;
+
   -- the checkpoints; rows of the target that exist are left
   FOR v_row IN
     INSERT INTO mission_control.provider_checkpoint (tenant_id, thread_id, checkpoint_ns, checkpoint_id,
@@ -2840,13 +2861,16 @@ BEGIN
   END IF;
   -- guard 3: attempt and session at least 1; thread id 1 to 64 characters
   -- reading: a null namespace, checkpoint id, run id or unit address is checkpoint_key_invalid too (no error
-  -- outside the class MC); and so is a key whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>' would
-  -- exceed 07's 1,000 characters, so that 07's MC708 BLOB_INVALID never rises inside this function. The bound is
-  -- taken with a thread id of 64 characters, so that a copy to any target (copy_provider_thread) holds it too.
+  -- outside the class MC); and so is a key, given with a body hash, whose holder id
+  -- '<thread_id>/<checkpoint_ns>/<checkpoint_id>' would exceed 07's 1,000 characters, so that 07's MC708
+  -- BLOB_INVALID never rises inside this function. A row with an inline body forms no holder id, so the bound
+  -- holds only where a hash is given, taken with the given thread id's own length.
   IF p_attempt IS NULL OR p_attempt < 1 OR p_session IS NULL OR p_session < 1
      OR p_thread_id IS NULL OR char_length(p_thread_id) NOT BETWEEN 1 AND 64
      OR p_checkpoint_ns IS NULL OR p_checkpoint_id IS NULL OR p_run_id IS NULL OR p_unit_address IS NULL
-     OR 64 + 2 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) > 1000 THEN
+     OR (p_body_hash IS NOT NULL
+         AND char_length(p_thread_id) + 2 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id)
+             > 1000) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC603', MESSAGE = 'checkpoint_key_invalid',
       DETAIL = json_build_object('guard', 3, 'thread_id', p_thread_id, 'attempt', p_attempt,
         'session', p_session, 'checkpoint_ns_length', char_length(p_checkpoint_ns),
@@ -2935,16 +2959,13 @@ BEGIN
   END IF;
   FOR v_elem IN SELECT value FROM jsonb_array_elements(p_writes) LOOP
     -- reading: an idx outside the range of integer is checkpoint_write_invalid (tested as a numeric before the
-    -- cast); and so is an element whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>/<task_id>/<idx>'
-    -- would exceed 07's 1,000 characters (taken with a thread id of 64), so that 07's MC708 never rises here
+    -- cast)
     IF jsonb_typeof(v_elem) <> 'object'
        OR NOT (CASE WHEN jsonb_typeof(v_elem -> 'idx') = 'number' AND (v_elem ->> 'idx') ~ '^-?[0-9]+$'
                     THEN (v_elem ->> 'idx')::numeric BETWEEN -2147483648 AND 2147483647
                     ELSE false END)
        OR jsonb_typeof(v_elem -> 'channel') IS DISTINCT FROM 'string'
-       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string'
-       OR 64 + 4 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) + char_length(p_task_id)
-          + char_length(v_elem ->> 'idx') > 1000 THEN
+       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string' THEN
       RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
         DETAIL = json_build_object('index', v_index, 'field', 'element')::text;
     END IF;
@@ -2953,6 +2974,18 @@ BEGIN
     IF v_has_value = v_has_hash THEN
       RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
         DETAIL = json_build_object('index', v_index, 'field', 'value')::text;
+    END IF;
+    -- reading: an element given with a value_hash whose holder id
+    -- '<thread_id>/<checkpoint_ns>/<checkpoint_id>/<task_id>/<idx>' would exceed 07's 1,000 characters is
+    -- checkpoint_write_invalid, so that 07's MC708 never rises here; an element with an inline value forms no
+    -- holder id, so the bound holds only where a hash is given, taken with the given thread id's own length
+    IF v_has_hash
+       AND char_length(p_thread_id) + 4 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id)
+           + char_length(p_task_id) + char_length(v_elem ->> 'idx') > 1000 THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
+        DETAIL = json_build_object('index', v_index, 'field', 'holder_id',
+          'holder_id_length', char_length(p_thread_id) + 4 + char_length(p_checkpoint_ns)
+            + char_length(p_checkpoint_id) + char_length(p_task_id) + char_length(v_elem ->> 'idx'))::text;
     END IF;
     IF v_has_value THEN
       BEGIN
@@ -3777,6 +3810,21 @@ BEGIN
       DETAIL = json_build_object('run_id', p_run_id, 'address', p_address, 'attempt', p_attempt,
                                  'settlement', p_settlement, 'stored_settlement', v_a.settlement,
                                  'result_hash', p_result_hash, 'stored_hash', v_a.result_hash)::text;
+  END IF;
+  -- reading: a saved result that is not an object whose `outputs` is an array of objects (unit_attempt's CHECK),
+  -- or a null saved result or result hash (all null or all set, 05 8 Table `unit_attempt`, with the settlement
+  -- set here), or a result hash outside the column's form, is a defect: MC599 saved_result_invalid, raised before
+  -- any write, so that no error outside the class MC rises from the columns (01 8; 05 8).
+  IF p_saved_result IS NULL OR p_result_hash IS NULL
+     OR jsonb_typeof(p_saved_result) <> 'object'
+     OR jsonb_typeof(p_saved_result -> 'outputs') IS DISTINCT FROM 'array'
+     OR jsonb_path_exists(p_saved_result, '$.outputs[*] ? (@.type() != "object")')
+     OR p_result_hash !~ '^sha256:[0-9a-f]{64}$' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC599', MESSAGE = 'saved_result_invalid',
+      DETAIL = json_build_object('run_id', p_run_id, 'address', p_address, 'attempt', p_attempt,
+                                 'saved_result_type', jsonb_typeof(p_saved_result),
+                                 'outputs_type', jsonb_typeof(p_saved_result -> 'outputs'),
+                                 'result_hash', p_result_hash)::text;
   END IF;
   -- 5. The settlement; decided at once when the unit is already settled.
   v_unit_settled := v_status IN ('accepted', 'skipped', 'cancelled', 'invalidated')

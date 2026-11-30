@@ -4,8 +4,10 @@
     ./dev down                       stop the processes and the services; the volumes stay
     ./dev restart P [--set K=V]...   one process again, from local.env with the settings given
 
-`./dev accept` also runs `stack.py versions`, which prints the stack's versions as JSON, or exits
-2 when the stack does not answer or another session holds it; it is no command of `./dev`.
+`./dev accept` also runs three entries of `stack.py` that are no command of `./dev`: `claim`, which
+takes the claim for a walk (it prints `{"taken": true}` when it took it, `false` when this session
+held it already), `give-back`, and `versions`, which prints the stack's versions as JSON, or exits
+2 when the stack does not answer or another session holds it.
 
 A first run writes the five generated files of `deployments/local/.generated/` together, before
 the services start: `local.env`, `installation.yaml` (the seed file), `postgres.env`,
@@ -13,12 +15,17 @@ the services start: `local.env`, `installation.yaml` (the seed file), `postgres.
 not all exits 1 and names the missing one. `--fresh` stops the processes, removes the three volumes
 and the five files, and is a first run. The stack and its files belong to the working tree that has
 `main` checked out (the contract package's `find_stack_tree`): in a Git worktree `./dev up` takes
-the claim and starts nothing.
+the claim and starts nothing, `./dev up --fresh` and `./dev restart` refuse (exit 2).
 
-A machine has one stack, and a session takes it with the claim file
-`<DEV_LEDGER_DIR>/stack-claim.md`, which names the session's working tree and agent (`DEV_AGENT`):
-`./dev up` takes it, or refuses one that another session holds; `./dev accept` refuses to walk
-while another holds it; `./dev down` gives it back (15.2).
+A machine has one stack, and a session takes it with the claim file `stack-claim.md` of the ledger
+(`DEV_LEDGER_DIR`, or the `.ledger` folder above the repository: the hooks' `find_ledger`). A
+session is its working tree (A9: one working tree holds one session); the claim names the tree,
+and the agent when `DEV_AGENT` is set. `./dev up` takes it, or refuses one that another session
+holds; `./dev restart` refuses while another holds it; `./dev accept` takes it for its walk and
+gives it back after when it took it, and while another holds it waits, trying every 5 seconds, at
+most 30 minutes (`DEV_CLAIM_WAIT_SECONDS`, for a walk of that wait), then exits 2 naming the
+holder; `./dev down` gives it back (15.2; 02's BUILD-QUESTIONS.md, entry 24). With no ledger (CI,
+which runs one session) no claim is taken, and `./dev up` says so.
 
 The project, the volumes, the Temporal image and temporal-store's login are the compose file's,
 read with `docker compose config`. Ports: 7.4's are the defaults (55432, 7233, 8333). A first run
@@ -63,10 +70,13 @@ from mission_control_db_contract.disposable import (
     find_stack_tree,
     read_env_file,
 )
-from mission_control_db_contract.install import find_newest_version
+from mission_control_db_contract.install import find_newest_version, read_held_version
 from mission_control_db_contract.sources import LOGINS
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "hooks"))
+from commit_owed import find_ledger  # noqa: E402 (the hooks' folder is not a package)
+
 FILES = (
     "local.env",
     "installation.yaml",
@@ -95,6 +105,10 @@ PROCESSES = {
     "ingress": ("mission_control.bootstrap.ingress_process", "MC_INGRESS_BIND"),
 }
 CLAIM = "stack-claim.md"
+# How a walk waits for a claim another session holds: a starting value (02's BUILD-QUESTIONS.md,
+# entry 24). `DEV_CLAIM_WAIT_SECONDS` shortens the wait, for the walk of that wait.
+CLAIM_POLL_SECONDS = 5.0
+CLAIM_WAIT_SECONDS = 30 * 60.0
 
 
 class StackError(Exception):
@@ -117,17 +131,7 @@ def find_compose_file() -> Path:
     return find_tree() / "deployments" / "local" / "compose.yaml"
 
 
-def find_ledger_folder() -> Path | None:
-    named = os.environ.get("DEV_LEDGER_DIR")
-    if named:
-        return Path(named)
-    for parent in ROOT.parents:
-        if (parent / ".ledger").is_dir():
-            return parent / ".ledger"
-    return None
-
-
-def find_login_setting(login: str) -> str:
+def name_login_setting(login: str) -> str:
     """The setting of `local.env` that holds a login's URL: `MC_DATABASE_URL_<LOGIN>` (01, 8)."""
     return f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}"
 
@@ -187,7 +191,7 @@ def write_generated_files(folder: Path) -> None:
     key_file = folder / "object-storage-key.json"
     settings = {
         "MC_INSTALLATION": INSTALLATION,
-        **{find_login_setting(login): build_url(login) for login in LOGINS},
+        **{name_login_setting(login): build_url(login) for login in LOGINS},
         "MC_DATABASE_URL_ADMIN": build_url("mc_admin"),
         "MC_TEMPORAL_ADDRESS": f"127.0.0.1:{ports['MC_LOCAL_TEMPORAL_PORT']}",
         "MC_TEMPORAL_NAMESPACE": NAMESPACE,
@@ -454,7 +458,7 @@ def install_schema(env: dict[str, str]) -> str:
     Until MCB-3's installer exists, ./dev up makes this call itself; then the installer makes it,
     with the version inside the range the release serves."""
     logins = {
-        login: unquote(urlsplit(env[find_login_setting(login)]).password or "") for login in LOGINS
+        login: unquote(urlsplit(env[name_login_setting(login)]).password or "") for login in LOGINS
     }
     version = find_newest_version()
     if version is None:
@@ -536,14 +540,10 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
 # --------------------------------------------------------------------------- the claim
 
 
-def describe_session() -> tuple[Path, str]:
-    """This session: the working tree `./dev` runs in, and its agent."""
-    return ROOT, os.environ.get("DEV_AGENT", "unknown")
-
-
-def read_claim() -> tuple[Path, str, Path] | None:
-    """The claim's working tree, its agent and its file; None when no claim stands."""
-    folder = find_ledger_folder()
+def read_claim() -> tuple[Path, str | None, Path] | None:
+    """The claim's working tree, its agent (None when it names none) and its file; None when no
+    claim stands or there is no ledger."""
+    folder = find_ledger(ROOT)
     if folder is None or not (folder / CLAIM).is_file():
         return None
     fields = {}
@@ -551,38 +551,74 @@ def read_claim() -> tuple[Path, str, Path] | None:
         key, _, value = line.partition(": ")
         fields[key.strip()] = value.strip()
     tree = Path(fields.get("Working tree", "")).resolve()
-    return tree, fields.get("Agent", "unknown"), folder / CLAIM
+    return tree, fields.get("Agent") or None, folder / CLAIM
+
+
+def describe_holder(claim: tuple[Path, str | None, Path]) -> str:
+    tree, agent, path = claim
+    return f"the session of {tree}" + (f" ({agent})" if agent else "") + f", in {path}"
+
+
+def is_held_by_another(claim: tuple[Path, str | None, Path] | None) -> bool:
+    """True when the claim names another working tree: a session is its working tree."""
+    return claim is not None and claim[0] != ROOT
 
 
 def refuse_another_claim() -> None:
-    """Raise when another session (another working tree or agent) holds the stack."""
+    """Raise when another session holds the stack."""
     claim = read_claim()
-    if claim is not None and claim[:2] != describe_session():
-        tree, agent, path = claim
+    if claim is not None and is_held_by_another(claim):
         raise StackError(
-            f"the local stack is claimed by {agent} in {tree} ({path}): wait for its walk, or"
+            f"the local stack is claimed by {describe_holder(claim)}: wait for its walk, or"
             " remove the claim when that session is gone"
         )
 
 
-def take_claim() -> None:
+def take_claim() -> bool:
+    """Take the claim, refusing one another session holds. True when this call wrote it; False
+    when this session held it already, or there is no ledger (then no claim is taken)."""
     refuse_another_claim()
-    folder = find_ledger_folder()
+    folder = find_ledger(ROOT)
     if folder is None:
-        return
-    tree, agent = describe_session()
+        say("no ledger (DEV_LEDGER_DIR, or a .ledger folder above the repository): no claim taken")
+        return False
+    if read_claim() is not None:
+        return False
+    agent = os.environ.get("DEV_AGENT")
     (folder / CLAIM).write_text(
         "# The local stack is taken (02, 7.4; 15.2)\n\n"
-        f"Working tree: {tree}\n"
-        f"Agent: {agent}\n"
-        f"Taken: {dt.datetime.now(dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}\n",
+        f"Working tree: {ROOT}\n"
+        + (f"Agent: {agent}\n" if agent else "")
+        + f"Taken: {dt.datetime.now(dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}\n",
         encoding="utf-8", newline="\n",
     )  # fmt: skip
+    return True
+
+
+def wait_and_take_claim() -> bool:
+    """`./dev accept`'s claim: wait while another session holds it, trying every
+    CLAIM_POLL_SECONDS, at most CLAIM_WAIT_SECONDS (or `DEV_CLAIM_WAIT_SECONDS`); then take it.
+    Raises when the wait ends with the claim still another's. True when this call took it."""
+    named = os.environ.get("DEV_CLAIM_WAIT_SECONDS", "")
+    seconds = float(named) if named.replace(".", "", 1).isdigit() else CLAIM_WAIT_SECONDS
+    deadline = time.monotonic() + seconds
+    claim = read_claim()
+    if claim is not None and is_held_by_another(claim):
+        say(f"the local stack is claimed by {describe_holder(claim)}: waiting")
+    while claim is not None and is_held_by_another(claim):
+        if time.monotonic() >= deadline:
+            raise StackError(
+                f"the local stack is still claimed by {describe_holder(claim)} after"
+                f" {int(seconds)} seconds"
+            )
+        time.sleep(min(CLAIM_POLL_SECONDS, max(deadline - time.monotonic(), 0.0)))
+        claim = read_claim()
+    return take_claim()
 
 
 def give_back_claim() -> None:
     claim = read_claim()
-    if claim is not None and claim[:2] == describe_session():
+    if claim is not None and not is_held_by_another(claim):
         claim[2].unlink()
 
 
@@ -593,6 +629,9 @@ def up(fresh: bool) -> int:
     tree = find_tree()
     folder = find_generated_folder(ROOT)
     if tree != ROOT:
+        if fresh:
+            say(f"this is a worktree: the stack is the main tree's ({tree}); --fresh runs there")
+            return 2
         take_claim()
         say(f"this is a worktree: the stack is the tree {tree}'s; claimed, nothing started here")
         return 0 if (folder / "local.env").is_file() else 1
@@ -655,6 +694,11 @@ def restart(process: str, settings: list[str]) -> int:
             return 2
         key, value = item.split("=", 1)
         overrides[key] = value
+    tree = find_tree()
+    if tree != ROOT:
+        say(f"this is a worktree: the stack is the main tree's ({tree}); restart there")
+        return 2
+    refuse_another_claim()
     local_env = find_generated_folder(ROOT) / "local.env"
     if not local_env.is_file():
         raise StackError("the local stack is not up: ./dev up")
@@ -691,8 +735,7 @@ def print_versions() -> int:
             env["MC_DATABASE_URL_ADMIN"], connect_timeout=3, autocommit=True
         ) as connection:
             postgresql = connection.execute("SHOW server_version").fetchone()
-            connection.execute("SET ROLE mc_installation")
-            contract = connection.execute("SELECT mission_control.contract_version()").fetchone()
+            contract = read_held_version(connection)
         temporal = asyncio.run(
             asyncio.wait_for(_read_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5)
         )
@@ -703,7 +746,7 @@ def print_versions() -> int:
     print(json.dumps({
         "postgresql": postgresql[0] if postgresql else None,
         "temporal_server": temporal,
-        "contract": contract[0] if contract else None,
+        "contract": contract,
     }))  # fmt: skip
     return 0
 
@@ -720,6 +763,8 @@ def main(argv: list[str] | None = None) -> int:
     p_restart.add_argument("process", choices=sorted(PROCESSES))
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
+    sub.add_parser("claim", help="take the claim for a walk, waiting while another holds it")
+    sub.add_parser("give-back", help="give back this session's claim")
     args = parser.parse_args(argv)
     try:
         if args.verb == "up":
@@ -728,6 +773,17 @@ def main(argv: list[str] | None = None) -> int:
             return down()
         if args.verb == "restart":
             return restart(args.process, args.set)
+        if args.verb == "claim":
+            try:
+                taken = wait_and_take_claim()
+            except StackError as error:
+                say(str(error))
+                return 2
+            print(json.dumps({"taken": taken}))
+            return 0
+        if args.verb == "give-back":
+            give_back_claim()
+            return 0
         return print_versions()
     except (StackError, ContractError) as error:
         say(str(error))

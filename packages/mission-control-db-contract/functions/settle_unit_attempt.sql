@@ -50,6 +50,21 @@ BEGIN
                                  'settlement', p_settlement, 'stored_settlement', v_a.settlement,
                                  'result_hash', p_result_hash, 'stored_hash', v_a.result_hash)::text;
   END IF;
+  -- reading: a saved result that is not an object whose `outputs` is an array of objects (unit_attempt's CHECK),
+  -- or a null saved result or result hash (all null or all set, 05 8 Table `unit_attempt`, with the settlement
+  -- set here), or a result hash outside the column's form, is a defect: MC599 saved_result_invalid, raised before
+  -- any write, so that no error outside the class MC rises from the columns (01 8; 05 8).
+  IF p_saved_result IS NULL OR p_result_hash IS NULL
+     OR jsonb_typeof(p_saved_result) <> 'object'
+     OR jsonb_typeof(p_saved_result -> 'outputs') IS DISTINCT FROM 'array'
+     OR jsonb_path_exists(p_saved_result, '$.outputs[*] ? (@.type() != "object")')
+     OR p_result_hash !~ '^sha256:[0-9a-f]{64}$' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC599', MESSAGE = 'saved_result_invalid',
+      DETAIL = json_build_object('run_id', p_run_id, 'address', p_address, 'attempt', p_attempt,
+                                 'saved_result_type', jsonb_typeof(p_saved_result),
+                                 'outputs_type', jsonb_typeof(p_saved_result -> 'outputs'),
+                                 'result_hash', p_result_hash)::text;
+  END IF;
   -- 5. The settlement; decided at once when the unit is already settled.
   v_unit_settled := v_status IN ('accepted', 'skipped', 'cancelled', 'invalidated')
                     OR (v_status IN ('rejected', 'failed') AND NOT v_held);

@@ -17,7 +17,7 @@ import psycopg
 from mission_control_db_contract.check import run_check
 from mission_control_db_contract.disposable import disposable_database
 from mission_control_db_contract.errors import SchemaVersionError
-from mission_control_db_contract.install import install_from, list_versions, parse_version
+from mission_control_db_contract.install import find_version_before, install_from
 from mission_control_db_contract.sources import (
     LOGINS,
     OWNING_ROLES,
@@ -87,17 +87,6 @@ def read_catalog_fingerprint(connection: psycopg.Connection) -> str:
     return hashlib.sha256(repr(rows).encode()).hexdigest()
 
 
-def find_version_before(root: Path, version: str) -> str | None:
-    """The highest version of `versions/` below `version` with the same first number."""
-    wanted = parse_version(version)
-    earlier = [
-        v
-        for v in list_versions(root / "versions")
-        if parse_version(v) < wanted and parse_version(v)[0] == wanted[0]
-    ]
-    return earlier[-1] if earlier else None
-
-
 def prove_generated(generated: Path) -> list[str]:
     """`prove --generated <folder>`: install the folder, run the contract check, return its
     lines."""
@@ -127,7 +116,7 @@ def prove(generated: Path, version: str, sources_root: Path) -> list[str]:
         if read_catalog_fingerprint(connection) != before:
             return [f"prove: a second install of {version} changed the schema or the roles"]
         say(f"prove: a second install of {version} changed nothing")
-        earlier = find_version_before(sources_root, version)
+        earlier = find_version_before(version, sources_root / "versions")
         if earlier is None:
             say(f"prove: no version is before {version}; no refusal to try")
             return []

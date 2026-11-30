@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "cut_at": "2026-11-30T05:31:39Z",
+  "cut_at": "2026-11-30T07:18:05Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -70,7 +70,7 @@
     },
     {
       "path": "functions/copy_provider_thread.sql",
-      "sha256": "d12cf3337d66b84c664399d43bc6f690f8f488bf4d7c1a78b25de8d48c2142e2"
+      "sha256": "6fe2beb21fb543b050b11327489b1471ece6223865d640646d56e7a25ea48024"
     },
     {
       "path": "functions/create_tenant.sql",
@@ -102,11 +102,11 @@
     },
     {
       "path": "functions/put_provider_checkpoint.sql",
-      "sha256": "f6bde37aa62162945f1aa00545d9b0c7e12ec8c6d4bed6740290a3d210de6cc5"
+      "sha256": "2fd05defb0a304e81bb8ec410c6cfc4780f1913ec96bc1378339b5d889a971d8"
     },
     {
       "path": "functions/put_provider_checkpoint_writes.sql",
-      "sha256": "f32423c5cb0f1bcf30285fd51dc6d750c3314052175f1de69e85eae0556f9e7f"
+      "sha256": "cc1c91a7de526cf2186c5f6b9a66a2dad575a90a0f280cd1cf6c82d6ce0331f8"
     },
     {
       "path": "functions/read_capacity.sql",
@@ -154,7 +154,7 @@
     },
     {
       "path": "functions/settle_unit_attempt.sql",
-      "sha256": "9348e51b88f243de64a74e31b0829f6e745129002d39670ef8e71431dc8cc005"
+      "sha256": "160710a25bd1bd50f74be62218ede506a18c3dcc620ff4f2ccad74d48b5a41b2"
     },
     {
       "path": "functions/start_run.sql",
@@ -436,7 +436,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "685b83821e78062d5c360eed58fd5e68e55656f8f9ee2e06700ce497e05c11b8"
+      "sha256": "229a00acb19af552ec8a5a70649b8a0d92bf39aecb9618d7ce2f5196f74cb5a3"
     },
     {
       "path": "generated/wrappers/__init__.py",

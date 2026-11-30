@@ -43,16 +43,13 @@ BEGIN
   END IF;
   FOR v_elem IN SELECT value FROM jsonb_array_elements(p_writes) LOOP
     -- reading: an idx outside the range of integer is checkpoint_write_invalid (tested as a numeric before the
-    -- cast); and so is an element whose holder id '<thread_id>/<checkpoint_ns>/<checkpoint_id>/<task_id>/<idx>'
-    -- would exceed 07's 1,000 characters (taken with a thread id of 64), so that 07's MC708 never rises here
+    -- cast)
     IF jsonb_typeof(v_elem) <> 'object'
        OR NOT (CASE WHEN jsonb_typeof(v_elem -> 'idx') = 'number' AND (v_elem ->> 'idx') ~ '^-?[0-9]+$'
                     THEN (v_elem ->> 'idx')::numeric BETWEEN -2147483648 AND 2147483647
                     ELSE false END)
        OR jsonb_typeof(v_elem -> 'channel') IS DISTINCT FROM 'string'
-       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string'
-       OR 64 + 4 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id) + char_length(p_task_id)
-          + char_length(v_elem ->> 'idx') > 1000 THEN
+       OR jsonb_typeof(v_elem -> 'value_type') IS DISTINCT FROM 'string' THEN
       RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
         DETAIL = json_build_object('index', v_index, 'field', 'element')::text;
     END IF;
@@ -61,6 +58,18 @@ BEGIN
     IF v_has_value = v_has_hash THEN
       RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
         DETAIL = json_build_object('index', v_index, 'field', 'value')::text;
+    END IF;
+    -- reading: an element given with a value_hash whose holder id
+    -- '<thread_id>/<checkpoint_ns>/<checkpoint_id>/<task_id>/<idx>' would exceed 07's 1,000 characters is
+    -- checkpoint_write_invalid, so that 07's MC708 never rises here; an element with an inline value forms no
+    -- holder id, so the bound holds only where a hash is given, taken with the given thread id's own length
+    IF v_has_hash
+       AND char_length(p_thread_id) + 4 + char_length(p_checkpoint_ns) + char_length(p_checkpoint_id)
+           + char_length(p_task_id) + char_length(v_elem ->> 'idx') > 1000 THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC605', MESSAGE = 'checkpoint_write_invalid',
+        DETAIL = json_build_object('index', v_index, 'field', 'holder_id',
+          'holder_id_length', char_length(p_thread_id) + 4 + char_length(p_checkpoint_ns)
+            + char_length(p_checkpoint_id) + char_length(p_task_id) + char_length(v_elem ->> 'idx'))::text;
     END IF;
     IF v_has_value THEN
       BEGIN

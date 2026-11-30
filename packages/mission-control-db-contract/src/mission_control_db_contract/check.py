@@ -33,7 +33,7 @@ WRITE_PRIVILEGES = ("INSERT", "UPDATE", "DELETE", "TRUNCATE")
 SEARCH_PATH = "search_path=mission_control, pg_temp"
 
 
-def _normal(expression: str | None) -> str:
+def _normalize(expression: str | None) -> str:
     """A policy expression as pg_get_expr prints it, without qualification, parentheses or
     spaces."""
     if expression is None:
@@ -41,7 +41,7 @@ def _normal(expression: str | None) -> str:
     return re.sub(r"[\s()]", "", expression.replace("mission_control.", ""))
 
 
-def _line(rule: str, name: str, what: str) -> str:
+def _format_line(rule: str, name: str, what: str) -> str:
     return f"contract.{rule}: {name}: {what}"
 
 
@@ -73,8 +73,8 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         policies.setdefault(table, {})[name] = (
             command,
             frozenset(roles),
-            _normal(qual),
-            _normal(check),
+            _normalize(qual),
+            _normalize(check),
         )
     tenant_tables = sorted(
         t for t in tables if t == "tenant" or "tenant_id" in columns.get(t, set())
@@ -87,7 +87,9 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         rls, force = tables[table]
         if not (rls and force):
             lines.append(
-                _line("tenant_policies", table, "row-level security is not enabled and forced")
+                _format_line(
+                    "tenant_policies", table, "row-level security is not enabled and forced"
+                )
             )
         column = "id" if table == "tenant" else "tenant_id"
         clause = f"{column}=current_tenant"
@@ -98,29 +100,37 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         held = policies.get(table, {})
         for name in sorted(set(held) | set(wanted)):
             if name not in wanted:
-                lines.append(_line("tenant_policies", table, f"a third policy {name}"))
+                lines.append(_format_line("tenant_policies", table, f"a third policy {name}"))
             elif name not in held:
-                lines.append(_line("tenant_policies", table, f"no policy {name}"))
+                lines.append(_format_line("tenant_policies", table, f"no policy {name}"))
             elif held[name] != wanted[name]:
                 lines.append(
-                    _line("tenant_policies", table, f"policy {name} has another role or expression")
+                    _format_line(
+                        "tenant_policies", table, f"policy {name} has another role or expression"
+                    )
                 )
 
     # 2. installation_tables
     for table in other_tables:
         if table not in INSTALLATION_TABLES:
             lines.append(
-                _line("installation_tables", table, "not in the closed list of installation tables")
+                _format_line(
+                    "installation_tables", table, "not in the closed list of installation tables"
+                )
             )
         rls, force = tables[table]
         if not (rls and force):
             lines.append(
-                _line("installation_tables", table, "row-level security is not enabled and forced")
+                _format_line(
+                    "installation_tables", table, "row-level security is not enabled and forced"
+                )
             )
         held = policies.get(table, {})
         if set(held) != {"installation_scope"} or held["installation_scope"] != installation_policy:
             lines.append(
-                _line("installation_tables", table, "its policies are not installation_scope alone")
+                _format_line(
+                    "installation_tables", table, "its policies are not installation_scope alone"
+                )
             )
 
     # The table grants, as (grantee, table, privilege); PUBLIC is the grantee "PUBLIC".
@@ -150,18 +160,18 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
     # 3. no_write_grant
     for grantee, table, privilege in sorted(table_grants):
         if grantee in LOGINS and privilege in WRITE_PRIVILEGES:
-            lines.append(_line("no_write_grant", table, f"{grantee} holds {privilege}"))
+            lines.append(_format_line("no_write_grant", table, f"{grantee} holds {privilege}"))
         elif grantee in LOGINS and table in other_tables:
             lines.append(
-                _line(
+                _format_line(
                     "no_write_grant", table, f"{grantee} holds {privilege} on an installation table"
                 )
             )
         elif grantee == "PUBLIC":
-            lines.append(_line("no_write_grant", table, f"PUBLIC holds {privilege}"))
+            lines.append(_format_line("no_write_grant", table, f"PUBLIC holds {privilege}"))
     for grantee, function in sorted(function_grants):
         if grantee == "PUBLIC":
-            lines.append(_line("no_write_grant", function, "PUBLIC holds EXECUTE"))
+            lines.append(_format_line("no_write_grant", function, "PUBLIC holds EXECUTE"))
 
     # 4. exact_grants
     schema_usage = {
@@ -174,19 +184,27 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
     }
     for login in LOGINS:
         if login not in schema_usage:
-            lines.append(_line("exact_grants", login, "no USAGE on the schema mission_control"))
+            lines.append(
+                _format_line("exact_grants", login, "no USAGE on the schema mission_control")
+            )
     wanted_execute = {(login, f.name) for f in sources.functions for login in f.logins}
     held_execute = {(g, f) for g, f in function_grants if g in LOGINS}
     for login, function in sorted(held_execute - wanted_execute):
-        lines.append(_line("exact_grants", function, f"{login} holds EXECUTE it is not declared"))
+        lines.append(
+            _format_line("exact_grants", function, f"{login} holds EXECUTE it is not declared")
+        )
     for login, function in sorted(wanted_execute - held_execute):
-        lines.append(_line("exact_grants", function, f"{login} lacks the EXECUTE it is declared"))
+        lines.append(
+            _format_line("exact_grants", function, f"{login} lacks the EXECUTE it is declared")
+        )
     wanted_select = {(login, t) for r in sources.reads for login in r.logins for t in r.tables}
     held_select = {(g, t) for g, t, p in table_grants if g in LOGINS and p == "SELECT"}
     for login, table in sorted(held_select - wanted_select):
-        lines.append(_line("exact_grants", table, f"{login} holds SELECT no read declares"))
+        lines.append(_format_line("exact_grants", table, f"{login} holds SELECT no read declares"))
     for login, table in sorted(wanted_select - held_select):
-        lines.append(_line("exact_grants", table, f"{login} lacks the SELECT its reads declare"))
+        lines.append(
+            _format_line("exact_grants", table, f"{login} lacks the SELECT its reads declare")
+        )
     wanted_installation = {
         (t, p.upper())
         for t, privileges in list_installation_privileges(sources).items()
@@ -195,11 +213,15 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
     held_installation = {(t, p) for g, t, p in table_grants if g == "mc_installation"}
     for table, privilege in sorted(held_installation - wanted_installation):
         lines.append(
-            _line("exact_grants", table, f"mc_installation holds {privilege} no line declares")
+            _format_line(
+                "exact_grants", table, f"mc_installation holds {privilege} no line declares"
+            )
         )
     for table, privilege in sorted(wanted_installation - held_installation):
         lines.append(
-            _line("exact_grants", table, f"mc_installation lacks the {privilege} its lines declare")
+            _format_line(
+                "exact_grants", table, f"mc_installation lacks the {privilege} its lines declare"
+            )
         )
 
     # 5. function_owner
@@ -209,19 +231,21 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         " ORDER BY p.proname"
     ).fetchall():
         if not definer:
-            lines.append(_line("function_owner", function, "not SECURITY DEFINER"))
+            lines.append(_format_line("function_owner", function, "not SECURITY DEFINER"))
         if SEARCH_PATH not in (config or []):
             lines.append(
-                _line("function_owner", function, "its search_path is not mission_control, pg_temp")
+                _format_line(
+                    "function_owner", function, "its search_path is not mission_control, pg_temp"
+                )
             )
         listed = function in INSTALLATION_FUNCTIONS
         if listed and owner != "mc_installation":
-            lines.append(_line(
+            lines.append(_format_line(
                 "function_owner", function,
                 f"owned by {owner} and in the closed list of installation-scoped functions",
             ))  # fmt: skip
         elif not listed and owner != "mc_owner":
-            lines.append(_line(
+            lines.append(_format_line(
                 "function_owner", function,
                 f"owned by {owner} and not in the closed list of installation-scoped functions",
             ))  # fmt: skip
@@ -234,11 +258,11 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
         (list(nine),),
     ).fetchall():
         if superuser:
-            lines.append(_line("no_bypass", role, "is a superuser"))
+            lines.append(_format_line("no_bypass", role, "is a superuser"))
         if bypass:
-            lines.append(_line("no_bypass", role, "bypasses row-level security"))
+            lines.append(_format_line("no_bypass", role, "bypasses row-level security"))
         if role in OWNING_ROLES and login:
-            lines.append(_line("no_bypass", role, "can log in"))
+            lines.append(_format_line("no_bypass", role, "can log in"))
 
     # 7. tenant_key
     keyed = (
@@ -262,7 +286,7 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
     for table in tenant_tables:
         if table != "tenant" and table not in keyed:
             lines.append(
-                _line(
+                _format_line(
                     "tenant_key",
                     table,
                     "no foreign key from tenant_id to mission_control.tenant (id)",
@@ -270,22 +294,24 @@ def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:
             )
     for table in sorted(tables):
         if table != "tenant" and "application" in columns.get(table, set()):
-            lines.append(_line("tenant_key", table, "a column application on a table but tenant"))
+            lines.append(
+                _format_line("tenant_key", table, "a column application on a table but tenant")
+            )
 
     # 8. schema_owner
     row = connection.execute(
         "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'mission_control'"
     ).fetchone()
     if row is None:
-        lines.append(_line("schema_owner", "mission_control", "the schema does not exist"))
+        lines.append(_format_line("schema_owner", "mission_control", "the schema does not exist"))
     else:
         if row[0] != "mc_owner":
-            lines.append(_line("schema_owner", "mission_control", f"owned by {row[0]}"))
+            lines.append(_format_line("schema_owner", "mission_control", f"owned by {row[0]}"))
         for (grantee,) in connection.execute(
             "SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END"
             " FROM pg_namespace n CROSS JOIN LATERAL aclexplode(n.nspacl) a"
             " WHERE n.nspname = 'mission_control' AND a.privilege_type = 'CREATE'"
             " AND a.grantee <> n.nspowner ORDER BY 1"
         ).fetchall():
-            lines.append(_line("schema_owner", "mission_control", f"{grantee} holds CREATE"))
+            lines.append(_format_line("schema_owner", "mission_control", f"{grantee} holds CREATE"))
     return lines

@@ -73,6 +73,8 @@ ALTER TABLE mission_control.work_capacity FORCE ROW LEVEL SECURITY;
 CREATE POLICY installation_scope ON mission_control.work_capacity FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
+-- role: mc_owner
+GRANT REFERENCES ON mission_control.work_capacity TO mc_api;
 -- role: mc_installation
 CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -150,5 +152,3 @@ GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_ingress;
 GRANT EXECUTE ON FUNCTION mission_control.current_tenant TO mc_ingress;
 -- role: mc_owner
 GRANT INSERT, SELECT ON mission_control.tenant TO mc_installation;
--- role: mc_owner
-GRANT REFERENCES ON mission_control.work_capacity TO mc_api;

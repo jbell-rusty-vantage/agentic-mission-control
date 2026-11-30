@@ -1,0 +1,1 @@
+contract.installation_tables: work_capacity: its policies are not installation_scope alone

@@ -8,10 +8,12 @@ holds, as a literal composed on the client for that one statement, never written
 
 1. Read the version the database holds: none without the schema `mission_control`, otherwise
    `contract_version()`, called after `SET ROLE mc_installation`.
-2. None: `roles.sql`; grant the two owning roles to the admin role with SET and without INHERIT;
-   the passwords asked for; the schema owned by `mc_owner`; `USAGE` and `CREATE` to
-   `mc_installation` and `USAGE` to each login; `schema.sql`, each statement under the role its
-   header names; `CREATE` revoked from `mc_installation`. One transaction.
+2. None: `roles.sql`; grant the two owning roles to the admin role with SET and without INHERIT,
+   unless it is a superuser, which may `SET ROLE` to any role and so is granted nothing that
+   would outlive a disposable database; the passwords asked for; the schema owned by `mc_owner`;
+   `USAGE` and `CREATE` to `mc_installation` and `USAGE` to each login; `schema.sql`, each
+   statement under the role its header names; `CREATE` revoked from `mc_installation`. One
+   transaction.
 3. The same version: the passwords asked for, and nothing else.
 4. Another version: refused, with both named (`SchemaVersionError`).
 
@@ -97,6 +99,18 @@ def find_newest_version(folder: Path | None = None) -> str | None:
     return found[-1] if found else None
 
 
+def find_version_before(version: str, folder: Path | None = None) -> str | None:
+    """The highest version of a `versions/` folder below `version` with the same first number
+    (8, rule 5), or None. The package's own folder when none is given."""
+    wanted = parse_version(version)
+    earlier = [
+        v
+        for v in list_versions(folder)
+        if parse_version(v) < wanted and parse_version(v)[0] == wanted[0]
+    ]
+    return earlier[-1] if earlier else None
+
+
 def read_held_version(connection: psycopg.Connection) -> str | None:
     """The schema version the database holds, or None when the schema does not exist."""
     exists = connection.execute(
@@ -150,10 +164,14 @@ def _install_new(connection: psycopg.Connection, folder: Path) -> None:
     schema_sql = (folder / "schema.sql").read_text(encoding="utf-8")
     statements = split_statements(schema_sql)
     connection.execute(roles_sql)
-    admin = connection.execute("SELECT current_user").fetchone()
+    admin = connection.execute(
+        "SELECT rolname, rolsuper FROM pg_roles WHERE rolname = current_user"
+    ).fetchone()
     if admin is None:
-        raise ContractError("current_user returned no row")
-    for role in OWNING_ROLES:
+        raise ContractError("current_user is no role of pg_roles")
+    # Memberships are the cluster's: a superuser needs none, and they would outlive a disposable
+    # database.
+    for role in () if admin[1] else OWNING_ROLES:
         try:
             connection.execute(
                 sql.SQL("GRANT {} TO {} WITH INHERIT FALSE, SET TRUE").format(

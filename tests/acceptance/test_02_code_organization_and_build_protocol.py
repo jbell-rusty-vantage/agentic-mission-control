@@ -9,10 +9,13 @@ lists are walked; the others are `not_built` until the issue that closes them.
 
 from __future__ import annotations
 
+import difflib
 import os
+import secrets
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import tomllib
 from collections.abc import Iterator
@@ -20,8 +23,9 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from psycopg import sql
 
-from mission_control_db_contract import install
+from mission_control_db_contract import ContractError, install
 from mission_control_db_contract.check import RULES
 from mission_control_db_contract.cut import SPINE
 from mission_control_db_contract.disposable import (
@@ -30,9 +34,12 @@ from mission_control_db_contract.disposable import (
     find_superuser_url,
     replace_database,
 )
-from mission_control_db_contract.install import find_newest_version, install_from, parse_version
-from mission_control_db_contract.prove import find_version_before, read_catalog_fingerprint
-from mission_control_db_contract.sources import LOGINS, read_source_version
+from mission_control_db_contract.install import find_newest_version, install_from
+from mission_control_db_contract.sources import LOGINS, OWNING_ROLES, read_source_version
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "dev"))
+from toolchain import UV_MISSING, find_uv  # noqa: E402 (tools/dev is not a package)
 
 # 02's acceptance criteria, in the order of its 18.3. A literal: `./dev accept` reads it unimported.
 CRITERIA = (
@@ -40,8 +47,36 @@ CRITERIA = (
     "AC-8", "AC-9", "AC-10", "AC-11", "AC-12", "AC-13",
 )  # fmt: skip
 
-ROOT = Path(__file__).resolve().parents[2]
 LIST = "tools/quality/waiting.toml"
+KEY = "02-code-organization-and-build-protocol"
+
+
+def find_uv_or_fail() -> str:
+    """`uv`, found as `./dev accept` finds it (`toolchain.find_uv`)."""
+    uv = find_uv()
+    assert uv is not None, UV_MISSING
+    return uv
+
+
+def run_dev(
+    *args: str, env: dict[str, str] | None = None, cwd: Path = ROOT
+) -> subprocess.CompletedProcess[str]:
+    """`./dev`, through its shim, as a session runs it: `dev`, or `dev.ps1` with no `sh`."""
+    command = ["sh", "./dev"] if shutil.which("sh") else ["pwsh", "-NoProfile", "-File", "dev.ps1"]
+    return subprocess.run(
+        [*command, *args], cwd=cwd, env=env,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+    )  # fmt: skip
+
+
+def run_tool(
+    *args: str, env: dict[str, str] | None = None, cwd: Path = ROOT
+) -> subprocess.CompletedProcess[str]:
+    """`mc-db-contract`, in the repository's environment."""
+    return subprocess.run(
+        [find_uv_or_fail(), "run", "--no-sync", "mc-db-contract", *args], cwd=cwd, env=env,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+    )  # fmt: skip
 
 
 class Clone:
@@ -64,10 +99,7 @@ class Clone:
         )
 
     def dev(self, *args: str) -> subprocess.CompletedProcess[str]:
-        """`./dev`, through its shim, as a session runs it: `dev`, or `dev.ps1` with no `sh`."""
-        if shutil.which("sh"):
-            return self.run("sh", "./dev", *args)
-        return self.run("pwsh", "-NoProfile", "-File", "dev.ps1", *args)
+        return run_dev(*args, env=self.env, cwd=self.path)
 
     def run_git(self, *args: str) -> str:
         done = self.run("git", *args)
@@ -171,6 +203,50 @@ DATA = ROOT / "tests" / "acceptance" / "data" / "02"
 BRANCHES = DATA / "contract-branches"
 CUT_PAIR = DATA / "cut-removes-a-function"
 LOGIN_PASSWORD = "SELECT rolname, rolpassword FROM pg_authid WHERE rolname = ANY(%s) ORDER BY 1"
+# A planted case is the base plus one hand change, one hunk of the diff from a fresh generate;
+# these two need two: a function's owner is the header of its CREATE and of its REVOKE, and a
+# schema owned by another role needs, in roles.sql, the membership its ALTER SCHEMA runs under.
+TWO_HUNKS = frozenset({"function_owner", "schema_owner-another-owner"})
+# What an install could change, read from the catalogs by the walk itself, not by the tool's
+# fingerprint: the schema; its relations, columns, constraints, functions and policies; and the
+# nine roles' attributes and memberships. Passwords are left out: steps 2 and 3 set them.
+WALK_CATALOG = """
+SELECT 'schema', nspname, pg_get_userbyid(nspowner), coalesce(nspacl::text, ''), '', ''
+  FROM pg_namespace WHERE nspname = 'mission_control'
+UNION ALL
+SELECT 'relation', c.relname, c.relkind::text, pg_get_userbyid(c.relowner),
+       coalesce(c.relacl::text, ''), c.relrowsecurity::text || ' ' || c.relforcerowsecurity::text
+  FROM pg_class c WHERE c.relnamespace = 'mission_control'::regnamespace
+UNION ALL
+SELECT 'column', c.relname || '.' || a.attname, format_type(a.atttypid, a.atttypmod),
+       a.attnotnull::text, coalesce(pg_get_expr(d.adbin, d.adrelid), ''), ''
+  FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+  LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+ WHERE c.relnamespace = 'mission_control'::regnamespace AND a.attnum > 0 AND NOT a.attisdropped
+UNION ALL
+SELECT 'constraint', conrelid::regclass::text || '.' || conname, contype::text,
+       pg_get_constraintdef(oid), '', ''
+  FROM pg_constraint WHERE connamespace = 'mission_control'::regnamespace
+UNION ALL
+SELECT 'function', p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)),
+       pg_get_userbyid(p.proowner), coalesce(p.proacl::text, ''), coalesce(p.proconfig::text, '')
+  FROM pg_proc p WHERE p.pronamespace = 'mission_control'::regnamespace
+UNION ALL
+SELECT 'policy', tablename || '.' || policyname, cmd, permissive, roles::text,
+       coalesce(qual, '') || ' | ' || coalesce(with_check, '')
+  FROM pg_policies WHERE schemaname = 'mission_control'
+UNION ALL
+SELECT 'role', rolname,
+       concat_ws(' ', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin,
+                 rolreplication, rolbypassrls, rolconnlimit), '', '', ''
+  FROM pg_roles WHERE rolname = ANY(%(roles)s)
+UNION ALL
+SELECT 'membership', r.rolname || ' to ' || m.rolname, a.inherit_option::text,
+       a.set_option::text, a.admin_option::text, ''
+  FROM pg_auth_members a JOIN pg_roles r ON r.oid = a.roleid JOIN pg_roles m ON m.oid = a.member
+ WHERE r.rolname = ANY(%(roles)s) OR m.rolname = ANY(%(roles)s)
+ORDER BY 1, 2, 3, 4, 5, 6
+"""
 
 
 def write_spine_fixture(folder: Path) -> None:
@@ -181,26 +257,6 @@ def write_spine_fixture(folder: Path) -> None:
         (folder / "mc" / f"{key}.md").write_text(
             f"# {key}: a fixture of the walk\n", encoding="utf-8"
         )
-
-
-def run_tool(
-    *args: str, env: dict[str, str] | None = None, cwd: Path = ROOT
-) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["uv", "run", "--no-sync", "mc-db-contract", *args], cwd=cwd, env=env,
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
-    )  # fmt: skip
-
-
-def run_dev(
-    *args: str, env: dict[str, str] | None = None, cwd: Path = ROOT
-) -> subprocess.CompletedProcess[str]:
-    """`./dev`, through its shim, as a session runs it."""
-    command = ["sh", "./dev"] if shutil.which("sh") else ["pwsh", "-NoProfile", "-File", "dev.ps1"]
-    return subprocess.run(
-        [*command, *args], cwd=cwd, env=env,
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
-    )  # fmt: skip
 
 
 def read_tree(folder: Path) -> dict[str, bytes]:
@@ -223,8 +279,35 @@ def replace_once(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
 
 
+def count_hunks(fresh: Path, hand: Path) -> int:
+    """The hunks of the diff, with no lines of context, from a fresh `generated/` to a planted one,
+    over the two files a hand change touches: `roles.sql` and `schema.sql`."""
+    hunks = 0
+    for name in ("roles.sql", "schema.sql"):
+        diff = difflib.unified_diff(
+            (fresh / name).read_text(encoding="utf-8").splitlines(),
+            (hand / name).read_text(encoding="utf-8").splitlines(),
+            n=0,
+            lineterm="",
+        )
+        hunks += sum(line.startswith("@@") for line in diff)
+    return hunks
+
+
+def list_version_folders(folder: Path) -> list[str]:
+    """The versions of a `versions/` folder that hold a `schema.sql`, by their numbers: the walk's
+    own listing, not the tool's."""
+    found = [p.name for p in folder.iterdir() if (p / "schema.sql").is_file()]
+    return sorted(found, key=lambda v: tuple(int(n) for n in v.split(".")))
+
+
 def read_login_passwords(connection: psycopg.Connection) -> dict[str, str | None]:
     return dict(connection.execute(LOGIN_PASSWORD, (list(LOGINS),)).fetchall())
+
+
+def read_walk_catalog(connection: psycopg.Connection) -> list[tuple[str, ...]]:
+    roles = [*OWNING_ROLES, *LOGINS]
+    return connection.execute(WALK_CATALOG, {"roles": roles}).fetchall()
 
 
 def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> None:
@@ -236,7 +319,8 @@ def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> N
 
     # The enforcer's rules are the contract check's, and each has its planted package.
     listed = subprocess.run(
-        ["uv", "run", "--no-sync", "python", "-X", "utf8", "tools/quality/contract.py", "--rules"],
+        [find_uv_or_fail(), "run", "--no-sync", "python", "-X", "utf8",
+         "tools/quality/contract.py", "--rules"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
     )  # fmt: skip
     assert tuple(listed.stdout.split()) == RULES, listed.stdout + listed.stderr
@@ -245,32 +329,29 @@ def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> N
     # Step 2: each planted package, installed into a disposable database of its own; then each
     # planted branch case the same way. Each prints its one line, of its rule.
     branches = sorted(p for p in BRANCHES.iterdir() if p.is_dir())
-    for folder in [*(PLANTED / rule for rule in RULES), *branches]:
-        planted = run_tool("prove", "--generated", str(folder / "generated"))
+    planted = [*(PLANTED / rule for rule in RULES), *branches]
+    for folder in planted:
+        proven = run_tool("prove", "--generated", str(folder / "generated"))
         expected = (folder / "expected.txt").read_text(encoding="utf-8")
-        assert planted.returncode == 1, (
-            f"{folder.name}: exit {planted.returncode}\n{planted.stderr}"
-        )
-        assert planted.stdout == expected, f"{folder.name}: printed\n{planted.stdout}"
+        assert proven.returncode == 1, f"{folder.name}: exit {proven.returncode}\n{proven.stderr}"
+        assert proven.stdout == expected, f"{folder.name}: printed\n{proven.stdout}"
         rule = expected.removeprefix("contract.").split(":", 1)[0]
         assert folder.name == rule or folder.name.startswith(f"{rule}-"), folder.name
     assert {b.name.split("-", 1)[0] for b in branches} <= set(RULES)
 
     superuser = {**os.environ, "DEV_POSTGRES_URL": find_superuser_url(ROOT)}
     with tempfile.TemporaryDirectory(prefix="ac-5-") as scratch:
-        # Each planted generated/ is a hand change: a fresh generate of its sources passes the
-        # check, and differs from it.
-        for rule in RULES:
-            fresh = copy_sources(PLANTED / rule, Path(scratch) / rule)
+        # Each planted generated/, of a package and of a branch case, is a hand change: a fresh
+        # generate of its sources passes the check, and differs from it by one hunk.
+        for folder in planted:
+            fresh = copy_sources(folder, Path(scratch) / folder.name)
             generated = run_tool("generate", "--root", str(fresh), env=superuser)
-            assert generated.returncode == 0, f"{rule}: {generated.stderr}"
+            assert generated.returncode == 0, f"{folder.name}: {generated.stderr}"
             proven = run_tool("prove", "--generated", str(fresh / "generated"), env=superuser)
-            assert (proven.returncode, proven.stdout) == (0, ""), f"{rule}: {proven.stdout}"
-            hand = PLANTED / rule / "generated"
-            assert any(
-                (fresh / "generated" / name).read_bytes() != (hand / name).read_bytes()
-                for name in ("roles.sql", "schema.sql")
-            ), f"{rule}: its generated/ is what generate writes"
+            assert (proven.returncode, proven.stdout) == (0, ""), f"{folder.name}: {proven.stdout}"
+            hunks = count_hunks(fresh / "generated", folder / "generated")
+            wanted = 2 if folder.name in TWO_HUNKS else 1
+            assert hunks == wanted, f"{folder.name}: {hunks} hunks from what generate writes"
 
         # Step 1 again, on a root whose stack holds a planted violation: a Git tree of its own,
         # whose local.env names a disposable database where tenant_key's package is installed.
@@ -307,16 +388,14 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
     assert read_tree(package / "generated") == once
     assert once == read_tree(ROOT / PACKAGE / "generated")
 
-    # Step 3: the next minor version after the head's (1.0.0 when none exists), proven on a
-    # disposable database: installed, installed again with nothing changed, and the version
-    # before, where there is one, refused naming both.
-    newest = find_newest_version(package / "versions")
-    if newest is None:
-        following = "1.0.0"
-    else:
-        major, minor, _ = parse_version(newest)
-        following = f"{major}.{minor + 1}.0"
-    before = find_version_before(package, following)
+    # Step 3: the next minor version after the head's newest, proven on a disposable database:
+    # installed, installed again with nothing changed, and the version before it, which the walk
+    # lists itself, refused naming both.
+    held = list_version_folders(package / "versions")
+    assert held, "the head holds no schema version"
+    major, minor, _ = (int(n) for n in held[-1].split("."))
+    following = f"{major}.{minor + 1}.0"
+    before = held[-1]
     cut = run_dev("cut", "schema", following, env=env, cwd=clone.path)
     assert cut.returncode == 0, cut.stdout + cut.stderr
     assert (package / "versions" / following / "schema.sql").is_file()
@@ -324,54 +403,94 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
         "utf-8"
     )
     assert f"prove: a second install of {following} changed nothing" in cut.stderr, cut.stderr
-    if before is not None:
-        refusal = f"the database holds schema version {following}; {before} was asked for"
-        assert f"prove: {before} was refused: {refusal}" in cut.stderr, cut.stderr
+    refusal = f"the database holds schema version {following}; {before} was asked for"
+    assert f"prove: {before} was refused: {refusal}" in cut.stderr, cut.stderr
 
     # The install's steps 2 and 3 with passwords asked for one login, inside a transaction rolled
     # back at the end (roles are the cluster's): only that login's password is set, and the same
-    # version again sets it and changes nothing else.
+    # version again sets it and changes nothing else, by the walk's own reading of the catalogs.
     version = find_newest_version()
     assert version is not None
     with disposable_database(ROOT) as connection, connection.transaction(force_rollback=True):
-        held = read_login_passwords(connection)
+        passwords = read_login_passwords(connection)
         assert install(connection, {"mc_api": "walk-password-one"}, version) == "installed"
         first_set = read_login_passwords(connection)
-        assert first_set["mc_api"] != held["mc_api"]
+        assert first_set["mc_api"] != passwords["mc_api"]
         assert {k: v for k, v in first_set.items() if k != "mc_api"} == {
-            k: v for k, v in held.items() if k != "mc_api"
+            k: v for k, v in passwords.items() if k != "mc_api"
         }
-        fingerprint = read_catalog_fingerprint(connection)
+        catalog = read_walk_catalog(connection)
         assert install(connection, {"mc_api": "walk-password-two"}, version) == "unchanged"
         second_set = read_login_passwords(connection)
         assert second_set["mc_api"] != first_set["mc_api"]
         assert {k: v for k, v in second_set.items() if k != "mc_api"} == {
-            k: v for k, v in held.items() if k != "mc_api"
+            k: v for k, v in passwords.items() if k != "mc_api"
         }
-        assert read_catalog_fingerprint(connection) == fingerprint
+        assert read_walk_catalog(connection) == catalog
+
+    # 02's BUILD-QUESTIONS.md, entry 17: on a cluster whose owning roles another role made, an
+    # admin role without the ADMIN option on them is refused. Inside a transaction rolled back at
+    # the end, a throwaway CREATEROLE role, not a superuser, installs.
+    with disposable_database(ROOT) as connection, connection.transaction(force_rollback=True):
+        admin = f"walk_admin_{secrets.token_hex(4)}"
+        connection.execute(sql.SQL("CREATE ROLE {} CREATEROLE").format(sql.Identifier(admin)))
+        connection.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(admin)))
+        with pytest.raises(ContractError) as refused:
+            install(connection, {}, version)
+        assert str(refused.value) == (
+            f"the role mc_owner exists and {admin} holds no ADMIN option on it: another role made"
+            " it on this cluster before this install (locally: ./dev up --fresh, which installs"
+            " before any disposable database is made)"
+        )
 
     with tempfile.TemporaryDirectory(prefix="ac-6-") as folder:
-        # 5.13's two refusals of generate, word for word.
-        no_tenant_column = copy_sources(PLANTED / "tenant_key", Path(folder) / "no-tenant-column")
-        replace_once(no_tenant_column / "tables" / "lock.sql", "  tenant_id uuid NOT NULL,\n", "")
-        refused = run_tool("generate", "--root", str(no_tenant_column), env=env)
-        assert refused.returncode == 1, refused.stdout + refused.stderr
-        assert refused.stderr == (
-            'mc-db-contract generate: declarations.toml: [table.lock]: scope "tenant" and'
-            " tables/lock.sql has no tenant_id column\n"
+        # 5.13's refusals of generate, word for word: its two invalid examples, then the key
+        # table's `installation` on a table with tenant_id and an empty reason on a function.
+        tenant_key = PLANTED / "tenant_key"
+        lock_entry = '[table.lock]\nscope = "tenant"\nreason = ""\n'
+        tenant_function = (
+            '[function.create_tenant]\nscope = "installation"\n'
+            'reason = "It creates the tenant a transaction would be bound to"\n'
         )
-        no_reason = copy_sources(PLANTED / "tenant_key", Path(folder) / "no-reason")
+        generate_refusals = (
+            ("no-tenant-column", "tables/lock.sql", "  tenant_id uuid NOT NULL,\n", "",
+             '[table.lock]: scope "tenant" and tables/lock.sql has no tenant_id column'),
+            ("no-reason", "declarations.toml", '[table.tenant]\nscope = "tenant"\n',
+             '[table.tenant]\nscope = "installation"\n',
+             '[table.tenant]: scope "installation" with no reason'),
+            ("installation-with-tenant-id", "declarations.toml", lock_entry,
+             '[table.lock]\nscope = "installation"\nreason = "a walk"\n',
+             '[table.lock]: scope "installation" and tables/lock.sql has a tenant_id column'),
+            ("function-no-reason", "declarations.toml", tenant_function,
+             '[function.create_tenant]\nscope = "installation"\nreason = ""\n',
+             '[function.create_tenant]: scope "installation" with no reason'),
+        )  # fmt: skip
+        for name, file, old, new, line in generate_refusals:
+            sources = copy_sources(tenant_key, Path(folder) / name)
+            replace_once(sources / file, old, new)
+            refused_generate = run_tool("generate", "--root", str(sources), env=env)
+            assert refused_generate.returncode == 1, (
+                f"{name}: {refused_generate.stdout}{refused_generate.stderr}"
+            )
+            assert refused_generate.stderr == (
+                f"mc-db-contract generate: declarations.toml: {line}\n"
+            ), name
+
+        # 5.13's third invalid example, from the declaration: generate passes, the check refuses.
+        tenant_scoped = copy_sources(tenant_key, Path(folder) / "create-tenant-tenant-scoped")
         replace_once(
-            no_reason / "declarations.toml",
-            '[table.tenant]\nscope = "tenant"\n',
-            '[table.tenant]\nscope = "installation"\n',
+            tenant_scoped / "declarations.toml",
+            tenant_function,
+            '[function.create_tenant]\nscope = "tenant"\nreason = ""\n',
         )
-        refused = run_tool("generate", "--root", str(no_reason), env=env)
-        assert refused.returncode == 1, refused.stdout + refused.stderr
-        assert refused.stderr == (
-            'mc-db-contract generate: declarations.toml: [table.tenant]: scope "installation"'
-            " with no reason\n"
-        )
+        generated = run_tool("generate", "--root", str(tenant_scoped), env=env)
+        assert generated.returncode == 0, generated.stdout + generated.stderr
+        checked = run_tool("prove", "--generated", str(tenant_scoped / "generated"), env=env)
+        assert (checked.returncode, checked.stdout) == (
+            1,
+            "contract.function_owner: create_tenant: owned by mc_owner and in the closed list of"
+            " installation-scoped functions\n",
+        ), checked.stdout + checked.stderr
 
         # Step 4: the planted pair, whose later version removes a function of the earlier; then
         # cut's other refusals on it. Each leaves the tree as it was.
@@ -379,6 +498,9 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
         shutil.copytree(CUT_PAIR, pair)
         pristine = read_tree(pair)
         no_specs = {k: v for k, v in env.items() if k != "DEV_SPECS_DIR"}
+        empty_specs = Path(folder) / "no-specifications"
+        empty_specs.mkdir()
+        missing = empty_specs / "mc" / f"{SPINE[0]}.md"
         refusals = (
             (("cut", "1.1.0"), env, "cut: 1.1.0 lacks the function create_tenant of 1.0.0\n", ""),
             (("cut", "1.0.0"), env, "cut: versions/1.0.0 exists already; a version is cut once\n",
@@ -388,6 +510,9 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
             (("cut", "1.1.0"), no_specs, "",
              "mc-db-contract cut: DEV_SPECS_DIR is not set: a cut names the specifications it"
              " was cut from\n"),
+            (("cut", "1.1.0"), env | {"DEV_SPECS_DIR": str(empty_specs)}, "",
+             f"mc-db-contract cut: {missing} is missing: a cut hashes each specification it is"
+             " cut from\n"),
         )  # fmt: skip
         for args, run_env, stdout, stderr in refusals:
             done = run_tool(*args, "--root", str(pair), env=run_env)
@@ -396,11 +521,13 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
             assert read_tree(pair) == pristine  # a refused cut leaves the tree as it was
 
         # Rule 5's table and column branches: the pair with create_tenant back, and the later
-        # version lacking the table lock, then lacking one column of it.
-        tenant_key = PLANTED / "tenant_key"
+        # version lacking the table lock, then lacking one column of it. Then a cut whose proof
+        # fails: the later version with a column application, which tenant_key refuses; the cut
+        # writes no versions/ and restores the version line.
         for branch, expected in (
             ("table", "cut: 1.1.0 lacks the table lock of 1.0.0\n"),
             ("column", "cut: 1.1.0 lacks the column lock.subject_id of 1.0.0\n"),
+            ("proof", "contract.tenant_key: lock: a column application on a table but tenant\n"),
         ):
             later = Path(folder) / f"pair-{branch}"
             shutil.copytree(CUT_PAIR, later)
@@ -415,15 +542,57 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
             if branch == "table":
                 (later / "tables" / "lock.sql").unlink()
                 (later / "reads" / "lock_by_hash.sql").unlink()
-                replace_once(declarations, '[table.lock]\nscope = "tenant"\nreason = ""\n', "")
+                replace_once(declarations, lock_entry, "")
                 replace_once(
                     declarations,
                     '[read.lock_by_hash]\nlogins = ["mc_api"]\ntables = ["lock"]\n',
                     "",
                 )
-            else:
+            elif branch == "column":
                 replace_once(later / "tables" / "lock.sql", "  subject_id uuid NOT NULL,\n", "")
+            else:
+                replace_once(
+                    later / "tables" / "lock.sql",
+                    "  subject_id uuid NOT NULL,\n",
+                    "  subject_id uuid NOT NULL,\n  application text,\n",
+                )
             unchanged = read_tree(later)
             done = run_tool("cut", "1.1.0", "--root", str(later), env=env)
             assert (done.returncode, done.stdout) == (1, expected), done.stdout + done.stderr
-            assert read_tree(later) == unchanged
+            assert read_tree(later) == unchanged  # no versions/1.1.0; the version line restored
+            assert not (later / "versions" / "1.1.0").exists()
+
+
+def test_ac_6_accept_walks_nothing_on_a_stack_that_is_not_this_sessions(clone: Clone) -> None:
+    """`./dev accept` in the scratch clone, a stack tree of its own whose stack is down (it has no
+    `deployments/local/.generated/`) and whose ledger is its own `DEV_LEDGER_DIR`: exit 2, and
+    `evidence/acceptance/` gains nothing. With the claim free, the walk takes it and gives it back;
+    with the claim another session holds, it waits (2 seconds here, by `DEV_CLAIM_WAIT_SECONDS`),
+    then names the holder and leaves its claim. 18.3 asks no walk of these."""
+    evidence = clone.path / "evidence" / "acceptance"
+    claim = Path(clone.env["DEV_LEDGER_DIR"]) / "stack-claim.md"
+    assert not (clone.path / GENERATED).exists()
+    written = read_tree(evidence)
+
+    down = clone.dev("accept", KEY)
+    assert down.returncode == 2, down.stdout + down.stderr
+    assert "the local stack is not up: ./dev up" in down.stderr, down.stderr
+    assert read_tree(evidence) == written
+    assert not claim.exists()  # taken for the walk, and given back
+
+    another = Path(tempfile.gettempdir()).resolve() / "another-session"
+    text = f"# The local stack is taken\n\nWorking tree: {another}\nAgent: codex\n"
+    claim.write_text(text, encoding="utf-8")
+    try:
+        held = run_dev(
+            "accept", KEY, env=clone.env | {"DEV_CLAIM_WAIT_SECONDS": "2"}, cwd=clone.path
+        )
+        assert held.returncode == 2, held.stdout + held.stderr
+        assert (
+            f"the local stack is still claimed by the session of {another} (codex), in {claim}"
+            " after 2 seconds"
+        ) in held.stderr, held.stderr
+        assert read_tree(evidence) == written
+        assert claim.read_text(encoding="utf-8") == text  # the other session's claim stays
+    finally:
+        claim.unlink(missing_ok=True)

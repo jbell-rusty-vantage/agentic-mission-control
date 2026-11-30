@@ -216,11 +216,26 @@ def read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
+def find_stack_file(name: str) -> Path:
+    """A generated file of the local stack, `deployments/local/.generated/<name>` of the working
+    tree that has `main` checked out. The contract package is the one finder of the stack's files
+    (`db` runs in the repository's environment, which holds it); this module reads them."""
+    from mission_control_db_contract import ContractError
+    from mission_control_db_contract.disposable import find_generated_folder
+
+    try:
+        return find_generated_folder(REPO_ROOT) / name
+    except ContractError as error:
+        raise NotReady("NO_STACK_TREE", str(error), "run ./dev in a clone") from None
+
+
 def source_path(reg: Registry, spec: dict[str, Any]) -> Path | None:
     if "secrets" in spec:
         return reg.workspace / ".secrets" / spec["secrets"]
     if "file" in spec:
         return reg.repo_root / spec["file"]
+    if "stack" in spec:
+        return find_stack_file(spec["stack"])
     return None
 
 
@@ -230,7 +245,13 @@ def role_names(spec: dict[str, Any]) -> list[str]:
 
 def role_view(reg: Registry, spec: dict[str, Any]) -> dict[str, Any]:
     """Where a role's credential lives and whether each name is set; never the value."""
-    path = source_path(reg, spec)
+    try:
+        path = source_path(reg, spec)
+    except ImportError:  # `planes` runs on the standard library: the stack's tree is not found
+        return {
+            "source": f"deployments/local/.generated/{spec['stack']} of the stack's tree",
+            "names": dict.fromkeys(role_names(spec), "read by ./dev db"),
+        }
     if path is None:
         containers = spec.get("containers") or [spec["container"]]
         return {
@@ -357,23 +378,12 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
 
 def find_plane_port(plane: dict[str, Any]) -> int:
     """A local plane's port: its `port`, or the value of its `port_setting` in the local stack's
-    `deployments/local/.generated/local.env` when the first `./dev up` wrote another there. The
-    stack's files are those of the working tree that has `main` checked out, found by the contract
-    package (`db` runs in the repository's environment, which holds it)."""
+    `local.env` when the first `./dev up` wrote another there (`find_stack_file`)."""
     setting = plane.get("port_setting")
     if setting:
-        from mission_control_db_contract import ContractError
-        from mission_control_db_contract.disposable import find_generated_folder
-        from mission_control_db_contract.disposable import read_env_file as read_stack_env
-
-        try:
-            local_env = find_generated_folder(REPO_ROOT) / "local.env"
-        except ContractError as error:
-            raise NotReady("NO_STACK_TREE", str(error), "run ./dev in a clone") from None
-        if local_env.is_file():
-            value = read_stack_env(local_env).get(str(setting), "")
-            if value.isdigit():
-                return int(value)
+        value = read_env_file(find_stack_file("local.env")).get(str(setting), "")
+        if value.isdigit():
+            return int(value)
     return int(plane["port"])
 
 
@@ -699,6 +709,8 @@ def open_session(
                 "DATABASE_REMOTE", "--database applies to local planes only", "drop --database"
             )
         cred.connect["dbname"] = args.database
+    elif plane["location"] == "local" and plane.get("database"):
+        cred.connect["dbname"] = str(plane["database"])  # the plane's database: the default
     return Session(reg, args.plane, plane, cred, write), notice
 
 
@@ -949,7 +961,9 @@ def build_parser() -> argparse.ArgumentParser:
             action="store_true",
             help="allow a remote non-reader login or a remote write",
         )
-        p.add_argument("--database", help="another database on a local plane")
+        p.add_argument(
+            "--database", help="another database on a local plane (default: the plane's database)"
+        )
 
     status = dv.add_parser(
         "status",

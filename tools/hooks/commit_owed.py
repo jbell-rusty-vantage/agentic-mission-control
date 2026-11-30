@@ -327,15 +327,24 @@ def classify(repo: Path, commit: str) -> Owed | None:
     return None if owed.empty() else owed
 
 
-def queue_dir(repo: Path) -> Path:
-    """The owed queue: in the ledger where there is one, else inside `.git`, never committed."""
-    name = repo.name
-    ledger = os.environ.get("DEV_LEDGER_DIR")
-    if ledger and Path(ledger).is_dir():
-        return Path(ledger) / "owed" / name
+def find_ledger(repo: Path) -> Path | None:
+    """The ledger: `DEV_LEDGER_DIR` when it names a folder, else the first `.ledger` folder of the
+    repository or a folder above it; None when there is none. The one finder of the ledger: the
+    stack's claim (`tools/dev/stack.py`) is found by it too."""
+    named = os.environ.get("DEV_LEDGER_DIR")
+    if named and Path(named).is_dir():
+        return Path(named)
     for parent in [repo, *repo.parents]:
         if (parent / ".ledger").is_dir():
-            return parent / ".ledger" / "owed" / name
+            return parent / ".ledger"
+    return None
+
+
+def queue_dir(repo: Path) -> Path:
+    """The owed queue: in the ledger where there is one, else inside `.git`, never committed."""
+    ledger = find_ledger(repo)
+    if ledger is not None:
+        return ledger / "owed" / repo.name
     git_dir = git(repo, "rev-parse", "--absolute-git-dir").strip()
     return Path(git_dir or repo / ".git") / "owed"
 

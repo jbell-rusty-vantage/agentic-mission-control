@@ -55,6 +55,27 @@ BEGIN
   )
   SELECT array_agg(checkpoint_ns), array_agg(checkpoint_id) INTO v_key_ns, v_key_id FROM keys;
 
+  -- reading: a row that names a hash forms a holder id under the target thread for 07's use_blob, bounded at
+  -- 1,000 characters; a copy whose holder id would pass it is checkpoint_copy_invalid before anything is written,
+  -- so that 07's BLOB_INVALID cannot rise inside this function (the completeness review of MCB-5, CO-15).
+  IF EXISTS (
+    SELECT 1 FROM mission_control.provider_checkpoint c
+    JOIN unnest(v_key_ns, v_key_id) AS k (checkpoint_ns, checkpoint_id)
+      ON k.checkpoint_ns = c.checkpoint_ns AND k.checkpoint_id = c.checkpoint_id
+    WHERE c.tenant_id = v_tenant AND c.thread_id = p_from_thread_id AND c.body_hash IS NOT NULL
+      AND char_length(p_to_thread_id) + 2 + char_length(c.checkpoint_ns) + char_length(c.checkpoint_id) > 1000
+  ) OR EXISTS (
+    SELECT 1 FROM mission_control.provider_checkpoint_write w
+    JOIN unnest(v_key_ns, v_key_id) AS k (checkpoint_ns, checkpoint_id)
+      ON k.checkpoint_ns = w.checkpoint_ns AND k.checkpoint_id = w.checkpoint_id
+    WHERE w.tenant_id = v_tenant AND w.thread_id = p_from_thread_id AND w.value_hash IS NOT NULL
+      AND char_length(p_to_thread_id) + 4 + char_length(w.checkpoint_ns) + char_length(w.checkpoint_id)
+        + char_length(w.task_id) + char_length(w.idx::text) > 1000
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC606', MESSAGE = 'checkpoint_copy_invalid',
+      DETAIL = json_build_object('to_thread_id', p_to_thread_id, 'field', 'holder_id')::text;
+  END IF;
+
   -- the checkpoints; rows of the target that exist are left
   FOR v_row IN
     INSERT INTO mission_control.provider_checkpoint (tenant_id, thread_id, checkpoint_ns, checkpoint_id,

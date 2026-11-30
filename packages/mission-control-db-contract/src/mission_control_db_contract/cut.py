@@ -25,8 +25,8 @@ from pathlib import Path
 from mission_control_db_contract.assemble import assemble_schema
 from mission_control_db_contract.errors import ContractError
 from mission_control_db_contract.generate import copy_wrappers, generate, read_manifest
-from mission_control_db_contract.install import parse_version
-from mission_control_db_contract.prove import find_version_before, prove
+from mission_control_db_contract.install import find_version_before, parse_version
+from mission_control_db_contract.prove import prove
 from mission_control_db_contract.sources import (
     read_schema_shape,
     read_sources,
@@ -43,7 +43,7 @@ SPINE = (
 
 def find_missing_objects(root: Path, version: str, schema_sql: str) -> list[str]:
     """Rule 5: what the version lacks of the version before with the same first number."""
-    earlier = find_version_before(root, version)
+    earlier = find_version_before(version, root / "versions")
     if earlier is None:
         return []
     old_tables, old_functions = read_schema_shape(
@@ -68,7 +68,7 @@ def find_missing_objects(root: Path, version: str, schema_sql: str) -> list[str]
 
 def list_specification_keys(root: Path, version: str, named: Sequence[str]) -> list[str]:
     """The keys a version is cut from: the version before's, or the spine's, then those named."""
-    earlier = find_version_before(root, version)
+    earlier = find_version_before(version, root / "versions")
     keys: list[str] = list(SPINE)
     if earlier is not None:
         listed = read_manifest(root / "versions" / earlier).get("specifications", [])

@@ -95,18 +95,18 @@ def read_columns(body: str) -> tuple[str, ...]:
     return tuple(columns)
 
 
-def _text(path: Path) -> str:
+def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def _list(entry: dict[str, object], key: str, where: str) -> tuple[str, ...]:
+def _read_list(entry: dict[str, object], key: str, where: str) -> tuple[str, ...]:
     value = entry.get(key, [])
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise ContractError(f"declarations.toml: {where}: {key} must be a list of strings")
     return tuple(value)
 
 
-def _scope(entry: dict[str, object], where: str) -> str:
+def _read_scope(entry: dict[str, object], where: str) -> str:
     scope = entry.get("scope")
     if scope not in ("tenant", "installation"):
         raise ContractError(f'declarations.toml: {where}: scope must be "tenant" or "installation"')
@@ -160,7 +160,7 @@ def read_sources(root: Path) -> Sources:
     if not declarations_path.is_file():
         raise ContractError(f"{root}: no declarations.toml")
     try:
-        declarations = tomllib.loads(_text(declarations_path))
+        declarations = tomllib.loads(_read_text(declarations_path))
     except tomllib.TOMLDecodeError as error:
         raise ContractError(f"declarations.toml does not parse: {error}") from error
     declared_tables: dict[str, dict[str, object]] = declarations.get("table", {})
@@ -170,7 +170,7 @@ def read_sources(root: Path) -> Sources:
 
     tables: list[Table] = []
     for path in sorted((root / "tables").glob("*.sql")):
-        text = _text(path)
+        text = _read_text(path)
         relative = f"tables/{path.name}"
         files.append(relative)
         matches = CREATE_TABLE.findall(text)
@@ -181,7 +181,7 @@ def read_sources(root: Path) -> Sources:
         where = f"[table.{path.stem}]"
         if path.stem not in declared_tables:
             raise ContractError(f"declarations.toml: no {where} for {relative}")
-        scope = _scope(declared_tables[path.stem], where)
+        scope = _read_scope(declared_tables[path.stem], where)
         columns = read_columns(matches[0][1])
         has_tenant = "tenant_id" in columns or path.stem == "tenant"
         if scope == "tenant" and not has_tenant:
@@ -208,7 +208,7 @@ def read_sources(root: Path) -> Sources:
     functions: list[Function] = []
     for folder in ("internal", "functions"):
         for path in sorted((root / folder).glob("*.sql")):
-            text = _text(path)
+            text = _read_text(path)
             relative = f"{folder}/{path.name}"
             files.append(relative)
             names = CREATE_FUNCTION.findall(text)
@@ -225,18 +225,18 @@ def read_sources(root: Path) -> Sources:
             entry = declared_functions.get(path.stem)
             if entry is None:
                 raise ContractError(f"declarations.toml: no {where} for {relative}")
-            scope = _scope(entry, where)
-            logins = _list(entry, "logins", where)
+            scope = _read_scope(entry, where)
+            logins = _read_list(entry, "logins", where)
             _check_logins(logins, where)
             if folder == "internal" and logins:
                 raise ContractError(
                     f"declarations.toml: {where}: an internal function is granted no login"
                 )
-            reads = _list(entry, "reads", where)
+            reads = _read_list(entry, "reads", where)
             raw_writes = entry.get("writes", {})
             if not isinstance(raw_writes, dict):
                 raise ContractError(f"declarations.toml: {where}: writes must be a table")
-            writes = {t: _list(raw_writes, t, where) for t in raw_writes}
+            writes = {t: _read_list(raw_writes, t, where) for t in raw_writes}
             if scope == "installation":
                 for table in (*reads, *writes):
                     if table not in table_names:
@@ -256,16 +256,16 @@ def read_sources(root: Path) -> Sources:
 
     reads_found: list[Read] = []
     for path in sorted((root / "reads").glob("*.sql")):
-        text = _text(path)
+        text = _read_text(path)
         relative = f"reads/{path.name}"
         files.append(relative)
         where = f"[read.{path.stem}]"
         entry = declared_reads.get(path.stem)
         if entry is None:
             raise ContractError(f"declarations.toml: no {where} for {relative}")
-        logins = _list(entry, "logins", where)
+        logins = _read_list(entry, "logins", where)
         _check_logins(logins, where)
-        tables_named = _list(entry, "tables", where)
+        tables_named = _read_list(entry, "tables", where)
         for table in tables_named:
             if table not in table_names:
                 raise ContractError(f"declarations.toml: {where}: {table} is no table")
@@ -303,7 +303,7 @@ def read_sources(root: Path) -> Sources:
 
 def read_source_version(root: Path) -> str:
     """The version in the source of contract_version(): its version line."""
-    text = _text(root / "functions" / "contract_version.sql")
+    text = _read_text(root / "functions" / "contract_version.sql")
     found = VERSION_LINE.findall(text)
     if len(found) != 1:
         raise ContractError("functions/contract_version.sql: no single line RETURN '<version>';")

@@ -11,10 +11,14 @@ list is `not_built`, and its test is not run. One that it lists is `fail` when t
 for it, or when its test fails or is skipped. A criterion's test is a function
 `test_ac_<n>_<words>`. It exits 1 on any `fail`, and 2 when it could not run.
 
-Every walk is made against the stack `./dev up` started (18.3). Before it walks, it reads the
+Every walk is made against the stack `./dev up` started (18.3), and holds the stack's claim while
+it walks: `tools/dev/stack.py claim` takes it when it is free, and waits while another session
+holds it, trying every 5 seconds, at most 30 minutes; after that wait it exits 2 naming the holder
+and writes nothing. A claim it took it gives back after the walk, whatever the outcome; one this
+session held already stays (7.4, 15.2; 02's BUILD-QUESTIONS.md, entry 24). Then it reads the
 stack's versions with `tools/dev/stack.py versions`: PostgreSQL's, the Temporal server's and the
-contract's. When the stack does not answer, or while another session holds the stack's claim, it
-exits 2 and writes nothing (7.4, 15.2; 02's BUILD-QUESTIONS.md, entry 1).
+contract's. When the stack does not answer it exits 2 and writes nothing (02's BUILD-QUESTIONS.md,
+entry 1).
 """
 
 from __future__ import annotations
@@ -151,20 +155,48 @@ def read_versions(uv: str) -> dict[str, object]:
     }
 
 
+def run_stack(uv: str, verb: str) -> subprocess.CompletedProcess[str]:
+    """An entry of `tools/dev/stack.py`, in the repository's environment."""
+    return subprocess.run(
+        [uv, "run", "--no-sync", "python", "-X", "utf8", str(STACK), verb],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+
+
+def name_stack_failure(done: subprocess.CompletedProcess[str]) -> str:
+    reason = done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "no answer"
+    return reason.removeprefix("dev: ")
+
+
+def take_stack_claim(uv: str) -> bool:
+    """The stack's claim for the walk, waited for while another session holds it. True when this
+    walk took it, and so gives it back."""
+    done = run_stack(uv, "claim")
+    if done.returncode != 0:
+        raise AcceptanceError(
+            f"the local stack is not this session's ({name_stack_failure(done)})"
+            "\n  fix: wait for the walk of the session that claims it, or remove its claim when"
+            " that session is gone"
+        )
+    return bool(json.loads(done.stdout)["taken"])
+
+
+def give_back_stack_claim(uv: str) -> None:
+    done = run_stack(uv, "give-back")
+    if done.returncode != 0:
+        print(f"dev: the claim was not given back: {name_stack_failure(done)}", file=sys.stderr)
+
+
 def read_stack_versions(uv: str) -> dict[str, object]:
     """PostgreSQL's, the Temporal server's and the contract's versions, from the running stack.
 
     The stack answers when `stack.py versions` does: no other session holds its claim, PostgreSQL
     takes the admin login, Temporal answers, the custody bucket answers a signed HeadBucket.
     Otherwise the walk is not made."""
-    done = subprocess.run(
-        [uv, "run", "--no-sync", "python", "-X", "utf8", str(STACK), "versions"],
-        cwd=ROOT, capture_output=True, text=True, check=False,
-    )  # fmt: skip
+    done = run_stack(uv, "versions")
     if done.returncode != 0:
-        reason = done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "no answer"
         raise AcceptanceError(
-            f"the local stack does not answer for this session ({reason.removeprefix('dev: ')})"
+            f"the local stack does not answer for this session ({name_stack_failure(done)})"
             "\n  fix: ./dev up, or wait for the walk of the session that claims it"
         )
     versions = json.loads(done.stdout)
@@ -191,8 +223,13 @@ def accept_one(key: str) -> int:
     selected = [
         test for criterion in criteria if criterion in built for test in tests.get(criterion, [])
     ]
-    versions = read_versions(uv)  # first: a stack that is down stops the walk before it writes
-    ran = run_tests(uv, file, selected) if selected else {}
+    taken = take_stack_claim(uv)
+    try:
+        versions = read_versions(uv)  # first: a stack that is down stops the walk before it writes
+        ran = run_tests(uv, file, selected) if selected else {}
+    finally:
+        if taken:
+            give_back_stack_claim(uv)
     results = []
     for criterion in criteria:
         if criterion not in built:

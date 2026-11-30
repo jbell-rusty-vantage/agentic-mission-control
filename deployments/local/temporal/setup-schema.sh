@@ -7,7 +7,10 @@ set -eu
 : "${POSTGRES_SEEDS:?POSTGRES_SEEDS is required}"
 : "${POSTGRES_USER:?POSTGRES_USER is required}"
 
-nc -z -w 10 "${POSTGRES_SEEDS}" "${DB_PORT:-5432}"
+if ! nc -z -w 10 "${POSTGRES_SEEDS}" "${DB_PORT:-5432}"; then
+  echo "the store ${POSTGRES_SEEDS} did not answer on port ${DB_PORT:-5432} within 10 seconds" >&2
+  exit 1
+fi
 
 # Run a step; a failure that says "already exists" is the state it would make, any other stops.
 run_step() {
