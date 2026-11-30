@@ -20,16 +20,17 @@ The first issue of build step 1. The commit before it is tagged `step-0` (`ca804
   `tests/enforcers/test_enforcers_fire.py`. The `pre-commit` hook runs it. It refuses in a clone whose hooks
   are not installed, unless the variable `CI` is set.
 - `tools/quality/waiting.toml` lists every path of today's code at `step-0` with the step by whose gate it
-  must be gone: 4,757 files in 1,074 entries. Off it: the files MCB-2 changed or moved (`dev`, `dev.ps1`,
-  `.pre-commit-config.yaml`, `pyproject.toml`, `AGENTS.md`, `docs/BUILD.md`, today's `./dev` and `planes`),
-  `config/planes.toml`, which `planes` reads, and `tools/hooks/`, the two passes in their home (02's build
-  questions 6 and 10). The Waiting enforcer holds it with `waiting.grown`,
-  `waiting.stale` and, at a gate, `waiting.due`. **It only shrinks**: a commit that moves, deletes or
-  refactors a waiting file removes its entry, or narrows its folder, in that same commit.
+  must be gone: 4,758 files in 1,075 entries. Off it: the files MCB-2 changed or moved (`dev`, `dev.ps1`,
+  `.pre-commit-config.yaml`, `pyproject.toml`, `AGENTS.md`, `docs/BUILD.md`, today's `./dev` and `planes`)
+  and `tools/hooks/`, the two passes in their home (02's build question 10). `config/planes.toml`, which
+  `planes` reads, waits with step 1: added in `c844421` past the hook, by John's ruling (question 6). The
+  Waiting enforcer holds the list with `waiting.grown`, `waiting.stale` and, at a gate, `waiting.due`.
+  **It only shrinks**: a commit that moves, deletes or refactors a waiting file removes its entry, or narrows
+  its folder, in that same commit.
 - `./dev accept <key>` walks `tests/acceptance/test_<key>.py` and writes `evidence/acceptance/<key>.json`;
   `tests/acceptance/built.toml` lists the criteria that are built. 02's AC-8 is the first.
-- Today's `./dev` lives in `tools/dev/`: `status`, `doctor`, `trace`, `planes list|show` and `db` are kept; `planes check` (17.3), `test` and
-  `check --full` are gone. A new rule plugs in as one file `tools/quality/<enforcer>.py` on
+- Today's `./dev` lives in `tools/dev/`: `status`, `doctor`, `trace`, `planes list|show` and `db` are kept;
+  `planes check` (17.3), `test` and `check --full` are gone. A new rule plugs in as one file `tools/quality/<enforcer>.py` on
   `tools/quality/_enforcer.py`, with one folder `tests/enforcers/<enforcer>/<rule>/` for each rule.
 
 ## Next
