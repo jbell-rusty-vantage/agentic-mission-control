@@ -1,0 +1,10 @@
+# 7.2: Mapping[K, T], K a NewType of str.
+group: shape
+type:
+  Mapping:
+  - NewType[str]
+  - int
+schema:
+  type: object
+  additionalProperties:
+    type: integer

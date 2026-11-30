@@ -1,0 +1,5 @@
+# A2: the local is not in the hash (R-01-39).
+group: contract_hash
+entry:
+  local: true
+differs: false

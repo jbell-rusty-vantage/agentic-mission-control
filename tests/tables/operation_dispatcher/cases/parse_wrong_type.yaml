@@ -1,0 +1,31 @@
+# A5 parse step 4: a value that does not fit its field's schema.
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  fields:
+    workflow_id: w
+    limit: ten
+  document: x
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+  retry_safe: false
+  what: 'submit_thing: The request does not fit the operation.'
+  reason: wrong_type
+  why: The field `limit` is not an integer.

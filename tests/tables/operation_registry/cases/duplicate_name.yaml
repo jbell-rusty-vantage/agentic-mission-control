@@ -1,0 +1,5 @@
+# A1 step 2: the same name registered a second time.
+group: register
+before:
+- register: {}
+raises: duplicate_name

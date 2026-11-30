@@ -1,0 +1,9 @@
+# A1 step 9: a request field named `json`.
+group: register
+entry:
+  request:
+    dataclass: Reserved
+    fields:
+    - name: json
+      type: str
+raises: reserved_field

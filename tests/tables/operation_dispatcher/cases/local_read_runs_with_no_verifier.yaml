@@ -1,0 +1,21 @@
+# A5 dispatch_local: a local read runs with no verifier and no credential (R-01-49).
+group: local
+token: null
+local_operation:
+  name: explain_code
+  request:
+    dataclass: Explain
+    fields:
+    - name: code
+      type: str
+  handler:
+  - reply:
+      ok: true
+call:
+  via: dispatch_local
+  fields:
+    code: UNAUTHENTICATED
+  request_id: l-1
+reply:
+  ok: true
+request_id: l-1

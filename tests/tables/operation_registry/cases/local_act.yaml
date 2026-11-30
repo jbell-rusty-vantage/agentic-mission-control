@@ -1,0 +1,6 @@
+# A1 step 12: an act with a local handler.
+group: register
+entry:
+  mode: act
+  local: true
+raises: local_act

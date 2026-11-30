@@ -1,0 +1,30 @@
+# A5 parse step 3: a field with no default has no key.
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  fields:
+    limit: 3
+  document: x
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+  retry_safe: false
+  what: 'submit_thing: The request does not fit the operation.'
+  reason: missing_field
+  why: The request lacks the field `workflow_id`.

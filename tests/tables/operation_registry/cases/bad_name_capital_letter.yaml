@@ -1,0 +1,5 @@
+# A1 step 1: a capital letter.
+group: register
+entry:
+  name: Show_Status
+raises: bad_name

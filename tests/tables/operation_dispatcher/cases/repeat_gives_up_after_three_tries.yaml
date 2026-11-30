@@ -1,0 +1,31 @@
+# A6: a handler that raises on every try gives, after three tries, the refusal as needs_person,
+# retry_safe false, its code and reason unchanged, and A6's remedy; every try one request id.
+group: repeat
+entries:
+- name: show_thing
+  handler:
+  - raise: StoreUnavailable
+    reason: database
+call:
+  name: show_thing
+  via: dispatch_for_agent
+  transport: mcp
+  request_id: agent-2
+refusals:
+- code: STORE_UNAVAILABLE
+  reason: database
+  kind: needs_person
+  retry_safe: false
+  remedy:
+    text: 'Tell the person: database could not be reached after 3 tries.'
+    edit: null
+request_id: agent-2
+handler:
+  calls: 3
+  request_ids:
+  - agent-2
+  - agent-2
+  - agent-2
+waits:
+- 0.5
+- 2.0

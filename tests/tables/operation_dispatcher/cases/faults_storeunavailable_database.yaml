@@ -1,0 +1,21 @@
+# A5 step 0: a handler that raises StoreUnavailable("database") gives STORE_UNAVAILABLE, reason database, passing.
+group: faults
+entries:
+- name: show_thing
+  handler:
+  - raise: StoreUnavailable
+    reason: database
+call:
+  name: show_thing
+refusals:
+- code: STORE_UNAVAILABLE
+  reason: database
+  kind: passing
+  retry_safe: true
+  why: A store did not answer.
+  remedy:
+    text: Send the same call again.
+    edit: null
+handler:
+  calls: 1
+log: []

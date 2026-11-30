@@ -1,0 +1,5 @@
+# A1 step 1: five words.
+group: register
+entry:
+  name: show_status_of_every_store
+raises: bad_name

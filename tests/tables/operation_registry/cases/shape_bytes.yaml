@@ -1,0 +1,6 @@
+# 7.2: bytes, allowed only as the document field (A1 holds where).
+group: shape
+type: bytes
+schema:
+  type: string
+  contentEncoding: binary

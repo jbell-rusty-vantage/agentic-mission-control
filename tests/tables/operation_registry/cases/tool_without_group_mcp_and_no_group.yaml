@@ -1,0 +1,5 @@
+# A1 step 10: `mcp` in the surfaces and no group.
+group: register
+entry:
+  group: null
+raises: tool_without_group

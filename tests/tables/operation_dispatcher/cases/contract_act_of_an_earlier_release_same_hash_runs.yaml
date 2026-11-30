@@ -1,0 +1,36 @@
+# A5 step 4: an act from an earlier release whose hash is the same runs.
+group: contract
+release: 0.2.0
+entries:
+- name: cancel_run
+  mode: act
+  request:
+    dataclass: CancelRequest
+    fields:
+    - name: run_id
+      type: str
+    - name: reason
+      type: str
+      default: ''
+earlier:
+  0.1.0:
+  - name: cancel_run
+    mode: act
+    request:
+      dataclass: CancelRequest
+      fields:
+      - name: run_id
+        type: str
+      - name: reason
+        type: str
+        default: ''
+call:
+  name: cancel_run
+  mode: act
+  fields:
+    run_id: r-1
+  client_release: 0.1.0
+reply:
+  ok: true
+handler:
+  calls: 1

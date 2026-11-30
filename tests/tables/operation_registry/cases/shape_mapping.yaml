@@ -1,0 +1,10 @@
+# 7.2: Mapping[str, T].
+group: shape
+type:
+  Mapping:
+  - str
+  - bool
+schema:
+  type: object
+  additionalProperties:
+    type: boolean

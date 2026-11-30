@@ -1,0 +1,32 @@
+# A5 step 7 and 5.5: a refusal with a code of the edge is a defect: INTERNAL_ERROR, logged.
+group: handler
+entries:
+- name: show_thing
+  handler:
+  - refusal:
+      code: STORE_UNAVAILABLE
+      reason: database
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: GRANT_MISSING
+  kind: needs_person
+- code: PLAN_LIMIT
+  kind: needs_person
+call:
+  name: show_thing
+  request_id: h-1
+refusals:
+- code: INTERNAL_ERROR
+  reason: null
+  kind: needs_person
+  retry_safe: false
+  what: 'show_thing: Mission Control failed.'
+  why: Mission Control failed. The request id names the fault in its log.
+  remedy:
+    text: Give the request id to the installation's owner.
+    edit: null
+log:
+- event: defect
+  codes:
+  - STORE_UNAVAILABLE

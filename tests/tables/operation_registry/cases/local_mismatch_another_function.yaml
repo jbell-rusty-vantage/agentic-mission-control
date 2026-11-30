@@ -1,0 +1,10 @@
+# A1 step 13: the line has another function.
+group: register
+local_operations:
+- name: show_status
+  request: entry
+  document_field: null
+  local: other
+entry:
+  local: true
+raises: local_mismatch

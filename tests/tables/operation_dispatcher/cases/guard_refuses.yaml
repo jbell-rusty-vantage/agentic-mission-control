@@ -1,0 +1,24 @@
+# A5 step 6: a guard that refuses: its refusal is the result, and the handler
+# does not run (R-01-57).
+group: guard
+entries:
+- name: show_thing
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: GRANT_MISSING
+  kind: needs_person
+- code: PLAN_LIMIT
+  kind: needs_person
+guards:
+- refuse:
+    code: GRANT_MISSING
+call:
+  name: show_thing
+refusals:
+- code: GRANT_MISSING
+  kind: needs_person
+handler:
+  calls: 0
+guards_called:
+- 0

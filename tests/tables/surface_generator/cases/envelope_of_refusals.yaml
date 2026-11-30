@@ -1,0 +1,49 @@
+# A6 and 5.5: refusals give request_id and refusals, in their order, each with every field of
+# the refusal shape, and no reply.
+group: envelope
+request_id: r-1
+refusals:
+- code: REQUEST_INVALID
+  reason: unknown_field
+  kind: fixable
+  what: 'show_status: The request does not fit the operation.'
+  why: The request has a field `verbose` that the operation does not take.
+  remedy: Send the fields the operation names, each with its type.
+  fingerprint: sha256:1111111111111111111111111111111111111111111111111111111111111111
+- code: STORE_UNAVAILABLE
+  reason: database
+  kind: passing
+  retry_safe: true
+  what: 'show_status: A store did not answer.'
+  why: A store did not answer.
+  remedy: Send the same call again.
+  fingerprint: sha256:2222222222222222222222222222222222222222222222222222222222222222
+envelope:
+  request_id: r-1
+  refusals:
+  - code: REQUEST_INVALID
+    reason: unknown_field
+    where: ''
+    what: 'show_status: The request does not fit the operation.'
+    why: The request has a field `verbose` that the operation does not take.
+    retry_safe: false
+    remedy:
+      text: Send the fields the operation names, each with its type.
+      edit: null
+    see: refusal:REQUEST_INVALID
+    kind: fixable
+    fingerprint: sha256:1111111111111111111111111111111111111111111111111111111111111111
+    detail_ref: null
+  - code: STORE_UNAVAILABLE
+    reason: database
+    where: ''
+    what: 'show_status: A store did not answer.'
+    why: A store did not answer.
+    retry_safe: true
+    remedy:
+      text: Send the same call again.
+      edit: null
+    see: refusal:STORE_UNAVAILABLE
+    kind: passing
+    fingerprint: sha256:2222222222222222222222222222222222222222222222222222222222222222
+    detail_ref: null

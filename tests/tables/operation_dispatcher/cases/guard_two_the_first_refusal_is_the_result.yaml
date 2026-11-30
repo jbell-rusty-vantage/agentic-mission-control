@@ -1,0 +1,26 @@
+# A5 step 6: two guards that refuse: the first refusal is the result; the second is not asked.
+group: guard
+entries:
+- name: show_thing
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: GRANT_MISSING
+  kind: needs_person
+- code: PLAN_LIMIT
+  kind: needs_person
+guards:
+- allow: true
+- refuse:
+    code: GRANT_MISSING
+- refuse:
+    code: PLAN_LIMIT
+call:
+  name: show_thing
+refusals:
+- code: GRANT_MISSING
+handler:
+  calls: 0
+guards_called:
+- 0
+- 1

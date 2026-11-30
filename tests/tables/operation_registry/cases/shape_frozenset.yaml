@@ -1,0 +1,8 @@
+# 7.2: frozenset[T].
+group: shape
+type:
+  frozenset: int
+schema:
+  type: array
+  items:
+    type: integer

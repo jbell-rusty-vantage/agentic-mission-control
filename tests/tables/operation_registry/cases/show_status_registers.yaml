@@ -1,0 +1,3 @@
+# A1: SHOW_STATUS of 7.3 passes every rule and is stored.
+group: register
+registers: true

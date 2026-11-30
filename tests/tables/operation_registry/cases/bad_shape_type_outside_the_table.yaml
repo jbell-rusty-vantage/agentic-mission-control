@@ -1,0 +1,9 @@
+# A1 step 7: a reply field typed set[str].
+group: register
+entry:
+  reply:
+    dataclass: SetReply
+    fields:
+    - name: names
+      type: set[str]
+raises: bad_shape

@@ -1,0 +1,21 @@
+# A5 step 0: a handler that raises ServiceUnavailable("temporal") gives SERVICE_UNAVAILABLE, reason temporal, passing.
+group: faults
+entries:
+- name: show_thing
+  handler:
+  - raise: ServiceUnavailable
+    reason: temporal
+call:
+  name: show_thing
+refusals:
+- code: SERVICE_UNAVAILABLE
+  reason: temporal
+  kind: passing
+  retry_safe: true
+  why: A service did not answer.
+  remedy:
+    text: Send the same call again.
+    edit: null
+handler:
+  calls: 1
+log: []

@@ -1,0 +1,9 @@
+# A1 step 7: a reply holds no bytes.
+group: register
+entry:
+  reply:
+    dataclass: BytesReply
+    fields:
+    - name: data
+      type: bytes
+raises: bad_shape

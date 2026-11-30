@@ -1,0 +1,186 @@
+"""The types of the edge (01, 7.2): what an entry declares, what a call carries, what comes back.
+
+Every type of 01's 7.2 is declared here, in the domain layer, so that the registry imports nothing
+from a later layer; the two faults alone are the application layer's
+(`application/ports/faults.py`).
+`Refusal`, `Remedy` and `Edit` are 03's types (03, 5.9; FV-D56), used unchanged: they are declared
+here until 03 builds its compiler's home, which then holds them and this file imports them.
+`LocalOperation` (01, 7.6) is here too, because `local_operations.py` imports nothing outside the
+domain layer.
+
+Pure: no connection, no clock.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+from typing import Any, Literal, NewType
+from uuid import UUID
+
+PrincipalKind = Literal["person", "agent", "run", "service"]  # FV-D134 PG-1
+OperationMode = Literal["read", "act"]  # SD-172
+Transport = Literal["api", "mcp", "socketio"]  # how a call arrived
+Surface = Literal["api", "mcp", "cli", "socketio", "sdk"]  # what is generated for an entry
+ToolGroup = Literal["find_and_author", "launch_and_watch", "steer", "points_and_forks", "people"]
+ProcessName = Literal["api", "scheduler", "work", "ingress"]
+FailureKind = Literal["passing", "fixable", "needs_person"]  # FV-D56; the same type as 03's
+
+TenantId = NewType("TenantId", UUID)
+PrincipalId = NewType("PrincipalId", UUID)
+Hash = NewType("Hash", str)  # "sha256:" and 64 lower-case hex digits, as in 03
+
+type JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
+
+
+@dataclass(frozen=True)
+class Actor:
+    principal: PrincipalId  # names a principal row (SD-150)
+    kind: PrincipalKind  # read from that row (SD-135)
+
+
+@dataclass(frozen=True)
+class CallContext:
+    """What a handler is told about the call. Only the Request verifier builds one (R-01-53)."""
+
+    tenant: TenantId  # from the caller's principal row, never from the request
+    application: str  # the tenant's application (01, section 8, `tenant`)
+    subject: PrincipalId  # the person the act is for; set once by the verifier (SD-136)
+    actor_chain: tuple[Actor, ...]  # outermost first; at least one; the last one is the caller
+    authority: Mapping[str, JsonValue]  # what let the call through; its forms are 22's and 04's
+    request_id: str
+    transport: Transport
+    client_release: str | None  # what the client stated; None when it stated nothing
+
+
+# (call, request) -> reply | Refusal | tuple[Refusal, ...]
+Handler = Callable[[CallContext, Any], Awaitable[Any]]
+# (request) -> reply | Refusal | tuple[Refusal, ...]; pure
+LocalHandler = Callable[[Any], Any]
+
+
+@dataclass(frozen=True)
+class OperationEntry:
+    """One operation, as the specification that owns it writes it (01, 5.1); A1 holds it."""
+
+    name: str  # one to four words of `[a-z][a-z0-9]*` joined by `_`; at most 40 characters
+    mode: OperationMode
+    principals: frozenset[PrincipalKind]  # not empty
+    person_only: bool
+    features: tuple[str, ...]  # feature card keys; not empty
+    owner: str  # the canon name of the module that owns the handler
+    request: type  # a frozen dataclass; its fields are the operation's fields
+    reply: type  # a frozen dataclass
+    summary: str  # one to 500 characters, one line; facts only
+    group: ToolGroup | None  # None exactly when "mcp" is not in `surfaces`
+    surfaces: frozenset[Surface]  # no default: an entry states them; `sdk` is refused until step 13
+    document_field: str | None  # the one request field, of type `bytes`, that is a document
+    handler: Handler
+    local: LocalHandler | None = None  # set only for a read that needs no server (R-01-49)
+
+
+@dataclass(frozen=True)
+class EntryFacts:
+    """An entry without its handlers: what is published and hashed (01, 5.6)."""
+
+    name: str
+    mode: OperationMode
+    principals: tuple[PrincipalKind, ...]  # sorted
+    person_only: bool  # published under the key `personOnly` (FV-D134 PG-52)
+    features: tuple[str, ...]  # sorted
+    owner: str
+    request_schema: Mapping[str, JsonValue]  # shape(entry.request)
+    reply_schema: Mapping[str, JsonValue]  # shape(entry.reply)
+    summary: str
+    group: ToolGroup | None
+    surfaces: tuple[Surface, ...]  # sorted
+    document_field: str | None
+    local: bool
+    contract_hash: Hash
+
+
+@dataclass(frozen=True)
+class CodeFacts:
+    """One refusal code, as a surface needs it (01, 5.6)."""
+
+    code: str
+    owner: str  # the canon name of the module that returns it
+    kind: FailureKind
+    retry_safe: bool
+    status: int  # the API's HTTP status
+    exit: int  # `missionctl`'s exit status
+    meaning: str  # one sentence: what the code means
+    remedy: str  # one sentence: what to change
+
+
+@dataclass(frozen=True)
+class RegistrySnapshot:
+    release: str
+    entries: Mapping[str, EntryFacts]  # by name
+    codes: Mapping[str, CodeFacts]  # by code
+    registry_hash: Hash  # over the canonical JSON of `entries` and `codes`
+
+
+@dataclass(frozen=True)
+class Presented:
+    """What a binder hands the dispatcher, before anything is trusted (01, 5.3)."""
+
+    token: str | None  # the bearer credential, or None
+    transport: Transport
+    client_release: str | None
+    request_id: str | None
+
+
+@dataclass(frozen=True)
+class Edit:
+    """03's: one mechanical change that fixes a refusal. The edge never proposes one."""
+
+    op: Literal["replace", "add", "remove"]
+    pointer: str
+    value: JsonValue | None = None
+
+
+@dataclass(frozen=True)
+class Remedy:
+    """03's: what to do next."""
+
+    text: str
+    edit: Edit | None = None
+
+
+@dataclass(frozen=True)
+class Refusal:
+    """03's one refusal shape (03, 5.9; FV-D56). The edge fills its own as 01's 5.5 gives."""
+
+    code: str
+    reason: str | None  # None where the code has no reasons
+    where: (
+        str  # a JSON pointer; empty for a refusal of the act itself, and for every one of the edge
+    )
+    what: str
+    why: str
+    retry_safe: bool
+    remedy: Remedy
+    see: str  # `refusal:<CODE>`
+    kind: FailureKind
+    fingerprint: Hash
+    detail_ref: Hash | None
+
+
+@dataclass(frozen=True)
+class DispatchResult:
+    """What the dispatcher hands back; exactly one of the reply and the refusals is set."""
+
+    request_id: str
+    reply: Any | None
+    refusals: tuple[Refusal, ...]  # empty when `reply` is set
+
+
+@dataclass(frozen=True)
+class LocalOperation:
+    """All that `missionctl` holds of an operation with a local handler (01, 7.6)."""
+
+    name: str
+    request: type
+    document_field: str | None
+    local: LocalHandler

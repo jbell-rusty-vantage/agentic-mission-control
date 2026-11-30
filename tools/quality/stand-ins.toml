@@ -5,14 +5,42 @@
 # Written by hand, in the issue that writes the stand-in. 01's rows come with the issues that build
 # what they stand in for.
 
-# MCB-4 ("Then complete"): until MCB-3 commits the registry's first snapshot,
-# `.generated/registry.json`, `canon.name` reads its two other places (the contract package's SQL
-# and the domain's Python) and prints on stderr that the operations are not read yet, in place of
-# the exit 2 of 00's 15.1. MCB-3 removes this row with its first snapshot. The rule matches the row
-# by its `name` (`SNAPSHOT_STANDIN` of `tools/canon/names.py`).
+# MCB-3 (01's 2.4): the seed file's principals in place of 04's principal reads.
 [[standin]]
-name = "canon.name without the registry's snapshot"
-path = "tools/canon/names.py"
-stands_in_for = "01's operation registry snapshot, .generated/registry.json, read by canon.name (A1, step 5); MCB-3 builds the registry and commits its first snapshot"
-specification = "00-canon-and-provenance"
-ends_at_step = 1
+name = "SeedPrincipals"
+path = "src/mission_control/adapters/local/seed_principals.py"
+stands_in_for = "04's principal reads: find_principal over 04's principal table, loaded from the same seed file"
+specification = "01-architecture"
+ends_at_step = 2
+
+# MCB-3 (01's 2.4): the owner holds every authority, in place of 22's authority resolver (O-01-3).
+[[standin]]
+name = "OwnerAuthority"
+path = "src/mission_control/application/edge/owner_authority.py"
+stands_in_for = "22's authority resolver over grant rows (O-01-3)"
+specification = "01-architecture"
+ends_at_step = 3
+
+# MCB-3 (01's 2.4): the installer mints the owner's credential, in place of 22's browser sign-in.
+[[standin]]
+name = "the installer's minting of the owner's credential"
+path = "src/mission_control/bootstrap/install.py"
+stands_in_for = "22's browser sign-in: the owner's credential minted at 7.9 steps 7 and 8"
+specification = "01-architecture"
+ends_at_step = 3
+
+# MCB-3 (01's 2.4): the snapshot's codes are the edge's ten, until 03's registry of codes gives them.
+[[standin]]
+name = "the snapshot's codes are the edge's ten"
+path = "src/mission_control/bootstrap/api_process.py"
+stands_in_for = "03's compiler registry of codes, from which the API makes the snapshot's codes"
+specification = "01-architecture"
+ends_at_step = 2
+
+# MCB-3 (01's 2.4): the generator's ceilings count tokens as bytes over four, until 11's counter.
+[[standin]]
+name = "approximate_tokens"
+path = "src/mission_control/domain/surface/surface_generator.py"
+stands_in_for = "11's token counter, in check_ceilings (A4): the byte count divided by four, rounded up"
+specification = "01-architecture"
+ends_at_step = 3

@@ -1,0 +1,7 @@
+# A2: the surfaces is not in the hash (R-01-39).
+group: contract_hash
+entry:
+  surfaces:
+  - api
+  - mcp
+differs: false

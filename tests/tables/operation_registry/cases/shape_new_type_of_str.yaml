@@ -1,0 +1,5 @@
+# 7.2: a NewType of str.
+group: shape
+type: NewType[str]
+schema:
+  type: string

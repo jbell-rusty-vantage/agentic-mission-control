@@ -1,0 +1,16 @@
+# A4 step 3: a list of 6,001 tokens (24,001 bytes, divided by four and rounded up) gives
+# list_too_long, with its measured value and its limit.
+group: ceilings
+tools:
+- count: 29
+  group: steer
+  summary_length: 500
+  fields: 5
+- count: 1
+  group: points_and_forks
+  summary_length: 399
+  fields: 5
+findings:
+- code: list_too_long
+  measured: 6001
+  limit: 6000

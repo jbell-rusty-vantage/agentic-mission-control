@@ -1,0 +1,5 @@
+# 7.2: int.
+group: shape
+type: int
+schema:
+  type: integer

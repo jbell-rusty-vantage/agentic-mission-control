@@ -1,0 +1,16 @@
+# A5 step 2: no entry of that name.
+group: name
+entries:
+- name: show_thing
+call:
+  name: show_stats
+refusals:
+- code: OPERATION_UNKNOWN
+  kind: fixable
+  retry_safe: false
+  why: No operation of that name can be called this way.
+  remedy:
+    text: Use a name, a mode and a surface from this release's list of operations.
+    edit: null
+  reason: no_such_name
+  what: 'show_stats: No operation of that name can be called this way.'

@@ -1,0 +1,10 @@
+# A1 step 8: document_field names a field that is not bytes.
+group: register
+entry:
+  request:
+    dataclass: Named
+    fields:
+    - name: manifest
+      type: str
+  document_field: manifest
+raises: bad_document_field

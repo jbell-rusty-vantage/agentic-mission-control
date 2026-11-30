@@ -1,0 +1,23 @@
+# A5 dispatch_local step 1: a parse failure gives REQUEST_INVALID.
+group: local
+local_operation:
+  name: explain_code
+  request:
+    dataclass: Explain
+    fields:
+    - name: code
+      type: str
+  handler:
+  - reply:
+      ok: true
+call:
+  via: dispatch_local
+  fields:
+    code: X
+    verbose: true
+refusals:
+- code: REQUEST_INVALID
+  reason: unknown_field
+  what: 'explain_code: The request does not fit the operation.'
+  why: The request has a field `verbose` that the operation does not take.
+request_id: minted

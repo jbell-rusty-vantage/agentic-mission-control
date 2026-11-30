@@ -1,0 +1,10 @@
+# A4 step 2: 31 tools give too_many_tools.
+group: ceilings
+tools:
+- count: 31
+  group: steer
+  summary_length: 10
+findings:
+- code: too_many_tools
+  measured: 31
+  limit: 30

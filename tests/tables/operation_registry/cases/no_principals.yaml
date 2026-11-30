@@ -1,0 +1,5 @@
+# A1 step 3: `principals` is empty.
+group: register
+entry:
+  principals: []
+raises: no_principals

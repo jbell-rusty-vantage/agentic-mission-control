@@ -1,0 +1,13 @@
+# A5 parse step 5: no document field and a document.
+group: parse
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  document: x
+refusals:
+- code: REQUEST_INVALID
+  reason: document_unexpected
+  why: The operation takes no document and one was sent.
+handler:
+  calls: 0

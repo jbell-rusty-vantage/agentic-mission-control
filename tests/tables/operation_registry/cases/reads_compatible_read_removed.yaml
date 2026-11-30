@@ -1,0 +1,54 @@
+# A2 step 1: a read removed.
+group: reads_compatible
+old:
+- name: show_run
+  mode: read
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: note
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+      default: 0
+- name: cancel_run
+  mode: act
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+  principals:
+  - person
+  group: steer
+new:
+- name: cancel_run
+  mode: act
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+  principals:
+  - person
+  group: steer
+breaks:
+- 'show_run: removed'

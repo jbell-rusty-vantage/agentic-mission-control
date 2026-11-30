@@ -1,0 +1,10 @@
+# A2: the document field is in the hash.
+group: contract_hash
+entry:
+  request:
+    dataclass: Upload
+    fields:
+    - name: manifest
+      type: bytes
+  document_field: manifest
+differs: true

@@ -1,0 +1,5 @@
+# A4: approximate_tokens, the UTF-8 byte count divided by four, rounded up (a stand-in
+# until 11's counter, at build step 3).
+group: ceilings
+text: abcd
+tokens: 1

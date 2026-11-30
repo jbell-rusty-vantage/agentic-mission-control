@@ -1,6 +1,7 @@
 """The local stack: `./dev up`, `./dev down`, `./dev restart` (02, 7.4; 07, 7.7 and 9.10).
 
-    ./dev up [--fresh]               the stack from deployments/local/compose.yaml, then the install
+    ./dev up [--fresh]               the stack from deployments/local/compose.yaml, the installer,
+                                     then the four processes
     ./dev down                       stop the processes and the services; the volumes stay
     ./dev restart P [--set K=V]...   one process again, from local.env with the settings given
 
@@ -34,10 +35,13 @@ ledger (CI, which runs one session) no claim is taken, and `./dev up` says so.
 The project, the volumes, the Temporal image and temporal-store's login are the compose file's,
 read with `docker compose config`. Ports: 7.4's are the defaults (55432, 7233, 8333). A first run
 that finds one taken takes the next free one and writes it into `local.env`, which compose reads
-(John's ruling, 2026-11-29). The four processes are found by their command line, so neither
-`./dev up` nor `./dev restart` writes a file for them. Runs in the repository's environment
-(`uv run`): it needs psycopg, temporalio, botocore and the contract package. Exit codes: 0 done,
-1 failed (the line names what), 2 usage or not up, 3 not ready.
+(John's ruling, 2026-11-29). After the services, `./dev up` runs the installer
+(`mission_control.bootstrap.install`, 01's 7.9) and then starts the four processes of 01's 7.8. The
+processes are found by their command line, so neither `./dev up` nor `./dev restart` writes a file
+for them but each one's log, `deployments/local/.generated/logs/<process>.log`, appended; `--fresh`
+also removes the owner's `missionctl` profile, whose credential the removed key signed. Runs in the
+repository's environment (`uv run`): it needs psycopg, temporalio, botocore and the contract
+package. Exit codes: 0 done, 1 failed (the line names what), 2 usage or not up, 3 not ready.
 """
 
 from __future__ import annotations
@@ -67,14 +71,14 @@ from urllib.parse import quote, unquote, urlsplit
 import psycopg
 from psycopg import sql
 
-from mission_control_db_contract import ContractError, install, installer_lock
+from mission_control_db_contract import ContractError
 from mission_control_db_contract.disposable import (
     build_superuser_url,
     find_generated_folder,
     find_stack_tree,
     read_env_file,
 )
-from mission_control_db_contract.install import find_newest_version, read_held_version
+from mission_control_db_contract.install import read_held_version
 from mission_control_db_contract.sources import LOGINS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -207,7 +211,7 @@ def write_generated_files(folder: Path) -> None:
         "MC_AGENT_SLOTS": "4",
         "MC_ISSUER": f"mc:{INSTALLATION}",
         "MC_ISSUER_JWKS": str(folder / "issuer-jwks.json"),
-        "MC_ISSUER_KEY_FILE": str(folder / "issuer-key.pem"),
+        "MC_ISSUER_KEY_FILE": str(folder / "issuer-key.json"),
         "MC_INSTALLATION_FILE": str(folder / "installation.yaml"),
         "MC_PRODUCTION": "false",
         "MC_OBJECT_STORAGE_URL": f"http://127.0.0.1:{ports['MC_LOCAL_OBJECT_STORAGE_PORT']}",
@@ -455,23 +459,22 @@ def head_bucket(env: dict[str, str]) -> bool:
     return True
 
 
-def install_schema(env: dict[str, str]) -> str:
-    """The contract package's install of its newest version, each login's password from
-    local.env (02, 8, the install).
-
-    Until MCB-3's installer exists, ./dev up makes this call itself; then the installer makes it,
-    with the version inside the range the release serves."""
-    logins = {
-        login: unquote(urlsplit(env[name_login_setting(login)]).password or "") for login in LOGINS
-    }
-    version = find_newest_version()
-    if version is None:
-        raise StackError("the contract package holds no schema version: ./dev cut schema 1.0.0")
-    with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
-        with installer_lock(connection):
-            outcome = install(connection, logins, version)
-    say(f"schema version {version}: {outcome}")
-    return version
+def run_installer(env: dict[str, str]) -> str:
+    """The installer, `mission_control.bootstrap.install` (01, 7.9): the contract package's
+    install of the version the release serves, each login's password from local.env, the first
+    tenant, the issuer's keys and the owner's `missionctl` profile. Its refusal is printed and the
+    run fails; on success, the schema version and what it did."""
+    done = subprocess.run(
+        [sys.executable, "-X", "utf8", "-m", "mission_control.bootstrap.install", "install"],
+        cwd=find_tree(), env={**os.environ, **env}, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", check=False,
+    )  # fmt: skip
+    if done.returncode != 0:
+        raise StackError(f"the installer refused: {done.stderr.strip()[-1500:]}")
+    outcome = json.loads(done.stdout.strip().splitlines()[-1])
+    say(f"the installer: schema {outcome['schema']}, keys {outcome['keys']},"
+        f" profile {outcome['profile']}")  # fmt: skip
+    return str(outcome["schema"]).split()[0]
 
 
 # ----------------------------------------------------------------------- the processes
@@ -532,11 +535,15 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
         raise StackError(f"the process {process} ({module}) is not built yet: it is MCB-3's")
     environment = {**os.environ, **env, **overrides}
     new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen(
-        [sys.executable, "-X", "utf8", "-m", module], cwd=find_tree(), env=environment,
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        creationflags=new_group if os.name == "nt" else 0,
-    )  # fmt: skip
+    # The process's log: its standard output and error, appended, in `.generated/logs/`.
+    logs = find_generated_folder(ROOT) / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    with (logs / f"{process}.log").open("ab") as log:
+        subprocess.Popen(
+            [sys.executable, "-X", "utf8", "-m", module], cwd=find_tree(), env=environment,
+            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+            creationflags=new_group if os.name == "nt" else 0,
+        )  # fmt: skip
     bind = environment[bind_setting]
     wait_for(process, lambda: is_health_answering(bind))
 
@@ -677,8 +684,11 @@ def up(fresh: bool) -> int:
         for process in PROCESSES:
             stop_process(process)
         compose_down_with_volumes()
-        for name in (*FILES, "issuer-jwks.json", "issuer-key.pem"):
+        for name in (*FILES, "issuer-jwks.json", "issuer-key.json", "issuer-key.pem"):
             (folder / name).unlink(missing_ok=True)
+        # The owner's profile holds a credential of the issuer key just removed: the installer
+        # writes it anew (01, 7.9 steps 7 and 8).
+        (Path.home() / ".missionctl" / f"{INSTALLATION}.json").unlink(missing_ok=True)
     first = read_generated_files(folder)
     if first:
         write_generated_files(folder)
@@ -691,7 +701,7 @@ def up(fresh: bool) -> int:
     make_temporal_ready(env)
     make_admin(env)
     wait_for("object-storage", lambda: head_bucket(env))
-    version = install_schema(env)
+    version = run_installer(env)
     started = []
     for process in PROCESSES:
         if is_process_built(process):
@@ -790,7 +800,8 @@ def main(argv: list[str] | None = None) -> int:
         prog="./dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="verb", required=True)
-    p_up = sub.add_parser("up", help="start the local stack and install the schema")
+    p_up = sub.add_parser("up", help="start the local stack, run the installer, start the"
+                          " four processes")  # fmt: skip
     p_up.add_argument("--fresh", action="store_true", help="remove the volumes and the files first")
     sub.add_parser("down", help="stop the local stack; the volumes stay")
     p_restart = sub.add_parser("restart", help="start one process again")

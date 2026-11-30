@@ -1,0 +1,44 @@
+# A2 and 12.2: the facts of SHOW_STATUS as RFC 8785 canonical JSON, and that JSON's SHA-256.
+group: contract_hash
+facts:
+  document_field: null
+  mode: read
+  name: show_status
+  personOnly: false
+  principals:
+  - agent
+  - person
+  reply:
+    additionalProperties: false
+    properties:
+      contract_version:
+        anyOf:
+        - type: string
+        - type: 'null'
+      oldest_client:
+        type: string
+      production:
+        type: boolean
+      reachable:
+        additionalProperties:
+          type: boolean
+        type: object
+      registry_hash:
+        type: string
+      release:
+        type: string
+    required:
+    - release
+    - oldest_client
+    - registry_hash
+    - contract_version
+    - reachable
+    - production
+    type: object
+  request:
+    additionalProperties: false
+    properties: {}
+    required: []
+    type: object
+facts_json: '{"document_field":null,"mode":"read","name":"show_status","personOnly":false,"principals":["agent","person"],"reply":{"additionalProperties":false,"properties":{"contract_version":{"anyOf":[{"type":"string"},{"type":"null"}]},"oldest_client":{"type":"string"},"production":{"type":"boolean"},"reachable":{"additionalProperties":{"type":"boolean"},"type":"object"},"registry_hash":{"type":"string"},"release":{"type":"string"}},"required":["release","oldest_client","registry_hash","contract_version","reachable","production"],"type":"object"},"request":{"additionalProperties":false,"properties":{},"required":[],"type":"object"}}'
+hash: sha256:1e77a5aeb81bf237701919587b1ea1dc3fdde9703821ff70a90e316711ba3851

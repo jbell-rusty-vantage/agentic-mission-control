@@ -1,0 +1,6 @@
+# A1 step 5: a key that is no feature card's.
+group: register
+entry:
+  features:
+  - mc.observe
+raises: unknown_feature

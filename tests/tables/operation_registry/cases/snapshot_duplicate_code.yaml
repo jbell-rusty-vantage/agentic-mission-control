@@ -1,0 +1,23 @@
+# A2 step 2: one code given twice.
+group: snapshot
+release: dev
+entries:
+- name: show_status
+codes:
+- code: UNAUTHENTICATED
+  owner: Operation dispatcher
+  kind: needs_person
+  retry_safe: false
+  meaning: The call carried no credential that Mission Control accepts.
+  remedy: Sign in again and repeat the call. On a local installation, run `mission-control install --mint`.
+  status: 401
+  exit: 3
+- code: UNAUTHENTICATED
+  owner: Operation dispatcher
+  kind: needs_person
+  retry_safe: false
+  meaning: The call carried no credential that Mission Control accepts.
+  remedy: Sign in again and repeat the call. On a local installation, run `mission-control install --mint`.
+  status: 401
+  exit: 3
+raises: duplicate_code

@@ -1,0 +1,5 @@
+# A1 step 6: an empty summary.
+group: register
+entry:
+  summary: ''
+raises: bad_summary

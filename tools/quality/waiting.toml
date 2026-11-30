@@ -3493,11 +3493,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/bootstrap/cli.py"
-step = 1
-owner = "01"
-
-[[waiting]]
 path = "src/mission_control/bootstrap/common_installation.py"
 step = 2
 owner = "none"
@@ -3661,11 +3656,6 @@ owner = "none"
 path = "src/mission_control/bootstrap/subscriptions.py"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "src/mission_control/bootstrap/technical_api.py"
-step = 1
-owner = "01"
 
 [[waiting]]
 path = "src/mission_control/bootstrap/trusted_judgment.py"
@@ -4651,11 +4641,6 @@ owner = "none"
 path = "src/mission_control/interfaces/mcp/__init__.py"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "src/mission_control/interfaces/mcp/__main__.py"
-step = 1
-owner = "01"
 
 [[waiting]]
 path = "src/mission_control/interfaces/mcp/catalog_tools.py"

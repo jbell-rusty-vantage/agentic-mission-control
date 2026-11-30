@@ -1,0 +1,140 @@
+# A4: an agent sees no person-only act (R-01-41).
+group: mcp_tools
+entries:
+- name: show_run
+  mode: read
+  principals:
+  - person
+  - agent
+  - run
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: launch_and_watch
+  summary: Show one run's state.
+  request_schema:
+    type: object
+    properties:
+      run_id:
+        type: string
+        format: uuid
+      verbose:
+        type: boolean
+      labels:
+        type: array
+        items:
+          type: string
+      filter: {}
+      since:
+        type: object
+        additionalProperties:
+          type: string
+      limit:
+        type: integer
+    required:
+    - run_id
+    additionalProperties: false
+- name: cancel_run
+  mode: act
+  principals:
+  - person
+  - agent
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: steer
+  summary: Cancel one run.
+  request_schema:
+    type: object
+    properties:
+      run_id:
+        type: string
+      reason:
+        type: string
+    required:
+    - run_id
+    additionalProperties: false
+- name: submit_manifest
+  mode: act
+  principals:
+  - person
+  - agent
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: find_and_author
+  summary: Submit a checked manifest.
+  document_field: manifest
+  request_schema:
+    type: object
+    properties:
+      manifest:
+        type: string
+        contentEncoding: binary
+      workflow_id:
+        type: string
+    required:
+    - manifest
+    - workflow_id
+    additionalProperties: false
+- name: export_trace
+  mode: read
+  principals:
+  - person
+  - service
+  surfaces:
+  - api
+  - cli
+  summary: Export one run's trace.
+  request_schema:
+    type: object
+    properties:
+      run_id:
+        type: string
+    required:
+    - run_id
+    additionalProperties: false
+- name: explain_code
+  mode: read
+  principals:
+  - person
+  - agent
+  surfaces:
+  - cli
+  local: true
+  summary: Explain a refusal code.
+  request_schema:
+    type: object
+    properties:
+      code:
+        type: string
+    required:
+    - code
+    additionalProperties: false
+- name: approve_launch
+  mode: act
+  principals:
+  - person
+  personOnly: true
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: people
+  summary: Approve a pending launch.
+  request_schema:
+    type: object
+    properties:
+      approval_id:
+        type: string
+    required:
+    - approval_id
+    additionalProperties: false
+kind: agent
+tools:
+- submit_manifest
+- show_run
+- cancel_run

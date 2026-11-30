@@ -1,0 +1,44 @@
+# A2 step 2: a request field added as required.
+group: reads_compatible
+old:
+- name: show_run
+  mode: read
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: note
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+      default: 0
+new:
+- name: show_run
+  mode: read
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: since
+      type: str
+    - name: note
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+      default: 0
+breaks:
+- 'show_run: request.since added as required'

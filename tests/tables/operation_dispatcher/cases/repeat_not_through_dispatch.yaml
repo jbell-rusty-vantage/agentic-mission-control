@@ -1,0 +1,16 @@
+# A6: through dispatch (the API), a passing fault is returned at once.
+group: repeat
+entries:
+- name: show_thing
+  handler:
+  - raise: StoreUnavailable
+    reason: database
+call:
+  name: show_thing
+refusals:
+- code: STORE_UNAVAILABLE
+  kind: passing
+  retry_safe: true
+handler:
+  calls: 1
+waits: []

@@ -1,0 +1,23 @@
+# A5 step 7: several refusals, in the order the handler gave them.
+group: handler
+entries:
+- name: show_thing
+  handler:
+  - refusals:
+    - code: RUN_NOT_FOUND
+    - code: PLAN_LIMIT
+    - code: GRANT_MISSING
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: GRANT_MISSING
+  kind: needs_person
+- code: PLAN_LIMIT
+  kind: needs_person
+call:
+  name: show_thing
+  request_id: h-1
+refusals:
+- code: RUN_NOT_FOUND
+- code: PLAN_LIMIT
+- code: GRANT_MISSING

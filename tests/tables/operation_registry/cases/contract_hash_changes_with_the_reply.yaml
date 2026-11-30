@@ -1,0 +1,9 @@
+# A2: the reply is in the hash.
+group: contract_hash
+entry:
+  reply:
+    dataclass: OtherReply
+    fields:
+    - name: release
+      type: str
+differs: true

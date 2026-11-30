@@ -1,0 +1,10 @@
+# A2: person_only is in the hash: against SHOW_STATUS with the principals {person}.
+group: contract_hash
+base:
+  principals:
+  - person
+entry:
+  principals:
+  - person
+  person_only: true
+differs: true

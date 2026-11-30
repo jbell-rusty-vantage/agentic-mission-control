@@ -1,0 +1,9 @@
+# 7.6: UNAUTHENTICATED gives 401 and exit 3.
+group: to_wire
+codes: edge
+refusals:
+- code: UNAUTHENTICATED
+  kind: needs_person
+status: 401
+exit: 3
+retry_after_seconds: null

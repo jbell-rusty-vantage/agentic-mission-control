@@ -1,0 +1,12 @@
+# 7.2: a Literal, its values in the order written.
+group: shape
+type:
+  Literal:
+  - steer
+  - find_and_author
+  - people
+schema:
+  enum:
+  - steer
+  - find_and_author
+  - people

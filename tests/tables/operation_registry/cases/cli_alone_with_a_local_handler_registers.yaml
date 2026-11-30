@@ -1,0 +1,13 @@
+# A1 step 11: `cli` without `api` passes with a local handler.
+group: register
+local_operations:
+- name: show_status
+  request: entry
+  document_field: null
+  local: entry
+entry:
+  surfaces:
+  - cli
+  group: null
+  local: true
+registers: true

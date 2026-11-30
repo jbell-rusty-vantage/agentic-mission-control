@@ -1,0 +1,31 @@
+# A5 parse step 2: a field the request type lacks.
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  fields:
+    workflow_id: w
+    verbose: true
+  document: x
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+  retry_safe: false
+  what: 'submit_thing: The request does not fit the operation.'
+  reason: unknown_field
+  why: The request has a field `verbose` that the operation does not take.

@@ -1,0 +1,24 @@
+# A6: a fixable refusal is not repeated.
+group: repeat
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: GRANT_MISSING
+  kind: needs_person
+- code: PLAN_LIMIT
+  kind: needs_person
+entries:
+- name: show_thing
+  handler:
+  - refusal:
+      code: RUN_NOT_FOUND
+call:
+  name: show_thing
+  via: dispatch_for_agent
+  transport: mcp
+refusals:
+- code: RUN_NOT_FOUND
+  kind: fixable
+handler:
+  calls: 1
+waits: []

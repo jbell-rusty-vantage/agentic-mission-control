@@ -1,0 +1,20 @@
+# A5 step 3: an entry whose principals lack person, called by the owner.
+group: kind
+entries:
+- name: show_thing
+  principals:
+  - agent
+call:
+  name: show_thing
+refusals:
+- code: KIND_NOT_ALLOWED
+  reason: null
+  kind: needs_person
+  retry_safe: false
+  what: 'show_thing: A principal of this kind may not call this operation.'
+  why: A principal of kind `person` may not call this operation.
+  remedy:
+    text: Call it with a credential of a kind the operation allows.
+    edit: null
+handler:
+  calls: 0

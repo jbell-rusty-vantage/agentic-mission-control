@@ -1,0 +1,51 @@
+# A2 step 3: a request field added.
+group: changed_since
+old:
+  name: cancel_run
+  mode: act
+  principals:
+  - person
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: note
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+      default: 0
+  group: steer
+new:
+  name: cancel_run
+  mode: act
+  principals:
+  - person
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: note
+      type: str
+      default: ''
+    - name: reason
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+      default: 0
+  group: steer
+changes:
+- 'request.reason: added'

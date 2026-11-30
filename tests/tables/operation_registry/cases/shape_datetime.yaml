@@ -1,0 +1,6 @@
+# 7.2: datetime.
+group: shape
+type: datetime
+schema:
+  type: string
+  format: date-time

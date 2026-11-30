@@ -1,0 +1,18 @@
+# A5 step 2: the read asked as an act (POST /v1/acts/show_thing).
+group: name
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  mode: act
+refusals:
+- code: OPERATION_UNKNOWN
+  kind: fixable
+  retry_safe: false
+  why: No operation of that name can be called this way.
+  remedy:
+    text: Use a name, a mode and a surface from this release's list of operations.
+    edit: null
+  reason: wrong_mode
+handler:
+  calls: 0

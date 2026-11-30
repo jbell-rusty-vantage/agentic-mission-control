@@ -1,0 +1,23 @@
+# A5 step 4: an act that states no release.
+group: contract
+release: 0.2.0
+entries:
+- name: cancel_run
+  mode: act
+  request:
+    dataclass: CancelRequest
+    fields:
+    - name: run_id
+      type: str
+    - name: reason
+      type: str
+      default: ''
+call:
+  name: cancel_run
+  mode: act
+  fields:
+    run_id: r-1
+reply:
+  ok: true
+handler:
+  calls: 1

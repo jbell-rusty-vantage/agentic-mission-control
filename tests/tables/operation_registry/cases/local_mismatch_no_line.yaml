@@ -1,0 +1,5 @@
+# A1 step 13: a local handler, and no line of LOCAL_OPERATIONS.
+group: register
+entry:
+  local: true
+raises: local_mismatch

@@ -1,0 +1,409 @@
+# 7.4 invariant 1, A3 and A4: for one snapshot of six entries (a read, an act, an act with a
+# document field, an entry without mcp, a local read, a person-only act), the routes, the tools
+# of each kind, the commands and the skill entries name the same operations with the same
+# request fields. Paths by mode; the document field travels as a string on the MCP server and as
+# the positional argument of missionctl; each flag's form by its field's schema; request_id
+# added to every tool; the skill names the command line and never a tool (R-01-46).
+group: parity
+entries:
+- name: show_run
+  mode: read
+  principals:
+  - person
+  - agent
+  - run
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: launch_and_watch
+  summary: Show one run's state.
+  request_schema:
+    type: object
+    properties:
+      run_id:
+        type: string
+        format: uuid
+      verbose:
+        type: boolean
+      labels:
+        type: array
+        items:
+          type: string
+      filter: {}
+      since:
+        type: object
+        additionalProperties:
+          type: string
+      limit:
+        type: integer
+    required:
+    - run_id
+    additionalProperties: false
+- name: cancel_run
+  mode: act
+  principals:
+  - person
+  - agent
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: steer
+  summary: Cancel one run.
+  request_schema:
+    type: object
+    properties:
+      run_id:
+        type: string
+      reason:
+        type: string
+    required:
+    - run_id
+    additionalProperties: false
+- name: submit_manifest
+  mode: act
+  principals:
+  - person
+  - agent
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: find_and_author
+  summary: Submit a checked manifest.
+  document_field: manifest
+  request_schema:
+    type: object
+    properties:
+      manifest:
+        type: string
+        contentEncoding: binary
+      workflow_id:
+        type: string
+    required:
+    - manifest
+    - workflow_id
+    additionalProperties: false
+- name: export_trace
+  mode: read
+  principals:
+  - person
+  - service
+  surfaces:
+  - api
+  - cli
+  summary: Export one run's trace.
+  request_schema:
+    type: object
+    properties:
+      run_id:
+        type: string
+    required:
+    - run_id
+    additionalProperties: false
+- name: explain_code
+  mode: read
+  principals:
+  - person
+  - agent
+  surfaces:
+  - cli
+  local: true
+  summary: Explain a refusal code.
+  request_schema:
+    type: object
+    properties:
+      code:
+        type: string
+    required:
+    - code
+    additionalProperties: false
+- name: approve_launch
+  mode: act
+  principals:
+  - person
+  personOnly: true
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: people
+  summary: Approve a pending launch.
+  request_schema:
+    type: object
+    properties:
+      approval_id:
+        type: string
+    required:
+    - approval_id
+    additionalProperties: false
+routes:
+- path: /v1/acts/approve_launch
+  name: approve_launch
+  document_field: null
+- path: /v1/acts/cancel_run
+  name: cancel_run
+  document_field: null
+- path: /v1/reads/export_trace
+  name: export_trace
+  document_field: null
+- path: /v1/reads/show_run
+  name: show_run
+  document_field: null
+- path: /v1/acts/submit_manifest
+  name: submit_manifest
+  document_field: manifest
+mcp_tools:
+  person:
+  - name: submit_manifest
+    description: Submit a checked manifest.
+    input_schema:
+      type: object
+      properties:
+        manifest:
+          type: string
+        workflow_id:
+          type: string
+        request_id:
+          type: string
+      required:
+      - manifest
+      - workflow_id
+      additionalProperties: false
+    group: find_and_author
+  - name: show_run
+    description: Show one run's state.
+    input_schema:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        verbose:
+          type: boolean
+        labels:
+          type: array
+          items:
+            type: string
+        filter: {}
+        since:
+          type: object
+          additionalProperties:
+            type: string
+        limit:
+          type: integer
+        request_id:
+          type: string
+      required:
+      - run_id
+      additionalProperties: false
+    group: launch_and_watch
+  - name: cancel_run
+    description: Cancel one run.
+    input_schema:
+      type: object
+      properties:
+        run_id:
+          type: string
+        reason:
+          type: string
+        request_id:
+          type: string
+      required:
+      - run_id
+      additionalProperties: false
+    group: steer
+  - name: approve_launch
+    description: Approve a pending launch.
+    input_schema:
+      type: object
+      properties:
+        approval_id:
+          type: string
+        request_id:
+          type: string
+      required:
+      - approval_id
+      additionalProperties: false
+    group: people
+  agent:
+  - name: submit_manifest
+    description: Submit a checked manifest.
+    input_schema:
+      type: object
+      properties:
+        manifest:
+          type: string
+        workflow_id:
+          type: string
+        request_id:
+          type: string
+      required:
+      - manifest
+      - workflow_id
+      additionalProperties: false
+    group: find_and_author
+  - name: show_run
+    description: Show one run's state.
+    input_schema:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        verbose:
+          type: boolean
+        labels:
+          type: array
+          items:
+            type: string
+        filter: {}
+        since:
+          type: object
+          additionalProperties:
+            type: string
+        limit:
+          type: integer
+        request_id:
+          type: string
+      required:
+      - run_id
+      additionalProperties: false
+    group: launch_and_watch
+  - name: cancel_run
+    description: Cancel one run.
+    input_schema:
+      type: object
+      properties:
+        run_id:
+          type: string
+        reason:
+          type: string
+        request_id:
+          type: string
+      required:
+      - run_id
+      additionalProperties: false
+    group: steer
+  run:
+  - name: show_run
+    description: Show one run's state.
+    input_schema:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        verbose:
+          type: boolean
+        labels:
+          type: array
+          items:
+            type: string
+        filter: {}
+        since:
+          type: object
+          additionalProperties:
+            type: string
+        limit:
+          type: integer
+        request_id:
+          type: string
+      required:
+      - run_id
+      additionalProperties: false
+    group: launch_and_watch
+  service: []
+cli_commands:
+- name: approve_launch
+  flags:
+  - flag: --approval-id
+    field: approval_id
+    form: value
+    required: true
+  document_field: null
+  local: false
+- name: cancel_run
+  flags:
+  - flag: --run-id
+    field: run_id
+    form: value
+    required: true
+  - flag: --reason
+    field: reason
+    form: value
+    required: false
+  document_field: null
+  local: false
+- name: explain_code
+  flags:
+  - flag: --code
+    field: code
+    form: value
+    required: true
+  document_field: null
+  local: true
+- name: export_trace
+  flags:
+  - flag: --run-id
+    field: run_id
+    form: value
+    required: true
+  document_field: null
+  local: false
+- name: show_run
+  flags:
+  - flag: --run-id
+    field: run_id
+    form: value
+    required: true
+  - flag: --verbose
+    field: verbose
+    form: switch
+    required: false
+  - flag: --labels
+    field: labels
+    form: repeat
+    required: false
+  - flag: --filter
+    field: filter
+    form: json
+    required: false
+  - flag: --since
+    field: since
+    form: json
+    required: false
+  - flag: --limit
+    field: limit
+    form: value
+    required: false
+  document_field: null
+  local: false
+- name: submit_manifest
+  flags:
+  - flag: --workflow-id
+    field: workflow_id
+    form: value
+    required: true
+  document_field: manifest
+  local: false
+skill_entries:
+- name: approve_launch
+  summary: Approve a pending launch.
+  command_line: missionctl approve_launch --approval-id <approval_id>
+- name: cancel_run
+  summary: Cancel one run.
+  command_line: missionctl cancel_run --run-id <run_id>
+- name: explain_code
+  summary: Explain a refusal code.
+  command_line: missionctl explain_code --code <code>
+- name: export_trace
+  summary: Export one run's trace.
+  command_line: missionctl export_trace --run-id <run_id>
+- name: show_run
+  summary: Show one run's state.
+  command_line: missionctl show_run --run-id <run_id>
+- name: submit_manifest
+  summary: Submit a checked manifest.
+  command_line: missionctl submit_manifest --workflow-id <workflow_id> <manifest>

@@ -1,0 +1,9 @@
+# 7.6: OPERATION_UNKNOWN gives 404 and exit 1.
+group: to_wire
+codes: edge
+refusals:
+- code: OPERATION_UNKNOWN
+  kind: fixable
+status: 404
+exit: 1
+retry_after_seconds: null

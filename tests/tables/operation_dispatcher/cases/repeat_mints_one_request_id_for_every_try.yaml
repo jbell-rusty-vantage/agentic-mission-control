@@ -1,0 +1,24 @@
+# A6 step 1: with no request id stated, dispatch_for_agent mints one before the first try, and
+# every try carries it (one UUID of version 7, checked on the result).
+group: repeat
+entries:
+- name: show_thing
+  handler:
+  - raise: StoreUnavailable
+    reason: database
+  - raise: StoreUnavailable
+    reason: database
+  - reply:
+      ok: true
+call:
+  name: show_thing
+  via: dispatch_for_agent
+  transport: mcp
+reply:
+  ok: true
+request_id: minted
+handler:
+  calls: 3
+waits:
+- 0.5
+- 2.0

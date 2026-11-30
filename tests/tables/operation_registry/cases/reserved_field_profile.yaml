@@ -1,0 +1,9 @@
+# A1 step 9: a request field named `profile`.
+group: register
+entry:
+  request:
+    dataclass: Reserved
+    fields:
+    - name: profile
+      type: str
+raises: reserved_field

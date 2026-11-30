@@ -1,0 +1,25 @@
+# A6: through dispatch_for_agent, a handler that raises StoreUnavailable once, then replies,
+# gives the reply after two tries, both with one request id, after a wait of 0.5 seconds.
+group: repeat
+entries:
+- name: show_thing
+  handler:
+  - raise: StoreUnavailable
+    reason: database
+  - reply:
+      ok: true
+call:
+  name: show_thing
+  via: dispatch_for_agent
+  transport: mcp
+  request_id: agent-1
+reply:
+  ok: true
+request_id: agent-1
+handler:
+  calls: 2
+  request_ids:
+  - agent-1
+  - agent-1
+waits:
+- 0.5

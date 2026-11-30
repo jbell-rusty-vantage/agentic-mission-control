@@ -1,0 +1,10 @@
+# A1 step 13: a local read whose line has its request type, document field and function.
+group: register
+local_operations:
+- name: show_status
+  request: entry
+  document_field: null
+  local: entry
+entry:
+  local: true
+registers: true

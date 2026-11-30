@@ -1,0 +1,10 @@
+# A1 step 8: a bytes field named as the document field passes.
+group: register
+entry:
+  request:
+    dataclass: Upload
+    fields:
+    - name: manifest
+      type: bytes
+  document_field: manifest
+registers: true

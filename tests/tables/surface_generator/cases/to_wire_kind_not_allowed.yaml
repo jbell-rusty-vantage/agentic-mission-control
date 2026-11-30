@@ -1,0 +1,9 @@
+# 7.6: KIND_NOT_ALLOWED gives 403 and exit 3.
+group: to_wire
+codes: edge
+refusals:
+- code: KIND_NOT_ALLOWED
+  kind: needs_person
+status: 403
+exit: 3
+retry_after_seconds: null

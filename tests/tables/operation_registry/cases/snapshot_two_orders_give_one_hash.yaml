@@ -1,0 +1,40 @@
+# 7.3 invariant 2: two registries filled in different orders, with the codes handed in different orders, give one registry_hash.
+group: snapshot
+orders:
+- entries:
+  - name: show_status
+  - name: list_runs
+  codes:
+  - code: UNAUTHENTICATED
+    owner: Operation dispatcher
+    kind: needs_person
+    retry_safe: false
+    meaning: The call carried no credential that Mission Control accepts.
+    remedy: Sign in again and repeat the call. On a local installation, run `mission-control install --mint`.
+    status: 401
+    exit: 3
+  - code: WORLD_UNAVAILABLE
+    owner: World reader
+    kind: passing
+    retry_safe: true
+    meaning: The world could not be read.
+    remedy: Send the same call again.
+- entries:
+  - name: list_runs
+  - name: show_status
+  codes:
+  - code: WORLD_UNAVAILABLE
+    owner: World reader
+    kind: passing
+    retry_safe: true
+    meaning: The world could not be read.
+    remedy: Send the same call again.
+  - code: UNAUTHENTICATED
+    owner: Operation dispatcher
+    kind: needs_person
+    retry_safe: false
+    meaning: The call carried no credential that Mission Control accepts.
+    remedy: Sign in again and repeat the call. On a local installation, run `mission-control install --mint`.
+    status: 401
+    exit: 3
+same_hash: true

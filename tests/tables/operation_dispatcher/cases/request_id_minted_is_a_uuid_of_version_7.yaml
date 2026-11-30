@@ -1,0 +1,9 @@
+# A5 step 0: none stated: a UUID of version 7.
+group: request_id
+entries:
+- name: show_thing
+call:
+  name: show_thing
+reply:
+  ok: true
+request_id: minted

@@ -1,0 +1,5 @@
+# A1 step 1: four words, 40 characters, pass.
+group: register
+entry:
+  name: showstatusofeverystore_anda_bbbbbbbb_ccc
+registers: true

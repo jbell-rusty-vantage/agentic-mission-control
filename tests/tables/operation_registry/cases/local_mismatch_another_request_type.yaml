@@ -1,0 +1,12 @@
+# A1 step 13: the line has another request type.
+group: register
+local_operations:
+- name: show_status
+  request:
+    dataclass: EmptyRequest
+    fields: []
+  document_field: null
+  local: entry
+entry:
+  local: true
+raises: local_mismatch

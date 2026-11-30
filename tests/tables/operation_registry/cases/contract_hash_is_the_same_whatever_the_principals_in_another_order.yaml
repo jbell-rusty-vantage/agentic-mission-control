@@ -1,0 +1,7 @@
+# A2: the principals in another order is not in the hash (R-01-39).
+group: contract_hash
+entry:
+  principals:
+  - person
+  - agent
+differs: false

@@ -1,0 +1,32 @@
+# A5 parse step 2: the document field's name in the JSON object: the document never travels
+# inside it.
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  fields:
+    workflow_id: w
+    manifest: inline
+  document: x
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+  retry_safe: false
+  what: 'submit_thing: The request does not fit the operation.'
+  reason: unknown_field
+  why: The request has a field `manifest` that the operation does not take.

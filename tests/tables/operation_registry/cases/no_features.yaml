@@ -1,0 +1,5 @@
+# A1 step 5: `features` is empty.
+group: register
+entry:
+  features: []
+raises: no_features

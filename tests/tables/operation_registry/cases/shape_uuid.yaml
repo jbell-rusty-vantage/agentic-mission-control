@@ -1,0 +1,6 @@
+# 7.2: UUID.
+group: shape
+type: UUID
+schema:
+  type: string
+  format: uuid

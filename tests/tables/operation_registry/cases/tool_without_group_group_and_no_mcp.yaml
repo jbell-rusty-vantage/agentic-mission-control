@@ -1,0 +1,7 @@
+# A1 step 10: a group while `mcp` is not in the surfaces.
+group: register
+entry:
+  surfaces:
+  - api
+  - cli
+raises: tool_without_group

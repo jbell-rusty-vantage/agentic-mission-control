@@ -1,0 +1,59 @@
+# A4 step 2: by group in the order of ToolGroup, then by name.
+group: mcp_tools
+kind: agent
+entries:
+- name: b_people
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  - api
+  group: people
+- name: a_steer
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  - api
+  group: steer
+- name: z_find
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  - api
+  group: find_and_author
+- name: a_find
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  - api
+  group: find_and_author
+- name: c_forks
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  - api
+  group: points_and_forks
+- name: d_launch
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  - api
+  group: launch_and_watch
+tools:
+- a_find
+- z_find
+- d_launch
+- a_steer
+- c_forks
+- b_people

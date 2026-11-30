@@ -1,0 +1,5 @@
+# A2: the name is in the hash.
+group: contract_hash
+entry:
+  name: show_state
+differs: true

@@ -1,0 +1,7 @@
+# A1 step 6: a summary of two lines.
+group: register
+entry:
+  summary: 'Report the release.
+
+    And the stores.'
+raises: bad_summary

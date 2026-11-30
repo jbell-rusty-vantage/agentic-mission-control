@@ -1,0 +1,21 @@
+# A5 step 0: a handler that raises StoreUnavailable("object_storage") gives STORE_UNAVAILABLE, reason object_storage, passing.
+group: faults
+entries:
+- name: show_thing
+  handler:
+  - raise: StoreUnavailable
+    reason: object_storage
+call:
+  name: show_thing
+refusals:
+- code: STORE_UNAVAILABLE
+  reason: object_storage
+  kind: passing
+  retry_safe: true
+  why: A store did not answer.
+  remedy:
+    text: Send the same call again.
+    edit: null
+handler:
+  calls: 1
+log: []

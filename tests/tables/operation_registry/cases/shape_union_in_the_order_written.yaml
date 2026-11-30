@@ -1,0 +1,10 @@
+# 7.2: A | B, in the order written.
+group: shape
+type:
+  union:
+  - str
+  - None
+schema:
+  anyOf:
+  - type: string
+  - type: 'null'

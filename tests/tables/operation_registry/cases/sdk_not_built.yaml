@@ -1,0 +1,9 @@
+# A1 step 10: `sdk` in the surfaces.
+group: register
+entry:
+  surfaces:
+  - api
+  - mcp
+  - cli
+  - sdk
+raises: sdk_not_built

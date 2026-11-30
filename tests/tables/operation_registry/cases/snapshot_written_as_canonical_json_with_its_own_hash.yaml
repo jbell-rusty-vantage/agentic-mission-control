@@ -1,0 +1,30 @@
+# 5.6 and A2: registry.json is RFC 8785 canonical JSON, and its registry_hash is the hash of
+# its own entries and codes (both checked here independently of the code: sorted keys, no
+# white space, and SHA-256 over {codes, entries}). UNAUTHENTICATED states its status and exit;
+# WORLD_UNAVAILABLE, of kind passing, takes 503 and 4 from its kind.
+group: snapshot
+release: 0.1.0
+entries:
+- name: show_status
+codes:
+- code: UNAUTHENTICATED
+  owner: Operation dispatcher
+  kind: needs_person
+  retry_safe: false
+  meaning: The call carried no credential that Mission Control accepts.
+  remedy: Sign in again and repeat the call. On a local installation, run `mission-control install --mint`.
+  status: 401
+  exit: 3
+- code: WORLD_UNAVAILABLE
+  owner: World reader
+  kind: passing
+  retry_safe: true
+  meaning: The world could not be read.
+  remedy: Send the same call again.
+text: '{"codes":{"UNAUTHENTICATED":{"code":"UNAUTHENTICATED","exit":3,"kind":"needs_person","meaning":"The
+  call carried no credential that Mission Control accepts.","owner":"Operation dispatcher","remedy":"Sign
+  in again and repeat the call. On a local installation, run `mission-control install --mint`.","retry_safe":false,"status":401},"WORLD_UNAVAILABLE":{"code":"WORLD_UNAVAILABLE","exit":4,"kind":"passing","meaning":"The
+  world could not be read.","owner":"World reader","remedy":"Send the same call again.","retry_safe":true,"status":503}},"entries":{"show_status":{"contract_hash":"sha256:1e77a5aeb81bf237701919587b1ea1dc3fdde9703821ff70a90e316711ba3851","document_field":null,"features":["mc.observe-explain"],"group":"find_and_author","local":false,"mode":"read","name":"show_status","owner":"Operation
+  dispatcher","personOnly":false,"principals":["agent","person"],"reply_schema":{"additionalProperties":false,"properties":{"contract_version":{"anyOf":[{"type":"string"},{"type":"null"}]},"oldest_client":{"type":"string"},"production":{"type":"boolean"},"reachable":{"additionalProperties":{"type":"boolean"},"type":"object"},"registry_hash":{"type":"string"},"release":{"type":"string"}},"required":["release","oldest_client","registry_hash","contract_version","reachable","production"],"type":"object"},"request_schema":{"additionalProperties":false,"properties":{},"required":[],"type":"object"},"summary":"Report
+  this Mission Control''s release, the oldest client it serves, and which stores it can reach.","surfaces":["api","cli","mcp"]}},"registry_hash":"sha256:3de83c729f475aa14ad287afda8c366eb5e5b97d9b2d5f0bf0accd3c606fe975","release":"0.1.0"}'
+registry_hash: sha256:3de83c729f475aa14ad287afda8c366eb5e5b97d9b2d5f0bf0accd3c606fe975

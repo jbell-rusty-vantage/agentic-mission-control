@@ -1,0 +1,9 @@
+# A2: the request is in the hash.
+group: contract_hash
+entry:
+  request:
+    dataclass: WithField
+    fields:
+    - name: run_id
+      type: str
+differs: true

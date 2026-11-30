@@ -1,0 +1,57 @@
+# 12.3: the one entry show_status: its route, its tool with request_id alone, its command with
+# no flag of its own, and its skill entry `missionctl show_status`.
+group: parity
+entries:
+- name: show_status
+  mode: read
+  principals:
+  - person
+  - agent
+  surfaces:
+  - api
+  - mcp
+  - cli
+  group: find_and_author
+  summary: Report this Mission Control's release, the oldest client it serves, and which stores it can
+    reach.
+routes:
+- path: /v1/reads/show_status
+  name: show_status
+  document_field: null
+mcp_tools:
+  person:
+  - name: show_status
+    description: Report this Mission Control's release, the oldest client it serves, and which stores
+      it can reach.
+    input_schema:
+      type: object
+      properties:
+        request_id:
+          type: string
+      required: []
+      additionalProperties: false
+    group: find_and_author
+  agent:
+  - name: show_status
+    description: Report this Mission Control's release, the oldest client it serves, and which stores
+      it can reach.
+    input_schema:
+      type: object
+      properties:
+        request_id:
+          type: string
+      required: []
+      additionalProperties: false
+    group: find_and_author
+  run: []
+  service: []
+cli_commands:
+- name: show_status
+  flags: []
+  document_field: null
+  local: false
+skill_entries:
+- name: show_status
+  summary: Report this Mission Control's release, the oldest client it serves, and which stores it can
+    reach.
+  command_line: missionctl show_status

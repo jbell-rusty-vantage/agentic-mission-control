@@ -58,9 +58,10 @@ dependencies = [
 ]
 
 [project.scripts]
-# One console entrypoint per process role: `mission-control api | worker | preflight`.
-mission-control = "mission_control.bootstrap.cli:main"
-missionctl = "mission_control.interfaces.cli.main:main"
+# The installer (01, 7.9): `mission-control install [--mint]`. The four processes are started as
+# `python -m mission_control.bootstrap.<process>_process` (7.8), by `./dev up` locally.
+mission-control = "mission_control.bootstrap.install:main"
+missionctl = "mission_control.interfaces.cli.missionctl:main"
 
 [dependency-groups]
 biotech = ["biotech-mission-adapters==0.1.0"]
@@ -255,11 +256,6 @@ disable_error_code = ["import-untyped"]
 # Next steps toward `strict = true` (counts at 2026-10-07): warn_return_any (32),
 # disallow_any_generics (12), disallow_untyped_decorators (4).
 
-# The generated wrappers, until MCB-3 builds 01's 7.7 names in adapters/postgres/scope.py (see ty).
-[[tool.mypy.overrides]]
-module = "mission_control.adapters.postgres.wrappers.*"
-ignore_errors = true
-
 [[tool.mypy.overrides]]
 module = "mission_control.adapters.temporal.client"
 disable_error_code = ["arg-type"]
@@ -283,10 +279,6 @@ root = ["src"]
 
 [tool.ty.src]
 include = ["src"]
-# The generated wrappers import 01's 7.7 names from adapters/postgres/scope.py (Scope, LoginPool,
-# call_function, run_read, call_installation_function), which MCB-3 builds. Until then they are not
-# type-checked; MCB-3 removes this line and the mypy override (02's BUILD-QUESTIONS.md, entry 20).
-exclude = ["src/mission_control/adapters/postgres/wrappers"]
 
 [tool.ty.terminal]
 # Warnings stay visible but only error-level diagnostics fail the command (hook, make check).
@@ -319,6 +311,10 @@ supabase = ["supabase", "storage3"]
 langgraph-checkpoint-postgres = "langgraph"
 
 [tool.deptry.per_rule_ignores]
+# The installer, `bootstrap/install.py`, is the one file of mission_control that imports the
+# contract package (01, 7.9; 02's `imports.contract`); the package is a dependency group of the
+# workspace, installed by `./dev setup` (`uv sync --all-groups`).
+DEP004 = ["mission_control_db_contract"]
 # Loaded by configuration/CLI rather than imported: provider routes, Agent Server runtime,
 # `langgraph dev`, the ASGI server, and the OpenTelemetry pins behind temporalio[opentelemetry].
 DEP002 = [

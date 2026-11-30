@@ -1,0 +1,5 @@
+# A2: the summary is not in the hash (R-01-39).
+group: contract_hash
+entry:
+  summary: Another line of facts.
+differs: false

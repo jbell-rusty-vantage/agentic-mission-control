@@ -1,0 +1,11 @@
+# A6 to_wire step 1: with several refusals, the first decides.
+group: to_wire
+codes: edge
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+- code: STORE_UNAVAILABLE
+  kind: passing
+status: 400
+exit: 1
+retry_after_seconds: null

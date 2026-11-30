@@ -1,0 +1,5 @@
+# A2: the mode is in the hash.
+group: contract_hash
+entry:
+  mode: act
+differs: true

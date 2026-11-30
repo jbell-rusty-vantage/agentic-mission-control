@@ -1,0 +1,6 @@
+# A2: the principals is in the hash.
+group: contract_hash
+entry:
+  principals:
+  - person
+differs: true

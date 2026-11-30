@@ -1,0 +1,14 @@
+# A5 step 0: a stated request id, unchanged.
+group: request_id
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  request_id: 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c44
+reply:
+  ok: true
+request_id: 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c44
+handler:
+  calls: 1
+  request_ids:
+  - 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c44

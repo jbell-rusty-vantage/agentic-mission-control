@@ -1,0 +1,16 @@
+# A5 step 6: guards that refuse nothing.
+group: guard
+entries:
+- name: show_thing
+guards:
+- allow: true
+- allow: true
+call:
+  name: show_thing
+reply:
+  ok: true
+handler:
+  calls: 1
+guards_called:
+- 0
+- 1

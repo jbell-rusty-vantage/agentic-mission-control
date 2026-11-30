@@ -1,0 +1,11 @@
+# A6 to_wire step 4: STORE_UNAVAILABLE handed over by repeat_passing as needs_person maps by its
+# kind: 403 and 3, and no retry.
+group: to_wire
+codes: edge
+refusals:
+- code: STORE_UNAVAILABLE
+  reason: database
+  kind: needs_person
+status: 403
+exit: 3
+retry_after_seconds: null

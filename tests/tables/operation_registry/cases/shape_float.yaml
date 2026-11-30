@@ -1,0 +1,5 @@
+# 7.2: float.
+group: shape
+type: float
+schema:
+  type: number

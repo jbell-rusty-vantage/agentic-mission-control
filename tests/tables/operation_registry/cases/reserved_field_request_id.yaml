@@ -1,0 +1,9 @@
+# A1 step 9: a request field named `request_id`.
+group: register
+entry:
+  request:
+    dataclass: Reserved
+    fields:
+    - name: request_id
+      type: str
+raises: reserved_field

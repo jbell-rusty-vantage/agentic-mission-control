@@ -1,0 +1,9 @@
+# 7.6: INTERNAL_ERROR gives 500 and exit 5.
+group: to_wire
+codes: edge
+refusals:
+- code: INTERNAL_ERROR
+  kind: needs_person
+status: 500
+exit: 5
+retry_after_seconds: null

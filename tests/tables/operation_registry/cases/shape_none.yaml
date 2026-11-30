@@ -1,0 +1,5 @@
+# 7.2: None.
+group: shape
+type: None
+schema:
+  type: 'null'

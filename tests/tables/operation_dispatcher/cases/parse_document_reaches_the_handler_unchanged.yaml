@@ -1,0 +1,32 @@
+# A5 parse step 6: the document's bytes reach the handler unchanged, bytes that are not UTF-8
+# among them.
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  fields:
+    workflow_id: w
+  document_hex: 00ff0d0a8081
+reply:
+  document: 00ff0d0a8081
+handler:
+  calls: 1
+  requests:
+  - workflow_id: w
+    limit: 10
+    manifest: 00ff0d0a8081

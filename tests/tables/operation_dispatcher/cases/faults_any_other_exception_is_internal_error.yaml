@@ -1,0 +1,27 @@
+# A5 step 0 and R-01-62: any other exception gives INTERNAL_ERROR with nothing of its text; the
+# log holds the exception with the request id.
+group: faults
+entries:
+- name: show_thing
+  handler:
+  - raise: RuntimeError
+    text: the database password is hunter2
+call:
+  name: show_thing
+  request_id: f-1
+refusals:
+- code: INTERNAL_ERROR
+  reason: null
+  kind: needs_person
+  retry_safe: false
+  what: 'show_thing: Mission Control failed.'
+  why: Mission Control failed. The request id names the fault in its log.
+  remedy:
+    text: Give the request id to the installation's owner.
+    edit: null
+request_id: f-1
+log:
+- event: fault
+  fault: RuntimeError
+  exception: RuntimeError
+not_in_envelope: hunter2

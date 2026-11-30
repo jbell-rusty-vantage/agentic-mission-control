@@ -1,0 +1,11 @@
+# A6 and 5.4: a reply gives request_id and reply, and no refusals.
+group: envelope
+request_id: 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c44
+reply:
+  release: 0.1.0
+  production: false
+envelope:
+  request_id: 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c44
+  reply:
+    release: 0.1.0
+    production: false

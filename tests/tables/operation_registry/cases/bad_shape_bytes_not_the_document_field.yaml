@@ -1,0 +1,9 @@
+# A1 step 7: a request field of type bytes that is not the document field.
+group: register
+entry:
+  request:
+    dataclass: Upload
+    fields:
+    - name: manifest
+      type: bytes
+raises: bad_shape

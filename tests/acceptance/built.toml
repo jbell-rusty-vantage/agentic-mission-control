@@ -4,3 +4,4 @@
 
 "00-canon-and-provenance" = ["AC-2", "AC-3"]  # MCB-4; AC-1 and AC-4 need ./dev docs (MCB-6)
 "02-code-organization-and-build-protocol" = ["AC-5", "AC-6", "AC-8"]  # MCB-2: AC-8; MCB-5: AC-5, AC-6
+"01-architecture" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5"]  # MCB-3, round 1; the rest with round 2

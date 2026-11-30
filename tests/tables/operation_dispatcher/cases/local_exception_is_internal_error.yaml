@@ -1,0 +1,26 @@
+# A5 dispatch_local step 2: an exception gives INTERNAL_ERROR, with nothing of its text.
+group: local
+local_operation:
+  name: explain_code
+  request:
+    dataclass: Explain
+    fields:
+    - name: code
+      type: str
+  handler:
+  - raise: RuntimeError
+    text: the local secret
+call:
+  via: dispatch_local
+  fields:
+    code: X
+  request_id: l-2
+refusals:
+- code: INTERNAL_ERROR
+  what: 'explain_code: Mission Control failed.'
+request_id: l-2
+log:
+- event: fault
+  fault: RuntimeError
+  exception: RuntimeError
+not_in_envelope: the local secret

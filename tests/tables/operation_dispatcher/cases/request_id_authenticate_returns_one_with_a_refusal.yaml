@@ -1,0 +1,14 @@
+# A5 authenticate: a request id with the refusal of a request that names no operation.
+group: request_id
+token: null
+call:
+  via: authenticate
+  what: tools/list
+  request_id: list-1
+refusals:
+- code: UNAUTHENTICATED
+  what: 'tools/list: The call carried no credential that Mission Control accepts.'
+request_id: list-1
+log:
+- event: credential_refused
+  reason: missing

@@ -1,0 +1,8 @@
+# 7.2: tuple[T, ...].
+group: shape
+type:
+  tuple: str
+schema:
+  type: array
+  items:
+    type: string

@@ -1,0 +1,8 @@
+# A1 step 7: the request is a dataclass that is not frozen.
+group: register
+entry:
+  request:
+    dataclass: Loose
+    fields: []
+    frozen: false
+raises: bad_shape

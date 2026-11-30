@@ -1,0 +1,29 @@
+# A5 parse step 5: a document field and no document.
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  fields:
+    workflow_id: w
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+  retry_safe: false
+  what: 'submit_thing: The request does not fit the operation.'
+  reason: document_missing
+  why: The operation takes a document and none was sent.

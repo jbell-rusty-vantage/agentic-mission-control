@@ -1,0 +1,9 @@
+# 7.6: STORE_UNAVAILABLE gives 503 and exit 4.
+group: to_wire
+codes: edge
+refusals:
+- code: STORE_UNAVAILABLE
+  kind: passing
+status: 503
+exit: 4
+retry_after_seconds: 2

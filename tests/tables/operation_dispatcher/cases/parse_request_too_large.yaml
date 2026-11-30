@@ -1,0 +1,33 @@
+# A5 parse step 1: the JSON object and the document together at
+# 8,388,609 bytes (`{}` is 2 bytes, the document 8,388,607).
+group: parse
+entries:
+- name: submit_thing
+  mode: read
+  request:
+    dataclass: Upload
+    fields:
+    - name: workflow_id
+      type: str
+    - name: manifest
+      type: bytes
+    - name: limit
+      type: int
+      default: 10
+  document_field: manifest
+  handler:
+  - echo: true
+call:
+  name: submit_thing
+  document_fill:
+    byte: 120
+    count: 8388607
+refusals:
+- code: REQUEST_INVALID
+  kind: fixable
+  retry_safe: false
+  what: 'submit_thing: The request does not fit the operation.'
+  reason: request_too_large
+  why: The request is larger than 8,388,608 bytes.
+handler:
+  calls: 0

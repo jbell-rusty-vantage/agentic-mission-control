@@ -1,0 +1,101 @@
+# A5 step 4: when the strings of changed_since pass 500 characters, the `why` is cut there,
+# with "and <n> more" in place of the rest (whole strings are kept).
+group: contract
+release: 0.2.0
+entries:
+- name: cancel_run
+  mode: act
+  request:
+    dataclass: WideRequest
+    fields:
+    - name: run_id
+      type: str
+    - name: a_rather_long_field_name_01
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_02
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_03
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_04
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_05
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_06
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_07
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_08
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_09
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_10
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_11
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_12
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_13
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_14
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_15
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_16
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_17
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_18
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_19
+      type: str
+      default: ''
+    - name: a_rather_long_field_name_20
+      type: str
+      default: ''
+earlier:
+  0.1.0:
+  - name: cancel_run
+    mode: act
+    request:
+      dataclass: CancelRequest
+      fields:
+      - name: run_id
+        type: str
+call:
+  name: cancel_run
+  mode: act
+  fields:
+    run_id: r-1
+  client_release: 0.1.0
+refusals:
+- code: CLIENT_CONTRACT_CHANGED
+  kind: fixable
+  retry_safe: false
+  what: 'cancel_run: The operation changed since this client was built.'
+  remedy:
+    text: Update the client to the server's release, then send the act again.
+    edit: null
+  reason: changed
+  why: 'request.a_rather_long_field_name_01: added; request.a_rather_long_field_name_02: added; request.a_rather_long_field_name_03:
+    added; request.a_rather_long_field_name_04: added; request.a_rather_long_field_name_05: added; request.a_rather_long_field_name_06:
+    added; request.a_rather_long_field_name_07: added; request.a_rather_long_field_name_08: added; request.a_rather_long_field_name_09:
+    added; request.a_rather_long_field_name_10: added; request.a_rather_long_field_name_11: added; and
+    9 more'

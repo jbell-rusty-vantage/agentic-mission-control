@@ -1,0 +1,7 @@
+# A1 step 6: a summary of 500 characters passes.
+group: register
+entry:
+  summary:
+    repeat: x
+    times: 500
+registers: true

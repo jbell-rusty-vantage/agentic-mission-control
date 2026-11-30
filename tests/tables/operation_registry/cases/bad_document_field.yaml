@@ -1,0 +1,5 @@
+# A1 step 8: document_field names no field.
+group: register
+entry:
+  document_field: manifest
+raises: bad_document_field

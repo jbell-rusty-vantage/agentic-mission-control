@@ -1,0 +1,7 @@
+# A1 step 11: `cli` alone, no local handler.
+group: register
+entry:
+  surfaces:
+  - cli
+  group: null
+raises: cli_without_api

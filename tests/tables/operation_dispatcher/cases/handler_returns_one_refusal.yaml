@@ -1,0 +1,22 @@
+# A5 step 7: a handler's one refusal is the result.
+group: handler
+entries:
+- name: show_thing
+  handler:
+  - refusal:
+      code: RUN_NOT_FOUND
+      reason: no_such_run
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: GRANT_MISSING
+  kind: needs_person
+- code: PLAN_LIMIT
+  kind: needs_person
+call:
+  name: show_thing
+  request_id: h-1
+refusals:
+- code: RUN_NOT_FOUND
+  reason: no_such_run
+  kind: fixable

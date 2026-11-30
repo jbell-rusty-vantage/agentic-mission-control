@@ -1,0 +1,17 @@
+# 5.3: `MC-Request-Id: a/b`: refused under a new id, before the
+# credential is read.
+group: request_id
+entries:
+- name: show_thing
+token: null
+call:
+  name: show_thing
+  request_id: a/b
+refusals:
+- code: REQUEST_INVALID
+  reason: wrong_type
+  kind: fixable
+  what: 'show_thing: The request does not fit the operation.'
+  why: The request id is not 1 to 128 characters of letters, digits, `.`, `_`, `:` and `-`.
+request_id: minted
+log: []

@@ -1,0 +1,47 @@
+# A2 step 3: a reply field now required.
+group: changed_since
+old:
+  name: cancel_run
+  mode: act
+  principals:
+  - person
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: note
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+      default: 0
+  group: steer
+new:
+  name: cancel_run
+  mode: act
+  principals:
+  - person
+  request:
+    dataclass: Req
+    fields:
+    - name: run_id
+      type: str
+    - name: note
+      type: str
+      default: ''
+  reply:
+    dataclass: Rep
+    fields:
+    - name: state
+      type: str
+    - name: count
+      type: int
+  group: steer
+changes:
+- 'reply.count: now required'

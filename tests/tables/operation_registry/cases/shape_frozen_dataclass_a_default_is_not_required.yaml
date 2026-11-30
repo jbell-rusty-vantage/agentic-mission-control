@@ -1,0 +1,29 @@
+# 7.2: a frozen dataclass: its fields in order; a field with a default is left out of `required`.
+group: shape
+type:
+  dataclass: Thing
+  fields:
+  - name: run_id
+    type: NewType[UUID]
+  - name: labels
+    type:
+      tuple: str
+  - name: verbose
+    type: bool
+    default: false
+schema:
+  type: object
+  properties:
+    run_id:
+      type: string
+      format: uuid
+    labels:
+      type: array
+      items:
+        type: string
+    verbose:
+      type: boolean
+  required:
+  - run_id
+  - labels
+  additionalProperties: false

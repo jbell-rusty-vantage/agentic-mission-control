@@ -1,0 +1,12 @@
+# A5 step 4 and R-01-43: a read is never compared.
+group: contract
+release: 0.2.0
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  client_release: 0.7.0
+reply:
+  ok: true
+handler:
+  calls: 1

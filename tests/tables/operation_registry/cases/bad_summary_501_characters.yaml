@@ -1,0 +1,7 @@
+# A1 step 6: a summary of 501 characters.
+group: register
+entry:
+  summary:
+    repeat: x
+    times: 501
+raises: bad_summary

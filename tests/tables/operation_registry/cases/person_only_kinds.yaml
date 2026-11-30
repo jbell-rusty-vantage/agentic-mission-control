@@ -1,0 +1,5 @@
+# A1 step 4: person_only with person and agent.
+group: register
+entry:
+  person_only: true
+raises: person_only_kinds
