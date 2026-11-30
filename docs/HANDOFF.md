@@ -35,12 +35,16 @@ The first issue of build step 1. The commit before it is tagged `step-0` (`ca804
 
 ## Next
 
-MCB-4 (the canon in the repository) and MCB-5 (schema version 1.0.0 and the local stack), once MCB-1 is
-closed; then MCB-3. The order and why are on the issues' page of the specifications' workspace,
-`interviews/specs/issues/README.md`.
+**MCB-1** (the canon corrected), in the specifications' workspace and not in this repository: blocked by
+nothing, claimed by no one. Then MCB-4 (the canon in the repository) and MCB-5 (schema version 1.0.0 and the
+local stack), which stand on MCB-1 and MCB-2; then MCB-3. The order and why are on the issues' page of the
+specifications' workspace, `interviews/specs/issues/README.md`. The ledger's handoff for the next session is
+`.ledger/claude/build/handoffs/2026-11-29-2115-next-MCB-1-then-MCB-5-start-here.md`.
 
 What each takes over from MCB-2: MCB-5 adds the stack check and the versions of PostgreSQL, Temporal and
-the contract to `./dev accept` (02's build questions, entry 1); MCB-6 adds every other enforcer, puts
+the contract to `./dev accept` (02's build questions, entry 1), and moves `config/planes.toml` to
+`tools/dev/planes.toml` with its local planes pointed at the new compose file (entry 6, answered by John);
+MCB-6 adds every other enforcer, puts
 `./dev check commits` at the `commit-msg` stage, replaces the ruff, `ty` and `detect-private-key` hooks,
 gives CI its three jobs and deletes the `Makefile`.
 
@@ -49,9 +53,8 @@ gives CI its three jobs and deletes the `Makefile`.
 1. **The hooks 02's 17.3 puts to you**, unchanged until you rule: `deptry`, `uv-lock`, and the file hooks
    (files over 2,560 KB, merge-conflict markers, TOML, YAML and JSON syntax, end of file, trailing white
    space). No rule of 02 runs them.
-2. **The tag `step-0`** is in this clone only. Pushing a tag is yours. Until it is pushed, a fresh clone of
-   the remote cannot run `waiting.grown`, and `./dev check` exits 2 there naming the tag.
-3. **02's build questions**, eleven readings MCB-2 made where 02 falls short: `mc/02-code-organization-and-build-protocol/BUILD-QUESTIONS.md`
+2. **Answered: the tag `step-0`**, pushed on your go on 2026-11-29.
+3. **02's build questions**, eleven readings MCB-2 made where 02 falls short (entry 6 answered by you): `mc/02-code-organization-and-build-protocol/BUILD-QUESTIONS.md`
    in the specifications' workspace.
 4. **The dev-time skills and editor rules** (`.agents/`, `.claude/`, `.cursor/`, `skills-lock.json`,
    `.mcp.json`) wait with step 14, the last build step, until you rule (02, 17.3).
