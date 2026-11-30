@@ -17,6 +17,7 @@ variable `CI` is set: `./dev setup` installs them (R-02-37).
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
@@ -28,6 +29,10 @@ from toolchain import UV_MISSING, find_uv
 ROOT = Path(__file__).resolve().parents[2]
 ENFORCERS = ROOT / "tools" / "quality"
 RUNNER = "tests/enforcers/test_enforcers_fire.py"
+# The repository variables Git exports to a hook; the test run gets none of them (run_tests).
+GIT_REPOSITORY_VARIABLES = frozenset(
+    {"GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"}
+)
 
 sys.path.insert(0, str(ENFORCERS))
 from _enforcer import (  # noqa: E402 (the enforcers' folder is not a package)
@@ -69,9 +74,13 @@ def run_tests(files: list[str]) -> Outcome:
     uv = find_uv()
     if uv is None:
         return Outcome("tests", 2, [f"dev: {UV_MISSING}"])
+    # Inside a hook Git exports the repository being committed (always in a linked worktree): a test
+    # that runs `git -C <its own tree>` with these would write that repository's index instead.
+    environment = {k: v for k, v in os.environ.items() if k not in GIT_REPOSITORY_VARIABLES}
     done = subprocess.run(
         [uv, "run", "--no-sync", "pytest", "-q", "-p", "no:cacheprovider", *files],
         cwd=ROOT,
+        env=environment,
         capture_output=True,
         text=True,
         encoding="utf-8",
