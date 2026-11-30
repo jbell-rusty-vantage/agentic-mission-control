@@ -1,0 +1,35 @@
+# A planted package of the contract enforcer (02, 18.4): 01's table and functions, 03's `lock` and
+# one read. Its generated/ was made by mc-db-contract generate, then changed by hand to break one rule.
+
+[table.tenant]
+scope = "tenant"
+reason = ""
+
+[table.lock]
+scope = "tenant"
+reason = ""
+
+[function.current_tenant]
+scope = "tenant"
+reason = ""
+logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress"]
+reads = []
+writes = {}
+
+[function.contract_version]
+scope = "installation"
+reason = "It is called at start-up, before any call, and reads no table"
+logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress"]
+reads = []
+writes = {}
+
+[function.create_tenant]
+scope = "installation"
+reason = "It creates the tenant a transaction would be bound to"
+logins = []
+reads = ["tenant"]
+writes = {tenant = ["insert"]}
+
+[read.lock_by_hash]
+logins = ["mc_api"]
+tables = ["lock"]

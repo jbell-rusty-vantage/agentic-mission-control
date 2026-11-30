@@ -5,9 +5,11 @@
     ./dev restart P [--set K=V]...   one process again, from local.env with the settings given
 
 `./dev accept` also runs three entries of `stack.py` that are no command of `./dev`: `claim`, which
-takes the claim for a walk (it prints `{"taken": true}` when it took it, `false` when this session
-held it already), `give-back`, and `versions`, which prints the stack's versions as JSON, or exits
-2 when the stack does not answer or another session holds it.
+takes the claim for a walk (it prints `{"taken": true, "text": ...}` with the claim's whole text
+when it took it, `{"taken": false, "text": null}` when this session held it already),
+`give-back [--text T]`, which removes this session's claim, and given `--text` only a claim of that
+whole text, and `versions`, which prints the stack's versions as JSON, or exits 2 when the stack
+does not answer or another session holds it.
 
 A first run writes the five generated files of `deployments/local/.generated/` together, before
 the services start: `local.env`, `installation.yaml` (the seed file), `postgres.env`,
@@ -24,8 +26,10 @@ and the agent when `DEV_AGENT` is set. `./dev up` takes it, or refuses one that 
 holds; `./dev restart` refuses while another holds it; `./dev accept` takes it for its walk and
 gives it back after when it took it, and while another holds it waits, trying every 5 seconds, at
 most 30 minutes (`DEV_CLAIM_WAIT_SECONDS`, for a walk of that wait), then exits 2 naming the
-holder; `./dev down` gives it back (15.2; 02's BUILD-QUESTIONS.md, entry 24). With no ledger (CI,
-which runs one session) no claim is taken, and `./dev up` says so.
+holder; `./dev down` gives it back (15.2; 02's BUILD-QUESTIONS.md, entry 24). The file is created
+exclusively, so of two sessions taking it at once one holds it. A `DEV_CLAIM_WAIT_SECONDS` that is
+not a whole number of seconds, or a `DEV_LEDGER_DIR` that names no folder, is refused. With no
+ledger (CI, which runs one session) no claim is taken, and `./dev up` says so.
 
 The project, the volumes, the Temporal image and temporal-store's login are the compose file's,
 read with `docker compose config`. Ports: 7.4's are the defaults (55432, 7233, 8333). A first run
@@ -57,7 +61,7 @@ import urllib.request
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 from urllib.parse import quote, unquote, urlsplit
 
 import psycopg
@@ -75,7 +79,7 @@ from mission_control_db_contract.sources import LOGINS
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "hooks"))
-from commit_owed import find_ledger  # noqa: E402 (the hooks' folder is not a package)
+from commit_owed import LedgerError, find_ledger  # noqa: E402 (the hooks' folder is not a package)
 
 FILES = (
     "local.env",
@@ -540,9 +544,9 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
 # --------------------------------------------------------------------------- the claim
 
 
-def read_claim() -> tuple[Path, str | None, Path] | None:
-    """The claim's working tree, its agent (None when it names none) and its file; None when no
-    claim stands or there is no ledger."""
+def read_claim() -> tuple[Path | None, str | None, Path] | None:
+    """The claim's working tree (None while the file names none yet), its agent (None when it
+    names none) and its file; None when no claim stands or there is no ledger."""
     folder = find_ledger(ROOT)
     if folder is None or not (folder / CLAIM).is_file():
         return None
@@ -550,62 +554,87 @@ def read_claim() -> tuple[Path, str | None, Path] | None:
     for line in (folder / CLAIM).read_text(encoding="utf-8").splitlines():
         key, _, value = line.partition(": ")
         fields[key.strip()] = value.strip()
-    tree = Path(fields.get("Working tree", "")).resolve()
+    named = fields.get("Working tree")
+    tree = Path(named).resolve() if named else None
     return tree, fields.get("Agent") or None, folder / CLAIM
 
 
-def describe_holder(claim: tuple[Path, str | None, Path]) -> str:
+def describe_holder(claim: tuple[Path | None, str | None, Path]) -> str:
     tree, agent, path = claim
-    return f"the session of {tree}" + (f" ({agent})" if agent else "") + f", in {path}"
+    holder = f"the session of {tree}" if tree is not None else "a session still writing its claim"
+    return holder + (f" ({agent})" if agent else "") + f", in {path}"
 
 
-def is_held_by_another(claim: tuple[Path, str | None, Path] | None) -> bool:
-    """True when the claim names another working tree: a session is its working tree."""
+def is_held_by_another(
+    claim: tuple[Path | None, str | None, Path] | None,
+) -> TypeGuard[tuple[Path | None, str | None, Path]]:
+    """True when the claim names another working tree, or none yet: a session is its working
+    tree."""
     return claim is not None and claim[0] != ROOT
 
 
 def refuse_another_claim() -> None:
     """Raise when another session holds the stack."""
     claim = read_claim()
-    if claim is not None and is_held_by_another(claim):
+    if is_held_by_another(claim):
         raise StackError(
             f"the local stack is claimed by {describe_holder(claim)}: wait for its walk, or"
             " remove the claim when that session is gone"
         )
 
 
-def take_claim() -> bool:
-    """Take the claim, refusing one another session holds. True when this call wrote it; False
-    when this session held it already, or there is no ledger (then no claim is taken)."""
+def take_claim() -> str | None:
+    """Take the claim, refusing one another session holds. The claim's text when this call wrote
+    it; None when this session held it already, or there is no ledger (then no claim is taken).
+
+    The file is created exclusively (`open(path, "x")`), so of two sessions taking it at once one
+    writes it and the other finds it held."""
     refuse_another_claim()
     folder = find_ledger(ROOT)
     if folder is None:
         say("no ledger (DEV_LEDGER_DIR, or a .ledger folder above the repository): no claim taken")
-        return False
-    if read_claim() is not None:
-        return False
+        return None
     agent = os.environ.get("DEV_AGENT")
-    (folder / CLAIM).write_text(
+    text = (
         "# The local stack is taken (02, 7.4; 15.2)\n\n"
         f"Working tree: {ROOT}\n"
         + (f"Agent: {agent}\n" if agent else "")
-        + f"Taken: {dt.datetime.now(dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}\n",
-        encoding="utf-8", newline="\n",
-    )  # fmt: skip
-    return True
+        + f"Taken: {dt.datetime.now(dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}\n"
+    )
+    try:
+        with (folder / CLAIM).open("x", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+    except FileExistsError:
+        refuse_another_claim()  # another session took it first
+        return None
+    return text
 
 
-def wait_and_take_claim() -> bool:
+def read_claim_wait_seconds() -> float:
+    """CLAIM_WAIT_SECONDS, or `DEV_CLAIM_WAIT_SECONDS` when it is set; that must be a whole number
+    of seconds."""
+    named = os.environ.get("DEV_CLAIM_WAIT_SECONDS")
+    if named is None:
+        return CLAIM_WAIT_SECONDS
+    if not named.isascii() or not named.isdigit():
+        raise StackError(
+            f"DEV_CLAIM_WAIT_SECONDS is {named!r}, not a whole number of seconds: set it to one,"
+            " such as 60, or unset it for the wait of 30 minutes"
+        )
+    return float(named)
+
+
+def wait_and_take_claim() -> str | None:
     """`./dev accept`'s claim: wait while another session holds it, trying every
     CLAIM_POLL_SECONDS, at most CLAIM_WAIT_SECONDS (or `DEV_CLAIM_WAIT_SECONDS`); then take it.
-    Raises when the wait ends with the claim still another's. True when this call took it."""
-    named = os.environ.get("DEV_CLAIM_WAIT_SECONDS", "")
-    seconds = float(named) if named.replace(".", "", 1).isdigit() else CLAIM_WAIT_SECONDS
+    Raises when the wait ends with the claim still another's. The claim's text when this call
+    took it."""
+    seconds = read_claim_wait_seconds()
     deadline = time.monotonic() + seconds
     claim = read_claim()
-    if claim is not None and is_held_by_another(claim):
+    if is_held_by_another(claim):
         say(f"the local stack is claimed by {describe_holder(claim)}: waiting")
-    while claim is not None and is_held_by_another(claim):
+    while is_held_by_another(claim):
         if time.monotonic() >= deadline:
             raise StackError(
                 f"the local stack is still claimed by {describe_holder(claim)} after"
@@ -616,10 +645,15 @@ def wait_and_take_claim() -> bool:
     return take_claim()
 
 
-def give_back_claim() -> None:
+def give_back_claim(text: str | None = None) -> None:
+    """Remove this session's claim. Given the text `take_claim` wrote, only a claim of that whole
+    text is removed, so a walk gives back only the claim it took."""
     claim = read_claim()
-    if claim is not None and not is_held_by_another(claim):
-        claim[2].unlink()
+    if claim is None or is_held_by_another(claim):
+        return
+    if text is not None and claim[2].read_text(encoding="utf-8") != text:
+        return
+    claim[2].unlink()
 
 
 # ------------------------------------------------------------------------------ verbs
@@ -722,7 +756,7 @@ def print_versions() -> int:
     another session holds it."""
     try:
         refuse_another_claim()
-    except StackError as error:
+    except (StackError, LedgerError) as error:
         say(str(error))
         return 2
     local_env = find_generated_folder(ROOT) / "local.env"
@@ -764,7 +798,8 @@ def main(argv: list[str] | None = None) -> int:
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
     sub.add_parser("claim", help="take the claim for a walk, waiting while another holds it")
-    sub.add_parser("give-back", help="give back this session's claim")
+    p_give_back = sub.add_parser("give-back", help="give back this session's claim")
+    p_give_back.add_argument("--text", help="the claim's whole text, as `claim` printed it")
     args = parser.parse_args(argv)
     try:
         if args.verb == "up":
@@ -775,17 +810,17 @@ def main(argv: list[str] | None = None) -> int:
             return restart(args.process, args.set)
         if args.verb == "claim":
             try:
-                taken = wait_and_take_claim()
-            except StackError as error:
+                text = wait_and_take_claim()
+            except (StackError, LedgerError) as error:
                 say(str(error))
                 return 2
-            print(json.dumps({"taken": taken}))
+            print(json.dumps({"taken": text is not None, "text": text}))
             return 0
         if args.verb == "give-back":
-            give_back_claim()
+            give_back_claim(args.text)
             return 0
         return print_versions()
-    except (StackError, ContractError) as error:
+    except (StackError, ContractError, LedgerError) as error:
         say(str(error))
         return 1
 

@@ -14,11 +14,11 @@ for it, or when its test fails or is skipped. A criterion's test is a function
 Every walk is made against the stack `./dev up` started (18.3), and holds the stack's claim while
 it walks: `tools/dev/stack.py claim` takes it when it is free, and waits while another session
 holds it, trying every 5 seconds, at most 30 minutes; after that wait it exits 2 naming the holder
-and writes nothing. A claim it took it gives back after the walk, whatever the outcome; one this
-session held already stays (7.4, 15.2; 02's BUILD-QUESTIONS.md, entry 24). Then it reads the
-stack's versions with `tools/dev/stack.py versions`: PostgreSQL's, the Temporal server's and the
-contract's. When the stack does not answer it exits 2 and writes nothing (02's BUILD-QUESTIONS.md,
-entry 1).
+and writes nothing. A claim it took it gives back after the walk, whatever the outcome, and says
+on stderr when it takes it and when it gives it back; one this session held already stays (7.4,
+15.2; 02's BUILD-QUESTIONS.md, entry 24). Then it reads the stack's versions with
+`tools/dev/stack.py versions`: PostgreSQL's, the Temporal server's and the contract's. When the
+stack does not answer it exits 2 and writes nothing (02's BUILD-QUESTIONS.md, entry 1).
 """
 
 from __future__ import annotations
@@ -46,6 +46,9 @@ STACK = ROOT / "tools" / "dev" / "stack.py"
 # `tools/quality/imports.toml`, which 7.3 first writes with the Deep Agents packages.
 PROVIDER_PACKAGES = ("deepagents",)
 TEST_NAME = re.compile(r"^test_ac_(\d+)_\w+$")
+# What a walk says on stderr when it takes the stack's claim and when it gives it back.
+CLAIM_TAKEN = "dev: took the local stack's claim for this walk"
+CLAIM_GIVEN_BACK = "dev: gave back the local stack's claim"
 
 
 class AcceptanceError(Exception):
@@ -155,10 +158,10 @@ def read_versions(uv: str) -> dict[str, object]:
     }
 
 
-def run_stack(uv: str, verb: str) -> subprocess.CompletedProcess[str]:
+def run_stack(uv: str, verb: str, *options: str) -> subprocess.CompletedProcess[str]:
     """An entry of `tools/dev/stack.py`, in the repository's environment."""
     return subprocess.run(
-        [uv, "run", "--no-sync", "python", "-X", "utf8", str(STACK), verb],
+        [uv, "run", "--no-sync", "python", "-X", "utf8", str(STACK), verb, *options],
         cwd=ROOT, capture_output=True, text=True, check=False,
     )  # fmt: skip
 
@@ -168,9 +171,9 @@ def name_stack_failure(done: subprocess.CompletedProcess[str]) -> str:
     return reason.removeprefix("dev: ")
 
 
-def take_stack_claim(uv: str) -> bool:
-    """The stack's claim for the walk, waited for while another session holds it. True when this
-    walk took it, and so gives it back."""
+def take_stack_claim(uv: str) -> str | None:
+    """The stack's claim for the walk, waited for while another session holds it. Its whole text
+    when this walk took it, and so gives it back; None when this session held it already."""
     done = run_stack(uv, "claim")
     if done.returncode != 0:
         raise AcceptanceError(
@@ -178,13 +181,19 @@ def take_stack_claim(uv: str) -> bool:
             "\n  fix: wait for the walk of the session that claims it, or remove its claim when"
             " that session is gone"
         )
-    return bool(json.loads(done.stdout)["taken"])
+    answer = json.loads(done.stdout)
+    if not answer["taken"]:
+        return None
+    print(CLAIM_TAKEN, file=sys.stderr)
+    return str(answer["text"])
 
 
-def give_back_stack_claim(uv: str) -> None:
-    done = run_stack(uv, "give-back")
+def give_back_stack_claim(uv: str, text: str) -> None:
+    done = run_stack(uv, "give-back", "--text", text)
     if done.returncode != 0:
         print(f"dev: the claim was not given back: {name_stack_failure(done)}", file=sys.stderr)
+        return
+    print(CLAIM_GIVEN_BACK, file=sys.stderr)
 
 
 def read_stack_versions(uv: str) -> dict[str, object]:
@@ -228,8 +237,8 @@ def accept_one(key: str) -> int:
         versions = read_versions(uv)  # first: a stack that is down stops the walk before it writes
         ran = run_tests(uv, file, selected) if selected else {}
     finally:
-        if taken:
-            give_back_stack_claim(uv)
+        if taken is not None:
+            give_back_stack_claim(uv, taken)
     results = []
     for criterion in criteria:
         if criterion not in built:

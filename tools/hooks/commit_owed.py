@@ -327,12 +327,22 @@ def classify(repo: Path, commit: str) -> Owed | None:
     return None if owed.empty() else owed
 
 
+class LedgerError(Exception):
+    """`DEV_LEDGER_DIR` is set and names no folder; the message names the fix."""
+
+
 def find_ledger(repo: Path) -> Path | None:
-    """The ledger: `DEV_LEDGER_DIR` when it names a folder, else the first `.ledger` folder of the
-    repository or a folder above it; None when there is none. The one finder of the ledger: the
-    stack's claim (`tools/dev/stack.py`) is found by it too."""
+    """The ledger: `DEV_LEDGER_DIR` when it is set, else the first `.ledger` folder of the
+    repository or a folder above it; None when there is none. A `DEV_LEDGER_DIR` that names no
+    folder raises LedgerError rather than fall back to another ledger. The one finder of the
+    ledger: the stack's claim (`tools/dev/stack.py`) is found by it too."""
     named = os.environ.get("DEV_LEDGER_DIR")
-    if named and Path(named).is_dir():
+    if named:
+        if not Path(named).is_dir():
+            raise LedgerError(
+                f"DEV_LEDGER_DIR is {named}, which names no folder: create that folder, or"
+                " unset DEV_LEDGER_DIR to use the .ledger folder above the repository"
+            )
         return Path(named)
     for parent in [repo, *repo.parents]:
         if (parent / ".ledger").is_dir():

@@ -1,0 +1,1 @@
+contract.installation_tables: work_capacity: row-level security is not enabled and forced

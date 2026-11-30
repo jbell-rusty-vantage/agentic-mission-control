@@ -24,7 +24,7 @@ HEADER = "-- role: "
 POLICY_FUNCTION = "current_tenant"
 
 
-def _write_statement(role: str, text: str) -> str:
+def _format_statement(role: str, text: str) -> str:
     return f"{HEADER}{role}\n{text.strip()}\n"
 
 
@@ -59,7 +59,7 @@ def _create_role(role: str, login: str) -> str:
     )
 
 
-def _write_policies(table: Table) -> list[str]:
+def _list_policies(table: Table) -> list[str]:
     qualified = f"mission_control.{table.name}"
     statements = [
         f"ALTER TABLE {qualified} ENABLE ROW LEVEL SECURITY;",
@@ -100,7 +100,7 @@ def _add_tenant_key(table: Table) -> str:
     return f"{head}{key}{separator}{rest}"
 
 
-def _find_owner(function: Function) -> str:
+def _choose_owner(function: Function) -> str:
     return "mc_installation" if function.scope == "installation" else "mc_owner"
 
 
@@ -111,25 +111,25 @@ def assemble_schema(sources: Sources) -> str:
     # to 02's order (02's BUILD-QUESTIONS.md, entry 12).
     first = [f for f in sources.functions if f.name == POLICY_FUNCTION]
     for function in first:
-        parts.append(_write_statement("mc_owner", _strip_comment_head(function.text)))
+        parts.append(_format_statement("mc_owner", _strip_comment_head(function.text)))
         parts.append(
-            _write_statement(
+            _format_statement(
                 "mc_owner",
                 f"REVOKE EXECUTE ON FUNCTION mission_control.{function.name} FROM PUBLIC;",
             )
         )
     for table in sources.tables:
-        parts.append(_write_statement("mc_owner", _add_tenant_key(table)))
-        for statement in _write_policies(table):
-            parts.append(_write_statement("mc_owner", statement))
+        parts.append(_format_statement("mc_owner", _add_tenant_key(table)))
+        for statement in _list_policies(table):
+            parts.append(_format_statement("mc_owner", statement))
     rest = [f for f in sources.functions if f.name != POLICY_FUNCTION]
     ordered = sorted((f for f in rest if f.internal), key=lambda f: f.name)
     ordered += sorted((f for f in rest if not f.internal), key=lambda f: f.name)
     for function in ordered:
-        role = _find_owner(function)
-        parts.append(_write_statement(role, _strip_comment_head(function.text)))
+        role = _choose_owner(function)
+        parts.append(_format_statement(role, _strip_comment_head(function.text)))
         parts.append(
-            _write_statement(
+            _format_statement(
                 role, f"REVOKE EXECUTE ON FUNCTION mission_control.{function.name} FROM PUBLIC;"
             )
         )
@@ -137,20 +137,20 @@ def assemble_schema(sources: Sources) -> str:
     for login in LOGINS:
         for function in by_name:
             if login in function.logins:
-                parts.append(_write_statement(
-                    _find_owner(function),
+                parts.append(_format_statement(
+                    _choose_owner(function),
                     f"GRANT EXECUTE ON FUNCTION mission_control.{function.name} TO {login};",
                 ))  # fmt: skip
         for read_table in sorted({t for r in sources.reads if login in r.logins for t in r.tables}):
             parts.append(
-                _write_statement(
+                _format_statement(
                     "mc_owner", f"GRANT SELECT ON mission_control.{read_table} TO {login};"
                 )
             )
     for granted_table, privileges in sorted(list_installation_privileges(sources).items()):
         listed = ", ".join(p.upper() for p in sorted(privileges))
         parts.append(
-            _write_statement(
+            _format_statement(
                 "mc_owner",
                 f"GRANT {listed} ON mission_control.{granted_table} TO mc_installation;",
             )

@@ -250,7 +250,8 @@ def role_view(reg: Registry, spec: dict[str, Any]) -> dict[str, Any]:
     except ImportError:  # `planes` runs on the standard library: the stack's tree is not found
         return {
             "source": f"deployments/local/.generated/{spec['stack']} of the stack's tree",
-            "names": dict.fromkeys(role_names(spec), "read by ./dev db"),
+            "names": dict.fromkeys(role_names(spec), False),
+            "unread": "`planes` runs on the standard library; `./dev db` reads this file",
         }
     if path is None:
         containers = spec.get("containers") or [spec["container"]]
@@ -366,8 +367,10 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
     path = source_path(reg, spec)
     if path is None:
         return _from_container(
-            spec.get("containers") or [spec["container"]], find_plane_port(plane), role
+            spec.get("containers") or [spec["container"]], find_plane_port(plane_name, plane), role
         )
+    if "stack" in spec:
+        guard_stack_written(plane_name, plane, path)
     name = spec["name"]
     value = read_env_file(path).get(name, "")
     if not value:
@@ -376,12 +379,26 @@ def resolve(reg: Registry, plane_name: str, role: str) -> Credential:
     return _from_url(value, role, f"{path.name}:{name}")
 
 
-def find_plane_port(plane: dict[str, Any]) -> int:
+def guard_stack_written(plane_name: str, plane: dict[str, Any], path: Path) -> None:
+    """Refuse a plane of the local stack before the first `./dev up` has written its files."""
+    if not path.is_file():
+        up = str(plane.get("up", "./dev up"))
+        raise NotReady(
+            "STACK_NOT_UP",
+            f"{plane_name}: {path.name} is not written yet; the first `{up}` writes it",
+            f"run `{up}`",
+        )
+
+
+def find_plane_port(plane_name: str, plane: dict[str, Any]) -> int:
     """A local plane's port: its `port`, or the value of its `port_setting` in the local stack's
-    `local.env` when the first `./dev up` wrote another there (`find_stack_file`)."""
+    `local.env` when the first `./dev up` wrote another there (`find_stack_file`). Before the
+    first `./dev up` there is no `local.env`, and the port is refused, not guessed."""
     setting = plane.get("port_setting")
     if setting:
-        value = read_env_file(find_stack_file("local.env")).get(str(setting), "")
+        local_env = find_stack_file("local.env")
+        guard_stack_written(plane_name, plane, local_env)
+        value = read_env_file(local_env).get(str(setting), "")
         if value.isdigit():
             return int(value)
     return int(plane["port"])
@@ -391,11 +408,12 @@ def guard_identity(plane_name: str, plane: dict[str, Any], cred: Credential) -> 
     """Refuse a resolved login that does not point at the registered plane."""
     host, port = str(cred.connect.get("host", "")), int(cred.connect.get("port", 5432))
     if plane["location"] == "local":
-        if host not in LOOPBACK or port != find_plane_port(plane):
+        expected = find_plane_port(plane_name, plane)
+        if host not in LOOPBACK or port != expected:
             raise Refused(
                 "NOT_LOOPBACK",
                 f"{plane_name} is local but its {cred.role} login points at another host or port",
-                f"point {cred.source} at 127.0.0.1:{find_plane_port(plane)}",
+                f"point {cred.source} at 127.0.0.1:{expected}",
             )
         cred.connect.setdefault("sslmode", "disable")
         return

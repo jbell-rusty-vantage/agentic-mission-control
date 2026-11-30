@@ -20,6 +20,7 @@ import tempfile
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import psycopg
 import pytest
@@ -31,6 +32,7 @@ from mission_control_db_contract.cut import SPINE
 from mission_control_db_contract.disposable import (
     GENERATED,
     disposable_database,
+    find_admin_url,
     find_superuser_url,
     replace_database,
 )
@@ -203,6 +205,13 @@ DATA = ROOT / "tests" / "acceptance" / "data" / "02"
 BRANCHES = DATA / "contract-branches"
 CUT_PAIR = DATA / "cut-removes-a-function"
 LOGIN_PASSWORD = "SELECT rolname, rolpassword FROM pg_authid WHERE rolname = ANY(%s) ORDER BY 1"
+ADMIN_GRANTS = """
+SELECT r.rolname, a.inherit_option, a.set_option
+  FROM pg_auth_members a JOIN pg_roles r ON r.oid = a.roleid
+ WHERE a.member = to_regrole(current_user) AND a.grantor = to_regrole(current_user)
+   AND r.rolname = ANY(%s)
+ ORDER BY 1
+"""
 # A planted case is the base plus one hand change, one hunk of the diff from a fresh generate;
 # these two need two: a function's owner is the header of its CREATE and of its REVOKE, and a
 # schema owned by another role needs, in roles.sql, the membership its ALTER SCHEMA runs under.
@@ -303,6 +312,11 @@ def list_version_folders(folder: Path) -> list[str]:
 
 def read_login_passwords(connection: psycopg.Connection) -> dict[str, str | None]:
     return dict(connection.execute(LOGIN_PASSWORD, (list(LOGINS),)).fetchall())
+
+
+def read_admin_grants(connection: psycopg.Connection) -> list[tuple[str, bool, bool]]:
+    """The owning roles the current user granted itself, with their INHERIT and SET options."""
+    return connection.execute(ADMIN_GRANTS, (list(OWNING_ROLES),)).fetchall()
 
 
 def read_walk_catalog(connection: psycopg.Connection) -> list[tuple[str, ...]]:
@@ -443,6 +457,43 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
             " before any disposable database is made)"
         )
 
+    # 19.3: the install's step 2 as the stack's admin role, `mc_admin`, no superuser, which holds
+    # the ADMIN option on the owning roles. On a disposable database it may create a schema in,
+    # inside a transaction rolled back at the end (memberships are the cluster's), the grants
+    # `mc_admin` made itself are revoked, then the install grants the two owning roles to it again
+    # with SET and without INHERIT, read from pg_auth_members, and it may SET ROLE to each.
+    admin_url = find_admin_url(ROOT)
+    admin_role = unquote(urlsplit(admin_url).username or "")
+    with disposable_database(ROOT) as superuser:
+        database = str(superuser.info.dbname)
+        superuser.execute(
+            sql.SQL("GRANT CREATE ON DATABASE {} TO {}").format(
+                sql.Identifier(database), sql.Identifier(admin_role)
+            )
+        )
+        with (
+            psycopg.connect(replace_database(admin_url, database), autocommit=True) as connection,
+            connection.transaction(force_rollback=True),
+        ):
+            assert connection.execute(
+                "SELECT rolsuper FROM pg_roles WHERE rolname = current_user"
+            ).fetchone() == (False,)
+            for role in OWNING_ROLES:
+                connection.execute(
+                    sql.SQL("REVOKE {} FROM {} GRANTED BY {}").format(
+                        sql.Identifier(role), sql.Identifier(admin_role), sql.Identifier(admin_role)
+                    )
+                )
+            assert read_admin_grants(connection) == []
+            assert install(connection, {}, version) == "installed"
+            assert read_admin_grants(connection) == [
+                (role, False, True) for role in sorted(OWNING_ROLES)
+            ]
+            for role in OWNING_ROLES:
+                connection.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(role)))
+                assert connection.execute("SELECT current_user").fetchone() == (role,)
+                connection.execute("RESET ROLE")
+
     with tempfile.TemporaryDirectory(prefix="ac-6-") as folder:
         # 5.13's refusals of generate, word for word: its two invalid examples, then the key
         # table's `installation` on a table with tenant_id and an empty reason on a function.
@@ -566,19 +617,38 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
 def test_ac_6_accept_walks_nothing_on_a_stack_that_is_not_this_sessions(clone: Clone) -> None:
     """`./dev accept` in the scratch clone, a stack tree of its own whose stack is down (it has no
     `deployments/local/.generated/`) and whose ledger is its own `DEV_LEDGER_DIR`: exit 2, and
-    `evidence/acceptance/` gains nothing. With the claim free, the walk takes it and gives it back;
-    with the claim another session holds, it waits (2 seconds here, by `DEV_CLAIM_WAIT_SECONDS`),
-    then names the holder and leaves its claim. 18.3 asks no walk of these."""
+    `evidence/acceptance/` gains nothing. With the claim free, the walk takes it and gives it back,
+    and says both on stderr; a claim this session held already stays; with the claim another
+    session holds, it waits (2 seconds here, by `DEV_CLAIM_WAIT_SECONDS`), then names the holder
+    and leaves its claim. 18.3 asks no walk of these."""
     evidence = clone.path / "evidence" / "acceptance"
     claim = Path(clone.env["DEV_LEDGER_DIR"]) / "stack-claim.md"
     assert not (clone.path / GENERATED).exists()
     written = read_tree(evidence)
+    taken = "dev: took the local stack's claim for this walk"
+    given_back = "dev: gave back the local stack's claim"
 
     down = clone.dev("accept", KEY)
     assert down.returncode == 2, down.stdout + down.stderr
     assert "the local stack is not up: ./dev up" in down.stderr, down.stderr
+    lines = down.stderr.splitlines()
+    assert taken in lines and given_back in lines, down.stderr
+    assert lines.index(taken) < lines.index(given_back), down.stderr
     assert read_tree(evidence) == written
     assert not claim.exists()  # taken for the walk, and given back
+
+    own = f"# The local stack is taken\n\nWorking tree: {clone.path.resolve()}\nAgent: claude\n"
+    claim.write_text(own, encoding="utf-8", newline="\n")
+    try:
+        held_here = clone.dev("accept", KEY)
+        assert held_here.returncode == 2, held_here.stdout + held_here.stderr
+        assert "the local stack is not up: ./dev up" in held_here.stderr, held_here.stderr
+        lines = held_here.stderr.splitlines()
+        assert taken not in lines and given_back not in lines, held_here.stderr
+        assert read_tree(evidence) == written
+        assert claim.read_text(encoding="utf-8") == own  # this session's claim stays
+    finally:
+        claim.unlink(missing_ok=True)
 
     another = Path(tempfile.gettempdir()).resolve() / "another-session"
     text = f"# The local stack is taken\n\nWorking tree: {another}\nAgent: codex\n"

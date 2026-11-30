@@ -299,7 +299,11 @@ def main(argv: list[str] | None = None) -> int:
     repo = commit_owed.repo_root(start)
     if repo is None:
         return 0
-    queue = commit_owed.queue_dir(repo)
+    try:
+        queue = commit_owed.queue_dir(repo)
+    except commit_owed.LedgerError as error:  # a hook never fails the tool call
+        sys.stderr.write(f"second_pass: {error}\n")
+        return 0
     try:
         in_sub_agent = bool(hook.get("agent_id"))
         if args.notes:
