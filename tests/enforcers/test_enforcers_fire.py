@@ -27,11 +27,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 PLANTED = Path(__file__).resolve().parent
 ENFORCERS = ROOT / "tools" / "quality"
-NEEDS_THE_STACK = {"contract"}
 CONTROL_FILES = {"expected.txt", "step.txt"}
 
 sys.path.insert(0, str(ENFORCERS))
-from _enforcer import list_enforcers  # noqa: E402 (the enforcers' folder is not a package)
+from _enforcer import (  # noqa: E402 (the enforcers' folder is not a package)
+    NEEDS_THE_STACK,
+    list_enforcers,
+)
 
 
 def read_rules(enforcer: str) -> list[str]:
@@ -45,15 +47,10 @@ def read_rules(enforcer: str) -> list[str]:
 
 
 def list_planted() -> list[tuple[str, str]]:
-    return [
-        (enforcer, rule)
-        for enforcer in list_enforcers()
-        if enforcer not in NEEDS_THE_STACK
-        for rule in read_rules(enforcer)
-    ]
+    return [(enforcer, rule) for enforcer in list_enforcers() for rule in read_rules(enforcer)]
 
 
-def git(repo: Path, *args: str) -> str:
+def run_git(repo: Path, *args: str) -> str:
     env = {
         **os.environ,
         "GIT_AUTHOR_NAME": "planted",
@@ -78,18 +75,18 @@ def copy_tree(source: Path, target: Path) -> None:
 def make_two_commits(folder: Path, root: Path) -> str:
     """A repository: `base/` committed and tagged step-0, then `head/`. Returns the base's hash."""
     root.mkdir()
-    git(root, "init", "--quiet", "--initial-branch=main")
+    run_git(root, "init", "--quiet", "--initial-branch=main")
     copy_tree(folder / "base", root)
-    git(root, "add", "--all")
-    git(root, "commit", "--quiet", "--message", "base")
-    git(root, "tag", "step-0")
-    base = git(root, "rev-parse", "HEAD")
+    run_git(root, "add", "--all")
+    run_git(root, "commit", "--quiet", "--message", "base")
+    run_git(root, "tag", "step-0")
+    base = run_git(root, "rev-parse", "HEAD")
     for path in root.iterdir():
         if path.name != ".git":
             shutil.rmtree(path) if path.is_dir() else path.unlink()
     copy_tree(folder / "head", root)
-    git(root, "add", "--all")
-    git(root, "commit", "--quiet", "--message", "head")
+    run_git(root, "add", "--all")
+    run_git(root, "commit", "--quiet", "--message", "head")
     return base
 
 

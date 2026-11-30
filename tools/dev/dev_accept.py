@@ -29,7 +29,7 @@ import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from toolchain import UV_MISSING, find_uv
+from toolchain import UV_MISSING, find_uv, run_git
 
 ROOT = Path(__file__).resolve().parents[2]
 ACCEPTANCE = ROOT / "tests" / "acceptance"
@@ -89,11 +89,8 @@ def read_built_criteria(key: str) -> set[str]:
     return set(listed)
 
 
-def run_tests(file: Path, tests: list[str]) -> dict[str, tuple[bool, float]]:
+def run_tests(uv: str, file: Path, tests: list[str]) -> dict[str, tuple[bool, float]]:
     """Run the named tests of the file; each test's name, whether it passed, and its seconds."""
-    uv = find_uv()
-    if uv is None:
-        raise AcceptanceError(UV_MISSING)
     relative = file.relative_to(ROOT).as_posix()
     with tempfile.TemporaryDirectory() as folder:
         report = Path(folder) / "junit.xml"
@@ -113,13 +110,11 @@ def run_tests(file: Path, tests: list[str]) -> dict[str, tuple[bool, float]]:
     return results
 
 
-def read_git(*args: str) -> str:
-    done = subprocess.run(
-        ["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False
-    )
-    if done.returncode != 0:
-        raise AcceptanceError(f"git {' '.join(args)} failed: {done.stderr.strip()}")
-    return done.stdout.strip()
+def read_head_commit() -> str:
+    commit = run_git("rev-parse", "HEAD")
+    if commit is None:
+        raise AcceptanceError("git rev-parse HEAD failed: is this a Git working tree?")
+    return commit
 
 
 def read_release() -> str:
@@ -173,7 +168,7 @@ def accept_one(key: str) -> int:
     selected = [
         test for criterion in criteria if criterion in built for test in tests.get(criterion, [])
     ]
-    ran = run_tests(file, selected) if selected else {}
+    ran = run_tests(uv, file, selected) if selected else {}
     results = []
     for criterion in criteria:
         if criterion not in built:
@@ -187,7 +182,7 @@ def accept_one(key: str) -> int:
         )
     evidence = {
         "key": key,
-        "commit": read_git("rev-parse", "HEAD"),
+        "commit": read_head_commit(),
         "at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "release": read_release(),
         "versions": read_versions(uv),

@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from toolchain import UV_MISSING, find_uv
+from toolchain import UV_MISSING, find_uv, run_git
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOK_TYPES = ("pre-commit", "commit-msg", "post-commit")
@@ -24,13 +24,7 @@ REQUIRED_HOOKS = ("pre-commit", "commit-msg")
 
 def find_hooks_dir() -> Path:
     """The hooks folder of this clone, or of its main tree when run in a Git worktree."""
-    done = subprocess.run(
-        ["git", "-C", str(ROOT), "rev-parse", "--git-path", "hooks"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    relative = Path(done.stdout.strip() or ".git/hooks")
+    relative = Path(run_git("rev-parse", "--git-path", "hooks") or ".git/hooks")
     return relative if relative.is_absolute() else ROOT / relative
 
 

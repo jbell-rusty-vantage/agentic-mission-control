@@ -8,7 +8,7 @@ General runtime that admits missions, schedules them on Temporal and runs bounde
 
 ## Commands
 - `./dev setup` once in a clone (every pinned tool, and the Git hooks) · `./dev status` to orient (JSON) · `./dev check` before finishing: every enforcer of `tools/quality/` and their planted violations, run by the `pre-commit` hook too; today's paths wait on `tools/quality/waiting.toml`, which only shrinks · `./dev accept <key>` walks a specification's acceptance file into `evidence/acceptance/` · `./dev trace check` for provenance gaps. The code behind `./dev` is in `tools/dev/`.
-- `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show|check` shows the registry [config/planes.toml](config/planes.toml) (identities and credential names, never values).
+- `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show` shows the registry [config/planes.toml](config/planes.toml) (identities and credential names, never values).
 <!-- BEGIN:sdlc-infra -->
 Data planes, credentials, MCP servers: [workspace registry](../../docs/navigation/DATA-PLANES-AND-CREDENTIALS.md). Tooling: [DEVELOPMENT](docs/DEVELOPMENT.md); API and workers: [operator guide](docs/MISSION_CONTROL_LOCAL_API.md).
 `make dev` (compose up, healthy) · `make check` (lint and types, beside `./dev check`, until MCB-6) · `make preflight` (read-only installation check).
@@ -27,7 +27,7 @@ The automated test suite was removed on 2026-11-29 ahead of the rebuild (owner d
 - Common SQL lives only in `packages/mission-control-db-contract`, mode `production_common`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → review.
 - Never invent provider bindings, schemas, grants or model routes → review (the kernel names no application binding).
 - Database variables are `MC_{AIENG,BIOTECH,LOCAL}_DB_*`, one plane per process chosen by `MISSION_CONTROL_APPLICATION`, read only through `Settings.db`, no aliases; the runtime DSN is the restricted `mission_control_runtime` login from the generated runtime env ([ENVIRONMENT](docs/ENVIRONMENT.md)) → `make env-check` (`config/env.registry.yaml`, `Settings` and `.env.example` agree).
-- Data planes are reached by name: `--plane` always, read-only by default, schema changes only through `mission-db` or the owning installer, `aieng-graph` (`4773dc72`) never → `./dev planes check` and the `./dev db` refusals.
+- Data planes are reached by name: `--plane` always, read-only by default, schema changes only through `mission-db` or the owning installer, `aieng-graph` (`4773dc72`) never → the `./dev db` refusals (the planes check was deleted by 02, 17.3).
 - Destructive migrations, volume deletion, deployment and paid calls only on an accepted packet's disposable targets within its budget; take a recoverable checkpoint before broad cleanup → `./dev db` refuses protected and retired planes, `mission-db` and the installers gate identity, then review.
 - Local disposable proof is not a live installation; runtime claims need real local PostgreSQL and Temporal. Report implemented, tested, integrated and qualified apart, and checks as passed, failed, blocked or unrun; documentation releases no gate → review.
 - Use `GLOSSARY.md` terms and honour its Avoid lists → review.

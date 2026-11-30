@@ -13,7 +13,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev status                         orient in one call: branch, ahead, dirty, hooks, trace
   ./dev doctor                         read-only readiness; each failure prints its fix
   ./dev trace show|build|check|linear  the provenance chain (docs/tools/trace.py), until ./dev why
-  ./dev planes list|show P|check       the data-plane registry config/planes.toml (no network)
+  ./dev planes list|show P            the data-plane registry config/planes.toml (no network)
   ./dev db status|schema|query --plane P   read-only database sessions (tools/dev/planes.py)
 
 Exit codes: 0 ok, 1 a check failed, 2 usage error or a check that could not run, 3 the
@@ -33,6 +33,7 @@ from pathlib import Path
 from dev_accept import accept
 from dev_check import run_check
 from dev_setup import read_installed_hooks, set_up
+from toolchain import run_git
 
 ROOT = Path(__file__).resolve().parents[2]
 TRACE = ROOT / "docs" / "tools" / "trace.py"
@@ -40,17 +41,9 @@ PLANES = ROOT / "tools" / "dev" / "planes.py"
 ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
 
 
-def git(*args: str) -> str:
-    done = subprocess.run(
-        ["git", *args],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    return done.stdout.strip() if done.returncode == 0 else ""
+def read_git(*args: str) -> str:
+    """Git's output, or "" when Git failed: what `status` reports as unknown."""
+    return run_git(*args) or ""
 
 
 def emit(data: object) -> None:
@@ -71,13 +64,13 @@ def run(command: list[str], env: dict[str, str] | None = None) -> int:
 
 
 def status() -> int:
-    upstream = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+    upstream = read_git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
     ahead = behind = None
     if upstream:
-        counts = git("rev-list", "--left-right", "--count", f"{upstream}...HEAD").split()
+        counts = read_git("rev-list", "--left-right", "--count", f"{upstream}...HEAD").split()
         if len(counts) == 2:
             behind, ahead = int(counts[0]), int(counts[1])
-    porcelain = [line for line in git("status", "--porcelain").splitlines() if line]
+    porcelain = [line for line in read_git("status", "--porcelain").splitlines() if line]
     hooks = read_installed_hooks()
     trace_dir = ROOT / ".sdlc" / "trace"
     snapshot = trace_dir / "linear-snapshot.json"
@@ -99,8 +92,8 @@ def status() -> int:
     emit(
         {
             "repo": "mission-control",
-            "branch": git("branch", "--show-current"),
-            "head": git("log", "-1", "--format=%h %s"),
+            "branch": read_git("branch", "--show-current"),
+            "head": read_git("log", "-1", "--format=%h %s"),
             "upstream": upstream or None,
             "ahead": ahead,
             "behind": behind,
@@ -244,7 +237,7 @@ def main() -> int:
     sub.add_parser(
         "planes",
         help="the data-plane registry: list | show PLANE | check (no network)",
-        description="Examples: ./dev planes list   ./dev planes show aieng-db   ./dev planes check",
+        description="Examples: ./dev planes list   ./dev planes show aieng-db",
         add_help=False,
     )
     sub.add_parser(

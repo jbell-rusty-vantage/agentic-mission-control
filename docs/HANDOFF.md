@@ -28,9 +28,9 @@ The first issue of build step 1. The commit before it is tagged `step-0` (`ca804
   refactors a waiting file removes its entry, or narrows its folder, in that same commit.
 - `./dev accept <key>` walks `tests/acceptance/test_<key>.py` and writes `evidence/acceptance/<key>.json`;
   `tests/acceptance/built.toml` lists the criteria that are built. 02's AC-8 is the first.
-- Today's `./dev` lives in `tools/dev/`: `status`, `doctor`, `trace`, `planes` and `db` are kept; `test` and
+- Today's `./dev` lives in `tools/dev/`: `status`, `doctor`, `trace`, `planes list|show` and `db` are kept; `planes check` (17.3), `test` and
   `check --full` are gone. A new rule plugs in as one file `tools/quality/<enforcer>.py` on
-  `tools/quality/_framework.py`, with one folder `tests/enforcers/<enforcer>/<rule>/` for each rule.
+  `tools/quality/_enforcer.py`, with one folder `tests/enforcers/<enforcer>/<rule>/` for each rule.
 
 ## Next
 

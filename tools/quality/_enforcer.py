@@ -8,8 +8,8 @@ case of 2. Each rule has one planted violation under `tests/enforcers/<enforcer>
 `tests/enforcers/test_enforcers_fire.py` runs.
 
 Standard library only, so that an enforcer runs before `uv sync`. This file is not an enforcer:
-`list_enforcers` names every file of `tools/quality/` whose name does not start with `_`, and both
-`./dev check` and the runner of the planted violations read that list.
+`list_enforcers` names every file of `tools/quality/` whose name does not start with `_` and whose
+rules need no stack, and both `./dev check` and the runner of the planted violations read that list.
 """
 
 from __future__ import annotations
@@ -22,6 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parent
+# The enforcers whose rules need the stack: their walks are in 02's acceptance file, and neither
+# `./dev check` nor the runner of the planted violations runs them (7.3, the column "Needs").
+NEEDS_THE_STACK = frozenset({"contract"})
 
 
 class EnforcerError(Exception):
@@ -48,7 +51,7 @@ class Context:
     base: str | None
     step: int | None
 
-    def git(self, *args: str) -> str:
+    def run_git(self, *args: str) -> str:
         done = subprocess.run(
             ["git", "-C", str(self.root), *args],
             capture_output=True,
@@ -78,9 +81,14 @@ class Context:
 ViolationFinder = Callable[[Context], Iterable[Violation]]
 
 
-def list_enforcers(folder: Path = FOLDER) -> list[str]:
-    """The enforcers of `tools/quality/`: each `.py` file whose name does not start with `_`."""
-    return sorted(path.stem for path in folder.glob("*.py") if not path.name.startswith("_"))
+def list_enforcers() -> list[str]:
+    """The enforcers that need nothing: each `.py` file of `tools/quality/` whose name does not
+    start with `_`, but those of NEEDS_THE_STACK."""
+    return sorted(
+        path.stem
+        for path in FOLDER.glob("*.py")
+        if not path.name.startswith("_") and path.stem not in NEEDS_THE_STACK
+    )
 
 
 def run_enforcer(

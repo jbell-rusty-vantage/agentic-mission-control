@@ -1,12 +1,29 @@
-"""The tools `./dev` calls from outside the repository: where each is, and what to do without it."""
+"""The tools `./dev` calls from outside the repository: where each is, and how it is run."""
 
 from __future__ import annotations
 
 import shutil
+import subprocess
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
 UV_MISSING = "uv is not on PATH\n  fix: install uv (https://docs.astral.sh/uv/), then ./dev setup"
 
 
 def find_uv() -> str | None:
-    """The path of `uv`, or None. A caller without it prints UV_MISSING and exits 3."""
+    """The path of `uv`, or None. Without it `./dev setup` exits 3 (the environment is not ready),
+    and `./dev check` and `./dev accept` exit 2 (could not run); each prints UV_MISSING."""
     return shutil.which("uv")
+
+
+def run_git(*args: str, cwd: Path = ROOT) -> str | None:
+    """Git's output with its last newline removed, or None when Git failed."""
+    done = subprocess.run(
+        ["git", "-C", str(cwd), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return done.stdout.strip() if done.returncode == 0 else None

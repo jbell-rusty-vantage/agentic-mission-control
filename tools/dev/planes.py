@@ -7,7 +7,6 @@ variables that hold its credentials; this module never stores or prints a creden
 
   planes list                       every plane: kind, location, posture (JSON)
   planes show PLANE                 one plane; each credential name with present/absent, no value
-  planes check                      registry parses, postures valid, no values, agree-checks
   db status --plane P               reachability, server, login, read-only state, migration heads
   db schema --plane P [--schema S] [--table T]   schemas, tables, columns and grants
   db query  --plane P (--sql Q | --file F) [--limit N] [--write --confirm REF] [--yes-remote]
@@ -59,27 +58,10 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parents[2] / "config" / "planes.toml"
 
-KINDS = {"postgres", "storage", "neo4j"}
-LOCATIONS = {"local", "remote"}
-POSTURES = {"disposable", "protected", "protected-local", "retired"}
 ROLES = ("reader", "runtime", "admin")
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_NOT_READY, EXIT_REFUSED = 0, 1, 2, 3, 4
-
-# Value-shaped strings that must never appear in the registry.
-VALUE_PATTERNS = {
-    "a URL with an embedded password": re.compile(r"[a-z][a-z0-9+.-]*://[^\s/:@'\"]+:[^\s@'\"]+@"),
-    "a Supabase access token": re.compile(r"\bsbp_[A-Za-z0-9]{8,}"),
-    "a Supabase secret key": re.compile(r"\bsb_secret_[A-Za-z0-9_-]{8,}"),
-    "a JWT": re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
-    "a private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    "a provider API key": re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),
-}
-SECRET_KEY = re.compile(
-    r"^(password|passwd|token|secret|dsn|api_?key)$|_(password|token|secret|dsn|key)$"
-)
-NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
 DDL = {
     "ALTER",
@@ -209,83 +191,6 @@ def load(path: Path | None = None) -> Registry:
             "REGISTRY_INVALID", f"{path.name} is not valid TOML: {error}", "fix the file"
         ) from None
     return Registry(path, data)
-
-
-def value_findings(text: str, data: dict[str, Any]) -> list[str]:
-    """Value-shaped strings in the registry text, and secret-named keys holding non-names."""
-    found = [f"the file holds {what}" for what, rx in VALUE_PATTERNS.items() if rx.search(text)]
-
-    def walk(node: Any, trail: str) -> None:
-        if isinstance(node, dict):
-            for key, value in node.items():
-                here = f"{trail}.{key}" if trail else key
-                if (
-                    SECRET_KEY.search(key.lower())
-                    and isinstance(value, str)
-                    and not NAME.match(value)
-                ):
-                    found.append(f"{here} holds a value; it must name a variable")
-                walk(value, here)
-        elif isinstance(node, list):
-            for item in node:
-                walk(item, trail)
-
-    walk(data, "")
-    return found
-
-
-def _dig(data: dict[str, Any], dotted: str) -> Any:
-    node: Any = data
-    for part in dotted.split("."):
-        if not isinstance(node, dict) or part not in node:
-            return None
-        node = node[part]
-    return node
-
-
-def check(reg: Registry) -> list[str]:
-    """Every problem in the registry; empty when it is sound."""
-    problems = value_findings(reg.path.read_text(encoding="utf-8"), reg.data)
-    if not reg.planes:
-        problems.append("no [plane.*] tables")
-    for name, plane in sorted(reg.planes.items()):
-        for key, allowed in (("kind", KINDS), ("location", LOCATIONS), ("posture", POSTURES)):
-            if plane.get(key) not in allowed:
-                problems.append(f"{name}: {key} {plane.get(key)!r} is not one of {sorted(allowed)}")
-        if plane.get("location") == "remote" and not (
-            plane.get("project_ref") or plane.get("aura_instance_id")
-        ):
-            problems.append(f"{name}: a remote plane needs project_ref or aura_instance_id")
-        if plane.get("location") == "local" and plane.get("kind") == "postgres":
-            if not isinstance(plane.get("port"), int):
-                problems.append(f"{name}: a local postgres plane needs an integer port")
-        for role, spec in plane.get("roles", {}).items():
-            if role not in ROLES:
-                problems.append(f"{name}: role {role!r} is not one of {list(ROLES)}")
-            sources = [k for k in ("secrets", "file", "container", "containers") if k in spec]
-            if len(sources) != 1:
-                problems.append(f"{name}.{role}: name exactly one of secrets, file, container(s)")
-            if ("secrets" in spec or "file" in spec) and not (
-                spec.get("name") or spec.get("names")
-            ):
-                problems.append(f"{name}.{role}: a file source needs name or names")
-            for variable in [spec.get("name"), *spec.get("names", [])]:
-                if variable is not None and not NAME.match(variable):
-                    problems.append(f"{name}.{role}: {variable!r} is not a variable name")
-    for agree in reg.settings.get("agree", []):
-        target = reg.repo_root / agree["file"]
-        plane = reg.planes.get(agree["plane"])
-        if plane is None:
-            problems.append(f"agree {agree['file']}: unknown plane {agree['plane']}")
-            continue
-        if not target.is_file():
-            problems.append(f"agree: {agree['file']} does not exist")
-            continue
-        other = tomllib.loads(target.read_text(encoding="utf-8"))
-        for theirs, ours in agree.get("pairs", {}).items():
-            if _dig(other, theirs) != plane.get(ours):
-                problems.append(f"{agree['plane']}.{ours} disagrees with {agree['file']} {theirs}")
-    return problems
 
 
 # ------------------------------------------------------------------------------- credentials
@@ -987,19 +892,6 @@ def planes_show(reg: Registry, name: str) -> int:
     return EXIT_OK
 
 
-def planes_check(reg: Registry) -> int:
-    problems = check(reg)
-    emit(
-        {
-            "registry": _shown(reg),
-            "planes": len(reg.planes),
-            "ok": not problems,
-            "problems": problems,
-        }
-    )
-    return EXIT_FAILED if problems else EXIT_OK
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="./dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -1008,7 +900,7 @@ def build_parser() -> argparse.ArgumentParser:
     groups = parser.add_subparsers(dest="group", required=True, metavar="planes|db")
 
     planes = groups.add_parser("planes", help="the plane registry (standard library, no network)")
-    pv = planes.add_subparsers(dest="verb", required=True, metavar="list|show|check")
+    pv = planes.add_subparsers(dest="verb", required=True, metavar="list|show")
     pv.add_parser("list", help="every plane", description="Example: ./dev planes list")
     show = pv.add_parser(
         "show",
@@ -1016,11 +908,6 @@ def build_parser() -> argparse.ArgumentParser:
         description="Example: ./dev planes show aieng-db",
     )
     show.add_argument("plane")
-    pv.add_parser(
-        "check",
-        help="registry parses, postures valid, no credential values",
-        description="Example: ./dev planes check",
-    )
 
     db = groups.add_parser("db", help="read-only database sessions on one named plane")
     dv = db.add_subparsers(dest="verb", required=True, metavar="status|schema|query")
@@ -1081,9 +968,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.group == "planes":
             if args.verb == "list":
                 return planes_list(reg)
-            if args.verb == "show":
-                return planes_show(reg, args.plane)
-            return planes_check(reg)
+            return planes_show(reg, args.plane)
         if args.verb == "status":
             return db_status(reg, args)
         if args.verb == "schema":

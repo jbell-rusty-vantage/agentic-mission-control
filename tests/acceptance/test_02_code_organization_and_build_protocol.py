@@ -55,18 +55,18 @@ class Clone:
             return self.run("sh", "./dev", *args)
         return self.run("pwsh", "-NoProfile", "-File", "dev.ps1", *args)
 
-    def git(self, *args: str) -> str:
+    def run_git(self, *args: str) -> str:
         done = self.run("git", *args)
         assert done.returncode == 0, f"git {' '.join(args)}: {done.stderr}"
         return done.stdout.strip()
 
 
 def _remove(path: Path) -> None:
-    def writable(function, target, _info):  # type: ignore[no-untyped-def]
+    def retry_writable(function, target, _info):  # type: ignore[no-untyped-def]
         Path(target).chmod(stat.S_IWRITE)
         function(target)
 
-    shutil.rmtree(path, onexc=writable)
+    shutil.rmtree(path, onexc=retry_writable)
 
 
 @pytest.fixture(scope="module")
@@ -100,24 +100,26 @@ def clone() -> Iterator[Clone]:
         _remove(side)
 
 
-def _entries(clone: Clone) -> list[dict[str, object]]:
+def read_entries(clone: Clone) -> list[dict[str, object]]:
     return tomllib.loads((clone.path / LIST).read_text(encoding="utf-8"))["waiting"]
 
 
-def _covered(entries: list[dict[str, object]], path: str) -> bool:
+def is_covered(entries: list[dict[str, object]], path: str) -> bool:
     return any(path == e["path"] or path.startswith(f"{e['path']}/") for e in entries)
 
 
 def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> None:
     """AC-8. An entry is added to the waiting list; another is removed. Proves R-02-12, R-02-63."""
-    entries = _entries(clone)
-    at_step_zero = clone.git("ls-tree", "-r", "--name-only", "step-0").splitlines()
-    added = next(p for p in at_step_zero if (clone.path / p).is_file() and not _covered(entries, p))
+    entries = read_entries(clone)
+    at_step_zero = clone.run_git("ls-tree", "-r", "--name-only", "step-0").splitlines()
+    added = next(
+        p for p in at_step_zero if (clone.path / p).is_file() and not is_covered(entries, p)
+    )
 
     # Step 1: add an entry, commit with --no-verify, check against the commit before it.
     with (clone.path / LIST).open("a", encoding="utf-8", newline="\n") as file:
         file.write(f'\n[[waiting]]\npath = "{added}"\nstep = 2\nowner = "none"\n')
-    clone.git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: add an entry")
+    clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: add an entry")
     grown = clone.dev("check", "waiting", "--base", "HEAD~1")
     assert grown.returncode == 1, grown.stdout + grown.stderr
     # 18.3: "prints the `waiting.grown` line naming the entry": one line, that rule, that path.
@@ -126,10 +128,10 @@ def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> 
     assert lines[0].startswith(f"waiting.grown: {added}: "), grown.stdout
 
     # Step 2: undo it; remove an entry and delete its path; commit through the hooks; check.
-    clone.git("reset", "--quiet", "--hard", "HEAD~1")
+    clone.run_git("reset", "--quiet", "--hard", "HEAD~1")
     removed = next(
         e
-        for e in _entries(clone)
+        for e in read_entries(clone)
         if str(e["path"]).endswith(".md") and (clone.path / str(e["path"])).is_file()
     )
     text = (clone.path / LIST).read_text(encoding="utf-8")
@@ -137,8 +139,8 @@ def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> 
     block = f'[[waiting]]\npath = "{path}"\nstep = {step}\nowner = "{owner}"\n'
     assert text.count(block) == 1
     (clone.path / LIST).write_text(text.replace(block, ""), encoding="utf-8", newline="\n")
-    clone.git("rm", "--quiet", str(path))
-    clone.git("add", LIST)
+    clone.run_git("rm", "--quiet", str(path))
+    clone.run_git("add", LIST)
     committed = clone.run("git", "commit", "--message", "walk: remove an entry and its path")
     assert committed.returncode == 0, committed.stdout + committed.stderr
     shrunk = clone.dev("check", "waiting", "--base", "HEAD~1")

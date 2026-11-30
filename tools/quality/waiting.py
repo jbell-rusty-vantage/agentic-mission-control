@@ -93,7 +93,9 @@ def is_relative_posix(path: str) -> bool:
 def read_head(context: Context) -> list[Entry]:
     file = context.root / LIST
     if not file.is_file():
-        raise EnforcerError(f"there is no {LIST} under {context.root}")
+        raise EnforcerError(
+            f"there is no {LIST} under {context.root}; pass the repository's top as --root"
+        )
     return parse_list(file.read_text(encoding="utf-8"), LIST)
 
 
@@ -103,33 +105,37 @@ def choose_base(context: Context) -> str:
         return context.base
     if context.step is not None:
         tag = f"step-{context.step - 1}"
-        if not context.git("tag", "--list", tag).strip():
-            raise EnforcerError(f"the gate of step {context.step} needs the tag {tag}, its base")
+        if not context.run_git("tag", "--list", tag).strip():
+            raise EnforcerError(
+                f"the gate of step {context.step} compares with the tag {tag}, which this "
+                f"clone lacks: the gate of step {context.step - 1} makes it, or "
+                f"`git fetch origin tag {tag}`"
+            )
         return tag
     return "HEAD"
 
 
 def read_base(context: Context, base: str) -> list[Entry] | None:
     """The list at the base commit, or None when the base has no list."""
-    context.git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
-    listed = context.git("ls-tree", "--name-only", base, "--", LIST).strip()
+    context.run_git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+    listed = context.run_git("ls-tree", "--name-only", base, "--", LIST).strip()
     if not listed:
         return None
-    return parse_list(context.git("show", f"{base}:{LIST}"), f"{LIST} at {base}")
+    return parse_list(context.run_git("show", f"{base}:{LIST}"), f"{LIST} at {base}")
 
 
 def list_tracked(context: Context, revision: str | None = None) -> set[str]:
     """The files of the index, or of a commit's tree."""
     if revision is None:
-        output = context.git("ls-files", "-z")
+        output = context.run_git("ls-files", "-z")
     else:
-        output = context.git("ls-tree", "-r", "-z", "--name-only", revision)
+        output = context.run_git("ls-tree", "-r", "-z", "--name-only", revision)
     return {path for path in output.split("\0") if path}
 
 
 def read_step_zero(context: Context) -> set[str]:
     """The files of the tree at the tag step-0, the commit before step 1's first issue (6.4)."""
-    if not context.git("tag", "--list", STEP_ZERO).strip():
+    if not context.run_git("tag", "--list", STEP_ZERO).strip():
         raise EnforcerError(
             f"the tag {STEP_ZERO} is not in this clone; it marks the commit before the first issue "
             "of build step 1 (02, 6.4); `git fetch origin tag step-0` once the tag is pushed"
