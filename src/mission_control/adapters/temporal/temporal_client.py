@@ -14,7 +14,7 @@ import asyncio
 import logging
 
 from temporalio.client import Client
-from temporalio.service import PayloadLimitsConfig
+from temporalio.service import PayloadLimitsConfig, RPCError
 
 from mission_control.application.edge.edge_codes import log_event
 from mission_control.application.ports.faults import ServiceUnavailable
@@ -25,6 +25,9 @@ PAYLOADS_WARN_SIZE = 512 * 1024
 MEMO_WARN_SIZE = 2 * 1024
 # How often a worker process tries again while Temporal is absent (a starting value).
 RECONNECT_SECONDS = 2.0
+# A Temporal service that does not answer: the SDK's failed connect (`RuntimeError`, "Failed client
+# connect"), an RPC error, or the network's own errors.
+UNREACHABLE: tuple[type[Exception], ...] = (RuntimeError, RPCError, OSError, TimeoutError)
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +43,8 @@ class TemporalClient:
         self._lock = asyncio.Lock()
 
     async def connect(self) -> Client:
-        """The connected client; Temporal that does not answer: `ServiceUnavailable("temporal")`."""
+        """The connected client; Temporal that does not answer: `ServiceUnavailable("temporal")`.
+        A fault of another kind (a malformed address, a bad option) is a defect and rises."""
         async with self._lock:
             if self._client is None:
                 try:
@@ -51,7 +55,7 @@ class TemporalClient:
                             payloads_warn_size=PAYLOADS_WARN_SIZE, memo_warn_size=MEMO_WARN_SIZE
                         ),
                     )
-                except Exception as error:  # any failure to connect: Temporal did not answer
+                except UNREACHABLE as error:  # Temporal did not answer; anything else rises
                     raise ServiceUnavailable("temporal") from error
             return self._client
 
@@ -66,16 +70,18 @@ class TemporalClient:
             return False
 
     async def wait_connected(self) -> Client:
-        """Connect, trying again every RECONNECT_SECONDS while Temporal is absent."""
+        """Connect, trying again every RECONNECT_SECONDS while Temporal does not answer, the cause
+        logged each time; a fault of another kind rises (the process then stops, `serving.py`)."""
         while True:
             try:
                 return await self.connect()
-            except ServiceUnavailable:
+            except ServiceUnavailable as error:
                 log_event(
                     "temporal_waiting",
-                    level=logging.INFO,
+                    level=logging.WARNING,
                     logger=log,
                     address=self.address,
                     namespace=self.namespace,
+                    cause=str(error.__cause__),
                 )
                 await asyncio.sleep(RECONNECT_SECONDS)

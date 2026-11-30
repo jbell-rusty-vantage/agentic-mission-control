@@ -97,7 +97,7 @@ was ready for `claude_agent_sdk`, `codex` and `cursor_local` on the WSL2 worker.
 
 ## 5. Caller tokens
 
-Tokens are minted with `missionctl token mint` (MO-70). The operator key's public JWK goes into
+`missionctl token mint` (MO-70) was deleted in MCB-3: the owner's credential is now minted by the installer into the `missionctl` profile, and `mission-control install --mint` mints a new one (01, 7.9). What follows describes the deleted helper. The operator key's public JWK goes into
 the deployment's local `public_jwks_file`; the private key is mode 0600 and never committed. The
 call names `--subject`, which is the grant **subject** (the actor id resolves from the grant),
 `--tenant`, `--scope` once per granted permission, `--algorithm ES256` and

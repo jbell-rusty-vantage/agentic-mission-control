@@ -14,7 +14,7 @@ make check            # lint + format check + ty + deptry + architecture + unit 
 ```
 
 `make help` lists every target with a one-line description. Variables are overridable
-per call (`make server PORT=8100 RELOAD=1`, `make infra-logs SERVICE=temporal`).
+per call (`make infra-logs SERVICE=temporal`). Mission Control starts with `./dev up` (the local stack, the installer and 01's four processes; `./dev restart <process>` starts one again), each process answers `GET /healthz`, and the owner's credential is the `missionctl` profile the installer writes (`mission-control install --mint` mints a new one).
 
 ## Toolchain
 
@@ -116,7 +116,8 @@ PostgreSQL 17 alone.
   `TEMPORAL_CLOUD_API_KEY` is in `.env`. `TEMPORAL_TARGET=cloud` connects with `api_key=`
   and `tls=True` to `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` (a deployment naming another
   frontend is refused).
-- **Worker Deployment versioning:** `make worker` polls as
+- **Worker Deployment versioning:** today's worker (`bootstrap/worker.py`, waiting for its owners;
+  01's scheduler and work processes poll nothing until build step 2) polled as
   `WorkerDeploymentVersion(TEMPORAL_DEPLOYMENT_NAME="mission-control", build_id=<package version or TEMPORAL_BUILD_ID>)`
   with default behavior `AUTO_UPGRADE`, and promotes its version to current on start
   (`TEMPORAL_PROMOTE_ON_START=false` leaves promotion to the CLI;

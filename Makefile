@@ -256,7 +256,8 @@ dev: ## The local stack of deployments/local/compose.yaml, installed: ./dev up (
 
 up: dev ## Alias for dev: the local stack, the installer and the four processes
 
-down: infra-down ## Alias for infra-down
+down: ## Stop the local stack that up started, its four processes and services (./dev down)
+	./dev down
 
 stop: infra-down ## Alias for infra-down
 

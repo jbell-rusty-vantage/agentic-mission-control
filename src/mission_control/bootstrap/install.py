@@ -29,7 +29,6 @@ import argparse
 import asyncio
 import datetime as dt
 import json
-import logging
 import os
 import re
 import sys
@@ -53,7 +52,7 @@ from mission_control.adapters.local.seed_principals import (
 )
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.edge.edge_codes import edge_refusal, log_event
+from mission_control.application.edge.edge_codes import edge_refusal
 from mission_control.application.edge.startup import (
     INSTALLATION,
     LOGINS,
@@ -62,7 +61,12 @@ from mission_control.application.edge.startup import (
 )
 from mission_control.application.ports.faults import StoreUnavailable
 from mission_control.bootstrap.process_settings import ProcessSettings, read_settings
-from mission_control.bootstrap.serving import RefusedToStart, write_refusals
+from mission_control.bootstrap.serving import (
+    RefusedToStart,
+    configure_log,
+    defect,
+    write_refusals,
+)
 from mission_control.domain.surface.operation_registry import version_text, version_triple
 from mission_control.interfaces.cli.missionctl import profile_path
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
@@ -70,7 +74,6 @@ from mission_control_db_contract import SchemaVersionError, install, installer_l
 from mission_control_db_contract.install import list_versions, read_held_version
 
 WHAT = "install"
-_LOG = logging.getLogger("mission_control.install")
 # The owner's credential lives 12 hours, a starting value; 22's sign-in replaces it at step 3.
 CREDENTIAL_LIFE = dt.timedelta(hours=12)
 # A tenant's application has the form of an installation's name (5.7, 5.9).
@@ -282,22 +285,16 @@ def main(argv: list[str] | None = None) -> int:
     verb = verbs.add_parser("install", help="install the schema, the tenant, the keys, the profile")
     verb.add_argument("--mint", action="store_true", help="mint the owner's credential again")
     args = parser.parse_args(argv)
+    configure_log()
     try:
         done = run(os.environ, forced_mint=args.mint)
     except RefusedToStart as refused:
-        write_refusals(refused.refusals)
+        write_refusals(refused.refusals, refused.request_id)
         return 1
     except Exception as error:  # any other fault (the contract package's, the database's, a
-        # file's): a defect, written to the log, and in the refusal shape (R-01-62)
-        log_event(
-            "fault",
-            level=logging.ERROR,
-            error=error,
-            logger=_LOG,
-            process=WHAT,
-            fault=type(error).__name__,
-        )
-        write_refusals((edge_refusal("INTERNAL_ERROR", WHAT),))
+        # file's): a defect, logged under the request id it is printed with (R-01-62)
+        refused_by = defect(WHAT, error)
+        write_refusals(refused_by.refusals, refused_by.request_id)
         return 1
     sys.stdout.write(json.dumps({"install": "done", **done}) + "\n")
     return 0

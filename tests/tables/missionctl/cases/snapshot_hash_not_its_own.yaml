@@ -1,0 +1,8 @@
+# A snapshot whose registry_hash is not the hash of its entries and codes is refused.
+group: snapshot
+text: '{"release": "dev", "entries": {}, "codes": {}, "registry_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"}'
+refusal:
+  code: REQUEST_INVALID
+  reason: document_unreadable
+  why: The file `{path}` could not be read.
+  remedy: Run `./dev docs`.

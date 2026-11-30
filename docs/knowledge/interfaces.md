@@ -23,8 +23,11 @@ How agents drive these surfaces (the skill router, `missionctl` grammar, MCP onb
 
 ## HTTP routers mounted by the configured API
 
-`bootstrap/api.py:1101-1120` includes twenty routers (`create_app`); `GET /health/live` and
-`GET /health/ready` (503 `installation_unavailable`) are on the app itself. All paths are under the
+01's API process is `bootstrap/api_process.py`, started by `./dev up` (`./dev restart api`); its
+health check is `GET /healthz`, 200 once its start-up checks pass, and it serves
+`POST /v1/reads/{name}`, `POST /v1/acts/{name}`, the MCP server at `/mcp` and the Socket.IO binder.
+Today's `bootstrap/api.py`, waiting for its owners, includes twenty routers (`create_app`), with
+`GET /health/live` and `GET /health/ready` (503 `installation_unavailable`) on that app. All paths are under the
 scoped prefix unless stated.
 
 | Router (`interfaces/http/`) | Routes |
@@ -69,7 +72,7 @@ pointer until the operator's launch bindings bind every node ([mission manifest]
 | `lane`, `model`, `catalog` | `list`, `describe`, `async-graphs`; `catalog list\|resolve\|search\|discover\|inspect\|components\|pin\|render\|publish` |
 | `search`, `workspace check`, `guide [TOPIC]`, `describe REF`, `whoami` | [selection workspace](selection-workspace.md); the guide as Markdown in `missionctl` words (`--json`: the envelope); `whoami` prints `mc.whoami.v1` |
 | `outputs`, `knowledge` | `outputs show\|revisions\|content\|events\|plans\|plan`; `knowledge review` |
-| `setup`, `prereq`, `preflight`, `token` | [owner prerequisites](owner-prerequisites.md), [operations](operations.md); `token mint` writes a file, never stdout |
+| `setup`, `prereq`, `preflight` | [owner prerequisites](owner-prerequisites.md), [operations](operations.md); `token` was deleted in MCB-3: the installer writes the owner's credential, `mission-control install --mint` a new one |
 
 Flags `--application`, `--url`, `--json`, `--wait`, `--timeout` and `--request-file` may precede or follow
 subcommands; `MISSION_CONTROL_APPLICATION_ID`, `MISSION_CONTROL_URL` and `MISSION_CONTROL_TOKEN` are the

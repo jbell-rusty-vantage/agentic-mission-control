@@ -24,7 +24,8 @@ async def serve(settings: ProcessSettings) -> int:
     health = Health()
     try:
         bind = settings.text(BINDS[PROCESS])
-        return await run_process(make_app(health), bind, health, startup_of(PROCESS, (pool,)))
+        startup = startup_of(PROCESS, (pool,))
+        return await run_process(PROCESS, make_app(health), bind, health, startup)
     finally:
         await pool.close()
 

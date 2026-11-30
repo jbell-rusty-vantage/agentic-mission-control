@@ -1,37 +1,50 @@
-"""The one runner of the table of `missionctl`'s own refusals and of the Socket.IO connect
-(specification 01, sections 7.4, 18.2 file 4 and 18.5: each refusal the edge makes is a case).
+"""The one runner of the table of `missionctl`'s own refusals, its repeat, and the Socket.IO
+binder's connect (specification 01, sections 7.4, 5.8, A6 and 18.5: "each refusal the edge makes is
+a case of the edge's table or a walk").
+
+A sixth test file beside 18.2's five, recorded in 01's build questions: 18.4's tables hold none of
+these refusals. It holds the Socket.IO binder's connect too, because the binder is one function the
+API process serves and no table of its own would hold more.
 
 Each case is one file of `cases/`, named for the behaviour it earns, with a `group`, what is given,
 and what is expected. The runner builds what the case gives and compares; it never computes an
-expected value.
+expected value. A `{path}` in an expected sentence stands for the file the runner made for the case.
 
 The groups:
 
 - `flags`: an entry's `request` fields (`{name, type, required}`, `type` one of `string`,
-  `integer`, `boolean`) and its `document_field`, and the `argv` after the command's name; a
-  document named `{document}` in `argv` is a file the runner writes with the case's `document`.
-  Then `refusal` (`{code, reason, why}`), or `fields` and `document`.
+  `integer`, `boolean`, `object`) and its `document_field`, and the `argv` after the command's
+  name; a document named `{document}` in `argv` is a file the runner writes with the case's
+  `document`. Then `refusal` (`{code, reason, why}`), or `fields` and `document`.
+- `snapshot`: the `text` of the snapshot file, or none for a file that is missing. Then `refusal`
+  (`{code, reason, why, remedy}`).
 - `profile`: the `files` of `<home>/.missionctl` (name: text) and `chosen` (`--profile`, or null).
   Then `refusal`, or `server`.
 - `server`: `answers`, one for each try: `none` for a server that does not answer, or the envelope
-  it answers with. Then `tries`, `waits` (the seconds waited before each later try), and
-  `refusal` (with `kind`, `retry_safe` and `remedy`) or `reply`; every try carries one request id.
-- `connect`: the `auth` of a Socket.IO connection: `token` one of `owner`, `stranger` (signed by
-  another key) or absent, and `request_id` as given. Then `refusal` (`{message, code, reason,
-  what}`), the connect refused with the code as the message and the envelope as the data.
+  it answers with; and the entry's `document_field` and `document`, when it has one. Then `sent`
+  (what every try carried: `path`, `bearer`, `client_release`, and `parts` of a multipart body),
+  `tries`, `waits` (the seconds waited before each later try), and `refusal` (with `kind`,
+  `retry_safe` and `remedy`) or `reply`; every try carries one request id.
+- `connect`: the `auth` of a Socket.IO connection, made through the API's app at `/socket.io`
+  (Engine.IO's polling): `token` one of `owner`, `stranger` (signed by another key) or absent, and
+  `request_id` as given. Then `accepted: true`, or `refusal` (`{message, code, reason, what}`): the
+  connect refused with the code as the message and the envelope as the data.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
+from email.parser import BytesParser
+from email.policy import default as email_policy
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 import yaml
-from socketio.exceptions import ConnectionRefusedError as SocketConnectionRefused
+from starlette.applications import Starlette
 
 from mission_control.adapters.local.local_issuer_keys import (
     LocalIssuerKeys,
@@ -56,6 +69,7 @@ from mission_control.interfaces.cli.missionctl import (
     Profile,
     Refused,
     call_server,
+    load_snapshot,
     read_flags,
     read_profile,
 )
@@ -68,13 +82,12 @@ ISSUER = "mc:table"
 SUBJECT = "owner"  # the seed file's owner.subject
 ENTRY = "walk_entry"
 REQUEST_ID = "table.request:1"
+SERVER = "http://table.invalid"
+TOKEN = "table-token"
 Case = dict[str, Any]
 
-TYPES = {
-    "string": {"type": "string"},
-    "integer": {"type": "integer"},
-    "boolean": {"type": "boolean"},
-}
+TYPES = {name: {"type": name} for name in ("string", "integer", "boolean", "object")}
+EMPTY_OBJECT = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 OWN_KEY = generate_issuer_key()
 OTHER_KEY = generate_issuer_key()
 
@@ -109,12 +122,7 @@ def build_snapshot(case: Case) -> RegistrySnapshot:
             "required": required,
             "additionalProperties": False,
         },
-        reply_schema={
-            "type": "object",
-            "properties": {},
-            "required": [],
-            "additionalProperties": False,
-        },
+        reply_schema=EMPTY_OBJECT,
         summary="A read of the table.",
         group=None,
         surfaces=("api", "cli"),
@@ -147,6 +155,18 @@ def run_flags(case: Case, folder: Path) -> None:
     assert document == (case["document"].encode("utf-8") if case.get("document") else None)
 
 
+def run_snapshot(case: Case, folder: Path) -> None:
+    path = folder / "registry.json"
+    if case.get("text") is not None:
+        path.write_bytes(case["text"].encode("utf-8"))
+    with pytest.raises(Refused) as refused:
+        load_snapshot(path)
+    refusal, expected = refused.value.refusal, case["refusal"]
+    assert (refusal.code, refusal.reason) == (expected["code"], expected["reason"])
+    assert refusal.why == expected["why"].replace("{path}", str(path))
+    assert refusal.remedy.text == expected["remedy"]
+
+
 def run_profile(case: Case, folder: Path) -> None:
     profiles = folder / ".missionctl"
     profiles.mkdir()
@@ -161,13 +181,33 @@ def run_profile(case: Case, folder: Path) -> None:
     assert read_profile(case.get("chosen"), profiles).server == case["server"]
 
 
+def parts_of(request: httpx.Request) -> dict[str, str]:
+    """The parts of a multipart body, by name, as text."""
+    head = f"Content-Type: {request.headers['content-type']}\r\n\r\n".encode()
+    message = BytesParser(policy=email_policy).parsebytes(head + request.content)
+    return {
+        str(part.get_param("name", header="content-disposition")): part.get_payload(
+            decode=True
+        ).decode("utf-8")
+        for part in message.iter_parts()
+    }
+
+
 def run_server(case: Case, folder: Path) -> None:
     answers = list(case["answers"])
-    seen: list[str] = []
+    sent: list[dict[str, Any]] = []
     waits: list[float] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
-        seen.append(request.headers["MC-Request-Id"])
+        carried: dict[str, Any] = {
+            "request_id": request.headers["MC-Request-Id"],
+            "path": request.url.path,
+            "bearer": request.headers.get("Authorization"),
+            "client_release": request.headers.get("MC-Client-Release"),
+        }
+        if request.headers.get("content-type", "").startswith("multipart/form-data"):
+            carried["parts"] = parts_of(request)
+        sent.append(carried)
         given = answers.pop(0)
         if given == "none":
             raise httpx.ConnectError("no answer", request=request)
@@ -176,25 +216,27 @@ def run_server(case: Case, folder: Path) -> None:
     async def wait(seconds: float) -> None:
         waits.append(seconds)
 
-    snapshot = build_snapshot({})
-    profile = Profile(server="http://table.invalid", token="table-token", kind="owner")
+    snapshot = build_snapshot(case)
+    document = case["document"].encode("utf-8") if case.get("document") else None
+    profile = Profile(server=SERVER, token=TOKEN, kind="owner")
     result = asyncio.run(
         call_server(
             snapshot,
             ENTRY,
             profile,
-            profile.server,
+            SERVER,
             {},
-            None,
+            document,
             REQUEST_ID,
             transport=httpx.MockTransport(answer),
             wait=wait,
         )
     )
-    assert len(seen) == case["tries"]
-    assert seen == [REQUEST_ID] * case["tries"]
+    assert len(sent) == case["tries"]
+    for carried in sent:
+        assert carried["request_id"] == REQUEST_ID
+        assert {key: carried.get(key) for key in case["sent"]} == case["sent"]
     assert waits == case["waits"]
-    assert result.request_id == REQUEST_ID
     if "refusal" in case:
         expected = dict(case["refusal"])
         remedy = expected.pop("remedy", None)
@@ -203,6 +245,7 @@ def run_server(case: Case, folder: Path) -> None:
         if remedy is not None:
             assert refusal.remedy.text == remedy
         return
+    assert result.request_id == REQUEST_ID
     assert result.refusals == ()
     assert result.reply == case["reply"]
 
@@ -231,6 +274,20 @@ def build_binder() -> SocketIoBinder:
     return SocketIoBinder(OperationDispatcher(registry, verifier, snapshot, {}, ()))
 
 
+async def connect_through_the_app(auth: dict[str, Any]) -> str:
+    """A Socket.IO connect over Engine.IO's polling, through the app the API serves: the open
+    packet, then the connect packet with `auth`, then the server's answer to it."""
+    app = build_binder().wrap(Starlette())
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://table") as client:
+        opened = await client.get("/socket.io/", params={"EIO": "4", "transport": "polling"})
+        params = {"EIO": "4", "transport": "polling", "sid": json.loads(opened.text[1:])["sid"]}
+        await client.post("/socket.io/", params=params, content="40" + json.dumps(auth))
+        answered = await asyncio.wait_for(client.get("/socket.io/", params=params), 10)
+    (packet,) = [part for part in answered.text.split("\x1e") if part.startswith("4")]
+    return packet
+
+
 def run_connect(case: Case, folder: Path) -> None:
     auth = dict(case.get("auth") or {})
     token = auth.pop("token", None)
@@ -239,13 +296,16 @@ def run_connect(case: Case, folder: Path) -> None:
         auth["token"] = mint_credential(OWN_KEY, ISSUER, SUBJECT, now, timedelta(hours=1))
     elif token == "stranger":
         auth["token"] = mint_credential(OTHER_KEY, ISSUER, SUBJECT, now, timedelta(hours=1))
-    binder = build_binder()
-    with pytest.raises(SocketConnectionRefused) as refused:
-        asyncio.run(binder.connect("table-sid", {}, auth))
+    packet = asyncio.run(connect_through_the_app(auth))
+    if case.get("accepted"):
+        assert packet.startswith("40"), packet
+        assert "sid" in json.loads(packet[2:]), packet
+        return
+    assert packet.startswith("44"), packet
+    error = json.loads(packet[2:])
     expected = case["refusal"]
-    error_args = refused.value.error_args
-    assert error_args["message"] == expected["message"]
-    envelope = error_args["data"]
+    assert error["message"] == expected["message"]
+    envelope = error["data"]
     assert envelope["request_id"]
     (refusal,) = envelope["refusals"]
     assert {key: refusal[key] for key in ("code", "reason", "what")} == {
@@ -255,6 +315,7 @@ def run_connect(case: Case, folder: Path) -> None:
 
 RUNNERS = {
     "flags": run_flags,
+    "snapshot": run_snapshot,
     "profile": run_profile,
     "server": run_server,
     "connect": run_connect,

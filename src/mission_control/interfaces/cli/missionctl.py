@@ -23,11 +23,14 @@ Every command takes `--json`, `--profile <installation>`, `--server <address>` a
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
+import math
 import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, cast
 
@@ -82,9 +85,13 @@ def snapshot_path() -> Path:
     return Path(__file__).resolve().parents[4] / ".generated" / "registry.json"
 
 
-def load_snapshot() -> RegistrySnapshot:
-    shipped = resources.files("mission_control") / "shipped" / "registry.json"
-    source = snapshot_path() if RELEASE == "dev" else shipped
+def load_snapshot(source: Path | Traversable | None = None) -> RegistrySnapshot:
+    """The snapshot `missionctl` was built at (A2): `.generated/registry.json` at the release `dev`,
+    its shipped file in a cut release, or `source` when given. One it cannot read is refused
+    `document_unreadable`, with the remedy "Run `./dev docs`." (7.6)."""
+    if source is None:
+        shipped = resources.files("mission_control") / "shipped" / "registry.json"
+        source = snapshot_path() if RELEASE == "dev" else shipped
     try:
         return snapshot_from_json(json.loads(source.read_text(encoding="utf-8")))
     except (OSError, ValueError):
@@ -143,13 +150,11 @@ def convert(value: str, schema: JsonValue) -> JsonValue:
     otherwise the text as given, which the edge's `parse` refuses with its own words when the field
     takes no text (A5, `parse` step 4)."""
     kind = schema.get("type") if isinstance(schema, dict) else None
-    try:
+    with contextlib.suppress(ValueError):
         if kind == "integer":
             return int(value)
-        if kind == "number":
-            return float(value)
-    except ValueError:
-        return value
+        if kind == "number" and math.isfinite(number := float(value)):
+            return number  # `nan` and `inf` are no JSON number: they pass as text, refused
     return value
 
 
@@ -232,10 +237,10 @@ def profiles_folder() -> Path:
     return Path.home() / ".missionctl"
 
 
-def profile_path(installation: str) -> Path:
+def profile_path(installation: str, folder: Path | None = None) -> Path:
     """The `missionctl` profile of an installation, `<home>/.missionctl/<installation>.json`
-    (5.8): the installer writes it, and `missionctl` reads it."""
-    return profiles_folder() / f"{installation}.json"
+    (5.8), or in `folder` when given: the installer writes it, and `missionctl` reads it."""
+    return (profiles_folder() if folder is None else folder) / f"{installation}.json"
 
 
 def unclear(found: str) -> Refused:
@@ -262,7 +267,7 @@ def read_profile(chosen: str | None, folder: Path | None = None) -> Profile:
     `owner`; with none present, `UNAUTHENTICATED`. `folder` is `<home>/.missionctl` unless given."""
     folder = profiles_folder() if folder is None else folder
     if chosen is not None:
-        path = folder / f"{chosen}.json"
+        path = profile_path(chosen, folder)
         if not path.is_file():
             raise Refused(edge_refusal("UNAUTHENTICATED", WHAT))
         return read_profile_file(path)
@@ -347,12 +352,18 @@ async def send(
             }
             response = await client.post(call.url, files=parts, headers=headers)
         body = response.json()
-        if not isinstance(body, dict) or "request_id" not in body:
-            return unavailable
-        refusals = tuple(refusal_from_json(item) for item in body.get("refusals") or ())
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+    except (httpx.HTTPError, ValueError):  # no answer at that address, or no JSON
         return unavailable
-    return DispatchResult(str(body["request_id"]), body.get("reply"), refusals)
+    if not isinstance(body, dict) or "request_id" not in body:  # no envelope: no answer
+        return unavailable
+    answered_id = str(body["request_id"])
+    try:
+        refusals = tuple(refusal_from_json(item) for item in body.get("refusals") or ())
+    except (KeyError, TypeError, AttributeError, ValueError):
+        # An envelope whose refusal is malformed: a defect, not a server out of reach; it is
+        # not repeated (R-01-62).
+        return DispatchResult(answered_id, None, (edge_refusal("INTERNAL_ERROR", call.name),))
+    return DispatchResult(answered_id, body.get("reply"), refusals)
 
 
 async def call_server(

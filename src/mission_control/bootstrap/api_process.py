@@ -17,6 +17,7 @@ checks and the serving.
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from datetime import UTC, datetime
 from importlib import resources
@@ -26,9 +27,10 @@ from mission_control.adapters.local.seed_principals import SeedFileRefused, Seed
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.edge.edge_codes import edge_code_facts, edge_refusal
+from mission_control.application.edge.edge_codes import edge_code_facts, edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
+from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.edge.show_status import (
     PROBE_SECONDS,
@@ -36,7 +38,7 @@ from mission_control.application.edge.show_status import (
     make_show_status,
     show_status_entry,
 )
-from mission_control.application.edge.startup import snapshot_refusal
+from mission_control.application.edge.startup import STARTUP_LOG, snapshot_refusal
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.serving import (
     RefusedToStart,
@@ -69,15 +71,30 @@ class SystemClock:
 def load_shipped() -> RegistrySnapshot | None:
     """The snapshot a cut release ships, `mission_control/shipped/registry.json`, its hash
     computed again by `snapshot_from_json`; None at the release `dev`, where nothing is shipped
-    (A2). A file that is missing, or whose hash is not its own, refuses the start, as any file the
-    process needs and cannot read: the cause in the log, none of it in the refusal."""
+    (A2). A file whose hash is not its own (12.4, 9.5 step 2), or one that is missing or does not
+    parse, refuses the start `INTERNAL_ERROR`: the cause in the log under the request id the
+    refusal is printed with, none of it in the refusal."""
     if RELEASE == "dev":
         return None
     shipped = resources.files("mission_control") / "shipped" / "registry.json"
     try:
         return snapshot_from_json(json.loads(shipped.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
-        raise unreadable(PROCESS, str(shipped), error) from None
+        request_id = mint_request_id()
+        log_event(
+            "fault",
+            level=logging.ERROR,
+            error=error,
+            logger=STARTUP_LOG,
+            request_id=request_id,
+            process=PROCESS,
+            file=str(shipped),
+            fault=type(error).__name__,
+        )
+        refusal = edge_refusal(
+            "INTERNAL_ERROR", PROCESS, why_key="shipped_snapshot_refused", path=str(shipped)
+        )
+        raise RefusedToStart(refusal, request_id=request_id) from None
 
 
 class ApiProcess:
@@ -156,7 +173,8 @@ class ApiProcess:
         app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes()]))
         startup = startup_of(PROCESS, (self.pool,), (self.object_storage_check,))
         try:
-            return await run_process(app, self.settings.text(BINDS[PROCESS]), health, startup)
+            bind = self.settings.text(BINDS[PROCESS])
+            return await run_process(PROCESS, app, bind, health, startup)
         finally:
             await self.pool.close()
             await self.object_storage.close()

@@ -1,0 +1,17 @@
+# An envelope whose refusal is malformed is a defect: INTERNAL_ERROR, not repeated (R-01-62).
+group: server
+tries: 1
+waits: []
+sent:
+  path: /v1/reads/walk_entry
+  bearer: Bearer table-token
+  client_release: dev
+answers:
+- request_id: table.request:1
+  refusals:
+  - code: STORE_UNAVAILABLE
+refusal:
+  code: INTERNAL_ERROR
+  reason: null
+  kind: needs_person
+  retry_safe: false

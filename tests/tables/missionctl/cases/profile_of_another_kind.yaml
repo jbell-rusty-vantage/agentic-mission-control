@@ -1,0 +1,9 @@
+# A profile whose kind is neither owner nor agent: profile_unclear.
+group: profile
+chosen: null
+files:
+  belllabs-local.json: '{"server": "s", "token": "t", "kind": "admin"}'
+refusal:
+  code: REQUEST_INVALID
+  reason: profile_unclear
+  why: 'No one `missionctl` profile could be read: `belllabs-local.json` has the kind `admin`.'

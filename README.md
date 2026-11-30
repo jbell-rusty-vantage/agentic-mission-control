@@ -95,9 +95,9 @@ package. Broad KnowledgeServices generalization remains separate work.
 
 ```powershell
 make install          # uv sync with the dev, dbcontract and biotech groups
-make dev              # docker compose up -d, wait for health, print next steps
-make server           # API on http://127.0.0.1:8000 (RELOAD=1 for autoreload)
-make worker           # separate terminal; needs the selected application and binding pin
+./dev up              # the local stack, the installer and the four processes (01, 7.8)
+./dev restart api     # one process again: api, scheduler, work or ingress; each answers GET /healthz
+mission-control install --mint   # a new owner's credential in the missionctl profile
 make agent-server     # Agent Server (langgraph dev) on :2024
 ```
 

@@ -30,6 +30,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
+from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     JsonValue,
@@ -43,7 +44,12 @@ from mission_control.domain.surface.surface_generator import (
     mcp_tools,
     tool_list_items,
 )
-from mission_control.interfaces.http.api_binder import Dispatcher, answer, bearer_of
+from mission_control.interfaces.http.api_binder import (
+    Dispatcher,
+    answer,
+    bearer_of,
+    stated_request_id,
+)
 
 SERVER_NAME = "mission-control"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -65,9 +71,12 @@ class McpBinder:
         return answer(result, self.snapshot)
 
     def headers(self, request_id: str | None) -> dict[str, str]:
-        """`MC-Release` on every answer (12.5), and the request id where there is one."""
-        given = {"MC-Release": self.snapshot.release}
-        return given if request_id is None else {**given, "MC-Request-Id": request_id}
+        """`MC-Release` and `MC-Request-Id` on every answer (12.5; R-01-55): the call's request id,
+        or, for an answer that names no call (a body that is not JSON-RPC, a GET), a new one."""
+        return {
+            "MC-Release": self.snapshot.release,
+            "MC-Request-Id": request_id if request_id is not None else mint_request_id(),
+        }
 
     def rpc_error(
         self, message_id: JsonValue, code: int, message: str, status: int = 200
@@ -98,7 +107,7 @@ class McpBinder:
             return self.rpc_error(None, INVALID_REQUEST, "One JSON-RPC 2.0 message.", status=400)
         method = message.get("method")
         message_id = message.get("id")
-        params = message.get("params") or {}
+        params = message.get("params", {})
         if not isinstance(method, str) or not isinstance(params, dict):
             return self.rpc_error(
                 message_id, INVALID_REQUEST, "A method and its params.", status=400
@@ -139,9 +148,7 @@ class McpBinder:
         if isinstance(fields, dict):
             fields = dict(fields)
             given = fields.pop("request_id", None)
-        # A stated id passes as given, a string as it is and anything else as `""`, and the
-        # dispatcher refuses one of another form (A5, step 0).
-        request_id = None if given is None else given if isinstance(given, str) else ""
+        request_id = stated_request_id(given)
         facts = self.snapshot.entries.get(name)
         mode: OperationMode = facts.mode if facts is not None else "read"
         document: bytes | None = None
@@ -161,7 +168,7 @@ class McpBinder:
         return self.rpc_result(message_id, tool_result, result.request_id)
 
     async def refuse_stream(self, request: Request) -> Response:
-        return Response(status_code=405, headers={"Allow": "POST"})
+        return Response(status_code=405, headers={"Allow": "POST", **self.headers(None)})
 
     def routes(self) -> list[BaseRoute]:
         return [

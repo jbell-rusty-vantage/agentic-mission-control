@@ -1,0 +1,23 @@
+# An entry with a document field: the request as multipart, a part `request` with the JSON object and a part named for the field with the document's exact bytes (A3, 7.4).
+group: server
+document_field: manifest
+document: 'kind: workflow
+
+  '
+tries: 1
+waits: []
+sent:
+  path: /v1/reads/walk_entry
+  bearer: Bearer table-token
+  client_release: dev
+  parts:
+    request: '{}'
+    manifest: 'kind: workflow
+
+      '
+answers:
+- request_id: table.request:1
+  reply:
+    answer: 3
+reply:
+  answer: 3

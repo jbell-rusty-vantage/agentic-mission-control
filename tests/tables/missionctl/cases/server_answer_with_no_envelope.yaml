@@ -13,3 +13,7 @@ refusal:
   reason: mission_control
   kind: needs_person
   retry_safe: false
+sent:
+  path: /v1/reads/walk_entry
+  bearer: Bearer table-token
+  client_release: dev

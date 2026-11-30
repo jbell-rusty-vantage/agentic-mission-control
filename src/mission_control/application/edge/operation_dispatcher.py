@@ -230,8 +230,8 @@ class OperationDispatcher:
             )
         before, now = old.entries.get(name), current.entries.get(name)
         if before is not None and now is not None and before.contract_hash != now.contract_hash:
-            why = _cut_why(changed_since(before, now))
-            return edge_refusal("CLIENT_CONTRACT_CHANGED", name, reason="changed", why=why)
+            changes = _cut_why(changed_since(before, now))
+            return edge_refusal("CLIENT_CONTRACT_CHANGED", name, reason="changed", changes=changes)
         return None
 
     async def dispatch_for_agent(

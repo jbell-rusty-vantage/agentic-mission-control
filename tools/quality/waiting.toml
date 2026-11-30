@@ -623,11 +623,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "scripts/socketio_smoke.py"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "scripts/sprint_oc_deployment_file.py"
 step = 2
 owner = "01"

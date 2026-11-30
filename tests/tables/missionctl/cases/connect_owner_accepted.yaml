@@ -1,0 +1,5 @@
+# The owner's credential: the connection is accepted, through the app the API serves.
+group: connect
+auth:
+  token: owner
+accepted: true

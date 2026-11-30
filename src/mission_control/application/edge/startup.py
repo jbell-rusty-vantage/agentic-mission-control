@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
-from mission_control.application.edge.edge_codes import edge_refusal, log_event
+from mission_control.application.edge.edge_codes import edge_refusal
+from mission_control.application.edge.operation_dispatcher import fault_refusal
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.ports.faults import StoreUnavailable
 from mission_control.domain.surface.edge_types import (
@@ -228,9 +229,11 @@ def settings_refusals(reader: Reader, environment: Mapping[str, str]) -> tuple[R
     return tuple(refusals)
 
 
-def refusal_line(refusals: tuple[Refusal, ...]) -> str:
-    """The envelope of start-up refusals, with a fresh request id, as one line of JSON (A8)."""
-    result = DispatchResult(request_id=mint_request_id(), reply=None, refusals=refusals)
+def refusal_line(refusals: tuple[Refusal, ...], request_id: str | None = None) -> str:
+    """The envelope of start-up refusals as one line of JSON (A8), under the request id the start
+    minted and logged its faults with, or a fresh one."""
+    given = request_id if request_id is not None else mint_request_id()
+    result = DispatchResult(request_id=given, reply=None, refusals=refusals)
     return json.dumps(envelope(result), ensure_ascii=False, separators=(",", ":"))
 
 
@@ -285,22 +288,6 @@ def snapshot_refusal(own: RegistrySnapshot, shipped: RegistrySnapshot | None) ->
 # --------------------------------------------------------------------------- the checks
 
 
-def database_fault(process: ProcessName, login: str, error: BaseException | None) -> Refusal:
-    """A fault of the database that is not a store out of reach (A7: it rises), or a version that
-    is NULL: a defect, written to the log, and `INTERNAL_ERROR`."""
-    fault = "contract_version_null" if error is None else type(error).__name__
-    log_event(
-        "fault",
-        level=logging.ERROR,
-        error=error,
-        logger=STARTUP_LOG,
-        process=process,
-        login=login,
-        fault=fault,
-    )
-    return edge_refusal("INTERNAL_ERROR", process)
-
-
 async def startup_checks(
     process: ProcessName,
     pools: tuple[NamedLogin, ...],
@@ -309,12 +296,14 @@ async def startup_checks(
     read_version: Callable[[Any], Awaitable[Any]],
     minimum: tuple[int, int, int],
     below: tuple[int, int, int],
+    request_id: str,
 ) -> tuple[Refusal, ...]:
     """A8's steps 1 to 3. Step 0, `settings_refusals`, runs before them, when the process starts
     and before anything is built from its settings (`bootstrap/serving.py`). `pools` are the
     process's, one for each login of `PROCESS_LOGINS[process]` in its order; `read_version` is the
     wrapper of `contract_version()`, which the entry point gives so that this module imports no
-    adapter."""
+    adapter. `request_id` is the start-up's, minted before the checks: a fault is logged with it,
+    and the refusals are printed under it."""
     refusals: list[Refusal] = []
     value: str | None = None
     for pool in pools:
@@ -332,11 +321,12 @@ async def startup_checks(
             value = None
             break
         except Exception as error:  # any other fault of the database (A7: it rises): a defect
-            refusals.append(database_fault(process, pool.login, error))
+            refusals.append(fault_refusal(request_id, process, error))
             value = None
             break
-        if raw is None:
-            refusals.append(database_fault(process, pool.login, None))
+        if raw is None:  # a contract_version() of NULL: a defect of the database
+            null = ValueError(f"contract_version() gave NULL to the login {pool.login}")
+            refusals.append(fault_refusal(request_id, process, null))
             value = None
             break
         value = str(raw)

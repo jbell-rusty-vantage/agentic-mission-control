@@ -14,3 +14,7 @@ refusal:
   kind: needs_person
   retry_safe: false
   remedy: 'Tell the person: mission_control could not be reached after 3 tries.'
+sent:
+  path: /v1/reads/walk_entry
+  bearer: Bearer table-token
+  client_release: dev

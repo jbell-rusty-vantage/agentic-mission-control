@@ -1,0 +1,8 @@
+# A snapshot that is not JSON is refused as one that is missing.
+group: snapshot
+text: '{not json'
+refusal:
+  code: REQUEST_INVALID
+  reason: document_unreadable
+  why: The file `{path}` could not be read.
+  remedy: Run `./dev docs`.

@@ -30,7 +30,9 @@ from starlette.types import ASGIApp
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.edge.edge_codes import edge_refusal, log_event, request_invalid
+from mission_control.application.edge.edge_codes import log_event, request_invalid
+from mission_control.application.edge.operation_dispatcher import fault_refusal
+from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.application.edge.startup import (
     STARTUP_LOG,
@@ -42,38 +44,51 @@ from mission_control.application.edge.startup import (
 )
 from mission_control.bootstrap.process_settings import ProcessSettings, read_settings
 from mission_control.domain.surface.edge_types import ProcessName, Refusal
-from mission_control.interfaces.http.health import Health
+from mission_control.interfaces.http.health import Health, ready_gate
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 if TYPE_CHECKING:
     from mission_control.adapters.storage.object_storage_probe import ObjectStorageProbe
 
-Startup = Callable[[], Awaitable[tuple[Refusal, ...]]]
+Startup = Callable[[str], Awaitable[tuple[Refusal, ...]]]
 Background = Callable[[], Coroutine[Any, Any, None]]
 
 
 class RefusedToStart(Exception):
     """Refusals found before a process serves, or before the installer writes: printed as one
-    envelope on standard error, and the exit is 1."""
+    envelope on standard error, under `request_id` when a fault was logged with it, and the exit
+    is 1."""
 
-    def __init__(self, *refusals: Refusal) -> None:
+    def __init__(self, *refusals: Refusal, request_id: str | None = None) -> None:
         super().__init__(refusals[0].why)
         self.refusals = refusals
+        self.request_id = request_id
 
 
 def unreadable(process: str, path: str | Path, error: BaseException) -> RefusedToStart:
-    """A file the process needs and cannot read: the cause written to the log, and the refusal
-    `REQUEST_INVALID`, `document_unreadable`, naming the file and nothing of the cause."""
+    """A file the process needs and cannot read: the cause written to the log under a request id,
+    and the refusal `REQUEST_INVALID`, `document_unreadable`, naming the file and nothing of the
+    cause, printed under the same id."""
+    request_id = mint_request_id()
     log_event(
         "start_refused",
         level=logging.ERROR,
         logger=STARTUP_LOG,
+        request_id=request_id,
         process=process,
         file=str(path),
         fault=type(error).__name__,
         detail=str(error),
     )
-    return RefusedToStart(request_invalid(process, "document_unreadable", path=str(path)))
+    refusal = request_invalid(process, "document_unreadable", path=str(path))
+    return RefusedToStart(refusal, request_id=request_id)
+
+
+def defect(process: str, error: Exception) -> RefusedToStart:
+    """Any other fault before a process serves, or in the installer: logged with a request id by
+    the dispatcher's one mapping of faults, and `INTERNAL_ERROR` printed under the same id."""
+    request_id = mint_request_id()
+    return RefusedToStart(fault_refusal(request_id, process, error), request_id=request_id)
 
 
 def startup_of(
@@ -83,7 +98,7 @@ def startup_of(
 ) -> Startup:
     """A8's steps 1 to 3 for an entry point: its pools, then its checks."""
 
-    async def startup() -> tuple[Refusal, ...]:
+    async def startup(request_id: str) -> tuple[Refusal, ...]:
         return await startup_checks(
             process,
             pools,
@@ -91,6 +106,7 @@ def startup_of(
             read_version=functions.contract_version,
             minimum=CONTRACT_MIN,
             below=CONTRACT_BELOW,
+            request_id=request_id,
         )
 
     return startup
@@ -115,14 +131,14 @@ def object_storage_of(
     return probe, object_storage_check(process, probe.reachable)
 
 
-def write_refusals(refusals: tuple[Refusal, ...]) -> None:
-    sys.stderr.write(refusal_line(refusals) + "\n")
+def write_refusals(refusals: tuple[Refusal, ...], request_id: str | None = None) -> None:
+    sys.stderr.write(refusal_line(refusals, request_id) + "\n")
     sys.stderr.flush()
 
 
 def configure_log() -> None:
     """The process's log: one line for each record on standard error, a JSON line as it was
-    written (the verifier's `credential_refused`, the dispatcher's faults)."""
+    written (the verifier's `credential_refused`, the faults with their request ids)."""
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr, force=True)
 
 
@@ -143,18 +159,16 @@ class Serving:
         self.server = uvicorn.Server(config)
         self.task: asyncio.Task[None] | None = None
 
-    async def start(self) -> None:
-        """Listen, and return once the address answers; raise when it cannot listen."""
-        self.task = asyncio.create_task(self.server.serve())
+    async def start(self) -> asyncio.Task[None]:
+        """Listen, and return the serving task once the address answers; raise when it cannot
+        listen."""
+        task = self.task = asyncio.create_task(self.server.serve())
         while not self.server.started:
-            if self.task.done():
-                self.task.result()  # raises what stopped it
+            if task.done():
+                task.result()  # raises what stopped it
                 raise OSError("the server stopped before it listened")
             await asyncio.sleep(0.05)
-
-    async def wait(self) -> None:
-        if self.task is not None:
-            await self.task
+        return task
 
     async def stop(self) -> None:
         self.server.should_exit = True
@@ -164,27 +178,39 @@ class Serving:
 
 
 async def run_process(
+    process: ProcessName,
     app: ASGIApp,
     bind: str,
     health: Health,
     startup: Startup,
     background: Background | None = None,
 ) -> int:
-    """9.5, steps 3 to 7: serve the health check at 503, run the checks, then 200 and serve."""
-    serving = Serving(app, bind)
-    await serving.start()
-    refusals = await startup()
+    """9.5, steps 3 to 7: serve the health check at 503 and nothing else, run the checks under one
+    request id, then 200 and serve. A background task that fails (a Temporal client that is not
+    merely waiting) is a defect: logged, printed as `INTERNAL_ERROR`, and the process stops."""
+    serving = Serving(ready_gate(health, app), bind)
+    serving_task = await serving.start()
+    request_id = mint_request_id()
+    refusals = await startup(request_id)
     if refusals:
-        write_refusals(refusals)
+        write_refusals(refusals, request_id)
         await serving.stop()
         return 1
     health.ready = True
     task = asyncio.create_task(background()) if background is not None else None
-    try:
-        await serving.wait()
-    finally:
-        if task is not None:
-            task.cancel()
+    if task is not None:
+        # The background task ends normally once its work is set up (Temporal connected); the
+        # process then serves on. Only its failure, or the server's own end, stops the process.
+        await asyncio.wait({serving_task, task}, return_when=asyncio.FIRST_COMPLETED)
+        error = task.exception() if task.done() and not task.cancelled() else None
+        if isinstance(error, Exception):
+            refused = defect(process, error)
+            write_refusals(refused.refusals, refused.request_id)
+            await serving.stop()
+            return 1
+    await asyncio.wait({serving_task})
+    if task is not None and not task.done():
+        task.cancel()
     return 0
 
 
@@ -201,16 +227,9 @@ def start(
     try:
         return asyncio.run(serve(read_settings(process, environment)))
     except RefusedToStart as error:
-        write_refusals(error.refusals)
+        write_refusals(error.refusals, error.request_id)
         return 1
     except Exception as error:  # any other fault: a defect, logged, in the refusal shape
-        log_event(
-            "fault",
-            level=logging.ERROR,
-            error=error,
-            logger=STARTUP_LOG,
-            process=process,
-            fault=type(error).__name__,
-        )
-        write_refusals((edge_refusal("INTERNAL_ERROR", process),))
+        refused_by = defect(process, error)
+        write_refusals(refused_by.refusals, refused_by.request_id)
         return 1

@@ -40,7 +40,7 @@ async def serve(settings: ProcessSettings) -> int:
     try:
         bind = settings.text(BINDS[PROCESS])
         return await run_process(
-            make_app(health), bind, health, startup_of(PROCESS, pools), connect
+            PROCESS, make_app(health), bind, health, startup_of(PROCESS, pools), connect
         )
     finally:
         for pool in pools:

@@ -211,7 +211,9 @@ WHY: Mapping[str, str] = MappingProxyType(
         "another_version_held": "The database is at contract version `{version}`; this release "
         "installs `{installs}`.",
         "registry_refused": "The operation registry refused the entry `{entry}`: `{cause}`.",
-        "shipped_snapshot_unreadable": "The shipped snapshot `{path}` could not be read: {cause}.",
+        "shipped_snapshot_refused": "The snapshot this release shipped, `{path}`, cannot be "
+        "used: it is missing, does not parse, or its registry_hash is not the hash of its entries "
+        "and codes. The request id names the fault in its log.",
         "shipped_snapshot_differs": "The registry of release `{release}` ({hash}) differs from "
         "the snapshot it shipped, release `{shipped_release}` ({shipped_hash}).",
     }
@@ -260,29 +262,26 @@ def edge_refusal(
     name: str,
     *,
     reason: str | None = None,
-    why: str | None = None,
     why_key: str | None = None,
     remedy_key: str | None = None,
     **words: str,
 ) -> Refusal:
     """A refusal of the edge, filled as 01's 5.5 gives: `where` empty, `what` the name as the
     caller sent it (or the fixed word that stands for it), a colon and the code's meaning, the
-    code's remedy with no edit, or the remedy of `REMEDY` under `remedy_key`. Its `why` is `why`
-    when given, else the sentence of `WHY` under `why_key`, else under the reason, else under the
-    code, with `words` filled in. A reason that is not one of the code's raises ValueError: a
-    defect of the caller."""
+    code's remedy with no edit, or the remedy of `REMEDY` under `remedy_key`. Its `why` is the
+    sentence of `WHY` under `why_key`, else under the reason, else under the code, with `words`
+    filled in: every `why` of the edge is a template of `WHY`. A reason that is not one of the
+    code's raises ValueError: a defect of the caller."""
     facts = EDGE_CODES[code]
     if reason is not None and not facts.open_reasons and reason not in facts.reasons:
         raise ValueError(f"{reason} is not a reason of {code}")
-    if why is None:
-        key = why_key or (reason if reason is not None and reason in WHY else code)
-        why = why_of(key, **words)
+    key = why_key or (reason if reason is not None and reason in WHY else code)
     return Refusal(
         code=code,
         reason=reason,
         where="",
         what=f"{name}: {facts.meaning}",
-        why=why,
+        why=why_of(key, **words),
         retry_safe=facts.retry_safe,
         remedy=Remedy(text=facts.remedy if remedy_key is None else REMEDY[remedy_key], edit=None),
         see=f"refusal:{code}",

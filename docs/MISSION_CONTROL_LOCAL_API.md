@@ -6,7 +6,11 @@ tags: [mission-control, operations]
 ---
 # Configured Mission Control API
 
-The configured entrypoint is `mission_control.bootstrap.api:create_app`. It serves the scoped
+**Since MCB-3:** Mission Control starts with `./dev up` (the local stack, the installer and 01's four processes; `./dev restart <process>` starts one again), each process answers `GET /healthz`, and the owner's credential is the `missionctl` profile the installer writes (`mission-control install --mint` mints a new one). The API process is `mission_control.bootstrap.api_process` (01, 7.8).
+The rest of this guide describes today's `mission_control.bootstrap.api:create_app`, which waits
+on the waiting list for its owners.
+
+Today's configured entrypoint is `mission_control.bootstrap.api:create_app`. It serves the scoped
 API and uses real asymmetric JWT verification, restricted PostgreSQL services, and
 the Temporal submitter when configured. Startup performs no migration or seed writes.
 
@@ -332,8 +336,9 @@ The `--loop` factory runs a `SelectorEventLoop` on Windows (psycopg's async adap
 time-travel saver uses, cannot open on uvicorn's default `ProactorEventLoop`); elsewhere it is
 uvicorn's `auto` loop. Without it the API logs that time travel is unavailable.
 
-`/health/live` checks process availability. `/health/ready` reports checked local
-readiness and whether launch is configured. OpenAPI is at `/docs`.
+In today's app, `/health/live` checks process availability and `/health/ready` reports checked
+local readiness and whether launch is configured; OpenAPI is at `/docs`. 01's processes answer
+`GET /healthz` alone.
 
 `/health/ready` also reports the release of each bound database under `database_releases`
 (`declared_range`, `release`, `state`, `verdict`, `mode`). When the application's profile file
@@ -622,7 +627,7 @@ the operator's secret manager; never write a value into a manifest, seed, deploy
 version control, Linear comment or document. Settings names are case-insensitive environment
 variables (`bootstrap/settings.py`).
 
-**API process** (`make server`):
+**Today's API process** (`bootstrap/api.py`, waiting; `make server` now restarts 01's API process):
 
 | Name | Effect |
 | --- | --- |
@@ -632,7 +637,7 @@ variables (`bootstrap/settings.py`).
 | `MISSION_CONTROL_CATALOG_SCOPE` | installation catalog scope used by the projection scripts (`mc/<installation>/<app>/catalog`) |
 | `CAPABILITY_BUNDLE_BACKEND`, `CAPABILITY_BUNDLE_NAMESPACE`, `CAPABILITY_BUNDLE_LOCAL_ROOT`, `CAPABILITY_BUNDLE_PUBLISHER_TOKEN`, `CAPABILITY_BUNDLE_READER_TOKEN` | bundle custody backend (`local` or `supabase`) and its publisher or reader credentials, never the service key; the configured API does not yet expose publish routes. The launch author reads skill bundles and hook scripts through the local root or the reader credential; without either, `mission start` of a mission selecting one answers `409 start_unavailable` (`bundle_custody_unavailable`) |
 
-**Worker process** (`make worker`; `cursor_local`, `claude_agent_sdk` and `codex` need a WSL or Linux
+**Today's worker process** (`bootstrap/worker.py`, waiting; `make worker` now restarts 01's scheduler and work processes; `cursor_local`, `claude_agent_sdk` and `codex` need a WSL or Linux
 worker because the Windows worker runs a selector event loop that cannot spawn asyncio subprocesses;
 the readiness gate refuses them on Windows with `LANE_UNSUPPORTED_OS`):
 
@@ -1021,6 +1026,8 @@ They do not discover owner choices or prove a container image, agent version, lo
 configuration, materialization, serving model or fresh prerequisites. Unresolved values
 refuse output. Keep selected files and summaries outside source control when private.
 
+`missionctl token mint` was deleted in MCB-3: the installer writes the owner's credential into the
+`missionctl` profile, and `mission-control install --mint` mints a new one (01, 7.9). It was:
 `missionctl token mint --auth-config <public-config.json> --private-key-file <key.pem>
 --key-id <kid> --subject <configured-subject> --tenant <uuid> --scope <permission>
 --out <new-private-file>` writes an attenuated token without printing it. Repeat `--scope`

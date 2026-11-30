@@ -26,7 +26,6 @@ from __future__ import annotations
 import ast
 import json
 import re
-import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -385,10 +384,6 @@ def load_canon(canon_dir: Path) -> Canon:
 CONTRACT = "packages/mission-control-db-contract"
 DOMAIN = "src/mission_control/domain"
 SNAPSHOT = ".generated/registry.json"
-STAND_INS = "tools/quality/stand-ins.toml"
-# The row of `tools/quality/stand-ins.toml` that lets the rule run without the registry's snapshot
-# until MCB-3 commits the first one (MCB-4, "Then complete"). Its `name` is matched exactly.
-SNAPSHOT_STANDIN = "canon.name without the registry's snapshot"
 
 
 def _is_covered(path: str, waiting: frozenset[str]) -> bool:
@@ -709,12 +704,12 @@ def _read_snapshot_names(root: Path) -> Iterator[Declared]:
         yield Declared("refusal code", code, SNAPSHOT, None, None)
 
 
-def declared_names(root: Path, waiting: frozenset[str], *, snapshot: bool = True) -> list[Declared]:
+def declared_names(root: Path, waiting: frozenset[str]) -> list[Declared]:
     """A1, steps 2 to 5: every name declared in the three places, but on a path the waiting list
-    covers or under `tests/enforcers/`. With `snapshot` false, the registry's snapshot is not
-    read (the stand-in of `tools/quality/stand-ins.toml`). Raises CanonUnreadable."""
+    covers or under `tests/enforcers/`. Raises CanonUnreadable, a missing snapshot among the
+    causes (A1, step 5: exit 2)."""
     declared = [*_read_sql_names(root, waiting), *_read_domain_names(root, waiting)]
-    if snapshot and not _is_covered(SNAPSHOT, waiting):
+    if not _is_covered(SNAPSHOT, waiting):
         declared.extend(_read_snapshot_names(root))
     return declared
 
@@ -879,41 +874,12 @@ def check_names(canon: Canon, declared: list[Declared]) -> list[Violation]:
 # ---------------------------------------------------------------------------------------------
 
 
-def _read_toml(root: Path, path: str) -> dict[str, Any] | None:
-    """A data file of `tools/quality/`; None when it is missing. Raises CanonUnreadable when it
-    does not parse."""
-    file = root / path
-    if not file.is_file():
-        return None
-    try:
-        return tomllib.loads(file.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-        raise CanonUnreadable(f"canon.name: {path}: does not parse: {join_lines(error)}") from error
-
-
-def _is_snapshot_stood_in(root: Path) -> bool:
-    data = _read_toml(root, STAND_INS)
-    rows = data.get("standin", []) if data is not None else []
-    return isinstance(rows, list) and any(
-        isinstance(row, dict) and row.get("name") == SNAPSHOT_STANDIN for row in rows
-    )
-
-
 def name_rule(root: Path, waiting: frozenset[str]) -> tuple[list[Violation], list[str]]:
     """The rule `canon.name` on a root: its lines, and the notes for standard error.
 
     `waiting` is the `path` of every entry of the root's waiting list, which the Canon enforcer
-    reads. Raises CanonUnreadable, whose message is the whole line, where A1 exits 2. While the
-    registry's snapshot is missing and the root's `tools/quality/stand-ins.toml` holds the row
-    SNAPSHOT_STANDIN, the rule reads its two other places and notes that the snapshot's names are
-    not read yet, in place of A1 step 5's exit 2 (MCB-4; MCB-3 removes the row)."""
+    reads. Raises CanonUnreadable, whose message is the whole line, where A1 exits 2: a missing
+    registry snapshot among the causes, since MCB-3 committed the first one and its stand-in row
+    went. The notes are none today; the enforcer prints any it is given on standard error."""
     canon = load_canon(root / "canon")
-    notes: list[str] = []
-    snapshot = True
-    if not (root / SNAPSHOT).is_file() and _is_snapshot_stood_in(root):
-        snapshot = False
-        notes.append(
-            f"canon.name: {SNAPSHOT}: missing; the operations, the refusal codes and the fields "
-            f"of the request and reply types are not read yet ({STAND_INS}: {SNAPSHOT_STANDIN})"
-        )
-    return check_names(canon, declared_names(root, waiting, snapshot=snapshot)), notes
+    return check_names(canon, declared_names(root, waiting)), []

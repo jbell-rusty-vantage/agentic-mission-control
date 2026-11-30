@@ -1,0 +1,9 @@
+# A profile lacking `token`: profile_unclear.
+group: profile
+chosen: null
+files:
+  belllabs-local.json: '{"server": "http://127.0.0.1:8700"}'
+refusal:
+  code: REQUEST_INVALID
+  reason: profile_unclear
+  why: 'No one `missionctl` profile could be read: `belllabs-local.json` lacks `server` or `token`.'

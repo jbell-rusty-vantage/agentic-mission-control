@@ -1,0 +1,12 @@
+# A flag of the form `json` whose text is not JSON: wrong_type, naming the flag.
+group: flags
+request:
+- name: filter
+  type: object
+argv:
+- --filter
+- '{not json'
+refusal:
+  code: REQUEST_INVALID
+  reason: wrong_type
+  why: The field `--filter` is not a JSON value.

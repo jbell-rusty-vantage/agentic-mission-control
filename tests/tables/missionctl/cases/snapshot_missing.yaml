@@ -1,0 +1,8 @@
+# No snapshot at the release `dev`: document_unreadable, with the remedy of 7.6.
+group: snapshot
+text: null
+refusal:
+  code: REQUEST_INVALID
+  reason: document_unreadable
+  why: The file `{path}` could not be read.
+  remedy: Run `./dev docs`.

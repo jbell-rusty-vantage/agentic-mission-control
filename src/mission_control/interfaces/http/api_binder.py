@@ -18,6 +18,8 @@ import json
 from typing import Protocol
 
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
+from starlette.formparsers import MultiPartException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -58,6 +60,15 @@ class Dispatcher(Protocol):
     async def authenticate(
         self, presented: Presented, what: str
     ) -> tuple[str, CallContext | Refusal]: ...
+
+
+def stated_request_id(given: object) -> str | None:
+    """A request id a caller stated in a JSON value (an MCP tool's argument, a Socket.IO `auth`):
+    None when it stated none, a string as given, and anything else as `""`, so that the dispatcher
+    refuses it (A5, step 0) and never replaces it in silence. The one rule of the binders."""
+    if given is None:
+        return None
+    return given if isinstance(given, str) else ""
 
 
 def bearer_of(header: str | None) -> str | None:
@@ -104,7 +115,8 @@ class ApiBinder:
         """The part `request` as JSON, and the bytes of the part named for the document field."""
         try:
             form = await request.form()
-        except Exception:  # a multipart body that does not parse holds no JSON value
+        except (MultiPartException, HTTPException):  # a body that does not parse holds
+            # no JSON value; any other fault rises to the dispatcher's mapping
             return None, None
         part = form.get("request")
         if part is None:  # no part `request`: the body holds no JSON object

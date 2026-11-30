@@ -23,7 +23,11 @@ from starlette.types import ASGIApp
 
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
 from mission_control.domain.surface.surface_generator import envelope
-from mission_control.interfaces.http.api_binder import Dispatcher, bearer_of
+from mission_control.interfaces.http.api_binder import (
+    Dispatcher,
+    bearer_of,
+    stated_request_id,
+)
 
 NAMESPACE = "/"
 PATH = "socket.io"
@@ -46,11 +50,7 @@ class SocketIoBinder:
             else bearer_of(environ.get("HTTP_AUTHORIZATION")),
             transport="socketio",
             client_release=None,
-            request_id=None
-            if request_id is None
-            else request_id
-            if isinstance(request_id, str)
-            else "",
+            request_id=stated_request_id(request_id),
         )
         request_id_used, call = await self.dispatcher.authenticate(presented, WHAT)
         if isinstance(call, Refusal):

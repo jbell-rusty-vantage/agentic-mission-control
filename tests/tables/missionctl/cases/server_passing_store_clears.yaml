@@ -24,3 +24,7 @@ answers:
 - request_id: table.request:1
   reply:
     answer: 2
+sent:
+  path: /v1/reads/walk_entry
+  bearer: Bearer table-token
+  client_release: dev
