@@ -1,0 +1,19 @@
+# 18.4 and A7: the golden bytes of an expression reading a fact of each type, in name order.
+call: compile
+text: scan.sdk_count > 0 && scan.has_beta && scan.coverage >= 0.5 && scan.top_vendor == "acme" && "beta" in scan.tags
+facts:
+  scan.sdk_count: integer
+  scan.has_beta: boolean
+  scan.coverage: number
+  scan.top_vendor: string
+  scan.tags: list_of_string
+program:
+  checked: '{"facts":[["scan.coverage","number"],["scan.has_beta","boolean"],["scan.sdk_count","integer"],["scan.tags","list_of_string"],["scan.top_vendor","string"]],"library":{"name":"cel-expr-python","version":"0.1.4"},"text":"scan.sdk_count > 0 && scan.has_beta && scan.coverage >= 0.5 && scan.top_vendor == \"acme\" && \"beta\" in scan.tags"}'
+  reads:
+  - scan.coverage
+  - scan.has_beta
+  - scan.sdk_count
+  - scan.tags
+  - scan.top_vendor
+  nodes: 22
+  depth: 6

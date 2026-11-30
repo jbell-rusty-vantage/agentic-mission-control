@@ -1,0 +1,20 @@
+# F0, the valid manifest of 5.10: nothing refuses and nothing is open; the lock has one entry for
+# each ref as written, each with the exact ref it names now (5.10, "What compile reads in it", 8).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  lock:
+    "schema:text@1": "schema:text@1"
+    "provider:deep_agents@latest": "provider:deep_agents@0.7.43"
+    "model:default@latest": "model:default@1"
+    "transfer_profile:standard@1": "transfer_profile:standard@1"
+    "schema:sdk-list@1": "schema:sdk-list@1"
+    "check:unique_keys@1": "check:unique_keys@1"
+  graph:
+    order: [scan, summarize]
+    transfer_rows: 2
+mode: draft
+manifest: f0.yaml
+seed: f0

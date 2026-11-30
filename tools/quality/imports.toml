@@ -1,0 +1,8 @@
+# The lists the `imports` rules read (specification 02, sections 5.3 and 7.3). Written by MCB-8 with
+# its one entry so far: the CEL library, which enters uv.lock at build step 2 (02, 7.6; R-02-57).
+# The other keys of 5.3 are added by the issue that builds the `imports` enforcer.
+
+[drivers]
+# The import names of the CEL library: only src/mission_control/domain/engine/expressions/ may
+# import them (`imports.cel`).
+cel = ["cel_expr_python"]

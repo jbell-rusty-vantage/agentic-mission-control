@@ -44,3 +44,27 @@ path = "src/mission_control/domain/surface/surface_generator.py"
 stands_in_for = "11's token counter, in check_ceilings (A4): the byte count divided by four, rounded up"
 specification = "01-architecture"
 ends_at_step = 3
+
+# MCB-8 (03's stand-in rows): the seed directory's items in place of 08's Catalog.
+[[standin]]
+name = "SeedCatalog"
+path = "src/mission_control/application/authoring/seed_catalog.py"
+stands_in_for = "08's Catalog reads: CatalogReads over the item files of the seed directory"
+specification = "03-manifest-and-compiler"
+ends_at_step = 3
+
+# MCB-8: the agent kind's fragment holds the instruction only, until 08 gives it (O-03-20).
+[[standin]]
+name = "AGENT_FRAGMENT"
+path = "src/mission_control/domain/engine/compiler/registry/agent_fragment.py"
+stands_in_for = "08's schema fragment of the agent kind: at step 2 the instruction only (O-03-20)"
+specification = "03-manifest-and-compiler"
+ends_at_step = 3
+
+# MCB-8: the three standard outputs are text with no checks, until 13 gives their contracts.
+[[standin]]
+name = "AGENT_STANDARD_OUTPUTS"
+path = "src/mission_control/domain/engine/compiler/registry/standard_outputs.py"
+stands_in_for = "13's contracts of the three standard outputs: at step 2 text, with no checks"
+specification = "03-manifest-and-compiler"
+ends_at_step = 4

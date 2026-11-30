@@ -1,0 +1,32 @@
+# 18.4, A5: a field the workflow input writes is set by `workflow` (F1's `plan`, 18.9: a
+# `structured` input with a schema and `max_bytes`).
+call: resolve_inputs
+inputs:
+  - {name: plan, form: structured, schema: "schema:scan-plan@1", max_bytes: 4096}
+transfer:
+  ref: "transfer_profile:standard@1"
+  hash: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  inline_limit_bytes: 65536
+  largest_digest_bytes: 4096
+  largest_index_line_bytes: 512
+items:
+  "schema:scan-plan@1":
+    hash: "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+    body:
+      document:
+        type: object
+        additionalProperties: false
+        required: [deep, depth, vendors]
+        properties:
+          deep: {type: boolean}
+          depth: {type: integer, minimum: 1, maximum: 5}
+          vendors: {type: array, maxItems: 20, items: {type: string, minLength: 1}}
+          notes: {type: [string, "null"]}
+outputs:
+  plan:
+    stage: ""
+    form: structured
+    schema: "schema:scan-plan@1"
+    max_bytes: 4096
+    set_by: {form: workflow, schema: workflow, max_bytes: workflow}
+findings: []

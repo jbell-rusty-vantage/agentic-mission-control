@@ -1,0 +1,24 @@
+# F1, the demanding manifest of build step 2 (18.9): it compiles in `draft` mode to a GraphIR and a
+# lock of ten entries, with no refusal and no open item (MCB-8, "Works first", step 6).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  lock:
+    "schema:text@1": "schema:text@1"
+    "schema:scan-plan@1": "schema:scan-plan@1"
+    "provider:deep_agents@latest": "provider:deep_agents@0.7.43"
+    "model:default@latest": "model:default@1"
+    "transfer_profile:standard@1": "transfer_profile:standard@1"
+    "schema:sdk-list@1": "schema:sdk-list@1"
+    "check:unique_keys@1": "check:unique_keys@1"
+    "model:default@1": "model:default@1"
+    "contract_profile:sdk-list@1": "contract_profile:sdk-list@1"
+    "schema:sdk-stats@1": "schema:sdk-stats@1"
+  graph:
+    order: [plan, scan_quick, scan_deep, triage, merge, audit]
+    transfer_rows: 13
+mode: draft
+manifest: f1.yaml
+seed: f1

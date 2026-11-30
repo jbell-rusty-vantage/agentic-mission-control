@@ -1,0 +1,7 @@
+# 18.4 and A7: `false && unknown` is false; `unknown` is a fact that is missing.
+call: eval
+text: false && scan.has_beta
+facts:
+  scan.has_beta: boolean
+values: {}
+result: false

@@ -1,0 +1,11 @@
+# 18.4 and A7: `t` is bound by `exists`, so the bytes hold only `scan.tags`.
+call: compile
+text: scan.tags.exists(t, t == "beta")
+facts:
+  scan.tags: list_of_string
+program:
+  checked: '{"facts":[["scan.tags","list_of_string"]],"library":{"name":"cel-expr-python","version":"0.1.4"},"text":"scan.tags.exists(t, t == \"beta\")"}'
+  reads:
+  - scan.tags
+  nodes: 7
+  depth: 3

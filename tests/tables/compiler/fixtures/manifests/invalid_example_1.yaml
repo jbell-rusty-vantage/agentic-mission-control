@@ -1,0 +1,39 @@
+manifest_version: 1
+workflow:
+  key: sdk-scan
+  inputs:
+    - {name: topic, schema: "schema:text@1"}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:default@latest"
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: scan
+      kind: agent
+      instruction: "List the agent SDKs released for the topic, with their versions."
+      inputs:
+        - {name: topic, from: inputs.topic}
+      outputs:
+        - name: sdks
+          form: structured
+          schema: "schema:sdk-list@1"
+          max_bytes: 20000
+          checks:
+            - {use: "check:unique_keys@1"}
+          facts:
+            - {name: sdk_count, pointer: /sdk_count, type: integer}
+    - key: summarize
+      kind: agent
+      instruction: "Summarize the SDKs in one page."
+      when: "scan.sdk_count > 0"
+      inputs:
+        - name: sdks
+          from: scan.sdk
+          needs:
+            form: structured
+            fields: [sdks, sdk_count]
+            facts: [sdk_count]
+            max_bytes: 20000
+      outputs:
+        - {name: summary, form: text, media_type: text/markdown}

@@ -1,0 +1,115 @@
+manifest_version: 1
+workflow:
+  key: sdk-landscape
+  title: "Agent SDK landscape: planned, scanned two ways, merged and audited"
+  fail_fast: false
+  inputs:
+    - {name: topic, form: text, schema: "schema:text@1", max_bytes: 2000}
+    - {name: scope, form: structured, schema: "schema:scan-plan@1", max_bytes: 4000}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:default@latest"
+    max_sessions: 3
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: plan
+      kind: agent
+      title: "Plan the scan"
+      serves: [B-1]
+      instruction: "Read the topic and the scope. Decide whether a deep scan is needed and which vendors to cover."
+      inputs:
+        - {name: topic, from: inputs.topic, placement: inline, needs: {form: text, max_bytes: 2000}}
+        - name: scope
+          from: inputs.scope
+          needs: {form: structured, fields: [deep, depth, vendors], max_bytes: 4000}
+      outputs:
+        - name: brief
+          form: structured
+          schema: "schema:scan-plan@1"
+          max_bytes: 4000
+          facts:
+            - {name: deep, pointer: /deep, type: boolean}
+            - {name: depth, pointer: /depth, type: integer}
+            - {name: vendors, pointer: /vendors, type: list_of_string}
+      routes:
+        - mode: exclusive
+          branches:
+            - {when: "plan.deep && plan.depth >= 3", release: [scan_deep]}
+          else: [scan_quick]
+    - key: scan_quick
+      kind: agent
+      instruction: "List the agent SDKs of the vendors in the brief, with their versions, in one pass."
+      inputs:
+        - {name: topic, from: inputs.topic, needs: {form: text, max_bytes: 2000}}
+        - name: vendors
+          from: plan.brief
+          select: /vendors
+          needs: {form: structured, max_bytes: 4000}
+      outputs:
+        - name: sdks
+          form: structured
+          schema: "schema:sdk-list@1"
+          max_bytes: 20000
+          checks:
+            - {use: "check:unique_keys@1", params: {field: name}, severity: block}
+          facts:
+            - {name: sdk_count, pointer: /sdk_count, type: integer}
+    - key: scan_deep
+      kind: agent
+      instruction: "For each vendor in the brief, read its documentation and list its agent SDKs with their versions."
+      attempts: 2
+      on_reject: {route: triage}
+      environment:
+        model: "model:default@1"
+      inputs:
+        - {name: topic, from: inputs.topic}
+        - {name: brief, from: plan.brief, needs: {form: structured, fields: [vendors, depth], facts: [vendors]}}
+      outputs:
+        - {name: sdks, profile: "contract_profile:sdk-list@1", max_bytes: 16000}
+    - key: triage
+      kind: agent
+      instruction: "The deep scan was rejected. Say in one paragraph what went wrong, from its notes."
+      when: "scan_deep.status == 'rejected'"
+      inputs:
+        - {name: deep_notes, from: scan_deep.notes, required: false}
+      outputs:
+        - {name: note, form: text, media_type: text/plain}
+    - key: merge
+      kind: agent
+      instruction: "Merge the SDK list into one table of statistics and write a report in Markdown."
+      join: {quorum: {k: 1, cancel_rest: false}}
+      when: "scan_quick.sdk_count > 0 || scan_deep.sdk_count > 0"
+      inputs:
+        - name: sdks
+          from_any: [scan_deep.sdks, scan_quick.sdks]
+          needs: {form: structured, fields: [sdks, sdk_count], facts: [sdk_count], max_bytes: 20000}
+        - {name: deep_notes, from: scan_deep.notes, required: false}
+      outputs:
+        - {name: report, form: text, media_type: text/markdown, max_bytes: 60000}
+        - name: stats
+          form: structured
+          schema: "schema:sdk-stats@1"
+          max_bytes: 8000
+          facts:
+            - {name: stat_total, pointer: /stat_total, type: integer}
+            - {name: coverage, pointer: /coverage, type: number}
+            - {name: top_vendor, pointer: /top_vendor, type: string}
+            - {name: has_beta, pointer: /has_beta, type: boolean}
+            - {name: vendor_ids, pointer: /vendors, type: list_of_string}
+    - key: audit
+      kind: agent
+      instruction: "Check the report against the statistics and the scanners' notes. Write the findings as a Markdown file."
+      after: [merge]
+      join: all_settled
+      when: "merge.has_beta || (merge.coverage >= 0.5 && merge.vendor_ids.exists(v, v == 'acme'))"
+      on_fail: fail
+      inputs:
+        - {name: report, from: merge.report, placement: inline, needs: {form: text, max_bytes: 60000}}
+        - {name: vendor_ids, from: merge.stats, select: /vendors, needs: {form: structured}}
+        - name: scan_notes
+          collect: [scan_quick.notes, scan_deep.notes]
+          required: false
+          needs: {form: text, max_bytes: 131072}
+      outputs:
+        - {name: findings, form: file, media_type: text/markdown, max_bytes: 200000}

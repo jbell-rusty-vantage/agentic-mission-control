@@ -1,0 +1,6 @@
+stages:
+  - key: notes_1
+    kind: agent
+    instruction: "Take notes on the first SDK in the list."
+    outputs:
+      - {name: report, profile: "contract_profile:research-report@latest"}

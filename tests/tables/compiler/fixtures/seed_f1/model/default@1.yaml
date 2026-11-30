@@ -1,0 +1,58 @@
+ref: "model:default@1"
+body:
+  # 06's body for F1's stages (06, section 5.8), for the path of 05's first walk of F1.
+  kind: scripted
+  scripts:
+    plan:                                    # brief, schema:scan-plan@1, facts deep, depth, vendors
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: brief, value: {deep: true, depth: 3, vendors: ["acme", "globex"]}, stated: {}}
+          usage: {input_tokens: 150, output_tokens: 30}
+      when_exhausted: stop
+    scan_quick:                              # sdks, schema:sdk-list@1, fact sdk_count
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: sdks, value: {sdk_count: 1, sdks: [{name: "acme-agents", version: "2.1"}]},
+                     stated: {}}
+          usage: {input_tokens: 140, output_tokens: 30}
+      when_exhausted: stop
+    scan_deep:                               # sdks, by contract_profile:sdk-list@1, fact sdk_count
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: sdks, value: {sdk_count: 2, sdks: [{name: "acme-agents", version: "2.1"},
+                                                                {name: "globex-sdk", version: "0.9"}]},
+                     stated: {}}
+          usage: {input_tokens: 400, output_tokens: 60}
+      when_exhausted: stop
+    triage:                                  # note, text, text/plain
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: note, value: "The deep scan submitted no SDK list after its repair turns.",
+                     stated: {}}
+          usage: {input_tokens: 80, output_tokens: 20}
+      when_exhausted: stop
+    merge:                                   # report, text, text/markdown; stats, schema:sdk-stats@1, five facts
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: report, value: "# SDKs\n\nacme-agents 2.1; globex-sdk 0.9.\n", stated: {}}
+            - name: submit_output
+              args: {output: stats, value: {stat_total: 2, coverage: 1.0, top_vendor: "acme", has_beta: true,
+                                            vendors: ["acme", "globex"]}, stated: {}}
+          usage: {input_tokens: 300, output_tokens: 120}
+      when_exhausted: stop
+    audit:                                   # findings, file, text/markdown
+      replies:
+        - tool_calls:
+            - name: write_file
+              args: {file_path: "/findings.md", content: "# Findings\n\nThe report agrees with the statistics.\n"}
+          usage: {input_tokens: 260, output_tokens: 40}
+        - tool_calls:
+            - name: submit_output
+              args: {output: findings, value: "/findings.md", stated: {}}
+          usage: {input_tokens: 300, output_tokens: 20}
+      when_exhausted: stop

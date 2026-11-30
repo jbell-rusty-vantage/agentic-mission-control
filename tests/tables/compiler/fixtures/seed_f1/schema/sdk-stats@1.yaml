@@ -1,0 +1,17 @@
+ref: "schema:sdk-stats@1"
+body:
+  document:
+    $schema: "https://json-schema.org/draft/2020-12/schema"
+    type: object
+    additionalProperties: false
+    required: [stat_total, coverage, top_vendor, has_beta, vendors]
+    properties:
+      stat_total: {type: integer, minimum: 0}
+      coverage: {type: number, minimum: 0, maximum: 1}
+      top_vendor: {$ref: "#/$defs/vendor_id"}
+      has_beta: {type: boolean}
+      vendors: {type: array, items: {type: string, pattern: "^[a-z0-9-]+$"}}
+      as_of: {type: string, format: date}
+      grade: {enum: [draft, final]}
+    $defs:
+      vendor_id: {type: string, pattern: "^[a-z0-9-]+$"}

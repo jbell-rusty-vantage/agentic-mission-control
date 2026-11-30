@@ -1,0 +1,8 @@
+# 18.4: a comparison (depth 3) inside 9 nested `!(...)` is depth 12, and compiles.
+call: compile
+text: '!(!(!(!(!(!(!(!(!(scan.sdk_count > 0)))))))))'
+facts:
+  scan.sdk_count: integer
+program:
+  nodes: 13
+  depth: 12

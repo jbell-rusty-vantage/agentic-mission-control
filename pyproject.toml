@@ -13,6 +13,7 @@ dependencies = [
   # The MP-07 Claude lane's explicit-environment CLI transport spawns through anyio, as the SDK does.
   "anyio>=4,<5",
   "asyncpg>=0.30,<1",
+  "cel-expr-python==0.1.4",
   "claude-agent-sdk==0.2.165",
   "cursor-sdk==1.0.37",
   "deepagents==0.7.5",

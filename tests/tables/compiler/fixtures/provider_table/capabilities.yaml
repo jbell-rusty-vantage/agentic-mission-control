@@ -1,0 +1,12 @@
+# The capabilities F0's and F1's stages read, in the form of 06's capabilities.yaml (06, 5.7).
+capabilities:
+  - {key: receive_files, group: into_stage, class: guarantee}
+  - {key: receive_binary, group: into_stage, class: guarantee}
+  - {key: inline_ceiling, group: into_stage, class: bound, unit: bytes}
+  - {key: open_reference, group: into_stage, class: guarantee}
+  - {key: return_structured, group: out_of_stage, class: guarantee, routes: [tool, provider_schema]}
+  - {key: return_files, group: out_of_stage, class: guarantee}
+  - key: submit_tool
+    group: out_of_stage
+    class: guarantee
+    routes: [in_process, event_stream, provider_mcp, environment_mcp]

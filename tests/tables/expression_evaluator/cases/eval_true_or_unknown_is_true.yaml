@@ -1,0 +1,7 @@
+# 18.4 and A7: `true || unknown` is true.
+call: eval
+text: true || scan.has_beta
+facts:
+  scan.has_beta: boolean
+values: {}
+result: true

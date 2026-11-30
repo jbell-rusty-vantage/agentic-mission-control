@@ -1,0 +1,17 @@
+ref: "schema:sdk-list@1"
+body:
+  document:
+    type: object
+    additionalProperties: false
+    required: [sdks, sdk_count]
+    properties:
+      sdk_count: {type: integer, minimum: 0}
+      sdks:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [name, version]
+          properties:
+            name: {type: string, minLength: 1}
+            version: {type: string}

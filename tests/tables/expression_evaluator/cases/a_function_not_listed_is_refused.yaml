@@ -1,0 +1,9 @@
+# 18.4 and A7 step 6: `myfn` is not among the names `functions()` lists.
+call: compile
+text: myfn(scan.sdk_count)
+facts:
+  scan.sdk_count: integer
+error:
+  code: EXPRESSION_INVALID
+  reason: function
+  offset: 0

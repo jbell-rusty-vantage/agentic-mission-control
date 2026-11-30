@@ -1,0 +1,21 @@
+# A4 (SD-165): `set_by` has a key for every field that has a value, the defaults included
+# (`required` true; `checks`, `facts` and `requires` none, each `built_in`), and none for a field no
+# layer gives (here `profile` and `schema`). `digest` is 13's fragment and has no default in A4.
+call: resolve_outputs
+stage:
+  key: summarize
+  kind: agent
+  outputs:
+    - {name: summary, form: text, media_type: text/markdown}
+at: {address: summarize, where: /workflow/stages/summarize, skip: []}
+transfer:
+  ref: "transfer_profile:standard@1"
+  hash: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  inline_limit_bytes: 65536
+  largest_digest_bytes: 4096
+  largest_index_line_bytes: 512
+items: {}
+outputs:
+  summary:
+    set_by_fields: [checks, facts, form, max_bytes, media_type, required, requires]
+findings: []

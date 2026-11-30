@@ -1,0 +1,20 @@
+# Invalid example 2 of 5.10: a cycle. The refusal is compared whole, as 5.10 prints it.
+expect:
+  outcome: refused
+  refusals:
+    - code: GRAPH_CYCLE
+      reason: null
+      where: /workflow/stages/scan
+      what: "Stages `scan` and `summarize` form a cycle: `summarize` binds `scan.sdks`, and `scan` is `after: [summarize]`."
+      why: "The cycle is scan -> summarize (binding `sdks`) -> scan (`after`). Any cycle among edges is refused at compile. The only way to repeat is a `loop`."
+      retry_safe: false
+      remedy:
+        text: "Remove one of the two edges. To run the stages more than once, put them in the body of a `loop`."
+        edit: null
+      see: "refusal:GRAPH_CYCLE"
+      kind: fixable
+      fingerprint: "sha256:4f3bb338f2a00dd05fe2c221f67741ea784b27fe0d6a4717a22505e3ccc0b7c1"
+      detail_ref: "sha256:a3b86614c35e3ec099e18428d18bcc2dbd0cac778587389f4592c9faea5a623d"
+mode: draft
+manifest: invalid_example_2.yaml
+seed: f0

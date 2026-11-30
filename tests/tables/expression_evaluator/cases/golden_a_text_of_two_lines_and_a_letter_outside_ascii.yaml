@@ -1,0 +1,12 @@
+# 18.4 and A7: RFC 8785 escapes the line break and writes the letter as UTF-8.
+call: compile
+text: |-
+  scan.sdk_count > 0 &&
+  scan.top_vendor == "Zürich"
+facts:
+  scan.sdk_count: integer
+  scan.top_vendor: string
+program:
+  checked: '{"facts":[["scan.sdk_count","integer"],["scan.top_vendor","string"]],"library":{"name":"cel-expr-python","version":"0.1.4"},"text":"scan.sdk_count > 0 &&\nscan.top_vendor == \"Zürich\""}'
+  nodes: 9
+  depth: 4

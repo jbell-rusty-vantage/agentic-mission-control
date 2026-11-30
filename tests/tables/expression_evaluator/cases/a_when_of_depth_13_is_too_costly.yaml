@@ -1,0 +1,8 @@
+# 18.4: a comparison inside 10 nested `!(...)` is depth 13.
+call: compile
+text: '!(!(!(!(!(!(!(!(!(!(scan.sdk_count > 0))))))))))'
+facts:
+  scan.sdk_count: integer
+error:
+  code: EXPRESSION_TOO_COSTLY
+  reason: depth

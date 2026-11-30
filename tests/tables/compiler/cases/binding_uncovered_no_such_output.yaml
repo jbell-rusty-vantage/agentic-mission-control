@@ -1,0 +1,20 @@
+# Invalid example 1 of 5.10: a binding to an output the stage does not declare. The refusal is compared whole, as 5.10 prints it.
+expect:
+  outcome: refused
+  refusals:
+    - code: BINDING_UNCOVERED
+      reason: no_such_output
+      where: /workflow/stages/summarize/inputs/sdks/from
+      what: "Stage `summarize` binds `scan.sdk`. Stage `scan` declares no output of that name."
+      why: "`scan` declares: sdks."
+      retry_safe: false
+      remedy:
+        text: "Bind `scan.sdks`."
+        edit: {op: replace, pointer: /workflow/stages/summarize/inputs/sdks/from, value: "scan.sdks"}
+      see: "refusal:BINDING_UNCOVERED"
+      kind: fixable
+      fingerprint: "sha256:3ef88aad97cabdbdc71f917a51af8d2c4b2a110341491fadc91220c8336b3f25"
+      detail_ref: "sha256:d7f569f116645081b84393d24604a6fdda666690e9ca5d8a9e5c7fd3cd4b2868"
+mode: draft
+manifest: invalid_example_1.yaml
+seed: f0

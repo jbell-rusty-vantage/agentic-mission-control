@@ -1,0 +1,75 @@
+# 18.4, A4: a field the author leaves out and the contract profile gives is set by
+# `contract_profile`; the author's smaller `max_bytes` tightens the profile and stays `stage` (F1's
+# `contract_profile:sdk-list@1`, 18.9). Nothing is refused.
+call: resolve_outputs
+stage:
+  key: scan
+  kind: agent
+  outputs:
+    - {name: sdks, profile: "contract_profile:sdk-list@1", max_bytes: 16000}
+at: {address: scan, where: /workflow/stages/scan, skip: []}
+transfer:
+  ref: "transfer_profile:standard@1"
+  hash: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  inline_limit_bytes: 65536
+  largest_digest_bytes: 4096
+  largest_index_line_bytes: 512
+items:
+  "contract_profile:sdk-list@1":
+    hash: "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+    body:
+      fields:
+        form: structured
+        schema: "schema:sdk-list@1"
+        max_bytes: 20000
+        checks:
+          - {use: "check:unique_keys@1"}
+        facts:
+          - {name: sdk_count, pointer: /sdk_count, type: integer}
+  "schema:sdk-list@1":
+    hash: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    body:
+      document:
+        type: object
+        additionalProperties: false
+        required: [sdks, sdk_count]
+        properties:
+          sdk_count: {type: integer, minimum: 0}
+          sdks:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required: [name, version]
+              properties:
+                name: {type: string, minLength: 1}
+                version: {type: string}
+  "check:unique_keys@1":
+    hash: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    body:
+      runner: "checks.unique_keys"
+      samples:
+        good: {sdk_count: 2, sdks: [{name: "a", version: "1"}, {name: "b", version: "1"}]}
+        bad: {sdk_count: 2, sdks: [{name: "a", version: "1"}, {name: "a", version: "2"}]}
+      params_schema:
+        type: object
+        properties:
+          field: {type: string}
+        additionalProperties: false
+outputs:
+  sdks:
+    profile: "contract_profile:sdk-list@1"
+    form: structured
+    schema: "schema:sdk-list@1"
+    max_bytes: 16000
+    checks: ["check:unique_keys@1"]
+    facts:
+      - {name: sdk_count, pointer: /sdk_count, type: integer}
+    set_by:
+      profile: stage
+      form: contract_profile
+      schema: contract_profile
+      checks: contract_profile
+      facts: contract_profile
+      max_bytes: stage
+findings: []

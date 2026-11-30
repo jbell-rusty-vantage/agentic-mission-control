@@ -1,0 +1,13 @@
+# Ruling R-B and A7: the evaluator serves every one of the seven places alike; only the fact types
+# of the place differ. A wake rule's `where` reads the roots of its place (O-03-5), names of more
+# than two parts, each the longest dotted name it reads, in the bytes in name order.
+call: compile
+text: 'event.check.conclusion == "failure" && run.attempt < 3'
+facts:
+  event.check.conclusion: string
+  run.attempt: integer
+program:
+  checked: '{"facts":[["event.check.conclusion","string"],["run.attempt","integer"]],"library":{"name":"cel-expr-python","version":"0.1.4"},"text":"event.check.conclusion == \"failure\" && run.attempt < 3"}'
+  reads: [event.check.conclusion, run.attempt]
+  nodes: 10
+  depth: 5

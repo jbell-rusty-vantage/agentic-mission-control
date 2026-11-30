@@ -1,0 +1,12 @@
+# 18.4, A7 and 02 7.6: the golden bytes of F0's `when`. A move of the pin changes them.
+call: compile
+text: scan.sdk_count > 0
+facts:
+  scan.sdk_count: integer
+  scan.status: string
+program:
+  checked: '{"facts":[["scan.sdk_count","integer"]],"library":{"name":"cel-expr-python","version":"0.1.4"},"text":"scan.sdk_count > 0"}'
+  reads:
+  - scan.sdk_count
+  nodes: 4
+  depth: 3

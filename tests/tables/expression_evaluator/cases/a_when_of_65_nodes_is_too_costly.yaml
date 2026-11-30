@@ -1,0 +1,8 @@
+# 18.4: 12 comparisons, `||`, and a negated comparison of 5 nodes are 65 nodes.
+call: compile
+text: scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || !(scan.sdk_count > 0)
+facts:
+  scan.sdk_count: integer
+error:
+  code: EXPRESSION_TOO_COSTLY
+  reason: nodes

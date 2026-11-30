@@ -1,0 +1,20 @@
+# Invalid example 5 of 5.10: an expression that reads an output's body. The refusal is compared whole, as 5.10 prints it.
+expect:
+  outcome: refused
+  refusals:
+    - code: FACT_UNKNOWN
+      reason: null
+      where: /workflow/stages/summarize/when
+      what: "`when` reads `scan.sdks`, an output of `scan`, which is not a fact."
+      why: "Expressions read facts only: declared facts, system facts and the facts a kind gives. They never read an output's body."
+      retry_safe: false
+      remedy:
+        text: "Read the declared fact `scan.sdk_count`, or declare a fact on the output `sdks` and read that."
+        edit: null
+      see: "refusal:FACT_UNKNOWN"
+      kind: fixable
+      fingerprint: "sha256:409777161d1f23dfebb1bc8199f908e6a59a4c947c1aaa763332f16cea4083cc"
+      detail_ref: "sha256:dc3c9bfbe9fab1fb2f271b3356c6797035f13b3b858b9e67b04c39dca893a2c6"
+mode: draft
+manifest: invalid_example_5.yaml
+seed: f0

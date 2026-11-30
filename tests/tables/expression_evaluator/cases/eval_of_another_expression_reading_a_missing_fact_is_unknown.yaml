@@ -1,0 +1,7 @@
+# 18.4 and R-03-36: any other expression that reads a missing fact gives None.
+call: eval
+text: scan.sdk_count > 0
+facts:
+  scan.sdk_count: integer
+values: {}
+result: null

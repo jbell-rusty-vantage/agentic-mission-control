@@ -33,10 +33,14 @@ from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+# The three bounds are the Expression evaluator's (03, A7; R-03-34): this grammar waits for 16.
+from mission_control.domain.engine.expressions import (
+    MAX_EXPRESSION_CHARS,
+    MAX_EXPRESSION_DEPTH,
+    MAX_EXPRESSION_NODES,
+)
+
 CONDITION_ROOTS: Final = frozenset({"event", "run", "unit", "watcher"})
-MAX_CONDITION_CHARS: Final = 2048
-MAX_CONDITION_NODES: Final = 64
-MAX_CONDITION_DEPTH: Final = 12
 MAX_LIST_ITEMS: Final = 32
 _NAME: Final = r"[A-Za-z_][A-Za-z0-9_]*"
 PATH_PATTERN: Final = rf"^(?:event|run|unit|watcher)(?:\.{_NAME})*$"
@@ -78,7 +82,7 @@ class ConditionValue(ConditionContract):
     """One operand: a fact path or a literal. Numbers keep their exact decimal text."""
 
     kind: Literal["path", "string", "number", "boolean", "null", "list"]
-    text: str | None = Field(default=None, max_length=MAX_CONDITION_CHARS)
+    text: str | None = Field(default=None, max_length=MAX_EXPRESSION_CHARS)
     flag: bool | None = None
     items: tuple[ConditionValue, ...] = Field(default=(), max_length=MAX_LIST_ITEMS)
 
@@ -212,17 +216,17 @@ class _Parser:
 
     def node(self, depth: int, **fields: Any) -> WatcherCondition:
         self.nodes += 1
-        if self.nodes > MAX_CONDITION_NODES:
+        if self.nodes > MAX_EXPRESSION_NODES:
             raise ConditionSyntaxError(
-                f"a condition has at most {MAX_CONDITION_NODES} nodes", self.peek()[2]
+                f"a condition has at most {MAX_EXPRESSION_NODES} nodes", self.peek()[2]
             )
         self.within_depth(depth)
         return WatcherCondition(**fields)
 
     def within_depth(self, depth: int) -> None:
-        if depth > MAX_CONDITION_DEPTH:
+        if depth > MAX_EXPRESSION_DEPTH:
             raise ConditionSyntaxError(
-                f"a condition nests at most {MAX_CONDITION_DEPTH} levels", self.peek()[2]
+                f"a condition nests at most {MAX_EXPRESSION_DEPTH} levels", self.peek()[2]
             )
 
     # -- grammar ------------------------------------------------------------------------
@@ -351,9 +355,9 @@ def parse_condition(text: str) -> WatcherCondition:
 
     if not text.strip():
         raise ConditionSyntaxError("a condition is not empty", 0)
-    if len(text) > MAX_CONDITION_CHARS:
+    if len(text) > MAX_EXPRESSION_CHARS:
         raise ConditionSyntaxError(
-            f"a condition is at most {MAX_CONDITION_CHARS} characters", MAX_CONDITION_CHARS
+            f"a condition is at most {MAX_EXPRESSION_CHARS} characters", MAX_EXPRESSION_CHARS
         )
     return _Parser(text).parse()
 
@@ -466,7 +470,6 @@ def evaluate_condition(condition: WatcherCondition, context: Mapping[str, Any]) 
 
 __all__ = [
     "CONDITION_ROOTS",
-    "MAX_CONDITION_CHARS",
     "PATH_PATTERN",
     "ConditionSyntaxError",
     "ConditionValue",

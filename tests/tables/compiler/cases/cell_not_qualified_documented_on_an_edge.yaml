@@ -1,0 +1,33 @@
+# Invalid example 4 of 5.10: a cell that is only documented. The refusal is compared whole, as 5.10 prints it.
+expect:
+  outcome: refused
+  refusals:
+    - code: CELL_NOT_QUALIFIED
+      reason: documented
+      where: /workflow/stages/summarize/environment/provider
+      what: "Stage `summarize` receives `report` as a file. Provider `provider:claude_managed` is not qualified to receive files."
+      why: "`cell:claude_managed/receive_files` is `documented` at its pin, not `qualified`. `report` has the form `file`, so it cannot be placed inline, and `cell:claude_managed/open_reference` is `absent`."
+      retry_safe: false
+      remedy:
+        text: "Run `fit /workflow/stages/summarize` to see which providers pass, or run `summarize` on one of them."
+        edit: null
+      see: "refusal:CELL_NOT_QUALIFIED"
+      kind: fixable
+      fingerprint: "sha256:5757fb81e9973048b11036ef2c6f6090b4d492f073cfbc0834a152e9df734878"
+      detail_ref: "sha256:f182a299e7669e4b99359f7f5f920a27edffc1cd7efef41258a5368539b717e7"
+mode: draft
+manifest: invalid_example_4.yaml
+seed: f0
+# A second provider: its item file, and its row of the Provider table at that pin.
+seed_files:
+  provider/claude_managed@1.yaml: |
+    ref: "provider:claude_managed@1"
+    body: {}
+provider_rows:
+  providers/claude_managed.yaml: |
+    provider: "provider:claude_managed"
+    pin: "1"
+    cells:
+      receive_files: {level: emulated, stability: ga, proof_state: documented}
+      open_reference: {level: absent, stability: ga, proof_state: not_read}
+      submit_tool: {level: native, stability: ga, proof_state: qualified}

@@ -1,0 +1,7 @@
+# 18.4: 13 comparisons of 4 nodes joined by 12 `||` are 64 nodes, and compile.
+call: compile
+text: scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0 || scan.sdk_count > 0
+facts:
+  scan.sdk_count: integer
+program:
+  nodes: 64

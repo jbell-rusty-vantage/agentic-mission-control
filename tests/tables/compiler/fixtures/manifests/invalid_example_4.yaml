@@ -1,0 +1,27 @@
+manifest_version: 1
+workflow:
+  key: sdk-scan
+  inputs:
+    - {name: topic, schema: "schema:text@1"}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:default@latest"
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: scan
+      kind: agent
+      instruction: "Write a report on the agent SDKs released for the topic."
+      inputs:
+        - {name: topic, from: inputs.topic}
+      outputs:
+        - {name: report, form: file, media_type: text/markdown, max_bytes: 200000}
+    - key: summarize
+      kind: agent
+      instruction: "Summarize the report in one page."
+      environment:
+        provider: "provider:claude_managed@latest"
+      inputs:
+        - {name: report, from: scan.report}
+      outputs:
+        - {name: summary, form: text, media_type: text/markdown}

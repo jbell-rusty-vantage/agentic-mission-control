@@ -1,0 +1,8 @@
+# A7: with the fact given, `eval` decides the expression.
+call: eval
+text: scan.sdk_count > 0
+facts:
+  scan.sdk_count: integer
+values:
+  scan.sdk_count: 3
+result: true
