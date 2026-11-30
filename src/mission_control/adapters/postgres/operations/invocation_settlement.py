@@ -25,8 +25,7 @@ import asyncpg
 
 from mission_control.adapters.postgres.operations.checkpoint_lineage import attempt_key
 from mission_control.adapters.postgres.run_control import canonical as mc
-from mission_control.adapters.postgres.run_control.canonical import SCOPE
-from mission_control.adapters.postgres.scope import apply_actor
+from mission_control.adapters.postgres.run_control.canonical import SCOPE, apply_actor
 from mission_control.application.execution.operations.invocation_settlement import (
     MAX_SAVED_RESULT_BYTES,
     SavedResultTooLarge,

@@ -11,7 +11,8 @@ What a case gives:
   they matter `personOnly`, `request_schema`, `summary`, `document_field`, `local`. The rest are
   fixed (`features` `[mc.observe-explain]`, `owner` `table`, an empty reply schema, the summary
   the name, a contract hash of zeros). Or `tools`, a list of `{count, group, summary_length,
-  fields, prefix}`: `count` reads of the kinds `person` and `agent` on `api` and `mcp`, named
+  fields, prefix, principals}`: `count` reads (of the kinds `person` and `agent` unless
+  `principals` names others) on `api` and `mcp`, named
   `<prefix>_<n>` (the prefix is the group when not given), each with a summary of
   `summary_length` letters `x` and `fields` optional string fields `field_<n>` (none when not
   given).
@@ -100,7 +101,7 @@ def build_tools(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 {
                     "name": f"{spec.get('prefix', spec['group'])}_{number:02d}",
                     "mode": "read",
-                    "principals": ["person", "agent"],
+                    "principals": spec.get("principals", ["person", "agent"]),
                     "surfaces": ["api", "mcp"],
                     "group": spec["group"],
                     "summary": "x" * spec["summary_length"],

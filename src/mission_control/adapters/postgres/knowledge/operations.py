@@ -20,8 +20,7 @@ from uuid import uuid4
 import asyncpg
 
 from mission_control.adapters.postgres.run_control import canonical as mc
-from mission_control.adapters.postgres.run_control.canonical import SCOPE
-from mission_control.adapters.postgres.scope import apply_actor
+from mission_control.adapters.postgres.run_control.canonical import SCOPE, apply_actor
 from mission_control.application.ports.knowledge import (
     JournalRecord,
     JournalVersionConflict,

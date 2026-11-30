@@ -29,6 +29,7 @@ import argparse
 import asyncio
 import datetime as dt
 import json
+import logging
 import os
 import re
 import sys
@@ -52,20 +53,23 @@ from mission_control.adapters.local.seed_principals import (
 )
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.edge.edge_codes import edge_refusal
+from mission_control.application.edge.edge_codes import edge_refusal, log_event, why_of
 from mission_control.application.edge.startup import (
+    LOGINS,
     contract_range_refusal,
-    refusal_line,
     settings_refusals,
 )
 from mission_control.application.ports.faults import StoreUnavailable
-from mission_control.bootstrap.settings import InstallSettings, read_install_settings
-from mission_control.domain.surface.edge_types import Refusal
+from mission_control.bootstrap.serving import RefusedToStart, write_refusals
+from mission_control.bootstrap.settings import ProcessSettings, read_settings
+from mission_control.domain.surface.operation_registry import version_text, version_triple
+from mission_control.interfaces.cli.missionctl import profile_path
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 from mission_control_db_contract import ContractError, SchemaVersionError, install, installer_lock
-from mission_control_db_contract.install import list_versions, parse_version, read_held_version
+from mission_control_db_contract.install import list_versions, read_held_version
 
 WHAT = "install"
+_LOG = logging.getLogger("mission_control.install")
 # The owner's credential lives 12 hours, a starting value; 22's sign-in replaces it at step 3.
 CREDENTIAL_LIFE = dt.timedelta(hours=12)
 APPLICATION = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
@@ -74,25 +78,16 @@ SLUG = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 TENANT_ID_TAKEN = "MC002"
 
 
-class InstallRefused(Exception):
-    """The installer refuses: it prints the refusals and exits 1."""
-
-    def __init__(self, *refusals: Refusal) -> None:
-        super().__init__(refusals[0].why)
-        self.refusals = refusals
-
-
-def refuse(why: str, reason: str, code: str = "REQUEST_INVALID") -> InstallRefused:
-    return InstallRefused(edge_refusal(code, WHAT, reason=reason, why=why))
+def refuse(
+    reason: str, code: str = "REQUEST_INVALID", why_key: str | None = None, **words: object
+) -> RefusedToStart:
+    """The installer's refusal, its `why` from the edge's templates (7.6; `edge_codes.WHY`): the
+    sentence under `why_key`, or under the reason."""
+    why = why_of(why_key or reason, **words)
+    return RefusedToStart(edge_refusal(code, WHAT, reason=reason, why=why))
 
 
 # ---------------------------------------------------------------------------- the seed file
-
-SEED_WHY = {
-    "missing_field": "The seed file lacks the field `{field}`.",
-    "unknown_field": "The seed file has a field `{field}` that the installer does not take.",
-    "wrong_type": "The field `{field}` of the seed file is not well formed.",
-}
 
 
 def read_seed(path: Path, installation: str) -> SeedFile:
@@ -100,23 +95,21 @@ def read_seed(path: Path, installation: str) -> SeedFile:
     try:
         seed = read_seed_file(path)
     except OSError:
-        raise refuse(f"The file `{path}` could not be read.", "document_unreadable") from None
+        raise refuse("document_unreadable", path=str(path)) from None
     except SeedFileRefused as refused:
         if refused.field:
-            why = SEED_WHY[refused.reason].format(field=refused.field)
+            key, words = f"seed_{refused.reason}", {"field": refused.field}
         else:
-            why = f"The seed file `{path}` is not a YAML mapping that a manifest's rules allow."
-        raise refuse(why, refused.reason) from None
+            key, words = "seed_not_a_mapping", {"path": str(path)}
+        raise refuse(refused.reason, why_key=key, **words) from None
     if seed.installation != installation:
-        named, held = seed.installation, installation
-        why = f"The seed file names `{named}`, and the installation holds `{held}`."
-        raise refuse(why, "installation_mismatch")
+        raise refuse("installation_mismatch", named=seed.installation, held=installation)
     for field, value, pattern in (
         ("tenant.application", seed.application, APPLICATION),
         ("tenant.slug", seed.slug, SLUG),
     ):
         if not pattern.match(value):
-            raise refuse(SEED_WHY["wrong_type"].format(field=field), "wrong_type")
+            raise refuse("wrong_type", why_key="seed_wrong_type", field=field)
     return seed
 
 
@@ -125,110 +118,115 @@ def read_seed(path: Path, installation: str) -> SeedFile:
 
 def choose_version() -> str:
     """The highest version the contract package holds inside the range this release serves."""
-    served = [v for v in list_versions() if CONTRACT_MIN <= parse_version(v) < CONTRACT_BELOW]
+    served = []
+    for text in list_versions():
+        version = version_triple(text)
+        if version is not None and CONTRACT_MIN <= version < CONTRACT_BELOW:
+            served.append(text)
     if not served:
-        low = ".".join(map(str, CONTRACT_MIN))
-        high = ".".join(map(str, CONTRACT_BELOW))
-        why = (
-            f"The contract package holds no schema version from `{low}` up to, not including,"
-            f" `{high}`."
+        refusal = edge_refusal(
+            "CONTRACT_VERSION_UNSERVED",
+            WHAT,
+            why_key="no_served_version",
+            min=version_text(CONTRACT_MIN),
+            below=version_text(CONTRACT_BELOW),
         )
-        raise InstallRefused(edge_refusal("CONTRACT_VERSION_UNSERVED", WHAT, why=why))
+        raise RefusedToStart(refusal)
     return served[-1]
 
 
-def install_schema(connection: psycopg.Connection, settings: InstallSettings) -> str:
-    """Steps 2 and 3, under the lock the caller holds: the version this release serves."""
+def install_schema(connection: psycopg.Connection, settings: ProcessSettings) -> tuple[str, str]:
+    """Steps 2 and 3, under the lock the caller holds: the version this release serves, and
+    what `install` did (`installed` or `unchanged`)."""
     version = choose_version()
     held = read_held_version(connection)
     if held is not None:
         refused = contract_range_refusal(held, WHAT, CONTRACT_MIN, CONTRACT_BELOW)
         if refused is not None:
-            raise InstallRefused(refused)
+            raise RefusedToStart(refused)
     try:
-        outcome = install(connection, settings.login_passwords, version)
+        passwords = {login: settings.login_password(login) for login in LOGINS}
+        outcome = install(connection, passwords, version)
     except SchemaVersionError:
         # The database holds another version inside the range: what is done then is 02's.
-        why = f"The database is at contract version `{held}`; this release installs `{version}`."
-        raise InstallRefused(edge_refusal("CONTRACT_VERSION_UNSERVED", WHAT, why=why)) from None
-    return f"{version} {outcome}"
+        refusal = edge_refusal(
+            "CONTRACT_VERSION_UNSERVED",
+            WHAT,
+            why_key="another_version_held",
+            version=held,
+            installs=version,
+        )
+        raise RefusedToStart(refusal) from None
+    return version, outcome
 
 
-async def create_tenant(settings: InstallSettings, seed: SeedFile) -> None:
+async def create_tenant(settings: ProcessSettings, seed: SeedFile) -> None:
     """Step 4: `create_tenant` as `mc_installation`, through its generated wrapper."""
-    pool = AsyncpgLoginPool("mc_admin", settings.admin_url, role="mc_installation")
+    pool = AsyncpgLoginPool(
+        "mc_admin", settings.text("MC_DATABASE_URL_ADMIN"), role="mc_installation"
+    )
     try:
         made = await functions.create_tenant(pool, seed.tenant_id, seed.application, seed.slug)
     except asyncpg.PostgresError as error:
         if getattr(error, "sqlstate", None) == TENANT_ID_TAKEN:
-            why = (
-                f"The seed file names `{seed.tenant_id}`, and the installation holds it with"
-                " another application or slug."
-            )
-            raise refuse(why, "installation_mismatch") from None
+            held = f"{seed.tenant_id} for another application or slug"
+            raise refuse("installation_mismatch", named=seed.tenant_id, held=held) from None
         raise
     finally:
         await pool.close()
     if made != seed.tenant_id:
-        why = (
-            f"The seed file names `{seed.tenant_id}`, and the installation holds `{made}` for"
-            f" `{seed.application}` and `{seed.slug}`."
-        )
-        raise refuse(why, "installation_mismatch")
+        raise refuse("installation_mismatch", named=seed.tenant_id, held=made)
 
 
 # ---------------------------------------------------------------------------------- the files
 
 
-def write_private(path: Path, data: bytes) -> None:
-    """Write under a temporary name and rename, so that a file that exists is whole; readable by
-    its owner only (0600 on POSIX; on Windows the file keeps its folder's owner-only access)."""
+def write_whole(path: Path, data: bytes, private: bool) -> None:
+    """Write under a temporary name and rename, so that a file that exists is whole. A private
+    file is created with mode 0600: readable by its owner only on POSIX. Windows has no such mode;
+    there the file takes the access of its folder, which this code does not change."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
-    descriptor = os.open(temporary, flags, 0o600)
+    descriptor = os.open(temporary, flags, 0o600 if private else 0o644)
     with os.fdopen(descriptor, "wb") as handle:
         handle.write(data)
-    if os.name == "posix":
+    if private and os.name == "posix":
         temporary.chmod(0o600)
     temporary.replace(path)
 
 
-def make_keys(settings: InstallSettings) -> str:
+def make_keys(settings: ProcessSettings) -> str:
     """Step 6: the private key when missing, then the key set from it when missing."""
     made = []
-    if not settings.issuer_key_file.exists():
+    key_file, key_set_file = settings.path("MC_ISSUER_KEY_FILE"), settings.path("MC_ISSUER_JWKS")
+    if not key_file.exists():
         text = json.dumps(generate_issuer_key()) + "\n"
-        write_private(settings.issuer_key_file, text.encode("utf-8"))
+        write_whole(key_file, text.encode("utf-8"), private=True)
         made.append("key")
-    if not settings.issuer_jwks.exists():
-        key_set = public_key_set(read_issuer_key(settings.issuer_key_file))
+    if not key_set_file.exists():
+        key_set = public_key_set(read_issuer_key(key_file))
         text = json.dumps(key_set, indent=2) + "\n"
-        write_private(settings.issuer_jwks, text.encode("utf-8"))
+        write_whole(key_set_file, text.encode("utf-8"), private=False)
         made.append("key set")
     return " and ".join(made) if made else "kept"
 
 
-def profile_path(installation: str) -> Path:
-    """The owner's `missionctl` profile, `<home>/.missionctl/<installation>.json` (5.8)."""
-    return Path.home() / ".missionctl" / f"{installation}.json"
-
-
-def mint(settings: InstallSettings, subject: str, now: dt.datetime) -> str:
+def mint(settings: ProcessSettings, subject: str, now: dt.datetime) -> str:
     """Step 7: the owner's credential, signed with EdDSA by the local issuer, for 12 hours."""
-    key = read_issuer_key(settings.issuer_key_file)
+    key = read_issuer_key(settings.path("MC_ISSUER_KEY_FILE"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # joserfc marks EdDSA deprecated by RFC 9864; 01 names it
         return mint_credential(key, settings.issuer, subject, now, CREDENTIAL_LIFE)
 
 
-def write_profile(settings: InstallSettings, token: str) -> None:
+def write_profile(settings: ProcessSettings, token: str) -> None:
     """Step 8: `server` and `token`, and no other key."""
-    text = json.dumps({"server": settings.api_url, "token": token}) + "\n"
-    write_private(profile_path(settings.installation), text.encode("utf-8"))
+    text = json.dumps({"server": settings.text("MC_API_URL"), "token": token}) + "\n"
+    write_whole(profile_path(settings.installation), text.encode("utf-8"), private=True)
 
 
-def mint_and_write(settings: InstallSettings, seed: SeedFile, forced: bool) -> str:
+def mint_and_write(settings: ProcessSettings, seed: SeedFile, forced: bool) -> str:
     """Steps 7 and 8: only when the profile does not exist, or with `--mint`."""
     if profile_path(settings.installation).exists() and not forced:
         return "kept"
@@ -239,32 +237,41 @@ def mint_and_write(settings: InstallSettings, seed: SeedFile, forced: bool) -> s
 # ------------------------------------------------------------------------------------ the run
 
 
+def unreachable() -> RefusedToStart:
+    """The admin login could not reach the database."""
+    return refuse("database", "STORE_UNAVAILABLE", why_key="login_unreachable", login="mc_admin")
+
+
 def run(environment: Mapping[str, str], forced_mint: bool) -> dict[str, str]:
     refused = settings_refusals("install", environment)
     if refused:
-        raise InstallRefused(*refused)
-    settings = read_install_settings(environment)
-    seed = read_seed(settings.installation_file, settings.installation)
+        raise RefusedToStart(*refused)
+    settings = read_settings("install", environment)
+    seed = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
     if forced_mint:
-        if not settings.issuer_key_file.exists():
-            why = f"The file `{settings.issuer_key_file}` could not be read."
-            raise refuse(why, "document_unreadable")
+        if not settings.path("MC_ISSUER_KEY_FILE").exists():
+            raise refuse("document_unreadable", path=settings.text("MC_ISSUER_KEY_FILE"))
         return {"profile": mint_and_write(settings, seed, forced=True)}
+    admin = settings.text("MC_DATABASE_URL_ADMIN")
     try:
-        connection = psycopg.connect(settings.admin_url, autocommit=True, connect_timeout=5)
+        connection = psycopg.connect(admin, autocommit=True, connect_timeout=5)
     except psycopg.OperationalError:
-        why = "The login `mc_admin` could not reach the database."
-        raise refuse(why, "database", "STORE_UNAVAILABLE") from None
+        raise unreachable() from None
     with connection, installer_lock(connection):
-        schema = install_schema(connection, settings)
+        version, outcome = install_schema(connection, settings)
         try:
             asyncio.run(create_tenant(settings, seed))
         except StoreUnavailable:
-            why = "The login `mc_admin` could not reach the database."
-            raise refuse(why, "database", "STORE_UNAVAILABLE") from None
+            raise unreachable() from None
         keys = make_keys(settings)
         profile = mint_and_write(settings, seed, forced=False)
-    return {"schema": schema, "tenant": str(seed.tenant_id), "keys": keys, "profile": profile}
+    return {
+        "schema_version": version,
+        "schema": outcome,
+        "tenant": str(seed.tenant_id),
+        "keys": keys,
+        "profile": profile,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -275,12 +282,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         done = run(os.environ, forced_mint=args.mint)
-    except InstallRefused as refused:
-        sys.stderr.write(refusal_line(refused.refusals) + "\n")
+    except RefusedToStart as refused:
+        write_refusals(refused.refusals)
         return 1
-    except ContractError as error:
-        why = f"The contract package refused the install: {error}"
-        sys.stderr.write(refusal_line((edge_refusal("INTERNAL_ERROR", WHAT, why=why),)) + "\n")
+    except ContractError as error:  # the contract package's own fault: a defect, logged
+        log_event("fault", level=logging.ERROR, error=error, logger=_LOG, process=WHAT)
+        write_refusals((edge_refusal("INTERNAL_ERROR", WHAT),))
         return 1
     sys.stdout.write(json.dumps({"install": "done", **done}) + "\n")
     return 0

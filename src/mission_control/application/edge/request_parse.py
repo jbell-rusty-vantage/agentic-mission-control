@@ -1,9 +1,10 @@
 """The parsing of a request into an entry's request type (01, A5, `parse`), and the request id.
 
-`parse` turns the fields and the document a binder passed into the operation's frozen dataclass, or
-raises `ParseError(reason, field)` with one of the reasons of `REQUEST_INVALID`. The request id is
-the client's when it is 1 to 128 characters of `[A-Za-z0-9._:-]`, or a UUID version 7 minted here
-(A5, step 0; R-01-55). `missionctl` imports this file with `dispatch_local`.
+`parse` turns the body and the document a binder passed into the operation's frozen dataclass, or
+raises `ParseError` with one of the reasons of `REQUEST_INVALID`; `parse_refusal` makes its refusal.
+`accept_request_id` is the one rule of the request id (A5, step 0; R-01-55): the client's when it is
+1 to 128 characters of `[A-Za-z0-9._:-]`, else a UUID version 7 minted here, with a refusal when
+the client gave one of another form. `missionctl` imports this file with `dispatch_local`.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ from datetime import datetime
 from typing import Any, Literal, get_args, get_origin
 from uuid import UUID
 
-from mission_control.domain.surface.edge_types import JsonValue
+from mission_control.application.edge.edge_codes import edge_refusal
+from mission_control.domain.surface.edge_types import JsonValue, Refusal
 
 # The one ceiling on a whole request (01, A3, the table's note): a starting value above every
 # owner's own limit.
@@ -30,13 +32,33 @@ _REQUEST_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 
 class ParseError(Exception):
     """`reason` is a reason of `REQUEST_INVALID`; `field` the field it names, where one is named;
-    `expected` what the field's schema asks, for `wrong_type`."""
+    `expected` what the field's schema asks, for `wrong_type`; `why_key` the key of its sentence
+    in `edge_codes.WHY` when it is not the reason's."""
 
-    def __init__(self, reason: str, field: str | None = None, expected: str = "") -> None:
+    def __init__(
+        self,
+        reason: str,
+        field: str | None = None,
+        expected: str = "",
+        why_key: str | None = None,
+    ) -> None:
         super().__init__(reason if field is None else f"{reason}: {field}")
         self.reason = reason
         self.field = field
         self.expected = expected
+        self.why_key = why_key
+
+
+def parse_refusal(name: str, error: ParseError) -> Refusal:
+    """The refusal `REQUEST_INVALID` of a request `parse` refused, its `why` naming the field."""
+    return edge_refusal(
+        "REQUEST_INVALID",
+        name,
+        reason=error.reason,
+        why_key=error.why_key,
+        field=error.field or "",
+        expected=error.expected,
+    )
 
 
 class _WrongType(Exception):
@@ -48,6 +70,18 @@ class _WrongType(Exception):
 def is_request_id(value: str) -> bool:
     """True when a request id a client gave has the form of 5.3."""
     return _REQUEST_ID.fullmatch(value) is not None
+
+
+def accept_request_id(given: str | None, what: str) -> tuple[str, Refusal | None]:
+    """A5, step 0: the request id of a call. None given: a new UUID version 7, and no refusal. A
+    given id of the form of 5.3: that id. Any other given id, the empty one included: a new id,
+    and the refusal `REQUEST_INVALID`, `wrong_type`, under it, whose `what` begins with `what`."""
+    if given is None:
+        return mint_request_id(), None
+    if is_request_id(given):
+        return given, None
+    refusal = edge_refusal("REQUEST_INVALID", what, reason="wrong_type", why_key="request_id")
+    return mint_request_id(), refusal
 
 
 def mint_request_id() -> str:
@@ -173,21 +207,24 @@ def _build(t: type, value: Mapping[str, object]) -> object:
     return t(**built)
 
 
-def _size(fields: Mapping[str, JsonValue], document: bytes | None) -> int:
+def _size(fields: JsonValue, document: bytes | None) -> int:
     text = json.dumps(fields, ensure_ascii=False, separators=(",", ":"), default=str)
     return len(text.encode("utf-8")) + (len(document) if document is not None else 0)
 
 
 def parse(
     request: type,
-    fields: Mapping[str, JsonValue],
+    fields: JsonValue,
     document: bytes | None,
     document_field: str | None,
 ) -> Any:
-    """A5, `parse`: the request, built from the fields and the document's bytes, unchanged.
-    Raises ParseError(reason, field), the reasons in the order of A5."""
+    """A5, `parse`: the request, built from the body and the document's bytes, unchanged. The body
+    is any JSON value the binder read; one that is not an object is refused `wrong_type` once the
+    size is known, before any field is read. Raises ParseError, the reasons in the order of A5."""
     if _size(fields, document) > MAX_REQUEST_BYTES:
         raise ParseError("request_too_large")
+    if not isinstance(fields, dict):
+        raise ParseError("wrong_type", why_key="request_not_an_object")
     declared = {field.name: field for field in dataclasses.fields(request)}
     for key in fields:
         if key not in declared or key == document_field:

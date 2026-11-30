@@ -1,0 +1,27 @@
+# A5 dispatch_local step 2: a refusal whose code the snapshot holds is the result.
+group: local
+codes:
+- code: CODE_UNKNOWN
+  kind: fixable
+local_operation:
+  name: explain_code
+  request:
+    dataclass: Explain
+    fields:
+    - name: code
+      type: str
+  handler:
+  - refusal:
+      code: CODE_UNKNOWN
+      reason: no_such_code
+call:
+  via: dispatch_local
+  fields:
+    code: X
+  request_id: l-5
+refusals:
+- code: CODE_UNKNOWN
+  reason: no_such_code
+  kind: fixable
+request_id: l-5
+log: []

@@ -38,8 +38,13 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     RegistrySnapshot,
 )
-from mission_control.domain.surface.surface_generator import envelope, mcp_tools, to_wire
-from mission_control.interfaces.http.api_binder import Dispatcher, bearer
+from mission_control.domain.surface.surface_generator import (
+    envelope,
+    mcp_tools,
+    to_wire,
+    tool_list_items,
+)
+from mission_control.interfaces.http.api_binder import Dispatcher, bearer_of
 
 SERVER_NAME = "mission-control"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -73,7 +78,10 @@ class McpBinder:
 
     def presented(self, request: Request, request_id: str | None) -> Presented:
         return Presented(
-            token=bearer(request), transport="mcp", client_release=None, request_id=request_id
+            token=bearer_of(request.headers.get("authorization")),
+            transport="mcp",
+            client_release=None,
+            request_id=request_id,
         )
 
     async def handle(self, request: Request) -> Response:
@@ -90,8 +98,7 @@ class McpBinder:
             return rpc_error(message_id, INVALID_REQUEST, "A method and its params.", status=400)
         if method == "tools/call":
             return await self.call_tool(request, message_id, params)
-        what = "tools/list" if method == "tools/list" else method
-        request_id, call = await self.dispatcher.authenticate(self.presented(request, None), what)
+        request_id, call = await self.dispatcher.authenticate(self.presented(request, None), method)
         if isinstance(call, Refusal):
             return self.on_transport(DispatchResult(request_id, None, (call,)))
         if "id" not in message:  # a notification: nothing to answer
@@ -108,16 +115,7 @@ class McpBinder:
         if method == "ping":
             return rpc_result(message_id, {}, request_id)
         if method == "tools/list":
-            kind = call.actor_chain[-1].kind
-            tools = [
-                {
-                    "name": tool.name,
-                    "description": tool.description,
-                    "inputSchema": dict(tool.input_schema),
-                    "_meta": {"group": tool.group},
-                }
-                for tool in mcp_tools(self.snapshot, kind)
-            ]
+            tools = tool_list_items(mcp_tools(self.snapshot, call.actor_chain[-1].kind))
             return rpc_result(message_id, {"tools": tools}, request_id)
         return rpc_error(message_id, METHOD_NOT_FOUND, f"No method {method}.")
 
@@ -130,6 +128,8 @@ class McpBinder:
             return rpc_error(message_id, INVALID_PARAMS, "A tool's name and its arguments.")
         fields = dict(arguments)
         given = fields.pop("request_id", None)
+        # A stated id passes as given, a string as it is and anything else as `""`, and the
+        # dispatcher refuses one of another form (A5, step 0).
         request_id = None if given is None else given if isinstance(given, str) else ""
         facts = self.snapshot.entries.get(name)
         mode: OperationMode = facts.mode if facts is not None else "read"

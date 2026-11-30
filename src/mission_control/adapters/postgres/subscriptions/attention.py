@@ -19,7 +19,7 @@ from uuid import UUID
 import asyncpg
 
 from mission_control.adapters.postgres.run_control import canonical as mc
-from mission_control.adapters.postgres.scope import apply_actor
+from mission_control.adapters.postgres.run_control.canonical import apply_actor
 from mission_control.adapters.postgres.subscriptions.coordinator_inbox import (
     PostgresCoordinatorInboxStore,
 )

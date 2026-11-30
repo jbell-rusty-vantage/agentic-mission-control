@@ -1,5 +1,9 @@
-# A2: the principals in another order is not in the hash (R-01-39).
+# A2 step 1: the principals are sorted before they are hashed: the same kinds handed in two orders (the runner keeps the order the case writes) give one hash.
 group: contract_hash
+base:
+  principals:
+  - agent
+  - person
 entry:
   principals:
   - person

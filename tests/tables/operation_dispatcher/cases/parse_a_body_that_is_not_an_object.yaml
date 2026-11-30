@@ -1,0 +1,16 @@
+# A5 parse: a body that is one JSON value but not an object is refused wrong_type by the
+# dispatcher, after the size (CC-8, CO-8: the binder holds no rule).
+group: parse
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  fields:
+  - 1
+  - 2
+refusals:
+- code: REQUEST_INVALID
+  reason: wrong_type
+  why: The request is not one JSON object.
+handler:
+  calls: 0

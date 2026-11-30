@@ -32,6 +32,8 @@ from mission_control.adapters.local.local_issuer_keys import (
     mint_credential,
     read_issuer_key,
 )
+from mission_control.interfaces.cli.missionctl import profile_path as installation_profile
+from mission_control.release import RELEASE
 from mission_control_db_contract.disposable import find_generated_folder, read_env_file
 
 # 01's acceptance criteria, in the order of its 18.3. A literal: `./dev accept` reads it unimported.
@@ -56,7 +58,6 @@ SUMMARY = (
     "Report this Mission Control's release, the oldest client it serves, and which stores it can "
     "reach."
 )
-RELEASE = "dev"  # a working tree's `release.py`, which `./dev cut release` alone writes
 
 
 def read_env() -> dict[str, str]:
@@ -72,8 +73,9 @@ def run_dev(*args: str) -> subprocess.CompletedProcess[str]:
     )  # fmt: skip
 
 
-def profile_path(env: Mapping[str, str], home: Path | None = None) -> Path:
-    return (home or Path.home()) / ".missionctl" / f"{env['MC_INSTALLATION']}.json"
+def profile_path(env: Mapping[str, str]) -> Path:
+    """The owner's `missionctl` profile, where the installer writes it and `missionctl` reads it."""
+    return installation_profile(env["MC_INSTALLATION"])
 
 
 def owner_token(env: Mapping[str, str]) -> str:
@@ -180,23 +182,28 @@ def test_ac_1_dev_up_on_an_empty_database() -> None:
         assert profile.stat().st_mode & 0o077 == 0
 
 
+def assert_show_status_reply(env: Mapping[str, str], answered: httpx.Response) -> None:
+    """AC-2's clauses for one answer of `show_status` through the API."""
+    assert answered.status_code == 200, answered.text
+    assert answered.headers["MC-Release"] == RELEASE
+    document = answered.json()
+    assert set(document) == {"request_id", "reply"}
+    assert document["request_id"] == answered.headers["MC-Request-Id"]
+    reply = document["reply"]
+    assert reply["release"] == RELEASE
+    assert HASH.match(reply["registry_hash"]), reply
+    assert reply["contract_version"] == held_contract_version(env)
+    assert reply["reachable"] == {"database": True, "temporal": True, "object_storage": True}
+    assert reply["production"] is False
+
+
 def test_ac_2_show_status_through_the_api(env: Mapping[str, str]) -> None:
     token = owner_token(env)
     first = show_status(env, **bearer(token))
     chosen = "walk-ac-2.request:1"
     second = show_status(env, **bearer(token), **{"MC-Request-Id": chosen})
     for answered in (first, second):
-        assert answered.status_code == 200, answered.text
-        assert answered.headers["MC-Release"] == RELEASE
-        document = answered.json()
-        assert set(document) == {"request_id", "reply"}
-        assert document["request_id"] == answered.headers["MC-Request-Id"]
-        reply = document["reply"]
-        assert reply["release"] == RELEASE
-        assert HASH.match(reply["registry_hash"]), reply
-        assert reply["contract_version"] == held_contract_version(env)
-        assert reply["reachable"] == {"database": True, "temporal": True, "object_storage": True}
-        assert reply["production"] is False
+        assert_show_status_reply(env, answered)
     assert UUID(first.json()["request_id"]).version == 7
     assert second.json()["request_id"] == chosen
     # Step 3: the scheduler and the work process answer nothing but their health check.
@@ -474,20 +481,44 @@ def test_ac_12_transactions_bound_to_no_tenant_and_to_another(env: Mapping[str, 
 
 
 def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
-    """AC-13 step 2: the roles and their attributes, the schema's objects and grants, the tenant
-    rows, and the bytes of the key file, the key set and the profile."""
+    """AC-13 step 2: the roles, their attributes (but their passwords) and memberships; the
+    schema's objects, their owners, grants and row-level security; columns, constraints and
+    policies; the functions with their grants, owners, attributes and bodies; the tenant rows; and
+    the bytes of the key file, the key set and the profile."""
     with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
         roles = connection.execute(
             "SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin,"
             " rolbypassrls FROM pg_roles WHERE rolname LIKE 'mc\\_%' ORDER BY rolname"
         ).fetchall()
+        memberships = connection.execute(
+            "SELECT pg_get_userbyid(roleid), pg_get_userbyid(member), admin_option,"
+            " inherit_option, set_option FROM pg_auth_members"
+            " WHERE pg_get_userbyid(roleid) LIKE 'mc\\_%' OR pg_get_userbyid(member) LIKE 'mc\\_%'"
+            " ORDER BY 1, 2"
+        ).fetchall()
         objects = connection.execute(
-            "SELECT c.relname, c.relkind, c.relacl::text FROM pg_class c"
+            "SELECT c.relname, c.relkind, c.relacl::text, c.relrowsecurity,"
+            " c.relforcerowsecurity, pg_get_userbyid(c.relowner) FROM pg_class c"
             " JOIN pg_namespace n ON n.oid = c.relnamespace"
             " WHERE n.nspname = 'mission_control' ORDER BY 1"
         ).fetchall()
+        columns = connection.execute(
+            "SELECT table_name, column_name, data_type, is_nullable, column_default"
+            " FROM information_schema.columns WHERE table_schema = 'mission_control'"
+            " ORDER BY 1, 2"
+        ).fetchall()
+        constraints = connection.execute(
+            "SELECT c.conrelid::regclass::text, c.conname, pg_get_constraintdef(c.oid)"
+            " FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace"
+            " WHERE n.nspname = 'mission_control' ORDER BY 1, 2"
+        ).fetchall()
+        policies = connection.execute(
+            "SELECT tablename, policyname, permissive, roles::text, cmd, qual, with_check"
+            " FROM pg_policies WHERE schemaname = 'mission_control' ORDER BY 1, 2"
+        ).fetchall()
         functions = connection.execute(
-            "SELECT p.oid::regprocedure::text, p.proacl::text, pg_get_userbyid(p.proowner)"
+            "SELECT p.oid::regprocedure::text, p.proacl::text, pg_get_userbyid(p.proowner),"
+            " p.prosecdef, p.proconfig::text, p.provolatile, md5(p.prosrc)"
             " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
             " WHERE n.nspname = 'mission_control' ORDER BY 1"
         ).fetchall()
@@ -501,7 +532,11 @@ def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
         ).fetchall()
     return {
         "roles": roles,
+        "memberships": memberships,
         "objects": objects,
+        "columns": columns,
+        "constraints": constraints,
+        "policies": policies,
         "functions": functions,
         "schema": schema,
         "tenants": tenants,
@@ -542,9 +577,14 @@ def test_ac_13_the_installer_run_a_second_time_then_with_mint(env: Mapping[str, 
     assert profile_after["server"] == profile_before["server"]
     assert profile_after["token"] != profile_before["token"]
     assert set(profile_after) == {"server", "token"}
-    answered = show_status(env, **bearer(profile_after["token"]))
-    assert answered.status_code == 200, answered.text
-    assert set(answered.json()) == {"request_id", "reply"}
+    # AC-2 with the new token: both of its calls, every clause.
+    token = profile_after["token"]
+    first = show_status(env, **bearer(token))
+    second = show_status(env, **bearer(token), **{"MC-Request-Id": "walk-ac-13.request:1"})
+    for answered in (first, second):
+        assert_show_status_reply(env, answered)
+    assert UUID(first.json()["request_id"]).version == 7
+    assert second.json()["request_id"] == "walk-ac-13.request:1"
 
 
 def test_ac_14_the_skills_generated_entries_and_the_tool_descriptions(

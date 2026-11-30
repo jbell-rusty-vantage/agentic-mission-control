@@ -31,8 +31,7 @@ from mission_control.adapters.postgres.knowledge.submissions import (
     PostgresOutputSubmissionStore,
 )
 from mission_control.adapters.postgres.run_control import canonical as mc
-from mission_control.adapters.postgres.run_control.canonical import SCOPE
-from mission_control.adapters.postgres.scope import apply_actor
+from mission_control.adapters.postgres.run_control.canonical import SCOPE, apply_actor
 from mission_control.application.ports.knowledge import SubmissionClosed, SubmissionConflict
 from mission_control.application.ports.outputs import (
     AcceptedHead,

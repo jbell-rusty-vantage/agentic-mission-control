@@ -30,7 +30,7 @@ from mission_control.domain.surface.edge_types import (
     RegistrySnapshot,
     ToolGroup,
 )
-from mission_control.domain.surface.operation_registry import canonical_json
+from mission_control.domain.surface.operation_registry import WIRE_OF_KIND, canonical_json
 
 _GROUP_ORDER: tuple[ToolGroup, ...] = get_args(ToolGroup)
 
@@ -97,12 +97,6 @@ MOST_LIST_TOKENS = 6000
 MOST_FIND_AND_AUTHOR_TOKENS = 2500
 
 
-# A6, `to_wire` step 4, and 5.6: a refusal mapped by its kind alone, as `code_facts` defaults.
-_WIRE_OF_KIND: Mapping[str, tuple[int, int]] = {
-    "fixable": (422, 1),
-    "needs_person": (403, 3),
-    "passing": (503, 4),
-}
 _PASSING_WAIT_SECONDS = 2
 
 
@@ -138,22 +132,17 @@ def mcp_tools(s: RegistrySnapshot, kind: PrincipalKind) -> tuple[ToolSpec, ...]:
     name. A service reaches Mission Control through the API only (R-01-31)."""
     if kind == "service":
         return ()
-    chosen = [
-        facts
-        for facts in _entries_on(s, "mcp")
-        if kind in facts.principals and facts.group is not None
-    ]
-    chosen.sort(key=lambda facts: (_GROUP_ORDER.index(facts.group or "people"), facts.name))
-    return tuple(
+    tools = [
         ToolSpec(
             name=facts.name,
             description=facts.summary,
             input_schema=_tool_input_schema(facts),
             group=facts.group,
         )
-        for facts in chosen
-        if facts.group is not None
-    )
+        for facts in _entries_on(s, "mcp")
+        if kind in facts.principals and facts.group is not None  # A1 holds: mcp has a group
+    ]
+    return tuple(sorted(tools, key=lambda tool: (_GROUP_ORDER.index(tool.group), tool.name)))
 
 
 def _flag_form(schema: JsonValue) -> Literal["value", "switch", "repeat", "json"]:
@@ -227,14 +216,24 @@ def approximate_tokens(text: str) -> int:
     return -(-len(text.encode("utf-8")) // 4)
 
 
-def tool_list_json(tools: tuple[ToolSpec, ...]) -> str:
-    """The tool list as the MCP server sends it (`name`, `description`, `inputSchema`), as
-    canonical JSON: the text `check_ceilings` counts."""
-    listed: list[JsonValue] = [
-        {"name": tool.name, "description": tool.description, "inputSchema": dict(tool.input_schema)}
+def tool_list_items(tools: tuple[ToolSpec, ...]) -> list[JsonValue]:
+    """The items of the MCP server's `tools/list` result, exactly as the binder sends them:
+    `name`, `description`, `inputSchema`, and the tool's group under `_meta.group`."""
+    return [
+        {
+            "name": tool.name,
+            "description": tool.description,
+            "inputSchema": dict(tool.input_schema),
+            "_meta": {"group": tool.group},
+        }
         for tool in tools
     ]
-    return canonical_json(listed).decode("utf-8")
+
+
+def tool_list_json(tools: tuple[ToolSpec, ...]) -> str:
+    """The canonical JSON of `tool_list_items`: the text `check_ceilings` counts (A4, "the JSON of
+    the whole list as the MCP server sends it")."""
+    return canonical_json(tool_list_items(tools)).decode("utf-8")
 
 
 def check_ceilings(s: RegistrySnapshot, count: TokenCounter) -> tuple[CeilingFinding, ...]:
@@ -318,5 +317,5 @@ def to_wire(refusals: tuple[Refusal, ...], s: RegistrySnapshot) -> WireError:
     if facts is not None and first.kind == facts.kind:
         wait = _PASSING_WAIT_SECONDS if first.kind == "passing" else None
         return WireError(status=facts.status, exit=facts.exit, retry_after_seconds=wait)
-    status, exit_status = _WIRE_OF_KIND[first.kind]
+    status, exit_status = WIRE_OF_KIND[first.kind]
     return WireError(status=status, exit=exit_status, retry_after_seconds=None)

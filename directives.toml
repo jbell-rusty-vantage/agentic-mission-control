@@ -1,0 +1,351 @@
+# directives.toml: one table for each directive this repository owns (02, 5.1 and A7; FV-D135 EM-36).
+#
+# A row is unique by (`id`, `enforcer`). At build step 1 the rows are those of 01's and 02's section
+# 16. These are 01's (01, 16.2; MCB-3), each in the state its row gives. Where 01's row names as its
+# negative test a rule of 02's enforcers that is not built yet (`imports.*`, `sql.*`, `surfaces.*`),
+# that half is written by MCB-6 with the enforcer, as a row of its own; a directive with no other
+# negative test at step 1 stands `unenforced` until then. 02's own rows come with MCB-6, with the
+# guide block of AGENTS.md and `tools/quality/directives-baseline.json`.
+#
+# `enforcer_kind` is the rank of 01's 16.1: 1 architecture, 2 types, 3 lint, 4 runtime, 5 test. A
+# table of cases runs under `./dev check`; an acceptance walk under `./dev accept 01-architecture`.
+
+[[directive]]
+id = "SD-1"
+rule = "Workflow engine history carries references and digests, never result bodies"
+paths = ["src/mission_control/adapters/temporal/**"]
+enforcer_kind = "architecture"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-2"
+rule = "No important result exists only in process memory: it is durable before anything depends on it. Output bytes are in object storage in every environment, and a deployment that cannot reach its object storage refuses to start (sharpened by FV-D96)"
+paths = ["src/mission_control/bootstrap/*_process.py", "src/mission_control/application/edge/startup.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-11"
+rule = "A passing fault never enters a context window"
+paths = ["src/mission_control/application/edge/repeat_passing.py", "src/mission_control/application/edge/operation_dispatcher.py", "src/mission_control/interfaces/mcp/**", "src/mission_control/interfaces/cli/**"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/operation_dispatcher/cases/repeat_gives_up_after_three_tries.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-26"
+rule = "Mission Control's database is written only through functions the contract package owns; no application code holds a write statement, and the runtime login holds no table write grants"
+paths = ["src/mission_control/**", "packages/mission-control-db-contract/**"]
+enforcer_kind = "architecture"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-37"
+rule = "Every output's bytes are in Mission Control's storage, whatever other service also holds a copy"
+paths = ["src/mission_control/application/outputs/**", "src/mission_control/adapters/storage/**"]
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-39"
+rule = "A push is never the record of a wake. The inbox row is, and it is written from the outbox"
+paths = ["src/mission_control/interfaces/mcp/**", "src/mission_control/application/delivery/**"]
+enforcer_kind = "architecture"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-43"
+rule = "A command is accepted once, by its request id, in the database, before the engine hears of it"
+paths = ["src/mission_control/application/edge/operation_dispatcher.py", "src/mission_control/application/engine/**"]
+enforcer_kind = "test"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-45"
+rule = "What an agent may not do alone is refused where commands are accepted, by the caller's kind. **Sharpened by SD-135 and SD-139** on 2026-11-25 (FV-D134 PG-1, PG-8): the kind comes from a principal row, and a reviewer is a person"
+paths = ["src/mission_control/application/edge/operation_dispatcher.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/operation_dispatcher/cases/kind_not_allowed.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = ["src/mission_control/application/**"]
+enforcer_kind = "test"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-60"
+rule = "A row names content by hash only. The bytes are in custody before the row commits, only Custody holds storage credentials, and a signed address never enters a window or the record. **Qualified by SD-151** on 2026-11-25 (FV-D134 PG-47), for personal content about anyone but the owner"
+paths = ["src/mission_control/adapters/storage/**", "src/mission_control/bootstrap/scheduler_process.py"]
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-89"
+rule = "Every fact an agent can look up about Mission Control is generated from the registry the compiler reads. None is written by hand in a page, a skill or a tool description"
+paths = ["src/mission_control/domain/surface/**", "src/mission_control/interfaces/**", "skills/**"]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/tables/surface_generator/cases/parity_one_snapshot_every_surface.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-90"
+rule = "A thing that can be found has one ref, and reads the same through every surface at the same stamp"
+paths = ["src/mission_control/domain/surface/**", "src/mission_control/interfaces/**"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/operation_registry/cases/bad_name_capital_letter.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-90"
+rule = "A thing that can be found has one ref, and reads the same through every surface at the same stamp"
+paths = ["src/mission_control/domain/surface/**", "src/mission_control/interfaces/**"]
+enforcer_kind = "test"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-92"
+rule = "The text of Mission Control's own surface that is always in a window, the orientation block and the tool list, has a ceiling that is checked at each release"
+paths = ["src/mission_control/domain/surface/surface_generator.py", "src/mission_control/interfaces/mcp/**"]
+enforcer_kind = "lint"
+enforcer = "./dev check"
+test = "tests/tables/surface_generator/cases/ceilings_31_tools_too_many.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-100"
+rule = "Workflow code holds no graph semantics. It executes the work list returned by an activity and calls activities"
+paths = ["src/mission_control/adapters/temporal/runtime/workflows/**"]
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-101"
+rule = "Units observe and the run decides. Only the tick writes what the scheduler reads: statuses, accepted heads, facts, edge outcomes, admissions and leases. A unit's activities write only rows and events about their own unit"
+paths = ["src/mission_control/adapters/temporal/runtime/**"]
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-103"
+rule = "No bytes are read or written, and no other service is called, inside a decision transaction"
+paths = ["src/mission_control/bootstrap/scheduler_process.py", "src/mission_control/application/engine/**"]
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-105"
+rule = "A sandbox is addressable by id from any worker; nothing a later step needs is in a worker-local folder"
+paths = ["deployments/local/**", "src/mission_control/bootstrap/*_process.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-111"
+rule = "Nothing a running workflow depends on is removed while it runs: its scheduler version, its unit workflow types, the signatures of the functions it calls"
+paths = ["src/mission_control/application/edge/startup.py", "src/mission_control/release.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/startup/cases/version_below_the_minimum.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-122"
+rule = "A local Mission Control and a deployed one are the same system: the same processes with the same roles, each fully functional. They differ in size and in where a service is hosted"
+paths = ["src/mission_control/bootstrap/**", "deployments/**", "tools/dev/stack.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-124"
+rule = "An agent never states who it is. The run, the unit's address, the attempt and, for a write, the output revision are bound from a credential minted for that one call"
+paths = ["src/mission_control/application/knowledge/**"]
+enforcer_kind = "runtime"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-125"
+rule = "No file's bytes pass through a context window on their way to or from Knowledge Services, and no credential enters a sandbox to move them"
+paths = ["src/mission_control/application/knowledge/**"]
+enforcer_kind = "runtime"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-135"
+rule = "A caller's principal kind comes from its principal row, never from a request body, a claim the caller writes or a conversation. Sharpens SD-45"
+paths = ["src/mission_control/application/edge/request_verifier.py", "src/mission_control/domain/surface/edge_types.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/operation_dispatcher/cases/credential_subject_the_seed_file_does_not_name.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-135"
+rule = "A caller's principal kind comes from its principal row, never from a request body, a claim the caller writes or a conversation. Sharpens SD-45"
+paths = ["src/mission_control/application/edge/request_verifier.py", "src/mission_control/domain/surface/edge_types.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-136"
+rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
+paths = ["src/mission_control/domain/surface/edge_types.py", "packages/mission-control-db-contract/**"]
+enforcer_kind = "types"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-148"
+rule = "Every tool, command and route declares the principal kinds that may call it and whether it is person-only. The command surface refuses by that declaration, and a caller's tool list holds only what its kind may call. Applies SD-45 and serves SD-92"
+paths = ["src/mission_control/domain/surface/**", "src/mission_control/application/edge/operation_dispatcher.py"]
+enforcer_kind = "types"
+enforcer = "./dev check"
+test = "tests/tables/operation_registry/cases/no_principals.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-148"
+rule = "Every tool, command and route declares the principal kinds that may call it and whether it is person-only. The command surface refuses by that declaration, and a caller's tool list holds only what its kind may call. Applies SD-45 and serves SD-92"
+paths = ["src/mission_control/domain/surface/**", "src/mission_control/application/edge/operation_dispatcher.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-149"
+rule = "A service, and every remote start, starts a run only under a standing approval a person gave for a published workflow, with only declared inputs filled. It never carries its creator's grant. Applies SD-110"
+paths = ["src/mission_control/application/launch/**"]
+enforcer_kind = "runtime"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-150"
+rule = "Every actor reference names a principal row"
+paths = ["src/mission_control/application/edge/request_verifier.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/operation_dispatcher/cases/credential_subject_the_seed_file_does_not_name.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-164"
+rule = "A zero-cost run uses the same processes as a deployment. Only models and provider APIs are replaced, by a declared component the record names, and an installation marked for production refuses it. Extends SD-122"
+paths = ["src/mission_control/bootstrap/**", "src/mission_control/application/edge/show_status.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-172"
+rule = "Every client and skill bundle states its version. An act whose contract changed since that version is refused with what changed; reads keep working. Applies SD-91 to clients, the SDK among them (FV-D146 E-2)"
+paths = ["src/mission_control/application/edge/operation_dispatcher.py", "src/mission_control/domain/surface/operation_registry.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/operation_dispatcher/cases/contract_act_of_an_earlier_release_changed.yaml"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-173"
+rule = "Execution state lives only in Mission Control's database. A domain schema holds references to runs and outputs, never copies"
+paths = ["src/mission_control/**"]
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-176"
+rule = "Nothing of one tenant can be read, started or paid for from another: rows, objects, sandboxes, keys and streams, each with a test that fails when the line is crossed"
+paths = ["src/mission_control/adapters/postgres/scope.py", "packages/mission-control-db-contract/**"]
+enforcer_kind = "architecture"
+enforcer = "./dev accept 01-architecture"
+test = "tests/acceptance/test_01_architecture.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-178"
+rule = "A suspended tenant starts nothing, its running work stops at the next boundary, and its record stays"
+paths = ["src/mission_control/application/edge/operation_dispatcher.py"]
+enforcer_kind = "runtime"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""

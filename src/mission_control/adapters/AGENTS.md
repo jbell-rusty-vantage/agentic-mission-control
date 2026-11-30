@@ -4,8 +4,8 @@ postgres implements scoped repositories and immutable persistence; temporal
 implements deterministic workflows/activities and client transport; deep_agents
 materializes bounded cognition; agent_server hosts subordinate graphs;
 capabilities and supabase_storage handle admitted bundles and object custody.
-auth/jwt.py verifies public identity; storage owns payload I/O; realtime owns
-PostgreSQL/Redis event transport; operations owns concrete execution ports. There
+local/ holds the local issuer's keys and the seed file's principals (01, 7.5); storage owns
+payload I/O; realtime owns PostgreSQL event transport; operations owns concrete execution ports. There
 is no general infrastructure catchall for new implementations.
 
 Adapters implement application ports. They cannot invent completion semantics,

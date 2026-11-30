@@ -12,7 +12,7 @@ from pydantic import SecretStr
 
 from mission_control.adapters.anthropic_managed.client import ManagedAgentsClient
 from mission_control.adapters.openai_agents.client import AgentsApiClient
-from mission_control.adapters.postgres.scope import apply_scope
+from mission_control.adapters.postgres.run_control.canonical import apply_scope
 from mission_control.adapters.prerequisites.claude_native import verify_native_claude
 from mission_control.adapters.prerequisites.codex_native import verify_native_codex
 from mission_control.adapters.prerequisites.cursor_native import verify_native_cursor

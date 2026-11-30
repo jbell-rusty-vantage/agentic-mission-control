@@ -1708,11 +1708,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/adapters/postgres/scope.py"
-step = 1
-owner = "01"
-
-[[waiting]]
 path = "src/mission_control/adapters/postgres/subscriptions/__init__.py"
 step = 2
 owner = "none"
@@ -4422,11 +4417,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/interfaces/cli/__main__.py"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/interfaces/cli/exits.py"
 step = 1
 owner = "01"
@@ -4627,11 +4617,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/interfaces/mcp/__init__.py"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/interfaces/mcp/catalog_tools.py"
 step = 2
 owner = "none"
@@ -4728,11 +4713,6 @@ owner = "none"
 
 [[waiting]]
 path = "src/mission_control/interfaces/mcp/transcript_tools.py"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/interfaces/socketio/__init__.py"
 step = 2
 owner = "none"
 

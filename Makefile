@@ -2,7 +2,7 @@
 #
 # Every target is independent; composition targets at the bottom chain them.
 # `make help` lists everything. Variables can be overridden per call, e.g.
-#   make server PORT=8100 RELOAD=1
+#   make health PORT=8700
 #   make infra-logs SERVICE=temporal
 #
 # Recipes run under `sh` (Git for Windows provides one), so the same Makefile works from
@@ -23,33 +23,24 @@ MISSION_CONTROL ?= $(RUN) python -X utf8 -m mission_control.bootstrap.install
 
 # --- Application processes --------------------------------------------------------------
 HOST        ?= 127.0.0.1
-PORT        ?= 8000
-RELOAD      ?= 0
+# The API process's port: MC_API_BIND of local.env, 8700 unless ./dev up found it taken.
+PORT        ?= 8700
 AGENT_PORT  ?= 2024
-MCP_PORT    ?= 8010
-MCP_PATH    ?= /mcp
 
 # --- Infrastructure (host-side ports; see docker-compose.yml) ---------------------------
 MC_LOCAL_DB_PORT ?= 55432
-REDIS_PORT                ?= 16379
 TEMPORAL_UI_PORT          ?= 8080
 SERVICE                   ?=
 
 # --- Tests -------------------------------------------------------------------------------
 
-# `mission-control api` serves the uvicorn factory on the API loop factory itself (W1 D3: a
-# SelectorEventLoop on Windows for psycopg async, uvicorn's auto loop elsewhere).
-API_FLAGS := --host $(HOST) --port $(PORT)
-ifeq ($(RELOAD),1)
-API_FLAGS += --reload
-endif
 
 .PHONY: help \
 	install install-all lock lock-check lock-upgrade outdated tree hooks doctor \
 	infra-up infra-down infra-restart infra-ps infra-logs infra-pull infra-config \
-	db-up redis-up temporal-up temporal-only-up temporal-only-down temporal-ui temporal \
-	psql psql-temporal redis-cli \
-	preflight server worker agent-server mcp-server health openapi socketio-smoke missionctl \
+	db-up temporal-up temporal-only-up temporal-only-down temporal-ui temporal \
+	psql psql-temporal \
+	server worker agent-server health openapi socketio-smoke missionctl \
 	local-infra image \
 	fmt fmt-check lint lint-fix typecheck typecheck-fast typecheck-watch typecheck-daemon \
 	deps-check audit links precommit skills-references skills-manifest skills-check \
@@ -131,9 +122,6 @@ infra-config: ## Validate the compose files
 db-up: ## Start only the application PostgreSQL
 	$(COMPOSE) up -d application-postgres
 
-redis-up: ## Start only Redis
-	$(COMPOSE) up -d redis
-
 temporal-up: ## Start the Temporal stack (server, schema job, namespace job, UI)
 	$(COMPOSE) up -d temporal temporal-create-namespace temporal-ui
 
@@ -155,9 +143,6 @@ psql: ## Open psql on the application database (belllabs)
 psql-temporal: ## Open psql on the Temporal persistence database
 	$(COMPOSE) exec temporal-postgres psql -U temporal
 
-redis-cli: ## Open redis-cli on the compose Redis
-	$(COMPOSE) exec redis redis-cli
-
 # ========================================================================================
 ##@ Application processes
 
@@ -171,9 +156,8 @@ worker: ## Start the scheduler and the work process again, with local.env (./dev
 agent-server: ## Start the bounded Agent Server (langgraph dev)
 	$(RUN) langgraph dev --config agent_server/langgraph.json --host $(HOST) --port $(AGENT_PORT) --no-browser
 
-health: ## Probe the API liveness and readiness endpoints
-	curl -fsS http://$(HOST):$(PORT)/health/live && echo
-	curl -fsS http://$(HOST):$(PORT)/health/ready && echo
+health: ## Probe the API process's health check, GET /healthz (01, 7.8)
+	curl -fsS -o /dev/null -w '%{http_code}\n' http://$(HOST):$(PORT)/healthz
 
 openapi: ## Download the OpenAPI document to .scratch/openapi.json
 	@mkdir -p .scratch

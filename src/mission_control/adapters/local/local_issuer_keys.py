@@ -7,7 +7,8 @@ It verifies a JSON Web Token signed with EdDSA (Ed25519) by a key of the set in 
 
 The issuer's key and its minting live here too, for the installer (7.9, steps 6 and 7): the private
 key file `MC_ISSUER_KEY_FILE` holds one private JSON Web Key (OKP, Ed25519, with its `kid`), and the
-key set holds its public half. Refactored from `adapters/auth/jwt.py`.
+key set holds its public half. It takes over the verification of today's `adapters/auth/jwt.py`,
+which stays on the waiting list while its importers wait for their own steps.
 """
 
 from __future__ import annotations
@@ -51,17 +52,16 @@ def _numeric(value: object) -> float | None:
     return float(value)
 
 
-def _acting_for(claims: Mapping[str, Any]) -> tuple[str, str] | None | bool:
-    """The `act` claim's issuer and subject; None when there is none; False when it is
-    malformed."""
+def _acting_for(claims: Mapping[str, Any]) -> tuple[str, str] | None:
+    """The `act` claim's issuer and subject; None when there is none. Raises ValueError when it
+    is there and is not an object of two non-empty strings `iss` and `sub`."""
     if "act" not in claims:
         return None
     act = claims["act"]
-    if not isinstance(act, dict):
-        return False
-    issuer, subject = act.get("iss"), act.get("sub")
+    issuer = act.get("iss") if isinstance(act, dict) else None
+    subject = act.get("sub") if isinstance(act, dict) else None
     if not isinstance(issuer, str) or not isinstance(subject, str) or not issuer or not subject:
-        return False
+        raise ValueError("the act claim is not an issuer and a subject")
     return (issuer, subject)
 
 
@@ -100,14 +100,11 @@ class LocalIssuerKeys:
             return RefusedCredential("expired")
         if issued > moment + CLOCK_SKEW.total_seconds():
             return invalid
-        acting_for = _acting_for(claims)
-        if acting_for is False:
+        try:
+            acting_for = _acting_for(claims)
+        except ValueError:
             return invalid
-        return VerifiedClaims(
-            issuer=self._issuer,
-            subject=subject,
-            acting_for=acting_for if isinstance(acting_for, tuple) else None,
-        )
+        return VerifiedClaims(issuer=self._issuer, subject=subject, acting_for=acting_for)
 
 
 # --- The issuer's key and its minting, for the installer (7.9, steps 6 and 7) ----------------

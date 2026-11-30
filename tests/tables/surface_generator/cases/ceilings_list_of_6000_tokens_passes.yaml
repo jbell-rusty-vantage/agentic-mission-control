@@ -4,9 +4,9 @@ tools:
 - count: 29
   group: steer
   summary_length: 500
-  fields: 5
+  fields: 4
 - count: 1
   group: points_and_forks
-  summary_length: 398
-  fields: 5
+  summary_length: 477
+  fields: 4
 findings: []

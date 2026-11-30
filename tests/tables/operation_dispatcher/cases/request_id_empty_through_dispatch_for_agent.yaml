@@ -1,0 +1,19 @@
+# A5 step 0 and CC-1: an empty request id stated on the MCP server is held to the form like any
+# other: refused under a new id, and the handler does not run.
+group: request_id
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  via: dispatch_for_agent
+  transport: mcp
+  request_id: ''
+refusals:
+- code: REQUEST_INVALID
+  reason: wrong_type
+  kind: fixable
+  what: 'show_thing: The request does not fit the operation.'
+  why: The request id is not 1 to 128 characters of letters, digits, `.`, `_`, `:` and `-`.
+request_id: minted
+handler:
+  calls: 0

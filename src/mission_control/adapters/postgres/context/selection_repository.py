@@ -13,7 +13,7 @@ from typing import Any
 
 import asyncpg
 
-from mission_control.adapters.postgres.scope import apply_scope
+from mission_control.adapters.postgres.run_control.canonical import apply_scope
 from mission_control.contracts.identities import parse_request_scope, uuid7
 from mission_control.domain.context.packet import ContextPacket
 from mission_control.domain.context.render import ContextSelectionRecord

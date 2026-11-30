@@ -1,0 +1,13 @@
+# 7.2 and 03's 5.9: an edge refusal's fingerprint is the SHA-256 of the canonical JSON of its
+# code, the document (null for the edge), its reason and its pointer (empty):
+# {"code":"UNAUTHENTICATED","document":null,"reason":null,"where":""}
+# (written and hashed here by hand).
+group: fingerprint
+entries:
+- name: show_thing
+token: null
+call:
+  name: show_thing
+refusals:
+- code: UNAUTHENTICATED
+  fingerprint: sha256:2933ccc4128961e15eac7daae068b1fcbf1bd4f62abc25a1277a310090bcf88f

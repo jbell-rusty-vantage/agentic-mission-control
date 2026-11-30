@@ -21,7 +21,10 @@ from mission_control.adapters.postgres.control_plane.catalog_assets import (
     CATALOG_SERVICE_ACTOR,
     json_value,
 )
-from mission_control.adapters.postgres.scope import apply_catalog_scope, parse_catalog_scope
+from mission_control.adapters.postgres.run_control.canonical import (
+    apply_catalog_scope,
+    parse_catalog_scope,
+)
 from mission_control.application.capabilities.external_candidate_inspection import (
     ExternalCandidateInspectionReport,
     ExternalCandidateInspectionWorkspace,

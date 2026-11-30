@@ -20,7 +20,10 @@ from mission_control.adapters.postgres.control_plane.catalog_assets import (
     insert_projection_job,
     json_value,
 )
-from mission_control.adapters.postgres.scope import apply_catalog_scope, parse_catalog_scope
+from mission_control.adapters.postgres.run_control.canonical import (
+    apply_catalog_scope,
+    parse_catalog_scope,
+)
 from mission_control.application.capabilities.catalog_projection_events import (
     CatalogProjectionEvent,
     ProjectionEventFailure,

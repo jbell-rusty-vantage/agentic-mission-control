@@ -1,13 +1,15 @@
 """The settings of a process (01, 5.9 and 7.8): environment variables named `MC_`, with no alias.
 
 `./dev up` writes them locally into `deployments/local/.generated/local.env`; deployed, the
-deployment's environment holds them. Which settings each process reads, and the form of each, are
+deployment's environment holds them. Which settings each reader reads, and the form of each, are
 `READS` and `FORMS` of `application/edge/startup.py`, whose `settings_refusals` (A8, step 0) holds
-them before anything here reads them: `read_process_settings` and `read_install_settings` read
-what step 0 has passed.
+them before anything here reads them: `read_settings` keeps what `READS` names for the reader, and
+its getters give only those, so one table says which settings a process reads.
 
 Below the line `Waiting with their readers`, today's `Settings` class stays for the files of the
-waiting list that read it; each setting goes with its last reader (01, 17.2).
+waiting list that read it; each setting goes with its last reader (01, 17.2). No waiting file of
+`bootstrap/` waits as long as its last reader (step 6), so it stays here until 01's build
+questions rule on where it goes.
 """
 
 from __future__ import annotations
@@ -25,10 +27,9 @@ from urllib.parse import unquote, urlsplit
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from mission_control.adapters.storage.object_storage_probe import ObjectStorageEndpoint
 from mission_control.application.edge.startup import (
-    LOGINS,
-    PROCESS_LOGINS,
+    READS,
+    Reader,
     is_production,
     issuer_of,
     login_setting,
@@ -53,79 +54,44 @@ BINDS: Mapping[ProcessName, str] = {
 
 @dataclass(frozen=True)
 class ProcessSettings:
-    """What one of the four processes reads, at build step 1."""
+    """The settings one reader reads (`READS[reader]`), as step 0 passed them. A getter for a
+    setting the reader does not read raises `KeyError`: a defect of the entry point, not of the
+    environment."""
 
-    process: ProcessName
-    installation: str
-    database_urls: Mapping[str, str]  # by login, in the order of PROCESS_LOGINS
-    bind: str
-    production: bool
-    temporal_address: str | None  # the API, the scheduler and the work process
-    temporal_namespace: str | None
-    issuer: str | None  # the API
-    issuer_jwks: Path | None
-    installation_file: Path | None
-    object_storage: ObjectStorageEndpoint | None  # the API and the work process
+    reader: Reader
+    values: Mapping[str, str]
+
+    def text(self, name: str) -> str:
+        return self.values[name]
+
+    def path(self, name: str) -> Path:
+        return Path(self.values[name])
+
+    def login_url(self, login: str) -> str:
+        return self.values[login_setting(login)]
+
+    def login_password(self, login: str) -> str:
+        return unquote(urlsplit(self.login_url(login)).password or "")
+
+    @property
+    def installation(self) -> str:
+        return self.values["MC_INSTALLATION"]
+
+    @property
+    def issuer(self) -> str:
+        """`MC_ISSUER`, or `mc:<installation>` when it is absent."""
+        return issuer_of(self.values)
+
+    @property
+    def production(self) -> bool:
+        return is_production(self.values)
 
 
-def _object_storage(environment: Mapping[str, str]) -> ObjectStorageEndpoint:
-    return ObjectStorageEndpoint(
-        url=environment["MC_OBJECT_STORAGE_URL"],
-        region=environment["MC_OBJECT_STORAGE_REGION"],
-        bucket=environment["MC_OBJECT_STORAGE_BUCKET"],
-        access_key_file=Path(environment["MC_OBJECT_STORAGE_ACCESS_KEY_FILE"]),
-    )
-
-
-def read_process_settings(process: ProcessName, environment: Mapping[str, str]) -> ProcessSettings:
-    """The settings of `process`, once `settings_refusals(process, environment)` is empty."""
-    is_api = process == "api"
-    has_temporal = process in ("api", "scheduler", "work")
+def read_settings(reader: Reader, environment: Mapping[str, str]) -> ProcessSettings:
+    """The settings `reader` reads, once `settings_refusals(reader, environment)` is empty."""
+    names = READS[reader]
     return ProcessSettings(
-        process=process,
-        installation=environment["MC_INSTALLATION"],
-        database_urls={
-            login: environment[login_setting(login)] for login in PROCESS_LOGINS[process]
-        },
-        bind=environment[BINDS[process]],
-        production=is_production(environment),
-        temporal_address=environment["MC_TEMPORAL_ADDRESS"] if has_temporal else None,
-        temporal_namespace=environment["MC_TEMPORAL_NAMESPACE"] if has_temporal else None,
-        issuer=issuer_of(environment) if is_api else None,
-        issuer_jwks=Path(environment["MC_ISSUER_JWKS"]) if is_api else None,
-        installation_file=Path(environment["MC_INSTALLATION_FILE"]) if is_api else None,
-        object_storage=_object_storage(environment) if process in ("api", "work") else None,
-    )
-
-
-@dataclass(frozen=True)
-class InstallSettings:
-    """What the installer reads (01, 7.9 step 1)."""
-
-    installation: str
-    admin_url: str
-    login_passwords: Mapping[str, str]  # the seven logins, each its own setting's password
-    api_url: str
-    issuer: str
-    issuer_jwks: Path
-    issuer_key_file: Path
-    installation_file: Path
-
-
-def read_install_settings(environment: Mapping[str, str]) -> InstallSettings:
-    """The installer's settings, once `settings_refusals("install", environment)` is empty."""
-    return InstallSettings(
-        installation=environment["MC_INSTALLATION"],
-        admin_url=environment["MC_DATABASE_URL_ADMIN"],
-        login_passwords={
-            login: unquote(urlsplit(environment[login_setting(login)]).password or "")
-            for login in LOGINS
-        },
-        api_url=environment["MC_API_URL"],
-        issuer=issuer_of(environment),
-        issuer_jwks=Path(environment["MC_ISSUER_JWKS"]),
-        issuer_key_file=Path(environment["MC_ISSUER_KEY_FILE"]),
-        installation_file=Path(environment["MC_INSTALLATION_FILE"]),
+        reader=reader, values={name: environment[name] for name in names if environment.get(name)}
     )
 
 

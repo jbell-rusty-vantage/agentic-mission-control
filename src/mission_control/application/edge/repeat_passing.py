@@ -12,6 +12,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
+from mission_control.application.edge.edge_codes import HANDED_OVER_REMEDY
 from mission_control.domain.surface.edge_types import DispatchResult, Refusal, Remedy
 
 TRIES = 3
@@ -31,7 +32,7 @@ def _hand_over(first: Refusal) -> Refusal:
         first,
         kind="needs_person",
         retry_safe=False,
-        remedy=Remedy(text=f"Tell the person: {reason} could not be reached after {TRIES} tries."),
+        remedy=Remedy(text=HANDED_OVER_REMEDY.format(reason=reason, tries=TRIES)),
     )
 
 

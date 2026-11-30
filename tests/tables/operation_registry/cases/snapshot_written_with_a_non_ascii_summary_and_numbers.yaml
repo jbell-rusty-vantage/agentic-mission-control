@@ -1,0 +1,31 @@
+# RFC 8785 and 5.6: a summary of letters outside ASCII is written as they are, in UTF-8, not escaped; the numbers 0.5, 1e-07, 100.0 and 1e21 are written 0.5, 1e-7, 100 and 1e+21; the registry_hash is the hash of that text's entries and codes (checked by hand when written).
+group: snapshot
+release: 0.1.0
+entries:
+- name: show_status
+  summary: Montre l'état — déjà vu « ok » 漢字
+  reply:
+    dataclass: Scaled
+    fields:
+    - name: scale
+      type:
+        Literal:
+        - 0.5
+        - 1.0e-07
+        - 100.0
+        - 1.0e+21
+codes:
+- code: UNAUTHENTICATED
+  owner: Operation dispatcher
+  kind: needs_person
+  retry_safe: false
+  meaning: The call carried no credential that Mission Control accepts.
+  remedy: Sign in again and repeat the call. On a local installation, run `mission-control install --mint`.
+  status: 401
+  exit: 3
+text: '{"codes":{"UNAUTHENTICATED":{"code":"UNAUTHENTICATED","exit":3,"kind":"needs_person","meaning":"The
+  call carried no credential that Mission Control accepts.","owner":"Operation dispatcher","remedy":"Sign
+  in again and repeat the call. On a local installation, run `mission-control install --mint`.","retry_safe":false,"status":401}},"entries":{"show_status":{"contract_hash":"sha256:95346db16ba762671ecd7ab25a7dd98544e785236188c180fa84f33b900e6b67","document_field":null,"features":["mc.observe-explain"],"group":"find_and_author","local":false,"mode":"read","name":"show_status","owner":"Operation
+  dispatcher","personOnly":false,"principals":["agent","person"],"reply_schema":{"additionalProperties":false,"properties":{"scale":{"enum":[0.5,1e-7,100,1e+21]}},"required":["scale"],"type":"object"},"request_schema":{"additionalProperties":false,"properties":{},"required":[],"type":"object"},"summary":"Montre
+  l''état — déjà vu « ok » 漢字","surfaces":["api","cli","mcp"]}},"registry_hash":"sha256:a5163c875c74ca03e14a53a78cbfaef5d9dc3f19188dafb749854260164ef7fb","release":"0.1.0"}'
+registry_hash: sha256:a5163c875c74ca03e14a53a78cbfaef5d9dc3f19188dafb749854260164ef7fb

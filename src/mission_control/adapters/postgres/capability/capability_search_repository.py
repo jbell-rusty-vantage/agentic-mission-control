@@ -28,7 +28,10 @@ import asyncpg
 from mission_control.adapters.postgres.control_plane.catalog_assets import (
     PUBLISHED_DEFINITION_CONTRACT,
 )
-from mission_control.adapters.postgres.scope import apply_catalog_scope, parse_catalog_scope
+from mission_control.adapters.postgres.run_control.canonical import (
+    apply_catalog_scope,
+    parse_catalog_scope,
+)
 from mission_control.application.capabilities.capability_search_repository import (
     TRIGRAM_THRESHOLD,
     CapabilitySearchDocument,

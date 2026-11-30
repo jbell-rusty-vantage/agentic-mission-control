@@ -36,7 +36,7 @@ import httpx
 from mission_control.application.edge.edge_codes import EDGE_WIRE, edge_refusal, request_invalid
 from mission_control.application.edge.local_dispatch import dispatch_local
 from mission_control.application.edge.repeat_passing import repeat_passing
-from mission_control.application.edge.request_parse import is_request_id, mint_request_id
+from mission_control.application.edge.request_parse import accept_request_id
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     Edit,
@@ -83,16 +83,12 @@ def snapshot_path() -> Path:
 
 
 def load_snapshot() -> RegistrySnapshot:
+    shipped = resources.files("mission_control") / "shipped" / "registry.json"
+    source = snapshot_path() if RELEASE == "dev" else shipped
     try:
-        if RELEASE == "dev":
-            text = snapshot_path().read_text(encoding="utf-8")
-        else:
-            shipped = resources.files("mission_control") / "shipped" / "registry.json"
-            text = shipped.read_text(encoding="utf-8")
-        return snapshot_from_json(json.loads(text))
+        return snapshot_from_json(json.loads(source.read_text(encoding="utf-8")))
     except (OSError, ValueError):
-        why = f"The file `{snapshot_path()}` could not be read."
-        refusal = edge_refusal("REQUEST_INVALID", WHAT, reason="document_unreadable", why=why)
+        refusal = request_invalid(WHAT, "document_unreadable", path=str(source))
         raise Refused(replace(refusal, remedy=Remedy(text="Run `./dev docs`."))) from None
 
 
@@ -150,7 +146,7 @@ def convert(value: str, schema: JsonValue, flag: str, name: str) -> JsonValue:
             return float(value)
     except ValueError:
         raise Refused(
-            request_invalid(name, "wrong_type", field=flag, expected=f"an {kind}")
+            request_invalid(name, "wrong_type", field=flag, expected=f"a value of type {kind}")
         ) from None
     return value
 
@@ -229,6 +225,17 @@ class Profile:
     kind: str
 
 
+def profiles_folder() -> Path:
+    """`<home>/.missionctl`, where the user's home directory is as the platform gives it."""
+    return Path.home() / ".missionctl"
+
+
+def profile_path(installation: str) -> Path:
+    """The `missionctl` profile of an installation, `<home>/.missionctl/<installation>.json`
+    (5.8): the installer writes it, and `missionctl` reads it."""
+    return profiles_folder() / f"{installation}.json"
+
+
 def unclear(found: str) -> Refused:
     return Refused(request_invalid(WHAT, "profile_unclear", found=found))
 
@@ -251,9 +258,9 @@ def read_profile_file(path: Path) -> Profile:
 def read_profile(chosen: str | None) -> Profile:
     """5.8: `--profile` picks one; with none, the one present, or with several the one of kind
     `owner`; with none present, `UNAUTHENTICATED`."""
-    folder = Path.home() / ".missionctl"
+    folder = profiles_folder()
     if chosen is not None:
-        path = folder / f"{chosen}.json"
+        path = profile_path(chosen)
         if not path.is_file():
             raise Refused(edge_refusal("UNAUTHENTICATED", WHAT))
         return read_profile_file(path)
@@ -295,16 +302,24 @@ def refusal_from_json(item: Mapping[str, Any]) -> Refusal:
     )
 
 
+@dataclass(frozen=True)
+class Call:
+    """One request to the API: the route, the fields, and the document and its field."""
+
+    url: str
+    name: str
+    fields: Mapping[str, JsonValue]
+    document_field: str | None
+    document: bytes | None
+
+
 async def send(
-    client: httpx.AsyncClient,
-    url: str,
-    token: str,
-    fields: Mapping[str, JsonValue],
-    name: str,
-    request_id: str,
+    client: httpx.AsyncClient, call: Call, token: str, request_id: str
 ) -> DispatchResult:
-    """One try, as the API binder takes it; a server that does not answer is
-    `SERVICE_UNAVAILABLE`, reason `mission_control`."""
+    """One try, as the API binder takes it: one JSON object as the body, or, for an operation with
+    a document field, `multipart/form-data` with a part `request` holding the JSON object and a
+    part named for the field holding the document's exact bytes (A3). A server that does not
+    answer, or answers with no envelope, is `SERVICE_UNAVAILABLE`, reason `mission_control`."""
     headers = {
         "Authorization": f"Bearer {token}",
         "MC-Request-Id": request_id,
@@ -313,16 +328,28 @@ async def send(
     unavailable = DispatchResult(
         request_id,
         None,
-        (edge_refusal("SERVICE_UNAVAILABLE", name, reason="mission_control"),),
+        (edge_refusal("SERVICE_UNAVAILABLE", call.name, reason="mission_control"),),
     )
     try:
-        response = await client.post(url, json=dict(fields), headers=headers)
+        if call.document_field is None:
+            response = await client.post(call.url, json=dict(call.fields), headers=headers)
+        else:
+            request_part = json.dumps(dict(call.fields)).encode("utf-8")
+            parts: dict[str, tuple[str | None, bytes, str]] = {
+                "request": (None, request_part, "application/json"),
+                call.document_field: (
+                    call.document_field,
+                    call.document or b"",
+                    "application/octet-stream",
+                ),
+            }
+            response = await client.post(call.url, files=parts, headers=headers)
         body = response.json()
-    except (httpx.HTTPError, ValueError):
+        if not isinstance(body, dict) or "request_id" not in body:
+            return unavailable
+        refusals = tuple(refusal_from_json(item) for item in body.get("refusals") or ())
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         return unavailable
-    if not isinstance(body, dict) or "request_id" not in body:
-        return unavailable
-    refusals = tuple(refusal_from_json(item) for item in body.get("refusals") or ())
     return DispatchResult(str(body["request_id"]), body.get("reply"), refusals)
 
 
@@ -332,14 +359,15 @@ async def call_server(
     profile: Profile,
     server: str,
     fields: Mapping[str, JsonValue],
+    document: bytes | None,
     request_id: str,
 ) -> DispatchResult:
-    path = next(route.path for route in routes(snapshot) if route.name == name)
-    url = server.rstrip("/") + path
+    route = next(route for route in routes(snapshot) if route.name == name)
+    call = Call(server.rstrip("/") + route.path, name, fields, route.document_field, document)
     async with httpx.AsyncClient(timeout=TRY_SECONDS) as client:
 
         async def once(given: str) -> DispatchResult:
-            return await send(client, url, profile.token, fields, name, given)
+            return await send(client, call, profile.token, given)
 
         return await repeat_passing(once, request_id)
 
@@ -375,16 +403,11 @@ def exit_of(result: DispatchResult, snapshot: RegistrySnapshot | None) -> int:
 
 def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, bool]:
     found = read_globals(argv)
-    given = found.request_id
-    request_id = given if given is not None and is_request_id(given) else mint_request_id()
+    request_id, refused_id = accept_request_id(found.request_id, WHAT)
     snapshot: RegistrySnapshot | None = None
     try:
-        if given is not None and not is_request_id(given):
-            why = (
-                "The request id is not 1 to 128 characters of letters, digits, `.`, `_`, `:`"
-                " and `-`."
-            )
-            raise Refused(edge_refusal("REQUEST_INVALID", WHAT, reason="wrong_type", why=why))
+        if refused_id is not None:
+            raise Refused(refused_id)
         snapshot = load_snapshot()
         commands = {command.name: command for command in cli_commands(snapshot)}
         command = commands.get(found.name or "")
@@ -393,12 +416,12 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
         fields, document = read_flags(command, snapshot, found.rest)
         local = LOCAL_OPERATIONS.get(command.name)
         if local is not None:
-            result = dispatch_local(local, fields, document, request_id)
+            result = dispatch_local(local, fields, document, request_id, codes=snapshot.codes)
             return result, snapshot, found.json
         profile = read_profile(found.profile)
         server = found.server or profile.server
         result = asyncio.run(
-            call_server(snapshot, command.name, profile, server, fields, request_id)
+            call_server(snapshot, command.name, profile, server, fields, document, request_id)
         )
     except Refused as refused:
         result = DispatchResult(request_id, None, (refused.refusal,))

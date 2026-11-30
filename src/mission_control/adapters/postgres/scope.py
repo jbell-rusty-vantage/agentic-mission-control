@@ -12,9 +12,6 @@ argument is one numbered parameter: no value is ever part of the text.
 `AsyncpgLoginPool` is the pool of one login a process holds (`PROCESS_LOGINS`, 7.8). It connects
 lazily, so building it opens nothing, and it turns a database that cannot be reached into
 `StoreUnavailable("database")` (A7, the table of faults).
-
-The helpers below the line `Waiting with their callers` are today's, kept for the files on the
-waiting list that still call them; each goes with its last caller.
 """
 
 from __future__ import annotations
@@ -25,15 +22,15 @@ import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
-from typing import Any, Protocol
-from uuid import UUID
+from typing import TYPE_CHECKING, Any, Protocol
 
 import asyncpg
 import asyncpg.exceptions as pg_errors
 
 from mission_control.application.ports.faults import StoreUnavailable
-from mission_control.contracts.identities import RequestScope, parse_request_scope
-from mission_control.domain.surface.edge_types import CallContext, TenantId
+
+if TYPE_CHECKING:  # 7.7: at run time this file imports the driver and the two faults alone
+    from mission_control.domain.surface.edge_types import CallContext, TenantId
 
 SCHEMA = "mission_control"
 
@@ -60,7 +57,6 @@ UNREACHABLE: tuple[type[BaseException], ...] = (
     asyncpg.exceptions.ConnectionDoesNotExistError,
     asyncpg.exceptions.TooManyConnectionsError,
     asyncpg.exceptions.CannotConnectNowError,
-    asyncpg.exceptions.InvalidAuthorizationSpecificationError,
 )
 REPEATABLE: tuple[type[BaseException], ...] = (
     pg_errors.SerializationError,
@@ -204,62 +200,3 @@ async def call_installation_function(pool: LoginPool, function: str, args: tuple
         return _value(function, await connection.fetch(text, *args))
 
     return await _transact(pool, body, readonly=False)
-
-
-# ------------------------------------------------------------- Waiting with their callers
-
-
-def _require_transaction(connection: asyncpg.Connection) -> None:
-    if not connection.is_in_transaction():
-        raise RuntimeError("mission_control scope requires an explicit transaction")
-
-
-async def apply_scope(
-    connection: asyncpg.Connection, request_scope: str | RequestScope
-) -> RequestScope:
-    """Today's binding of three settings, for the callers on the waiting list."""
-    scope = (
-        request_scope
-        if isinstance(request_scope, RequestScope)
-        else parse_request_scope(request_scope)
-    )
-    _require_transaction(connection)
-    await connection.execute(
-        "SELECT set_config('mc.installation_id', $1, true), "
-        "set_config('mc.application_id', $2, true), "
-        "set_config('mc.tenant_id', $3, true)",
-        str(scope.installation_id),
-        scope.application_id,
-        str(scope.tenant_id),
-    )
-    return scope
-
-
-async def apply_catalog_scope(
-    connection: asyncpg.Connection, installation_id: UUID, application_id: str
-) -> None:
-    """Today's catalog scope, for the callers on the waiting list."""
-    _require_transaction(connection)
-    await connection.execute(
-        "SELECT set_config('mc.installation_id', $1, true), "
-        "set_config('mc.application_id', $2, true), "
-        "set_config('mc.tenant_id', '', true)",
-        str(installation_id),
-        application_id,
-    )
-
-
-def parse_catalog_scope(catalog_scope: str) -> tuple[UUID, str]:
-    """Parse ``mc/{installation_uuid}/{application_id}/catalog``."""
-    parts = catalog_scope.split("/")
-    if len(parts) != 4 or parts[0] != "mc" or parts[3] != "catalog":
-        raise ValueError("Mission Control catalog scope must be mc/{installation}/{app}/catalog")
-    scope = parse_request_scope(f"mc/{parts[1]}/{parts[2]}/{parts[1]}")
-    return scope.installation_id, scope.application_id
-
-
-async def apply_actor(connection: asyncpg.Connection, actor_ref: str) -> None:
-    if not actor_ref:
-        raise ValueError("actor reference cannot be empty")
-    _require_transaction(connection)
-    await connection.execute("SELECT set_config('mc.actor_ref', $1, true)", actor_ref)

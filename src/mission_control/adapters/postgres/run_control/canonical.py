@@ -18,8 +18,7 @@ from uuid import UUID
 
 import asyncpg
 
-from mission_control.adapters.postgres.scope import apply_scope
-from mission_control.contracts.identities import RequestScope, uuid7
+from mission_control.contracts.identities import RequestScope, parse_request_scope, uuid7
 from mission_control.domain.authoring.canonical import sha256_digest, stable_json_dump
 from mission_control.domain.policies.contracts import (
     BudgetApplicability,
@@ -1210,3 +1209,65 @@ async def insert_receipt(
 
 def command_request_key(run_key: str, command_id: str) -> str:
     return json_key(run_key, command_id)
+
+
+# ------------------------------------------------------------------ today's tenant scope
+# Today's binding of a transaction (01, 17.2), moved here from `adapters/postgres/scope.py`,
+# which holds 01's 7.7 alone. It waits with its callers on the waiting list; the last one to go
+# takes it.
+
+
+def _require_transaction(connection: asyncpg.Connection) -> None:
+    if not connection.is_in_transaction():
+        raise RuntimeError("mission_control scope requires an explicit transaction")
+
+
+async def apply_scope(
+    connection: asyncpg.Connection, request_scope: str | RequestScope
+) -> RequestScope:
+    """Today's binding of three settings, for the callers on the waiting list."""
+    scope = (
+        request_scope
+        if isinstance(request_scope, RequestScope)
+        else parse_request_scope(request_scope)
+    )
+    _require_transaction(connection)
+    await connection.execute(
+        "SELECT set_config('mc.installation_id', $1, true), "
+        "set_config('mc.application_id', $2, true), "
+        "set_config('mc.tenant_id', $3, true)",
+        str(scope.installation_id),
+        scope.application_id,
+        str(scope.tenant_id),
+    )
+    return scope
+
+
+async def apply_catalog_scope(
+    connection: asyncpg.Connection, installation_id: UUID, application_id: str
+) -> None:
+    """Today's catalog scope, for the callers on the waiting list."""
+    _require_transaction(connection)
+    await connection.execute(
+        "SELECT set_config('mc.installation_id', $1, true), "
+        "set_config('mc.application_id', $2, true), "
+        "set_config('mc.tenant_id', '', true)",
+        str(installation_id),
+        application_id,
+    )
+
+
+def parse_catalog_scope(catalog_scope: str) -> tuple[UUID, str]:
+    """Parse ``mc/{installation_uuid}/{application_id}/catalog``."""
+    parts = catalog_scope.split("/")
+    if len(parts) != 4 or parts[0] != "mc" or parts[3] != "catalog":
+        raise ValueError("Mission Control catalog scope must be mc/{installation}/{app}/catalog")
+    scope = parse_request_scope(f"mc/{parts[1]}/{parts[2]}/{parts[1]}")
+    return scope.installation_id, scope.application_id
+
+
+async def apply_actor(connection: asyncpg.Connection, actor_ref: str) -> None:
+    if not actor_ref:
+        raise ValueError("actor reference cannot be empty")
+    _require_transaction(connection)
+    await connection.execute("SELECT set_config('mc.actor_ref', $1, true)", actor_ref)

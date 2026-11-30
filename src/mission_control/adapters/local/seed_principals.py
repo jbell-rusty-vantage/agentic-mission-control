@@ -12,6 +12,7 @@ function, `read_seed_file`.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -44,7 +45,10 @@ class SeedFile:
 
 
 class _ManifestLoader(yaml.SafeLoader):
-    """The safe loader, refusing what a manifest may not hold (03, 5.1)."""
+    """The safe loader, reading plain scalars by YAML 1.2's core schema and refusing what a
+    manifest may not hold (03, 5.1)."""
+
+    yaml_implicit_resolvers: dict[Any, Any] = {}  # noqa: RUF012 (PyYAML's own class table)
 
     def compose_node(self, parent: Any, index: Any) -> Any:
         event = self.peek_event()
@@ -65,6 +69,23 @@ class _ManifestLoader(yaml.SafeLoader):
                 raise yaml.YAMLError(f"the key {key!r} twice")
             seen.add(key)
         return super().construct_mapping(node, deep=deep)
+
+
+# YAML 1.2's core schema (10.3.2): `true`, `false` and `null` in their three spellings, decimal,
+# octal `0o` and hex `0x` integers, and decimal floats with `.inf` and `.nan`. Every other plain
+# scalar is a string: `yes`, `no`, `on`, `off`, a date, a sexagesimal number (YAML 1.1's) are not.
+for _tag, _pattern, _first in (
+    ("tag:yaml.org,2002:bool", r"^(?:true|True|TRUE|false|False|FALSE)$", "tTfF"),
+    ("tag:yaml.org,2002:null", r"^(?:~|null|Null|NULL|)$", ["~", "n", "N", ""]),
+    ("tag:yaml.org,2002:int", r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$", "-+0123456789"),
+    (
+        "tag:yaml.org,2002:float",
+        r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+        r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$",
+        "-+.0123456789",
+    ),
+):
+    _ManifestLoader.add_implicit_resolver(_tag, re.compile(_pattern), list(_first))
 
 
 def _mapping(value: object, field: str) -> dict[str, Any]:

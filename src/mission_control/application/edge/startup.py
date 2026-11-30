@@ -20,13 +20,14 @@ for the installer, which reads its settings through the same table).
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
-from mission_control.application.edge.edge_codes import edge_refusal
+from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.ports.faults import StoreUnavailable
 from mission_control.domain.surface.edge_types import (
@@ -35,7 +36,10 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     RegistrySnapshot,
 )
+from mission_control.domain.surface.operation_registry import version_text, version_triple
 from mission_control.domain.surface.surface_generator import envelope
+
+_LOG = logging.getLogger("mission_control.startup")
 
 StartupCheck = Callable[[], Awaitable[Refusal | None]]
 # Who reads a table of settings: one of the four processes, or the installer.
@@ -48,8 +52,8 @@ class NamedCheck:
     check: StartupCheck
 
 
-class LoginPool(Protocol):
-    """What step 1 needs of a pool: its login's name. The pool itself is an adapter's."""
+class NamedLogin(Protocol):
+    """What step 1 needs of a pool: its login's name. The pool itself is 7.7's, an adapter's."""
 
     login: str
 
@@ -200,15 +204,26 @@ def settings_refusals(reader: Reader, environment: Mapping[str, str]) -> tuple[R
         value = environment.get(name)
         if value is None or value == "":
             if name not in MAY_BE_ABSENT:
-                why = f"The setting `{name}` is not set."
-                refusals.append(
-                    edge_refusal("REQUEST_INVALID", reader, reason="missing_field", why=why)
+                refusal = edge_refusal(
+                    "REQUEST_INVALID",
+                    reader,
+                    reason="missing_field",
+                    why_key="setting_missing",
+                    setting=name,
                 )
+                refusals.append(refusal)
             continue
         form = FORMS[name]
         if not form.holds(value):
-            why = f"The setting `{name}` is not {form.words}."
-            refusals.append(edge_refusal("REQUEST_INVALID", reader, reason="wrong_type", why=why))
+            refusal = edge_refusal(
+                "REQUEST_INVALID",
+                reader,
+                reason="wrong_type",
+                why_key="setting_wrong_type",
+                setting=name,
+                expected=form.words,
+            )
+            refusals.append(refusal)
     return tuple(refusals)
 
 
@@ -231,30 +246,21 @@ def is_production(environment: Mapping[str, str]) -> bool:
 # ----------------------------------------------------------------------- the contract range
 
 
-def parse_version(text: str) -> tuple[int, int, int] | None:
-    parts = text.split(".")
-    if len(parts) != 3 or not all(p.isascii() and p.isdigit() for p in parts):
-        return None
-    return int(parts[0]), int(parts[1]), int(parts[2])
-
-
-def write_version(version: tuple[int, int, int]) -> str:
-    return ".".join(str(n) for n in version)
-
-
 def contract_range_refusal(
     value: str, what: str, minimum: tuple[int, int, int], below: tuple[int, int, int]
 ) -> Refusal | None:
     """Step 2 (A8): the contract version is inside `minimum <= v < below`, as integer triples.
     Pure. `what` names the process."""
-    version = parse_version(value)
+    version = version_triple(value)
     if version is not None and minimum <= version < below:
         return None
-    why = (
-        f"The database is at contract version `{value}`; this release serves"
-        f" `{write_version(minimum)}` up to, not including, `{write_version(below)}`."
+    return edge_refusal(
+        "CONTRACT_VERSION_UNSERVED",
+        what,
+        version=value,
+        min=version_text(minimum),
+        below=version_text(below),
     )
-    return edge_refusal("CONTRACT_VERSION_UNSERVED", what, why=why)
 
 
 def snapshot_refusal(own: RegistrySnapshot, shipped: RegistrySnapshot | None) -> Refusal | None:
@@ -264,11 +270,15 @@ def snapshot_refusal(own: RegistrySnapshot, shipped: RegistrySnapshot | None) ->
         return None
     if own.release == shipped.release and own.registry_hash == shipped.registry_hash:
         return None
-    why = (
-        f"The registry of release `{own.release}` ({own.registry_hash}) differs from the snapshot"
-        f" it shipped, release `{shipped.release}` ({shipped.registry_hash})."
+    return edge_refusal(
+        "INTERNAL_ERROR",
+        "api",
+        why_key="shipped_snapshot_differs",
+        release=own.release,
+        hash=own.registry_hash,
+        shipped_release=shipped.release,
+        shipped_hash=shipped.registry_hash,
     )
-    return edge_refusal("INTERNAL_ERROR", "api", why=why)
 
 
 # --------------------------------------------------------------------------- the checks
@@ -276,7 +286,7 @@ def snapshot_refusal(own: RegistrySnapshot, shipped: RegistrySnapshot | None) ->
 
 async def startup_checks(
     process: ProcessName,
-    pools: tuple[LoginPool, ...],
+    pools: tuple[NamedLogin, ...],
     checks: tuple[NamedCheck, ...],
     *,
     environment: Mapping[str, str],
@@ -295,8 +305,27 @@ async def startup_checks(
         try:
             value = str(await read_version(pool))
         except StoreUnavailable:
-            why = f"The login `{pool.login}` could not reach the database."
-            refusals.append(edge_refusal("STORE_UNAVAILABLE", process, reason="database", why=why))
+            refusal = edge_refusal(
+                "STORE_UNAVAILABLE",
+                process,
+                reason="database",
+                why_key="login_unreachable",
+                login=pool.login,
+            )
+            refusals.append(refusal)
+            value = None
+            break
+        except Exception as error:  # any other fault of the database (A7: it rises): a defect
+            log_event(
+                "fault",
+                level=logging.ERROR,
+                error=error,
+                logger=_LOG,
+                process=process,
+                login=pool.login,
+                fault=type(error).__name__,
+            )
+            refusals.append(edge_refusal("INTERNAL_ERROR", process))
             value = None
             break
     if value is not None:
@@ -308,3 +337,18 @@ async def startup_checks(
         if refused is not None:
             refusals.append(refused)
     return tuple(refusals)
+
+
+def object_storage_check(
+    process: ProcessName, reachable: Callable[[], Awaitable[bool]]
+) -> NamedCheck:
+    """The object storage check of the API's and the work process's entry points (7.8): this
+    specification's at build step 1, over the plain reachability call; 07's Blob custody's from
+    step 2. A bucket that does not answer is `STORE_UNAVAILABLE`, reason `object_storage`."""
+
+    async def check() -> Refusal | None:
+        if await reachable():
+            return None
+        return edge_refusal("STORE_UNAVAILABLE", process, reason="object_storage")
+
+    return NamedCheck("object_storage", check)

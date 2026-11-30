@@ -1,0 +1,11 @@
+# A5's order: an unknown name with a body that is not an object earns OPERATION_UNKNOWN; the
+# body is parsed at step 5.
+group: parse
+entries:
+- name: show_thing
+call:
+  name: show_stats
+  fields: text
+refusals:
+- code: OPERATION_UNKNOWN
+  reason: no_such_name

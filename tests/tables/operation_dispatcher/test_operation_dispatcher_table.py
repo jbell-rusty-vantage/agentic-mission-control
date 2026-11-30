@@ -31,7 +31,8 @@ What a case gives:
 - `guards`: a list of `{refuse: {code, reason}}` or `{allow: true}`.
 - `local_operation`: `{name, request, handler}` for `dispatch_local`.
 - `call`: `via` (`dispatch`, `dispatch_for_agent`, `authenticate`, `dispatch_local`), `name`,
-  `mode` (read), `transport` (api), `client_release`, `request_id`, `fields` ({}), `document` (a
+  `mode` (read), `transport` (api), `client_release`, `request_id`, `fields` ({}; any JSON
+  value: the body as the binder read it), `document` (a
   text, its UTF-8 bytes), `document_hex`, or `document_fill: {byte, count}`; `what` for
   `authenticate`.
 
@@ -41,7 +42,8 @@ each refusal, in order), or `context` (`authenticate`: `tenant`, `subject`, `kin
 (`calls`, `request_ids`, `requests`); `guards_called`; `waits` (the waits of `repeat_passing`);
 `log` (each listed field of each JSON line of the logger `mission_control.edge`, in order, every
 line holding the result's request id, `exception` naming the type a line carries); and
-`not_in_envelope` (a text the envelope must not hold).
+`not_in_envelope` (a text the envelope must not hold). Whatever a case expects, every call of a
+handler must carry the result's request id (7.6, invariant 4).
 """
 
 from __future__ import annotations
@@ -279,7 +281,8 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
             return run_step(steps[0], reply, request, kinds)
 
         operation = LocalOperation(spec["name"], build_type(spec["request"]), None, local)
-        result = dispatch_local(operation, fields, document, call.get("request_id"))
+        codes = [facts.code for facts in edge_code_facts()] + list(kinds)
+        result = dispatch_local(operation, fields, document, call.get("request_id"), codes=codes)
         return result.request_id, dict(envelope(result)), None
     codes = list(edge_code_facts())
     codes += [
@@ -375,6 +378,7 @@ def test_operation_dispatcher_table(case: Case, caplog: pytest.LogCaptureFixture
         assert sent["request_id"] == request_id
     if "request_id" in case:
         check_request_id(case, request_id)
+    assert all(given == request_id for given in seen.request_ids), seen.request_ids
     if "handler" in case:
         expected = case["handler"]
         assert seen.calls == expected["calls"]

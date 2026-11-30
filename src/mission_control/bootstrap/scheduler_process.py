@@ -6,32 +6,34 @@ step 1 it serves nothing but its health check on `MC_SCHEDULER_HEALTH_BIND` (R-0
 runs its checks, and connects to Temporal, waiting for it while it is absent. It polls its queue
 class from build step 2, when 05 registers the run workflow. It connects to the database with
 `mc_decider`, `mc_dispatcher`, `mc_views` and `mc_drainer` (R-01-17), and holds no object storage
-credential (R-01-18).
+credential and imports nothing of `adapters/storage/` (R-01-18; SD-103).
 """
 
 from __future__ import annotations
 
-import asyncio
-import os
 import sys
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.edge.startup import refusal_line, settings_refusals, startup_checks
-from mission_control.bootstrap.settings import read_process_settings
+from mission_control.application.edge.show_status import PROBE_SECONDS
+from mission_control.application.edge.startup import PROCESS_LOGINS, startup_checks
+from mission_control.bootstrap.serving import run_process, start
+from mission_control.bootstrap.settings import BINDS, ProcessSettings
 from mission_control.domain.surface.edge_types import ProcessName, Refusal
-from mission_control.interfaces.http.health import Health, configure_log, make_app, run_process
+from mission_control.interfaces.http.health import Health, make_app
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 PROCESS: ProcessName = "scheduler"
 
 
-async def serve(environment: dict[str, str]) -> int:
-    settings = read_process_settings(PROCESS, environment)
-    pools = tuple(AsyncpgLoginPool(login, url) for login, url in settings.database_urls.items())
-    assert settings.temporal_address is not None and settings.temporal_namespace is not None
-    temporal = TemporalClient(settings.temporal_address, settings.temporal_namespace)
+async def serve(settings: ProcessSettings) -> int:
+    pools = tuple(
+        AsyncpgLoginPool(login, settings.login_url(login)) for login in PROCESS_LOGINS[PROCESS]
+    )
+    temporal = TemporalClient(
+        settings.text("MC_TEMPORAL_ADDRESS"), settings.text("MC_TEMPORAL_NAMESPACE"), PROBE_SECONDS
+    )
     health = Health()
 
     async def startup() -> tuple[Refusal, ...]:
@@ -39,7 +41,7 @@ async def serve(environment: dict[str, str]) -> int:
             PROCESS,
             pools,
             (),
-            environment=environment,
+            environment=settings.values,
             read_version=functions.contract_version,
             minimum=CONTRACT_MIN,
             below=CONTRACT_BELOW,
@@ -49,20 +51,15 @@ async def serve(environment: dict[str, str]) -> int:
         await temporal.wait_connected()
 
     try:
-        return await run_process(make_app(health), settings.bind, health, startup, connect)
+        bind = settings.text(BINDS[PROCESS])
+        return await run_process(make_app(health), bind, health, startup, connect)
     finally:
         for pool in pools:
             await pool.close()
 
 
 def main() -> int:
-    configure_log()
-    environment = dict(os.environ)
-    refused = settings_refusals(PROCESS, environment)
-    if refused:
-        sys.stderr.write(refusal_line(refused) + "\n")
-        return 1
-    return asyncio.run(serve(environment))
+    return start(PROCESS, serve)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,25 @@
+# A5 dispatch_local step 2 (CO-12): a code the snapshot missionctl reads lacks is a defect,
+# logged.
+group: local
+local_operation:
+  name: explain_code
+  request:
+    dataclass: Explain
+    fields:
+    - name: code
+      type: str
+  handler:
+  - refusal:
+      code: NOBODY_REGISTERED_THIS
+call:
+  via: dispatch_local
+  fields:
+    code: X
+  request_id: l-4
+refusals:
+- code: INTERNAL_ERROR
+request_id: l-4
+log:
+- event: defect
+  codes:
+  - NOBODY_REGISTERED_THIS

@@ -18,8 +18,7 @@ from uuid import NAMESPACE_URL, uuid5
 import asyncpg
 
 from mission_control.adapters.postgres.run_control import canonical as mc
-from mission_control.adapters.postgres.run_control.canonical import SCOPE
-from mission_control.adapters.postgres.scope import apply_actor
+from mission_control.adapters.postgres.run_control.canonical import SCOPE, apply_actor
 from mission_control.application.ports.knowledge import LineageEntry
 from mission_control.domain.authoring.canonical import sha256_digest
 from mission_control.domain.knowledge.lineage import ActorKind, LineageFact, ProvenanceRole

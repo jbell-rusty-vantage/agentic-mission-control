@@ -1,0 +1,27 @@
+# A5 dispatch_local step 2, mapped as step 7 of dispatch (CC-5, CO-12): a code of the edge is
+# a defect, logged.
+group: local
+local_operation:
+  name: explain_code
+  request:
+    dataclass: Explain
+    fields:
+    - name: code
+      type: str
+  handler:
+  - refusal:
+      code: STORE_UNAVAILABLE
+      reason: database
+call:
+  via: dispatch_local
+  fields:
+    code: X
+  request_id: l-3
+refusals:
+- code: INTERNAL_ERROR
+  what: 'explain_code: Mission Control failed.'
+request_id: l-3
+log:
+- event: defect
+  codes:
+  - STORE_UNAVAILABLE

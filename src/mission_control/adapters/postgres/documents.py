@@ -17,7 +17,7 @@ from typing import Any
 
 import asyncpg
 
-from mission_control.adapters.postgres.scope import apply_scope
+from mission_control.adapters.postgres.run_control.canonical import apply_scope
 from mission_control.contracts.identities import uuid7
 from mission_control.domain.authoring.canonical import sha256_digest
 from mission_control.domain.policies.errors import IdempotencyConflict

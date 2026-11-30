@@ -26,7 +26,7 @@ The groups:
 - `shape`: `type`; then `schema`.
 - `contract_hash`: `entry`; then `hash` (and `facts` with `facts_json`, the canonical JSON of the
   facts as written) or `differs: <bool>`, against the hash of `base` (`SHOW_STATUS` when the case
-  gives none).
+  gives none). Here the principals keep the order the case writes them in.
 - `snapshot`: `orders` (each `{entries, codes}`, one registry each), then `same_hash: true`;
   or `entries` and `codes`, then `raises`, or `text` (the file `registry.json`) and `registry_hash`.
 - `changed_since`: `old` and `new` entries, `new_hash` where the case gives one; then `changes`.
@@ -107,7 +107,7 @@ def _other_local(request: Any) -> Any:
 def build_type(expression: Any) -> Any:
     if isinstance(expression, str):
         return _WORDS[expression]
-    if "Literal" in expression:
+    if "Literal" in expression:  # a float of the case among them
         return Literal[tuple(expression["Literal"])]
     if "tuple" in expression:
         return tuple[build_type(expression["tuple"]), ...]
@@ -203,13 +203,22 @@ def run_shape(case: Case) -> None:
     assert shape(build_type(case["type"])) == case["schema"]
 
 
+def in_given_order(changes: Mapping[str, Any] | None) -> OperationEntry:
+    """An entry whose principals keep the order the case writes them (a tuple, not a set), so
+    that a case can hold the hash to that order."""
+    entry = build_entry(changes)
+    if changes and "principals" in changes:
+        entry = replace(entry, principals=tuple(changes["principals"]))
+    return entry
+
+
 def run_contract_hash(case: Case) -> None:
-    entry = build_entry(case.get("entry"))
+    entry = in_given_order(case.get("entry"))
     if "hash" in case:
         assert canonical_json(case["facts"]).decode("utf-8") == case["facts_json"]
         assert contract_hash(entry) == case["hash"]
     else:
-        against = build_entry(case.get("base"))
+        against = in_given_order(case.get("base"))
         assert (contract_hash(entry) != contract_hash(against)) is case["differs"]
 
 

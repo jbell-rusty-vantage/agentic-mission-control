@@ -36,7 +36,10 @@ from mission_control.adapters.postgres.control_plane.catalog_assets import (
 from mission_control.adapters.postgres.control_plane.definition_repository import (
     PostgresDefinitionRepository,
 )
-from mission_control.adapters.postgres.scope import apply_catalog_scope, parse_catalog_scope
+from mission_control.adapters.postgres.run_control.canonical import (
+    apply_catalog_scope,
+    parse_catalog_scope,
+)
 from mission_control.contracts.identities import uuid7
 from mission_control.domain.authoring.canonical import sha256_digest, stable_json_dump
 from mission_control.domain.authoring.contracts import Definition, DefinitionKind

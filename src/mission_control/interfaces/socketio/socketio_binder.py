@@ -22,21 +22,11 @@ from starlette.types import ASGIApp
 
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
 from mission_control.domain.surface.surface_generator import envelope
-from mission_control.interfaces.http.api_binder import Dispatcher
+from mission_control.interfaces.http.api_binder import Dispatcher, bearer_of
 
 NAMESPACE = "/"
 PATH = "socket.io"
 WHAT = "connect"
-
-
-def bearer_of(environ: dict[str, Any]) -> str | None:
-    header = environ.get("HTTP_AUTHORIZATION")
-    if not isinstance(header, str):
-        return None
-    scheme, _, token = header.partition(" ")
-    if scheme.lower() != "bearer":
-        return None
-    return token.strip() or None
 
 
 class SocketIoBinder:
@@ -50,7 +40,9 @@ class SocketIoBinder:
         token = given.get("token")
         request_id = given.get("request_id")
         presented = Presented(
-            token=token if isinstance(token, str) and token else bearer_of(environ),
+            token=token
+            if isinstance(token, str) and token
+            else bearer_of(environ.get("HTTP_AUTHORIZATION")),
             transport="socketio",
             client_release=None,
             request_id=request_id if isinstance(request_id, str) else None,

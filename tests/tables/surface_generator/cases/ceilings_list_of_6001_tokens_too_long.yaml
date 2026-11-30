@@ -5,11 +5,11 @@ tools:
 - count: 29
   group: steer
   summary_length: 500
-  fields: 5
+  fields: 4
 - count: 1
   group: points_and_forks
-  summary_length: 399
-  fields: 5
+  summary_length: 478
+  fields: 4
 findings:
 - code: list_too_long
   measured: 6001

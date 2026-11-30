@@ -1,0 +1,12 @@
+# A4 step 1 (TE-12): the ceilings count the list of the kind agent: 31 tools a person alone may call, and one an agent may, give no finding.
+group: ceilings
+tools:
+- count: 31
+  group: steer
+  summary_length: 10
+  principals:
+  - person
+- count: 1
+  group: people
+  summary_length: 10
+findings: []

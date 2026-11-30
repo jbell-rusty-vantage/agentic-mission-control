@@ -44,12 +44,30 @@ _NAME_LONGEST = 40
 _SUMMARY_LONGEST = 500
 # A1, step 9: the names every `missionctl` command takes as its own flags (01, 7.4).
 RESERVED_FIELDS = frozenset({"json", "profile", "server", "request_id"})
-# 01, 5.6 and A2: a code's status and exit from its kind, for every code but the edge's ten.
-_WIRE_OF_KIND: Mapping[str, tuple[int, int]] = {
+# 01, 5.6 and A2: a code's status and exit from its kind, for every code but the edge's ten; and
+# for a refusal `repeat_passing` rewrote (A6, `to_wire` step 4).
+WIRE_OF_KIND: Mapping[str, tuple[int, int]] = {
     "fixable": (422, 1),
     "needs_person": (403, 3),
     "passing": (503, 4),
 }
+_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+
+
+def version_triple(text: str) -> tuple[int, int, int] | None:
+    """A release or a contract version as the triple of integers it is ordered by (A2, A8):
+    `0.10.0` is `(0, 10, 0)`, after `(0, 9, 0)`. None for text of another form, such as `dev`.
+    The one reader of a version."""
+    match = _VERSION.fullmatch(text)
+    if match is None:
+        return None
+    major, minor, patch = (int(part) for part in match.groups())
+    return (major, minor, patch)
+
+
+def version_text(version: tuple[int, int, int]) -> str:
+    """A triple of integers written as a version: `(1, 0, 0)` is `1.0.0`. The one writer."""
+    return ".".join(str(part) for part in version)
 
 
 class RegistryError(Exception):
@@ -178,7 +196,11 @@ def _field_types(t: type) -> dict[str, Any]:
         raise RegistryError("bad_shape") from error
 
 
-def _shape(t: Any, bytes_ok: bool, seen: tuple[type, ...]) -> dict[str, JsonValue]:
+def _shape(
+    t: Any, bytes_ok: bool, seen: tuple[type, ...], fields_bytes_ok: bool = False
+) -> dict[str, JsonValue]:
+    """The schema of `t`; `bytes_ok` allows `t` to be `bytes`, and `fields_bytes_ok` allows a
+    field of a frozen dataclass `t` to be."""
     if t is JsonValue:
         return {}
     if isinstance(t, typing.TypeAliasType):
@@ -224,7 +246,7 @@ def _shape(t: Any, bytes_ok: bool, seen: tuple[type, ...]) -> dict[str, JsonValu
         properties: dict[str, JsonValue] = {}
         required: list[JsonValue] = []
         for field in dataclasses.fields(t):
-            properties[field.name] = _shape(hints[field.name], False, (*seen, t))
+            properties[field.name] = _shape(hints[field.name], fields_bytes_ok, (*seen, t))
             if (
                 field.default is dataclasses.MISSING
                 and field.default_factory is dataclasses.MISSING
@@ -243,21 +265,7 @@ def shape(t: type) -> dict[str, JsonValue]:
     """`shape(t)` of 7.2: the JSON Schema object (2020-12) of a type of the table. A frozen
     dataclass's own fields, and `bytes` itself, give the schema of the table; A1 holds where a
     `bytes` field may stand. Raises RegistryError("bad_shape") for a type outside the table."""
-    if not _is_frozen_dataclass(t):
-        return _shape(t, True, ())
-    hints = _field_types(t)
-    properties: dict[str, JsonValue] = {}
-    required: list[JsonValue] = []
-    for field in dataclasses.fields(t):
-        properties[field.name] = _shape(hints[field.name], True, (t,))
-        if field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING:
-            required.append(field.name)
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": required,
-        "additionalProperties": False,
-    }
+    return _shape(t, True, (), fields_bytes_ok=True)
 
 
 def _check_shapes(entry: OperationEntry) -> None:
@@ -306,7 +314,7 @@ def code_facts(
 ) -> CodeFacts:
     """A2: one code's facts. Status and exit default from the kind: `fixable` 422 and 1,
     `needs_person` 403 and 3, `passing` 503 and 4; only the edge's ten pass their own."""
-    default_status, default_exit = _WIRE_OF_KIND[kind]
+    default_status, default_exit = WIRE_OF_KIND[kind]
     return CodeFacts(
         code=code,
         owner=owner,
@@ -372,14 +380,19 @@ def code_facts_json(facts: CodeFacts) -> dict[str, JsonValue]:
     }
 
 
+def _hashed_json(
+    entries: Mapping[str, EntryFacts], codes: Mapping[str, CodeFacts]
+) -> dict[str, JsonValue]:
+    """What the registry hash is taken over: `entries` and `codes`, each as 5.6 publishes it."""
+    return {
+        "entries": {name: entry_facts_json(facts) for name, facts in entries.items()},
+        "codes": {code: code_facts_json(facts) for code, facts in codes.items()},
+    }
+
+
 def registry_hash(entries: Mapping[str, EntryFacts], codes: Mapping[str, CodeFacts]) -> Hash:
     """A2, `snapshot` step 3: the hash over the entries and the codes, never over the release."""
-    return hash_json(
-        {
-            "entries": {name: entry_facts_json(facts) for name, facts in entries.items()},
-            "codes": {code: code_facts_json(facts) for code, facts in codes.items()},
-        }
-    )
+    return hash_json(_hashed_json(entries, codes))
 
 
 def snapshot_json(snapshot: RegistrySnapshot) -> dict[str, JsonValue]:
@@ -387,8 +400,7 @@ def snapshot_json(snapshot: RegistrySnapshot) -> dict[str, JsonValue]:
     canonical JSON with `canonical_json`."""
     return {
         "release": snapshot.release,
-        "entries": {name: entry_facts_json(f) for name, f in snapshot.entries.items()},
-        "codes": {code: code_facts_json(f) for code, f in snapshot.codes.items()},
+        **_hashed_json(snapshot.entries, snapshot.codes),
         "registry_hash": snapshot.registry_hash,
     }
 

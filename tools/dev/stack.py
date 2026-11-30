@@ -472,9 +472,9 @@ def run_installer(env: dict[str, str]) -> str:
     if done.returncode != 0:
         raise StackError(f"the installer refused: {done.stderr.strip()[-1500:]}")
     outcome = json.loads(done.stdout.strip().splitlines()[-1])
-    say(f"the installer: schema {outcome['schema']}, keys {outcome['keys']},"
-        f" profile {outcome['profile']}")  # fmt: skip
-    return str(outcome["schema"]).split()[0]
+    say(f"the installer: schema {outcome['schema_version']} {outcome['schema']},"
+        f" keys {outcome['keys']}, profile {outcome['profile']}")  # fmt: skip
+    return str(outcome["schema_version"])
 
 
 # ----------------------------------------------------------------------- the processes

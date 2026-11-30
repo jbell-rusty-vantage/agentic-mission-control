@@ -1,0 +1,10 @@
+# 7.2 and 03's 5.9: the same with a reason:
+# {"code":"OPERATION_UNKNOWN","document":null,"reason":"no_such_name","where":""}
+group: fingerprint
+entries:
+- name: show_thing
+call:
+  name: show_stats
+refusals:
+- code: OPERATION_UNKNOWN
+  fingerprint: sha256:8ea2a276e3323fbd013a7116442b4b8b2c82dd1256928a2bd0c922b2f91a25d8

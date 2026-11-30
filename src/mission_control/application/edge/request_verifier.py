@@ -13,14 +13,12 @@ port raises is not caught here: the dispatcher maps it (invariant 4).
 
 from __future__ import annotations
 
-import json
-import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
 
-from mission_control.application.edge.edge_codes import edge_refusal
+from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.domain.surface.edge_types import (
     Actor,
     CallContext,
@@ -31,8 +29,6 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     TenantId,
 )
-
-_LOG = logging.getLogger("mission_control.edge")
 
 
 @dataclass(frozen=True)
@@ -87,11 +83,6 @@ class Clock(Protocol):
     def now(self) -> datetime: ...
 
 
-def _log_refused(request_id: str, reason: str) -> None:
-    line = {"event": "credential_refused", "request_id": request_id, "reason": reason}
-    _LOG.warning(json.dumps(line, sort_keys=True))
-
-
 class RequestVerifier:
     def __init__(
         self,
@@ -106,7 +97,7 @@ class RequestVerifier:
         self._clock = clock
 
     def _refuse(self, request_id: str, what: str, reason: str) -> Refusal:
-        _log_refused(request_id, reason)
+        log_event("credential_refused", request_id=request_id, reason=reason)
         return edge_refusal("UNAUTHENTICATED", what)
 
     async def verify(

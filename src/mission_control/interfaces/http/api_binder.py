@@ -4,25 +4,24 @@ It mounts two routes, `POST /v1/reads/{name}` and `POST /v1/acts/{name}`, and pa
 the mode asked to the Operation dispatcher's `dispatch`, once. No route is mounted for one
 operation, so an unknown name and a name sent under the other mode's path are both answered by the
 dispatcher, in the refusal shape. It reads the bearer credential, `MC-Request-Id` and
-`MC-Client-Release` from the headers, and the JSON object from the body, or from the part `request`
-of a multipart body with the document's bytes from the part named for the document field; an empty
-body is `{}`. It writes the envelope as the body, with status 200 for a reply and the status of
-`to_wire` for refusals, and the headers `MC-Request-Id`, `MC-Release` and, for a passing fault,
-`Retry-After`. It holds no rule.
+`MC-Client-Release` from the headers, and the JSON value of the body, or of the part `request` of a
+multipart body with the document's bytes from the part named for the document field; an empty body
+is `{}`, and a body that holds no JSON value is null, which the dispatcher refuses as it refuses
+any value that is not one JSON object. It writes the envelope as the body, with status 200 for a
+reply and the status of `to_wire` for refusals, and the headers `MC-Request-Id`, `MC-Release` and,
+for a passing fault, `Retry-After`. It holds no rule.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from typing import Any, Protocol
+from typing import Protocol
 
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from mission_control.application.edge.edge_codes import request_invalid
 from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
@@ -43,7 +42,7 @@ class Dispatcher(Protocol):
         name: str,
         mode: OperationMode,
         presented: Presented,
-        fields: Mapping[str, JsonValue],
+        fields: JsonValue,
         document: bytes | None,
     ) -> DispatchResult: ...
 
@@ -52,7 +51,7 @@ class Dispatcher(Protocol):
         name: str,
         mode: OperationMode,
         presented: Presented,
-        fields: Mapping[str, JsonValue],
+        fields: JsonValue,
         document: bytes | None,
     ) -> DispatchResult: ...
 
@@ -61,9 +60,9 @@ class Dispatcher(Protocol):
     ) -> tuple[str, CallContext | Refusal]: ...
 
 
-def bearer(request: Request) -> str | None:
-    """The credential of `Authorization: Bearer <token>`, or None."""
-    header = request.headers.get("authorization")
+def bearer_of(header: str | None) -> str | None:
+    """The credential of an `Authorization: Bearer <token>` header, or None: the one reader of the
+    bearer credential, on the API, on `/mcp` and at a Socket.IO connect."""
     if header is None:
         return None
     scheme, _, token = header.partition(" ")
@@ -83,54 +82,54 @@ def answer(result: DispatchResult, snapshot: RegistrySnapshot) -> Response:
     return JSONResponse(envelope(result), status_code=wire.status, headers=headers)
 
 
+def read_json(raw: bytes) -> JsonValue:
+    """The JSON value of a body's bytes: `{}` for an empty body, null for bytes that are not
+    UTF-8 JSON. `dispatch` refuses every value that is not one JSON object (A5, `parse`)."""
+    if not raw.strip():
+        return {}
+    try:
+        value: JsonValue = json.loads(raw.decode("utf-8"))
+    except ValueError:  # UnicodeDecodeError among them
+        return None
+    return value
+
+
 class ApiBinder:
     def __init__(self, dispatcher: Dispatcher, snapshot: RegistrySnapshot) -> None:
         self.dispatcher = dispatcher
         self.snapshot = snapshot
         self.documents = {route.name: route.document_field for route in routes(snapshot)}
 
-    async def _read_body(self, request: Request, name: str) -> tuple[Any, bytes | None]:
-        """The JSON value of the request, and the document's bytes; None for a body that holds no
-        JSON value."""
-        content_type = request.headers.get("content-type", "")
-        if content_type.startswith("multipart/form-data"):
-            form = await request.form()
-            part = form.get("request")
-            text = (await part.read()).decode("utf-8") if isinstance(part, UploadFile) else part
-            document_field = self.documents.get(name)
-            held = form.get(document_field) if document_field else None
-            document = await held.read() if isinstance(held, UploadFile) else None
-            if isinstance(held, str):
-                document = held.encode("utf-8")
-        else:
-            text = (await request.body()).decode("utf-8", errors="replace")
-            document = None
-        if text is None or not text.strip():
-            return {}, document
+    async def read_multipart(self, request: Request, name: str) -> tuple[JsonValue, bytes | None]:
+        """The part `request` as JSON, and the bytes of the part named for the document field."""
         try:
-            return json.loads(text), document
-        except ValueError:
-            return None, document
+            form = await request.form()
+        except Exception:  # a multipart body that does not parse holds no JSON value
+            return None, None
+        part = form.get("request")
+        if part is None:  # no part `request`: the body holds no JSON object
+            fields: JsonValue = None
+        else:
+            raw = await part.read() if isinstance(part, UploadFile) else part.encode("utf-8")
+            fields = read_json(raw)
+        document_field = self.documents.get(name)
+        held = form.get(document_field) if document_field else None
+        if isinstance(held, UploadFile):
+            return fields, await held.read()
+        return fields, held.encode("utf-8") if isinstance(held, str) else None
 
     async def call(self, request: Request, mode: OperationMode) -> Response:
         name = request.path_params["name"]
         presented = Presented(
-            token=bearer(request),
+            token=bearer_of(request.headers.get("authorization")),
             transport="api",
             client_release=request.headers.get("mc-client-release"),
             request_id=request.headers.get("mc-request-id"),
         )
-        fields, document = await self._read_body(request, name)
-        if not isinstance(fields, dict):
-            # Not one JSON object: the call is named and verified, then refused (7.6, the reason
-            # `wrong_type` of REQUEST_INVALID, naming the body).
-            request_id, call = await self.dispatcher.authenticate(presented, name)
-            refusal = (
-                call
-                if isinstance(call, Refusal)
-                else request_invalid(name, "wrong_type", field="body", expected="one JSON object")
-            )
-            return answer(DispatchResult(request_id, None, (refusal,)), self.snapshot)
+        if request.headers.get("content-type", "").startswith("multipart/form-data"):
+            fields, document = await self.read_multipart(request, name)
+        else:
+            fields, document = read_json(await request.body()), None
         result = await self.dispatcher.dispatch(name, mode, presented, fields, document)
         return answer(result, self.snapshot)
 

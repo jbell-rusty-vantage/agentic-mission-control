@@ -14,6 +14,7 @@ import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
+from mission_control.application.edge.edge_codes import EDGE_OWNER
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.domain.surface.edge_types import (
     CallContext,
@@ -24,7 +25,8 @@ from mission_control.domain.surface.edge_types import (
 )
 
 # Each probe, and the contract version, must answer within this many seconds: a starting value,
-# replaced by the slowest healthy answer seen on the first deployment.
+# replaced by the slowest healthy answer seen on the first deployment. The one statement of it:
+# the probes of the processes and the object storage check read it from here.
 PROBE_SECONDS = 2.0
 
 
@@ -105,7 +107,7 @@ def show_status_entry(handler: Handler) -> OperationEntry:
         principals=frozenset({"person", "agent"}),
         person_only=False,
         features=("mc.observe-explain",),
-        owner="Operation dispatcher",
+        owner=EDGE_OWNER,
         request=ShowStatusRequest,
         reply=ShowStatusReply,
         summary=SHOW_STATUS_SUMMARY,

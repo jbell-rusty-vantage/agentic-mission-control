@@ -8,7 +8,7 @@ from typing import Any
 
 import asyncpg
 
-from mission_control.adapters.postgres.scope import apply_scope
+from mission_control.adapters.postgres.run_control.canonical import apply_scope
 from mission_control.application.artifacts.artifact_promotion import artifact_durable_reference
 from mission_control.contracts.identities import parse_request_scope, uuid7
 from mission_control.domain.authoring.identity import stable_id

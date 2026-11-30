@@ -12,7 +12,7 @@ from hashlib import sha256
 
 import asyncpg
 
-from mission_control.adapters.postgres.scope import apply_scope
+from mission_control.adapters.postgres.run_control.canonical import apply_scope
 from mission_control.application.artifacts.artifact_promotion import (
     ArtifactPayloadAddress,
     ArtifactPayloadPort,

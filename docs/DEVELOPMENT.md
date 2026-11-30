@@ -73,31 +73,28 @@ optional groups you added by hand. The Makefile therefore uses `uv run --no-sync
 | --- | --- | --- |
 | Application PostgreSQL 16 + pgvector | `make db-up`, `make psql` | `127.0.0.1:55432` (`belllabs/belllabs`) |
 | PostgreSQL 17 + pgvector (local stack; opt-in, TLS on) | `make local-infra` | `127.0.0.1:55434` (`belllabs/belllabs`) |
-| Redis 7.4 | `make redis-up`, `make redis-cli` | `127.0.0.1:16379` |
 | Temporal 1.31 server | `make temporal-up`, `make temporal ARGS="..."` | `127.0.0.1:7233` |
 | Temporal UI | `make temporal-ui` | `http://127.0.0.1:8080` |
 | Temporal-only stack | `make temporal-only-up` | same ports; never alongside the main stack |
-| Mission Control API (`mission-control api`) | `make server`, `make health`, `make openapi` | `http://127.0.0.1:8000` (`/docs`) |
-| Temporal worker (`mission-control worker`) | `make worker` | — |
+| Mission Control API (`mission_control.bootstrap.api_process`) | `./dev up`, `./dev restart api` | `MC_API_BIND` (`http://127.0.0.1:8700` locally), `GET /healthz` |
+| Scheduler, work and Signal ingress processes | `./dev up`, `./dev restart <process>` | their health checks only (`GET /healthz`) |
 | Local production-shaped stack (API + worker, background) | `make local-install`, `make local-up`, `make local-eval`, `make local-down` | `http://127.0.0.1:<PORT>` |
 | Agent Server (`langgraph dev`) | `make agent-server` | `http://127.0.0.1:2024` |
 | Coordinator MCP (Streamable HTTP) | `make mcp-server` | `http://127.0.0.1:8010/mcp` |
 
 `make dev` starts the compose stack, waits for health (`scripts/dev/wait_for_services.py`)
-and prints the per-terminal commands. `make up` chains infra, preflight and the API.
+and prints the per-terminal commands.
 `make infra-down` removes containers but keeps volumes; there is deliberately no target
 that deletes volumes.
 
-### Process entrypoint
+### Process entrypoints
 
-`mission-control` is the one console script for the process roles (`[project.scripts]`,
-`src/mission_control/bootstrap/cli.py`): `mission-control api [--host H] [--port P] [--reload]`
-serves the uvicorn factory `mission_control.bootstrap.api:create_app` on the
-`api_loop_factory` loop, `mission-control worker` runs the installation-bound worker and
-`mission-control preflight [...]` the read-only check with its own arguments. `make server`,
-`make worker` and `make preflight` call it in its module form
-(`python -m mission_control.bootstrap.cli`), which works before the environment is re-synced;
-the bare command exists after `make install`. The container images run the same commands.
+The four processes of 01's 7.8 are started as `python -X utf8 -m
+mission_control.bootstrap.<process>_process` (`api`, `scheduler`, `work`, `ingress`) with
+`deployments/local/.generated/local.env` in their environment: `./dev up` runs the installer,
+`mission-control install` (`mission_control.bootstrap.install`, the one console script), then
+starts them and waits on each `GET /healthz`; `./dev restart <process>` starts one again.
+`missionctl` (`mission_control.interfaces.cli`) reads the profile the installer writes.
 
 ### Local production-shaped stack
 
@@ -158,7 +155,7 @@ up on a PostgreSQL 17 service and a Temporal dev server and uploads the scorecar
 - **Target selection:** the local `make temporal-up` server is the default even when
   `TEMPORAL_CLOUD_API_KEY` is in `.env`. `TEMPORAL_TARGET=cloud` connects with `api_key=`
   and `tls=True` to `TEMPORAL_ADDRESS` / `TEMPORAL_NAMESPACE` (a deployment naming another
-  frontend is refused). `make preflight` prints the target per application, never the key.
+  frontend is refused).
 - **Worker Deployment versioning:** `make worker` polls as
   `WorkerDeploymentVersion(TEMPORAL_DEPLOYMENT_NAME="mission-control", build_id=<package version or TEMPORAL_BUILD_ID>)`
   with default behavior `AUTO_UPGRADE`, and promotes its version to current on start

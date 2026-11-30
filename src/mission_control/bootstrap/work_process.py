@@ -10,50 +10,47 @@ alone (R-01-17). A second work process on one machine is given its own `MC_WORK_
 
 from __future__ import annotations
 
-import asyncio
-import os
 import sys
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.adapters.storage.object_storage_probe import ObjectStorageProbe
-from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.edge.edge_codes import edge_refusal
-from mission_control.application.edge.startup import (
-    NamedCheck,
-    refusal_line,
-    settings_refusals,
-    startup_checks,
+from mission_control.adapters.storage.object_storage_probe import (
+    KEY_FILE,
+    ObjectStorageEndpoint,
+    ObjectStorageProbe,
 )
-from mission_control.bootstrap.settings import read_process_settings
+from mission_control.adapters.temporal.temporal_client import TemporalClient
+from mission_control.application.edge.edge_codes import request_invalid
+from mission_control.application.edge.show_status import PROBE_SECONDS
+from mission_control.application.edge.startup import object_storage_check, startup_checks
+from mission_control.bootstrap.serving import RefusedToStart, run_process, start
+from mission_control.bootstrap.settings import BINDS, ProcessSettings
 from mission_control.domain.surface.edge_types import ProcessName, Refusal
-from mission_control.interfaces.http.health import Health, configure_log, make_app, run_process
+from mission_control.interfaces.http.health import Health, make_app
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 PROCESS: ProcessName = "work"
 
 
-async def serve(environment: dict[str, str]) -> int:
-    settings = read_process_settings(PROCESS, environment)
-    pool = AsyncpgLoginPool("mc_unit", settings.database_urls["mc_unit"])
-    assert settings.temporal_address is not None and settings.temporal_namespace is not None
-    assert settings.object_storage is not None
-    temporal = TemporalClient(settings.temporal_address, settings.temporal_namespace)
-    object_storage = ObjectStorageProbe(settings.object_storage)
+async def serve(settings: ProcessSettings) -> int:
+    pool = AsyncpgLoginPool("mc_unit", settings.login_url("mc_unit"))
+    temporal = TemporalClient(
+        settings.text("MC_TEMPORAL_ADDRESS"), settings.text("MC_TEMPORAL_NAMESPACE"), PROBE_SECONDS
+    )
+    try:
+        endpoint = ObjectStorageEndpoint.from_settings(settings.values)
+    except (OSError, ValueError):
+        path = settings.text(KEY_FILE)
+        raise RefusedToStart(request_invalid(PROCESS, "document_unreadable", path=path)) from None
+    object_storage = ObjectStorageProbe(endpoint, PROBE_SECONDS)
     health = Health()
-
-    async def object_storage_check() -> Refusal | None:
-        """The object storage check of build step 1 (7.8); 07's Blob custody's from step 2."""
-        if await object_storage.reachable():
-            return None
-        return edge_refusal("STORE_UNAVAILABLE", PROCESS, reason="object_storage")
 
     async def startup() -> tuple[Refusal, ...]:
         return await startup_checks(
             PROCESS,
             (pool,),
-            (NamedCheck("object_storage", object_storage_check),),
-            environment=environment,
+            (object_storage_check(PROCESS, object_storage.reachable),),
+            environment=settings.values,
             read_version=functions.contract_version,
             minimum=CONTRACT_MIN,
             below=CONTRACT_BELOW,
@@ -63,20 +60,15 @@ async def serve(environment: dict[str, str]) -> int:
         await temporal.wait_connected()
 
     try:
-        return await run_process(make_app(health), settings.bind, health, startup, connect)
+        bind = settings.text(BINDS[PROCESS])
+        return await run_process(make_app(health), bind, health, startup, connect)
     finally:
         await pool.close()
         await object_storage.close()
 
 
 def main() -> int:
-    configure_log()
-    environment = dict(os.environ)
-    refused = settings_refusals(PROCESS, environment)
-    if refused:
-        sys.stderr.write(refusal_line(refused) + "\n")
-        return 1
-    return asyncio.run(serve(environment))
+    return start(PROCESS, serve)
 
 
 if __name__ == "__main__":
