@@ -83,7 +83,8 @@ by Codex or by hand is classified by the first pass and waits in the queue; the 
 commit made through Claude Code, or run `python tools/hooks/second_pass.py --drain`.
 
 To leave a commit out, end its message with the trailer `Second-pass: skip`. To switch both passes off for a
-shell, set `DEV_SECOND_PASS=off`. The Git hook is installed by `make hooks` (`prek install`).
+shell, set `DEV_SECOND_PASS=off`. The Git hooks are installed by `./dev setup`, with the `pre-commit` hook
+that runs `./dev check` and the `commit-msg` hook.
 
 The passes are a net, not the contract. The three reviews at a major commit and the issue's "Done when" still
 decide whether the work is complete.

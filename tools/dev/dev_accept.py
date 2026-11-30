@@ -45,16 +45,21 @@ class CannotRun(Exception):
 
 
 def declared_criteria(file: Path) -> list[str]:
-    """The `CRITERIA` tuple of an acceptance file, read without importing it."""
+    """The `CRITERIA` of an acceptance file, a literal tuple of ids, read without importing it."""
+    name = file.relative_to(ROOT).as_posix()
     for node in ast.parse(file.read_text(encoding="utf-8")).body:
-        target = node.target if isinstance(node, ast.AnnAssign) else None
-        if isinstance(node, ast.Assign) and len(node.targets) == 1:
-            target = node.targets[0]
-        if isinstance(target, ast.Name) and target.id == "CRITERIA" and node.value is not None:
-            value = ast.literal_eval(node.value)
-            if isinstance(value, tuple | list) and all(isinstance(v, str) for v in value):
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+            continue
+        target = node.targets[0]
+        if isinstance(target, ast.Name) and target.id == "CRITERIA":
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError as error:
+                raise CannotRun(f"{name}: CRITERIA must be a literal tuple of ids") from error
+            if isinstance(value, tuple) and all(isinstance(v, str) for v in value):
                 return list(value)
-    raise CannotRun(f"{file.relative_to(ROOT).as_posix()} declares no CRITERIA")
+            raise CannotRun(f"{name}: CRITERIA must be a tuple of ids such as 'AC-1'")
+    raise CannotRun(f"{name} declares no CRITERIA")
 
 
 def built_criteria(key: str) -> set[str]:
@@ -143,10 +148,16 @@ def versions() -> dict[str, object]:
     }
 
 
+def acceptance_file(key: str) -> Path:
+    """A key is written with hyphens and its file with underscores (02, 7.1): 01-architecture is
+    tests/acceptance/test_01_architecture.py."""
+    return ACCEPTANCE / f"test_{key.replace('-', '_')}.py"
+
+
 def accept_one(key: str) -> int:
-    file = ACCEPTANCE / f"test_{key}.py"
+    file = acceptance_file(key)
     if not file.is_file():
-        raise CannotRun(f"there is no acceptance file tests/acceptance/test_{key}.py")
+        raise CannotRun(f"there is no acceptance file {file.relative_to(ROOT).as_posix()}")
     criteria = declared_criteria(file)
     built = built_criteria(key)
     unknown = built - set(criteria)
@@ -183,7 +194,7 @@ def accept_one(key: str) -> int:
 
 def accept(key: str) -> int:
     keys = (
-        sorted(p.stem.removeprefix("test_") for p in ACCEPTANCE.glob("test_*.py"))
+        sorted(p.stem.removeprefix("test_").replace("_", "-") for p in ACCEPTANCE.glob("test_*.py"))
         if key == "all"
         else [key]
     )

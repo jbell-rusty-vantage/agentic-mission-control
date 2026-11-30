@@ -21,7 +21,11 @@ from pathlib import Path
 
 import pytest
 
-CRITERIA = tuple(f"AC-{n}" for n in range(1, 14))
+# 02's acceptance criteria, in the order of its 18.3. A literal: `./dev accept` reads it unimported.
+CRITERIA = (
+    "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7",
+    "AC-8", "AC-9", "AC-10", "AC-11", "AC-12", "AC-13",
+)  # fmt: skip
 
 ROOT = Path(__file__).resolve().parents[2]
 LIST = "tools/quality/waiting.toml"
