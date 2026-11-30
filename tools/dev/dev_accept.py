@@ -113,7 +113,9 @@ def run_tests(uv: str, file: Path, tests: list[str]) -> dict[str, tuple[bool, fl
 def read_head_commit() -> str:
     commit = run_git("rev-parse", "HEAD")
     if commit is None:
-        raise AcceptanceError("git rev-parse HEAD failed: is this a Git working tree?")
+        raise AcceptanceError(
+            "git rev-parse HEAD failed\n  fix: run ./dev accept in a clone of the repository"
+        )
     return commit
 
 

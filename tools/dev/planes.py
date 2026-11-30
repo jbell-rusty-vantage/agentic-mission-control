@@ -32,7 +32,7 @@ Rules, enforced before any connection is opened:
 The ``planes`` commands are standard library only. The ``db`` commands need ``psycopg``
 (the repository environment: ``./dev db`` runs this file through ``uv run`` when needed).
 
-Exit codes: 0 ok, 1 a check or query failed, 2 usage error, 3 not ready (driver, credential
+Exit codes: 0 ok, 1 a query failed, 2 usage error, 3 not ready (driver, credential
 or container missing), 4 refused by policy.
 
 To adopt in another repository: copy this file and ``config/planes.toml`` (keep the planes it

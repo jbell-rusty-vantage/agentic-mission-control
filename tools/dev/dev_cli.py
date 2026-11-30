@@ -236,7 +236,7 @@ def main() -> int:
     )
     sub.add_parser(
         "planes",
-        help="the data-plane registry: list | show PLANE | check (no network)",
+        help="the data-plane registry: list | show PLANE (no network)",
         description="Examples: ./dev planes list   ./dev planes show aieng-db",
         add_help=False,
     )

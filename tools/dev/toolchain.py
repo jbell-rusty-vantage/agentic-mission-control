@@ -17,7 +17,7 @@ def find_uv() -> str | None:
 
 
 def run_git(*args: str, cwd: Path = ROOT) -> str | None:
-    """Git's output with its last newline removed, or None when Git failed."""
+    """Git's output with the white space around it removed, or None when Git failed."""
     done = subprocess.run(
         ["git", "-C", str(cwd), *args],
         capture_output=True,
