@@ -14,15 +14,13 @@ from __future__ import annotations
 import sys
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
-from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.edge.show_status import PROBE_SECONDS
-from mission_control.application.edge.startup import PROCESS_LOGINS, startup_checks
-from mission_control.bootstrap.serving import run_process, start
-from mission_control.bootstrap.settings import BINDS, ProcessSettings
-from mission_control.domain.surface.edge_types import ProcessName, Refusal
+from mission_control.application.edge.startup import PROCESS_LOGINS
+from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
+from mission_control.bootstrap.serving import run_process, start, startup_of
+from mission_control.domain.surface.edge_types import ProcessName
 from mission_control.interfaces.http.health import Health, make_app
-from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 PROCESS: ProcessName = "scheduler"
 
@@ -36,23 +34,14 @@ async def serve(settings: ProcessSettings) -> int:
     )
     health = Health()
 
-    async def startup() -> tuple[Refusal, ...]:
-        return await startup_checks(
-            PROCESS,
-            pools,
-            (),
-            environment=settings.values,
-            read_version=functions.contract_version,
-            minimum=CONTRACT_MIN,
-            below=CONTRACT_BELOW,
-        )
-
     async def connect() -> None:
         await temporal.wait_connected()
 
     try:
         bind = settings.text(BINDS[PROCESS])
-        return await run_process(make_app(health), bind, health, startup, connect)
+        return await run_process(
+            make_app(health), bind, health, startup_of(PROCESS, pools), connect
+        )
     finally:
         for pool in pools:
             await pool.close()

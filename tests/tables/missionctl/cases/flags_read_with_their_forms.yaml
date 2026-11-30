@@ -1,0 +1,25 @@
+# A value flag as its field's type, a switch as true, and the document's exact bytes.
+group: flags
+request:
+- name: name
+  type: string
+  required: true
+- name: count
+  type: integer
+- name: quiet
+  type: boolean
+document_field: manifest
+document: 'kind: workflow
+
+  '
+argv:
+- --name
+- x
+- --count
+- '5'
+- --quiet
+- '{document}'
+fields:
+  name: x
+  count: 5
+  quiet: true

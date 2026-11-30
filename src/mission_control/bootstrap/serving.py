@@ -5,7 +5,13 @@ settings, before anything is built from them; the entry point's modules; then `r
 listens with the health check at 503, runs the start-up checks, and on any refusal prints their
 envelope as one line of JSON on standard error and exits 1, its health check never having answered
 200 (R-01-11); otherwise the health check answers 200 and the process serves. A refusal before the
-process serves is `RefusedToStart`, wherever it is found.
+process serves is `RefusedToStart`, wherever it is found; any other fault before it serves is a
+defect, written to the log and printed as `INTERNAL_ERROR` (R-01-62).
+
+What the four entry points share is here once: their start-up checks (`startup_of`), a file they
+need and cannot read (`unreadable`), and the object storage probe and check of the API and the work
+process (`object_storage_of`), which imports `adapters/storage/` only when called, so that the
+scheduler process loads nothing of it (R-01-18; SD-103).
 """
 
 from __future__ import annotations
@@ -16,15 +22,31 @@ import logging
 import os
 import sys
 from collections.abc import Awaitable, Callable, Coroutine
-from typing import Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import uvicorn
 from starlette.types import ASGIApp
 
-from mission_control.application.edge.startup import refusal_line, settings_refusals
-from mission_control.bootstrap.settings import ProcessSettings, read_settings
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.adapters.postgres.wrappers import functions
+from mission_control.application.edge.edge_codes import edge_refusal, log_event, request_invalid
+from mission_control.application.edge.show_status import PROBE_SECONDS
+from mission_control.application.edge.startup import (
+    STARTUP_LOG,
+    NamedCheck,
+    object_storage_check,
+    refusal_line,
+    settings_refusals,
+    startup_checks,
+)
+from mission_control.bootstrap.process_settings import ProcessSettings, read_settings
 from mission_control.domain.surface.edge_types import ProcessName, Refusal
 from mission_control.interfaces.http.health import Health
+from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
+
+if TYPE_CHECKING:
+    from mission_control.adapters.storage.object_storage_probe import ObjectStorageProbe
 
 Startup = Callable[[], Awaitable[tuple[Refusal, ...]]]
 Background = Callable[[], Coroutine[Any, Any, None]]
@@ -37,6 +59,60 @@ class RefusedToStart(Exception):
     def __init__(self, *refusals: Refusal) -> None:
         super().__init__(refusals[0].why)
         self.refusals = refusals
+
+
+def unreadable(process: str, path: str | Path, error: BaseException) -> RefusedToStart:
+    """A file the process needs and cannot read: the cause written to the log, and the refusal
+    `REQUEST_INVALID`, `document_unreadable`, naming the file and nothing of the cause."""
+    log_event(
+        "start_refused",
+        level=logging.ERROR,
+        logger=STARTUP_LOG,
+        process=process,
+        file=str(path),
+        fault=type(error).__name__,
+        detail=str(error),
+    )
+    return RefusedToStart(request_invalid(process, "document_unreadable", path=str(path)))
+
+
+def startup_of(
+    process: ProcessName,
+    pools: tuple[AsyncpgLoginPool, ...],
+    checks: tuple[NamedCheck, ...] = (),
+) -> Startup:
+    """A8's steps 1 to 3 for an entry point: its pools, then its checks."""
+
+    async def startup() -> tuple[Refusal, ...]:
+        return await startup_checks(
+            process,
+            pools,
+            checks,
+            read_version=functions.contract_version,
+            minimum=CONTRACT_MIN,
+            below=CONTRACT_BELOW,
+        )
+
+    return startup
+
+
+def object_storage_of(
+    process: ProcessName, settings: ProcessSettings
+) -> tuple[ObjectStorageProbe, NamedCheck]:
+    """The object storage probe of 7.3 and the check of 7.8, over the endpoint the settings name;
+    a key file that cannot be read refuses the start."""
+    from mission_control.adapters.storage.object_storage_probe import (  # the scheduler loads none
+        KEY_FILE,
+        ObjectStorageEndpoint,
+        ObjectStorageProbe,
+    )
+
+    try:
+        endpoint = ObjectStorageEndpoint.from_settings(settings.values)
+    except (OSError, ValueError) as error:
+        raise unreadable(process, settings.text(KEY_FILE), error) from None
+    probe = ObjectStorageProbe(endpoint, PROBE_SECONDS)
+    return probe, object_storage_check(process, probe.reachable)
 
 
 def write_refusals(refusals: tuple[Refusal, ...]) -> None:
@@ -126,4 +202,15 @@ def start(
         return asyncio.run(serve(read_settings(process, environment)))
     except RefusedToStart as error:
         write_refusals(error.refusals)
+        return 1
+    except Exception as error:  # any other fault: a defect, logged, in the refusal shape
+        log_event(
+            "fault",
+            level=logging.ERROR,
+            error=error,
+            logger=STARTUP_LOG,
+            process=process,
+            fault=type(error).__name__,
+        )
+        write_refusals((edge_refusal("INTERNAL_ERROR", process),))
         return 1

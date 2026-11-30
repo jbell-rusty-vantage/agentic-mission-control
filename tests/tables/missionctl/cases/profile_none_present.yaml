@@ -1,0 +1,8 @@
+# No profile: UNAUTHENTICATED, with missionctl as its what.
+group: profile
+files: {}
+chosen: null
+refusal:
+  code: UNAUTHENTICATED
+  reason: null
+  what: 'missionctl: The call carried no credential that Mission Control accepts.'

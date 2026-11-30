@@ -11,13 +11,10 @@ from __future__ import annotations
 import sys
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
-from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.edge.startup import startup_checks
-from mission_control.bootstrap.serving import run_process, start
-from mission_control.bootstrap.settings import BINDS, ProcessSettings
-from mission_control.domain.surface.edge_types import ProcessName, Refusal
+from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
+from mission_control.bootstrap.serving import run_process, start, startup_of
+from mission_control.domain.surface.edge_types import ProcessName
 from mission_control.interfaces.http.health import Health, make_app
-from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 PROCESS: ProcessName = "ingress"
 
@@ -25,20 +22,9 @@ PROCESS: ProcessName = "ingress"
 async def serve(settings: ProcessSettings) -> int:
     pool = AsyncpgLoginPool("mc_ingress", settings.login_url("mc_ingress"))
     health = Health()
-
-    async def startup() -> tuple[Refusal, ...]:
-        return await startup_checks(
-            PROCESS,
-            (pool,),
-            (),
-            environment=settings.values,
-            read_version=functions.contract_version,
-            minimum=CONTRACT_MIN,
-            below=CONTRACT_BELOW,
-        )
-
     try:
-        return await run_process(make_app(health), settings.text(BINDS[PROCESS]), health, startup)
+        bind = settings.text(BINDS[PROCESS])
+        return await run_process(make_app(health), bind, health, startup_of(PROCESS, (pool,)))
     finally:
         await pool.close()
 

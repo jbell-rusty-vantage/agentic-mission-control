@@ -130,7 +130,7 @@ Built / specified / goal: Human Gate, run-level waits, `satisfy_wait`, held exha
   [reducer](../../src/mission_control/domain/policies/reducer.py),
   [program contracts](../../src/mission_control/domain/programs/contracts.py) (`FamilyBoundaryCommandKind`).
 - [Decision repository](../../src/mission_control/adapters/postgres/runtime/stage3_kernel_repository.py),
-  [approval gateway](../../src/mission_control/adapters/realtime/postgres_redis.py),
+  the approval gateway (`adapters/realtime/postgres_redis.py`, deleted with Redis in MCB-3),
   [kernel decision contracts](../../src/mission_control/domain/graph_runtime/kernel.py).
 - [Human Gates](human-gates.md) for the control activation, service and evidence.
 - Stage-3 kernel PostgreSQL proof.

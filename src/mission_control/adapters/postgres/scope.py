@@ -2,11 +2,14 @@
 
 The convention every generated wrapper keeps: a transaction is bound to one tenant by
 `set_config('mc.tenant_id', <tenant>, true)`, for the transaction only, and by nothing else
-(R-01-25, R-01-26). Only this file names that setting. A generated wrapper calls exactly one of
-`call_function`, `run_read` and `call_installation_function`; a handler passes `scope_of(call)`.
+(R-01-25, R-01-26). Of 01's code, only this file names that setting (7.7 rule 4); today's helpers
+in `run_control/canonical.py` still set it for the files of the waiting list that call them, and
+go with them. A generated wrapper calls exactly one of `call_function`, `run_read` and
+`call_installation_function`; a handler passes `scope_of(call)`.
 
-The statements here are the only SQL text in `mission_control` outside the generated wrappers. A
-function's name is a constant the wrapper passes, held to `^[a-z][a-z0-9_]{0,62}$`, and each
+The statements here are the only SQL text of 01's code outside the generated wrappers; today's
+adapters on the waiting list still hold their own until their owners refactor them. A function's
+name is a constant the wrapper passes, held to `^[a-z][a-z0-9_]{0,62}$`, and each
 argument is one numbered parameter: no value is ever part of the text.
 
 `AsyncpgLoginPool` is the pool of one login a process holds (`PROCESS_LOGINS`, 7.8). It connects

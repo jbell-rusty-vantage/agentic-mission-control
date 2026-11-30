@@ -1,0 +1,26 @@
+# A passing STORE_UNAVAILABLE from the API, then the reply: repeated.
+group: server
+tries: 2
+waits:
+- 0.5
+reply:
+  answer: 2
+answers:
+- request_id: table.request:1
+  refusals:
+  - code: STORE_UNAVAILABLE
+    reason: database
+    where: ''
+    what: 'walk_entry: STORE_UNAVAILABLE'
+    why: given by the server
+    retry_safe: true
+    remedy:
+      text: given by the server
+      edit: null
+    see: refusal:STORE_UNAVAILABLE
+    kind: passing
+    fingerprint: sha256:2222222222222222222222222222222222222222222222222222222222222222
+    detail_ref: null
+- request_id: table.request:1
+  reply:
+    answer: 2

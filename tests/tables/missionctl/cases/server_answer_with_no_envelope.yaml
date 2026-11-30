@@ -1,0 +1,15 @@
+# An answer that is no envelope counts as no answer: three tries, then handed over.
+group: server
+tries: 3
+waits:
+- 0.5
+- 2.0
+answers:
+- detail: not found
+- detail: not found
+- detail: not found
+refusal:
+  code: SERVICE_UNAVAILABLE
+  reason: mission_control
+  kind: needs_person
+  retry_safe: false

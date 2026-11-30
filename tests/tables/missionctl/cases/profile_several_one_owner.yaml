@@ -1,0 +1,7 @@
+# Several, no flag, and exactly one of kind owner: the owner's.
+group: profile
+chosen: null
+server: http://127.0.0.1:8700
+files:
+  a.json: '{"server": "http://agent", "token": "t", "kind": "agent"}'
+  b.json: '{"server": "http://127.0.0.1:8700", "token": "t"}'

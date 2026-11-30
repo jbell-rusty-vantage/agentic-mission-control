@@ -1,0 +1,6 @@
+# One profile and no flag: that one.
+group: profile
+files:
+  belllabs-local.json: '{"server": "http://127.0.0.1:8700", "token": "t"}'
+chosen: null
+server: http://127.0.0.1:8700

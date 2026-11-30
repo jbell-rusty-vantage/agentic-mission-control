@@ -1,0 +1,9 @@
+# --profile naming no file: UNAUTHENTICATED.
+group: profile
+files:
+  belllabs-local.json: '{"server": "http://127.0.0.1:8700", "token": "t"}'
+chosen: other
+refusal:
+  code: UNAUTHENTICATED
+  reason: null
+  what: 'missionctl: The call carried no credential that Mission Control accepts.'

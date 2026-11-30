@@ -188,7 +188,7 @@ WHY: Mapping[str, str] = MappingProxyType(
         "profile_unclear": "No one `missionctl` profile could be read: {found}.",
         "installation_mismatch": "The seed file names `{named}`, and the installation holds "
         "`{held}`.",
-        "principal_revoked": "The principal of the agent `{name}` is revoked, and no credential "
+        "principal_revoked": "The principal of the agent `{agent}` is revoked, and no credential "
         "is minted for it.",
         "changed": "{changes}",
         "client_too_old": "This server no longer holds the operations of release `{release}`.",
@@ -210,7 +210,7 @@ WHY: Mapping[str, str] = MappingProxyType(
         "not including, `{below}`.",
         "another_version_held": "The database is at contract version `{version}`; this release "
         "installs `{installs}`.",
-        "registry_refused": "The operation registry refused the entry `{name}`: `{reason}`.",
+        "registry_refused": "The operation registry refused the entry `{entry}`: `{cause}`.",
         "shipped_snapshot_unreadable": "The shipped snapshot `{path}` could not be read: {cause}.",
         "shipped_snapshot_differs": "The registry of release `{release}` ({hash}) differs from "
         "the snapshot it shipped, release `{shipped_release}` ({shipped_hash}).",
@@ -220,6 +220,11 @@ WHY: Mapping[str, str] = MappingProxyType(
 
 # A6 step 3 and 5.5: the remedy of a passing fault `repeat_passing` hands over to a person.
 HANDED_OVER_REMEDY = "Tell the person: {reason} could not be reached after {tries} tries."
+
+
+# The remedies the edge gives where a case asks for another than its code's (7.6: `missionctl`, at
+# the release `dev`, refuses a missing snapshot "with the remedy 'run `./dev docs`'").
+REMEDY: Mapping[str, str] = MappingProxyType({"run_dev_docs": "Run `./dev docs`."})
 
 
 def why_of(key: str, **words: object) -> str:
@@ -257,13 +262,15 @@ def edge_refusal(
     reason: str | None = None,
     why: str | None = None,
     why_key: str | None = None,
-    **words: object,
+    remedy_key: str | None = None,
+    **words: str,
 ) -> Refusal:
     """A refusal of the edge, filled as 01's 5.5 gives: `where` empty, `what` the name as the
     caller sent it (or the fixed word that stands for it), a colon and the code's meaning, the
-    code's remedy with no edit. Its `why` is `why` when given, else the sentence of `WHY` under
-    `why_key`, else under the reason, else under the code, with `words` filled in. A reason that
-    is not one of the code's raises ValueError: a defect of the caller."""
+    code's remedy with no edit, or the remedy of `REMEDY` under `remedy_key`. Its `why` is `why`
+    when given, else the sentence of `WHY` under `why_key`, else under the reason, else under the
+    code, with `words` filled in. A reason that is not one of the code's raises ValueError: a
+    defect of the caller."""
     facts = EDGE_CODES[code]
     if reason is not None and not facts.open_reasons and reason not in facts.reasons:
         raise ValueError(f"{reason} is not a reason of {code}")
@@ -277,7 +284,7 @@ def edge_refusal(
         what=f"{name}: {facts.meaning}",
         why=why,
         retry_safe=facts.retry_safe,
-        remedy=Remedy(text=facts.remedy, edit=None),
+        remedy=Remedy(text=facts.remedy if remedy_key is None else REMEDY[remedy_key], edit=None),
         see=f"refusal:{code}",
         kind=facts.kind,
         fingerprint=fingerprint(code, reason, "", None),
@@ -285,9 +292,12 @@ def edge_refusal(
     )
 
 
-def request_invalid(name: str, reason: str, **words: object) -> Refusal:
-    """`REQUEST_INVALID` with a reason, its `why` the reason's sentence with `words` filled in."""
-    return edge_refusal("REQUEST_INVALID", name, reason=reason, why=why_of(reason, **words))
+def request_invalid(
+    name: str, reason: str, *, remedy_key: str | None = None, **words: str
+) -> Refusal:
+    """`REQUEST_INVALID` with a reason, its `why` chosen by `edge_refusal` (the reason's sentence)
+    with `words` filled in, and its remedy the code's, or `REMEDY[remedy_key]`."""
+    return edge_refusal("REQUEST_INVALID", name, reason=reason, remedy_key=remedy_key, **words)
 
 
 def log_event(

@@ -1,0 +1,10 @@
+# A document path that cannot be read: document_unreadable, naming the path.
+group: flags
+request: []
+document_field: manifest
+argv:
+- no-such-file.yaml
+refusal:
+  code: REQUEST_INVALID
+  reason: document_unreadable
+  why: The file `no-such-file.yaml` could not be read.

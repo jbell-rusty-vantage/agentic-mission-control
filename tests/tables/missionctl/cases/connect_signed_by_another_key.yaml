@@ -1,0 +1,9 @@
+# A credential signed by another key: refused UNAUTHENTICATED.
+group: connect
+auth:
+  token: stranger
+refusal:
+  message: UNAUTHENTICATED
+  code: UNAUTHENTICATED
+  reason: null
+  what: 'connect: The call carried no credential that Mission Control accepts.'

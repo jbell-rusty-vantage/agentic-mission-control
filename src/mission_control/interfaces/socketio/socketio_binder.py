@@ -3,12 +3,13 @@
 It calls the Operation dispatcher's `authenticate` when a connection opens, and no more: the one
 verifier stands in front of this surface too. A connection whose credential the verifier refuses
 is refused at connect: the client is given the refusal's code as the message and the envelope
-as the data of its `connect_error`. A
-subscription is opened by an operation like any other; what flows on a connection afterwards, and
-the re-check of the credential while it is open, are 18's.
+as the data of its `connect_error`. A subscription is opened by an operation like any other; what
+flows on a connection afterwards, and the re-check of the credential while it is open, are 18's.
 
 The credential is the `token` of the connection's `auth` object, or the `Authorization: Bearer`
-header of its first request; `request_id` in `auth` is the request id, as on the other surfaces.
+header of its first request. `request_id` in `auth` is the request id, as on the other surfaces:
+a string passes as given, anything else as `""`, and the dispatcher refuses one of another form
+(A5, step 0), so a stated id is never replaced in silence.
 The namespace is the default one, `/`, at the path `/socket.io` of the API process.
 """
 
@@ -45,7 +46,11 @@ class SocketIoBinder:
             else bearer_of(environ.get("HTTP_AUTHORIZATION")),
             transport="socketio",
             client_release=None,
-            request_id=request_id if isinstance(request_id, str) else None,
+            request_id=None
+            if request_id is None
+            else request_id
+            if isinstance(request_id, str)
+            else "",
         )
         request_id_used, call = await self.dispatcher.authenticate(presented, WHAT)
         if isinstance(call, Refusal):

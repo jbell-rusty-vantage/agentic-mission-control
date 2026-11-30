@@ -5,7 +5,7 @@ Apply scope on every acquired connection, including after pool reset. Runtime an
 family-writer roles are distinct; do not use schema-owner credentials as a fallback.
 
 Every statement is schema-qualified to mission_control or mission_control_search
-and runs inside an explicit transaction after scope.apply_scope (or the catalog
+and runs in an explicit transaction bound by scope.py (01, 7.7), or by today's run_control.canonical.apply_scope (or its catalog
 variant); forced RLS denies missing context. Never reference legacy schemas or
 fall back to them.
 

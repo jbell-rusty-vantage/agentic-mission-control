@@ -17,7 +17,6 @@ checks and the serving.
 from __future__ import annotations
 
 import json
-import logging
 import sys
 from datetime import UTC, datetime
 from importlib import resources
@@ -26,19 +25,8 @@ from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
 from mission_control.adapters.local.seed_principals import SeedFileRefused, SeedPrincipals
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.adapters.storage.object_storage_probe import (
-    KEY_FILE,
-    ObjectStorageEndpoint,
-    ObjectStorageProbe,
-)
 from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.edge.edge_codes import (
-    edge_code_facts,
-    edge_refusal,
-    log_event,
-    request_invalid,
-    why_of,
-)
+from mission_control.application.edge.edge_codes import edge_code_facts, edge_refusal
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
 from mission_control.application.edge.request_verifier import RequestVerifier
@@ -48,14 +36,17 @@ from mission_control.application.edge.show_status import (
     make_show_status,
     show_status_entry,
 )
-from mission_control.application.edge.startup import (
-    object_storage_check,
-    snapshot_refusal,
-    startup_checks,
+from mission_control.application.edge.startup import snapshot_refusal
+from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
+from mission_control.bootstrap.serving import (
+    RefusedToStart,
+    object_storage_of,
+    run_process,
+    start,
+    startup_of,
+    unreadable,
 )
-from mission_control.bootstrap.serving import RefusedToStart, run_process, start
-from mission_control.bootstrap.settings import BINDS, ProcessSettings
-from mission_control.domain.surface.edge_types import ProcessName, Refusal, RegistrySnapshot
+from mission_control.domain.surface.edge_types import ProcessName, RegistrySnapshot
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
     RegistryError,
@@ -65,10 +56,9 @@ from mission_control.interfaces.http.api_binder import ApiBinder
 from mission_control.interfaces.http.health import Health, make_app
 from mission_control.interfaces.mcp.mcp_binder import McpBinder
 from mission_control.interfaces.socketio.socketio_binder import SocketIoBinder
-from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN, RELEASE
+from mission_control.release import RELEASE
 
 PROCESS: ProcessName = "api"
-_LOG = logging.getLogger("mission_control.startup")
 
 
 class SystemClock:
@@ -76,38 +66,18 @@ class SystemClock:
         return datetime.now(UTC)
 
 
-def unreadable(path: object, error: Exception) -> RefusedToStart:
-    """A file the process needs and cannot read: refused, and the cause written to the log."""
-    log_event(
-        "start_refused",
-        level=logging.ERROR,
-        logger=_LOG,
-        process=PROCESS,
-        file=str(path),
-        fault=type(error).__name__,
-        detail=str(error),
-    )
-    return RefusedToStart(request_invalid(PROCESS, "document_unreadable", path=str(path)))
-
-
 def load_shipped() -> RegistrySnapshot | None:
     """The snapshot a cut release ships, `mission_control/shipped/registry.json`, its hash
     computed again by `snapshot_from_json`; None at the release `dev`, where nothing is shipped
-    (A2). A file that is missing, or whose hash is not its own, refuses the start."""
+    (A2). A file that is missing, or whose hash is not its own, refuses the start, as any file the
+    process needs and cannot read: the cause in the log, none of it in the refusal."""
     if RELEASE == "dev":
         return None
     shipped = resources.files("mission_control") / "shipped" / "registry.json"
     try:
         return snapshot_from_json(json.loads(shipped.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
-        refusal = edge_refusal(
-            "INTERNAL_ERROR",
-            PROCESS,
-            why_key="shipped_snapshot_unreadable",
-            path=str(shipped),
-            cause=str(error),
-        )
-        raise RefusedToStart(refusal) from None
+        raise unreadable(PROCESS, str(shipped), error) from None
 
 
 class ApiProcess:
@@ -121,18 +91,19 @@ class ApiProcess:
             settings.text("MC_TEMPORAL_NAMESPACE"),
             PROBE_SECONDS,
         )
-        try:
-            endpoint = ObjectStorageEndpoint.from_settings(settings.values)
-        except (OSError, ValueError) as error:
-            raise unreadable(settings.text(KEY_FILE), error) from None
-        self.object_storage = ObjectStorageProbe(endpoint, PROBE_SECONDS)
+        self.object_storage, self.object_storage_check = object_storage_of(PROCESS, settings)
         registry = OperationRegistry()
         try:
             registry.register(show_status_entry(make_show_status(self.give_sources)))
             self.snapshot = registry.snapshot(RELEASE, edge_code_facts())
         except RegistryError as error:
-            why = why_of("registry_refused", name=error.name or "", reason=error.reason)
-            refusal = edge_refusal("INTERNAL_ERROR", PROCESS, why=why)
+            refusal = edge_refusal(
+                "INTERNAL_ERROR",
+                PROCESS,
+                why_key="registry_refused",
+                entry=error.name or "",
+                cause=error.reason,
+            )
             raise RefusedToStart(refusal) from None
         refused = snapshot_refusal(self.snapshot, load_shipped())
         if refused is not None:
@@ -161,30 +132,21 @@ class ApiProcess:
         try:
             keys = LocalIssuerKeys.from_file(jwks, settings.issuer)
         except (OSError, ValueError) as error:
-            raise unreadable(jwks, error) from None
+            raise unreadable(PROCESS, jwks, error) from None
         try:
             principals = SeedPrincipals.from_file(seed, settings.issuer)
         except (OSError, SeedFileRefused) as error:
-            raise unreadable(seed, error) from None
+            raise unreadable(PROCESS, seed, error) from None
         return RequestVerifier(keys, principals, OwnerAuthority(), SystemClock())
 
     async def contract_version(self) -> str | None:
-        return str(await functions.contract_version(self.pool))
+        """`contract_version()`; None when it gives NULL, as when it does not answer."""
+        version = await functions.contract_version(self.pool)
+        return None if version is None else str(version)
 
     async def database_answers(self) -> bool:
         await functions.contract_version(self.pool)
         return True
-
-    async def startup(self) -> tuple[Refusal, ...]:
-        return await startup_checks(
-            PROCESS,
-            (self.pool,),
-            (object_storage_check(PROCESS, self.object_storage.reachable),),
-            environment=self.settings.values,
-            read_version=functions.contract_version,
-            minimum=CONTRACT_MIN,
-            below=CONTRACT_BELOW,
-        )
 
     async def serve(self) -> int:
         health = Health()
@@ -192,8 +154,9 @@ class ApiProcess:
         mcp = McpBinder(self.dispatcher, self.snapshot)
         sockets = SocketIoBinder(self.dispatcher)
         app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes()]))
+        startup = startup_of(PROCESS, (self.pool,), (self.object_storage_check,))
         try:
-            return await run_process(app, self.settings.text(BINDS[PROCESS]), health, self.startup)
+            return await run_process(app, self.settings.text(BINDS[PROCESS]), health, startup)
         finally:
             await self.pool.close()
             await self.object_storage.close()

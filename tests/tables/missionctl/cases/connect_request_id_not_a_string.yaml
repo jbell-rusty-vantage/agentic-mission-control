@@ -1,0 +1,10 @@
+# A request id that is not a string is refused, never replaced in silence.
+group: connect
+auth:
+  token: owner
+  request_id: 7
+refusal:
+  message: REQUEST_INVALID
+  code: REQUEST_INVALID
+  reason: wrong_type
+  what: 'connect: The request does not fit the operation.'

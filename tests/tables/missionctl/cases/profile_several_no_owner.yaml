@@ -1,0 +1,10 @@
+# Several, no flag, and not exactly one of kind owner: profile_unclear.
+group: profile
+chosen: null
+files:
+  a.json: '{"server": "http://127.0.0.1:8700", "token": "t"}'
+  b.json: '{"server": "http://127.0.0.1:8700", "token": "t"}'
+refusal:
+  code: REQUEST_INVALID
+  reason: profile_unclear
+  why: 'No one `missionctl` profile could be read: `a.json`, `b.json`, and not one of kind `owner`.'

@@ -40,7 +40,7 @@ SERVICE                   ?=
 	infra-up infra-down infra-restart infra-ps infra-logs infra-pull infra-config \
 	db-up temporal-up temporal-only-up temporal-only-down temporal-ui temporal \
 	psql psql-temporal \
-	server worker agent-server health openapi socketio-smoke missionctl \
+	server worker agent-server health missionctl \
 	local-infra image \
 	fmt fmt-check lint lint-fix typecheck typecheck-fast typecheck-watch typecheck-daemon \
 	deps-check audit links precommit skills-references skills-manifest skills-check \
@@ -93,7 +93,7 @@ doctor: ## Print tool versions and check the local toolchain
 	@echo "compose: $$($(COMPOSE) version)"
 
 # ========================================================================================
-##@ Infrastructure (Docker Compose: PostgreSQL + pgvector, Redis, Temporal, Temporal UI)
+##@ Infrastructure of today's docker-compose.yml (the biotech-* stack; not ./dev up's)
 
 infra-up: ## Start all compose services detached and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -159,15 +159,7 @@ agent-server: ## Start the bounded Agent Server (langgraph dev)
 health: ## Probe the API process's health check, GET /healthz (01, 7.8)
 	curl -fsS -o /dev/null -w '%{http_code}\n' http://$(HOST):$(PORT)/healthz
 
-openapi: ## Download the OpenAPI document to .scratch/openapi.json
-	@mkdir -p .scratch
-	curl -fsS http://$(HOST):$(PORT)/openapi.json -o .scratch/openapi.json
-	@echo "wrote .scratch/openapi.json"
-
-socketio-smoke: ## Run the Socket.IO smoke client against the API
-	$(RUN) python scripts/socketio_smoke.py
-
-missionctl: ## Run the authenticated CLI, e.g. make missionctl ARGS="run inspect RUN_ID"
+missionctl: ## Run missionctl, e.g. make missionctl ARGS="show_status --json"
 	$(RUN) missionctl $(ARGS)
 
 # ========================================================================================
@@ -262,7 +254,7 @@ clean: ## Remove tool caches, coverage output and __pycache__ (never .venv or vo
 dev: ## The local stack of deployments/local/compose.yaml, installed: ./dev up (02, 7.4)
 	./dev up
 
-up: infra-up preflight server ## infra-up -> preflight -> server
+up: dev ## Alias for dev: the local stack, the installer and the four processes
 
 down: infra-down ## Alias for infra-down
 

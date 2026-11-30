@@ -1,0 +1,17 @@
+# A required flag that is not given: missing_field, naming the flag.
+group: flags
+request:
+- name: name
+  type: string
+  required: true
+- name: count
+  type: integer
+- name: quiet
+  type: boolean
+argv:
+- --count
+- '5'
+refusal:
+  code: REQUEST_INVALID
+  reason: missing_field
+  why: The request lacks the field `--name`.

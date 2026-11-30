@@ -118,7 +118,8 @@ cloud or production deployment is a proposal ([deployment](deployment.md)).
   worker maintenance tests,
   versioning tests.
 - Canonical Agent Server profile proofs.
-- [Realtime entrypoint](../../src/mission_control/bootstrap/realtime.py),
+- The realtime entrypoint (`bootstrap/realtime.py`, deleted in MCB-3: replaced by the
+  [Socket.IO binder](../../src/mission_control/interfaces/socketio/socketio_binder.py)),
   [preflight and readiness](../../src/mission_control/bootstrap/preflight.py),
   [run launch cluster binding](../../src/mission_control/application/execution/run_launch.py),
   [cluster binding store](../../src/mission_control/adapters/postgres/run_control/cluster_bindings.py).

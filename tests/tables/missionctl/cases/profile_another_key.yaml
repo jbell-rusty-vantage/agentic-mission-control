@@ -1,0 +1,10 @@
+# A file holding a key other than server, token and kind: profile_unclear.
+group: profile
+chosen: null
+files:
+  belllabs-local.json: '{"server": "s", "token": "t", "user": "john"}'
+refusal:
+  code: REQUEST_INVALID
+  reason: profile_unclear
+  why: 'No one `missionctl` profile could be read: `belllabs-local.json` holds a key other than `server`,
+    `token` and `kind`.'

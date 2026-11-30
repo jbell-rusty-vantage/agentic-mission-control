@@ -1,0 +1,9 @@
+# The seed file of missionctl's table (01, 5.7): one tenant and its owner, a person.
+installation: belllabs-table
+tenant:
+  id: 6f0c2b0e-8b0f-4c57-9a55-0d6f3c1d2a11
+  application: ai-engineer
+  slug: john
+owner:
+  principal: 0b7f0a52-1f3e-4d8a-b0a4-7d2f6e9c4c21
+  subject: owner

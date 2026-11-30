@@ -1,0 +1,25 @@
+# A fixable refusal from the API is given at once: one try.
+group: server
+tries: 1
+waits: []
+answers:
+- request_id: table.request:1
+  refusals:
+  - code: REQUEST_INVALID
+    reason: unknown_field
+    where: ''
+    what: 'walk_entry: REQUEST_INVALID'
+    why: given by the server
+    retry_safe: false
+    remedy:
+      text: given by the server
+      edit: null
+    see: refusal:REQUEST_INVALID
+    kind: fixable
+    fingerprint: sha256:2222222222222222222222222222222222222222222222222222222222222222
+    detail_ref: null
+refusal:
+  code: REQUEST_INVALID
+  reason: unknown_field
+  kind: fixable
+  retry_safe: false

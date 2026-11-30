@@ -25,8 +25,8 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 from typing import Any, cast
@@ -88,8 +88,10 @@ def load_snapshot() -> RegistrySnapshot:
     try:
         return snapshot_from_json(json.loads(source.read_text(encoding="utf-8")))
     except (OSError, ValueError):
-        refusal = request_invalid(WHAT, "document_unreadable", path=str(source))
-        raise Refused(replace(refusal, remedy=Remedy(text="Run `./dev docs`."))) from None
+        refusal = request_invalid(
+            WHAT, "document_unreadable", remedy_key="run_dev_docs", path=str(source)
+        )
+        raise Refused(refusal) from None
 
 
 # ---------------------------------------------------------------------------- the arguments
@@ -136,8 +138,10 @@ def read_globals(argv: Sequence[str]) -> Arguments:
     return found
 
 
-def convert(value: str, schema: JsonValue, flag: str, name: str) -> JsonValue:
-    """A flag's text as its field's schema asks: a number, an integer, or the text."""
+def convert(value: str, schema: JsonValue) -> JsonValue:
+    """A flag's text as its field's schema asks: an integer or a number when it reads as one, and
+    otherwise the text as given, which the edge's `parse` refuses with its own words when the field
+    takes no text (A5, `parse` step 4)."""
     kind = schema.get("type") if isinstance(schema, dict) else None
     try:
         if kind == "integer":
@@ -145,9 +149,7 @@ def convert(value: str, schema: JsonValue, flag: str, name: str) -> JsonValue:
         if kind == "number":
             return float(value)
     except ValueError:
-        raise Refused(
-            request_invalid(name, "wrong_type", field=flag, expected=f"a value of type {kind}")
-        ) from None
+        return value
     return value
 
 
@@ -160,6 +162,7 @@ def read_flags(
     raw = snapshot.entries[name].request_schema.get("properties")
     schemas = raw if isinstance(raw, dict) else {}
     fields: dict[str, JsonValue] = {}
+    repeated: dict[str, list[JsonValue]] = {}
     positional: list[str] = []
     index = 0
     while index < len(tokens):
@@ -190,11 +193,10 @@ def read_flags(
         elif spec.form == "repeat":
             items = schemas.get(spec.field, {})
             item = items.get("items") if isinstance(items, dict) else None
-            held = fields.setdefault(spec.field, [])
-            assert isinstance(held, list)
-            held.append(convert(value, item, flag, name))
+            repeated.setdefault(spec.field, []).append(convert(value, item))
         else:
-            fields[spec.field] = convert(value, schemas.get(spec.field), flag, name)
+            fields[spec.field] = convert(value, schemas.get(spec.field))
+    fields.update(repeated)
     for spec in command.flags:
         if spec.required and spec.field not in fields:
             raise Refused(request_invalid(name, "missing_field", field=spec.flag))
@@ -255,12 +257,12 @@ def read_profile_file(path: Path) -> Profile:
     return Profile(server=server, token=token, kind=kind or "owner")
 
 
-def read_profile(chosen: str | None) -> Profile:
+def read_profile(chosen: str | None, folder: Path | None = None) -> Profile:
     """5.8: `--profile` picks one; with none, the one present, or with several the one of kind
-    `owner`; with none present, `UNAUTHENTICATED`."""
-    folder = profiles_folder()
+    `owner`; with none present, `UNAUTHENTICATED`. `folder` is `<home>/.missionctl` unless given."""
+    folder = profiles_folder() if folder is None else folder
     if chosen is not None:
-        path = profile_path(chosen)
+        path = folder / f"{chosen}.json"
         if not path.is_file():
             raise Refused(edge_refusal("UNAUTHENTICATED", WHAT))
         return read_profile_file(path)
@@ -361,15 +363,20 @@ async def call_server(
     fields: Mapping[str, JsonValue],
     document: bytes | None,
     request_id: str,
+    *,
+    transport: httpx.AsyncBaseTransport | None = None,
+    wait: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> DispatchResult:
+    """The request to the API, through `repeat_passing` (A6): every try with the one request id.
+    `transport` and `wait` are httpx's and asyncio's unless given."""
     route = next(route for route in routes(snapshot) if route.name == name)
     call = Call(server.rstrip("/") + route.path, name, fields, route.document_field, document)
-    async with httpx.AsyncClient(timeout=TRY_SECONDS) as client:
+    async with httpx.AsyncClient(timeout=TRY_SECONDS, transport=transport) as client:
 
         async def once(given: str) -> DispatchResult:
             return await send(client, call, profile.token, given)
 
-        return await repeat_passing(once, request_id)
+        return await repeat_passing(once, request_id, wait=wait)
 
 
 # --------------------------------------------------------------------------------- the output
@@ -383,7 +390,8 @@ def render(document: Mapping[str, JsonValue]) -> str:
         lines += [f"{key}: {json.dumps(value)}" for key, value in reply.items()]
     refusals = document.get("refusals")
     for item in refusals if isinstance(refusals, list) else []:
-        assert isinstance(item, dict)
+        if not isinstance(item, dict):
+            continue
         remedy = item["remedy"]
         reason = f" ({item['reason']})" if item.get("reason") else ""
         lines.append(f"{item['code']}{reason}: {item['what']}")

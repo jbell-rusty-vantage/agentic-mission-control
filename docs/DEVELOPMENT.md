@@ -78,12 +78,11 @@ optional groups you added by hand. The Makefile therefore uses `uv run --no-sync
 | Temporal-only stack | `make temporal-only-up` | same ports; never alongside the main stack |
 | Mission Control API (`mission_control.bootstrap.api_process`) | `./dev up`, `./dev restart api` | `MC_API_BIND` (`http://127.0.0.1:8700` locally), `GET /healthz` |
 | Scheduler, work and Signal ingress processes | `./dev up`, `./dev restart <process>` | their health checks only (`GET /healthz`) |
-| Local production-shaped stack (API + worker, background) | `make local-install`, `make local-up`, `make local-eval`, `make local-down` | `http://127.0.0.1:<PORT>` |
 | Agent Server (`langgraph dev`) | `make agent-server` | `http://127.0.0.1:2024` |
-| Coordinator MCP (Streamable HTTP) | `make mcp-server` | `http://127.0.0.1:8010/mcp` |
+| MCP server (streamable HTTP, generated from the registry; 01, 7.4) | served by the API process (`./dev up`) | `/mcp` on `MC_API_BIND` |
 
-`make dev` starts the compose stack, waits for health (`scripts/dev/wait_for_services.py`)
-and prints the per-terminal commands.
+`make dev` runs `./dev up`: the local stack of `deployments/local/compose.yaml`, the installer
+and the four processes, each waited on at `GET /healthz` (02, 7.4); `./dev down` stops it.
 `make infra-down` removes containers but keeps volumes; there is deliberately no target
 that deletes volumes.
 
@@ -96,53 +95,14 @@ mission_control.bootstrap.<process>_process` (`api`, `scheduler`, `work`, `ingre
 starts them and waits on each `GET /healthz`; `./dev restart <process>` starts one again.
 `missionctl` (`mission_control.interfaces.cli`) reads the profile the installer writes.
 
-### Local production-shaped stack
+### Local production-shaped stack (deleted)
 
-One application's API and worker, started from the real entrypoints against local
-infrastructure only (a loopback PostgreSQL 17 and the local Temporal server). Nothing reads the
-repository `.env`: the processes get operating-system essentials plus the installation's own
-env file, whose `MISSION_CONTROL_HOME` is the installation directory.
-
-```powershell
-make local-infra                  # only PostgreSQL 17 + pgvector, 127.0.0.1:55434
-make local-install                # APP=ai-engineer (default) or biotech; RECREATE=1 rebuilds
-make local-up PORT=8020           # background API + worker; waits for /health/ready and a poller
-make local-eval                   # consumer-surface scorecard -> <dir>/eval/scorecard.md
-make local-down                   # stops only what local-up started (pid + creation time)
-```
-
-`make local-install` (`scripts/dev/local_installation.py`) writes everything under the ignored
-`.scratch/local-stack/<app>/`: a database `mc_local_<app>` with the common component installed by
-`mission-db` (the release is pinned in the script: the newest with a release integration test),
-the runtime phase, the seed bundles, the restricted logins and the tenant; the lexical capability
-search projection; local bundle custody; a sealed binding, `deployment.json`, a generated
-operator key with its public JWKS and `operator-token.txt`; `mission-control.env`; and the
-Temporal namespace `mc-local-<app>` with the Search Attributes. A rerun verifies and reuses.
-It refuses an admin DSN that is not loopback (`MC_LOCAL_STACK_ADMIN_DSN` names another loopback
-cluster) and an output directory Git does not ignore. Three things to know:
-
-- **PostgreSQL 17 is required.** `mission-db` holds on the compose `application-postgres` (16),
-  so the stack uses the opt-in `application-postgres-17` service.
-- **A plain PostgreSQL has no Supabase Storage.** `seeds/common` carries two Storage bundles and
-  the application's cognition profiles depend on one, so the installer creates a clearly
-  labelled synthetic `storage` schema (the shape the bundle tests use) for the seeds to apply.
-  Local custody is the filesystem (`bundles/`).
-- **The worker needs bytes that are not in this repository:** the capability resource owner's
-  pinned modules (`workspace://.tools/...`, BellLabs `biotech/.tools`), the pinned skill bundle
-  of the checkout's `.runtime/capability-bundles`, and Node. The installer records whether
-  they are present (`installation.json`, `worker.ready`); `make local-up WORKER=auto` (default)
-  starts the worker only then, `WORKER=on` requires it and `WORKER=off` leaves it out.
-
-No provider credential is written (explicit blanks), so the stack answers discovery, compile and
-inspection; a mission that needs a model also needs a key added to the env file by hand and
-operator launch bindings (`MANIFEST_LAUNCH_BINDINGS_PATH`).
-
-Containers: `deployments/docker/Dockerfile` builds the `api` and `worker` targets from the uv
-lockfile (`make image`), and `deployments/docker/compose.yml` runs both from an env file and a
-mounted deployment directory. `make local-container-env` derives those two from a local
-installation (container paths, `sslmode=require` DSNs on the compose network, the Temporal
-address). CI (`.github/workflows/ci.yml`) runs `make ci` and, in a second job, brings this stack
-up on a PostgreSQL 17 service and a Temporal dev server and uploads the scorecard.
+The `make local-install`, `local-up`, `local-eval`, `local-down` and `local-container-env` targets,
+and their scripts `scripts/dev/local_installation.py`, `local_stack.py` and
+`wait_for_services.py`, were deleted in the build (the scripts by MCB-5, the targets with them and
+by MCB-3). The local stack is `./dev up` (01, 7.8; 02, 7.4),
+which runs the same four processes a deployment runs. `make local-infra` still starts the opt-in
+PostgreSQL 17 alone.
 
 ### Temporal SDK 1.34 (FT-G7, 2026-10-07)
 
@@ -212,15 +172,9 @@ procedure is in the [owner fixture runbook](specs/archive/fast-track-2026-10/OWN
 | Script | Purpose |
 | --- | --- |
 | `make_help.py` | renders `make help` from `##` comments |
-| `wait_for_services.py` | waits for compose health; fails fast on a one-shot job error |
-| `temporal_search_attributes.py` | registers and lists the Search Attributes on the local Temporal namespace |
-| `env_check.py` | compares variable names in `.env` with `.env.example` (never values) |
-| `local_installation.py` | prepares a local production-shaped installation of one application (`make local-install`) |
-| `local_stack.py` | starts, evaluates and stops that installation's API and worker (`make local-up`, `local-eval`, `local-down`) |
 | `clean_caches.py` | removes tool caches and coverage output, never `.venv` or volumes |
 
-`temporal_search_attributes.py`, `local_installation.py` and `local_stack.py` use the project
-environment; the others are stdlib-only so they run identically from PowerShell, Git Bash, WSL
+The scripts are stdlib-only so they run identically from PowerShell, Git Bash, WSL
 and the Cursor cloud image.
 
 ## Canonical workspace resource owner

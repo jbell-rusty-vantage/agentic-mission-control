@@ -32,7 +32,6 @@ from mission_control.adapters.local.local_issuer_keys import (
     mint_credential,
     read_issuer_key,
 )
-from mission_control.interfaces.cli.missionctl import profile_path as installation_profile
 from mission_control.release import RELEASE
 from mission_control_db_contract.disposable import find_generated_folder, read_env_file
 
@@ -54,6 +53,8 @@ LOGINS = (
 )
 HEALTH = ("MC_API_BIND", "MC_INGRESS_BIND", "MC_SCHEDULER_HEALTH_BIND", "MC_WORK_HEALTH_BIND")
 HASH = re.compile(r"^sha256:[0-9a-f]{64}$")
+# How long an entry point started with the database stopped may take to refuse (AC-10).
+PROCESS_SECONDS = 60
 SUMMARY = (
     "Report this Mission Control's release, the oldest client it serves, and which stores it can "
     "reach."
@@ -74,8 +75,9 @@ def run_dev(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def profile_path(env: Mapping[str, str]) -> Path:
-    """The owner's `missionctl` profile, where the installer writes it and `missionctl` reads it."""
-    return installation_profile(env["MC_INSTALLATION"])
+    """The owner's `missionctl` profile as 5.8 states it: `<home>/.missionctl/<installation>.json`,
+    `<home>` the user's home directory as the platform gives it."""
+    return Path.home() / ".missionctl" / f"{env['MC_INSTALLATION']}.json"
 
 
 def owner_token(env: Mapping[str, str]) -> str:
@@ -101,13 +103,21 @@ def mcp(env: Mapping[str, str], message: dict[str, Any], token: str | None) -> h
     return httpx.post(f"{api(env)}/mcp", json=message, headers=headers, timeout=60)
 
 
+def console_script(name: str) -> str:
+    """A console script of `[project.scripts]`, as the environment installed it (18.1: as a
+    person runs it)."""
+    found = shutil.which(name, path=str(Path(sys.executable).parent))
+    assert found is not None, f"the console script {name} is not installed: uv sync"
+    return found
+
+
 def missionctl(*args: str, home: Path | None = None) -> subprocess.CompletedProcess[str]:
     """`missionctl`, as a person runs it; `home` stands for the user's home directory."""
-    environment = dict(os.environ)
+    environment = {**os.environ, "PYTHONUTF8": "1"}
     if home is not None:
         environment.update({"HOME": str(home), "USERPROFILE": str(home)})
     return subprocess.run(
-        [sys.executable, "-X", "utf8", "-m", "mission_control.interfaces.cli", *args],
+        [console_script("missionctl"), *args],
         cwd=ROOT, env=environment, capture_output=True, text=True, encoding="utf-8",
         errors="replace", check=False, timeout=120,
     )  # fmt: skip
@@ -415,7 +425,11 @@ def test_ac_10_a_process_started_with_the_database_stopped(env: Mapping[str, str
                 stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
             )  # fmt: skip
             healthy = False
+            deadline = time.monotonic() + PROCESS_SECONDS
             while started.poll() is None:
+                if time.monotonic() > deadline:
+                    started.kill()
+                    pytest.fail(f"{process} did not exit within {PROCESS_SECONDS} seconds")
                 try:
                     reply = httpx.get(f"http://{env[bind_setting]}/healthz", timeout=1)
                     healthy = healthy or reply.status_code == 200
@@ -461,8 +475,9 @@ def test_ac_12_transactions_bound_to_no_tenant_and_to_another(env: Mapping[str, 
         " VALUES (%s, 'ai-engineer', 'walk-ac-12')"
     )
 
-    def attempt(bind: UUID | None, statement: str, *params: Any) -> str | None:
-        """One transaction as mc_owner, rolled back at its end: the SQLSTATE it failed with."""
+    def attempt(bind: UUID | None, statement: str, *params: Any) -> tuple[str, str] | None:
+        """One transaction as mc_owner, rolled back at its end: the SQLSTATE it failed with and
+        the error's message."""
         with psycopg.connect(env["MC_DATABASE_URL_ADMIN"]) as connection:
             try:
                 connection.execute("SET ROLE mc_owner")
@@ -470,14 +485,17 @@ def test_ac_12_transactions_bound_to_no_tenant_and_to_another(env: Mapping[str, 
                     connection.execute("SELECT set_config('mc.tenant_id', %s, true)", (str(bind),))
                 connection.execute(statement, params)
             except psycopg.Error as error:
-                return error.sqlstate
+                return str(error.sqlstate), str(error.diag.message_primary)
             finally:
                 connection.rollback()
         return None
 
-    assert attempt(None, insert, tenant_b) == "MC001"
-    assert attempt(None, "SELECT * FROM mission_control.tenant") == "MC001"
-    assert attempt(tenant_a, insert, tenant_b) == "42501"
+    unbound = ("MC001", "tenant_unbound")
+    assert attempt(None, insert, tenant_b) == unbound
+    assert attempt(None, "SELECT * FROM mission_control.tenant") == unbound
+    refused = attempt(tenant_a, insert, tenant_b)
+    assert refused is not None and refused[0] == "42501", refused
+    assert refused[1].startswith("new row violates row-level security policy"), refused
 
 
 def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
@@ -488,7 +506,16 @@ def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
     with psycopg.connect(env["MC_DATABASE_URL_ADMIN"], autocommit=True) as connection:
         roles = connection.execute(
             "SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin,"
-            " rolbypassrls FROM pg_roles WHERE rolname LIKE 'mc\\_%' ORDER BY rolname"
+            " rolbypassrls, rolreplication, rolconnlimit, rolvaliduntil::text FROM pg_roles"
+            " WHERE rolname LIKE 'mc\\_%' ORDER BY rolname"
+        ).fetchall()
+        role_settings = connection.execute(
+            "SELECT pg_get_userbyid(s.setrole), s.setdatabase, s.setconfig::text"
+            " FROM pg_db_role_setting s ORDER BY 1, 2"
+        ).fetchall()
+        default_acls = connection.execute(
+            "SELECT pg_get_userbyid(defaclrole), defaclnamespace::regnamespace::text,"
+            " defaclobjtype, defaclacl::text FROM pg_default_acl ORDER BY 1, 2, 3"
         ).fetchall()
         memberships = connection.execute(
             "SELECT pg_get_userbyid(roleid), pg_get_userbyid(member), admin_option,"
@@ -532,6 +559,8 @@ def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
         ).fetchall()
     return {
         "roles": roles,
+        "role_settings": role_settings,
+        "default_acls": default_acls,
         "memberships": memberships,
         "objects": objects,
         "columns": columns,
@@ -548,9 +577,9 @@ def read_installation(env: Mapping[str, str]) -> dict[str, Any]:
 
 def run_installer(env: Mapping[str, str], *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-X", "utf8", "-m", "mission_control.bootstrap.install", "install", *args],
-        cwd=ROOT, env={**os.environ, **env}, capture_output=True, text=True, encoding="utf-8",
-        errors="replace", check=False, timeout=300,
+        [console_script("mission-control"), "install", *args],
+        cwd=ROOT, env={**os.environ, **env, "PYTHONUTF8": "1"}, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", check=False, timeout=300,
     )  # fmt: skip
 
 
@@ -566,6 +595,11 @@ def test_ac_13_the_installer_run_a_second_time_then_with_mint(env: Mapping[str, 
     done = run_installer(env)
     assert done.returncode == 0, done.stderr
     assert read_installation(env) == before
+    # Each login's password is the one its setting holds: each login connects with its URL.
+    for login in LOGINS:
+        url = env[f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}"]
+        with psycopg.connect(url, connect_timeout=5) as connection:
+            assert connection.execute("SELECT current_user").fetchone() == (login,)
     # Step 4: --mint writes a new token into the profile, and nothing else changes.
     time.sleep(1.1)  # a credential's `iat` counts seconds: the new one is another
     done = run_installer(env, "--mint")

@@ -1,0 +1,18 @@
+# A flag the command does not take: unknown_field, naming the flag.
+group: flags
+request:
+- name: name
+  type: string
+  required: true
+- name: count
+  type: integer
+- name: quiet
+  type: boolean
+argv:
+- --name
+- x
+- --verbose
+refusal:
+  code: REQUEST_INVALID
+  reason: unknown_field
+  why: The request has a field `--verbose` that the operation does not take.

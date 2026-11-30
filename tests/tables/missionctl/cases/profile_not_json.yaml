@@ -1,0 +1,9 @@
+# A file that is not JSON: profile_unclear.
+group: profile
+chosen: null
+files:
+  belllabs-local.json: server =
+refusal:
+  code: REQUEST_INVALID
+  reason: profile_unclear
+  why: 'No one `missionctl` profile could be read: `belllabs-local.json` is not JSON.'

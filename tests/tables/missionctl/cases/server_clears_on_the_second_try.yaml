@@ -1,0 +1,12 @@
+# No answer, then the reply: two tries with one request id, 0.5 seconds between.
+group: server
+tries: 2
+waits:
+- 0.5
+reply:
+  answer: 1
+answers:
+- none
+- request_id: table.request:1
+  reply:
+    answer: 1

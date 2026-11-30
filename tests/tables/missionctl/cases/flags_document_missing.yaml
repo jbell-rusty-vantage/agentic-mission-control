@@ -1,0 +1,9 @@
+# A command with a document field and no path: missing_field, naming the field.
+group: flags
+request: []
+document_field: manifest
+argv: []
+refusal:
+  code: REQUEST_INVALID
+  reason: missing_field
+  why: The request lacks the field `manifest`.

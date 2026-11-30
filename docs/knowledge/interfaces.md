@@ -135,7 +135,8 @@ runtime is integrated locally and the guide is unit-tested only; OAuth for remot
 
 - ADR: [0015](../adr/0015-remote-mcp-oauth-no-jwt-forwarding.md).
 - Code: [configured API](../../src/mission_control/bootstrap/api.py),
-  [technical facade](../../src/mission_control/bootstrap/technical_api.py),
+  the technical facade (`bootstrap/technical_api.py`, deleted in MCB-3: its MCP surface is the
+  [MCP binder](../../src/mission_control/interfaces/mcp/mcp_binder.py)),
   [scoped router](../../src/mission_control/interfaces/http/mission_control.py),
   [ingress](../../src/mission_control/interfaces/http/ingress.py),
   [cognition points](../../src/mission_control/interfaces/http/cognition_points.py),
@@ -149,7 +150,9 @@ runtime is integrated locally and the guide is unit-tested only; OAuth for remot
   [coordinator MCP](../../src/mission_control/interfaces/mcp/coordinator_server.py),
   [operator MCP](../../src/mission_control/interfaces/mcp/operator_server.py), [guide](../../src/mission_control/application/guide/service.py),
   [MCP auth](../../src/mission_control/interfaces/mcp/coordinator_auth.py),
-  [realtime entrypoint](../../src/mission_control/bootstrap/realtime.py).
+  the realtime entrypoint (`bootstrap/realtime.py`, deleted in MCB-3: replaced by the
+  [Socket.IO binder](../../src/mission_control/interfaces/socketio/socketio_binder.py), served
+  by the API process).
 - Tests: public interfaces, guide surface,
   manifest interfaces,
   chain interfaces,

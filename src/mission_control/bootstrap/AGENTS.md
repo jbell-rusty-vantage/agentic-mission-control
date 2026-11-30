@@ -3,8 +3,11 @@
 The four processes of 01's 7.8 are `api_process.py`, `scheduler_process.py`,
 `work_process.py` and `ingress_process.py`, each started as `python -m
 mission_control.bootstrap.<process>_process` (by `./dev up` locally); `install.py` is the
-installer, `mission-control install [--mint]` (7.9); `settings.py` reads their `MC_` settings.
-Today's api.py, worker.py and preflight.py wait on the waiting list for their owners;
+installer, `mission-control install [--mint]` (7.9). `process_settings.py` reads their `MC_`
+settings (5.9) and nothing else; `serving.py` is their one lifecycle (9.5): the log, step 0 of the
+start-up checks, the health check at 503, the checks, then 200 and serving, or the refusals on
+standard error and exit 1. Today's api.py, worker.py, preflight.py and settings.py wait on the
+waiting list for their owners;
 common_installation.py verifies the installed common release and, when the application declares
 one, the release of the bound database (VER-S1); composition.py wires actual repositories and
 application services. application_profiles.py loads the
@@ -14,8 +17,9 @@ id explicitly and never discovers profiles or names an application in code.
 Validate binding digests, actual persisted installation identity, the attested
 release and fingerprint, restricted roles and configured queues before readiness. Startup never invents
 catalog definitions or policy grants, migrates schema or fetches token-supplied keys.
-MISSION_CONTROL_HOME defaults to the current working directory for operator assets;
-do not resolve deployment secrets from the installed wheel location.
+The four processes and the installer read only settings named `MC_`, with no alias; today's
+waiting `settings.py` and its `MISSION_CONTROL_HOME` are read by no process of 7.8. Never resolve
+deployment secrets from the installed wheel location.
 
 storage_mode is production_common only; missing or mismatched evidence fails
 closed with no transitional fallback. Test real startup with restricted PostgreSQL

@@ -53,38 +53,39 @@ from mission_control.adapters.local.seed_principals import (
 )
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.edge.edge_codes import edge_refusal, log_event, why_of
+from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.startup import (
+    INSTALLATION,
     LOGINS,
     contract_range_refusal,
     settings_refusals,
 )
 from mission_control.application.ports.faults import StoreUnavailable
+from mission_control.bootstrap.process_settings import ProcessSettings, read_settings
 from mission_control.bootstrap.serving import RefusedToStart, write_refusals
-from mission_control.bootstrap.settings import ProcessSettings, read_settings
 from mission_control.domain.surface.operation_registry import version_text, version_triple
 from mission_control.interfaces.cli.missionctl import profile_path
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
-from mission_control_db_contract import ContractError, SchemaVersionError, install, installer_lock
+from mission_control_db_contract import SchemaVersionError, install, installer_lock
 from mission_control_db_contract.install import list_versions, read_held_version
 
 WHAT = "install"
 _LOG = logging.getLogger("mission_control.install")
 # The owner's credential lives 12 hours, a starting value; 22's sign-in replaces it at step 3.
 CREDENTIAL_LIFE = dt.timedelta(hours=12)
-APPLICATION = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+# A tenant's application has the form of an installation's name (5.7, 5.9).
+APPLICATION = INSTALLATION
 SLUG = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 # SQLSTATEs `create_tenant` raises (01, section 8).
 TENANT_ID_TAKEN = "MC002"
 
 
 def refuse(
-    reason: str, code: str = "REQUEST_INVALID", why_key: str | None = None, **words: object
+    reason: str, code: str = "REQUEST_INVALID", why_key: str | None = None, **words: str
 ) -> RefusedToStart:
-    """The installer's refusal, its `why` from the edge's templates (7.6; `edge_codes.WHY`): the
-    sentence under `why_key`, or under the reason."""
-    why = why_of(why_key or reason, **words)
-    return RefusedToStart(edge_refusal(code, WHAT, reason=reason, why=why))
+    """The installer's refusal, its `why` chosen by `edge_refusal` from the edge's templates
+    (7.6; `edge_codes.WHY`): the sentence under `why_key`, or under the reason."""
+    return RefusedToStart(edge_refusal(code, WHAT, reason=reason, why_key=why_key, **words))
 
 
 # ---------------------------------------------------------------------------- the seed file
@@ -170,12 +171,13 @@ async def create_tenant(settings: ProcessSettings, seed: SeedFile) -> None:
     except asyncpg.PostgresError as error:
         if getattr(error, "sqlstate", None) == TENANT_ID_TAKEN:
             held = f"{seed.tenant_id} for another application or slug"
-            raise refuse("installation_mismatch", named=seed.tenant_id, held=held) from None
+            named = str(seed.tenant_id)
+            raise refuse("installation_mismatch", named=named, held=held) from None
         raise
     finally:
         await pool.close()
     if made != seed.tenant_id:
-        raise refuse("installation_mismatch", named=seed.tenant_id, held=made)
+        raise refuse("installation_mismatch", named=str(seed.tenant_id), held=str(made))
 
 
 # ---------------------------------------------------------------------------------- the files
@@ -285,8 +287,16 @@ def main(argv: list[str] | None = None) -> int:
     except RefusedToStart as refused:
         write_refusals(refused.refusals)
         return 1
-    except ContractError as error:  # the contract package's own fault: a defect, logged
-        log_event("fault", level=logging.ERROR, error=error, logger=_LOG, process=WHAT)
+    except Exception as error:  # any other fault (the contract package's, the database's, a
+        # file's): a defect, written to the log, and in the refusal shape (R-01-62)
+        log_event(
+            "fault",
+            level=logging.ERROR,
+            error=error,
+            logger=_LOG,
+            process=WHAT,
+            fault=type(error).__name__,
+        )
         write_refusals((edge_refusal("INTERNAL_ERROR", WHAT),))
         return 1
     sys.stdout.write(json.dumps({"install": "done", **done}) + "\n")

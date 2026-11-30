@@ -1,0 +1,18 @@
+# An integer flag whose text is no integer passes as given; the edge's parse refuses it.
+group: flags
+request:
+- name: name
+  type: string
+  required: true
+- name: count
+  type: integer
+- name: quiet
+  type: boolean
+argv:
+- --name
+- x
+- --count
+- five
+fields:
+  name: x
+  count: five
