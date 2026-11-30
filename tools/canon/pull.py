@@ -114,7 +114,8 @@ def refuse_uncommitted(workspace: Path, canon_rel: str) -> None:
     done = run_git(workspace, "status", "--porcelain", "--untracked-files=all", "--",
                    canon_rel, CARDS, NAMING)  # fmt: skip
     if done.returncode != 0:
-        raise PullError(f"canon pull: git status failed in the research workspace: {done.stderr}")
+        what = join_lines(done.stderr)
+        raise PullError(f"canon pull: git status failed in the research workspace: {what}")
     changed = [entry[3:].strip('"') for entry in done.stdout.splitlines() if entry.strip()]
     if changed:
         raise Refusal(
@@ -285,7 +286,7 @@ def stage(root: Path, paths: Iterable[str]) -> None:
     listed = sorted(set(paths))
     done = run_git(root, "add", "--all", "--", *listed)
     if done.returncode != 0:
-        raise PullError(f"canon pull: git add failed: {done.stderr.strip()}")
+        raise PullError(f"canon pull: git add failed: {join_lines(done.stderr)}")
 
 
 def pull(root: Path, canon_dir: Path) -> Pulled:

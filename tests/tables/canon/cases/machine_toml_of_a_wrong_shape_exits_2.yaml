@@ -1,0 +1,14 @@
+# 00 12.2: a machines.toml whose `machine` is no list of [[machine]] tables does not parse: one
+# line, exit 2, and nothing written.
+group: machines
+machines_toml: |
+  machine = "directive table row"
+state_machines: |
+  family: state_machines
+  entries:
+  - name: directive table row
+    states: [enforced, waived]
+    transitions: []
+exit: 2
+lines:
+  - "machines: tools/canon/machines.toml: does not parse: machine is not a list of [[machine]] tables"

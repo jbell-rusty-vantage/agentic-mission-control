@@ -42,7 +42,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "tools" / "canon"))
 
 from names import (  # noqa: E402 (tools/canon is a folder of modules, not a package)
-    FILES,
+    FAMILY_FILES,
     CanonUnreadable,
     read_member_names,
     read_yaml,
@@ -73,29 +73,25 @@ MODULE_GUIDE_DIRS = (
 )
 GUIDE_SKIP_PARTS = {"fixtures", "node_modules", ".venv", "__pycache__", ".claude"}
 
-# The type each row of the nine family files of canon/ is given (00, section 7.3), by the file's
-# stem; the files are names.FILES, and only these nine of the twelve give rows.
-ROW_TYPES = {
-    "glossary": "term",
-    "fields": "contract field",
-    "state-machines": "state machine",
-    "procedures": "procedure",
-    "modules": "module",
-    "closed-sets": "closed set",
-    "events": "event",
-    "operations": "operation",
-    "data": "table or function",
-}
-CANON_FAMILIES = {
-    name: ROW_TYPES[name.removesuffix(".yaml")]
-    for name in FILES
-    if name.removesuffix(".yaml") in ROW_TYPES
-}
+# The type each row of the nine family files of canon/ is given (00, section 7.3), one for each
+# file of names.FAMILY_FILES, in its order; only these nine of the twelve files give rows.
+ROW_TYPES = (
+    "term",
+    "contract field",
+    "state machine",
+    "procedure",
+    "module",
+    "closed set",
+    "event",
+    "operation",
+    "table or function",
+)
+CANON_FAMILIES = dict(zip(FAMILY_FILES, ROW_TYPES, strict=True))
 # A row's description: the first of these keys the row has (00, section 7.3).
 DESCRIPTION_KEYS = ("meaning", "purpose", "members", "states")
 
 
-def module_guides(root: Path) -> list[Path]:
+def find_module_guides(root: Path) -> list[Path]:
     """Nested module guides (the closest AGENTS.md to a code path), not the root guide."""
     found: list[Path] = []
     for name in MODULE_GUIDE_DIRS:
@@ -109,7 +105,7 @@ def module_guides(root: Path) -> list[Path]:
     return found
 
 
-def program_roots(root: Path) -> list[Path]:
+def find_program_roots(root: Path) -> list[Path]:
     """Every active (non-archive) docs/specs program folder, for --programs."""
     specs = root / "docs" / "specs"
     if not specs.is_dir():
@@ -182,7 +178,7 @@ class Doc:
 
 
 @cache
-def stem(token: str) -> str:
+def stem_token(token: str) -> str:
     for suffix in ("ations", "ation", "ings", "ing", "ies", "ers", "ed", "es", "s"):
         if token.endswith(suffix) and len(token) - len(suffix) >= 3:
             return token[: -len(suffix)]
@@ -195,7 +191,7 @@ def tokenize(text: str) -> list[str]:
         parts = CAMEL_SPLIT.split(word)
         if len(parts) > 1:
             tokens.extend(p.lower() for p in parts if len(p) > 1)
-    return [stem(t) for t in tokens if t not in STOP and len(t) > 1]
+    return [stem_token(t) for t in tokens if t not in STOP and len(t) > 1]
 
 
 def split_frontmatter(text: str) -> tuple[dict[str, str], str]:
@@ -226,14 +222,14 @@ def parse_tags(raw: str) -> list[str]:
     return [t.strip().strip("'\"") for t in raw.split(",") if t.strip()]
 
 
-def first_heading(body: str) -> str:
+def find_first_heading(body: str) -> str:
     for line in body.splitlines():
         if line.startswith("# "):
             return line[2:].strip()
     return ""
 
 
-def first_paragraph(body: str) -> str:
+def find_first_paragraph(body: str) -> str:
     paragraph: list[str] = []
     seen_heading = False
     for line in body.splitlines():
@@ -254,7 +250,7 @@ def first_paragraph(body: str) -> str:
 EXPLAINED_BY = re.compile(r"^Explained by \(docs/knowledge\): (.+)$", re.MULTILINE)
 
 
-def inherited_signals(root: Path, path: Path, body: str) -> tuple[list[str], list[str]]:
+def read_inherited_signals(root: Path, path: Path, body: str) -> tuple[list[str], list[str]]:
     """A generated module guide inherits the aliases and questions of the concepts explaining it."""
     if path.name != "AGENTS.md":
         return [], []
@@ -275,12 +271,12 @@ def inherited_signals(root: Path, path: Path, body: str) -> tuple[list[str], lis
 
 def make_doc(root: Path, path: Path, rel: str, text: str, default_type: str) -> Doc:
     meta, body = split_frontmatter(text)
-    title = meta.get("title") or first_heading(body) or path.stem
-    description = meta.get("description") or first_paragraph(body)
+    title = meta.get("title") or find_first_heading(body) or path.stem
+    description = meta.get("description") or find_first_paragraph(body)
     tags = parse_tags(meta.get("tags", ""))
     aliases = parse_tags(meta.get("aliases", ""))
     questions = [q.strip() for q in meta.get("questions", "").split("|") if q.strip()]
-    inherited_aliases, inherited_questions = inherited_signals(root, path, body)
+    inherited_aliases, inherited_questions = read_inherited_signals(root, path, body)
     aliases += inherited_aliases
     questions += inherited_questions
     headings = [line.lstrip("#").strip() for line in body.splitlines() if line.startswith("#")]
@@ -303,7 +299,7 @@ def make_doc(root: Path, path: Path, rel: str, text: str, default_type: str) -> 
     )
 
 
-def default_type_for(path: Path) -> str:
+def choose_default_type(path: Path) -> str:
     if path.name == "GLOSSARY.md":
         return "Glossary"
     parts = {p.lower() for p in path.parts}
@@ -335,7 +331,7 @@ def load_corpus(root: Path, paths: list[Path]) -> list[Doc]:
                     "\\", "/"
                 )
             text = file.read_text(encoding="utf-8", errors="replace")
-            docs.append(make_doc(root, file, rel, text, default_type_for(file)))
+            docs.append(make_doc(root, file, rel, text, choose_default_type(file)))
     return docs
 
 
@@ -445,7 +441,7 @@ def read_canon_rows(root: Path) -> list[Doc]:
 # --- ranking and output ---------------------------------------------------------------------------
 
 
-def bm25(
+def rank_bm25(
     docs: list[Doc], query: list[str], k1: float = 1.4, b: float = 0.75
 ) -> list[tuple[float, Doc]]:
     weighted = []
@@ -476,7 +472,7 @@ def bm25(
     return results
 
 
-def best_lines(doc: Doc, query: list[str], limit: int = 3) -> list[str]:
+def find_best_lines(doc: Doc, query: list[str], limit: int = 3) -> list[str]:
     scored = []
     for idx, line in enumerate(doc.lines):
         toks = set(tokenize(line))
@@ -517,8 +513,8 @@ def main(argv: list[str] | None = None) -> int:
     root: Path = args.root
     paths = [
         *(root / p for p in DEFAULT_PATHS),
-        *module_guides(root),
-        *(program_roots(root) if args.programs else []),
+        *find_module_guides(root),
+        *(find_program_roots(root) if args.programs else []),
     ]
     try:
         docs = load_corpus(root, paths) + read_canon_rows(root)
@@ -538,7 +534,7 @@ def main(argv: list[str] | None = None) -> int:
         docs = [d for d in docs if args.tag.lower() in {t.lower() for t in d.tags}]
 
     query = tokenize(" ".join(args.query))
-    results = bm25(docs, query)[: args.limit]
+    results = rank_bm25(docs, query)[: args.limit]
 
     if args.json:
         print(
@@ -551,7 +547,7 @@ def main(argv: list[str] | None = None) -> int:
                         "description": d.description,
                         "tags": d.tags,
                         "score": round(score, 3),
-                        "lines": best_lines(d, query),
+                        "lines": find_best_lines(d, query),
                         **({"ids": d.ids} if d.ids is not None else {}),
                     }
                     for score, d in results
@@ -568,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{rank}. [{d.doc_type}] {d.title}  ({d.path})  score={score:.2f}")
         if d.description:
             print(f"   {d.description[:200]}")
-        for line in best_lines(d, query):
+        for line in find_best_lines(d, query):
             print(f"   {line}")
         if d.ids is not None:
             print(f"   {format_decided_by(d)}")

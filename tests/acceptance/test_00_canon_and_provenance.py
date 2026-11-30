@@ -93,7 +93,7 @@ def run_dev(*args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]
     )  # fmt: skip
 
 
-def git(where: Path, *args: str) -> str:
+def run_git(where: Path, *args: str) -> str:
     done = subprocess.run(
         ["git", "-C", str(where), *args],
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
@@ -102,7 +102,7 @@ def git(where: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
-def base_env() -> dict[str, str]:
+def make_base_env() -> dict[str, str]:
     """This process's environment, without the settings a walk sets itself."""
     dropped = {"VIRTUAL_ENV", "CI", "DEV_CANON_DIR", "DEV_SPECS_DIR"}
     env = {k: v for k, v in os.environ.items() if k not in dropped}
@@ -118,9 +118,9 @@ def base_env() -> dict[str, str]:
 def make_repository(source: Path, target: Path, message: str) -> None:
     """A copy of a fixture folder, made a Git repository and committed (18.1)."""
     shutil.copytree(source, target)
-    git(target, "init", "--quiet")
-    git(target, "add", "--all")
-    git(target, "commit", "--quiet", "--message", message)
+    run_git(target, "init", "--quiet")
+    run_git(target, "add", "--all")
+    run_git(target, "commit", "--quiet", "--message", message)
 
 
 def read_bytes(tree: Path) -> dict[str, bytes]:
@@ -132,7 +132,7 @@ def read_bytes(tree: Path) -> dict[str, bytes]:
     }
 
 
-def front_matter(text: str) -> dict[str, object]:
+def read_front_matter(text: str) -> dict[str, object]:
     lines = text.splitlines()
     end = lines.index("---", 1)
     return yaml.safe_load("\n".join(lines[1:end]))
@@ -155,18 +155,18 @@ class Walk:
         """Commit what the pull staged with the message it printed, as the session does (A3,
         step 7): a pull is a commit of its own, so the next pull finds an index with nothing
         staged. `Refs:` filled as A3 says when no issue asks for the pull."""
-        message = message_of(done)
+        message = read_message(done)
         assert message.endswith("Refs:"), done.stdout
-        git(self.tree, "commit", "--quiet", "--message", f"{message} none canon pull")
+        run_git(self.tree, "commit", "--quiet", "--message", f"{message} none canon pull")
 
 
-def message_of(done: subprocess.CompletedProcess[str]) -> str:
+def read_message(done: subprocess.CompletedProcess[str]) -> str:
     """The commit message the pull printed: what follows the paths it wrote and a blank line."""
     _paths, _blank, message = done.stdout.partition("\n\n")
     return message.rstrip("\n")
 
 
-def printed_paths(done: subprocess.CompletedProcess[str]) -> list[str]:
+def read_printed_paths(done: subprocess.CompletedProcess[str]) -> list[str]:
     return done.stdout.partition("\n\n")[0].splitlines()
 
 
@@ -176,7 +176,7 @@ def pull_into_tree(folder: Path) -> Walk:
     workspace, tree = folder / "workspace", folder / "repository"
     make_repository(DATA / "workspace", workspace, "fixture research workspace")
     make_repository(DATA / "repository", tree, "fixture repository tree")
-    env = base_env() | {"DEV_CANON_DIR": str(workspace / CANON_IN_WORKSPACE)}
+    env = make_base_env() | {"DEV_CANON_DIR": str(workspace / CANON_IN_WORKSPACE)}
     walk = Walk(workspace, tree, env, pulled=subprocess.CompletedProcess([], 0, "", ""))
     walk.pulled = walk.pull()
     return walk
@@ -208,13 +208,13 @@ def test_ac_1_a_pull_from_a_research_workspace(tmp_path: Path) -> None:
         path = f"{CARDS_IN_WORKSPACE}/{card['key']}.md"
         assert card["path"] == path
         text = (walk.workspace / path).read_text(encoding="utf-8")
-        assert card["front_matter"] == front_matter(text), card["key"]
-        assert list(card["front_matter"]) == list(front_matter(text)), "the card's own order"
+        assert card["front_matter"] == read_front_matter(text), card["key"]
+        assert list(card["front_matter"]) == list(read_front_matter(text)), "the card's own order"
     retired = yaml.safe_load((tree / "canon" / "retired.yaml").read_text(encoding="utf-8"))
     assert retired["rows"] == RETIRED_ROWS
     record = tomllib.loads((tree / RECORD).read_text(encoding="utf-8"))
-    assert record["commit"] == git(walk.workspace, "rev-parse", "HEAD")
-    assert record["date"] == git(walk.workspace, "show", "-s", "--format=%cI", "HEAD")
+    assert record["commit"] == run_git(walk.workspace, "rev-parse", "HEAD")
+    assert record["date"] == run_git(walk.workspace, "show", "-s", "--format=%cI", "HEAD")
     hashes = {
         name: "sha256:" + hashlib.sha256((tree / "canon" / name).read_bytes()).hexdigest()
         for name in TWELVE
@@ -233,10 +233,10 @@ def test_ac_1_a_pull_from_a_research_workspace(tmp_path: Path) -> None:
 
     # The index holds exactly those files staged, and the printed message begins `canon: pull`.
     written = sorted([*(f"canon/{name}" for name in TWELVE), RECORD, *DERIVED])
-    staged = sorted(git(tree, "diff", "--cached", "--name-only").splitlines())
+    staged = sorted(run_git(tree, "diff", "--cached", "--name-only").splitlines())
     assert staged == written
-    assert sorted(printed_paths(done)) == written
-    assert message_of(done).startswith("canon: pull "), done.stdout
+    assert sorted(read_printed_paths(done)) == written
+    assert read_message(done).startswith("canon: pull "), done.stdout
     after_step_2 = tmp_path / "after-step-2"
     shutil.copytree(tree, after_step_2)  # for step 7
     derived_at_step_2 = {path: (tree / path).read_bytes() for path in DERIVED}
@@ -248,7 +248,7 @@ def test_ac_1_a_pull_from_a_research_workspace(tmp_path: Path) -> None:
 
     # Step 4: the pull again. The pull of step 2 is committed first (Walk.commit_pull).
     walk.commit_pull(done)
-    commit = git(walk.workspace, "rev-parse", "HEAD")
+    commit = run_git(walk.workspace, "rev-parse", "HEAD")
     again = walk.pull()
     assert again.returncode == 0, again.stdout + again.stderr
     assert again.stdout == f"canon pull: canon/ is at {commit}; nothing to pull\n"
@@ -265,14 +265,14 @@ def test_ac_1_a_pull_from_a_research_workspace(tmp_path: Path) -> None:
         " workspace; commit it or run the pull from a clean tree\n"
     )
     assert read_bytes(tree) == before
-    assert git(tree, "status", "--porcelain") == ""
+    assert run_git(tree, "status", "--porcelain") == ""
 
     # Step 6: restore it; one card's cell `actor: user`, committed; the pull.
     changed.write_bytes(original)
     card = walk.workspace / CARDS_IN_WORKSPACE / "mc.sandbox-lab.md"
     text = card.read_text(encoding="utf-8")
     card.write_text(text.replace("{actor: person,", "{actor: user,", 1), encoding="utf-8")
-    git(walk.workspace, "commit", "--quiet", "--all", "--message", "a card's cell: actor user")
+    run_git(walk.workspace, "commit", "--quiet", "--all", "--message", "a card's cell: actor user")
     broken = walk.pull()
     assert broken.returncode == 1, broken.stdout + broken.stderr
     assert broken.stdout == (
@@ -280,13 +280,13 @@ def test_ac_1_a_pull_from_a_research_workspace(tmp_path: Path) -> None:
         " person, agent, run, service\n"
     )
     assert read_bytes(tree) == before
-    assert git(tree, "status", "--porcelain") == ""
+    assert run_git(tree, "status", "--porcelain") == ""
 
     # Step 7: in a copy of the tree after step 2, with DEV_CANON_DIR unset and the derived files
     # deleted, `./dev docs` writes them byte for byte as step 2 wrote them.
     for path in DERIVED:
         (after_step_2 / path).unlink()
-    docs = run_docs(after_step_2, base_env())
+    docs = run_docs(after_step_2, make_base_env())
     for path in DERIVED:
         assert (after_step_2 / path).is_file(), f"{path}\n{docs.stdout}{docs.stderr}"
         assert (after_step_2 / path).read_bytes() == derived_at_step_2[path], path
@@ -347,7 +347,7 @@ def test_ac_2_a_hand_edit_of_canon_is_refused(tmp_path: Path) -> None:
 def test_ac_3_why_for_each_form_of_id() -> None:
     """AC-3. `./dev why` for each form of id. Proves R-00-29, R-00-30, R-00-31, R-00-34."""
     # Step 1: DEV_SPECS_DIR is the fixture specifications' workspace.
-    env = base_env() | {"DEV_SPECS_DIR": str(SPECS_DIR)}
+    env = make_base_env() | {"DEV_SPECS_DIR": str(SPECS_DIR)}
 
     # Step 2: each example of 5.6 prints exactly its expected file and exits 0.
     for ident in WHY_EXAMPLES:
@@ -394,7 +394,7 @@ def test_ac_3_why_for_each_form_of_id() -> None:
     assert done.stdout == f"why: {PAGE}:5: FV-D9999 does not resolve\n"
 
     # Step 6: DEV_SPECS_DIR unset.
-    done = run_dev("why", "FV-D130", env=base_env())
+    done = run_dev("why", "FV-D130", env=make_base_env())
     assert done.returncode == 2, done.stdout + done.stderr
 
 
@@ -408,7 +408,7 @@ def test_ac_4_a_word_of_the_canon_by_search(tmp_path: Path) -> None:
 
     # Step 1: `./dev docs`. 18.3 asks nothing of its exit, as AC-1 step 7 does not: the fixture
     # tree lacks 02's other sources of `./dev docs` (00's build questions, entry 15).
-    run_docs(walk.tree, base_env())
+    run_docs(walk.tree, make_base_env())
 
     # Step 2: `./dev search "blob states"`: the closed set's row, with its members and its ids.
     result = search_one(walk.tree, "blob states", "canon/closed-sets.yaml#blob states")
@@ -426,7 +426,7 @@ def test_ac_4_a_word_of_the_canon_by_search(tmp_path: Path) -> None:
 def search_one(tree: Path, words: str, path: str) -> list[str]:
     """`./dev search <words>` on a tree: the lines of the result whose path is `path`, its first
     line and each line after it, stripped."""
-    done = run_dev("search", words, "--root", str(tree), env=base_env())
+    done = run_dev("search", words, "--root", str(tree), env=make_base_env())
     assert done.returncode == 0, done.stdout + done.stderr
     results: list[list[str]] = []
     for line in done.stdout.splitlines():

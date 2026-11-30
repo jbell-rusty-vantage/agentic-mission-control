@@ -1,8 +1,9 @@
-"""Defect: a pull refused at A3 step 2 or step 6 changes the index, canon/ or a derived file.
+"""Defect: a pull refused at A3 step 2, 3 or 6 changes the index, canon/ or a derived file.
 
 00's AC-1 walks a pull that copies, one that finds nothing to pull, and the refusals of steps 3
-and 5b; none reaches step 2, an index with staged changes, or step 6, a refusal of a generator
-after the new canon/ has taken the old one's place. Each test here runs the real `./dev canon
+(a file of the canon's folder) and 5b; none reaches step 2, an index with staged changes, step 3
+for the cards' folder, or step 6, a refusal of a generator after the new canon/ has taken the old
+one's place. Each test here runs the real `./dev canon
 pull --root` on small Git repositories made in a temporary folder from the fixture workspace and
 repository tree of 00's acceptance data, and holds the refusal's line, its exit and every byte of
 the tree (02, 7.1 rule 6).
@@ -18,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "tests" / "acceptance" / "data" / "00-canon-and-provenance"
 CANON_IN_WORKSPACE = "interviews/sessions/FV-S1/synthesis/canon"
+CARDS_IN_WORKSPACE = "interviews/features/mc"
 MACHINES_TOML = "tools/canon/machines.toml"
 # The fixture's one listed machine, and on line 8 a machine the fixture canon lacks.
 MACHINES_LACKING_ONE = (
@@ -108,6 +110,25 @@ def test_a_staged_index_is_refused_and_changes_nothing(tmp_path: Path) -> None:
     )
     assert read_bytes(tree) == before
     assert run_git(tree, "status", "--porcelain", "--untracked-files=all") == "A  notes.txt"
+
+
+def test_an_uncommitted_card_is_refused_and_changes_nothing(tmp_path: Path) -> None:
+    """A3 step 3: the cards' folder is read from one commit too, so a card changed and not
+    committed in the research workspace refuses the pull, exit 1."""
+    workspace, tree = make_fixture(tmp_path)
+    card = workspace / CARDS_IN_WORKSPACE / "mc.sandbox-lab.md"
+    card.write_bytes(card.read_bytes() + b"\nA line not committed.\n")
+    before = read_bytes(tree)
+
+    done = run_pull(workspace, tree)
+
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert done.stdout == (
+        f"canon pull: {CARDS_IN_WORKSPACE}/mc.sandbox-lab.md: uncommitted change in the research"
+        " workspace; commit it or run the pull from a clean tree\n"
+    )
+    assert read_bytes(tree) == before
+    assert run_git(tree, "status", "--porcelain", "--untracked-files=all") == ""
 
 
 def test_a_generator_refusal_restores_canon_and_the_derived_files(tmp_path: Path) -> None:

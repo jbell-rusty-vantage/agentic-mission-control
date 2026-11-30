@@ -73,16 +73,18 @@ class _Card:
         if end is None:
             self.say(1, "the front matter has no closing line ---")
             return
-        source = "\n".join(rows[1:end])
-        try:
-            node = yaml.compose(source, Loader=yaml.SafeLoader)
-            data = yaml.load(source, Loader=yaml.SafeLoader)
+        loader = yaml.SafeLoader("\n".join(rows[1:end]))
+        try:  # one parse: the node gives the lines, and the data is constructed from it
+            node = loader.get_single_node()
+            data = None if node is None else loader.construct_document(node)
         except yaml.YAMLError as error:
             mark = getattr(error, "problem_mark", None)
             line = _FIRST_LINE + mark.line if mark is not None else 1
             problem = getattr(error, "problem", None) or str(error).splitlines()[0]
             self.say(line, f"the front matter does not parse: {problem}")
             return
+        finally:
+            loader.dispose()
         if not isinstance(node, yaml.MappingNode) or not isinstance(data, dict):
             self.say(1, "the front matter is not a mapping")
             return
@@ -111,7 +113,8 @@ def make_cards_yaml(cards: dict[str, str]) -> str:
     """The text of `canon/cards.yaml` (5.8), from cards that passed `check_cards`. Pure."""
     items = []
     for path, text in cards.items():
-        front = read_front_matter(text)
+        front = _Card(path, text).data
+        assert front is not None, f"{path}: a card that failed check_cards"
         items.append({"key": front["key"], "path": path, "front_matter": front})
     items.sort(key=lambda item: str(item["key"]))
     body = yaml.dump(
@@ -126,15 +129,6 @@ def make_cards_yaml(cards: dict[str, str]) -> str:
         "# canon/cards.yaml: made by ./dev canon pull from the feature cards. Never edited by hand."
     )
     return head + "\n" + body
-
-
-def read_front_matter(text: str) -> dict[str, Any]:
-    """The YAML between a card's first two lines `---`, as YAML gives it. Read only of a card
-    that passed `check_cards`, which holds that it has both lines and is a mapping."""
-    rows = text.splitlines()
-    end = next(i for i in range(1, len(rows)) if rows[i].strip() == "---")
-    front: dict[str, Any] = yaml.load("\n".join(rows[1:end]), Loader=yaml.SafeLoader)
-    return front
 
 
 def feature_keys(cards: dict[str, Any]) -> str:

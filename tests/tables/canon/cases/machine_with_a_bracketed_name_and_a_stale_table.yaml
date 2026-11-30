@@ -1,6 +1,7 @@
 # 00 A5: step 1 matches a listed machine to the canon's by code spelling ("unit attempt" is
 # "unit attempt (start and liveness)"); step 5 names its table by the code spelling of the canon's
 # name, unit_attempt.toml, and deletes the table of tests/tables/machines/ that no row names.
+# Step 2: an extractor's reading that a ruling has corrected (it has a `ruled_by`) gets its table.
 group: machines
 tree:
   tests/tables/machines/directive_table_row.toml: |
@@ -20,6 +21,8 @@ state_machines: |
     - {from: null, to: started, trigger: the unit starts, guard: null, by: the runner, event: unit.started}
     - {from: started, to: live, trigger: a heartbeat, guard: null, by: the runner, event: null}
     - {from: live, to: done, trigger: the unit ends, guard: null, by: the runner, event: unit.done}
+    extractors_reading: true
+    ruled_by: [K-1]
 exit: 0
 files:
   tests/tables/machines/directive_table_row.toml: null

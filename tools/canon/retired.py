@@ -1,6 +1,6 @@
 """The retired words: `canon/retired.yaml` (specification 00, 5.9) and `retired-names.toml` (A7).
 
-    from retired import make_retired_yaml, retired_names, write_retired_names
+    from retired import find_notes, make_retired_yaml, retired_names, write_retired_names
 
 The pull makes `canon/retired.yaml` from the table of section 4 of the naming conventions,
 `interviews/sessions/FV-S1/synthesis/NAMING.md`, with `make_retired_yaml` (A3, step 5c). A7 then
@@ -20,7 +20,15 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from names import CanonUnreadable, Refusal, find_key_lines, read_file, read_yaml, toml_string
+from names import (
+    CanonUnreadable,
+    Refusal,
+    find_key_lines,
+    join_lines,
+    read_file,
+    read_yaml,
+    toml_string,
+)
 from why import split_cells
 
 RETIRED_YAML = "canon/retired.yaml"
@@ -72,44 +80,7 @@ def retired_names(rows: list[dict[str, Any]], readings: list[dict[str, Any]]) ->
     `tools/canon/retired-readings.toml`, each with the `line` of its `word` key where
     `read_readings` gives it. A reading whose word no part of the page gives raises `Refusal`
     (A7, step 8)."""
-    return _retire(rows, readings)[0]
-
-
-def read_readings(text: str) -> list[dict[str, Any]]:
-    """The readings of `tools/canon/retired-readings.toml`, each with the `line` of its `word`."""
-    try:
-        data = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as error:
-        raise CanonUnreadable(f"retired: {READINGS_TOML}: does not parse: {error}") from error
-    lines = find_key_lines(text, "reading", "word")
-    readings = []
-    for index, reading in enumerate(data.get("reading", [])):
-        readings.append({**reading, "line": lines[index] if index < len(lines) else 0})
-    return readings
-
-
-def write_retired_names(root: Path) -> tuple[dict[str, str], list[str]]:
-    """A7 under `root`: reads `canon/retired.yaml` and `tools/canon/retired-readings.toml`.
-
-    Returns `{"tools/quality/retired-names.toml": text}` and the notes of step 3. Raises `Refusal`
-    for step 8, and `CanonUnreadable` for a file that is missing or does not parse."""
-    rows = _read_rows(root)
-    readings = read_readings(read_file(root, READINGS_TOML, "retired"))
-    text, notes = _retire(rows, readings)
-    return {RETIRED_NAMES_TOML: text}, notes
-
-
-@dataclass
-class _Word:
-    """One row of the file: a word, and the parts of the page that give it."""
-
-    word: str
-    written: str
-    parts: list[tuple[str, str]] = field(default_factory=list)  # (the part as written, decided_by)
-
-
-def _retire(rows: list[dict[str, Any]], readings: list[dict[str, Any]]) -> tuple[str, list[str]]:
-    words, notes = _read_words(rows)
+    words = _read_words(rows)
     by_word = {reading.get("word"): reading for reading in readings}
     refused = [
         f"retired: {READINGS_TOML}{':' + str(reading['line']) if reading.get('line') else ''}:"
@@ -134,25 +105,93 @@ def _retire(rows: list[dict[str, Any]], readings: list[dict[str, Any]]) -> tuple
         out.append(f"match = {toml_string(str(match))}")
         if excepted:
             out.append("except = [" + ", ".join(toml_string(str(e)) for e in excepted) + "]")
-    return "\n".join(out) + "\n", notes
+    return "\n".join(out) + "\n"
 
 
-def _read_words(rows: list[dict[str, Any]]) -> tuple[dict[str, _Word], list[str]]:
-    """A7, steps 1 to 5: every word, in the page's order, and the notes of step 3."""
+def find_notes(rows: list[dict[str, Any]]) -> list[str]:
+    """A7, step 3: a note for each part of a `retired` cell that gives no word, in the page's
+    order. Pure."""
+    return [
+        f"retired: note: {part} gives no name; the clean code review holds it"
+        for row in rows
+        for part in _split_parts(row)
+        if _find_word(part) is None
+    ]
+
+
+def read_readings(text: str) -> list[dict[str, Any]]:
+    """The readings of `tools/canon/retired-readings.toml`, each with the `line` of its `word`.
+
+    Raises `CanonUnreadable` when the file does not parse, or `reading` is not a list of tables each
+    with the string `word`, and, where it gives them, the string `match` and the list of strings
+    `except`."""
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        message = f"retired: {READINGS_TOML}: does not parse: {join_lines(error)}"
+        raise CanonUnreadable(message) from error
+    tables = data.get("reading", [])
+    if not isinstance(tables, list) or not all(_is_reading(table) for table in tables):
+        raise CanonUnreadable(
+            f"retired: {READINGS_TOML}: does not parse: each [[reading]] has the string word, and"
+            " where it gives them the string match and the list of strings except"
+        )
+    lines = find_key_lines(text, "reading", "word")
+    readings = []
+    for index, reading in enumerate(tables):
+        readings.append({**reading, "line": lines[index] if index < len(lines) else 0})
+    return readings
+
+
+def write_retired_names(root: Path) -> tuple[dict[str, str], list[str]]:
+    """A7 under `root`: reads `canon/retired.yaml` and `tools/canon/retired-readings.toml`.
+
+    Returns `{"tools/quality/retired-names.toml": text}` and the notes of step 3. Raises `Refusal`
+    for step 8, and `CanonUnreadable` for a file that is missing or does not parse."""
+    rows = _read_rows(root)
+    readings = read_readings(read_file(root, READINGS_TOML, "retired"))
+    return {RETIRED_NAMES_TOML: retired_names(rows, readings)}, find_notes(rows)
+
+
+@dataclass
+class _Word:
+    """One row of the file: a word, and the parts of the page that give it."""
+
+    word: str
+    written: str
+    parts: list[tuple[str, str]] = field(default_factory=list)  # (the part as written, decided_by)
+
+
+def _read_words(rows: list[dict[str, Any]]) -> dict[str, _Word]:
+    """A7, steps 1, 2, 4 and 5: every word, in the page's order; a part that gives none is left
+    out (step 3, `find_notes`)."""
     words: dict[str, _Word] = {}
-    notes: list[str] = []
     for row in rows:
-        retired = str(row["retired"])
         written = _take_first_part(str(row["written_instead"]))
         decided = str(row["decided_by"])
-        for part in _split(retired, (", ", "; ")):
+        for part in _split_parts(row):
             word = _find_word(part)
-            if word is None:
-                notes.append(f"retired: note: {part} gives no name; the clean code review holds it")
-                continue
-            entry = words.setdefault(word, _Word(word, written))
-            entry.parts.append((part, decided))
-    return words, notes
+            if word is not None:
+                entry = words.setdefault(word, _Word(word, written))
+                entry.parts.append((part, decided))
+    return words
+
+
+def _split_parts(row: dict[str, Any]) -> list[str]:
+    """A7, step 2: the parts of a row's `retired` cell."""
+    return _split(str(row["retired"]), (", ", "; "))
+
+
+def _is_reading(reading: object) -> bool:
+    """A `[[reading]]` of the shape `read_readings` holds it to."""
+    if not isinstance(reading, dict) or not isinstance(reading.get("word"), str):
+        return False
+    excepted = reading.get("except", [])
+    return (
+        isinstance(reading.get("match", "word"), str)
+        and isinstance(excepted, list)
+        and all(isinstance(item, str) for item in excepted)
+    )
 
 
 def _find_word(part: str) -> str | None:

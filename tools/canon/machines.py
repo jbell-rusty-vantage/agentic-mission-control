@@ -25,6 +25,7 @@ from names import (
     Refusal,
     code_spelling,
     find_key_lines,
+    join_lines,
     read_file,
     read_member_names,
     read_yaml_list,
@@ -87,16 +88,23 @@ def machine_tables(machines: list[dict[str, Any]], rows: list[MachineRow]) -> di
 def read_rows(text: str) -> list[MachineRow]:
     """The rows of `tools/canon/machines.toml`, each with the line of its `machine` key.
 
-    Raises `CanonUnreadable` when the file does not parse, and `Refusal` for a `[[machine]]` that
-    lacks one of its three keys."""
+    Raises `CanonUnreadable` when the file does not parse or `machine` is not a list of tables, and
+    `Refusal` for a `[[machine]]` that lacks one of its three keys."""
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
-        raise CanonUnreadable(f"machines: {MACHINES_TOML}: does not parse: {error}") from error
+        message = f"machines: {MACHINES_TOML}: does not parse: {join_lines(error)}"
+        raise CanonUnreadable(message) from error
+    tables = data.get("machine", [])
+    if not isinstance(tables, list) or not all(isinstance(table, dict) for table in tables):
+        raise CanonUnreadable(
+            f"machines: {MACHINES_TOML}: does not parse: machine is not a list of"
+            " [[machine]] tables"
+        )
     found = find_key_lines(text, "machine", "machine")
     rows: list[MachineRow] = []
     refused: list[str] = []
-    for index, table in enumerate(data.get("machine", [])):
+    for index, table in enumerate(tables):
         line = found[index] if index < len(found) else 0
         machine, specification, step = (
             table.get("machine"),

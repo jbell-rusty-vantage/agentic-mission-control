@@ -56,7 +56,7 @@ def check_source(root: Path) -> list[Violation]:
         data = tomllib.loads(record.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise CanonUnreadable(
-            report_line(f"canon/{RECORD}", f"does not parse: {error}").text()
+            report_line(f"canon/{RECORD}", f"does not parse: {join_lines(error)}").text()
         ) from error
     except OSError as error:
         raise_unreadable(f"canon/{RECORD}", error)
