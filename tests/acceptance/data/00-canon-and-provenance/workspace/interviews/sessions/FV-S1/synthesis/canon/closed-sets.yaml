@@ -1,0 +1,11 @@
+family: closed_sets
+entries:
+- name: blob states
+  members: [present, deleted, lost]
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: 'and its state: present, deleted, lost'
+  decided_by: [FV-D110]
+- name: refusal codes of the edge
+  members:
+  - {name: UNAUTHENTICATED}
+  - {name: PERSON_ONLY}

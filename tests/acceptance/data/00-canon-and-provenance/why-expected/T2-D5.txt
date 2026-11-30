@@ -1,0 +1,7 @@
+T2-D5  ruling  sessions/FV-S1/synthesis/RULINGS.md#terms  line 8
+What: "Harness profile": FV-D124's layer, and Deep Agents' per-model profile
+Ruling: **harness profile** is the layer. The provider's own per-model data is a **provider profile**. Whether a provider profile is pinned in the harness profile is for 16b
+Closed by: interviewer; 16b for the pin
+T2-D5  ruling  sessions/FV-S1/synthesis/RULINGS.md#closed  line 15
+Closed as: A provider profile is pinned in the harness profile and is also a harness component
+By: FV-D169

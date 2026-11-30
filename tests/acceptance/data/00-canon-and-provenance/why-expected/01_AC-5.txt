@@ -1,0 +1,12 @@
+01:AC-5  criterion  specs/mc/01-architecture.md#s18-acceptance  line 20
+**AC-5. No credential, on each surface.**
+
+1. `POST /v1/reads/show_status` with no `Authorization` header.
+2. `POST /mcp` with no `Authorization` header: a request that lists the tools, then a call of `show_status`.
+3. `missionctl show_status --json` with a home that holds no `missionctl` profile.
+
+Passes when each result is an envelope with a request id and one refusal `UNAUTHENTICATED`, of kind
+`needs_person`, `retry_safe` false, `see` `refusal:UNAUTHENTICATED`, whose `what` begins with the name of what was
+called (`show_status`, `tools/list`, `missionctl`); the API and `/mcp` answer 401, and `/mcp` answers on the
+transport and not as a tool result; and `missionctl` exits 3. Proves R-01-51, R-01-55, R-01-58, R-01-59,
+R-01-60.

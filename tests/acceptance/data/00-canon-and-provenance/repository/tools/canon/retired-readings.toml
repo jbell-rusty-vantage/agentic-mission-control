@@ -1,0 +1,15 @@
+# tools/canon/retired-readings.toml: the readings section 4 does not give. Written by hand.
+[[reading]]
+word = "mission"
+match = "word"
+except = ["mission_control", "missionctl"]
+
+[[reading]]
+word = "execution"
+match = "review"
+except = []
+
+[[reading]]
+word = "thread"
+match = "review"
+except = []

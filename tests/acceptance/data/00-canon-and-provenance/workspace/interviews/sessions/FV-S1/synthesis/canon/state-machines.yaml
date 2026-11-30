@@ -1,0 +1,31 @@
+family: state_machines
+entries:
+- name: proof state
+  states:
+  - {name: not read}
+  - {name: documented}
+  - {name: implemented}
+- name: directive table row
+  states:
+  - enforced
+  - unenforced
+  - waived
+  transitions:
+  - from: null
+    to: enforced
+    trigger: 'a specification is built: its section 16 rows move into the table with the state section 16 gives'
+    guard: All eight keys; `enforcer` and `test` set and the test's path existing
+    by: The implementing session of the issue that builds the enforcer
+    event: null
+  - from: null
+    to: unenforced
+    trigger: 'a specification is built: its section 16 rows move into the table with the state section 16 gives'
+    guard: All eight keys; the count equals the baseline
+    by: The implementing session of the issue that builds the specification
+    event: null
+  - from: unenforced
+    to: enforced
+    trigger: a change to the paths it governs adds its enforcer
+    guard: '`enforcer` and `test` are set, and the runner of planted violations makes it fire'
+    by: The implementing session of the issue that adds the enforcer
+    event: null

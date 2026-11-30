@@ -1,0 +1,2 @@
+R-02-15  requirement  specs/mc/02-code-organization-and-build-protocol.md#req-naming  line 8
+- **R-02-15** (G) A name, a contract field or a state must exist in code only if it is in the canon's data files, with the canon's spelling. (FV-D149; FV-D160)

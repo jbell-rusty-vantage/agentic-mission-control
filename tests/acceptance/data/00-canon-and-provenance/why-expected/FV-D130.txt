@@ -1,0 +1,9 @@
+FV-D130  decision  sessions/FV-S1/ANSWERS.md#decisions  line 9
+Source: John, unprompted (ST-85), after the Knowledge Services proposal was accepted
+Question: (none asked) The answers and their specifications govern a refactor of every codebase
+Answer (verbatim): "We will be refactoring all codebases according to our new answers and the resultant specifications. I hope this is understood."
+Date: 2026-11-25
+What it changes: Every codebase is refactored to the accepted answers and to the specifications written from them: Mission Control, Knowledge Services, the AI Engineer service and Biotech's knowledge service, with the contract repositories where a schema need reaches them. It widens FV-D118, where he expected "a considerable refactor + addition of what is currently in mission control", from Mission Control to all of them. The order of authority is answers, then specifications, then code: today's code is evidence for the gap and never a limit on the target (FV-D99, ST-17), and where code and an accepted answer disagree the code changes. It makes the moves named in the accepted Knowledge Services proposal (its sections 1.3 and 13) work that will be done, in the order the specifications and FV-D121 set. It changes no approval: nothing reaches `aieng-db` without his go, and schema changes still go through the unit sessions. No directive
+Becomes: [SESSION](../../SESSION.md#conduct) item 2; the to-spec and to-tickets steps after the interview
+Folded:
+Superseded: no row of #superseded names FV-D130

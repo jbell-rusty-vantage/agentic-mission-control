@@ -1,0 +1,4 @@
+O-02-1  open item  specs/mc/02-code-organization-and-build-protocol.md#s19-open  line 66
+What: The canon's rule and tooling: which names count and how they are read from code; how the canon's data files arrive in `canon/`; the canon's tooling taking over from `./dev docs` the generation of `feature_keys.py`; the generator of the machine tables **Answered by 00**: the rule of names in its section 7, the pull that brings the files into `canon/`, and the three generators, which read `canon/` alone
+Owner: 00
+Blocks: The `canon` enforcer; R-02-50

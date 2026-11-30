@@ -1,0 +1,5 @@
+SD-158  directive  sessions/FV-S1/DIRECTIVES.md#register  line 8
+Directive: Every directive in an owning repository's table names its enforcer and a test that shows the enforcer firing, or is marked unenforced. The count of unenforced rows only falls
+Comes from: FV-D135 (EM-36 to EM-38)
+Why the stack makes it necessary: Text does not hold a rule, and a table that is not checked names checks that do not run
+Today: One row of Mission Control's table names a check that does not perform it (R13, through the register)

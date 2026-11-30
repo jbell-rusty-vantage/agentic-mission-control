@@ -1,0 +1,5 @@
+ST-91  statement  sessions/FV-S1/ANSWERS.md#statements  line 14
+**ST-91 (2026-11-26, answering whether the canon keeps the seven module names that are common words).** "Keep the
+seven, qualify the other side. Terms are contextualized by mission control's operational features and our
+understanding of our mission. We should aim to name things more precisely and contextually and not generically. Can
+we please use this synthesis time to agree on naming conventions throughout our code and documentation."

@@ -1,0 +1,6 @@
+dropped:
+- family: terms
+  key: adr 0036
+  why: an architecture decision record, a document
+  where:
+  - ../../features/mc/mc.run-control.md#outcome

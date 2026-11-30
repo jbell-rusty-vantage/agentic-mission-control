@@ -1,0 +1,7 @@
+01:R-B  ruling  specs/mc/01-architecture.md#s3-rulings  line 8
+**R-B. The call context's type and its builder are this specification's.**
+- What the texts say: "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through" (SD-136); a command is accepted once by its request id (SD-43). 03 asked 01, 04 and 22 for the context's shape (O-03-24). No text gives it one owner.
+- Ruling: 01 owns the type and the Request verifier, which builds it from the verified credential and the principal
+  row ([7.2](#s7-types), [7.5](#s7-verifier)). 22 owns what `authority` holds; 04 owns the principal row.
+- Reason: every specification consumes the context from build step 2, so it needs one owner at build step 1.
+- Ids: SD-136; SD-150; SD-43; SD-135; O-03-24.

@@ -1,0 +1,5 @@
+# tools/canon/machines.toml: the machines that get a generated table, written by hand by the issue that builds each
+[[machine]]
+machine = "directive table row"
+specification = "02"
+step = 1
