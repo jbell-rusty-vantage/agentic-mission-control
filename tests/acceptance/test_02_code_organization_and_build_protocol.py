@@ -120,10 +120,10 @@ def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> 
     clone.git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: add an entry")
     grown = clone.dev("check", "waiting", "--base", "HEAD~1")
     assert grown.returncode == 1, grown.stdout + grown.stderr
-    assert grown.stdout.splitlines() == [
-        f"waiting.grown: {added}: the base lacks this entry; "
-        "an entry is added only by narrowing a folder entry"
-    ]
+    # 18.3: "prints the `waiting.grown` line naming the entry": one line, that rule, that path.
+    lines = grown.stdout.splitlines()
+    assert len(lines) == 1, grown.stdout
+    assert lines[0].startswith(f"waiting.grown: {added}: "), grown.stdout
 
     # Step 2: undo it; remove an entry and delete its path; commit through the hooks; check.
     clone.git("reset", "--quiet", "--hard", "HEAD~1")
