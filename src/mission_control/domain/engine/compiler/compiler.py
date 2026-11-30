@@ -19,6 +19,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from mission_control.domain.engine.canonical_json import hash_bytes
+from mission_control.domain.engine.compiler.accepted_names import (
+    draft_refusal,
+    read_stage_transfer_profile,
+)
 from mission_control.domain.engine.compiler.compile_state import Compilation
 from mission_control.domain.engine.compiler.compile_types import (
     CompileMode,
@@ -49,8 +53,6 @@ from mission_control.domain.engine.compiler.manifest_types import JsonPointer, R
 from mission_control.domain.engine.compiler.names_and_lock import (
     collect_named_refs,
     collect_reached_refs,
-    draft_refusal,
-    find_item,
     read_calls,
     resolve_names,
 )
@@ -71,7 +73,6 @@ from mission_control.domain.engine.compiler.stage_cells import (
     judge_stage,
 )
 from mission_control.domain.engine.compiler.stage_expressions import compile_expressions
-from mission_control.domain.engine.compiler.typed_views import view_transfer_profile
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
 from mission_control.domain.engine.expressions import ExpressionEvaluator, ExpressionFunction
 
@@ -201,10 +202,7 @@ class Compiler:
         tool classes and every check of phase `cells`. For a provider other than the stage's
         own, step 0 judges the provider's catalog item as compile would judge its name."""
         self.registries.close()
-        transfer = stage.environment.values.get("transfer.profile")
-        profile = view_transfer_profile(
-            None if transfer is None else find_item(world, Ref(str(transfer.value)))
-        )
+        profile = read_stage_transfer_profile(stage.environment, world)  # as compile reads it
         inline = None if profile is None else profile.inline_limit_bytes
 
         def name_refusal(ref: Ref, where: JsonPointer) -> DraftFinding | None:

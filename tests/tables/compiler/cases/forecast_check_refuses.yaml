@@ -1,6 +1,8 @@
 # 18.3: The test check's code: in `draft` mode, a test check of phase `forecast` that refuses, run
-# by `check_forecast` on a Window composer fixture's forecast; the outcome is `refused` and no
-# lock is returned.
+# by `check_forecast` on a Window composer fixture's forecast. What this case holds: the runner
+# joins `check_forecast`'s findings to the draft compile's, and the outcome is `refused` with the
+# test check's one refusal. The compile's own result holds its lock; that the check returns no
+# lock is the draft check's join (MCB-10), which this case does not hold.
 expect:
   outcome: refused
   refusals:

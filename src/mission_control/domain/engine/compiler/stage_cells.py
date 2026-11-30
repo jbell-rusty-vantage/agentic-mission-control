@@ -26,6 +26,7 @@ from mission_control.domain.engine.compiler.compile_types import (
 from mission_control.domain.engine.compiler.contracts.contract_resolver import (
     ContractResolver,
     read_cell,
+    write_cell_name,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
@@ -63,15 +64,19 @@ def judge_cell(
     stage: Address,
     provider: Ref,
     need: str,
-    *,
-    stage_where: JsonPointer,
+    stage_where: JsonPointer | None = None,
 ) -> DraftFinding | None:
     """The rule of 11.2 as one function: a draft finding, or None when the cell is enough.
-    `stage_where` is the stage's own pointer, which the `fit` remedy names (reading 28)."""
+
+    03's five-argument call stays valid (7.3, 11.2, A5). `stage_where`, the stage's own pointer,
+    is what the `fit` remedy names; 03's own calls always give it (reading 28). Without it, the
+    remedy names `/workflow/stages/<key>`, 5.9's form, which is the stage's pointer for a stage of
+    the top container and may address nothing for a stage in a body or a fragment."""
     key = read_key(stage)
     name = drop_version(provider)
-    cell_name = f"cell:{name.split(':', 1)[-1]}/{cell_read.name}"
-    remedy = Remedy(write_fit_remedy(stage_where, stage))
+    cell_name = write_cell_name(provider, cell_read.name)
+    own = stage_where if stage_where is not None else join("/workflow/stages", key)
+    remedy = Remedy(write_fit_remedy(own, stage))
     if not cell_read.guarantee:
         if cell_read.level == "absent":
             what = f"Stage `{key}` would {need}. Provider `{name}` does not offer it."

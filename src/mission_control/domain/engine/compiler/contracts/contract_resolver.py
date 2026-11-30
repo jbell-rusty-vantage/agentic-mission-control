@@ -88,7 +88,13 @@ def name_provider(cells: ProviderCells) -> str:
 
 
 def name_cell(cells: ProviderCells, name: str) -> str:
-    return f"cell:{name_provider(cells).split(':', 1)[-1]}/{name}"
+    return write_cell_name(cells.provider, name)
+
+
+def write_cell_name(provider: Ref, cell: str) -> str:
+    """`cell:<provider id>/<cell>`, as a finding names a cell."""
+    _, provider_id = drop_version(provider).split(":", 1)
+    return f"cell:{provider_id}/{cell}"
 
 
 def classify_cell(cells: ProviderCells, name: str) -> CellState:

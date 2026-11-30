@@ -2,12 +2,16 @@
 nothing refused and nothing is open, the compiled graph `GraphIR`, the lock in `draft` mode and the
 transfer table.
 
-The graph holds exact refs throughout; the ref as the author wrote it stays in the lock.
+The graph holds exact refs throughout: at every pointer a name is written (the base schema's
+names, each `catalog_item` reference a fragment declares, a profile layer's key, a `call` stage's
+callee), in a stage's own fields and in every effective value; the ref as the author wrote it
+stays in the lock.
 `GraphIR.hash` is the hash of every other member in canonical form, which makes R-03-40 testable.
 """
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 from collections.abc import Mapping
 
@@ -16,7 +20,6 @@ from mission_control.domain.engine.compiler.compile_state import Compilation, Pl
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CompileResult,
-    EffectiveValue,
     GraphBinding,
     GraphIR,
     GraphRoute,
@@ -28,9 +31,14 @@ from mission_control.domain.engine.compiler.compile_types import (
     TransferRow,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import narrow_promise
-from mission_control.domain.engine.compiler.layer_rules import REF_SETTINGS
-from mission_control.domain.engine.compiler.manifest_pointer import join
+from mission_control.domain.engine.compiler.manifest_pointer import (
+    PointerError,
+    find_path,
+    join,
+    walk_path,
+)
 from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.engine.compiler.names_and_lock import collect_named_refs
 
 
 def build_product(state: Compilation) -> CompileResult:
@@ -43,7 +51,8 @@ def build_product(state: Compilation) -> CompileResult:
             tuple(refusals), tuple(open_items), tuple(warnings), resolved, None, None, ()
         )
     stages = [s for s in state.stages if s.first]
-    graph_stages = {s.address: _graph_stage(state, s) for s in stages}
+    exact_document = _write_exact_document(state)
+    graph_stages = {s.address: _graph_stage(state, s, exact_document) for s in stages}
     ceilings: dict[str, int] = {}
     max_sessions = state.workflow_values.values.get("max_sessions")
     if max_sessions is not None and isinstance(max_sessions.value, int):
@@ -72,6 +81,9 @@ def build_product(state: Compilation) -> CompileResult:
 
 
 def _exact(state: Compilation, ref: object) -> object:
+    """The exact ref the lock holds for a ref as written; a list of refs, each; else the value."""
+    if isinstance(ref, list | tuple):
+        return type(ref)(_exact(state, item) for item in ref)
     if isinstance(ref, str):
         entry = state.entries.get(Ref(ref))
         if entry is not None:
@@ -79,13 +91,47 @@ def _exact(state: Compilation, ref: object) -> object:
     return ref
 
 
+def _write_exact_document(state: Compilation) -> object:
+    """The document with the exact ref at every pointer a name is written (A8 step 5)."""
+    document = copy.deepcopy(state.document)
+    for written, where in collect_named_refs(state):
+        entry = state.entries.get(written)
+        if entry is None:
+            continue
+        try:
+            path = find_path(document, where)
+        except PointerError:  # an expanded stage's entry: its fields are not the document's
+            continue
+        parent = walk_path(document, path[:-1])
+        if not path or not isinstance(parent, dict | list):
+            continue
+        key = path[-1]
+        node = parent[key]  # type: ignore[index]
+        if node == written:
+            parent[key] = entry.exact  # type: ignore[index]
+        elif isinstance(node, list):
+            parent[key] = [entry.exact if v == written else v for v in node]  # type: ignore[index]
+    return document
+
+
+def _kind_fields(stage: PlannedStage, exact_document: object) -> dict[str, object]:
+    """The stage's own fields as the exact document holds them; an expanded stage's as its
+    expansion wrote them."""
+    entry = walk_path(exact_document, stage.path) if stage.expanded_from is None else None
+    if not isinstance(entry, Mapping):
+        return dict(stage.decl.kind_fields)
+    return {name: entry.get(name, value) for name, value in stage.decl.kind_fields.items()}
+
+
 def _environment(state: Compilation, values: LayerValues) -> LayerValues:
-    out: dict[str, EffectiveValue] = {}
-    for name, value in values.values.items():
-        if name in REF_SETTINGS:
-            value = dataclasses.replace(value, value=_exact(state, value.value))
-        out[name] = value
-    return LayerValues(out)
+    """Every effective value with the exact ref for each ref it holds: `provider`, `model`,
+    `transfer.profile` and every ref-valued setting a fragment declares."""
+    return LayerValues(
+        {
+            name: dataclasses.replace(value, value=_exact(state, value.value))
+            for name, value in values.values.items()
+        }
+    )
 
 
 def _output(state: Compilation, output: ResolvedOutputContract) -> ResolvedOutputContract:
@@ -109,7 +155,7 @@ def _addresses(state: Compilation, keys: object) -> tuple[Address, ...]:
     return tuple(out)
 
 
-def _graph_stage(state: Compilation, stage: PlannedStage) -> GraphStage:
+def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object) -> GraphStage:
     decl = stage.decl
     values = stage.environment.values
     attempts = values.get("attempts")
@@ -143,7 +189,7 @@ def _graph_stage(state: Compilation, stage: PlannedStage) -> GraphStage:
     return GraphStage(
         address=stage.address,
         kind=decl.kind,
-        kind_fields=dict(decl.kind_fields),
+        kind_fields=_kind_fields(stage, exact_document),
         environment=_environment(state, stage.environment),
         expanded_from=stage.expanded_from,
         join=decl.join if decl.join is not None else "all",

@@ -1,0 +1,30 @@
+# 18.3 and A5 step 1: a `select` that can exist narrows the promise to the schema at the pointer,
+# `structured` for an array, with the whole output's `max_bytes` and no facts. The binding `sdks`
+# gains `select: /sdks` and its need becomes `{form: structured, facts: [sdk_count], max_bytes:
+# 20000}`: the whole output `sdks` declares `sdk_count`, the part at `/sdks` declares no fact, so
+# the narrowed promise does not cover the need's fact: BINDING_UNCOVERED, `fact`, at the binding.
+# A promise left unnarrowed would cover it and earn nothing (the companion of
+# `passes_a_select_that_can_exist_narrows_the_promise`).
+expect:
+  outcome: refused
+  refusals:
+  - code: BINDING_UNCOVERED
+    reason: fact
+    where: /workflow/stages/summarize/inputs/sdks
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/sdks/select
+  value: /sdks
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs
+  value:
+    form: structured
+    facts:
+    - sdk_count
+    max_bytes: 20000
+seed: f0

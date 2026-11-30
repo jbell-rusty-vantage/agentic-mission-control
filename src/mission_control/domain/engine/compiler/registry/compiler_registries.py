@@ -22,7 +22,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
 
-from mission_control.domain.engine.compiler.base_schema import PLACE_DEFS, base_schema
+from mission_control.domain.engine.compiler.base_schema import (
+    FRAGMENT_PLACES,
+    KIND_PLACE,
+    PLACE_DEFS,
+    base_schema,
+)
 from mission_control.domain.engine.compiler.compile_types import (
     CodeEntry,
     KindEntry,
@@ -43,11 +48,11 @@ from mission_control.domain.engine.compiler.registry.standard_outputs import (
     AGENT_STANDARD_OUTPUTS,
 )
 
-# The owner of each kind's own fields (5.3), by the specification's key where a section gives
-# it; 12, 14 and 23 are given no key yet, so their number stands (reading 24).
 # The two codes whose reasons grow by the registered authority settings (5.9).
 WIDENING_CODES = ("ENVIRONMENT_WIDENED", "PLANNER_GRAPH_TOO_WIDE")
 
+# The owner of each kind's own fields (5.3), by the specification's key where a section gives
+# it; 12, 14 and 23 are given no key yet, so their number stands (reading 24).
 KIND_OWNERS = dict.fromkeys(KINDS, "12") | {
     "agent": "08-agent-configuration",
     "checkpoint": "14",
@@ -109,12 +114,17 @@ class CompilerRegistries:
 
     def register_fragment(self, fragment: SchemaFragment) -> None:
         self._refuse_if_closed(f"fragment of {fragment.owner} at {fragment.applies_to}")
-        if fragment.applies_to.startswith("kind:"):
-            kind = fragment.applies_to.removeprefix("kind:")
+        if fragment.applies_to.startswith(KIND_PLACE):
+            kind = fragment.applies_to.removeprefix(KIND_PLACE)
             _replace_03s(
                 self._kind_fragments, kind, fragment, by_03=fragment.owner == OWNER, what="fragment"
             )
             return
+        if fragment.applies_to not in FRAGMENT_PLACES:
+            raise RegistrationError(
+                f"the fragment of {fragment.owner} applies to `{fragment.applies_to}`, which is "
+                f"none of the places {', '.join(FRAGMENT_PLACES)} and no `{KIND_PLACE}<kind>`"
+            )
         added = _keys_of(fragment)
         for other in self._place_fragments:
             if other.applies_to == fragment.applies_to and added & _keys_of(other):
@@ -140,10 +150,15 @@ class CompilerRegistries:
 
     def close(self) -> None:
         """Close the registries; the compiler's first call does it (7.3, invariant 9). A check
-        naming a code that is not registered is a defect at start: it raises, and the registries
-        stay open."""
+        naming a code that is not registered, or a fragment of a kind that is not, is a defect at
+        start: it raises, and the registries stay open."""
         if self._closed:
             return
+        for kind in sorted(set(self._kind_fragments) - set(self._kinds)):
+            owner = self._kind_fragments[kind].value.owner
+            raise RegistrationError(
+                f"the fragment of {owner} applies to `{KIND_PLACE}{kind}`, a kind not registered"
+            )
         for check in self.all_checks():
             missing = [code for code in check.codes if code not in self._codes]
             if missing:

@@ -1,0 +1,30 @@
+# R-03-30 and 7.4 ("can never disagree"), A4 step 6 (CC-2): F0's transfer profile is not granted,
+# so compile refuses its name (NAME_NOT_GRANTED, which marks no stage) and has no transfer
+# profile: it plans no placement for `summarize.sdks`. `fit` on `summarize` reads the stage's
+# transfer profile as compile does and plans none either, where it once planned `inline`.
+expect:
+  outcome: refused
+  refusals:
+  - code: NAME_NOT_GRANTED
+    where: /workflow/transfer/profile
+    edit: null
+  open_items: []
+  warnings: []
+  placements:
+    summarize:
+      sdks: [null]
+  fit_lines:
+    provider:deep_agents@0.7.43:
+      refusals: []
+      warnings: []
+      placements:
+        sdks: [null]
+mode: fit
+manifest: f0.yaml
+fit_stage: /workflow/stages/summarize
+seed: f0
+seed_files:
+  transfer_profile/standard@1.yaml: |
+    ref: "transfer_profile:standard@1"
+    body: {inline_limit_bytes: 65536, largest_digest_bytes: 4096, largest_index_line_bytes: 512}
+    granted: false

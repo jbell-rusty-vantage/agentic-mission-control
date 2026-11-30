@@ -17,7 +17,7 @@ from mission_control.domain.engine.compiler.fragment_places import (
     find_matches,
 )
 from mission_control.domain.engine.compiler.manifest_parse import SYSTEM_FACTS
-from mission_control.domain.engine.compiler.manifest_pointer import join
+from mission_control.domain.engine.compiler.manifest_pointer import join, split
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.engine.expressions import (
     CelProgram,
@@ -166,7 +166,7 @@ def _write_finding(
     where: JsonPointer,
     error: ExpressionError,
 ) -> DraftFinding:
-    field = where.rsplit("/", 1)[-1]
+    field = split(where)[-1]
     if error.code == "FACT_UNKNOWN":
         name = _read_name(error)
         stage_key, _, rest = name.partition(".")

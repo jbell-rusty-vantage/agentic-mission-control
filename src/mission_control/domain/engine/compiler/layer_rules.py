@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from mission_control.domain.engine.compiler.accepted_names import find_item
 from mission_control.domain.engine.compiler.compile_state import Compilation, PlannedStage
 from mission_control.domain.engine.compiler.compile_types import (
     CompileWorld,
@@ -30,7 +31,6 @@ from mission_control.domain.engine.compiler.fragment_places import (
 )
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
-from mission_control.domain.engine.compiler.names_and_lock import find_item
 from mission_control.domain.engine.compiler.registry.registered_check import (
     SchemaFragment,
     Setting,

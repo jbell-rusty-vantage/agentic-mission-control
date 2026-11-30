@@ -11,6 +11,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from mission_control.domain.engine.compiler.accepted_names import (
+    draft_refusal,
+    find_item,
+    write_subject,
+)
 from mission_control.domain.engine.compiler.compile_state import Compilation, LockBodyMissing
 from mission_control.domain.engine.compiler.compile_types import (
     CatalogItem,
@@ -104,19 +109,6 @@ def list_refs_named_by(item: CatalogItem) -> list[Ref]:
     return refs
 
 
-def find_item(world: CompileWorld | None, written: Ref) -> CatalogItem | None:
-    """The item a ref as written names in the world, by the catalog or by the lock; no finding."""
-    if world is None:
-        return None
-    if world.lock is not None:
-        entry = world.lock.entries.get(written)
-        return None if entry is None else world.items.get(entry.hash)
-    if world.catalog is None:
-        return None
-    exact = world.catalog.resolved.get(written)
-    return None if exact is None else world.catalog.items.get(exact)
-
-
 def collect_reached_refs(state: Compilation, written: Sequence[Ref]) -> list[Ref]:
     """Every ref reached through the items the world already holds for `written`, until none is
     new."""
@@ -133,78 +125,12 @@ def collect_reached_refs(state: Compilation, written: Sequence[Ref]) -> list[Ref
     return out
 
 
-def _named(written: Ref, outer: Ref) -> str:
-    return f"`{written}`" if written == outer else f"`{outer}` names `{written}`, and `{written}`"
-
-
-def draft_refusal(
-    world: CompileWorld, written: Ref, where: JsonPointer, outer: Ref
-) -> DraftFinding | None:
-    """A2 steps 3 to 7 in `draft` mode: the refusal of a name, or None when it may be used."""
-    assert world.catalog is not None
-    exact = world.catalog.resolved.get(written)
-    subject = _named(written, outer)
-    if exact is None:
-        what = f"{subject} names nothing in this tenant's catalog."
-        why = "A name resolves against this tenant's catalog only."
-        return DraftFinding(
-            "NAME_NOT_FOUND", None, where, what, why, Remedy("Find the item and write its ref.")
-        )
-    item = world.catalog.items[exact]
-    if not item.admitted:
-        what = f"{subject} resolves to `{exact}`, an outside candidate that is not admitted."
-        why = "A candidate has no ref that a manifest accepts. It is never runnable."
-        return DraftFinding(
-            "NAME_NOT_ADMITTED",
-            "candidate",
-            where,
-            what,
-            why,
-            Remedy("Admit the item first, or name another."),
-        )
-    if not item.runnable:
-        what = f"{subject} resolves to `{exact}`, an item marked not runnable."
-        why = "The item is marked not runnable."
-        return DraftFinding(
-            "NAME_NOT_ADMITTED",
-            "not_runnable",
-            where,
-            what,
-            why,
-            Remedy("Admit the item first, or name another."),
-        )
-    if item.state != "active":
-        what = f"{subject} resolves to `{exact}`, which is {item.state}."
-        why = (
-            "A retired item is not named by new drafts, schedules or `call` stages."
-            if item.state == "retired"
-            else "A revoked item is refused everywhere."
-        )
-        return DraftFinding(
-            "NAME_RETIRED", item.state, where, what, why, Remedy("Name an active version.")
-        )
-    if not item.granted:
-        what = (
-            f"{subject} resolves to `{exact}`, on which the workflow's owner `{world.owner}` "
-            "holds no grant."
-        )
-        why = "A catalog item is used only where a grant row allows it."
-        return DraftFinding(
-            "NAME_NOT_GRANTED",
-            None,
-            where,
-            what,
-            why,
-            Remedy("Ask for a grant, or name another item."),
-        )
-    return None
-
-
 def _not_in_lock(state: Compilation, written: Ref, where: JsonPointer, outer: Ref) -> DraftFinding:
     assert state.world is not None and state.world.lock is not None
     fragment = state.host is not None
     noun = "graph" if fragment else "manifest"
-    what = f"The {noun} names {_named(written, outer)}. The lock holds no entry written that way."
+    subject = write_subject(written, outer)
+    what = f"The {noun} names {subject}. The lock holds no entry written that way."
     if fragment:
         why = (
             "A graph compiled at run time is compiled against the sealed lock only, and may name "

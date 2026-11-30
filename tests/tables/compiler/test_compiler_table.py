@@ -49,9 +49,13 @@ What it expects (`expect`):
   compiles again and asserts that the finding is gone (R-03-52); `recompile: false` skips that;
 - `not_checked`: for `validate`, texts each found in one line of `not_checked`;
 - `lock` (each ref as written to its exact ref), `lock_hashes` (each ref as written to its
-  entry's hash), `graph` (`order`, `transfer_rows`), `effective` (`{stage, setting, value, set_by,
-  dropped}`, `stage` an address or `workflow`), `reads` (how many reads the `needs` loop made);
-- `fit_lines`: for `fit`, by provider ref, `{refusals, warnings}` compared as above;
+  entry's hash), `graph` (`order`, `transfer_rows`, and by stage address `children`,
+  `expanded_from`, `kind_fields` and `environment`, each field compared as written),
+  `effective` (`{stage, setting, value, set_by, dropped}`, `stage` an address or `workflow`),
+  `reads` (how many reads the `needs` loop made);
+- `fit_lines`: for `fit`, by provider ref, `{refusals, warnings, placements}` compared as above
+  (`placements`: by binding, the placement planned for each source);
+- `placements`: by stage address, the compile's planned placements, as for `fit_lines`;
 - `code_reasons`: by code, the reasons its entry in the registry of codes holds, in order;
 - `round_trip`: the result survives A8's canonical form (`compiles: false`: only that, with a
   graph);
@@ -113,13 +117,14 @@ from mission_control.domain.engine.compiler import (
     registries_of_03,
     write_detail,
 )
+from mission_control.domain.engine.compiler.accepted_names import find_item
 from mission_control.domain.engine.compiler.compile_types import (
+    EffectiveValue,
     FragmentExpression,
     FragmentReference,
 )
 from mission_control.domain.engine.compiler.manifest_parse import to_stage
 from mission_control.domain.engine.compiler.manifest_types import DeclaredFact
-from mission_control.domain.engine.compiler.names_and_lock import find_item
 from mission_control.domain.engine.compiler.stage_cells import read_cell
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
 from mission_control.domain.engine.compiler.yaml_document import (
@@ -476,7 +481,9 @@ def build_fragment(data: Mapping[str, Any]) -> CaseFragment:
 @dataclass(frozen=True)
 class CaseCheck:
     """A registered check that returns the findings the case writes; one of phase `cells` judges
-    the cell it names with `judge_cell`."""
+    the cell it names with `judge_cell` (`judges`: `cell`, `need`, `experience` to read it as an
+    experience, `five_arguments` to call `judge_cell` as 03 writes the call, without the stage's
+    own pointer)."""
 
     name: str
     owner: str
@@ -495,14 +502,11 @@ class CaseCheck:
             judged = read_cell(cells, self.judges["cell"])
             if self.judges.get("experience"):
                 judged = replace(judged, guarantee=False)
-            found = judge_cell(
-                judged,
-                where,
-                stage.address,
-                cells.provider,
-                self.judges.get("need", "use it"),
-                stage_where=stage.where,
-            )
+            call = (judged, where, stage.address, cells.provider, self.judges.get("need", "use it"))
+            if self.judges.get("five_arguments"):  # as 03's 7.3 and A5 write the call
+                found = judge_cell(*call)
+            else:
+                found = judge_cell(*call, stage_where=stage.where)
             return () if found is None else (found,)
         return tuple(
             DraftFinding(
@@ -605,8 +609,9 @@ def _with_schema(
 
 
 def make_compiler(case: Mapping[str, Any], seed: Path | None = None) -> Compiler:
-    """03's registries with the case's registrations: an owner's kinds before 03's where the case
-    says so, everything else after; the schema of a standard output read from the seed."""
+    """03's registries with the case's registrations: each one that writes `before_03: true`
+    before 03 registers, as an owner registering first, and the others after; the schema of a
+    standard output read from the seed."""
     registrations = case.get("registrations") or {}
     early = CompilerRegistries()
     register(early, registrations, before_03=True)
@@ -884,6 +889,12 @@ def check_product(expect: Mapping[str, Any], run: CaseRun) -> None:
             assert list(result.graph.stages[address].children) == children
         for address, entry in (expect["graph"].get("expanded_from") or {}).items():
             assert result.graph.stages[address].expanded_from == entry
+        for address, written in (expect["graph"].get("kind_fields") or {}).items():
+            got = result.graph.stages[address].kind_fields
+            assert {name: got.get(name) for name in written} == written, address
+        for address, written in (expect["graph"].get("environment") or {}).items():
+            got = result.graph.stages[address].environment.values
+            assert {n: _plain(got[n].value) for n in written} == written, address
     for want in expect.get("effective", []):
         assert result.resolved is not None
         values = (
@@ -897,6 +908,11 @@ def check_product(expect: Mapping[str, Any], run: CaseRun) -> None:
     for ref, line in (expect.get("fit_lines") or {}).items():
         compare(line.get("refusals", []), list(run.fit_lines[ref].refusals))
         compare(line.get("warnings", []), list(run.fit_lines[ref].warnings))
+        if "placements" in line:
+            assert _listed(run.fit_lines[ref].placements) == line["placements"], ref
+    for address, placements in (expect.get("placements") or {}).items():
+        assert result.resolved is not None
+        assert _listed(result.resolved.stages[address].placements) == placements, address
     for code, reasons in (expect.get("code_reasons") or {}).items():
         assert run.registries is not None
         assert list(run.registries.entry(code).reasons) == reasons, code
@@ -904,27 +920,41 @@ def check_product(expect: Mapping[str, Any], run: CaseRun) -> None:
 
 def survives_its_canonical_form(result: CompileResult) -> None:
     """A8 and 18.3: the result, encoded by the canonical form and decoded by its declared types,
-    equals the one compiled: every dataclass of the same class with equal fields, read by
-    `_shape`, which reads a tuple and a list alike (the one field typed `object`,
-    `EffectiveValue.value`, decodes a JSON array as a list)."""
+    equals the one compiled. The one field typed `object`, `EffectiveValue.value`, decodes a JSON
+    array as a list where the compile holds a tuple: that field alone is read with every list a
+    tuple, on both sides."""
     encoded = encode_value(result)
     decoded = decode_value(CompileResult, encoded)
-    assert _shape(decoded) == _shape(result)
+    assert _with_values_frozen(decoded) == _with_values_frozen(result)
     assert write_canonical(encode_value(decoded)) == write_canonical(encoded)
 
 
-def _shape(value: object) -> object:
-    """A value as the round trip compares it: a dataclass as its class's name and its fields."""
+def _with_values_frozen(value: Any) -> Any:
+    """The value with each `EffectiveValue.value` read with its lists as tuples; all else as is."""
+    if isinstance(value, EffectiveValue):
+        return replace(value, value=_frozen(value.value))
     if is_dataclass(value) and not isinstance(value, type):
-        named = {f.name: _shape(getattr(value, f.name)) for f in fields(value)}
-        return (type(value).__name__, named)
+        changed = {
+            f.name: _with_values_frozen(getattr(value, f.name)) for f in fields(value) if f.init
+        }
+        return replace(value, **changed)
     if isinstance(value, Mapping):
-        return {key: _shape(item) for key, item in value.items()}
-    if isinstance(value, list | tuple):
-        return [_shape(item) for item in value]
-    if isinstance(value, set | frozenset):
-        return sorted((_shape(item) for item in value), key=repr)
+        return {key: _with_values_frozen(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_with_values_frozen(item) for item in value)
+    if isinstance(value, list):
+        return [_with_values_frozen(item) for item in value]
     return value
+
+
+def _frozen(value: object) -> object:
+    if isinstance(value, list | tuple):
+        return tuple(_frozen(item) for item in value)
+    return value
+
+
+def _listed(placements: Mapping[str, Sequence[object]]) -> dict[str, list[object]]:
+    return {binding: list(planned) for binding, planned in placements.items()}
 
 
 def _plain(value: object) -> object:

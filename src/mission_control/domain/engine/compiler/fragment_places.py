@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mission_control.domain.engine.compiler.base_schema import KIND_PLACE
 from mission_control.domain.engine.compiler.manifest_pointer import (
     PathPart,
     make_pointer,
@@ -45,8 +46,8 @@ class Match:
 def list_places(state: Compilation, applies_to: str) -> list[Place]:
     document = state.document
     real = [s for s in state.stages if s.expanded_from is None]
-    if applies_to.startswith("kind:"):
-        kind = applies_to.removeprefix("kind:")
+    if applies_to.startswith(KIND_PLACE):
+        kind = applies_to.removeprefix(KIND_PLACE)
         return [Place(s.path, s) for s in real if s.decl.kind == kind]
     if applies_to == "manifest":
         return [Place((), None)]

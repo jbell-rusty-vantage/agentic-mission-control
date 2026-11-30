@@ -1,0 +1,43 @@
+# 7.3, 11.2 and A5 (CO-2): a check of phase `cells` calls `judge_cell(cell, where, stage, provider,
+# need)` with the five arguments 03 publishes, and the call is valid. Without the stage's own
+# pointer, the `fit` remedy names `/workflow/stages/<key>`, 5.9's form (reading 28). The check
+# judges the approval cell for shell, `documented` in this row, on both of F0's stages.
+expect:
+  outcome: refused
+  refusals:
+  - code: CELL_NOT_QUALIFIED
+    reason: documented
+    where: /workflow/environment/provider
+    what: "Stage `scan` must gate shell. Provider `provider:deep_agents` is not qualified to gate shell. Also: summarize."
+    why: "`cell:deep_agents/approval_shell` is `documented` at its pin, not `qualified`."
+    remedy:
+      text: "Run `fit /workflow/stages/scan` to see which providers pass, or run `scan` on one of them."
+      edit: null
+  open_items: []
+  warnings: []
+mode: draft
+manifest: f0.yaml
+seed: f0
+provider_rows:
+  providers/deep_agents.yaml: |
+    provider: "provider:deep_agents"
+    pin: "0.7.43"
+    cells:
+      receive_files: {level: emulated, stability: ga, proof_state: qualified}
+      inline_ceiling: {level: native, stability: ga, proof_state: documented}
+      open_reference: {level: emulated, stability: ga, proof_state: documented}
+      return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}
+      return_files: {level: native, stability: ga, proof_state: qualified}
+      submit_tool: {level: native, route: in_process, stability: ga, proof_state: qualified}
+      approval_shell: {level: native, stability: ga, proof_state: documented}
+registrations:
+  checks:
+  - name: shell_gate
+    owner: test
+    phase: cells
+    codes:
+    - CELL_NOT_QUALIFIED
+    judges:
+      cell: approval_shell
+      need: gate shell
+      five_arguments: true

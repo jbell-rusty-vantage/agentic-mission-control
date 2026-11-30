@@ -23,7 +23,10 @@ from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, 
 from mission_control.domain.engine.compiler.fragment_places import find_matches
 from mission_control.domain.engine.compiler.manifest_pointer import join, make_pointer
 from mission_control.domain.engine.compiler.manifest_types import (
+    INPUTS_WORD,
     KINDS,
+    ONE_WORD_SOURCES,
+    SELECTOR_WORDS,
     JsonPointer,
     StageInputBinding,
 )
@@ -32,9 +35,6 @@ from mission_control.domain.engine.compiler.refusal_texts import (
     RENAME_TEXT,
     write_fact_twice,
 )
-
-ONE_WORD_SOURCES = ("item", "knowledge", "records", "navigation")
-SELECTORS = ("inputs", "carry", "previous")
 
 
 @dataclass(frozen=True)
@@ -69,9 +69,9 @@ def _classify(text: str, where: JsonPointer) -> Source:
     if len(parts) == 1:
         form = "selector" if text in ONE_WORD_SOURCES else "unknown"
         return Source(text, where, form)
-    if parts[0] == "inputs" and len(parts) == 2:
+    if parts[0] == INPUTS_WORD and len(parts) == 2:
         return Source(text, where, "input", rest=parts[1])
-    if parts[0] in SELECTORS and len(parts) == 2:
+    if parts[0] in SELECTOR_WORDS and len(parts) == 2:
         return Source(text, where, "selector", stage=parts[0], rest=parts[1])
     if len(parts) == 2 or (len(parts) == 3 and parts[1] in ("results", "history")):
         return Source(text, where, "output", stage=parts[0], rest=".".join(parts[1:]))

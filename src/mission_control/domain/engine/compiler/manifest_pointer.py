@@ -6,7 +6,8 @@ is addressed by that key or name, never by its position. An entry with neither, 
 not a string, is addressed by its position from 0. A finding inside one of two entries that share a
 key points at the list.
 
-    make_pointer(document, path)       the manifest pointer of a path of keys and positions
+    make_pointer(document, path)     the manifest pointer of a path of keys and positions
+    find_path(document, pointer)     the path of keys and positions a manifest pointer addresses
     resolve_pointer(document, p)     the value a manifest pointer addresses
     apply_edit(document, edit)       the document with one edit applied (RFC 6902's meaning)
 
@@ -129,22 +130,31 @@ def match_tokens(
     return found
 
 
-def resolve_pointer(document: Mapping[str, object], pointer: JsonPointer) -> object:
-    """The value the manifest pointer addresses. Raises PointerError where it addresses nothing."""
+def find_path(document: object, pointer: str) -> tuple[PathPart, ...]:
+    """The path of keys and positions the manifest pointer addresses. Raises PointerError where
+    it addresses nothing."""
+    path: list[PathPart] = []
     node: object = document
     for token in split(pointer):
         if isinstance(node, Mapping):
             if token not in node:
                 raise PointerError(f"{pointer}: no key `{token}`")
+            path.append(token)
             node = node[token]
         elif isinstance(node, Sequence) and not isinstance(node, str):
             index = find_entry(node, token)
             if index is None:
                 raise PointerError(f"{pointer}: no entry `{token}`")
+            path.append(index)
             node = node[index]
         else:
             raise PointerError(f"{pointer}: `{token}` is inside a value that holds nothing")
-    return node
+    return tuple(path)
+
+
+def resolve_pointer(document: Mapping[str, object], pointer: JsonPointer) -> object:
+    """The value the manifest pointer addresses. Raises PointerError where it addresses nothing."""
+    return walk_path(document, find_path(document, pointer))
 
 
 def apply_edit(document: Mapping[str, object], edit: Edit) -> Mapping[str, object]:
@@ -156,8 +166,7 @@ def apply_edit(document: Mapping[str, object], edit: Edit) -> Mapping[str, objec
         if edit.op == "remove" or not isinstance(edit.value, Mapping):
             raise PointerError("the whole document can only be replaced by a mapping")
         return copy.deepcopy(dict(edit.value))
-    parent_pointer = JsonPointer("".join("/" + escape(t) for t in tokens[:-1]))
-    parent = resolve_pointer(result, parent_pointer)
+    parent = resolve_pointer(result, join("", *tokens[:-1]))
     last = tokens[-1]
     value = copy.deepcopy(edit.value)
     if isinstance(parent, dict):

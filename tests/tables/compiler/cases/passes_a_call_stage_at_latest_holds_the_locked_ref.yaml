@@ -1,0 +1,97 @@
+# A8 step 5 and its last paragraph ("the stage holds the callee's locked ref"), R-03-3, R-03-40
+# (CO-1): a `call` stage written `workflow:sdk-report@latest` passes; the lock maps it to `@1`, and
+# the compiled graph holds `@1` in the stage's own fields, where the fragment declares the callee
+# and a `catalog_item` reference. A ref-valued setting a fragment declares (`test_schemas`, written
+# `schema:text@latest` on `summarize`) holds the exact ref in the stage's effective values too
+# (fragment: 12; fragment: a test setting).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  lock:
+    "schema:text@1": "schema:text@1"
+    "provider:deep_agents@latest": "provider:deep_agents@0.7.43"
+    "model:default@latest": "model:default@1"
+    "transfer_profile:standard@1": "transfer_profile:standard@1"
+    "schema:sdk-list@1": "schema:sdk-list@1"
+    "check:unique_keys@1": "check:unique_keys@1"
+    "workflow:sdk-report@latest": "workflow:sdk-report@1"
+    "schema:text@latest": "schema:text@1"
+  graph:
+    order: [scan, report, summarize]
+    transfer_rows: 2
+    kind_fields:
+      report:
+        workflow: "workflow:sdk-report@1"
+    environment:
+      summarize:
+        provider: "provider:deep_agents@0.7.43"
+        test_schemas: ["schema:text@1"]
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/1
+  value:
+    key: report
+    kind: call
+    workflow: workflow:sdk-report@latest
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/from
+  value: report.sdks
+- op: replace
+  path: /workflow/stages/summarize/inputs/sdks/needs/fields
+  value:
+  - sdks
+- op: remove
+  path: /workflow/stages/summarize/inputs/sdks/needs/facts
+- op: add
+  path: /workflow/stages/summarize/environment
+  value:
+    test_schemas:
+    - schema:text@latest
+seed: f0
+seed_files:
+  workflow/sdk-report@1.yaml: |
+    ref: "workflow:sdk-report@1"
+    body:
+      exports:
+        - {name: sdks, form: structured, schema: "schema:sdk-list@1"}
+registrations:
+  kinds:
+  - kind: call
+    owner: '12'
+    has_runtime: true
+  fragments:
+  - owner: '12'
+    applies_to: kind:call
+    document:
+      type: object
+      properties:
+        workflow:
+          type: string
+    callee: workflow
+    references:
+    - pointer: workflow
+      to: catalog_item
+    promises:
+      sdks:
+        form: structured
+        schema: schema:sdk-list@1
+  - owner: test
+    applies_to: environment
+    document:
+      type: object
+      properties:
+        test_schemas:
+          type: array
+          items:
+            type: string
+    references:
+    - pointer: test_schemas
+      to: catalog_item
+    settings:
+    - name: test_schemas
+      pointer: test_schemas
+      rule: list

@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from mission_control.domain.engine.canonical_json import Hash, hash_canonical
+from mission_control.domain.engine.compiler.accepted_names import read_stage_transfer_profile
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CatalogItem,
@@ -25,6 +26,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     ResolvedOutputs,
     ResolvedStage,
     TenantId,
+    TransferProfile,
     WorldRead,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import ContractResolver
@@ -33,6 +35,7 @@ from mission_control.domain.engine.compiler.manifest_parse import to_stages
 from mission_control.domain.engine.compiler.manifest_pointer import (
     PathPart,
     make_pointer,
+    split,
     walk_path,
 )
 from mission_control.domain.engine.compiler.manifest_types import (
@@ -43,7 +46,6 @@ from mission_control.domain.engine.compiler.manifest_types import (
     StageDecl,
 )
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
-from mission_control.domain.engine.compiler.typed_views import view_transfer_profile
 from mission_control.domain.engine.expressions import CelProgram, ExpressionEvaluator
 
 TOP = Address("")  # the top container
@@ -229,13 +231,10 @@ class Compilation:
         enclosing one, stopping at the body of a `subgraph` or a `call`, which sees only its own
         declared inputs."""
         out = [stage.container]
-        current = stage.container
-        while current:
-            holder = self.find_stage_by_address(current)
-            if holder is None or holder.decl.kind in CLOSED_BODIES:
+        for holder in self.list_holders(stage):
+            if holder.decl.kind in CLOSED_BODIES:
                 break
-            current = holder.container
-            out.append(current)
+            out.append(holder.container)
         return out
 
     def find_stage(
@@ -253,17 +252,21 @@ class Compilation:
                 return stage, consumer is None
         return None, False
 
-    def enclosing(self, stage: PlannedStage, kind: str) -> PlannedStage | None:
-        """The nearest container of the kind that encloses the stage."""
+    def list_holders(self, stage: PlannedStage) -> list[PlannedStage]:
+        """The containers that enclose the stage, the nearest first: the one walk up."""
+        holders: list[PlannedStage] = []
         current = stage.container
         while current:
             holder = self.find_stage_by_address(current)
             if holder is None:
-                return None
-            if holder.decl.kind == kind:
-                return holder
+                break
+            holders.append(holder)
             current = holder.container
-        return None
+        return holders
+
+    def enclosing(self, stage: PlannedStage, *kinds: str) -> PlannedStage | None:
+        """The nearest container of one of the kinds that encloses the stage."""
+        return next((h for h in self.list_holders(stage) if h.decl.kind in kinds), None)
 
     def find_first_stage(self, key: str) -> PlannedStage | None:
         return self.find_stage(key, None)[0]
@@ -297,31 +300,39 @@ class Compilation:
         for found in items[self._marked :]:
             if found.step not in MARKING_STEPS or found.list == "warning":
                 continue
-            self._mark(found.draft.where)
+            self._mark(found.draft)
         self._marked = len(items)
 
-    def _mark(self, where: str) -> None:
-        if where.endswith(("/environment/provider", "/environment/model", "/transfer/profile")):
+    def _mark(self, draft: DraftFinding) -> None:
+        """Mark what one finding is about, its pointer read as tokens (7.3, R-H): a workflow
+        input, an output, a binding, or else the deepest stage the pointer is inside. A
+        `KEY_DUPLICATE` on a stage's bindings or outputs points at their list and marks only the
+        entries that share the name, which pass 4 marked itself (A1, "Whole-ness")."""
+        tokens = split(draft.where)
+        if tokens[-2:] in (["environment", "provider"], ["environment", "model"]):
+            return  # a finding about a provider, a model or a transfer profile marks no stage
+        if tokens[-2:] == ["transfer", "profile"]:
             return
-        inputs_at = "/workflow/inputs/"
-        if self.host is None and where.startswith(inputs_at):
-            self.inputs_not_whole.add(where[len(inputs_at) :].split("/", 1)[0])
+        if self.host is None and tokens[:2] == ["workflow", "inputs"] and len(tokens) > 2:
+            self.inputs_not_whole.add(tokens[2])
             return
         for stage in self.stages:  # an expanded stage: the pointer of its entry
-            if stage.expanded_from is not None and where == stage.where:
+            if stage.expanded_from is not None and tokens == split(stage.where):
                 stage.whole = False
-        best: tuple[int, PlannedStage] | None = None
-        for index, stage in enumerate(self.stages):
-            if stage.expanded_from is not None:
+        best: tuple[PlannedStage, list[str]] | None = None
+        for stage in self.stages:
+            own = split(stage.where)
+            if stage.expanded_from is not None or tokens[: len(own)] != own:
                 continue
-            if where != stage.where and not where.startswith(stage.where + "/"):
-                continue
-            if best is None or len(stage.where) > len(best[1].where):
-                best = (index, stage)
+            if best is None or len(own) > len(best[1]):
+                best = (stage, own)
         if best is None:
             return
-        index, stage = best
-        rest = where[len(stage.where) :].split("/")[1:]
+        stage, own = best
+        rest = tokens[len(own) :]
+        if rest[:1] in (["outputs"], ["inputs"]) and len(rest) == 1:
+            if draft.code == "KEY_DUPLICATE" and draft.reason in ("binding", "output"):
+                return
         if len(rest) >= 2 and rest[0] == "outputs":
             self.outputs_not_whole.add((stage.address, rest[1]))
         elif len(rest) >= 2 and rest[0] == "inputs":
@@ -334,15 +345,13 @@ class Compilation:
     def read_world(self) -> CompileWorld:
         return self.world if self.world is not None else make_empty_world()
 
-    def transfer_item(self, stage: PlannedStage | None) -> CatalogItem | None:
-        values = stage.environment.values if stage is not None else self.workflow_values.values
-        value = values.get("transfer.profile")
-        if value is None:
-            return None
-        return self.items.get(Ref(str(value.value)))
+    def transfer_profile(self, stage: PlannedStage | None) -> TransferProfile | None:
+        """The stage's (or with none, the workflow's) transfer profile, read as `fit` reads it."""
+        values = stage.environment if stage is not None else self.workflow_values
+        return read_stage_transfer_profile(values, self.world)
 
     def inline_limit(self, stage: PlannedStage | None) -> int | None:
-        profile = view_transfer_profile(self.transfer_item(stage))
+        profile = self.transfer_profile(stage)
         return None if profile is None else profile.inline_limit_bytes
 
     def resolved_stage(self, stage: PlannedStage) -> ResolvedStage:

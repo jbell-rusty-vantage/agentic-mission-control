@@ -221,3 +221,11 @@ class Manifest:
     manifest_version: int
     workflow: Workflow
     links: Sequence[Owned] = ()
+
+
+# 5.6's words of a binding's source, written once: `inputs.<name>`; a one-word source; and a
+# selector before a dot (`carry.<name>`, `previous.<name>`). None is a stage key.
+INPUTS_WORD = "inputs"
+ONE_WORD_SOURCES = ("item", "knowledge", "records", "navigation")
+SELECTOR_WORDS = ("carry", "previous")
+SOURCE_WORDS = frozenset({INPUTS_WORD, *ONE_WORD_SOURCES, *SELECTOR_WORDS})

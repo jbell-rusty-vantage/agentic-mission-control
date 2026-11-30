@@ -254,7 +254,20 @@ _BASE: dict[str, Any] = {
     },
 }
 
-# Where each of the seven places of a fragment lives in the document.
+# The seven places a fragment applies to (7.4), besides `kind:<a registered kind>`: the one
+# closed set registration checks `applies_to` against.
+FRAGMENT_PLACES = (
+    "manifest",
+    "workflow",
+    "workflow_input",
+    "stage",
+    "environment",
+    "binding",
+    "output",
+)
+KIND_PLACE = "kind:"  # `kind:<kind>`: a stage of that kind
+
+# Where each place but `manifest` (the document itself) lives in the base schema's `$defs`.
 PLACE_DEFS = {
     "workflow": ("workflow",),
     "workflow_input": ("workflow_input",),

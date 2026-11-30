@@ -22,6 +22,7 @@ from mission_control.domain.engine.compiler.manifest_pointer import (
     entry_name,
     join,
     make_pointer,
+    split,
     walk_path,
 )
 from mission_control.domain.engine.compiler.manifest_types import (
@@ -31,6 +32,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
     PLACEMENTS,
     ROUTE_MODES,
     SEVERITIES,
+    SOURCE_WORDS,
     CelKey,
     CheckUse,
     DeclaredFact,
@@ -59,9 +61,6 @@ from mission_control.domain.engine.compiler.yaml_document import (
 )
 from mission_control.domain.engine.expressions import CEL_RESERVED
 
-SOURCE_WORDS = frozenset(
-    {"inputs", "item", "carry", "previous", "knowledge", "records", "navigation"}
-)
 SYSTEM_FACTS = (
     ("status", "string"),
     ("attempt", "integer"),
@@ -106,7 +105,7 @@ def _remedy_text(reason: str, where: str, edit: Edit | None) -> str:
     if edit is not None and edit.op == "replace":
         return f"Write `{edit.value}` at `{where}`."
     if edit is not None and edit.op == "add":
-        return f"Add `{where.rsplit('/', 1)[-1]}: {edit.value}`."
+        return f"Add `{split(where)[-1]}: {edit.value}`."
     return {
         "too_large": "Write a manifest of at most 1,048,576 bytes.",
         "not_yaml": "Write one YAML 1.2 document, a mapping at the top, with no anchor, alias, "

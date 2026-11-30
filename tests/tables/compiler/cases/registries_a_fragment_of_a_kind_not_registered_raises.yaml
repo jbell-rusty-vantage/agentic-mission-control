@@ -1,0 +1,17 @@
+# 7.4 and 7.3 invariant 9 (CC-3): a fragment of `kind:<kind>` needs the kind registered by the
+# time the registries close (in either order); `kind:nosuch` is none of the registered kinds,
+# so the first call raises naming it.
+expect:
+  raises: RegistrationError
+  raises_naming: "`kind:nosuch`"
+mode: draft
+manifest: f0.yaml
+seed: f0
+registrations:
+  fragments:
+  - owner: '12'
+    applies_to: kind:nosuch
+    document:
+      type: object
+      properties:
+        body: {type: array}

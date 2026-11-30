@@ -1,0 +1,17 @@
+# 7.4 and 7.3 invariant 9 (CC-3): a fragment's `applies_to` is `kind:<a registered kind>` or one
+# of the seven places; a misspelt place is a defect at start, and its registration raises naming
+# it, rather than registering silently and leaving its keys `SCHEMA_INVALID` `unknown_key`.
+expect:
+  raises: RegistrationError
+  raises_naming: "`enviroment`"
+mode: draft
+manifest: f0.yaml
+seed: f0
+registrations:
+  fragments:
+  - owner: '14'
+    applies_to: enviroment
+    document:
+      type: object
+      properties:
+        approval_policy: {type: object}

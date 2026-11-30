@@ -19,7 +19,6 @@ from mission_control.domain.engine.compiler.compile_types import (
     ResolvedOutputContract,
     ResolvedOutputs,
     StageAt,
-    TransferProfile,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.graph_passes import Source, list_sources
@@ -27,11 +26,6 @@ from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.refusal_texts import (
     LOOSENED_WHY,
 )
-from mission_control.domain.engine.compiler.typed_views import view_transfer_profile
-
-
-def read_transfer_profile(state: Compilation, stage: PlannedStage | None) -> TransferProfile | None:
-    return view_transfer_profile(state.transfer_item(stage))
 
 
 def check_output_missing(state: Compilation, stage: PlannedStage) -> None:
@@ -48,7 +42,7 @@ def check_output_missing(state: Compilation, stage: PlannedStage) -> None:
 
 
 def resolve_contracts(state: Compilation) -> None:
-    transfer = read_transfer_profile(state, None)
+    transfer = state.transfer_profile(None)
     if state.host is not None:
         state.inputs = _host_inputs(state)
     elif state.manifest is not None:
@@ -62,7 +56,7 @@ def resolve_contracts(state: Compilation) -> None:
         check_output_missing(state, stage)  # step 5
         skip = state.list_outputs_not_whole(stage)
         at = StageAt(stage.address, stage.where, skip)
-        stage_transfer = read_transfer_profile(state, stage)
+        stage_transfer = state.transfer_profile(stage)
         resolved = state.resolver.resolve_outputs(stage.decl, at, stage_transfer, state.items)
         for draft in resolved.findings:
             state.add(draft, step=9, subject=stage.address)
@@ -119,18 +113,6 @@ def _host_inputs(state: Compilation) -> ResolvedOutputs:
     return ResolvedOutputs(state.host.address, outputs, ())
 
 
-def _closed_holder(state: Compilation, stage: PlannedStage) -> PlannedStage | None:
-    current = stage.container
-    while current:
-        holder = state.find_stage_by_address(current)
-        if holder is None:
-            return None
-        if holder.decl.kind in CLOSED_BODIES:
-            return holder
-        current = holder.container
-    return None
-
-
 def _need_promise(holder: PlannedStage, name: str) -> ResolvedOutputContract | None:
     for need in holder.needs:
         if need.binding == name:
@@ -142,7 +124,7 @@ def _promise(
     state: Compilation, stage: PlannedStage, source: Source
 ) -> ResolvedOutputContract | None:
     if source.form == "input":
-        holder = _closed_holder(state, stage)
+        holder = state.enclosing(stage, *CLOSED_BODIES)
         if holder is not None:  # a subgraph body's inputs: the subgraph's own bindings
             return _need_promise(holder, source.rest)
         if state.inputs is None:
@@ -204,4 +186,4 @@ def _needs(state: Compilation, stage: PlannedStage) -> list[Need]:
     return needs
 
 
-__all__ = ["check_output_missing", "read_transfer_profile", "resolve_contracts"]
+__all__ = ["check_output_missing", "resolve_contracts"]

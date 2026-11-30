@@ -1,0 +1,37 @@
+# A1, "Whole-ness" (CC-1): a `KEY_DUPLICATE` on a stage's bindings marks only the bindings that
+# share the name, never the stage: `summarize` stays whole.
+# Pass 10 judges only whole stages; F0's provider reaches the submit tool on an `integrated`
+# cell, so CELL_NOT_QUALIFIED names each whole stage that opens a session: `scan`, then
+# `summarize`.
+expect:
+  outcome: refused
+  refusals:
+  - code: KEY_DUPLICATE
+    reason: binding
+    where: /workflow/stages/summarize/inputs
+    edit: null
+  - code: CELL_NOT_QUALIFIED
+    reason: integrated
+    where: /workflow/environment/provider
+    what: "Stage `scan` must reach the submit tool. Provider `provider:deep_agents` is not qualified to reach the submit tool. Also: summarize."
+    edit: null
+  open_items: []
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/summarize/inputs/-
+  value: {name: sdks, from: inputs.topic}
+seed: f0
+provider_rows:
+  providers/deep_agents.yaml: |
+    provider: "provider:deep_agents"
+    pin: "0.7.43"
+    cells:
+      receive_files: {level: emulated, stability: ga, proof_state: qualified}
+      inline_ceiling: {level: native, stability: ga, proof_state: qualified}
+      open_reference: {level: emulated, stability: ga, proof_state: qualified}
+      return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}
+      return_files: {level: native, stability: ga, proof_state: qualified}
+      submit_tool: {level: native, route: in_process, stability: ga, proof_state: integrated}
