@@ -1,0 +1,5 @@
+# The acceptance criteria that are built, for each specification (specification 02, 5.11 and 7.4).
+# `./dev accept <key>` walks only these; every other criterion of the file's CRITERIA is `not_built`.
+# The commit that completes an issue adds the criteria it closes, so CI needs no issue file.
+
+"02-code-organization-and-build-protocol" = ["AC-8"]  # MCB-2
