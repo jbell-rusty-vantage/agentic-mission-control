@@ -1,0 +1,82 @@
+{
+  "key": "02-code-organization-and-build-protocol",
+  "commit": "4b07bbc8f63752e0d1233166ba87390f08e5cbd1",
+  "at": "2026-11-30T00:49:47Z",
+  "release": "dev",
+  "versions": {
+    "python": "3.12.16",
+    "postgresql": null,
+    "temporal_server": null,
+    "contract": null,
+    "providers": {
+      "deepagents": "0.7.5"
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-1",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-2",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-3",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-4",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-5",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-6",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-7",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-8",
+      "outcome": "pass",
+      "seconds": 29.872
+    },
+    {
+      "id": "AC-9",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-10",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-11",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-12",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-13",
+      "outcome": "not_built",
+      "seconds": 0
+    }
+  ]
+}
