@@ -28,9 +28,13 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
   and writes it into `local.env` (John's ruling of 2026-11-29). On John's machine 55432 and 7233 are held by the
   stack of today's `docker-compose.yml` (project `biotech-research-ingestion-evaluation-system`), so the new
   stack, project `mission-control-local`, runs on 55433 and 7234. `--fresh` removes only its own volumes.
-- **The claim**: `./dev up` takes `<DEV_LEDGER_DIR>/stack-claim.md` for the session's tree and `DEV_AGENT`, and
-  refuses one another session holds; `./dev accept` refuses while another holds it; `./dev down` gives it back.
-- **In a Git worktree** `./dev` reads the main tree's `local.env` and starts nothing.
+- **The claim** (02's build question 24): a session is its working tree. `./dev up` takes
+  `<DEV_LEDGER_DIR>/stack-claim.md` and keeps it, refusing one another tree holds; `./dev down` gives it back.
+  `./dev accept` takes it for its walk when it is free and gives it back after; while another tree holds it, it
+  waits (every 5 s, at most 30 min, or `DEV_CLAIM_WAIT_SECONDS`) and then exits 2 naming the holder. With no ledger,
+  as in CI, no claim is taken and `./dev up` says so.
+- **In a Git worktree** `./dev` reads the main tree's `local.env` and starts nothing; `./dev up --fresh` and
+  `./dev restart` refuse there.
 - **The contract package** (`packages/mission-control-db-contract/`): `mc-db-contract generate | cut <version>
   | prove [--generated F] | check [<database>]`, and `install(connection, logins, version)` with
   `installer_lock(connection)` for MCB-3's installer. `./dev cut schema <version>` is the cut; a later
@@ -62,12 +66,13 @@ mount `deployments/local/temporal/`; the gate that deletes them must leave that 
 
 ## For John
 
-1. **The build questions MCB-5 wrote**, a reading each, to confirm or refuse: 01 entry 1; 02 entries 12 to 23;
+1. **The build questions MCB-5 wrote**, a reading each, to confirm or refuse: 01 entry 1; 02 entries 12 to 26;
    03 1 to 8; 04 1 to 15; 05 1 to 16; 06 7 to 15; 07 1 to 18 (each specification's `BUILD-QUESTIONS.md` in the
    specifications' workspace). Among them: the order of `schema.sql` changed in two places to install at all
    (02, 12); Temporal's schema applied by a one-shot admin-tools container beside the four services (02, 14).
-2. **1.0.0 was cut twice** inside MCB-5: the review of round 1 found faults in its SQL, and since no
-   installation whose rows must be kept holds it, it was cut again by the same path rather than as 1.0.1.
+2. **1.0.0 was cut three times** inside MCB-5 (`93a9804`, `82e146d`, `386df02`): the reviews of rounds 1 and 2
+   found faults in its SQL, and since no installation whose rows must be kept holds it, it was cut again by the
+   same path each time rather than as 1.0.1 and 1.0.2. The last cut is the one in `versions/1.0.0/`.
 3. **The running `biotech-*` containers** are this repository's `docker-compose.yml`, not another project's;
    they were not touched.
 4. **The hooks 02's 17.3 puts to you**, the dev-time skills (step 14), the 1,960 unplaced files (step 2), from
