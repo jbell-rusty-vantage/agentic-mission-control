@@ -1,7 +1,7 @@
 {
   "key": "00-canon-and-provenance",
-  "commit": "04e135d89647580b6bddd639d4bda9a24d72c77e",
-  "at": "2026-11-30T08:49:42Z",
+  "commit": "26c0d71ab25b0eacf560fa51aa3b96b37bf01d44",
+  "at": "2026-11-30T09:21:05Z",
   "release": "dev",
   "versions": {
     "python": "3.12.16",
@@ -21,12 +21,12 @@
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 4.515
+      "seconds": 4.709
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 6.759
+      "seconds": 6.94
     },
     {
       "id": "AC-4",
