@@ -1,0 +1,47 @@
+# 00, 5.2 and A2 step 4: canon/cards.yaml, which the pull makes, is held to its hash like the ten
+# files it copies; an edit after the pull is one line. The registry's empty snapshot lets
+# canon.name, once it joins the enforcer, run on this tree and print nothing.
+group: names
+tree:
+  .generated/registry.json: |
+    {"entries": {}, "codes": {}}
+  canon/cards.yaml: |
+    cards: []
+  canon/closed-sets.yaml: |
+    family: closed_sets
+    entries: []
+  canon/data.yaml: |
+    family: tables_and_functions
+    entries: []
+  canon/events.yaml: |
+    family: events
+    entries: []
+  canon/fields.yaml: |
+    family: contract_fields
+    entries: []
+  canon/glossary.yaml: |
+    family: terms
+    entries: []
+  canon/modules.yaml: |
+    family: modules
+    entries: []
+  canon/objects.map.yaml: |
+    objects: []
+  canon/operations.yaml: |
+    family: operations
+    entries: []
+  canon/procedures.yaml: |
+    family: procedures
+    entries: []
+  canon/state-machines.yaml: |
+    family: state_machines
+    entries: []
+  canon/retired.yaml: |
+    rows: []
+edits:
+  canon/cards.yaml: |
+    cards:
+    - key: mc.run-control
+exit: 1
+lines:
+- "canon.source: canon/cards.yaml: its SHA-256 is not the one canon/SOURCE.toml records; canon/ changes only by ./dev canon pull"

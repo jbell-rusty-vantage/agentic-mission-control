@@ -75,9 +75,10 @@ WHY_EXAMPLES = (
     "FV-D130", "ST-91", "SD-158", "EX-7", "T2-D5", "R-02-15",
     "O-02-1", "01:AC-5", "02:A7", "01:R-B", "MCB-1",
 )  # fmt: skip
-WHY_LONG = "FV-D120"  # AC-3, step 4: a decision whose rows together pass 6,000 characters
+# AC-3, step 4: a decision whose rows together pass 6,000 characters, with its expected file: the
+# rows that fit and the cut line, whose count, path and line the file holds.
+WHY_LONG = "FV-D120"
 WHY_LIMIT = 6000  # 00, 14.6
-CUT_LINE = re.compile(r"\[cut: \d+ more characters; read \S.*, line \d+\]")
 FAMILIES = "EX, SG, SN, TO, CP, EH, RT, EM, PG, KS, LV, OF, RQ"
 
 
@@ -145,7 +146,7 @@ class Walk:
     def pull(self) -> subprocess.CompletedProcess[str]:
         return run_dev("canon", "pull", "--root", str(self.tree), env=self.env)
 
-    def check(self) -> subprocess.CompletedProcess[str]:
+    def check_canon(self) -> subprocess.CompletedProcess[str]:
         return run_dev("check", "canon", "--root", str(self.tree), env=self.env)
 
     def commit_pull(self, done: subprocess.CompletedProcess[str]) -> None:
@@ -239,7 +240,7 @@ def test_ac_1_a_pull_from_a_research_workspace(tmp_path: Path) -> None:
     derived_at_step_2 = {path: (tree / path).read_bytes() for path in DERIVED}
 
     # Step 3: `./dev check canon` exits 0.
-    checked = walk.check()
+    checked = walk.check_canon()
     assert checked.returncode == 0, checked.stdout + checked.stderr
     assert checked.stdout == ""
 
@@ -305,7 +306,7 @@ def test_ac_2_a_hand_edit_of_canon_is_refused(tmp_path: Path) -> None:
     edited = original.replace(b"tick record", b"tick recorD", 1)
     assert sum(a != b for a, b in zip(original, edited, strict=True)) == 1
     data.write_bytes(edited)
-    checked = walk.check()
+    checked = walk.check_canon()
     assert checked.returncode == 1, checked.stdout + checked.stderr
     assert checked.stdout == (
         "canon.source: canon/data.yaml: its SHA-256 is not the one canon/SOURCE.toml records;"
@@ -315,7 +316,7 @@ def test_ac_2_a_hand_edit_of_canon_is_refused(tmp_path: Path) -> None:
     # Step 2: restored; the workspace's dropped.yaml copied into canon/.
     data.write_bytes(original)
     shutil.copyfile(walk.workspace / CANON_IN_WORKSPACE / "dropped.yaml", canon / "dropped.yaml")
-    checked = walk.check()
+    checked = walk.check_canon()
     assert checked.returncode == 1, checked.stdout + checked.stderr
     assert checked.stdout == (
         "canon.source: canon/dropped.yaml: canon/SOURCE.toml does not list this file\n"
@@ -324,7 +325,7 @@ def test_ac_2_a_hand_edit_of_canon_is_refused(tmp_path: Path) -> None:
     # Step 3: removed; canon/events.yaml deleted.
     (canon / "dropped.yaml").unlink()
     (canon / "events.yaml").unlink()
-    checked = walk.check()
+    checked = walk.check_canon()
     assert checked.returncode == 1, checked.stdout + checked.stderr
     assert checked.stdout == (
         "canon.source: canon/events.yaml: listed in canon/SOURCE.toml and missing\n"
@@ -333,7 +334,7 @@ def test_ac_2_a_hand_edit_of_canon_is_refused(tmp_path: Path) -> None:
     # Step 4: the pull, then the check, which exits 0.
     pulled = walk.pull()
     assert pulled.returncode == 0, pulled.stdout + pulled.stderr
-    checked = walk.check()
+    checked = walk.check_canon()
     assert checked.returncode == 0, checked.stdout + checked.stderr
     assert checked.stdout == ""
 
@@ -377,11 +378,13 @@ def test_ac_3_why_for_each_form_of_id() -> None:
         assert done.returncode == 1, f"{ident}: {done.stdout}{done.stderr}"
         assert done.stdout.splitlines() == lines, ident
 
-    # Step 4: a decision whose rows pass 6,000 characters: at most 6,000, ending with the cut line.
+    # Step 4: a decision whose rows pass 6,000 characters: at most 6,000, exactly its expected
+    # file, which ends with the cut line.
     done = run_dev("why", WHY_LONG, env=env)
     assert done.returncode == 0, done.stdout + done.stderr
     assert len(done.stdout) <= WHY_LIMIT, len(done.stdout)
-    assert CUT_LINE.fullmatch(done.stdout.rstrip("\n").splitlines()[-1]), done.stdout[-300:]
+    expected = (EXPECTED / f"{WHY_LONG}.txt").read_bytes().decode("utf-8")
+    assert done.stdout == expected.replace("\r\n", "\n"), done.stdout[-300:]
 
     # Step 5: a page that names FV-D130 (line 3) and FV-D9999 (line 5).
     done = run_dev("why", "--page", PAGE, env=env)

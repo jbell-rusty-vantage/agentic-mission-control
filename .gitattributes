@@ -41,3 +41,5 @@ tests/fixtures/database_release/** text eol=lf
 # canon/ is copied byte for byte by ./dev canon pull, and canon/SOURCE.toml hashes those bytes: no
 # checkout may convert them, as core.autocrlf=true would write CRLF (00, 5.2 and A2).
 canon/** -text
+# The planted trees of the Canon enforcer hold a canon/ and its SOURCE.toml with real hashes, too.
+tests/enforcers/canon/** -text

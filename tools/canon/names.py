@@ -1,4 +1,4 @@
-"""The name rule, `canon.name` (00, A1), and the types the canon's tooling shares (00, 7.1).
+"""The name rule, `canon.name` (00, A1), and what the canon's tooling shares (00, 7.1).
 
     from names import code_spelling, load_canon, declared_names, check_names, name_rule
 
@@ -8,9 +8,15 @@ contract package, the module-level `Literal` aliases and `StrEnum` classes under
 holds each of six classes to one family of `canon/`, in code spelling. It parses Python with `ast`
 and never imports a file it reads; it reads SQL and JSON as text (00, 7.1, invariant 3).
 
+What the rest of `tools/canon/` and `tools/search/` share is here too: the types of 7.1, the one
+refusal (`Refusal`, exit 1) and the one "could not read" (`CanonUnreadable`, exit 2), the twelve
+file names of `canon/` (`COPIED`, `MADE`, `FILES`), the one reader of a canon YAML file
+(`read_yaml`), and the one writer of a TOML string (`toml_string`).
+
 `tools/canon/` is a folder of modules, not a package: an entry script puts this folder on
-`sys.path`. It imports nothing under `src/` or `packages/`. PyYAML is imported only by
-`load_canon`, so a module that needs only the shared types runs on the standard library.
+`sys.path`. It imports nothing under `src/` or `packages/`. PyYAML is imported only inside the
+functions that read YAML, so a module that needs only the shared types (`why.py`) runs on the
+standard library.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import sys
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -55,18 +62,28 @@ class Violation:
 
 
 class CanonUnreadable(Exception):
-    """A file a rule needs is missing or does not parse: the rule exits 2.
+    """A file a rule or a command needs is missing or does not parse: it exits 2.
 
-    Its message is the whole line the rule prints, in 02's form."""
+    Its message is the whole line it prints, in 02's form."""
 
 
-class Refused(Exception):
-    """A generator or the pull refused its input: it writes nothing and exits 1 with these lines."""
+class Refusal(Exception):
+    """A generator, the pull or `./dev why` refused its input: it writes nothing and exits 1 with
+    these lines."""
 
     def __init__(self, lines: list[str]) -> None:
         super().__init__("\n".join(lines))
         self.lines = lines
 
+
+# The twelve files of canon/ (00, 5.2; C-1): the nine family files and the object names, copied
+# from the research workspace, and the two the pull makes from the cards and the naming conventions.
+COPIED = (
+    "glossary.yaml", "fields.yaml", "state-machines.yaml", "procedures.yaml", "modules.yaml",
+    "closed-sets.yaml", "events.yaml", "operations.yaml", "data.yaml", "objects.map.yaml",
+)  # fmt: skip
+MADE = ("cards.yaml", "retired.yaml")
+FILES = COPIED + MADE
 
 _BRACKETED = re.compile(r"\s*\([^()]*\)")
 
@@ -84,23 +101,110 @@ def code_spelling(name: str) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
+# What the tooling shares: reading a file, writing TOML
+# ---------------------------------------------------------------------------------------------
+
+
+def join_lines(message: object) -> str:
+    """A message on one line: every run of white space, newlines among them, written one space."""
+    return " ".join(str(message).split())
+
+
+def read_file(root: Path, path: str, rule: str) -> str:
+    """The text of the file `path` under `root`. Raises CanonUnreadable, `<rule>: <path>: missing`
+    or `<rule>: <path>: does not parse: <the reason>`."""
+    try:
+        return (root / path).read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        raise CanonUnreadable(f"{rule}: {path}: missing") from error
+    except (OSError, UnicodeDecodeError) as error:
+        message = f"{rule}: {path}: does not parse: {join_lines(error)}"
+        raise CanonUnreadable(message) from error
+
+
+def read_yaml(file: Path, shown: str, rule: str, missing: str = "missing") -> Any:
+    """The document of one YAML file, as the safe loader gives it (libyaml's where present).
+
+    `shown` is the path the line prints. Raises CanonUnreadable, `<rule>: <shown>: <missing>` or
+    `<rule>: <shown>: does not parse: <the parser's message, on one line>`."""
+    import yaml
+
+    if not file.is_file():
+        raise CanonUnreadable(f"{rule}: {shown}: {missing}")
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    try:
+        return yaml.load(file.read_bytes(), Loader=loader)  # noqa: S506 (a safe loader)
+    except (OSError, yaml.YAMLError) as error:
+        message = f"{rule}: {shown}: does not parse: {join_lines(error)}"
+        raise CanonUnreadable(message) from error
+
+
+def read_yaml_list(
+    file: Path, shown: str, rule: str, key: str, missing: str = "missing"
+) -> list[Any]:
+    """The list under the top key `key` of one YAML file (`entries` of a family file). Raises
+    CanonUnreadable as `read_yaml` does, and `<rule>: <shown>: does not parse: it has no list
+    <key>` where the file has no such list."""
+    return take_list(read_yaml(file, shown, rule, missing), key, shown, rule)
+
+
+def take_list(document: Any, key: str, shown: str, rule: str) -> list[Any]:
+    """The list under the top key `key` of a YAML document `read_yaml` gave; CanonUnreadable,
+    `<rule>: <shown>: does not parse: it has no list <key>`, where it has none."""
+    items = document.get(key) if isinstance(document, dict) else None
+    if not isinstance(items, list):
+        raise CanonUnreadable(f"{rule}: {shown}: does not parse: it has no list {key}")
+    return items
+
+
+def toml_string(value: str) -> str:
+    """A TOML basic string."""
+    escaped = []
+    for char in value:
+        if char == "\\":
+            escaped.append("\\\\")
+        elif char == '"':
+            escaped.append('\\"')
+        elif char == "\n":
+            escaped.append("\\n")
+        elif char == "\t":
+            escaped.append("\\t")
+        elif char == "\r":
+            escaped.append("\\r")
+        elif ord(char) < 0x20 or ord(char) == 0x7F:
+            escaped.append(f"\\u{ord(char):04x}")
+        else:
+            escaped.append(char)
+    return '"' + "".join(escaped) + '"'
+
+
+def find_key_lines(text: str, table: str, key: str) -> list[int]:
+    """For each `[[<table>]]` of a TOML text, in order, the line of its `key` (else of its header),
+    for a line that names where an entry stands."""
+    header = re.compile(rf"\s*\[\[\s*{re.escape(table)}\s*\]\]")
+    keyed = re.compile(rf"\s*{re.escape(key)}\s*=")
+    found: list[int] = []
+    in_table = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if header.match(line):
+            found.append(number)
+            in_table = True
+        elif line.lstrip().startswith("["):
+            in_table = False
+        elif in_table and keyed.match(line):
+            found[-1] = number
+            in_table = False
+    return found
+
+
+# ---------------------------------------------------------------------------------------------
 # Step 1: the canon
 # ---------------------------------------------------------------------------------------------
 
-# The ten canon files of `canon/` (00, 5.2, C-1). The rule needs all ten in place and parsed, and
-# reads names from seven of them (00, 5.3); it reads neither `cards.yaml` nor `retired.yaml`.
-FAMILY_FILES = (
-    "glossary.yaml",
-    "fields.yaml",
-    "state-machines.yaml",
-    "procedures.yaml",
-    "modules.yaml",
-    "closed-sets.yaml",
-    "events.yaml",
-    "operations.yaml",
-    "data.yaml",
-)
+# The rule needs the ten copied files in place and parsed, and reads names from seven of them
+# (00, 5.3); it reads neither `cards.yaml` nor `retired.yaml`.
 OBJECTS_FILE = "objects.map.yaml"
+FAMILY_FILES = tuple(name for name in COPIED if name != OBJECTS_FILE)
 
 
 @dataclass(frozen=True)
@@ -126,28 +230,11 @@ class Canon:
     object_written: dict[str, str]
 
 
-def _one_line(message: object) -> str:
-    return " ".join(str(message).split())
-
-
-def _read_yaml(canon_dir: Path, name: str, key: str) -> list[dict[str, Any]]:
+def _read_canon_file(canon_dir: Path, name: str, key: str) -> list[dict[str, Any]]:
     """The list under `key` of one canon file, its non-mapping items left out. Raises
     CanonUnreadable when the file is missing, does not parse, or has no such list."""
-    import yaml
-
-    path = canon_dir / name
-    if not path.is_file():
-        raise CanonUnreadable(f"canon.name: canon/{name}: missing; run ./dev canon pull")
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    try:
-        data = yaml.load(path.read_bytes(), Loader=loader)  # noqa: S506 (a safe loader)
-    except (yaml.YAMLError, UnicodeDecodeError) as error:
-        raise CanonUnreadable(
-            f"canon.name: canon/{name}: does not parse: {_one_line(error)}"
-        ) from error
-    items = data.get(key) if isinstance(data, dict) else None
-    if not isinstance(items, list):
-        raise CanonUnreadable(f"canon.name: canon/{name}: does not parse: it has no list {key}")
+    missing = "missing; run ./dev canon pull"
+    items = read_yaml_list(canon_dir / name, f"canon/{name}", "canon.name", key, missing)
     return [item for item in items if isinstance(item, dict)]
 
 
@@ -197,8 +284,8 @@ def load_canon(canon_dir: Path) -> Canon:
     parse."""
     if not canon_dir.is_dir():
         raise CanonUnreadable("canon.name: canon/: missing; run ./dev canon pull")
-    files = {name: _read_yaml(canon_dir, name, "entries") for name in FAMILY_FILES}
-    object_rows = _read_yaml(canon_dir, OBJECTS_FILE, "objects")
+    files = {name: _read_canon_file(canon_dir, name, "entries") for name in FAMILY_FILES}
+    object_rows = _read_canon_file(canon_dir, OBJECTS_FILE, "objects")
 
     data = files["data.yaml"]
 
@@ -301,8 +388,9 @@ SNAPSHOT_STANDIN = "canon.name without the registry's snapshot"
 
 
 def _covered(path: str, waiting: frozenset[str]) -> bool:
-    """True when the waiting list covers `path`: its own entry, or a folder above it (A1, step 2),
-    or when it lies under `tests/enforcers/`."""
+    """True when the waiting list covers `path` (A1, step 2), or when it lies under
+    `tests/enforcers/`. An entry covers its own path and every path under it, as
+    `waiting.Entry.covers` says: here as the path and each folder above it."""
     parts = path.split("/")
     if parts[:2] == ["tests", "enforcers"]:
         return True
@@ -310,10 +398,7 @@ def _covered(path: str, waiting: frozenset[str]) -> bool:
 
 
 def _read_text(root: Path, path: str) -> str:
-    try:
-        return (root / path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as error:
-        raise CanonUnreadable(f"canon.name: {path}: does not parse: {_one_line(error)}") from error
+    return read_file(root, path, "canon.name")
 
 
 # --- Place one: the SQL of the contract package ------------------------------------------------
@@ -533,7 +618,7 @@ def _python_names(path: str, source: str) -> Iterator[Declared]:
     try:
         module = ast.parse(source, filename=path)
     except SyntaxError as error:
-        raise CanonUnreadable(f"canon.name: {path}: does not parse: {_one_line(error)}") from error
+        raise CanonUnreadable(f"canon.name: {path}: does not parse: {join_lines(error)}") from error
     for statement in module.body:
         alias: str | None = None
         value: ast.expr | None = None
@@ -597,7 +682,7 @@ def _snapshot_names(root: Path) -> Iterator[Declared]:
         snapshot = json.loads(file.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise CanonUnreadable(
-            f"canon.name: {SNAPSHOT}: does not parse: {_one_line(error)}"
+            f"canon.name: {SNAPSHOT}: does not parse: {join_lines(error)}"
         ) from error
     if not isinstance(snapshot, dict):
         raise CanonUnreadable(f"canon.name: {SNAPSHOT}: does not parse: it is not an object")
@@ -797,22 +882,29 @@ def _read_toml(root: Path, path: str) -> dict[str, Any] | None:
     try:
         return tomllib.loads(file.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-        raise CanonUnreadable(f"canon.name: {path}: does not parse: {_one_line(error)}") from error
+        raise CanonUnreadable(f"canon.name: {path}: does not parse: {join_lines(error)}") from error
 
 
 def read_waiting(root: Path) -> frozenset[str]:
-    """The `path` of every entry of the root's waiting list; a missing list is an empty one."""
-    data = _read_toml(root, WAITING_LIST)
-    if data is None:
+    """The `path` of every entry of the root's waiting list, read by the Waiting enforcer's own
+    reader (`waiting.parse_list`, 02's 5.16); a missing list is an empty one. Raises
+    CanonUnreadable where that reader refuses the list."""
+    file = root / WAITING_LIST
+    if not file.is_file():
         return frozenset()
-    rows = data.get("waiting", [])
-    if not isinstance(rows, list) or not all(
-        isinstance(row, dict) and isinstance(row.get("path"), str) for row in rows
-    ):
-        raise CanonUnreadable(
-            f"canon.name: {WAITING_LIST}: does not parse: an entry of waiting has no path"
-        )
-    return frozenset(row["path"].strip("/") for row in rows)
+    quality = str(Path(__file__).resolve().parents[1] / "quality")
+    if quality not in sys.path:
+        sys.path.append(quality)  # tools/quality is a folder of modules, not a package
+    from _enforcer import EnforcerError
+    from waiting import parse_list
+
+    text = read_file(root, WAITING_LIST, "canon.name")
+    try:
+        entries = parse_list(text, WAITING_LIST)
+    except EnforcerError as error:
+        what = str(error).removeprefix(WAITING_LIST).removeprefix(":").strip()
+        raise CanonUnreadable(f"canon.name: {WAITING_LIST}: {what}") from error
+    return frozenset(entry.path for entry in entries)
 
 
 def _snapshot_stood_in(root: Path) -> bool:

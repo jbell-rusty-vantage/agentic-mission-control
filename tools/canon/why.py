@@ -4,15 +4,17 @@
     python -X utf8 tools/canon/why.py --page docs/provenance.md
 
 Refactored in place from `show` of `docs/tools/trace.py` (C-16): its readers of an answers file
-and of a decisions table are kept, here, and they now resolve the forms of id of 5.6 from
+and of a decisions table were refactored into this file's, not kept: `trace.py` keeps its own for
+its `check`, which stays for MCB-6. These resolve the forms of id of 5.6 from
 `DEV_SPECS_DIR` (the folder `specs` of the specifications' workspace) and from
 `<DEV_SPECS_DIR>/../sessions/FV-S1/`, and from nothing else (R-00-29); with `--page`, also from the
 page it is given. It writes nothing. It prints a row as it stands, cell by cell after its column's
 name where the row is a table row, and never rewords it.
 
 Standard library only, so it runs under any Python 3.12 or later, without the project's
-environment. `tools/canon/` is a folder of modules, not a package; this module imports nothing
-under `src/` or `packages/`.
+environment: of `names.py` it takes the refusal and the "could not read", which need nothing
+else. `tools/canon/` is a folder of modules, not a package; this module imports nothing under
+`src/` or `packages/`.
 
 Exit codes (00, 12.2): 0 a row was found (or, with `--page`, every id resolves); 1 no row, no form
 of id, a bare id refused, or an id of the page that does not resolve; 2 `DEV_SPECS_DIR` unset or not
@@ -27,6 +29,10 @@ import sys
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from names import CanonUnreadable, Refusal
 
 LIMIT = 6000  # 00, 14.6: at most 6,000 characters for one id, all its rows together
 
@@ -86,18 +92,6 @@ class Found:
 
     def printed(self) -> str:
         return f"{self.first_line()}\n{self.text}\n" if self.text else f"{self.first_line()}\n"
-
-
-class Refused(Exception):
-    """An id of no form, or a bare id 5.6 refuses: exit 1 with these lines."""
-
-    def __init__(self, lines: list[str]) -> None:
-        super().__init__("\n".join(lines))
-        self.lines = lines
-
-
-class Unreadable(Exception):
-    """`DEV_SPECS_DIR` unset or not a folder, or a file `why` reads is missing: exit 2."""
 
 
 # ------------------------------------------------------------------------------------ reading
@@ -171,9 +165,9 @@ def read_doc(path: Path, rel: str) -> Doc:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        raise Unreadable(f"why: {rel} is missing") from None
+        raise CanonUnreadable(f"why: {rel} is missing") from None
     except (OSError, UnicodeDecodeError) as error:
-        raise Unreadable(f"why: {rel} cannot be read ({error.__class__.__name__})") from None
+        raise CanonUnreadable(f"why: {rel} cannot be read ({error.__class__.__name__})") from None
     lines = text.replace("\r\n", "\n").split("\n")
     if lines and lines[-1] == "":
         lines.pop()
@@ -188,17 +182,17 @@ def read_doc(path: Path, rel: str) -> Doc:
     return Doc(rel, tuple(lines), tuple(fenced))
 
 
-def table_cells(line: str) -> list[str]:
+def split_cells(line: str) -> list[str]:
     """A table row's cells: split at `|` outside code ticks and not escaped (A4 step 2)."""
 
     text = line.strip().removeprefix("|")
     if text.endswith("|") and not text.endswith("\\|"):
         text = text[:-1]
-    cells = _split(text, ticks=True)
-    return cells if cells is not None else _split(text, ticks=False) or [text.strip()]
+    cells = _split_at_pipes(text, ticks=True)
+    return cells if cells is not None else _split_at_pipes(text, ticks=False) or [text.strip()]
 
 
-def _split(text: str, ticks: bool) -> list[str] | None:
+def _split_at_pipes(text: str, ticks: bool) -> list[str] | None:
     cells: list[str] = []
     current: list[str] = []
     tick = 0  # the length of the run of backticks that opened the code span we are in
@@ -235,7 +229,7 @@ def is_table_line(line: str) -> bool:
 
 
 def is_separator(line: str) -> bool:
-    cells = table_cells(line)
+    cells = split_cells(line)
     return bool(cells) and all(SEPARATOR_CELL.match(cell.replace(" ", "")) for cell in cells)
 
 
@@ -247,7 +241,7 @@ class Row:
 
 
 @cache
-def table_rows(doc: Doc, lines: range) -> tuple[Row, ...]:
+def read_table_rows(doc: Doc, lines: range) -> tuple[Row, ...]:
     """The rows of every table in the lines, each with its table's header: today's decision-row
     reader, made general (a header is the line above a separator, and holds to the table's end)."""
 
@@ -261,23 +255,23 @@ def table_rows(doc: Doc, lines: range) -> tuple[Row, ...]:
             continue
         following = indexes[position + 1] if position + 1 < len(indexes) else None
         if following is not None and is_separator(doc.lines[following]) and not is_separator(line):
-            header = tuple(table_cells(line))
+            header = tuple(split_cells(line))
             continue
         if is_separator(line) or not header:
             continue
-        rows.append(Row(i, header, tuple(table_cells(line))))
+        rows.append(Row(i, header, tuple(split_cells(line))))
     return tuple(rows)
 
 
-def bare(cell: str) -> str:
+def strip_emphasis(cell: str) -> str:
     return cell.replace("*", "").strip()
 
 
-def names_word(ident: str, text: str) -> bool:
+def has_word(ident: str, text: str) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(ident)}(?![\w])", text) is not None
 
 
-def row_text(row: Row, ident: str) -> str:
+def format_row(row: Row, ident: str) -> str:
     """Each cell after its column's name; the first cell is left out when it is the id itself,
     which the first line already names."""
 
@@ -285,7 +279,7 @@ def row_text(row: Row, ident: str) -> str:
     cells = list(row.cells) + [""] * (len(header) - len(row.cells))
     lines: list[str] = []
     for position, cell in enumerate(cells):
-        if position == 0 and bare(cell) == ident:
+        if position == 0 and strip_emphasis(cell) == ident:
             continue
         name = header[position] if position < len(header) else ""
         if not name:
@@ -295,7 +289,7 @@ def row_text(row: Row, ident: str) -> str:
     return "\n".join(lines)
 
 
-def block(doc: Doc, start: int, stop: re.Pattern[str] | None, end: int) -> str:
+def read_block(doc: Doc, start: int, stop: re.Pattern[str] | None, end: int) -> str:
     """The lines from `start` to the next block's start, heading or anchor, less trailing blanks."""
 
     lines = [doc.lines[start]]
@@ -335,23 +329,23 @@ class Places:
         return self.doc(found[0]) if found else None
 
 
-def found_row(ident: str, form: str, doc: Doc, row: Row) -> Found:
+def make_found(ident: str, form: str, doc: Doc, row: Row) -> Found:
     return Found(
-        ident, form, doc.path, doc.anchor_before(row.index), row.index + 1, row_text(row, ident)
+        ident, form, doc.path, doc.anchor_before(row.index), row.index + 1, format_row(row, ident)
     )
 
 
-def decision(places: Places, ident: str) -> list[Found]:
+def find_decision(places: Places, ident: str) -> list[Found]:
     answers = places.answers()
     rows = [
-        found_row(ident, "decision", answers, row)
-        for row in table_rows(answers, answers.under_anchor("decisions"))
-        if bare(row.cells[0]) == ident
+        make_found(ident, "decision", answers, row)
+        for row in read_table_rows(answers, answers.under_anchor("decisions"))
+        if strip_emphasis(row.cells[0]) == ident
     ]
     superseded = [
-        found_row(ident, "superseded", answers, row)
-        for row in table_rows(answers, answers.under_anchor("superseded"))
-        if any(names_word(ident, cell) for cell in row.cells[:2])
+        make_found(ident, "superseded", answers, row)
+        for row in read_table_rows(answers, answers.under_anchor("superseded"))
+        if any(has_word(ident, cell) for cell in row.cells[:2])
     ]
     if rows and not superseded:
         last = rows[-1]
@@ -361,7 +355,7 @@ def decision(places: Places, ident: str) -> list[Found]:
     return rows + superseded
 
 
-def statement(places: Places, ident: str) -> list[Found]:
+def find_statement(places: Places, ident: str) -> list[Found]:
     answers = places.answers()
     lines = answers.under_anchor("statements")
     for i in lines:
@@ -377,16 +371,16 @@ def statement(places: Places, ident: str) -> list[Found]:
     return []
 
 
-def directive(places: Places, ident: str) -> list[Found]:
+def find_directive(places: Places, ident: str) -> list[Found]:
     register = places.doc(places.sessions / "DIRECTIVES.md")
     return [
-        found_row(ident, "directive", register, row)
-        for row in table_rows(register, register.under_anchor("register"))
-        if bare(row.cells[0]) == ident
+        make_found(ident, "directive", register, row)
+        for row in read_table_rows(register, register.under_anchor("register"))
+        if strip_emphasis(row.cells[0]) == ident
     ]
 
 
-def issue(places: Places, ident: str) -> list[Found]:
+def find_issue(places: Places, ident: str) -> list[Found]:
     found: list[Found] = []
     for path in sorted((places.specs / "issues").glob(f"*/{ident}-*.md")):
         doc = places.doc(path)
@@ -395,7 +389,7 @@ def issue(places: Places, ident: str) -> list[Found]:
     return found
 
 
-def requirement(places: Places, ident: str) -> list[Found]:
+def find_requirement(places: Places, ident: str) -> list[Found]:
     spec = places.specification(ident.split("-")[1])
     if spec is None:
         return []
@@ -406,18 +400,18 @@ def requirement(places: Places, ident: str) -> list[Found]:
     ]
 
 
-def open_item(places: Places, ident: str) -> list[Found]:
+def find_open_item(places: Places, ident: str) -> list[Found]:
     spec = places.specification(ident.split("-")[1])
     if spec is None:
         return []
     return [
-        found_row(ident, "open item", spec, row)
-        for row in table_rows(spec, spec.section(19))
-        if bare(row.cells[0]) == ident
+        make_found(ident, "open item", spec, row)
+        for row in read_table_rows(spec, spec.section(19))
+        if strip_emphasis(row.cells[0]) == ident
     ]
 
 
-def criterion(places: Places, ident: str) -> list[Found]:
+def find_criterion(places: Places, ident: str) -> list[Found]:
     kk, own = ident.split(":", 1)
     spec = places.specification(kk)
     if spec is None:
@@ -430,14 +424,14 @@ def criterion(places: Places, ident: str) -> list[Found]:
             spec.path,
             spec.anchor_before(i),
             i + 1,
-            block(spec, i, CRITERION_START, lines.stop),
+            read_block(spec, i, CRITERION_START, lines.stop),
         )
         for i in lines
         if not spec.fenced[i] and spec.lines[i].startswith(f"**{own}.")
     ]
 
 
-def algorithm(places: Places, ident: str) -> list[Found]:
+def find_algorithm(places: Places, ident: str) -> list[Found]:
     kk, own = ident.split(":", 1)
     spec = places.specification(kk)
     if spec is None:
@@ -456,16 +450,16 @@ def algorithm(places: Places, ident: str) -> list[Found]:
     return [Found(ident, "algorithm", spec.path, anchor, first + 1, "\n".join(lines))]
 
 
-def specification_ruling(places: Places, ident: str) -> list[Found]:
+def find_specification_ruling(places: Places, ident: str) -> list[Found]:
     kk, own = ident.split(":", 1)
     spec = places.specification(kk)
     if spec is None:
         return []
     lines = spec.section(3)
     found = [
-        replace(found_row(own, "ruling", spec, row), id=ident)
-        for row in table_rows(spec, lines)
-        if bare(row.cells[0]) == own
+        replace(make_found(own, "ruling", spec, row), id=ident)
+        for row in read_table_rows(spec, lines)
+        if strip_emphasis(row.cells[0]) == own
     ]
     found += [
         Found(
@@ -474,7 +468,7 @@ def specification_ruling(places: Places, ident: str) -> list[Found]:
             spec.path,
             spec.anchor_before(i),
             i + 1,
-            block(spec, i, RULING_START, lines.stop),
+            read_block(spec, i, RULING_START, lines.stop),
         )
         for i in lines
         if not spec.fenced[i] and spec.lines[i].startswith(f"**{own}.")
@@ -482,16 +476,16 @@ def specification_ruling(places: Places, ident: str) -> list[Found]:
     return sorted(found, key=lambda f: f.line)
 
 
-def synthesis_ruling(places: Places, ident: str) -> list[Found]:
+def find_synthesis_ruling(places: Places, ident: str) -> list[Found]:
     rulings = places.doc(places.sessions / "synthesis" / "RULINGS.md")
     return [
-        found_row(ident, "ruling", rulings, row)
-        for row in table_rows(rulings, range(len(rulings.lines)))
-        if names_word(ident, row.cells[0])
+        make_found(ident, "ruling", rulings, row)
+        for row in read_table_rows(rulings, range(len(rulings.lines)))
+        if has_word(ident, row.cells[0])
     ]
 
 
-def covers(ident: str, text: str) -> bool:
+def range_covers(ident: str, text: str) -> bool:
     """A range of the question's family that holds it: `EX-1 to EX-50` or `EX-1..EX-50`."""
 
     family, number = ident.split("-", 1)
@@ -500,7 +494,7 @@ def covers(ident: str, text: str) -> bool:
     return any(int(a) <= int(digits) <= int(b) for a, b in re.findall(pattern, text))
 
 
-def question(places: Places, ident: str) -> list[Found]:
+def find_question(places: Places, ident: str) -> list[Found]:
     sources = sorted(places.sessions.glob("*-PROPOSAL.md"))
     final = places.sessions / "FINAL-QUESTIONS.md"
     if final.is_file():
@@ -510,36 +504,36 @@ def question(places: Places, ident: str) -> list[Found]:
     for path in sources:
         doc = places.doc(path)
         found += [
-            found_row(ident, "question", doc, row)
-            for row in table_rows(doc, range(len(doc.lines)))
+            make_found(ident, "question", doc, row)
+            for row in read_table_rows(doc, range(len(doc.lines)))
             if begins.match(row.cells[0].lstrip("*[ "))
         ]
     answers = places.answers()
-    for row in table_rows(answers, answers.under_anchor("decisions")):
+    for row in read_table_rows(answers, answers.under_anchor("decisions")):
         line = answers.lines[row.index]
-        if names_word(ident, line) or covers(ident, line):
-            own = bare(row.cells[0])
-            found.append(found_row(own, "decision", answers, row))
+        if has_word(ident, line) or range_covers(ident, line):
+            own = strip_emphasis(row.cells[0])
+            found.append(make_found(own, "decision", answers, row))
     return found
 
 
 READERS = {
-    "decision": decision,
-    "statement": statement,
-    "directive": directive,
-    "issue": issue,
-    "requirement": requirement,
-    "open item": open_item,
-    "criterion": criterion,
-    "algorithm": algorithm,
-    "specification ruling": specification_ruling,
-    "ruling": synthesis_ruling,
-    "question": question,
+    "decision": find_decision,
+    "statement": find_statement,
+    "directive": find_directive,
+    "issue": find_issue,
+    "requirement": find_requirement,
+    "open item": find_open_item,
+    "criterion": find_criterion,
+    "algorithm": find_algorithm,
+    "specification ruling": find_specification_ruling,
+    "ruling": find_synthesis_ruling,
+    "question": find_question,
 }
 
 
-def form_of(ident: str) -> str:
-    """The form of a whole id (A4 step 1), or `Refused` with the lines of 5.6."""
+def find_form(ident: str) -> str:
+    """The form of a whole id (A4 step 1), or `Refusal` with the lines of 5.6."""
 
     for form, _ in RESOLVING:
         if form == "question":
@@ -547,13 +541,13 @@ def form_of(ident: str) -> str:
         if _WHOLE[form].match(ident):
             return form
     if BARE_CRITERION.match(ident):
-        raise Refused([f"why: {ident} names a criterion of a specification; write it <kk>:{ident}"])
+        raise Refusal([f"why: {ident} names a criterion of a specification; write it <kk>:{ident}"])
     if BARE_ALGORITHM.match(ident):
-        raise Refused(
+        raise Refusal(
             [f"why: {ident} names an algorithm of a specification; write it <kk>:{ident}"]
         )
     if BARE_DECISION.match(ident):
-        raise Refused(
+        raise Refusal(
             [
                 f"why: {ident} is read with its session; name the session beside it, "
                 f'as law 8 writes "VER-S1, {ident}"'
@@ -561,7 +555,7 @@ def form_of(ident: str) -> str:
         )
     if _WHOLE["question"].match(ident):
         return "question"
-    raise Refused(
+    raise Refusal(
         [
             f"why: {ident} is no form of id that ./dev why reads; write a ruling <kk>:{ident}",
             f"why: a question's family is one of {', '.join(FAMILIES)}",
@@ -569,9 +563,9 @@ def form_of(ident: str) -> str:
     )
 
 
-def places_of(specs_dir: Path) -> Places:
+def find_places(specs_dir: Path) -> Places:
     if not specs_dir.is_dir():
-        raise Unreadable("why: DEV_SPECS_DIR is not set")
+        raise CanonUnreadable("why: DEV_SPECS_DIR is not set")
     workspace = specs_dir.absolute().parent
     return Places(
         workspace / specs_dir.absolute().name, workspace, workspace / "sessions" / "FV-S1"
@@ -581,12 +575,12 @@ def places_of(specs_dir: Path) -> Places:
 def why(id_: str, specs_dir: Path, limit: int = LIMIT) -> list[Found]:
     """The rows an id names (A4), within `limit` characters in all; [] when nothing resolves.
 
-    Raises `Refused` for an id of no form or a bare id 5.6 refuses (exit 1), and `Unreadable`
+    Raises `Refusal` for an id of no form or a bare id 5.6 refuses (exit 1), and `CanonUnreadable`
     when `specs_dir` is not a folder or a file it reads is missing (exit 2)."""
 
-    places = places_of(specs_dir)
+    places = find_places(specs_dir)
     ident = id_.strip()
-    return cut(READERS[form_of(ident)](places, ident), limit)
+    return cut(READERS[find_form(ident)](places, ident), limit)
 
 
 def cut(rows: list[Found], limit: int) -> list[Found]:
@@ -603,29 +597,30 @@ def cut(rows: list[Found], limit: int) -> list[Found]:
     used = 0
     for row in rows:
         printed = row.printed()
-        if used + len(printed) <= budget:
-            kept.append(row)
-            used += len(printed)
-            continue
-        # The first row not printed in full: as many of its lines as fit, or of its characters
-        # when a line's end would lose too much, and then the cut line.
-        head = len(row.first_line()) + 1
-        body = row.text[: max(budget - used - head - 1, 0)]
-        newline = max(body.rfind("\n"), 0)  # 0: at the row's own start, after the rows before it
-        if len(body) - newline <= 1000:
-            body = body[:newline]
-        body = body.rstrip("\n")
-        shown = used + (head + len(body) + 1 if body else 0)
-        line = f"[cut: {total - shown} more characters; read {row.path}, line {row.line}]"
-        if body:
-            kept.append(replace(row, text=f"{body}\n{line}"))
-        elif kept:
-            last = kept[-1]
-            kept[-1] = replace(last, text=f"{last.text}\n{line}" if last.text else line)
-        else:
-            kept.append(replace(row, text=line))
-        return kept
-    return kept  # pragma: no cover: the rows that fit are fewer than all of them
+        if used + len(printed) > budget:
+            break
+        kept.append(row)
+        used += len(printed)
+    # The first row not printed in full (there is one: the rows pass the limit, and so the budget):
+    # as many of its lines as fit, or of its characters when a line's end would lose too much,
+    # and then the cut line.
+    row = rows[len(kept)]
+    head = len(row.first_line()) + 1
+    body = row.text[: max(budget - used - head - 1, 0)]
+    newline = max(body.rfind("\n"), 0)  # 0: at the row's own start, after the rows before it
+    if len(body) - newline <= 1000:
+        body = body[:newline]
+    body = body.rstrip("\n")
+    shown = used + (head + len(body) + 1 if body else 0)
+    line = f"[cut: {total - shown} more characters; read {row.path}, line {row.line}]"
+    if body:
+        kept.append(replace(row, text=f"{body}\n{line}"))
+    elif kept:
+        last = kept[-1]
+        kept[-1] = replace(last, text=f"{last.text}\n{line}" if last.text else line)
+    else:
+        kept.append(replace(row, text=line))
+    return kept
 
 
 # ----------------------------------------------------------------------------------- the page
@@ -634,13 +629,13 @@ def cut(rows: list[Found], limit: int) -> list[Found]:
 def page_ids(page: Path, specs_dir: Path) -> list[str]:
     """`--page`: one line for each id of a form of 5.6 the page names that does not resolve."""
 
-    places_of(specs_dir)
+    find_places(specs_dir)
     try:
         text = page.read_text(encoding="utf-8")
     except FileNotFoundError:
-        raise Unreadable(f"why: {page.as_posix()} is missing") from None
+        raise CanonUnreadable(f"why: {page.as_posix()} is missing") from None
     except (OSError, UnicodeDecodeError) as error:
-        raise Unreadable(
+        raise CanonUnreadable(
             f"why: {page.as_posix()} cannot be read ({error.__class__.__name__})"
         ) from None
     resolved: dict[str, bool] = {}
@@ -650,7 +645,7 @@ def page_ids(page: Path, specs_dir: Path) -> list[str]:
             if ident not in resolved:
                 try:
                     resolved[ident] = bool(why(ident, specs_dir))
-                except Refused:
+                except Refusal:
                     resolved[ident] = False
             if not resolved[ident]:
                 lines.append(f"why: {page.as_posix()}:{number}: {ident} does not resolve")
@@ -686,11 +681,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(line)
             return 1 if lines else 0
         found = why(args[0], Path(specs))
-    except Refused as refusal:
+    except Refusal as refusal:
         for line in refusal.lines:
             print(line)
         return 1
-    except Unreadable as error:
+    except CanonUnreadable as error:
         print(error)
         return 2
     if not found:

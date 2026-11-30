@@ -1,7 +1,7 @@
 # Retrieval fixtures
 
 Questions and tasks an agent with no context asks, each with the concepts, module guides, research notes and
-facts a correct answer needs. They measure the documentation and its search (`docs/tools/okf_search.py`), not
+facts a correct answer needs. They measure the documentation and its search (`./dev search`, `tools/search/search.py`), not
 the runtime. Run them with `python docs/tools/bench_retrieval.py` (add `--gate` in checks).
 
 ## Files

@@ -19,9 +19,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from names import CanonUnreadable
+from names import CanonUnreadable, read_yaml
 
-CARDS_FOLDER = "interviews/features/mc"
 CARDS_YAML = "canon/cards.yaml"
 FEATURE_KEYS_PY = "src/mission_control/domain/surface/feature_keys.py"
 
@@ -54,7 +53,6 @@ CELL_KEYS = ("actor", "surface", "value", "operation", "stories")
 _KEY = re.compile(r"(?P<cluster>[a-z]+)\.[a-z][a-z0-9-]*")
 _ISSUE = re.compile(r"(MCB|OVE)-[1-9][0-9]*")
 _LATER = re.compile(r"later:.+")
-_FAST = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 # The front matter starts on the card's second line, and a mark counts lines from 0.
 _FIRST_LINE = 2
 
@@ -113,7 +111,7 @@ def make_cards_yaml(cards: dict[str, str]) -> str:
     """The text of `canon/cards.yaml` (5.8), from cards that passed `check_cards`. Pure."""
     items = []
     for path, text in cards.items():
-        front = front_matter(text)
+        front = read_front_matter(text)
         items.append({"key": front["key"], "path": path, "front_matter": front})
     items.sort(key=lambda item: str(item["key"]))
     body = yaml.dump(
@@ -130,7 +128,7 @@ def make_cards_yaml(cards: dict[str, str]) -> str:
     return head + "\n" + body
 
 
-def front_matter(text: str) -> dict[str, Any]:
+def read_front_matter(text: str) -> dict[str, Any]:
     """The YAML between a card's first two lines `---`, as YAML gives it."""
     rows = text.splitlines()
     end = next(i for i in range(1, len(rows)) if rows[i].strip() == "---")
@@ -138,15 +136,6 @@ def front_matter(text: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("the front matter is not a mapping")
     return data
-
-
-def read_cards(workspace: Path) -> dict[str, str]:
-    """Every card of the research workspace's `interviews/features/mc/`, path -> text, by path."""
-    folder = workspace / CARDS_FOLDER
-    return {
-        f"{CARDS_FOLDER}/{file.name}": file.read_text(encoding="utf-8")
-        for file in sorted(folder.glob("*.md"))
-    }
 
 
 def feature_keys(cards: dict[str, Any]) -> str:
@@ -163,15 +152,7 @@ def feature_keys(cards: dict[str, Any]) -> str:
 def write_feature_keys(root: Path) -> dict[str, str]:
     """A6 under `root`: reads `canon/cards.yaml` and nothing else. A file that is missing or does
     not parse raises `CanonUnreadable` (exit 2)."""
-    try:
-        text = (root / CARDS_YAML).read_text(encoding="utf-8")
-    except FileNotFoundError as error:
-        raise CanonUnreadable(f"cards: {CARDS_YAML}: missing") from error
-    try:
-        data = yaml.load(text, Loader=_FAST)  # noqa: S506 (a safe loader, libyaml's where present)
-    except yaml.YAMLError as error:
-        first = str(error).splitlines()[0] if str(error) else type(error).__name__
-        raise CanonUnreadable(f"cards: {CARDS_YAML}: does not parse: {first}") from error
+    data = read_yaml(root / CARDS_YAML, CARDS_YAML, "cards")
     if (
         not isinstance(data, dict)
         or not isinstance(data.get("cards"), list)
@@ -232,7 +213,7 @@ def _check_card(card: _Card, data: dict[str, Any], node: yaml.MappingNode) -> No
             "aliases holds the lists journeys, items, mc_catalog, subunits and service_features",
         )
     # `records` is held to its two keys only: the cards write items such as `mission-db: lane
-    # features` unquoted, which YAML reads as mappings (00's build questions, entry 1).
+    # features` unquoted, which YAML reads as mappings (00's build questions, entry 3).
     records = data.get("records")
     if "records" in data and (not isinstance(records, dict) or set(records) != {"reads", "writes"}):
         card.say(line("records"), "records holds the lists reads and writes")

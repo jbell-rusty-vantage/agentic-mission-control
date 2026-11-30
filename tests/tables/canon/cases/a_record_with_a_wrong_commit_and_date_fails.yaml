@@ -1,0 +1,46 @@
+# 00, 5.2 and A2 step 3: a commit that is not 40 hexadecimal digits and a date that is not ISO
+# 8601 are one line each.
+group: names
+tree:
+  .generated/registry.json: |
+    {"entries": {}, "codes": {}}
+  canon/cards.yaml: |
+    cards: []
+  canon/closed-sets.yaml: |
+    family: closed_sets
+    entries: []
+  canon/data.yaml: |
+    family: tables_and_functions
+    entries: []
+  canon/events.yaml: |
+    family: events
+    entries: []
+  canon/fields.yaml: |
+    family: contract_fields
+    entries: []
+  canon/glossary.yaml: |
+    family: terms
+    entries: []
+  canon/modules.yaml: |
+    family: modules
+    entries: []
+  canon/objects.map.yaml: |
+    objects: []
+  canon/operations.yaml: |
+    family: operations
+    entries: []
+  canon/procedures.yaml: |
+    family: procedures
+    entries: []
+  canon/state-machines.yaml: |
+    family: state_machines
+    entries: []
+  canon/retired.yaml: |
+    rows: []
+record:
+  commit: c71eab1
+  date: the 29th of November
+exit: 1
+lines:
+- "canon.source: canon/SOURCE.toml: commit is not a commit id of 40 hexadecimal digits"
+- "canon.source: canon/SOURCE.toml: date is not an ISO 8601 date"

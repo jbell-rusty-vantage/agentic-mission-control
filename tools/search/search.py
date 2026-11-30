@@ -12,7 +12,8 @@ Corpus (relative to the repository root, or to --root):
 Every entry is ranked with BM25 over weighted fields: title, aliases, questions, tags,
 description, headings and body. camelCase identifiers are also split into words. A canon row's
 path is `canon/<file>#<name>` (`canon/fields.yaml#<object> . <name>` for a field); its result
-ends with the line `Decided by: <ids>`, each of which `./dev why` opens.
+ends with the line `Decided by: <ids>`, each of which `./dev why` opens. A line of a canon row is
+shown as `L<n>:`, its line in the file, only where that line is known.
 
 The documents need only the standard library; the canon's rows need PyYAML, so run it in the
 repository environment: `uv run --no-sync python -X utf8 tools/search/search.py <words>`.
@@ -38,6 +39,15 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools" / "canon"))
+
+from names import (  # noqa: E402 (tools/canon is a folder of modules, not a package)
+    FILES,
+    CanonUnreadable,
+    read_yaml,
+    take_list,
+)
+
 DEFAULT_PATHS = (
     "GLOSSARY.md",
     "docs/adr",
@@ -62,24 +72,26 @@ MODULE_GUIDE_DIRS = (
 )
 GUIDE_SKIP_PARTS = {"fixtures", "node_modules", ".venv", "__pycache__", ".claude"}
 
-# The nine family files of canon/ and the type each row is given (00, section 7.3).
+# The type each row of the nine family files of canon/ is given (00, section 7.3), by the file's
+# stem; the files are names.FILES, and only these nine of the twelve give rows.
+ROW_TYPES = {
+    "glossary": "term",
+    "fields": "contract field",
+    "state-machines": "state machine",
+    "procedures": "procedure",
+    "modules": "module",
+    "closed-sets": "closed set",
+    "events": "event",
+    "operations": "operation",
+    "data": "table or function",
+}
 CANON_FAMILIES = {
-    "glossary.yaml": "term",
-    "fields.yaml": "contract field",
-    "state-machines.yaml": "state machine",
-    "procedures.yaml": "procedure",
-    "modules.yaml": "module",
-    "closed-sets.yaml": "closed set",
-    "events.yaml": "event",
-    "operations.yaml": "operation",
-    "data.yaml": "table or function",
+    name: ROW_TYPES[name.removesuffix(".yaml")]
+    for name in FILES
+    if name.removesuffix(".yaml") in ROW_TYPES
 }
 # A row's description: the first of these keys the row has (00, section 7.3).
 DESCRIPTION_KEYS = ("meaning", "purpose", "members", "states")
-
-
-class CanonUnreadable(Exception):
-    """A file of canon/ that cannot be read as the search reads it."""
 
 
 def module_guides(root: Path) -> list[Path]:
@@ -161,8 +173,9 @@ class Doc:
     tags: list[str]
     fields: dict[str, list[str]]
     lines: list[str] = field(default_factory=list)
-    # The file line of lines[0], less one: 0 for a document, the line of `words:` for a canon row.
-    line_base: int = 0
+    # The file line of lines[0], less one: 0 for a document, the line of `words:` for a canon row;
+    # None where that line is not known, and its lines are shown without a line number.
+    line_base: int | None = 0
     # A canon row's `decided_by`; None for a document.
     ids: list[str] | None = None
 
@@ -348,7 +361,7 @@ def _strings(value: Any) -> list[str]:
     return [str(v) for v in value if v is not None]
 
 
-def row_description(row: dict[str, Any]) -> str:
+def describe_row(row: dict[str, Any]) -> str:
     for key in DESCRIPTION_KEYS:
         value = row.get(key)
         if value in (None, "", []):
@@ -357,7 +370,7 @@ def row_description(row: dict[str, Any]) -> str:
     return ""
 
 
-def words_lines(text: str, count: int) -> list[int] | None:
+def find_words_lines(text: str, count: int) -> list[int] | None:
     """For each entry, in order, the file line of its `words:` key, less one; None when unsure.
 
     Entries are the items of the top-level `entries:` list, each beginning at column 0 with `- `.
@@ -381,12 +394,12 @@ def words_lines(text: str, count: int) -> list[int] | None:
     return bases
 
 
-def canon_row(file: str, doc_type: str, row: dict[str, Any], line_base: int) -> Doc:
+def make_canon_row(file: str, doc_type: str, row: dict[str, Any], line_base: int | None) -> Doc:
     name = _text(row.get("name"))
     if file == "fields.yaml":
         name = f"{_text(row.get('object'))} . {name}"
     aliases = _strings(row.get("also_written"))
-    description = row_description(row)
+    description = describe_row(row)
     words = _text(row.get("words"))
     return Doc(
         path=f"canon/{file}#{name}",
@@ -406,35 +419,30 @@ def canon_row(file: str, doc_type: str, row: dict[str, Any], line_base: int) -> 
     )
 
 
-def load_canon(root: Path) -> list[Doc]:
-    """One entry for each row of each of the nine family files of canon/; none without canon/."""
+def read_canon_rows(root: Path) -> list[Doc]:
+    """One entry for each row of each of the nine family files of canon/; none without canon/.
+    Raises CanonUnreadable, whose message is the line printed, for a file that does not parse or
+    has no list `entries` (00, 7.3), and where PyYAML is missing."""
     canon = root / "canon"
     present = [f for f in CANON_FAMILIES if (canon / f).is_file()]
     if not present:
         return []
     try:
-        import yaml
+        import yaml  # noqa: F401 (read_yaml imports it; here only its absence is named)
     except ImportError as exc:
         raise CanonUnreadable(
-            "canon/ needs PyYAML: run `uv run --no-sync python -X utf8 tools/search/search.py`"
+            "search: canon/ needs PyYAML: run"
+            " `uv run --no-sync python -X utf8 tools/search/search.py`"
         ) from exc
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     docs: list[Doc] = []
     for file in present:
-        text = (canon / file).read_text(encoding="utf-8")
-        try:
-            data = yaml.load(text, Loader=loader)  # noqa: S506 (a safe loader)
-        except yaml.YAMLError as exc:
-            message = " ".join(str(exc).split())
-            raise CanonUnreadable(f"canon/{file}: does not parse: {message}") from exc
-        entries = data.get("entries") if isinstance(data, dict) else None
-        if not isinstance(entries, list):
-            raise CanonUnreadable(f"canon/{file}: has no list `entries`")
-        bases = words_lines(text, len(entries))
+        shown = f"canon/{file}"
+        entries = take_list(read_yaml(canon / file, shown, "search"), "entries", shown, "search")
+        bases = find_words_lines((canon / file).read_text(encoding="utf-8"), len(entries))
         doc_type = CANON_FAMILIES[file]
         for n, row in enumerate(entries):
             if isinstance(row, dict):
-                docs.append(canon_row(file, doc_type, row, bases[n] if bases else 0))
+                docs.append(make_canon_row(file, doc_type, row, bases[n] if bases else None))
     return docs
 
 
@@ -480,10 +488,12 @@ def best_lines(doc: Doc, query: list[str], limit: int = 3) -> list[str]:
         if hits:
             scored.append((-hits, idx, line.strip()))
     scored.sort()
+    if doc.line_base is None:
+        return [line[:160] for _, _, line in scored[:limit]]
     return [f"L{doc.line_base + idx + 1}: {line[:160]}" for _, idx, line in scored[:limit]]
 
 
-def decided_by_line(doc: Doc) -> str:
+def format_decided_by(doc: Doc) -> str:
     return "Decided by: " + (", ".join(doc.ids) if doc.ids else "none")
 
 
@@ -515,9 +525,9 @@ def main(argv: list[str] | None = None) -> int:
         *(program_roots(root) if args.programs else []),
     ]
     try:
-        docs = load_corpus(root, paths) + load_canon(root)
+        docs = load_corpus(root, paths) + read_canon_rows(root)
     except CanonUnreadable as exc:
-        print(f"search: {exc}", file=sys.stderr)
+        print(exc, file=sys.stderr)
         return 2
     if args.list_types:
         for doc_type, count in sorted(Counter(d.doc_type for d in docs).items()):
@@ -565,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
         for line in best_lines(d, query):
             print(f"   {line}")
         if d.ids is not None:
-            print(f"   {decided_by_line(d)}")
+            print(f"   {format_decided_by(d)}")
     return 0
 
 

@@ -22,7 +22,7 @@ Program ledgers under `specs/` are working documents. The origin specification p
 - [Specification archive](specs/archive/README.md): finished programs and documents (the fast-track, multi-provider and
   materialization-observation packets, the dated implementation status, the removal guide and the two-project rollout plans);
   provenance only.
-- Tools (`tools/`): `okf_search.py` searches the corpus, `validate_okf.py` validates the bundle, `agents_docs_index.py` regenerates the
+- Tools (`tools/`): `validate_okf.py` validates the bundle, `agents_docs_index.py` regenerates the
   marked blocks of the root `AGENTS.md` and `knowledge/index.md`, `okf_frontmatter.py` adds frontmatter to new documents,
   `check_links.py` checks links, `program_ledger.py` checks a program's `LEDGER.md` and archives finished documents,
   `check_docs.py` runs them all, and `bench_retrieval.py` scores the retrieval fixtures in `../.sdlc/fixtures/retrieval/`.

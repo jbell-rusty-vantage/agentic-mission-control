@@ -7,7 +7,7 @@ description: Look up Mission Control knowledge before asserting it. Use when a t
 
 Retrieval-led, not pretraining-led: Mission Control vocabulary and contracts are project-specific and recent.
 
-1. Search the corpus: `python docs/tools/okf_search.py "<two to five terms>" --limit 6`. Glossary terms, ADRs, OKF concepts, research notes and the module `AGENTS.md` guides are ranked together (`--programs` adds active program documents). Narrow with `--type "Decision Record"` or `--type Concept` when the hit list is noisy.
+1. Search the corpus: `./dev search "<two to five terms>" --limit 6`. Glossary terms, ADRs, OKF concepts, research notes and the module `AGENTS.md` guides are ranked together (`--programs` adds active program documents). Narrow with `--type "Decision Record"` or `--type Concept` when the hit list is noisy.
 2. Open the top hit before answering. A glossary hit (`GLOSSARY.md#Term`) gives the canonical word and its Avoid list; an ADR gives the decision and why; a concept under `docs/knowledge/` points at the code and tests; a module guide names the closest code and the checks.
 3. Answer in glossary terms and cite the path you read.
 

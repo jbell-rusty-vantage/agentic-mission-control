@@ -1,0 +1,19 @@
+# 00, 5.9: a row is split at each `|` outside code ticks; one inside ticks stays in its cell, so
+# the row has its three cells.
+group: retired
+naming_md: |
+  <a id="retired"></a>
+  ## 4. Retired words
+
+  | Retired | Written instead | Decided by |
+  | --- | --- | --- |
+  | `because` (on a stage); `accepted | all` (a loop's `exports`) | `serves`; a list of exports | FV-D167 |
+
+  <a id="next"></a>
+exit: 0
+text: |
+  # canon/retired.yaml: made by ./dev canon pull from the naming conventions, section 4. Never edited by hand.
+  rows:
+  - retired: '`because` (on a stage); `accepted | all` (a loop''s `exports`)'
+    written_instead: '`serves`; a list of exports'
+    decided_by: FV-D167

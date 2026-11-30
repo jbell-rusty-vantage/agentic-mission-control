@@ -1,0 +1,18 @@
+# 00, 5.9 and A3 step 5c: a row of section 4 of the naming conventions with other than three
+# cells is refused with its line, and nothing is written. The row's line is its line on the page.
+group: retired
+naming_md: |
+  # Naming conventions
+
+  <a id="retired"></a>
+  ## 4. Retired words
+
+  | Retired | Written instead | Decided by |
+  | --- | --- | --- |
+  | Mission (for what is launched) | workflow; one execution is a run | FV-D8 |
+  | Coordinator (the role) | Mission Control agent | FV-D123 | a fourth cell |
+
+  <a id="next"></a>
+exit: 1
+lines:
+- "canon pull: interviews/sessions/FV-S1/synthesis/NAMING.md:9: a row of section 4 has 4 cells, not 3"

@@ -20,17 +20,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-from names import CanonUnreadable, Refused, code_spelling
+from names import (
+    CanonUnreadable,
+    Refusal,
+    code_spelling,
+    find_key_lines,
+    read_file,
+    read_yaml_list,
+    toml_string,
+)
 
 MACHINES_TOML = "tools/canon/machines.toml"
 STATE_MACHINES_YAML = "canon/state-machines.yaml"
 TABLES_DIR = "tests/tables/machines"
 
 _CODE_WRITTEN = re.compile(r"[a-z0-9_]+")
-_MACHINE_HEADER = re.compile(r"\s*\[\[\s*machine\s*\]\]")
-_MACHINE_KEY = re.compile(r"\s*machine\s*=")
-_FAST = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 @dataclass(frozen=True)
@@ -46,13 +50,13 @@ class MachineRow:
 def machine_tables(machines: list[dict[str, Any]], rows: list[MachineRow]) -> dict[str, str]:
     """A5, steps 1 to 5: each row's table, path -> text. Pure.
 
-    `machines` is the list `entries` of `canon/state-machines.yaml`. Raises `Refused` with every
+    `machines` is the list `entries` of `canon/state-machines.yaml`. Raises `Refusal` with every
     line of steps 1 to 3, and then writes nothing."""
     lines: list[str] = []
     tables: dict[str, str] = {}
     for row in rows:
         where = f"{MACHINES_TOML}:{row.line}" if row.line else MACHINES_TOML
-        entry = _entry_of(machines, row.machine)
+        entry = _find_entry(machines, row.machine)
         if entry is None:
             lines.append(f'machines: {where}: no machine "{row.machine}" in {STATE_MACHINES_YAML}')
             continue
@@ -63,7 +67,7 @@ def machine_tables(machines: list[dict[str, Any]], rows: list[MachineRow]) -> di
                 " corrected; it gets no table until its rows are"
             )
             continue
-        labels = [_label(state) for state in entry.get("states") or []]
+        labels = [_read_label(state) for state in entry.get("states") or []]
         bad = [label for label in labels if not _CODE_WRITTEN.fullmatch(label)]
         for label in bad:
             lines.append(
@@ -73,22 +77,22 @@ def machine_tables(machines: list[dict[str, Any]], rows: list[MachineRow]) -> di
         if bad:
             continue
         path = f"{TABLES_DIR}/{code_spelling(name)}.toml"
-        tables[path] = _table(path, name, row, labels, entry.get("transitions") or [])
+        tables[path] = _make_table(path, name, row, labels, entry.get("transitions") or [])
     if lines:
-        raise Refused(lines)
+        raise Refusal(lines)
     return tables
 
 
 def read_rows(text: str) -> list[MachineRow]:
     """The rows of `tools/canon/machines.toml`, each with the line of its `machine` key.
 
-    Raises `CanonUnreadable` when the file does not parse, and `Refused` for a `[[machine]]` that
+    Raises `CanonUnreadable` when the file does not parse, and `Refusal` for a `[[machine]]` that
     lacks one of its three keys."""
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise CanonUnreadable(f"machines: {MACHINES_TOML}: does not parse: {error}") from error
-    found = _key_lines(text)
+    found = find_key_lines(text, "machine", "machine")
     rows: list[MachineRow] = []
     refused: list[str] = []
     for index, table in enumerate(data.get("machine", [])):
@@ -110,7 +114,7 @@ def read_rows(text: str) -> list[MachineRow]:
             continue
         rows.append(MachineRow(machine, specification, step, line))
     if refused:
-        raise Refused(refused)
+        raise Refusal(refused)
     return rows
 
 
@@ -118,9 +122,10 @@ def write_tables(root: Path) -> dict[str, str | None]:
     """The files A5 writes under `root`: each table's text, and None for a file of
     `tests/tables/machines/` that no row names (A5, step 5).
 
-    Raises `Refused` or `CanonUnreadable`."""
-    rows = read_rows(_read(root, MACHINES_TOML, "machines"))
-    machines = _load_machines(_read(root, STATE_MACHINES_YAML, "machines"))
+    Raises `Refusal` or `CanonUnreadable`."""
+    rows = read_rows(read_file(root, MACHINES_TOML, "machines"))
+    entries = read_yaml_list(root / STATE_MACHINES_YAML, STATE_MACHINES_YAML, "machines", "entries")
+    machines = [entry for entry in entries if isinstance(entry, dict)]
     written: dict[str, str | None] = dict(machine_tables(machines, rows))
     folder = root / TABLES_DIR
     if folder.is_dir():
@@ -131,21 +136,21 @@ def write_tables(root: Path) -> dict[str, str | None]:
     return written
 
 
-def _entry_of(machines: list[dict[str, Any]], machine: str) -> dict[str, Any] | None:
+def _find_entry(machines: list[dict[str, Any]], machine: str) -> dict[str, Any] | None:
     wanted = code_spelling(machine)
     matching = [e for e in machines if code_spelling(str(e.get("name", ""))) == wanted]
     exact = [e for e in matching if e.get("name") == machine]
     return (exact or matching or [None])[0]
 
 
-def _label(state: object) -> str:
+def _read_label(state: object) -> str:
     """A state is written as a string, or as a mapping with its `name` (the proof state's)."""
     if isinstance(state, dict):
         return str(state.get("name", ""))
     return str(state)
 
 
-def _table(
+def _make_table(
     path: str,
     name: str,
     row: MachineRow,
@@ -156,10 +161,10 @@ def _table(
     out = [
         f"# {path}: generated by ./dev canon pull and ./dev docs from",
         f"# {STATE_MACHINES_YAML}. Never edited by hand.",
-        f"machine = {_toml_string(name)}",
-        f"specification = {_toml_string(row.specification)}",
+        f"machine = {toml_string(name)}",
+        f"specification = {toml_string(row.specification)}",
         f"step = {row.step}",
-        "states = [" + ", ".join(_toml_string(s) for s in states) + "]",
+        "states = [" + ", ".join(toml_string(s) for s in states) + "]",
     ]
     given: set[tuple[str, str]] = set()
     for move in transitions:
@@ -167,70 +172,14 @@ def _table(
         target = "" if move.get("to") is None else code_spelling(str(move["to"]))
         given.add((source, target))
         out += ["", "[[transition]]"]
-        out.append(f"from = {_toml_string(source)}")
-        out.append(f"to = {_toml_string(target)}")
+        out.append(f"from = {toml_string(source)}")
+        out.append(f"to = {toml_string(target)}")
         for key in ("trigger", "guard", "by", "event"):
             value = move.get(key)
-            out.append(f"{key} = {_toml_string('' if value is None else str(value))}")
+            out.append(f"{key} = {toml_string('' if value is None else str(value))}")
     for source in states:
         for target in states:
             if source != target and (source, target) not in given:
-                out += ["", "[[refused]]", f"from = {_toml_string(source)}"]
-                out.append(f"to = {_toml_string(target)}")
+                out += ["", "[[refused]]", f"from = {toml_string(source)}"]
+                out.append(f"to = {toml_string(target)}")
     return "\n".join(out) + "\n"
-
-
-def _toml_string(value: str) -> str:
-    """A TOML basic string."""
-    escaped = []
-    for char in value:
-        if char == "\\":
-            escaped.append("\\\\")
-        elif char == '"':
-            escaped.append('\\"')
-        elif char == "\n":
-            escaped.append("\\n")
-        elif char == "\t":
-            escaped.append("\\t")
-        elif char == "\r":
-            escaped.append("\\r")
-        elif ord(char) < 0x20 or ord(char) == 0x7F:
-            escaped.append(f"\\u{ord(char):04x}")
-        else:
-            escaped.append(char)
-    return '"' + "".join(escaped) + '"'
-
-
-def _key_lines(text: str) -> list[int]:
-    """For each `[[machine]]` in order, the line of its `machine` key (else of its header)."""
-    found: list[int] = []
-    in_table = False
-    for number, line in enumerate(text.splitlines(), start=1):
-        if _MACHINE_HEADER.match(line):
-            found.append(number)
-            in_table = True
-        elif line.lstrip().startswith("["):
-            in_table = False
-        elif in_table and _MACHINE_KEY.match(line):
-            found[-1] = number
-            in_table = False
-    return found
-
-
-def _read(root: Path, path: str, rule: str) -> str:
-    try:
-        return (root / path).read_text(encoding="utf-8")
-    except FileNotFoundError as error:
-        raise CanonUnreadable(f"{rule}: {path}: missing") from error
-
-
-def _load_machines(text: str) -> list[dict[str, Any]]:
-    try:
-        data = yaml.load(text, Loader=_FAST)  # noqa: S506 (a safe loader, libyaml's where present)
-    except yaml.YAMLError as error:
-        first = str(error).splitlines()[0] if str(error) else type(error).__name__
-        what = f"machines: {STATE_MACHINES_YAML}: does not parse: {first}"
-        raise CanonUnreadable(what) from error
-    if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
-        raise CanonUnreadable(f"machines: {STATE_MACHINES_YAML}: has no list `entries`")
-    return [e for e in data["entries"] if isinstance(e, dict)]

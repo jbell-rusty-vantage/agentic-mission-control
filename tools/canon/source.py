@@ -15,16 +15,8 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 
-from names import CanonUnreadable, Violation
+from names import FILES, CanonUnreadable, Violation
 
-# The twelve files of canon/ (00, 5.2; C-1): the nine family files and the object names, copied from
-# the research workspace, and the two the pull makes from the cards and the naming conventions.
-COPIED = (
-    "glossary.yaml", "fields.yaml", "state-machines.yaml", "procedures.yaml", "modules.yaml",
-    "closed-sets.yaml", "events.yaml", "operations.yaml", "data.yaml", "objects.map.yaml",
-)  # fmt: skip
-MADE = ("cards.yaml", "retired.yaml")
-FILES = COPIED + MADE
 RECORD = "SOURCE.toml"
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _HASH = re.compile(r"sha256:[0-9a-f]{64}")
@@ -45,7 +37,8 @@ def is_iso_date(value: object) -> bool:
         return False
 
 
-def line(path: str, what: str) -> Violation:
+def report_line(path: str, what: str) -> Violation:
+    """One line of `canon.source`: a path of the tree, with no line number."""
     return Violation(rule="source", path=path, line=None, what=what)
 
 
@@ -54,39 +47,41 @@ def check_source(root: Path) -> list[Violation]:
     `canon/SOURCE.toml` does not parse."""
     canon = root / "canon"
     if not canon.is_dir():
-        return [line("canon/", "missing; run ./dev canon pull")]
+        return [report_line("canon/", "missing; run ./dev canon pull")]
     record = canon / RECORD
     if not record.is_file():
-        return [line(f"canon/{RECORD}", "missing; run ./dev canon pull")]
+        return [report_line(f"canon/{RECORD}", "missing; run ./dev canon pull")]
     try:
         data = tomllib.loads(record.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
-        raise CanonUnreadable(line(f"canon/{RECORD}", f"does not parse: {error}").text()) from error
+        raise CanonUnreadable(
+            report_line(f"canon/{RECORD}", f"does not parse: {error}").text()
+        ) from error
     found: list[Violation] = []
     where = f"canon/{RECORD}"
     commit = data.get("commit")
     if not (isinstance(commit, str) and _COMMIT.fullmatch(commit)):
-        found.append(line(where, "commit is not a commit id of 40 hexadecimal digits"))
+        found.append(report_line(where, "commit is not a commit id of 40 hexadecimal digits"))
     if not is_iso_date(data.get("date")):
-        found.append(line(where, "date is not an ISO 8601 date"))
+        found.append(report_line(where, "date is not an ISO 8601 date"))
     files = data.get("files")
     if not isinstance(files, dict):
-        found.append(line(where, "files is not a table of file names to hashes"))
+        found.append(report_line(where, "files is not a table of file names to hashes"))
         files = {}
     for name in sorted(set(files) - set(FILES)):
-        found.append(line(where, f"{name} is not a file of the canon"))
+        found.append(report_line(where, f"{name} is not a file of the canon"))
     for name in FILES:
         if name not in files:
-            found.append(line(where, f"files lacks {name}, a file of the canon"))
+            found.append(report_line(where, f"files lacks {name}, a file of the canon"))
             continue
         path = canon / name
         if not path.is_file():
-            found.append(line(f"canon/{name}", f"listed in canon/{RECORD} and missing"))
+            found.append(report_line(f"canon/{name}", f"listed in canon/{RECORD} and missing"))
         elif not (isinstance(files[name], str) and _HASH.fullmatch(files[name])) or (
             file_hash(path) != files[name]
         ):
             found.append(
-                line(
+                report_line(
                     f"canon/{name}",
                     f"its SHA-256 is not the one canon/{RECORD} records; "
                     "canon/ changes only by ./dev canon pull",
@@ -95,5 +90,7 @@ def check_source(root: Path) -> list[Violation]:
     for path in sorted(p for p in canon.rglob("*") if p.is_file()):
         relative = path.relative_to(canon).as_posix()
         if relative != RECORD and relative not in files:
-            found.append(line(f"canon/{relative}", f"canon/{RECORD} does not list this file"))
+            found.append(
+                report_line(f"canon/{relative}", f"canon/{RECORD} does not list this file")
+            )
     return found

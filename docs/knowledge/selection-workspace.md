@@ -106,7 +106,7 @@ agents beside the API, MCP and CLI; it replaces none of them ([goals](goals.md#g
 
 The agent skills do not yet teach `missionctl search` or `workspace check`: no `skills/mission-control*` file
 names them, and the agent-skills seed carrying that guidance (1.0.4) is not the released W0 bundle
-([coordinator surface](coordinator-surface.md), STATE D11). `docs/tools/okf_search.py` searches documentation,
+([coordinator surface](coordinator-surface.md), STATE D11). `./dev search` searches documentation,
 not the product; a workspace-wide documentation search across repositories is specified, not built
 ([applications](applications.md)).
 

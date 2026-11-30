@@ -41,7 +41,7 @@ CONFIGS: dict[str, dict[str, bool]] = {
     "both": {"index": True, "skill": True},
 }
 
-SEARCH_TOOL_PATTERN = "Bash(python docs/tools/okf_search.py:*)"
+SEARCH_TOOL_PATTERN = "Bash(./dev search:*)"
 ALLOWED_TOOLS = ["Read", "Grep", "Glob", SEARCH_TOOL_PATTERN]
 TASK_SUFFIX = (
     "\n\nAnswer concisely for an engineer on this project. Cite the repo-relative path(s) "
@@ -158,7 +158,7 @@ def extract(events: list[dict]) -> dict:
                     inp = block.get("input", {})
                     if name == "Read" and inp.get("file_path"):
                         reads.append(str(inp["file_path"]).replace("\\", "/"))
-                    elif name == "Bash" and "okf_search" in str(inp.get("command", "")):
+                    elif name == "Bash" and "dev search" in str(inp.get("command", "")):
                         searches.append(str(inp["command"]))
                     elif name in ("Grep", "Glob"):
                         reads.append(f"{name}:{inp.get('pattern', '')}@{inp.get('path', '')}")

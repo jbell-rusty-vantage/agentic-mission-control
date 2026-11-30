@@ -59,7 +59,7 @@ slice (a sprint card, a decision family), never a big bang at the end.
 
 | A reader wants | Start |
 | --- | --- |
-| The current truth about a mechanism | `docs/knowledge/index.md`, or `python docs/tools/okf_search.py "<terms>"` |
+| The current truth about a mechanism | `docs/knowledge/index.md`, or `./dev search "<terms>"` |
 | Why it is that way | the ADR the concept cites |
 | The word for it | `GLOSSARY.md` |
 | What is being built now and what is decided | the program's `LEDGER.md`, then the answers files |

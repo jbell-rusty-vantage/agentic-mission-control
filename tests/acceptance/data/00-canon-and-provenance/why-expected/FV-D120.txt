@@ -1,0 +1,45 @@
+FV-D120  decision  sessions/FV-S1/ANSWERS.md#decisions  line 8
+Source: S1-52, S1-7; Q64, the runtime proposal in its version 3
+Question: The runtime proposal: its five choices (C-1 where containers run, C-2 when a ceiling applies, C-3 the stagger, C-4 the visibility set, C-5 the build order) and its engineering choices, 48 questions in all, each with options and a recommendation
+Answer (verbatim): "Okay I accept all of those recommendations and proposals you determined for the runtime."
+Date: 2026-11-24
+What it changes: The runtime proposal is accepted in full, in its version 3, as the **working model**: by FV-D119 its architecture is confirmed or changed at the final synthesis (ticket S1-48). Every recommendation of EX-1 to EX-50 is taken (EX-24 was answered by FV-D119, against version 2's recommendation). In short: one run workflow whose tick decides, with every agent session a workflow of its own; a map or swarm wider than the sealed scope width runs as scopes (C-1 c); a ceiling applies only when declared, usage is always measured, and the limits the stack needs always hold with a stored reason (C-2 b); the stagger is off by default (C-3 b); the visibility set is stored: a wait reason on every unit that is ready and not started, lifecycle times, a record per tick, a container record (C-4 a); the build goes Deep Agents first through seven slices with a second provider last (C-5 a). Directives SD-100 to SD-122 enter the [register](DIRECTIVES.md#register); SD-118 narrows SD-14 and SD-23. Twenty-five rows under [superseded](#superseded). Tickets S1-52 and S1-7 are closed. Cite its questions as FV-D120 with the number, for example FV-D120 EX-44. What stays open is in its limits section: nothing was run, a scope has no precedent among agent teams on Temporal, and every number is a starting value
+Becomes: [runtime proposal](RUNTIME-PROPOSAL.md#v3); [DIRECTIVES](DIRECTIVES.md#register); cards `mc.mission-compose-launch`, `mc.run-control`, `mc.agent-configuration`, `mc.child-agents`, `mc.points-fork-revise`, `mc.scheduled-watch`; tickets S1-52 and S1-7 closed
+Folded:
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 24
+Earlier id: FV-D94, Stage Graph proposal section 9.1: each graph scope, loop and map is a Temporal workflow of its own
+Superseded by: FV-D120 EX-1, EX-3
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." A loop, a map and a subgraph are address prefixes in one scheduler by default. A map or swarm wider than the sealed scope width runs as scopes of its own
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 25
+Earlier id: FV-D94, section 9.1: a big map is a tree of shard workflows above about 500 items
+Superseded by: FV-D120 EX-4
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." Kept in substance and made exact: a scope per at most the scope width of pending units, each with its own tick. The width is a sealed starting value of 200
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 26
+Earlier id: FV-D94, section 9.1: "The interpreter: pure code inside the workflow"
+Superseded by: FV-D120 EX-2
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." The scheduler is pure code called from one activity, the tick. Workflow code holds no graph semantics (SD-100)
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 27
+Earlier id: FV-D94, section 9.1: a checkpoint is a child workflow waiting for an Update; a wait is a timer or an Update
+Superseded by: FV-D120 EX-3
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." Neither is anything in Temporal but stored state and the scope's timer
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 28
+Earlier id: FV-D94, section 9.1, and FV-D100, section 13.2: a command and an addition are Temporal Updates
+Superseded by: FV-D109 EH-24, recorded with FV-D120
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." Already replaced by FV-D109: a row first, then a Signal as a hint. Recorded here because the runtime proposal lists it
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 29
+Earlier id: FV-D94, section 9.3, and FV-D100, section 13.3: one transaction per decision
+Superseded by: FV-D120 EX-5
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." One transaction per tick, holding every decision of that tick; admissions in bounded batches across consecutive ticks
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 30
+Earlier id: FV-D94 SG-15, as far as it left open how per-unit rows relate to the journal
+Superseded by: FV-D120 EX-29
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." A tick's journal row holds the whole decision set, and the unit rows are its projection, rebuilt from it by a test (SD-112)
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 31
+Earlier id: FV-D94, section 3.4: a unit is cancelled by a stop or as surplus
+Superseded by: FV-D120 EX-8
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." One more way: a required upstream ended without acceptance, with the reason stored (SD-106)
+FV-D120  superseded  sessions/FV-S1/ANSWERS.md#superseded  line 32
+Earlier id: FV-D94, section 3.2: `all_settled` releases when every incoming stage has finished
+Superseded by: FV-D120 EX-37
+John's words: "Okay I accept all of those recommendations and proposals you determined for the runtime." A stage held for a person is not yet finished; every hold has a deadline
+[cut: 10685 more characters; read sessions/FV-S1/ANSWERS.md, line 33]

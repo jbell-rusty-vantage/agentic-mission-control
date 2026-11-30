@@ -1,0 +1,45 @@
+# 00, 5.2 and A2 step 2: a canon/SOURCE.toml that does not parse is the line of 5.2, with the
+# parser's message, and exit 2.
+group: names
+source: as-given
+tree:
+  .generated/registry.json: |
+    {"entries": {}, "codes": {}}
+  canon/cards.yaml: |
+    cards: []
+  canon/closed-sets.yaml: |
+    family: closed_sets
+    entries: []
+  canon/data.yaml: |
+    family: tables_and_functions
+    entries: []
+  canon/events.yaml: |
+    family: events
+    entries: []
+  canon/fields.yaml: |
+    family: contract_fields
+    entries: []
+  canon/glossary.yaml: |
+    family: terms
+    entries: []
+  canon/modules.yaml: |
+    family: modules
+    entries: []
+  canon/objects.map.yaml: |
+    objects: []
+  canon/operations.yaml: |
+    family: operations
+    entries: []
+  canon/procedures.yaml: |
+    family: procedures
+    entries: []
+  canon/state-machines.yaml: |
+    family: state_machines
+    entries: []
+  canon/retired.yaml: |
+    rows: []
+  canon/SOURCE.toml: |
+    commit =
+exit: 2
+lines:
+- "canon.source: canon/SOURCE.toml: does not parse: Invalid value (at line 1, column 9)"

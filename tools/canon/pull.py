@@ -11,7 +11,8 @@ derived from `canon/` alone (the machine tables, `feature_keys.py`, `retired-nam
 exactly what it wrote and prints the commit message. It refuses a staged index, an uncommitted
 change in the workspace, a missing file, a card that breaks 00's 5.5 and a row of section 4 that
 is not three cells; on a refusal `canon/` and the derived files are left as they were.
-Exit 0 pulled or nothing to pull, 1 refused, 2 could not run.
+Exit 0 pulled or nothing to pull, 1 refused, 2 could not run (a failed Git, a file that does not
+parse; `.canon-pull/` is removed).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,11 +33,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cards
 import machines
 import retired
-import yaml
-from names import CanonUnreadable, Refused, code_spelling
-from source import COPIED, FILES, RECORD, check_source, file_hash
+from names import (
+    COPIED,
+    FILES,
+    CanonUnreadable,
+    Refusal,
+    code_spelling,
+    join_lines,
+    read_yaml,
+    take_list,
+)
+from source import RECORD, check_source, file_hash
 
 REPOSITORY = Path(__file__).resolve().parents[2]
+# The two other places of the research workspace a pull reads (A3): the cards, and the naming
+# conventions, whose section 4 gives canon/retired.yaml.
 CARDS = "interviews/features/mc"
 NAMING = "interviews/sessions/FV-S1/synthesis/NAMING.md"
 STAGING = ".canon-pull"  # the new folder beside canon/ (00, 9.5: the next pull removes a leftover)
@@ -43,54 +55,62 @@ KEPT = ".canon-before-pull"  # canon/ as it was, until the derived files are wri
 SOURCE_HEAD = "# canon/SOURCE.toml: written by ./dev canon pull. Never edited by hand.\n"
 
 
-class CannotRun(Exception):
-    """Exit 2: the pull could not run."""
+class PullError(Exception):
+    """Exit 2: the pull could not run. Its message is the line printed on stderr."""
 
 
 @dataclass(frozen=True)
 class Pulled:
+    """What a pull did (00, 7.1). Nothing to pull is a Pulled with nothing written."""
+
     commit: str
     written: tuple[str, ...]  # every path the pull wrote, for the one commit
-    message: str  # the commit message the session uses
+    message: str  # the commit message the session uses; "" when nothing was written
+    lines: tuple[str, ...]  # what the pull prints: its notes, the paths, the message
 
 
-def git(where: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def run_git(where: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "-C", str(where), *args],
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
     )  # fmt: skip
 
 
-def find_workspace(canon_dir: Path | None) -> Path:
+def read_canon_dir() -> Path:
+    """A3 step 1: the setting DEV_CANON_DIR, which must be set."""
+    setting = os.environ.get("DEV_CANON_DIR")
+    if not setting:
+        raise PullError("canon pull: DEV_CANON_DIR: not set")
+    return Path(setting)
+
+
+def find_workspace(canon_dir: Path) -> Path:
     """A3 step 1: the research workspace that holds DEV_CANON_DIR."""
-    if canon_dir is None:
-        raise CannotRun("canon pull: DEV_CANON_DIR: not set")
     if not canon_dir.is_dir():
-        raise CannotRun(f"canon pull: DEV_CANON_DIR: {canon_dir} is not a folder")
-    top = git(canon_dir, "rev-parse", "--show-toplevel")
+        raise PullError(f"canon pull: DEV_CANON_DIR: {canon_dir} is not a folder")
+    top = run_git(canon_dir, "rev-parse", "--show-toplevel")
     if top.returncode != 0:
-        raise CannotRun(f"canon pull: DEV_CANON_DIR: {canon_dir} is not inside a Git working tree")
+        raise PullError(f"canon pull: DEV_CANON_DIR: {canon_dir} is not inside a Git working tree")
     return Path(top.stdout.strip())
 
 
 def refuse_staged_index(root: Path) -> None:
     """A3 step 2: a pull is a commit of its own."""
-    if git(root, "rev-parse", "--show-toplevel").returncode != 0:
-        raise CannotRun(f"canon pull: {root} is not a Git working tree")
-    if git(root, "diff", "--cached", "--quiet").returncode != 0:
-        raise Refused(["canon pull: the index holds staged changes; a pull is a commit of its own"])
+    if run_git(root, "rev-parse", "--show-toplevel").returncode != 0:
+        raise PullError(f"canon pull: {root} is not a Git working tree")
+    if run_git(root, "diff", "--cached", "--quiet").returncode != 0:
+        raise Refusal(["canon pull: the index holds staged changes; a pull is a commit of its own"])
 
 
-def refuse_uncommitted(workspace: Path, canon_dir: Path) -> None:
+def refuse_uncommitted(workspace: Path, canon_rel: str) -> None:
     """A3 step 3: the files copied are the files of one commit."""
-    canon_rel = canon_dir.resolve().relative_to(workspace.resolve()).as_posix()
-    done = git(workspace, "status", "--porcelain", "--untracked-files=all", "--",
-               canon_rel, CARDS, NAMING)  # fmt: skip
+    done = run_git(workspace, "status", "--porcelain", "--untracked-files=all", "--",
+                   canon_rel, CARDS, NAMING)  # fmt: skip
     if done.returncode != 0:
-        raise CannotRun(f"canon pull: git status failed in the research workspace: {done.stderr}")
+        raise PullError(f"canon pull: git status failed in the research workspace: {done.stderr}")
     changed = [entry[3:].strip('"') for entry in done.stdout.splitlines() if entry.strip()]
     if changed:
-        raise Refused(
+        raise Refusal(
             [
                 f"canon pull: {path}: uncommitted change in the research workspace; commit it or "
                 "run the pull from a clean tree"
@@ -100,23 +120,33 @@ def refuse_uncommitted(workspace: Path, canon_dir: Path) -> None:
 
 
 def read_commit(workspace: Path) -> tuple[str, str]:
-    """A3 step 4: the workspace's commit and that commit's committer date."""
-    commit = git(workspace, "rev-parse", "HEAD").stdout.strip()
-    date = git(workspace, "show", "-s", "--format=%cI", commit).stdout.strip()
-    return commit, date
+    """A3 step 4: the workspace's commit and that commit's committer date. A Git that fails is
+    exit 2, so that no record is written without its commit."""
+    head = run_git(workspace, "rev-parse", "HEAD")
+    if head.returncode != 0:
+        what = join_lines(head.stderr)
+        raise PullError(f"canon pull: git rev-parse HEAD failed in the research workspace: {what}")
+    commit = head.stdout.strip()
+    shown = run_git(workspace, "show", "-s", "--format=%cI", commit)
+    if shown.returncode != 0:
+        what = join_lines(shown.stderr)
+        raise PullError(f"canon pull: git show failed in the research workspace: {what}")
+    return commit, shown.stdout.strip()
 
 
-def spelling_notes(folder: Path) -> list[str]:
-    """A3 step 5a: each two entries of one family that have one code spelling, as a note."""
+def find_spelling_notes(folder: Path, canon_rel: str) -> list[str]:
+    """A3 step 5a: each two entries of one family that have one code spelling, as a note. A file
+    that does not parse, or has no list `entries`, raises CanonUnreadable (exit 2)."""
     notes: list[str] = []
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     for name in COPIED:
         if name == "objects.map.yaml":
             continue
-        document = yaml.load((folder / name).read_bytes(), Loader=loader)  # noqa: S506 (safe)
-        family = document.get("family", name) if isinstance(document, dict) else name
+        shown = f"{canon_rel}/{name}"
+        document = read_yaml(folder / name, shown, "canon pull")
+        entries = take_list(document, "entries", shown, "canon pull")
+        family = document.get("family", name)
         groups: dict[str, list[str]] = {}
-        for entry in document.get("entries") or []:
+        for entry in entries:
             written = entry.get("name") if isinstance(entry, dict) else None
             if not isinstance(written, str):
                 continue
@@ -139,6 +169,7 @@ def spelling_notes(folder: Path) -> list[str]:
 
 
 def read_cards(workspace: Path) -> dict[str, str]:
+    """Every card of the workspace's `interviews/features/mc/`, path -> text, by path."""
     folder = workspace / CARDS
     return {
         f"{CARDS}/{path.name}": path.read_text(encoding="utf-8")
@@ -146,26 +177,27 @@ def read_cards(workspace: Path) -> dict[str, str]:
     }
 
 
-def make_folder(workspace: Path, canon_dir: Path, folder: Path, commit: str, date: str) -> None:
+def make_folder(
+    workspace: Path, canon_dir: Path, canon_rel: str, folder: Path, commit: str, date: str
+) -> None:
     """A3 step 5: the twelve files and SOURCE.toml, in a new folder beside canon/."""
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir()
     missing = [name for name in COPIED if not (canon_dir / name).is_file()]
     if missing:
-        canon_rel = canon_dir.resolve().relative_to(workspace.resolve()).as_posix()
         where = "missing in the research workspace"
-        raise Refused([f"canon pull: {canon_rel}/{name}: {where}" for name in missing])
+        raise Refusal([f"canon pull: {canon_rel}/{name}: {where}" for name in missing])
     for name in COPIED:
         shutil.copyfile(canon_dir / name, folder / name)
     card_texts = read_cards(workspace)
     broken = cards.check_cards(card_texts)
     if broken:
-        raise Refused(broken)
+        raise Refusal(broken)
     write_text(folder / "cards.yaml", cards.make_cards_yaml(card_texts))
     naming = workspace / NAMING
     if not naming.is_file():
-        raise Refused([f"canon pull: {NAMING}: missing in the research workspace"])
+        raise Refusal([f"canon pull: {NAMING}: missing in the research workspace"])
     write_text(
         folder / "retired.yaml",
         retired.make_retired_yaml(naming.read_text(encoding="utf-8"), NAMING),
@@ -191,17 +223,17 @@ def derive(root: Path) -> tuple[dict[str, str | None], list[str]]:
     return derived, notes
 
 
-def differs(root: Path, derived: dict[str, str | None]) -> dict[str, str | None]:
+def find_stale(root: Path, derived: dict[str, str | None]) -> dict[str, str | None]:
     """The derived files whose bytes on disk are not what the generators give."""
-    changed: dict[str, str | None] = {}
+    stale: dict[str, str | None] = {}
     for path, text in derived.items():
         target = root / path
         if text is None:
             if target.exists():
-                changed[path] = None
+                stale[path] = None
         elif not target.is_file() or target.read_bytes() != text.encode("utf-8"):
-            changed[path] = text
-    return changed
+            stale[path] = text
+    return stale
 
 
 def write_derived(root: Path, derived: dict[str, str | None]) -> None:
@@ -212,83 +244,89 @@ def write_derived(root: Path, derived: dict[str, str | None]) -> None:
             write_text(root / path, text)
 
 
-def recorded_commit(root: Path) -> str | None:
-    record = root / "canon" / RECORD
-    if not record.is_file():
+def read_recorded_commit(root: Path) -> str | None:
+    """The commit canon/SOURCE.toml records; None when there is no record, or it does not parse
+    or names no commit, so that the pull writes it again (00, 15.1)."""
+    try:
+        record = tomllib.loads((root / "canon" / RECORD).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
         return None
-    for text in record.read_text(encoding="utf-8").splitlines():
-        if text.startswith("commit = "):
-            return text.removeprefix("commit = ").strip().strip('"')
-    return None
+    commit = record.get("commit")
+    return commit if isinstance(commit, str) else None
+
+
+def recover_leftovers(root: Path) -> None:
+    """9.5: a folder a pull that died left beside canon/ is removed, but canon/ as it was, which
+    is put back where a pull died between its two renames."""
+    for leftover in (root / STAGING, root / KEPT):
+        if leftover.exists() and not (root / "canon").exists() and leftover.name == KEPT:
+            leftover.rename(root / "canon")
+        elif leftover.exists():
+            shutil.rmtree(leftover)
 
 
 def stage(root: Path, paths: Iterable[str]) -> None:
     """A3 step 7: stage exactly the files written (a deleted one as its deletion)."""
     listed = sorted(set(paths))
-    done = git(root, "add", "--all", "--", *listed)
+    done = run_git(root, "add", "--all", "--", *listed)
     if done.returncode != 0:
-        raise CannotRun(f"canon pull: git add failed: {done.stderr.strip()}")
+        raise PullError(f"canon pull: git add failed: {done.stderr.strip()}")
 
 
-def pull(root: Path, canon_dir: Path | None, out: list[str]) -> Pulled | None:
-    """A3. Returns what was pulled, or None when there was nothing to pull; `out` gets the lines to
-    print. Raises Refused (exit 1) or CannotRun (exit 2)."""
+def pull(root: Path, canon_dir: Path) -> Pulled:
+    """A3. Returns what was pulled and the lines to print. Raises Refusal (exit 1), with the notes
+    printed before it among its lines, and PullError or CanonUnreadable (exit 2)."""
     workspace = find_workspace(canon_dir)
-    assert canon_dir is not None
+    canon_rel = canon_dir.resolve().relative_to(workspace.resolve()).as_posix()
     refuse_staged_index(root)
-    refuse_uncommitted(workspace, canon_dir)
+    refuse_uncommitted(workspace, canon_rel)
     commit, date = read_commit(workspace)
-    for leftover in (root / STAGING, root / KEPT):
-        if leftover.exists() and not (root / "canon").exists() and leftover.name == KEPT:
-            leftover.rename(root / "canon")  # a pull that died between its two renames
-        elif leftover.exists():
-            shutil.rmtree(leftover)
+    recover_leftovers(root)
     canon = root / "canon"
-    if recorded_commit(root) == commit and not check_source(root):
+    if read_recorded_commit(root) == commit and not check_source(root):
         # canon/ is the commit's, as its record says; only what derives from it may be stale. A
         # canon/ that fails its record is written again from the commit below (00, 15.1).
         derived, notes = derive(root)
-        stale = differs(root, derived)
-        out.extend(notes)
+        stale = find_stale(root, derived)
         if not stale:
-            out.append(f"canon pull: canon/ is at {commit}; nothing to pull")
-            return None
+            nothing = f"canon pull: canon/ is at {commit}; nothing to pull"
+            return Pulled(commit=commit, written=(), message="", lines=(*notes, nothing))
         write_derived(root, stale)
         stage(root, stale)
-        return finish(commit, date, sorted(stale), out)
+        return make_pulled(commit, date, sorted(stale), notes)
     staging = root / STAGING
     try:
-        make_folder(workspace, canon_dir, staging, commit, date)
+        make_folder(workspace, canon_dir, canon_rel, staging, commit, date)
+        notes = find_spelling_notes(staging, canon_rel)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise
-    out.extend(spelling_notes(staging))
     before = root / KEPT
     if canon.exists():
         canon.rename(before)
     staging.rename(canon)
     try:
-        derived, notes = derive(root)
-    except (Refused, CanonUnreadable):
+        derived, derived_notes = derive(root)
+    except (Refusal, CanonUnreadable) as error:
         shutil.rmtree(canon)
         if before.exists():
             before.rename(canon)
+        if isinstance(error, Refusal):
+            raise Refusal([*notes, *error.lines]) from error
         raise
     shutil.rmtree(before, ignore_errors=True)
-    out.extend(notes)
-    changed = differs(root, derived)
-    write_derived(root, changed)
-    written = [f"canon/{name}" for name in (*FILES, RECORD)] + sorted(changed)
+    stale = find_stale(root, derived)
+    write_derived(root, stale)
+    written = [f"canon/{name}" for name in (*FILES, RECORD)] + sorted(stale)
     stage(root, [*written, "canon"])
-    return finish(commit, date, written, out)
+    return make_pulled(commit, date, written, [*notes, *derived_notes])
 
 
-def finish(commit: str, date: str, written: list[str], out: list[str]) -> Pulled:
+def make_pulled(commit: str, date: str, written: list[str], notes: list[str]) -> Pulled:
+    """A3 step 7: the notes, the paths written, a blank line and the commit message."""
     message = f"canon: pull {commit[:12]} of {date}\n\nRefs:"
-    out.extend(written)
-    out.append("")
-    out.append(message)
-    return Pulled(commit=commit, written=tuple(written), message=message)
+    lines = (*notes, *written, "", message)
+    return Pulled(commit=commit, written=tuple(written), message=message, lines=lines)
 
 
 def check_canon(root: Path) -> tuple[int, str]:
@@ -310,22 +348,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--root", type=Path, default=REPOSITORY, help="the repository to pull into")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-    setting = os.environ.get("DEV_CANON_DIR")
     root = args.root.resolve()
-    out: list[str] = []
     try:
-        pulled = pull(root, Path(setting) if setting else None, out)
-    except CannotRun as error:
+        pulled = pull(root, read_canon_dir())
+    except (PullError, CanonUnreadable) as error:
         print(error, file=sys.stderr)
         return 2
-    except CanonUnreadable as error:
-        print(error, file=sys.stderr)
-        return 2
-    except Refused as refusal:
-        print("\n".join([*out, *refusal.lines]))
+    except Refusal as refusal:
+        print("\n".join(refusal.lines))
         return 1
-    print("\n".join(out))
-    if pulled is not None:
+    print("\n".join(pulled.lines))
+    if pulled.written:
         code, report = check_canon(root)
         if code != 0:
             print(f"canon pull: ./dev check canon exits {code}; mend this before the commit "

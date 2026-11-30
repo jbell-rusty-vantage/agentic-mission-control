@@ -91,13 +91,10 @@ def list_enforcers() -> list[str]:
     )
 
 
-def run_enforcer(
-    enforcer: str,
-    rules: tuple[str, ...],
-    find_violations: ViolationFinder,
-    argv: list[str] | None = None,
-) -> int:
-    """Run one enforcer: parse the arguments of 7.3, print each violation, return the exit code."""
+def parse_arguments(enforcer: str, rules: tuple[str, ...], argv: list[str] | None) -> Context | int:
+    """The arguments of 7.3, the one parser of every enforcer: the run's context, or the exit code
+    of a run that ends here (0 once `--rules` has printed the rule names, one a line; 2 when the
+    root is not a folder, said on stderr)."""
     parser = argparse.ArgumentParser(prog=f"./dev check {enforcer}")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="the tree to read")
     parser.add_argument("--base", help="the commit a rule that compares two states compares with")
@@ -112,7 +109,19 @@ def run_enforcer(
     if not args.root.is_dir():
         print(f"{enforcer}: the root {args.root} is not a folder", file=sys.stderr)
         return 2
-    context = Context(root=args.root.resolve(), base=args.base, step=args.step)
+    return Context(root=args.root.resolve(), base=args.base, step=args.step)
+
+
+def run_enforcer(
+    enforcer: str,
+    rules: tuple[str, ...],
+    find_violations: ViolationFinder,
+    argv: list[str] | None = None,
+) -> int:
+    """Run one enforcer: parse the arguments of 7.3, print each violation, return the exit code."""
+    context = parse_arguments(enforcer, rules, argv)
+    if isinstance(context, int):
+        return context
     try:
         violations = list(find_violations(context))
     except EnforcerError as error:
