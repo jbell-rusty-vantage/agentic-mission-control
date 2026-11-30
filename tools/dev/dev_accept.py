@@ -11,9 +11,10 @@ list is `not_built`, and its test is not run. One that it lists is `fail` when t
 for it, or when its test fails or is skipped. A criterion's test is a function
 `test_ac_<n>_<words>`. It exits 1 on any `fail`, and 2 when it could not run.
 
-The stack and its versions are not read yet: `./dev up` does not exist before MCB-5, so the versions
-of PostgreSQL, the Temporal server and the contract are written as null, and no criterion is refused
-for a stack that is down (BUILD-QUESTIONS.md of specification 02, entry 1).
+Every walk is made against the stack `./dev up` started (18.3). Before it walks, it reads the
+stack's versions with `./dev stack versions`: PostgreSQL's, the Temporal server's and the
+contract's. When the stack does not answer, it exits 2 and writes nothing (7.4; 02's
+BUILD-QUESTIONS.md, entry 1).
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ ACCEPTANCE = ROOT / "tests" / "acceptance"
 BUILT = ACCEPTANCE / "built.toml"
 EVIDENCE = ROOT / "evidence" / "acceptance"
 RELEASE = ROOT / "src" / "mission_control" / "release.py"
+STACK = ROOT / "tools" / "dev" / "stack.py"
 # The pinned provider packages (02, 5.11). MCB-6 reads them from `[providers.*]` of
 # `tools/quality/imports.toml`, which 7.3 first writes with the Deep Agents packages.
 PROVIDER_PACKAGES = ("deepagents",)
@@ -44,6 +46,10 @@ TEST_NAME = re.compile(r"^test_ac_(\d+)_\w+$")
 
 class AcceptanceError(Exception):
     """The walk could not be made. `./dev accept` exits 2 and prints this message."""
+
+
+class StackDown(AcceptanceError):
+    """The stack is not up: `./dev accept` exits 2 and writes nothing (02, 7.4)."""
 
 
 def find_acceptance_file(key: str) -> Path:
@@ -143,11 +149,25 @@ def read_versions(uv: str) -> dict[str, object]:
     pinned = {p["name"]: p.get("version") for p in lock.get("package", [])}
     return {
         "python": python or None,
-        "postgresql": None,
-        "temporal_server": None,
-        "contract": None,
+        **read_stack_versions(uv),
         "providers": {name: pinned.get(name) for name in PROVIDER_PACKAGES},
     }
+
+
+def read_stack_versions(uv: str) -> dict[str, object]:
+    """PostgreSQL's, the Temporal server's and the contract's versions, from the running stack.
+
+    The stack is up when `./dev stack versions` answers: PostgreSQL takes the admin login, Temporal
+    answers, the custody bucket answers a signed HeadBucket. Otherwise the walk is not made."""
+    done = subprocess.run(
+        [uv, "run", "--no-sync", "python", "-X", "utf8", str(STACK), "versions"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    if done.returncode != 0:
+        reason = done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "no answer"
+        raise StackDown(f"the local stack is not up ({reason})\n  fix: ./dev up")
+    versions = json.loads(done.stdout)
+    return {key: versions.get(key) for key in ("postgresql", "temporal_server", "contract")}
 
 
 def accept_one(key: str) -> int:
@@ -170,6 +190,7 @@ def accept_one(key: str) -> int:
     selected = [
         test for criterion in criteria if criterion in built for test in tests.get(criterion, [])
     ]
+    versions = read_versions(uv)  # first: a stack that is down stops the walk before it writes
     ran = run_tests(uv, file, selected) if selected else {}
     results = []
     for criterion in criteria:
@@ -187,7 +208,7 @@ def accept_one(key: str) -> int:
         "commit": read_head_commit(),
         "at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "release": read_release(),
-        "versions": read_versions(uv),
+        "versions": versions,
         "criteria": results,
     }
     EVIDENCE.mkdir(parents=True, exist_ok=True)

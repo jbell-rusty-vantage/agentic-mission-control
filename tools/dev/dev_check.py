@@ -30,7 +30,10 @@ ENFORCERS = ROOT / "tools" / "quality"
 RUNNER = "tests/enforcers/test_enforcers_fire.py"
 
 sys.path.insert(0, str(ENFORCERS))
-from _enforcer import list_enforcers  # noqa: E402 (the enforcers' folder is not a package)
+from _enforcer import (  # noqa: E402 (the enforcers' folder is not a package)
+    NEEDS_THE_STACK,
+    list_enforcers,
+)
 
 
 @dataclass
@@ -94,7 +97,7 @@ def run_check(
         )
         return 2
     known = list_enforcers()
-    if enforcer is not None and enforcer not in known:
+    if enforcer is not None and enforcer not in known and enforcer not in NEEDS_THE_STACK:
         print(
             f"dev: there is no enforcer {enforcer!r}\n  fix: name one of {', '.join(known)}",
             file=sys.stderr,

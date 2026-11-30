@@ -23,8 +23,6 @@ packages = ["src/mission_control_db_contract"]
 # The repository's line length, so that generated/wrappers/ and its copy under src/ format alike.
 line-length = 100
 target-version = "py312"
-# Immutable bundle bytes that waiting seed files pin by digest; they wait on tools/quality/waiting.toml.
-extend-exclude = ["bundle-sources"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

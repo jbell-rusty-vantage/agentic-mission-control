@@ -96,8 +96,6 @@ mission-control-db-contract = { path = "packages/mission-control-db-contract", e
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mission_control"]
-# Historical transitional SQL stays in the repository as pinned bytes, never in wheels.
-exclude = ["src/mission_control/adapters/postgres/migrations/*.sql"]
 
 # ---------------------------------------------------------------------------
 # pytest
@@ -148,13 +146,11 @@ exclude_also = [
 line-length = 100
 target-version = "py312"
 # Pre-commit passes file paths explicitly; keep the excludes authoritative there too.
-# (bundle-sources holds bytes the catalog seed bundles pin by digest.)
 force-exclude = true
 # First-party roots so isort classifies imports correctly from any working directory.
 src = ["src", "tests", "packages/mission-control-db-contract/src", "integrations/biotech/src"]
 # Legacy/experimental trees are not quality gates; .gitignore'd trees are excluded already.
 extend-exclude = [
-  "packages/mission-control-db-contract/bundle-sources", # immutable applied bundle bytes
   "app",
   "experiments",
   "sandbox-work",

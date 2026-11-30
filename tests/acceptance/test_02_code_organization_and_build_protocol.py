@@ -146,3 +146,127 @@ def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> 
     shrunk = clone.dev("check", "waiting", "--base", "HEAD~1")
     assert shrunk.returncode == 0, shrunk.stdout + shrunk.stderr
     assert shrunk.stdout == ""
+
+
+# ------------------------------------------------------------- AC-5 and AC-6: the contract package
+
+PACKAGE = "packages/mission-control-db-contract"
+PLANTED = ROOT / "tests" / "enforcers" / "contract"
+CUT_PAIR = ROOT / "tests" / "acceptance" / "data" / "02" / "cut-removes-a-function"
+GENERATED = ROOT / "deployments" / "local" / ".generated"
+SPINE = (
+    "00-canon-and-provenance", "01-architecture", "02-code-organization-and-build-protocol",
+    "03-manifest-and-compiler", "04-launch", "05-engine",
+    "06-provider-port-and-deep-agents-adapter", "07-record",
+)  # fmt: skip
+
+
+def read_env_file(path: Path) -> dict[str, str]:
+    pairs = (line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines())
+    return {
+        key: value for key, value in (p for p in pairs if len(p) == 2) if not key.startswith("#")
+    }
+
+
+def stack_superuser_url() -> str:
+    """The stack's stock superuser, which makes the walks' disposable databases."""
+    from urllib.parse import quote, urlsplit
+
+    admin = urlsplit(read_env_file(GENERATED / "local.env")["MC_DATABASE_URL_ADMIN"])
+    password = quote(read_env_file(GENERATED / "postgres.env")["POSTGRES_PASSWORD"], safe="")
+    return f"postgresql://postgres:{password}@{admin.hostname}:{admin.port}/postgres"
+
+
+def write_spine_fixture(folder: Path) -> None:
+    """The eight files a cut hashes, as fixture files: a walk's cut is thrown away with its clone,
+    so what it proves is the cut, not the hashes of the specifications."""
+    (folder / "mc").mkdir(parents=True, exist_ok=True)
+    for key in SPINE:
+        (folder / "mc" / f"{key}.md").write_text(
+            f"# {key}: a fixture of the walk\n", encoding="utf-8"
+        )
+
+
+def run_tool(
+    *args: str, env: dict[str, str] | None = None, cwd: Path = ROOT
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["uv", "run", "--no-sync", "mc-db-contract", *args], cwd=cwd, env=env,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+    )  # fmt: skip
+
+
+def read_tree(folder: Path) -> dict[str, bytes]:
+    return {
+        p.relative_to(folder).as_posix(): p.read_bytes()
+        for p in sorted(folder.rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> None:
+    """AC-5. Proves R-02-14, R-02-30; SD-26."""
+    # Step 1: the contract enforcer on the database ./dev up built.
+    done = subprocess.run(
+        ["uv", "run", "--no-sync", "python", "-X", "utf8", "tools/quality/contract.py",
+         "--root", str(ROOT)],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout == ""
+
+    # Step 2: each planted package, installed into a disposable database of its own.
+    rules = sorted(p.name for p in PLANTED.iterdir() if p.is_dir())
+    assert rules == sorted([
+        "tenant_policies", "installation_tables", "no_write_grant", "exact_grants",
+        "function_owner", "no_bypass", "tenant_key", "schema_owner",
+    ])  # fmt: skip
+    for rule in rules:
+        planted = run_tool("prove", "--generated", str(PLANTED / rule / "generated"))
+        expected = (PLANTED / rule / "expected.txt").read_text(encoding="utf-8")
+        assert planted.returncode == 1, f"{rule}: exit {planted.returncode}\n{planted.stderr}"
+        assert planted.stdout == expected, f"{rule}: printed\n{planted.stdout}"
+        assert expected.startswith(f"contract.{rule}: ")
+
+
+def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone) -> None:
+    """AC-6. Proves R-02-14, R-02-28; the order of schema.sql, steps 3 and 4 of the install, and
+    rule 5 of the cut (SD-111)."""
+    env = clone.env | {"DEV_POSTGRES_URL": stack_superuser_url()}
+    write_spine_fixture(Path(env["DEV_SPECS_DIR"]))
+    package = clone.path / PACKAGE
+
+    # Steps 1 and 2: generate twice on unchanged sources; the same bytes, and the committed ones.
+    first = run_tool("generate", env=env, cwd=clone.path)
+    assert first.returncode == 0, first.stderr
+    once = read_tree(package / "generated")
+    second = run_tool("generate", env=env, cwd=clone.path)
+    assert second.returncode == 0, second.stderr
+    assert read_tree(package / "generated") == once
+    assert once == read_tree(ROOT / PACKAGE / "generated")
+
+    # Step 3: the next minor version after the head's, proven on a disposable database: installed,
+    # installed again with nothing changed, and the version before refused naming both.
+    versions = sorted(p.name for p in (package / "versions").iterdir())
+    major, minor, _ = (int(n) for n in versions[-1].split("."))
+    following = f"{major}.{minor + 1}.0"
+    cut = subprocess.run(
+        ["sh", "./dev", "cut", "schema", following] if shutil.which("sh")
+        else ["pwsh", "-NoProfile", "-File", "dev.ps1", "cut", "schema", following],
+        cwd=clone.path, env=env, capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    assert cut.returncode == 0, cut.stdout + cut.stderr
+    assert (package / "versions" / following / "schema.sql").is_file()
+    assert f"RETURN '{following}';" in (package / "functions" / "contract_version.sql").read_text(
+        "utf-8"
+    )
+
+    # Step 4: the planted pair, whose later version removes a function of the earlier.
+    with tempfile.TemporaryDirectory(prefix="cut-pair-") as folder:
+        pair = Path(folder) / "package"
+        shutil.copytree(CUT_PAIR, pair)
+        before = read_tree(pair)
+        refused = run_tool("cut", "1.1.0", "--root", str(pair), env=env)
+        assert refused.returncode == 1, refused.stdout + refused.stderr
+        assert refused.stdout == "cut: 1.1.0 lacks the function create_tenant of 1.0.0\n"
+        assert read_tree(pair) == before  # a refused cut leaves the tree as it was

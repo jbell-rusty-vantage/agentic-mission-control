@@ -39,9 +39,9 @@ services:
       POSTGRES_SEEDS: temporal-postgres
       SQL_PASSWORD: temporal
     volumes:
-      - ./infra/temporal/scripts:/scripts:ro
+      - ./deployments/local/temporal:/schema:ro
     entrypoint: ["/bin/sh"]
-    command: /scripts/setup-postgres.sh
+    command: /schema/setup-schema.sh
     restart: "no"
 
   temporal:
@@ -66,7 +66,7 @@ services:
     ports:
       - "127.0.0.1:7233:7233"
     volumes:
-      - ./infra/temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+      - ./deployments/local/temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
     restart: unless-stopped
 
   temporal-create-namespace:

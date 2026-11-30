@@ -98,11 +98,6 @@ step = 3
 owner = "none"
 
 [[waiting]]
-path = "config/env.registry.yaml"
-step = 1
-owner = "none"
-
-[[waiting]]
 path = "deployments/AGENTS.md"
 step = 1
 owner = "02"
@@ -388,199 +383,9 @@ step = 4
 owner = "none"
 
 [[waiting]]
-path = "packages/mission-control-db-contract/AGENTS.md"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/README.md"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/bundle-sources"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/component"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/releases"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/runtime/AGENT_SERVER_TOPOLOGY.md"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/runtime/README.md"
-step = 1
-owner = "01"
-
-[[waiting]]
 path = "packages/mission-control-db-contract/runtime/descriptor.json"
 step = 2
 owner = "06"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/runtime/generate_descriptor.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/scripts"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/AGENT_CAPABILITY_SEED_NOTES.md"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/README.md"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/agent_capabilities.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/agent_skills.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/ai-engineer"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/artifact_schemas.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/biotech"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/cognition_profiles.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.0.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.1.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.2.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.agent-capabilities-1.3.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.1.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.2.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.approved-assets-1.0.3.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.artifact-schemas-1.0.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.artifact-schemas-1.0.1.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.0.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.1.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.2.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.runtime-profiles-1.0.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.runtime-profiles-1.0.1.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.0.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.1.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.2.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.3.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.4.json"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.catalog.workflow-parity-1.0.5.json"
-step = 1
-owner = "01"
 
 [[waiting]]
 path = "packages/mission-control-db-contract/seeds/common/mc.storage.capability-bundles-1.0.0.json"
@@ -591,46 +396,6 @@ owner = "08"
 path = "packages/mission-control-db-contract/seeds/common/mc.storage.mission-payloads-1.0.0.json"
 step = 9
 owner = "25"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/environment_kits.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/generate_catalog_seeds.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/graph_route_schemas.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/knowledge_tools.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/qualification"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/sdlc_report_schemas.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/signal_skills.py"
-step = 1
-owner = "01"
-
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/watcher_library.py"
-step = 1
-owner = "01"
 
 [[waiting]]
 path = "scripts/aieng_stagegraph.py"
@@ -673,37 +438,12 @@ step = 1
 owner = "02"
 
 [[waiting]]
-path = "scripts/dev/env_check.py"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "scripts/dev/link_claude_skills.py"
 step = 1
 owner = "02"
 
 [[waiting]]
-path = "scripts/dev/local_installation.py"
-step = 2
-owner = "01"
-
-[[waiting]]
-path = "scripts/dev/local_stack.py"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "scripts/dev/make_help.py"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "scripts/dev/temporal_search_attributes.py"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "scripts/dev/wait_for_services.py"
 step = 1
 owner = "02"
 
@@ -788,76 +528,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "scripts/prepare_release_1100.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_1110.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_1120.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_1130.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_1140.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_1150.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_1160.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_143.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_144.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_150.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_160.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_170.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_180.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/prepare_release_190.py"
-step = 1
-owner = "none"
-
-[[waiting]]
 path = "scripts/process_capability_search_projection_events.py"
 step = 2
 owner = "none"
@@ -910,76 +580,6 @@ owner = "none"
 [[waiting]]
 path = "scripts/register_supabase_skill_bundle.py"
 step = 2
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1100"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1110"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1120"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1130"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1140"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1150"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_1160"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_143"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_144"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_150"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_160"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_170"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_180"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "scripts/release_190"
-step = 1
 owner = "none"
 
 [[waiting]]
@@ -2025,11 +1625,6 @@ owner = "15"
 [[waiting]]
 path = "src/mission_control/adapters/postgres/lanes/workspace_leases.py"
 step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/adapters/postgres/migrations"
-step = 1
 owner = "none"
 
 [[waiting]]

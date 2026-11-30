@@ -2,4 +2,4 @@
 # `./dev accept <key>` walks only these; every other criterion of the file's CRITERIA is `not_built`.
 # The commit that completes an issue adds the criteria it closes, so CI needs no issue file.
 
-"02-code-organization-and-build-protocol" = ["AC-8"]  # MCB-2
+"02-code-organization-and-build-protocol" = ["AC-5", "AC-6", "AC-8"]  # MCB-2: AC-8; MCB-5: AC-5, AC-6
