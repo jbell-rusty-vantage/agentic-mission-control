@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
 
 from mission_control.domain.engine.compiler.base_schema import PLACE_DEFS, base_schema
@@ -23,7 +23,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     KindEntry,
     ResolvedOutputContract,
 )
-from mission_control.domain.engine.compiler.findings import CodeTerms
+from mission_control.domain.engine.compiler.findings import CodeTerms, DraftFinding
 from mission_control.domain.engine.compiler.manifest_types import KINDS
 from mission_control.domain.engine.compiler.registry.agent_fragment import AGENT_FRAGMENT
 from mission_control.domain.engine.compiler.registry.codes import CODES_OF_03, OWNER
@@ -40,12 +40,24 @@ from mission_control.domain.engine.compiler.registry.standard_outputs import (
 
 # The owner of each kind's own fields (5.3): `agent` 08, `checkpoint` 14, `knowledge` 23, the rest
 # 12.
-KIND_OWNERS = dict.fromkeys(KINDS, "12") | {"agent": "08", "checkpoint": "14", "knowledge": "23"}
+# The owner of each kind's own fields (5.3), by the specification's key where a section gives
+# it; 12, 14 and 23 are given no key yet, so their number stands (reading 24).
+KIND_OWNERS = dict.fromkeys(KINDS, "12") | {
+    "agent": "08-agent-configuration",
+    "checkpoint": "14",
+    "knowledge": "23",
+}
 
 
 class RegistrationError(Exception):
     """A second registration, or a registration after the registries were closed: a defect at the
     process's start, which names the registration."""
+
+
+class RegistryError(RegistrationError):
+    """A defect of the registry of codes at a call: a code that is not registered, a refusal's code
+    registered with no kind, or a check that returned a code outside its own `codes`. It reaches
+    the caller as 01's INTERNAL_ERROR (7.3, invariants 6 and 11)."""
 
 
 @dataclass
@@ -68,29 +80,30 @@ class CompilerRegistries:
 
     # --- registration -----------------------------------------------------------------------
 
-    def _open(self, what: str) -> None:
+    def _refuse_if_closed(self, what: str) -> None:
         if self._closed:
             raise RegistrationError(f"{what}: registered after the registries were closed")
 
     def register_kind(self, entry: KindEntry) -> None:
         """An owner's entry for a kind; it replaces 03's, in either order."""
-        self._open(f"kind {entry.kind}")
+        self._refuse_if_closed(f"kind {entry.kind}")
         _replace_03s(self._kinds, entry.kind, entry, by_03=False, what="kind")
 
     def register_kind_of_03(self, entry: KindEntry) -> None:
-        self._open(f"kind {entry.kind}")
+        self._refuse_if_closed(f"kind {entry.kind}")
         _replace_03s(self._kinds, entry.kind, entry, by_03=True, what="kind")
 
     def register_standard_outputs(
         self, kind: str, owner: str, outputs: Sequence[ResolvedOutputContract]
     ) -> None:
-        self._open(f"standard outputs of {kind}")
+        self._refuse_if_closed(f"standard outputs of {kind}")
         _replace_03s(
             self._standard, kind, tuple(outputs), by_03=owner == OWNER, what="standard outputs"
         )
 
     def register_fragment(self, fragment: SchemaFragment) -> None:
-        self._open(f"fragment of {fragment.owner} at {fragment.applies_to}")
+        self._refuse_if_closed(f"fragment of {fragment.owner} at {fragment.applies_to}")
+        self._add_setting_reasons(fragment)
         if fragment.applies_to.startswith("kind:"):
             kind = fragment.applies_to.removeprefix("kind:")
             _replace_03s(
@@ -107,13 +120,31 @@ class CompilerRegistries:
         self._place_fragments.append(fragment)
 
     def register_check(self, check: RegisteredCheck) -> None:
-        self._open(f"check {check.name}")
+        """A check whose `codes` are each registered (7.4): a code it may return must be
+        completed from its entry."""
+        self._refuse_if_closed(f"check {check.name}")
         if check.name in self._checks:
             raise RegistrationError(f"a second registration of the check {check.name}")
+        missing = [code for code in check.codes if code not in self._codes]
+        if missing:
+            raise RegistrationError(
+                f"the check {check.name} names codes that are not registered: {', '.join(missing)}"
+            )
         self._checks[check.name] = check
 
+    def _add_setting_reasons(self, fragment: SchemaFragment) -> None:
+        """Each authority setting a fragment declares is a reason of ENVIRONMENT_WIDENED and of
+        PLANNER_GRAPH_TOO_WIDE, by its name (5.9; R-03-42)."""
+        names = [s.name for s in fragment.settings if s.rule == "authority"]
+        for code in ("ENVIRONMENT_WIDENED", "PLANNER_GRAPH_TOO_WIDE"):
+            entry = self._codes.get(code)
+            if entry is None or not names:
+                continue
+            reasons = (*entry.reasons, *(n for n in names if n not in entry.reasons))
+            self._codes[code] = replace(entry, reasons=reasons)
+
     def register_code(self, code: CodeEntry) -> None:
-        self._open(f"code {code.code}")
+        self._refuse_if_closed(f"code {code.code}")
         if code.code in self._codes:
             raise RegistrationError(f"a second registration of the code {code.code}")
         self._codes[code.code] = code
@@ -139,12 +170,21 @@ class CompilerRegistries:
         held = self._standard.get(kind)
         return () if held is None else held.value
 
+    def fragments(self) -> Sequence[SchemaFragment]:
+        """Every registered fragment: each kind's, then those of the seven places."""
+        kinds = (held.value for held in self._kind_fragments.values())
+        return (*kinds, *self._place_fragments)
+
     def place_fragments(self) -> Sequence[SchemaFragment]:
         return tuple(self._place_fragments)
 
     def checks(self, phase: Literal["compile", "cells", "forecast"]) -> Sequence[RegisteredCheck]:
         found = [check for check in self._checks.values() if check.phase == phase]
         return tuple(sorted(found, key=lambda check: (check.owner, check.name)))
+
+    def all_checks(self) -> Sequence[RegisteredCheck]:
+        """Every registered check, of every phase, in the order (owner, name)."""
+        return tuple(sorted(self._checks.values(), key=lambda check: (check.owner, check.name)))
 
     def compile_checks(self) -> Sequence[CompileCheck]:
         return tuple(cast(CompileCheck, check) for check in self.checks("compile"))
@@ -161,13 +201,33 @@ class CompilerRegistries:
     def code(self, code: str) -> CodeEntry | None:
         return self._codes.get(code)
 
-    def terms(self, code: str) -> CodeTerms:
-        """What completing a finding reads of its code's entry. A code that is not registered is
-        a defect (R-03-42): it raises."""
+    def entry(self, code: str) -> CodeEntry:
+        """The code's entry. A code that is not registered is a defect (R-03-42; 7.3, invariant
+        6): it raises, and no result is returned."""
         entry = self._codes.get(code)
         if entry is None:
-            raise RegistrationError(f"the code {code} is not registered")
+            raise RegistryError(f"the code {code} is not registered")
+        return entry
+
+    def list_of(self, code: str) -> Literal["refusal", "open_item", "warning"]:
+        return self.entry(code).list
+
+    def terms(self, code: str) -> CodeTerms:
+        """What completing a refusal reads of its code's entry: a refusal's code registered with
+        no kind or no `retry_safe` is a defect (7.3, invariant 11)."""
+        entry = self.entry(code)
+        if entry.kind is None or entry.retry_safe is None:
+            raise RegistryError(f"the code {code} is registered with no kind or no retry_safe")
         return CodeTerms(entry.kind, entry.retry_safe)
+
+    def accept(self, check: RegisteredCheck, draft: DraftFinding) -> DraftFinding:
+        """A draft a check returned, when its code is one of the check's `codes`; any other is a
+        defect (7.3, invariant 6)."""
+        if draft.code not in check.codes:
+            raise RegistryError(
+                f"the check {check.name} returned {draft.code}, which its codes lack"
+            )
+        return draft
 
     def manifest_schema(self) -> Mapping[str, object]:
         """The base schema with every registered fragment joined in at its place (R-03-11)."""
@@ -231,10 +291,10 @@ def registries_of_03(registries: CompilerRegistries | None = None) -> CompilerRe
     may register before the first call; given registries an owner already registered in, 03
     registers after it, and the owner's kinds stand."""
     registries = registries if registries is not None else CompilerRegistries()
+    for entry in CODES_OF_03:
+        registries.register_code(entry)
     for kind in KINDS:
         registries.register_kind_of_03(KindEntry(kind, KIND_OWNERS[kind], kind == "agent"))
     registries.register_fragment(AGENT_FRAGMENT)
     registries.register_standard_outputs("agent", OWNER, AGENT_STANDARD_OUTPUTS)
-    for entry in CODES_OF_03:
-        registries.register_code(entry)
     return registries

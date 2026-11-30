@@ -1,4 +1,5 @@
 # 18.3: SCHEMA_INVALID, not_yaml: a second YAML document after `---` at the end.
+# `what_has`: each text is found in the refusal's `what` (18.3).
 expect:
   outcome: refused
   refusals:
@@ -6,6 +7,9 @@ expect:
     reason: not_yaml
     where: ''
     edit: null
+    what_has:
+    - line 40
+    - column 1
   open_items: []
   warnings: []
 mode: draft

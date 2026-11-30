@@ -1,5 +1,6 @@
 # 18.3: SCHEMA_OUTSIDE_DIALECT: `format: email` at `/properties/sdks/items/properties/version` of
 # `schema:sdk-list@1`; `what` names the keyword and its pointer.
+# `what_has`: each text is found in the refusal's `what` (18.3).
 expect:
   outcome: refused
   refusals:
@@ -7,6 +8,9 @@ expect:
     reason: null
     where: /workflow/stages/scan/outputs/sdks/schema
     edit: null
+    what_has:
+    - '`format`'
+    - /properties/sdks/items/properties/version
   open_items: []
   warnings: []
 mode: draft

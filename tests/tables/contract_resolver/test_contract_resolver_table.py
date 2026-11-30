@@ -2,18 +2,16 @@
 
 Each case is one file of `cases/`, named for the behaviour it earns, with its `call`, what is given
 to the resolver (7.2), and then what is expected. The runner never computes an expected value: it
-builds the 7.6 types from the case, calls `ContractResolver`, and compares what it saw, cut to the
-fields the case gives (a mapping is cut to its keys; a list or a value is compared whole).
+builds the 7.6 types from the case, calls `ContractResolver`, and compares what it saw with the
+expected value. Each case is one input, and every result is compared whole.
 
 - `resolve_outputs`: `stage` (a stage as written in a manifest: `key`, `kind`, `outputs`),
   `at` (`address`, `where`, `skip`), `transfer` (the transfer profile, or null) and `items`
   (catalog items by the ref as written; `state`, `admitted`, `runnable` and `granted` default to
   an active, admitted, runnable and granted item, as in a seed file).
 - `resolve_inputs`: `inputs` (workflow inputs as written), `transfer` and `items`.
-  Both expect `outputs` (by name: `form`, `schema` (its ref), `media_type`, `required`,
-  `max_bytes`, `profile`, `checks` (their refs), `facts`, `stage`, `set_by`, and
-  `set_by_fields`, the sorted names of every field `set_by` records) and `findings` (each
-  `code`, `reason`, `where`).
+  Both expect `outputs`, every resolved contract by name with all its fields (`schema` as its
+  ref, `checks` as their refs), and `findings` (each `code`, `reason`, `where`).
 - `lower_schema`: `schema` (`ref`, `hash`, `document`) and `subset` (`provider`, `keywords`). It
   expects `provider`, `source`, `document` and `dropped`.
 """
@@ -101,7 +99,7 @@ def make_transfer(written: dict[str, Any] | None) -> TransferProfile | None:
 # --- What is seen, in the case's terms --------------------------------------------------------
 
 
-def seen_contract(contract: ResolvedOutputContract) -> dict[str, Any]:
+def describe_contract(contract: ResolvedOutputContract) -> dict[str, Any]:
     return {
         "stage": contract.stage,
         "profile": contract.profile,
@@ -115,14 +113,16 @@ def seen_contract(contract: ResolvedOutputContract) -> dict[str, Any]:
             {"name": fact.name, "pointer": fact.pointer, "type": fact.type}
             for fact in contract.facts
         ],
+        "digest": dict(contract.digest),
+        "requires": [dict(entry) for entry in contract.requires],
         "set_by": dict(contract.set_by),
-        "set_by_fields": sorted(contract.set_by),
+        "standard": contract.standard,
     }
 
 
-def seen_resolved(resolved: ResolvedOutputs) -> dict[str, Any]:
+def describe_resolved(resolved: ResolvedOutputs) -> dict[str, Any]:
     return {
-        "outputs": {name: seen_contract(c) for name, c in resolved.outputs.items()},
+        "outputs": {name: describe_contract(c) for name, c in resolved.outputs.items()},
         "findings": [
             {"code": f.code, "reason": f.reason, "where": f.where} for f in resolved.findings
         ],
@@ -137,7 +137,7 @@ def run_resolve_outputs(case: Case) -> dict[str, Any]:
         make_transfer(case.get("transfer")),
         make_items(case.get("items")),
     )
-    return seen_resolved(resolved)
+    return describe_resolved(resolved)
 
 
 def run_resolve_inputs(case: Case) -> dict[str, Any]:
@@ -145,7 +145,7 @@ def run_resolve_inputs(case: Case) -> dict[str, Any]:
     resolved = RESOLVER.resolve_inputs(
         inputs, make_transfer(case.get("transfer")), make_items(case.get("items"))
     )
-    return seen_resolved(resolved)
+    return describe_resolved(resolved)
 
 
 def run_lower_schema(case: Case) -> dict[str, Any]:
@@ -169,32 +169,8 @@ RUNNERS = {
 }
 
 
-def cut(expected: Any, seen: Any) -> Any:
-    """A mapping of seen values cut to the keys the case gives."""
-    if not isinstance(expected, dict) or not isinstance(seen, dict):
-        return seen
-    return {key: seen.get(key) for key in expected}
-
-
-def given(expected: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any]:
-    """What was seen, cut where the case may give less than the whole: the outputs to the names
-    the case gives, each output to its fields, and `set_by` to its keys. Everything else, a
-    lowered `document` included, is compared whole."""
-    out = cut(expected, seen)
-    if isinstance(expected.get("outputs"), dict) and isinstance(out.get("outputs"), dict):
-        outputs = cut(expected["outputs"], out["outputs"])
-        for name, contract in expected["outputs"].items():
-            if isinstance(contract, dict) and isinstance(outputs.get(name), dict):
-                fields = cut(contract, outputs[name])
-                if "set_by" in contract:
-                    fields["set_by"] = cut(contract["set_by"], fields["set_by"])
-                outputs[name] = fields
-        out["outputs"] = outputs
-    return out
-
-
 @pytest.mark.parametrize("case", list_cases())
 def test_case(case: Case) -> None:
     seen = RUNNERS[case["call"]](case)
     expected = {key: case[key] for key in EXPECTED if key in case}
-    assert given(expected, seen) == expected
+    assert {key: seen.get(key) for key in expected} == expected

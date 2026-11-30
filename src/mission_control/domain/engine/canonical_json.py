@@ -1,10 +1,10 @@
 """The canonical form of 03's section A8, and the hashes made over it (RFC 8785).
 
-    canonical_bytes(value) -> bytes        RFC 8785 JSON of a JSON value, UTF-8
-    to_json_value(value) -> object         A8's canonical form of a dataclass, a union or a set
-    from_json_value(kind, value) -> object the form read backwards, by the declared types
+    write_canonical(value) -> bytes        RFC 8785 JSON of a JSON value, UTF-8
+    encode_value(value) -> object         A8's canonical form of a dataclass, a union or a set
+    decode_value(kind, value) -> object the form read backwards, by the declared types
     hash_bytes(data) -> Hash               `sha256:` and 64 hex digits over raw bytes
-    hash_canonical(value) -> Hash          the same over `canonical_bytes(to_json_value(value))`
+    hash_canonical(value) -> Hash          the same over `write_canonical(encode_value(value))`
 
 A dataclass is an object of its fields by name, a Python name with a trailing underscore written
 without it; None is null; a set is a sorted list; bytes are base64; a UUID is its lower-case text;
@@ -18,6 +18,8 @@ import dataclasses
 import hashlib
 import json
 import math
+import types
+import typing
 from collections.abc import Mapping, Sequence
 from typing import NewType
 from uuid import UUID
@@ -36,10 +38,10 @@ def hash_bytes(data: bytes) -> Hash:
 
 def hash_canonical(value: object) -> Hash:
     """The hash of the RFC 8785 canonical JSON of a value, after A8's canonical form."""
-    return hash_bytes(canonical_bytes(to_json_value(value)))
+    return hash_bytes(write_canonical(encode_value(value)))
 
 
-def to_json_value(value: object) -> object:
+def encode_value(value: object) -> object:
     """A8's canonical form of a value, as plain JSON values (dict, list, str, int, float, bool,
     None). A field whose name ends in `_` is written without it."""
     if value is None or isinstance(value, bool | int | float | str):
@@ -50,22 +52,22 @@ def to_json_value(value: object) -> object:
         return str(value)
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         body = {
-            field.name.rstrip("_"): to_json_value(getattr(value, field.name))
+            field.name.rstrip("_"): encode_value(getattr(value, field.name))
             for field in dataclasses.fields(value)
         }
         key = getattr(type(value), WRAP_KEY, None)
         return {key: body} if isinstance(key, str) else body
     if isinstance(value, Mapping):
-        return {str(k): to_json_value(v) for k, v in value.items()}
+        return {str(k): encode_value(v) for k, v in value.items()}
     if isinstance(value, set | frozenset):
-        items = [to_json_value(item) for item in value]
-        return sorted(items, key=canonical_bytes)
+        items = [encode_value(item) for item in value]
+        return sorted(items, key=write_canonical)
     if isinstance(value, Sequence):
-        return [to_json_value(item) for item in value]
+        return [encode_value(item) for item in value]
     raise TypeError(f"no canonical form for {type(value).__name__}")
 
 
-def canonical_bytes(value: object) -> bytes:
+def write_canonical(value: object) -> bytes:
     """RFC 8785 JSON of a JSON value: keys sorted by UTF-16 code units, no white space,
     ECMAScript numbers, UTF-8."""
     return _write(value).encode("utf-8")
@@ -124,26 +126,23 @@ def _write_number(number: float) -> str:
 # --- the form read backwards (A8): every union told apart by its JSON type ------------------------
 
 
-class FormNotRead(ValueError):
+class CanonicalFormError(ValueError):
     """A JSON value that is not the canonical form of the type it is read as."""
 
 
-def from_json_value(kind: object, value: object) -> object:
+def decode_value(kind: object, value: object) -> object:
     """The value of the declared type `kind` whose canonical form is `value`. A union is told
     apart by the JSON type of the value, and `JoinRule`'s two objects by their one key, so no tag
-    is needed (A8). Raises FormNotRead where the value fits no member."""
-    import types
-    import typing
-
+    is needed (A8). Raises CanonicalFormError where the value fits no member."""
     origin = typing.get_origin(kind)
     if kind is typing.Any or kind is object:
         return value
     supertype = getattr(kind, "__supertype__", None)
     if supertype is not None:  # a NewType
-        return from_json_value(supertype, value)
+        return decode_value(supertype, value)
     if origin is typing.Literal:
         if value not in typing.get_args(kind):
-            raise FormNotRead(f"{value!r} is not one of {typing.get_args(kind)}")
+            raise CanonicalFormError(f"{value!r} is not one of {typing.get_args(kind)}")
         return value
     if origin in (typing.Union, types.UnionType):
         return _from_union(typing.get_args(kind), value)
@@ -151,38 +150,38 @@ def from_json_value(kind: object, value: object) -> object:
         return _from_scalar(kind, value)
     if kind is type(None):
         if value is not None:
-            raise FormNotRead(f"{value!r} is not null")
+            raise CanonicalFormError(f"{value!r} is not null")
         return None
     if kind is bytes:
         if not isinstance(value, str):
-            raise FormNotRead("bytes are base64 text")
+            raise CanonicalFormError("bytes are base64 text")
         return base64.b64decode(value)
     if isinstance(kind, type) and dataclasses.is_dataclass(kind):
         return _from_dataclass(kind, value)
     args = typing.get_args(kind)
     if origin in (dict, Mapping, typing.Mapping) or kind in (dict, Mapping):
         if not isinstance(value, dict):
-            raise FormNotRead(f"{value!r} is not an object")
+            raise CanonicalFormError(f"{value!r} is not an object")
         inner = args[1] if len(args) == 2 else object
-        return {k: from_json_value(inner, v) for k, v in value.items()}
+        return {k: decode_value(inner, v) for k, v in value.items()}
     if origin in (tuple, list, Sequence, typing.Sequence, frozenset, set):
         if not isinstance(value, list):
-            raise FormNotRead(f"{value!r} is not a list")
+            raise CanonicalFormError(f"{value!r} is not a list")
         if origin is tuple and args and args[-1] is not Ellipsis:
-            return tuple(from_json_value(a, v) for a, v in zip(args, value, strict=True))
+            return tuple(decode_value(a, v) for a, v in zip(args, value, strict=True))
         inner = args[0] if args else object
-        items = [from_json_value(inner, v) for v in value]
+        items = [decode_value(inner, v) for v in value]
         return frozenset(items) if origin in (frozenset, set) else tuple(items)
-    raise FormNotRead(f"no reading of {kind!r}")
+    raise CanonicalFormError(f"no reading of {kind!r}")
 
 
 def _from_scalar(kind: type, value: object) -> object:
     if kind is float and isinstance(value, int) and not isinstance(value, bool):
         return float(value)
     if kind in (int, float) and isinstance(value, bool):
-        raise FormNotRead(f"{value!r} is a boolean")
+        raise CanonicalFormError(f"{value!r} is a boolean")
     if not isinstance(value, kind):
-        raise FormNotRead(f"{value!r} is not {kind.__name__}")
+        raise CanonicalFormError(f"{value!r} is not {kind.__name__}")
     return value
 
 
@@ -195,24 +194,23 @@ def _from_union(members: tuple[object, ...], value: object) -> object:
         if getattr(member, WRAP_KEY, None) is not None:
             continue
         try:
-            return from_json_value(member, value)
-        except (FormNotRead, TypeError, ValueError):
+            return decode_value(member, value)
+        except CanonicalFormError:
             continue
-    raise FormNotRead(f"{value!r} fits no member of {members!r}")
+    raise CanonicalFormError(f"{value!r} fits no member of {members!r}")
 
 
 def _from_dataclass(kind: type, value: object) -> object:
-    import typing
-
     if not isinstance(value, dict):
-        raise FormNotRead(f"{value!r} is not an object of {kind.__name__}")
+        raise CanonicalFormError(f"{value!r} is not an object of {kind.__name__}")
     hints = typing.get_type_hints(kind)
     fields = {f.name: f for f in dataclasses.fields(kind)}
     written = {name.rstrip("_"): name for name in fields}
     if set(value) - set(written):
-        raise FormNotRead(f"{kind.__name__} has no field {sorted(set(value) - set(written))}")
-    arguments = {}
-    for key, name in written.items():
-        if key in value:
-            arguments[name] = from_json_value(hints[name], value[key])
-    return kind(**arguments)
+        raise CanonicalFormError(
+            f"{kind.__name__} has no field {sorted(set(value) - set(written))}"
+        )
+    missing = [key for key in written if key not in value]
+    if missing:  # the canonical form writes every field, none as null
+        raise CanonicalFormError(f"{kind.__name__} lacks the field {missing}")
+    return kind(**{name: decode_value(hints[name], value[key]) for key, name in written.items()})

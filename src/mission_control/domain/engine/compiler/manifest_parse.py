@@ -18,8 +18,19 @@ import jsonschema
 
 from mission_control.domain.engine.compiler.edit_distance import nearest_one
 from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
-from mission_control.domain.engine.compiler.manifest_pointer import entry_name, join, pointer_of
+from mission_control.domain.engine.compiler.manifest_pointer import (
+    entry_name,
+    join,
+    make_pointer,
+    walk_path,
+)
 from mission_control.domain.engine.compiler.manifest_types import (
+    FACT_TYPES,
+    INPUT_FORMS,
+    JOIN_WORDS,
+    PLACEMENTS,
+    ROUTE_MODES,
+    SEVERITIES,
     CelKey,
     CheckUse,
     DeclaredFact,
@@ -140,7 +151,7 @@ def read_manifest(data: bytes) -> ParsedDocument | DraftFinding:
         return parsed
     if parsed.reason == "duplicate_key":
         by_position = parsed.path if parsed.key in ("key", "name") else None
-        where = pointer_of(parsed.document, parsed.path, by_position)
+        where = make_pointer(parsed.document, parsed.path, by_position)
         why = f"{SCHEMA_WHY} A mapping holds each key once (R-03-9)."
         return _invalid("duplicate_key", where, parsed.what, why)
     why = f"{SCHEMA_WHY} A manifest is one YAML 1.2 document of at most 1,048,576 bytes (R-03-9)."
@@ -170,7 +181,7 @@ def _from_error(
     kind_keys: Callable[[str], frozenset[str] | None],
 ) -> list[DraftFinding]:
     path = list(error.absolute_path)
-    where = pointer_of(document, path)
+    where = make_pointer(document, path)
     validator = error.validator
     instance = error.instance
     if validator in ("additionalProperties", "unevaluatedProperties"):
@@ -248,21 +259,14 @@ def stage_findings(
     binding source, and a schema or a media type on a form that takes none."""
     found: list[DraftFinding] = []
     for path in paths:
-        node: Any = document
-        for part in path:
-            if isinstance(node, dict):
-                node = node.get(part)
-            elif isinstance(node, list) and isinstance(part, int) and part < len(node):
-                node = node[part]
-            else:
-                node = None
+        node = walk_path(document, path)
         if not isinstance(node, dict):
             continue
         stage = node
         base: list[str | int] = list(path)
         key = stage.get("key")
         if isinstance(key, str) and (key in CEL_RESERVED or key in SOURCE_WORDS):
-            where = pointer_of(document, [*base, "key"])
+            where = make_pointer(document, [*base, "key"])
             what = f"The stage key `{key}` is a reserved word: {_reserved_kind(key)}."
             found.append(_invalid("reserved_name", where, what))
         kind = stage.get("kind")
@@ -271,7 +275,7 @@ def stage_findings(
             if not isinstance(binding, dict):
                 continue
             written = [f for f in ("from", "from_any", "collect") if f in binding]
-            where = pointer_of(document, [*base, "inputs", b])
+            where = make_pointer(document, [*base, "inputs", b])
             if not written:
                 what = f"The binding `{where}` has none of `from`, `from_any` and `collect`."
                 found.append(_invalid("missing_key", where, what))
@@ -283,17 +287,17 @@ def stage_findings(
                 continue
             name = output.get("name")
             if isinstance(name, str) and name in reserved_outputs:
-                where = pointer_of(document, [*base, "outputs", o, "name"])
+                where = make_pointer(document, [*base, "outputs", o, "name"])
                 what = f"`{name}` is a standard output of every `{kind}` stage."
                 found.append(_invalid("reserved_name", where, what))
             form = output.get("form")
             if isinstance(form, str):
                 if "schema" in output and form not in FORMS_WITH_SCHEMA:
-                    where = pointer_of(document, [*base, "outputs", o, "schema"])
+                    where = make_pointer(document, [*base, "outputs", o, "schema"])
                     what = f"An output of the form `{form}` takes no `schema`."
                     found.append(_invalid("bad_value", where, what))
                 if "media_type" in output and form not in FORMS_WITH_MEDIA_TYPE:
-                    where = pointer_of(document, [*base, "outputs", o, "media_type"])
+                    where = make_pointer(document, [*base, "outputs", o, "media_type"])
                     what = f"An output of the form `{form}` takes no `media_type`."
                     found.append(_invalid("bad_value", where, what))
             for f, fact in enumerate(_list(output.get("facts"))):
@@ -301,7 +305,7 @@ def stage_findings(
                 if isinstance(fact_name, str) and (
                     fact_name in CEL_RESERVED or fact_name in SYSTEM_FACT_NAMES
                 ):
-                    where = pointer_of(document, [*base, "outputs", o, "facts", f, "name"])
+                    where = make_pointer(document, [*base, "outputs", o, "facts", f, "name"])
                     what = (
                         f"The fact name `{fact_name}` is a reserved word: "
                         f"{_reserved_kind(fact_name)}."
@@ -360,7 +364,7 @@ def _environment(value: object) -> Environment | None:
 
 
 def _join(value: object) -> JoinRule | None:
-    if isinstance(value, str) and value in ("all", "any", "first", "all_settled"):
+    if isinstance(value, str) and value in JOIN_WORDS:
         return cast(JoinRule, value)
     if isinstance(value, dict) and isinstance(value.get("quorum"), dict):
         q = value["quorum"]
@@ -402,7 +406,7 @@ def _binding(value: dict[str, Any], position: int) -> StageInputBinding:
         from_any=_strs(value.get("from_any")),
         collect=_strs(value.get("collect")),
         select=cast(JsonPointer | None, _str(value.get("select"))),
-        placement=cast(Any, placement if placement in ("inline", "file", "reference") else None),
+        placement=cast(Any, placement if placement in PLACEMENTS else None),
         required=_bool(value.get("required")),
         needs=need,
         owned={k: v for k, v in value.items() if k not in _BINDING_KEYS},
@@ -421,9 +425,7 @@ def _output(value: dict[str, Any], position: int) -> OutputContract:
             CheckUse(
                 use=Ref(c["use"]),
                 params=_map(c.get("params")) if "params" in c else None,
-                severity=cast(
-                    Any, c.get("severity") if c.get("severity") in ("block", "warn") else None
-                ),
+                severity=cast(Any, c.get("severity") if c.get("severity") in SEVERITIES else None),
             )
             for c in _list(value.get("checks"))
             if isinstance(c, dict) and isinstance(c.get("use"), str)
@@ -436,7 +438,7 @@ def _output(value: dict[str, Any], position: int) -> OutputContract:
             if isinstance(f, dict)
             and isinstance(f.get("name"), str)
             and isinstance(f.get("pointer"), str)
-            and f.get("type") in ("boolean", "integer", "number", "string", "list_of_string")
+            and f.get("type") in FACT_TYPES
         )
     return OutputContract(
         name=Key(_str(value.get("name")) or str(position)),
@@ -466,7 +468,7 @@ def to_stage(value: dict[str, Any], position: int) -> StageDecl:
             for b in _list(r.get("branches"))
             if isinstance(b, dict)
         )
-        mode = r.get("mode") if r.get("mode") in ("exclusive", "multi") else "exclusive"
+        mode = r.get("mode") if r.get("mode") in ROUTE_MODES else "exclusive"
         routes.append(
             Route(cast(Any, mode), branches, tuple(CelKey(k) for k in _strs(r.get("else"))))
         )
@@ -508,7 +510,7 @@ def to_manifest(document: Mapping[str, object]) -> Manifest:
         inputs.append(
             WorkflowInput(
                 name=Key(_str(w.get("name")) or str(i)),
-                form=cast(Any, form if form in ("text", "structured", "file") else None),
+                form=cast(Any, form if form in INPUT_FORMS else None),
                 schema=cast(Ref | None, _str(w.get("schema"))),
                 max_bytes=_int(w.get("max_bytes")),
                 from_=_str(w.get("from")),

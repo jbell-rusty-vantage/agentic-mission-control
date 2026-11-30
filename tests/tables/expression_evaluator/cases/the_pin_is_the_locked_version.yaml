@@ -1,0 +1,8 @@
+# 02, 7.6 and A7 (R-02-57, R-02-62): the library's name and pinned version written into every
+# `checked` are the constant the evaluator holds, and `uv.lock` pins that same version. A move of
+# the pin in `uv.lock` fails this case; a move of the constant fails every golden row.
+call: pin
+pin:
+  name: cel-expr-python
+  version: 0.1.4
+locked: [0.1.4]

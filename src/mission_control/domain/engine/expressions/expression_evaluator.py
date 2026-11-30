@@ -14,13 +14,13 @@ for each expression node of CEL's own tree, so `scan.sdk_count > 0` is four node
 deep); the names an expression reads and the functions it calls; the boolean result; the
 character offset of an error, taken from the library's message.
 
-Pure: no clock, no I/O but the library's installed version, read once; deterministic.
+Pure: no clock and no I/O; deterministic. The pin is a constant, held to `uv.lock` by the
+evaluator's table (its case `the_pin_is_the_locked_version`).
 """
 
 from __future__ import annotations
 
 import functools
-import importlib.metadata
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from typing import Any, Final, Literal, NewType, Protocol
 
 from cel_expr_python import cel
+
+from mission_control.domain.engine.canonical_json import write_canonical
 
 FactName = NewType("FactName", str)  # `<stage key>.<fact>`, or a root of the place (O-03-5)
 RefusalCode = NewType("RefusalCode", str)
@@ -38,7 +40,8 @@ MAX_EXPRESSION_CHARS: Final = 2048
 MAX_EXPRESSION_NODES: Final = 64
 MAX_EXPRESSION_DEPTH: Final = 12
 
-CEL_LIBRARY: Final = "cel-expr-python"  # the distribution whose pinned version enters `checked`
+CEL_LIBRARY: Final = "cel-expr-python"  # the distribution whose pin enters `checked`
+CEL_LIBRARY_VERSION: Final = "0.1.4"  # its exact pin in uv.lock (02, 7.6; R-02-57)
 
 EXPRESSION_INVALID: Final = RefusalCode("EXPRESSION_INVALID")
 EXPRESSION_TOO_COSTLY: Final = RefusalCode("EXPRESSION_TOO_COSTLY")
@@ -71,6 +74,7 @@ class ExpressionError:
     reason: str | None
     message: str
     offset: int  # character offset in the text
+    name: str | None = None  # FACT_UNKNOWN: the name the expression reads (a reading of 7.6)
 
 
 @dataclass(frozen=True)
@@ -247,7 +251,7 @@ class _ParseError(Exception):
         self.offset = offset
 
 
-class _TooDeep(Exception):
+class _NestedTooDeep(Exception):
     """The text nests further than this parser follows; the library refuses it first."""
 
 
@@ -270,7 +274,7 @@ _NUMBER_KINDS: Final = {
 }
 
 
-def _string_end(text: str, start: int, prefix: str) -> int:
+def _find_string_end(text: str, start: int, prefix: str) -> int:
     raw = "r" in prefix.lower()
     position = start + len(prefix)
     quote = text[position : position + 3]
@@ -290,7 +294,7 @@ def _string_end(text: str, start: int, prefix: str) -> int:
     raise _ParseError("a string is not closed", start)
 
 
-def _tokens(text: str) -> list[_Token]:
+def _tokenize(text: str) -> list[_Token]:
     tokens: list[_Token] = []
     position = 0
     while position < len(text):
@@ -304,7 +308,7 @@ def _tokens(text: str) -> list[_Token]:
             continue
         string = _STRING_START.match(text, position)
         if string is not None:
-            end = _string_end(text, position, string.group())
+            end = _find_string_end(text, position, string.group())
             tokens.append(_Token("string", text[position:end], position))
             position = end
             continue
@@ -341,14 +345,20 @@ _MULTIPLICATIVE: Final = {"*": "_*_", "/": "_/_", "%": "_%_"}
 _LITERAL_WORDS: Final = frozenset({"true", "false", "null"})
 
 
-def _balance(function: str, terms: list[_Node], operators: list[int], low: int, high: int) -> _Node:
+def _balance_chain(
+    function: str, terms: list[_Node], operators: list[int], low: int, high: int
+) -> _Node:
     """CEL's balanced tree of a chain of `&&` or `||` (the parser's ExpressionBalancer)."""
     middle = (low + high + 1) // 2
-    left = terms[middle] if middle == low else _balance(function, terms, operators, low, middle - 1)
+    left = (
+        terms[middle]
+        if middle == low
+        else _balance_chain(function, terms, operators, low, middle - 1)
+    )
     right = (
         terms[middle + 1]
         if middle == high
-        else _balance(function, terms, operators, middle + 1, high)
+        else _balance_chain(function, terms, operators, middle + 1, high)
     )
     return _Node("call", function, operators[middle], (left, right))
 
@@ -357,7 +367,7 @@ class _Parser:
     """CEL's grammar (cel-spec, langdef), building the tree before macros are expanded."""
 
     def __init__(self, text: str) -> None:
-        self.tokens = _tokens(text)
+        self.tokens = _tokenize(text)
         self.index = 0
         self.nesting = 0
 
@@ -369,7 +379,7 @@ class _Parser:
         self.index += 1
         return token
 
-    def at(self, punct: str, ahead: int = 0) -> bool:
+    def is_at(self, punct: str, ahead: int = 0) -> bool:
         token = self.peek(ahead)
         return token.kind == "punct" and token.text == punct
 
@@ -384,45 +394,45 @@ class _Parser:
     def enter(self) -> None:
         self.nesting += 1
         if self.nesting > _MAX_NESTING:
-            raise _TooDeep
+            raise _NestedTooDeep
 
     def leave(self) -> None:
         self.nesting -= 1
 
     def parse(self) -> _Node:
-        node = self.expression()
+        node = self.parse_expression()
         token = self.peek()
         if token.kind != "end":
             raise _ParseError(f"unexpected {token.text!r}", token.offset)
         return node
 
-    def expression(self) -> _Node:
-        condition = self.logical("||")
-        if not self.at("?"):
+    def parse_expression(self) -> _Node:
+        condition = self.parse_logical("||")
+        if not self.is_at("?"):
             return condition
         question = self.take()
         self.enter()
-        chosen = self.logical("||")
+        chosen = self.parse_logical("||")
         self.expect(":")
-        other = self.expression()
+        other = self.parse_expression()
         self.leave()
         return _Node("call", "_?_:_", question.offset, (condition, chosen, other))
 
-    def logical(self, operator: str) -> _Node:
+    def parse_logical(self, operator: str) -> _Node:
         def lower() -> _Node:
-            return self.logical("&&") if operator == "||" else self.relation()
+            return self.parse_logical("&&") if operator == "||" else self.parse_relation()
 
         terms = [lower()]
         operators: list[int] = []
-        while self.at(operator):
+        while self.is_at(operator):
             operators.append(self.take().offset)
             terms.append(lower())
         if not operators:
             return terms[0]
-        return _balance(f"_{operator}_", terms, operators, 0, len(operators) - 1)
+        return _balance_chain(f"_{operator}_", terms, operators, 0, len(operators) - 1)
 
-    def relation(self) -> _Node:
-        node = self.binary(_ADDITIVE, self.multiplicative)
+    def parse_relation(self) -> _Node:
+        node = self.parse_binary(_ADDITIVE, self.parse_multiplicative)
         while True:
             token = self.peek()
             if token.kind == "punct" and token.text in _RELATIONS:
@@ -432,141 +442,143 @@ class _Parser:
             else:
                 return node
             self.take()
-            right = self.binary(_ADDITIVE, self.multiplicative)
+            right = self.parse_binary(_ADDITIVE, self.parse_multiplicative)
             node = _Node("call", function, token.offset, (node, right))
 
-    def multiplicative(self) -> _Node:
-        return self.binary(_MULTIPLICATIVE, self.unary)
+    def parse_multiplicative(self) -> _Node:
+        return self.parse_binary(_MULTIPLICATIVE, self.parse_unary)
 
-    def binary(self, functions: Mapping[str, str], lower: Callable[[], _Node]) -> _Node:
+    def parse_binary(self, functions: Mapping[str, str], lower: Callable[[], _Node]) -> _Node:
         node = lower()
         while self.peek().kind == "punct" and self.peek().text in functions:
             token = self.take()
             node = _Node("call", functions[token.text], token.offset, (node, lower()))
         return node
 
-    def unary(self) -> _Node:
+    def parse_unary(self) -> _Node:
         token = self.peek()
         if token.kind != "punct" or token.text not in ("!", "-"):
-            return self.member()
+            return self.parse_member()
         count = 0
-        while self.at(token.text):
+        while self.is_at(token.text):
             self.take()
             count += 1
         if token.text == "-" and count == 1 and self.peek().kind in ("int", "double"):
             literal = self.take()
-            return self.suffixes(_Node("const", f"-{literal.text}", token.offset))
-        operand = self.member()
+            return self.parse_suffixes(_Node("const", f"-{literal.text}", token.offset))
+        operand = self.parse_member()
         if count % 2 == 0:
             return operand
         return _Node("call", f"{token.text}_", token.offset, (operand,))
 
-    def member(self) -> _Node:
-        return self.suffixes(self.primary())
+    def parse_member(self) -> _Node:
+        return self.parse_suffixes(self.parse_primary())
 
-    def suffixes(self, node: _Node) -> _Node:
+    def parse_suffixes(self, node: _Node) -> _Node:
         while True:
-            if self.at("."):
+            if self.is_at("."):
                 dot = self.take()
                 name = self.take()
                 if name.kind != "word":
                     raise _ParseError("expected a field or function name", name.offset)
-                if self.at("("):
-                    node = _Node("member_call", name.text, name.offset, (node, *self.arguments()))
+                if self.is_at("("):
+                    node = _Node(
+                        "member_call", name.text, name.offset, (node, *self.parse_arguments())
+                    )
                 else:
                     node = _Node("select", name.text, dot.offset, (node,))
-            elif self.at("["):
+            elif self.is_at("["):
                 opening = self.take()
                 self.enter()
-                index = self.expression()
+                index = self.parse_expression()
                 self.expect("]")
                 self.leave()
                 node = _Node("call", "_[_]", opening.offset, (node, index))
             else:
                 return node
 
-    def arguments(self) -> tuple[_Node, ...]:
+    def parse_arguments(self) -> tuple[_Node, ...]:
         self.expect("(")
         self.enter()
         found: list[_Node] = []
-        if not self.at(")"):
-            found.append(self.expression())
-            while self.at(","):
+        if not self.is_at(")"):
+            found.append(self.parse_expression())
+            while self.is_at(","):
                 self.take()
-                found.append(self.expression())
+                found.append(self.parse_expression())
         self.expect(")")
         self.leave()
         return tuple(found)
 
-    def struct_ahead(self) -> bool:
+    def is_struct_ahead(self) -> bool:
         ahead = 0
-        while self.at(".", ahead) and self.peek(ahead + 1).kind == "word":
+        while self.is_at(".", ahead) and self.peek(ahead + 1).kind == "word":
             ahead += 2
-        return self.at("{", ahead)
+        return self.is_at("{", ahead)
 
-    def primary(self) -> _Node:
+    def parse_primary(self) -> _Node:
         token = self.take()
         if token.kind == "punct" and token.text == ".":
             name = self.take()
             if name.kind != "word":
                 raise _ParseError("expected a name after '.'", name.offset)
-            return self.named(name, token.offset)
+            return self.parse_named(name, token.offset)
         if token.kind == "word":
             if token.text in _LITERAL_WORDS:
                 return _Node("const", token.text, token.offset)
             if token.text == "in":
                 raise _ParseError("'in' is not a value", token.offset)
-            return self.named(token, token.offset)
+            return self.parse_named(token, token.offset)
         if token.kind in ("int", "uint", "double", "string"):
             return _Node("const", token.text, token.offset)
         if token.kind == "punct" and token.text == "(":
             self.enter()
-            inner = self.expression()
+            inner = self.parse_expression()
             self.expect(")")
             self.leave()
             return inner
         if token.kind == "punct" and token.text == "[":
-            return _Node("list", "", token.offset, self.items("]", entries=False))
+            return _Node("list", "", token.offset, self.parse_items("]", entries=False))
         if token.kind == "punct" and token.text == "{":
-            return _Node("map", "", token.offset, self.items("}", entries=True))
+            return _Node("map", "", token.offset, self.parse_items("}", entries=True))
         raise _ParseError(
             f"expected an expression, found {token.text or 'the end'!r}", token.offset
         )
 
-    def named(self, name: _Token, offset: int) -> _Node:
-        if self.at("("):
-            return _Node("call", name.text, name.offset, self.arguments())
-        if not self.struct_ahead():
+    def parse_named(self, name: _Token, offset: int) -> _Node:
+        if self.is_at("("):
+            return _Node("call", name.text, name.offset, self.parse_arguments())
+        if not self.is_struct_ahead():
             return _Node("ident", name.text, offset)
         qualified = [name.text]
-        while self.at("."):
+        while self.is_at("."):
             self.take()
             qualified.append(self.take().text)
         self.take()  # the `{` struct_ahead found
         self.enter()
         values: list[_Node] = []
-        while not self.at("}"):
+        while not self.is_at("}"):
             field = self.take()
             if field.kind != "word":
                 raise _ParseError("expected a field name", field.offset)
             self.expect(":")
-            values.append(self.expression())
-            if not self.at(","):
+            values.append(self.parse_expression())
+            if not self.is_at(","):
                 break
             self.take()
         self.expect("}")
         self.leave()
         return _Node("struct", ".".join(qualified), offset, tuple(values))
 
-    def items(self, closing: str, *, entries: bool) -> tuple[_Node, ...]:
+    def parse_items(self, closing: str, *, entries: bool) -> tuple[_Node, ...]:
         self.enter()
         found: list[_Node] = []
-        while not self.at(closing):
-            found.append(self.expression())
+        while not self.is_at(closing):
+            found.append(self.parse_expression())
             if entries:
                 self.expect(":")
-                found.append(self.expression())
-            if not self.at(","):
+                found.append(self.parse_expression())
+            if not self.is_at(","):
                 break
             self.take()
         self.expect(closing)
@@ -585,7 +597,7 @@ class _Measure:
     depth_offset: int  # where the first node past the depth bound starts
 
 
-def _measure(root: _Node) -> _Measure:
+def _measure_tree(root: _Node) -> _Measure:
     offsets: list[int] = []
     deep_offsets: list[int] = []
     depth = 0
@@ -606,7 +618,7 @@ def _measure(root: _Node) -> _Measure:
     )
 
 
-def _dotted(node: _Node) -> tuple[str, int] | None:
+def _read_dotted_name(node: _Node) -> tuple[str, int] | None:
     """The dotted name a select chain over an identifier reads, and where it starts."""
     fields: list[str] = []
     while node.kind == "select":
@@ -617,14 +629,14 @@ def _dotted(node: _Node) -> tuple[str, int] | None:
     return ".".join([node.name, *reversed(fields)]), node.offset
 
 
-def _reads(root: _Node) -> list[tuple[str, int]]:
+def _find_reads(root: _Node) -> list[tuple[str, int]]:
     """Every longest dotted name the expression reads, in source order; a name a comprehension
     macro binds is skipped (A7 step 5)."""
     found: list[tuple[str, int]] = []
     stack: list[tuple[_Node, frozenset[str]]] = [(root, frozenset())]
     while stack:
         node, bound = stack.pop()
-        dotted = _dotted(node)
+        dotted = _read_dotted_name(node)
         if dotted is not None:
             if dotted[0].split(".", 1)[0] not in bound:
                 found.append(dotted)
@@ -644,7 +656,7 @@ def _reads(root: _Node) -> list[tuple[str, int]]:
     return sorted(found, key=lambda read: read[1])
 
 
-def _calls(root: _Node) -> list[tuple[str, int]]:
+def _find_calls(root: _Node) -> list[tuple[str, int]]:
     """Every function the expression calls, macros and operators included, in source order."""
     found: list[tuple[str, int]] = []
     stack = [root]
@@ -662,7 +674,7 @@ _LIBRARY_ERROR: Final = re.compile(r"ERROR: <input>:(\d+):(\d+): ([^\n]*)")
 _RECURSION: Final = "recursion limit exceeded"
 
 
-def _library_error(text: str, error: Exception) -> tuple[str, int]:
+def _read_library_error(text: str, error: Exception) -> tuple[str, int]:
     """The first message of the library's error and its character offset in the text."""
     message = str(error)
     found = _LIBRARY_ERROR.search(message)
@@ -674,16 +686,11 @@ def _library_error(text: str, error: Exception) -> tuple[str, int]:
 
 
 @functools.cache
-def _library_version() -> str:
-    return importlib.metadata.version(CEL_LIBRARY)
-
-
-@functools.cache
-def _parser_env() -> Any:
+def _make_parser_env() -> Any:
     return cel.NewEnv()
 
 
-def _cel_type(fact_type: str) -> Any:
+def _to_cel_type(fact_type: str) -> Any:
     types: dict[str, Any] = {
         "boolean": cel.Type.BOOL,
         "integer": cel.Type.INT,
@@ -694,51 +701,61 @@ def _cel_type(fact_type: str) -> Any:
     return types[fact_type]
 
 
-def _checking_env(facts: Sequence[tuple[str, str]]) -> Any:
-    return cel.NewEnv(variables={name: _cel_type(fact_type) for name, fact_type in facts})
+def _make_checking_env(facts: Sequence[tuple[str, str]]) -> Any:
+    return cel.NewEnv(variables={name: _to_cel_type(fact_type) for name, fact_type in facts})
 
 
-def _compiled_bytes(text: str, facts: Sequence[tuple[str, str]]) -> bytes:
-    """A7: RFC 8785 canonical JSON, in UTF-8, of the text, the facts read and the library. Every
-    value is a string or a list of strings, for which sorted keys, no spaces and JSON's minimal
-    escapes are the canonical form."""
+def _encode_checked(text: str, facts: Sequence[tuple[str, str]]) -> bytes:
+    """A7: RFC 8785 canonical JSON, in UTF-8, of the text, the facts read and the library."""
     document = {
         "facts": [[name, fact_type] for name, fact_type in facts],
-        "library": {"name": CEL_LIBRARY, "version": _library_version()},
+        "library": {"name": CEL_LIBRARY, "version": CEL_LIBRARY_VERSION},
         "text": text,
     }
-    return json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    return write_canonical(document)
 
 
 @functools.cache
-def _rebuild(checked: bytes) -> tuple[Any, tuple[tuple[str, str], ...]]:
+def _rebuild_program(checked: bytes) -> tuple[Any, tuple[tuple[str, str], ...]]:
     """The library's program from a `CelProgram`'s bytes, once for each program in a process."""
     document = json.loads(checked)
     facts = tuple((str(name), str(fact_type)) for name, fact_type in document["facts"])
-    return _checking_env(facts).compile(document["text"]), facts
+    return _make_checking_env(facts).compile(document["text"]), facts
 
 
-_ABSENT: Final = object()
+class ExpressionFault(Exception):
+    """`eval` was given a fact of another type than the program declares, or CEL's evaluation
+    failed for a cause other than a missing fact: a defect of the caller or of the data, never
+    unknown (A7: only a missing value is unknown)."""
 
 
-def _cel_value(fact_type: str, value: object) -> object:
-    """A fact's value as the library takes it, or _ABSENT when it is not of the fact's type."""
-    if fact_type == "boolean":
-        return value if isinstance(value, bool) else _ABSENT
-    if isinstance(value, bool):
-        return _ABSENT
-    if fact_type == "integer":
-        return value if isinstance(value, int) else _ABSENT
-    if fact_type == "number":
-        return float(value) if isinstance(value, int | float) else _ABSENT
-    if fact_type == "string":
-        return value if isinstance(value, str) else _ABSENT
-    if isinstance(value, list | tuple) and all(isinstance(item, str) for item in value):
-        return list(value)
-    return _ABSENT
+_MISSING_VALUE: Final = re.compile(r'No value with name "([^"]+)" found in Activation')
 
 
-def _error(code: RefusalCode, reason: str | None, message: str, offset: int) -> ExpressionError:
+def _to_cel_value(name: str, fact_type: str, value: object) -> object:
+    """A fact's value as the library takes it; an integer is a `number` too. A value of another
+    type is an ExpressionFault."""
+    if fact_type == "boolean" and isinstance(value, bool):
+        return value
+    if not isinstance(value, bool):
+        if fact_type == "integer" and isinstance(value, int):
+            return value
+        if fact_type == "number" and isinstance(value, int | float):
+            return float(value)
+        if fact_type == "string" and isinstance(value, str):
+            return value
+        if (
+            fact_type == "list_of_string"
+            and isinstance(value, list | tuple)
+            and all(isinstance(item, str) for item in value)
+        ):
+            return list(value)
+    raise ExpressionFault(f"the fact `{name}` is declared `{fact_type}` and given {value!r}")
+
+
+def _make_error(
+    code: RefusalCode, reason: str | None, message: str, offset: int
+) -> ExpressionError:
     return ExpressionError(code=code, reason=reason, message=message, offset=offset)
 
 
@@ -750,32 +767,34 @@ class CelExpressionEvaluator:
 
     def compile(self, text: str, fact_types: FactTypes) -> CelProgram | ExpressionError:
         if len(text) > MAX_EXPRESSION_CHARS:  # 1.
-            return _error(
+            return _make_error(
                 EXPRESSION_TOO_COSTLY,
                 "length",
                 f"the expression is {len(text)} characters; the bound is {MAX_EXPRESSION_CHARS}",
                 MAX_EXPRESSION_CHARS,
             )
-        tree, refusal, deep = self._parse(text)  # 2.
+        tree, refusal, deep = self._parse_text(text)  # 2.
         if refusal is not None:
             return refusal
-        measure = _measure(tree)
+        measure = _measure_tree(tree)
         if measure.nodes > MAX_EXPRESSION_NODES:  # 3.
-            return _error(
+            return _make_error(
                 EXPRESSION_TOO_COSTLY,
                 "nodes",
                 f"the expression has {measure.nodes} nodes; the bound is {MAX_EXPRESSION_NODES}",
                 measure.nodes_offset,
             )
         if measure.depth > MAX_EXPRESSION_DEPTH or deep:  # 4.
-            return self._too_deep(measure.depth, measure.depth_offset)
-        reads = _reads(tree)
+            return self._refuse_too_deep(measure.depth, measure.depth_offset)
+        reads = _find_reads(tree)
         for name, offset in reads:  # 5.
             if FactName(name) not in fact_types.facts:
-                return _error(FACT_UNKNOWN, None, f"`{name}` is not a fact of this place", offset)
-        for name, offset in _calls(tree):  # 6.
+                return ExpressionError(
+                    FACT_UNKNOWN, None, f"`{name}` is not a fact of this place", offset, name
+                )
+        for name, offset in _find_calls(tree):  # 6.
             if name not in _FUNCTION_NAMES:
-                return _error(
+                return _make_error(
                     EXPRESSION_INVALID,
                     "function",
                     f"`{name}` is not a function the Expression evaluator lists",
@@ -783,13 +802,13 @@ class CelExpressionEvaluator:
                 )
         facts = sorted({(name, fact_types.facts[FactName(name)]) for name, _ in reads})
         try:  # 7.
-            program = _checking_env(facts).compile(text)
+            program = _make_checking_env(facts).compile(text)
         except RuntimeError as error:
-            message, offset = _library_error(text, error)
-            return _error(EXPRESSION_INVALID, "type", message, offset)
+            message, offset = _read_library_error(text, error)
+            return _make_error(EXPRESSION_INVALID, "type", message, offset)
         result = program.return_type()
         if result != cel.Type.BOOL:  # 8.
-            return _error(
+            return _make_error(
                 EXPRESSION_INVALID,
                 "not_boolean",
                 f"the result is {str(result.name()).lower()}, not bool",
@@ -797,55 +816,64 @@ class CelExpressionEvaluator:
             )
         return CelProgram(  # 9.
             text=text,
-            checked=_compiled_bytes(text, facts),
+            checked=_encode_checked(text, facts),
             reads=tuple(FactName(name) for name, _ in facts),
             nodes=measure.nodes,
             depth=measure.depth,
         )
 
     def eval(self, program: CelProgram, facts: Facts) -> bool | None:
-        library_program, declared = _rebuild(program.checked)
-        data: dict[str, object] = {}
-        for name, fact_type in declared:
-            value = _cel_value(fact_type, facts.get(FactName(name), _ABSENT))
-            if value is not _ABSENT:
-                data[name] = value
-        try:
-            result = library_program.eval(data=data)
-        except (RuntimeError, OverflowError, TypeError, ValueError):
-            return None  # a value the library cannot hold is a missing one
-        if result.type() != cel.Type.BOOL:
-            return None  # an error or a missing value CEL's rules did not decide: unknown
-        return bool(result.value())
+        library_program, declared = _rebuild_program(program.checked)
+        data = {
+            name: _to_cel_value(name, fact_type, facts[FactName(name)])
+            for name, fact_type in declared
+            if FactName(name) in facts
+        }
+        result = library_program.eval(data=data)
+        if result.type() == cel.Type.BOOL:
+            return bool(result.value())
+        if result.type() == cel.Type.ERROR:
+            missing = _MISSING_VALUE.search(str(result.value()))
+            if missing is not None and missing.group(1) not in data:
+                return None  # a missing fact CEL's rules did not decide: unknown
+        raise ExpressionFault(f"`{program.text}` gives {result.value()!r}, not a bool")
 
     @staticmethod
-    def _parse(text: str) -> tuple[_Node, ExpressionError | None, bool]:
+    def _parse_text(text: str) -> tuple[_Node, ExpressionError | None, bool]:
         """A7 step 2: the library's parse decides a syntax error and its offset; this module's own
         parse gives the tree that steps 3 to 6 read. A text nested deeper than the library's
         parser reads is too deep, decided after the nodes are counted."""
         empty = _Node("const", "", 0)
         surrogate = next((i for i, char in enumerate(text) if "\ud800" <= char <= "\udfff"), None)
         if surrogate is not None:
-            return empty, _error(EXPRESSION_INVALID, "parse", "not valid Unicode", surrogate), False
+            return (
+                empty,
+                _make_error(EXPRESSION_INVALID, "parse", "not valid Unicode", surrogate),
+                False,
+            )
         deep = False
         try:
-            _parser_env().compile(text, disable_check=True)
+            _make_parser_env().compile(text, disable_check=True)
         except RuntimeError as error:
             if _RECURSION not in str(error):
-                message, offset = _library_error(text, error)
-                return empty, _error(EXPRESSION_INVALID, "parse", message, offset), False
+                message, offset = _read_library_error(text, error)
+                return empty, _make_error(EXPRESSION_INVALID, "parse", message, offset), False
             deep = True
         try:
             return _Parser(text).parse(), None, deep
-        except (_TooDeep, RecursionError):
-            return empty, CelExpressionEvaluator._too_deep(None, 0), True
+        except (_NestedTooDeep, RecursionError):
+            return empty, CelExpressionEvaluator._refuse_too_deep(None, 0), True
         except _ParseError as error:
             if deep:
-                return empty, CelExpressionEvaluator._too_deep(None, error.offset), True
-            return empty, _error(EXPRESSION_INVALID, "parse", error.message, error.offset), False
+                return empty, CelExpressionEvaluator._refuse_too_deep(None, error.offset), True
+            return (
+                empty,
+                _make_error(EXPRESSION_INVALID, "parse", error.message, error.offset),
+                False,
+            )
 
     @staticmethod
-    def _too_deep(depth: int | None, offset: int) -> ExpressionError:
+    def _refuse_too_deep(depth: int | None, offset: int) -> ExpressionError:
         if depth is None or depth <= MAX_EXPRESSION_DEPTH:
             message = (
                 "the expression nests deeper than CEL's parser reads; "
@@ -853,11 +881,12 @@ class CelExpressionEvaluator:
             )
         else:
             message = f"the expression is {depth} deep; the bound is {MAX_EXPRESSION_DEPTH}"
-        return _error(EXPRESSION_TOO_COSTLY, "depth", message, offset)
+        return _make_error(EXPRESSION_TOO_COSTLY, "depth", message, offset)
 
 
 __all__ = [
     "CEL_LIBRARY",
+    "CEL_LIBRARY_VERSION",
     "EXPRESSION_INVALID",
     "EXPRESSION_TOO_COSTLY",
     "FACT_UNKNOWN",
@@ -868,6 +897,7 @@ __all__ = [
     "CelProgram",
     "ExpressionError",
     "ExpressionEvaluator",
+    "ExpressionFault",
     "ExpressionFunction",
     "FactName",
     "FactType",

@@ -1,8 +1,10 @@
-# 18.4, A5: a field the workflow input writes is set by `workflow` (F1's `plan`, 18.9: a
-# `structured` input with a schema and `max_bytes`).
+# 18.4, A5's row of `inputs.<name>`, row 5: F1's structured workflow input `scope` (18.9),
+# `{name: scope, form: structured, schema: "schema:scan-plan@1", max_bytes: 4000}`. Each field it
+# writes is set by `workflow`; `required` true, no checks and no facts are `built_in`. The whole
+# promise is compared.
 call: resolve_inputs
 inputs:
-  - {name: plan, form: structured, schema: "schema:scan-plan@1", max_bytes: 4096}
+  - {name: scope, form: structured, schema: "schema:scan-plan@1", max_bytes: 4000}
 transfer:
   ref: "transfer_profile:standard@1"
   hash: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
@@ -23,10 +25,24 @@ items:
           vendors: {type: array, maxItems: 20, items: {type: string, minLength: 1}}
           notes: {type: [string, "null"]}
 outputs:
-  plan:
+  scope:
     stage: ""
+    profile: null
     form: structured
     schema: "schema:scan-plan@1"
-    max_bytes: 4096
-    set_by: {form: workflow, schema: workflow, max_bytes: workflow}
+    media_type: null
+    required: true
+    max_bytes: 4000
+    checks: []
+    facts: []
+    digest: {}
+    requires: []
+    set_by:
+      form: workflow
+      schema: workflow
+      required: built_in
+      max_bytes: workflow
+      checks: built_in
+      facts: built_in
+    standard: false
 findings: []

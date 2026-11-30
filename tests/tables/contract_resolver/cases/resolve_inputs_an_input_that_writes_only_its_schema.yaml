@@ -1,0 +1,41 @@
+# 18.4, A5's row of `inputs.<name>`, rows 6 and 7: F0's workflow input `topic`, `{name: topic,
+# schema: "schema:text@1"}`. Its `schema` is set by `workflow`; the `max_bytes` it leaves out is
+# the transfer profile's inline limit, set by `transfer_profile`; the form it leaves out is `text`,
+# and `required` true, no checks and no facts, each set by `built_in`. `stage` is empty. The whole
+# promise is compared.
+call: resolve_inputs
+inputs:
+  - {name: topic, schema: "schema:text@1"}
+transfer:
+  ref: "transfer_profile:standard@1"
+  hash: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  inline_limit_bytes: 65536
+  largest_digest_bytes: 4096
+  largest_index_line_bytes: 512
+items:
+  "schema:text@1":
+    hash: "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+    body:
+      document: {type: string}
+outputs:
+  topic:
+    stage: ""
+    profile: null
+    form: text
+    schema: "schema:text@1"
+    media_type: null
+    required: true
+    max_bytes: 65536
+    checks: []
+    facts: []
+    digest: {}
+    requires: []
+    set_by:
+      form: built_in
+      schema: workflow
+      required: built_in
+      max_bytes: transfer_profile
+      checks: built_in
+      facts: built_in
+    standard: false
+findings: []

@@ -1,18 +1,25 @@
 # 18.3: Any other second registration raises at start, and the error names it: a second
 # registration of a key a fragment adds.
+# `raises_naming`: the error names the second registration (18.3).
 expect:
   raises: RegistrationError
+  raises_naming: test_key
 mode: draft
 manifest: f0.yaml
 seed: f0
 registrations:
   fragments:
-  - &id001
-    owner: test
+  - owner: test
     applies_to: workflow
     document:
       type: object
       properties:
         test_key:
           type: string
-  - *id001
+  - owner: test
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        test_key:
+          type: string

@@ -9,7 +9,7 @@ items by the ref as written, from pass 7.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any, Literal, cast
 
 import jsonschema
@@ -18,7 +18,6 @@ from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CatalogItem,
     Cell,
-    ContractProfile,
     EdgeConsumer,
     EdgeResult,
     Layer,
@@ -42,8 +41,9 @@ from mission_control.domain.engine.compiler.contracts.schema_dialect import (
     type_agrees,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
-from mission_control.domain.engine.compiler.manifest_pointer import join
+from mission_control.domain.engine.compiler.manifest_pointer import escape, join
 from mission_control.domain.engine.compiler.manifest_types import (
+    PLACEMENTS,
     DeclaredFact,
     Form,
     JsonPointer,
@@ -52,6 +52,15 @@ from mission_control.domain.engine.compiler.manifest_types import (
     Ref,
     StageDecl,
     WorkflowInput,
+    key_of,
+    name_ref,
+)
+from mission_control.domain.engine.compiler.refusal_texts import (
+    FACT_UNIQUE_WHY,
+    LOOSENED_WHY,
+    UNSTABLE_TEXT,
+    write_fit_remedy,
+    write_outside_dialect,
 )
 
 CellState = str  # "usable", "absent", "does_not_fit", or a proof state below `qualified`
@@ -61,30 +70,28 @@ CELL_NEEDS = {
     "receive_binary": "receive binary files",
     "open_reference": "open a reference",
 }
-PLACEMENTS: tuple[Placement, ...] = ("inline", "file", "reference")
-LOOSENED_WHY = "A contract may tighten a profile, never loosen it."
 
 
-def absent_cell(name: str) -> Cell:
+def make_absent_cell(name: str) -> Cell:
     """The cell a provider's rows lack: `absent`, with no enforcement (A5)."""
     return Cell(name, "absent", "not_read", True, None, "ga", None)
 
 
-def cell(cells: ProviderCells, name: str) -> Cell:
-    return cells.cells.get(name) or absent_cell(name)
+def read_cell(cells: ProviderCells, name: str) -> Cell:
+    return cells.cells.get(name) or make_absent_cell(name)
 
 
-def provider_name(cells: ProviderCells) -> str:
+def name_provider(cells: ProviderCells) -> str:
     """`provider:<id>`, the provider without its version, as a finding names it."""
-    return str(cells.provider).split("@", 1)[0]
+    return name_ref(cells.provider)
 
 
-def cell_ref(cells: ProviderCells, name: str) -> str:
-    return f"cell:{provider_name(cells).split(':', 1)[-1]}/{name}"
+def name_cell(cells: ProviderCells, name: str) -> str:
+    return f"cell:{name_provider(cells).split(':', 1)[-1]}/{name}"
 
 
-def cell_state(cells: ProviderCells, name: str) -> CellState:
-    c = cell(cells, name)
+def classify_cell(cells: ProviderCells, name: str) -> CellState:
+    c = read_cell(cells, name)
     if c.level == "absent":
         return "absent"
     if c.proof_state == "qualified":
@@ -166,7 +173,7 @@ class ContractResolver:
                     f"The fact `{fact.name}` is declared by the outputs `{first}` and "
                     f"`{output.name}` of one stage."
                 )
-                why = "A fact is read as `<stage key>.<fact>`, so its name is unique in its stage."
+                why = FACT_UNIQUE_WHY
                 return _draft("KEY_DUPLICATE", "fact", where, what, why, "Rename one of them.")
         for fact in resolved.facts:
             fact_owner.setdefault(fact.name, output.name)
@@ -180,178 +187,51 @@ class ContractResolver:
         transfer: TransferProfile | None,
         items: Mapping[Ref, CatalogItem],
     ) -> tuple[ResolvedOutputContract | None, list[DraftFinding]]:
-        found: list[DraftFinding] = []
-        profile: ContractProfile | None = None
-        if output.profile is not None:
-            item = items.get(output.profile)
-            if item is None:  # refused in pass 7: the output is not whole
-                return None, []
-            fields = item.body.get("fields")
-            profile = ContractProfile(
-                item.ref, item.hash, fields if isinstance(fields, dict) else {}
-            )
-        given = profile.fields if profile is not None else {}
-        set_by: dict[str, Layer] = {}
-        if output.profile is not None:
-            set_by["profile"] = "stage"
-
-        def take(name: str, mine: object) -> object:
-            if mine is not None:
-                set_by[name] = "stage"
-                return mine
-            if name in given:
-                set_by[name] = "contract_profile"
-                return given[name]
-            return None
-
-        form = take("form", output.form)
-        schema_ref = take("schema", output.schema)
-        media_type = take("media_type", output.media_type)
-        required = take("required", output.required)
-        if required is None:
-            required, set_by["required"] = True, "built_in"
-        max_bytes = take("max_bytes", output.max_bytes)
-        if max_bytes is None and transfer is not None:
-            max_bytes, set_by["max_bytes"] = transfer.inline_limit_bytes, "transfer_profile"
-        checks_written = take("checks", output.checks)
-        facts_written = take("facts", output.facts)
-        requires = take("requires", output.requires)
-        for name in ("checks", "facts", "requires"):  # their default, none, is a built-in one
-            set_by.setdefault(name, "built_in")
-        digest = take("digest", output.digest)
-
-        # The table of A4: what loosening means.
-        found += self._loosened(output, given, items, base)
-
-        # Step 1: open items.
-        if form is None:
-            what = f"The output `{output.name}` has no form, and no layer gives one."
-            found.append(_value_missing(join(base, "form"), what))
-        elif form in ("structured", "collection") and schema_ref is None:
-            what = f"The `{form}` output `{output.name}` has no schema, and no layer gives one."
-            found.append(_value_missing(join(base, "schema"), what))
-
-        schema: Schema | None = None
-        if isinstance(schema_ref, str):
-            item = items.get(Ref(schema_ref))
-            if item is not None:
-                document = item.body.get("document")
-                schema = Schema(
-                    Ref(schema_ref), item.hash, document if isinstance(document, dict) else {}
-                )
-        schema_field = "schema" if set_by.get("schema") == "stage" else "profile"
-        # Step 2: the dialect.
-        if schema is not None:
+        """One output over the author's value, its contract profile and the transfer profile
+        (A4), then A4's steps 1 to 4; None with the findings when anything refused or is open."""
+        if output.profile is not None and output.profile not in items:
+            return None, []  # refused in pass 7: the output is not whole
+        layered = _layer_fields(output, transfer, items)
+        found = self._loosened(output, layered.given, items, base)
+        found += _open_items(output, layered, base)  # step 1
+        schema = _schema_of(layered.value("schema"), items)
+        if schema is not None:  # step 2
             outside = outside_dialect(schema.document)
             if outside:
-                listed = ", ".join(f"`{k}` at `{p}`" for k, p in outside)
-                found.append(
-                    _draft(
-                        "SCHEMA_OUTSIDE_DIALECT",
-                        None,
-                        join(base, schema_field),
-                        f"The schema `{schema_ref}` uses {listed}, outside the dialect.",
-                        "A keyword outside the dialect is refused by name at compile, never "
-                        "guessed at.",
-                        "Write the schema inside the dialect of section 5.7.",
-                    )
-                )
-        # Step 3: checks.
-        checks: list[ResolvedCheck] = []
-        check_field = "checks" if set_by.get("checks") == "stage" else "profile"
-        for position, use in enumerate(_checks(checks_written)):
-            ref, params, severity, has_params = use
-            item = items.get(Ref(ref))
-            if item is None:
-                return None, found
-            where_use = (
-                join(base, "checks", position, "use")
-                if check_field == "checks"
-                else join(base, "profile")
-            )
-            runner = item.body.get("runner")
-            samples = item.body.get("samples")
-            if not runner:
-                found.append(_no_runner("no_runner", where_use, ref))
-            elif not (isinstance(samples, dict) and "good" in samples and "bad" in samples):
-                found.append(_no_runner("no_tests", where_use, ref))
-            params_schema = item.body.get("params_schema")
-            if isinstance(params_schema, dict):
-                errors = list(jsonschema.Draft202012Validator(params_schema).iter_errors(params))
-                if errors:
-                    at = join(base, "checks", position)
-                    where = join(at, "params") if has_params else at
-                    if check_field != "checks":
-                        where = join(base, "profile")
-                    what = f"The check `{ref}` refuses its params: {errors[0].message}."
-                    why = "A check's `params` are typed by its `params_schema`."
-                    text = "Write params the check's `params_schema` accepts."
-                    found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
-            checks.append(ResolvedCheck(Ref(ref), item.hash, params, severity))
-        # Step 4: facts against the schema.
-        facts = _facts(facts_written)
-        fact_field = "facts" if set_by.get("facts") == "stage" else "profile"
-        if schema is not None:
-            for fact in facts:
-                at_fact = join(base, "facts", fact.name)
-                node = schema_at(schema.document, fact.pointer)
-                if not pointer_may_exist(schema.document, fact.pointer) or node is None:
-                    where = (
-                        join(at_fact, "pointer") if fact_field == "facts" else join(base, "profile")
-                    )
-                    what = (
-                        f"The fact `{fact.name}` reads `{fact.pointer}`, which the schema "
-                        f"`{schema_ref}` shows cannot exist."
-                    )
-                    why = "A fact's pointer is checked against the output's schema."
-                    found.append(
-                        _draft(
-                            "SCHEMA_INVALID",
-                            "bad_value",
-                            where,
-                            what,
-                            why,
-                            "Point at a value the schema holds.",
-                        )
-                    )
-                    continue
-                if type_agrees(fact.type, node) is False:
-                    where = (
-                        join(at_fact, "type") if fact_field == "facts" else join(base, "profile")
-                    )
-                    what = (
-                        f"The fact `{fact.name}` is `{fact.type}`, and the schema gives "
-                        f"`{node.get('type')}` at `{fact.pointer}`."
-                    )
-                    why = "A fact's type agrees with the schema's type at its pointer."
-                    found.append(
-                        _draft(
-                            "SCHEMA_INVALID",
-                            "bad_value",
-                            where,
-                            what,
-                            why,
-                            "Write the type the schema gives.",
-                        )
-                    )
+                where = join(base, layered.field_of("schema"))
+                found.append(write_outside_dialect(str(schema.ref), outside, where))
+        checks, check_findings, missing = _resolve_checks(layered, base, items)  # step 3
+        found += check_findings
+        if missing:
+            return None, found
+        facts = _facts(layered.value("facts"))
+        if schema is not None:  # step 4
+            found += _check_facts(facts, schema, base, layered.field_of("facts"))
+        form = layered.value("form")
         if found or form is None:
             return None, found
-        resolved = ResolvedOutputContract(
-            stage=address,
-            name=output.name,
-            profile=output.profile,
-            form=cast(Form, form),
-            schema=schema,
-            media_type=media_type if isinstance(media_type, str) else None,
-            required=bool(required),
-            max_bytes=max_bytes if isinstance(max_bytes, int) else None,
-            checks=tuple(checks),
-            digest=digest if isinstance(digest, dict) else {},
-            facts=facts,
-            requires=tuple(requires) if isinstance(requires, list | tuple) else (),
-            set_by=set_by,
+        media_type = layered.value("media_type")
+        max_bytes = layered.value("max_bytes")
+        digest = layered.value("digest")
+        requires = layered.value("requires")
+        return (
+            ResolvedOutputContract(
+                stage=address,
+                name=output.name,
+                profile=output.profile,
+                form=cast(Form, form),
+                schema=schema,
+                media_type=media_type if isinstance(media_type, str) else None,
+                required=bool(layered.value("required")),
+                max_bytes=max_bytes if isinstance(max_bytes, int) else None,
+                checks=tuple(checks),
+                digest=digest if isinstance(digest, dict) else {},
+                facts=facts,
+                requires=tuple(requires) if isinstance(requires, list | tuple) else (),
+                set_by=layered.set_by,
+            ),
+            [],
         )
-        return resolved, []
 
     def _loosened(
         self,
@@ -461,17 +341,8 @@ class ContractResolver:
                 set_by["schema"] = "workflow"
                 outside = outside_dialect(schema.document)
                 if outside:
-                    listed = ", ".join(f"`{k}` at `{p}`" for k, p in outside)
                     findings.append(
-                        _draft(
-                            "SCHEMA_OUTSIDE_DIALECT",
-                            None,
-                            join(base, "schema"),
-                            f"The schema `{given.schema}` uses {listed}, outside the dialect.",
-                            "A keyword outside the dialect is refused by name at compile, never "
-                            "guessed at.",
-                            "Write the schema inside the dialect of section 5.7.",
-                        )
+                        write_outside_dialect(str(given.schema), outside, join(base, "schema"))
                     )
                     continue
             elif form == "structured":
@@ -506,7 +377,7 @@ class ContractResolver:
     ) -> EdgeResult:
         found: list[DraftFinding] = []
         source = _source_of(promise)
-        head = f"Stage `{_key(need.consumer)}` binds `{source}`."
+        head = f"Stage `{key_of(need.consumer)}` binds `{source}`."
         both = "Change the producer's output contract, or the consumer's need."
         if need.select is not None:
             document = promise.schema.document if promise.schema is not None else None
@@ -515,7 +386,7 @@ class ContractResolver:
                 why = f"`{source}` promises the schema `{_schema_ref(promise)}`."
                 found.append(_draft("BINDING_UNCOVERED", "select", need.where, what, why, both))
                 return EdgeResult(None, (), tuple(found))
-            promise = _narrow(promise, need.select)
+            promise = narrow_promise(promise, need.select)
         row = promise.form == "collection"
         for name in need.fields:
             document = promise.schema.document if promise.schema is not None else None
@@ -566,7 +437,7 @@ class ContractResolver:
         found: list[DraftFinding],
     ) -> EdgeResult:
         assert promise.max_bytes is not None and consumer.inline_limit_bytes is not None
-        ceiling = cell(cells, "inline_ceiling").limit
+        ceiling = read_cell(cells, "inline_ceiling").limit
         inline_limit = (
             consumer.inline_limit_bytes
             if ceiling is None
@@ -574,21 +445,21 @@ class ContractResolver:
         )
         binary = promise.form == "file" and not (promise.media_type or "").startswith("text/")
         file_cell = "receive_files"
-        file_state = cell_state(cells, "receive_files")
+        file_state = classify_cell(cells, "receive_files")
         if binary:
-            binary_state = cell_state(cells, "receive_binary")
+            binary_state = classify_cell(cells, "receive_binary")
             if _worst(file_state, binary_state) != file_state:
                 file_cell, file_state = "receive_binary", binary_state
         fits = promise.form in ("text", "structured") and promise.max_bytes <= inline_limit
         state: dict[str, CellState] = {
             "inline": "usable" if fits else "does_not_fit",
             "file": file_state,
-            "reference": cell_state(cells, "open_reference"),
+            "reference": classify_cell(cells, "open_reference"),
         }
         cell_of = {"file": file_cell, "reference": "open_reference"}
         workable = tuple(p for p in PLACEMENTS if state[p] == "usable")
         warnings: list[DraftFinding] = []
-        stage_key = _key(need.consumer)
+        stage_key = key_of(need.consumer)
         if placement is not None:
             if placement in workable:
                 warnings += self._unstable(cells, placement, cell_of, consumer, need)
@@ -615,7 +486,7 @@ class ContractResolver:
                 name = cell_of[placement]
                 what = (
                     f"Stage `{stage_key}` places `{need.binding}` as a {placement}, and "
-                    f"`{cell_ref(cells, name)}` is `absent`."
+                    f"`{name_cell(cells, name)}` is `absent`."
                 )
                 found.append(
                     _draft(
@@ -640,7 +511,7 @@ class ContractResolver:
             other = "reference" if first == "file" else "file"
             tail = (
                 f"{self._why_not_inline_short(promise, need)}, and "
-                f"`{cell_ref(cells, cell_of[other])}` "
+                f"`{name_cell(cells, cell_of[other])}` "
                 f"is `{state[other]}`."
             )
             found.append(
@@ -651,12 +522,12 @@ class ContractResolver:
         else:
             what = (
                 f"Stage `{stage_key}` cannot receive `{need.binding}` on provider "
-                f"`{provider_name(cells)}`."
+                f"`{name_provider(cells)}`."
             )
             why = (
                 f"{self._why_not_inline_short(promise, need)}, "
-                f"`{cell_ref(cells, cell_of['file'])}` "
-                f"is `absent` and `{cell_ref(cells, 'open_reference')}` is `absent`."
+                f"`{name_cell(cells, cell_of['file'])}` "
+                f"is `absent` and `{name_cell(cells, 'open_reference')}` is `absent`."
             )
             text = (
                 "Place it as a file, bind a part of it with `select`, raise the budget, add a "
@@ -692,12 +563,12 @@ class ContractResolver:
         state: CellState,
         tail: str | None,
     ) -> DraftFinding:
-        stage_key = _key(need.consumer)
+        stage_key = key_of(need.consumer)
         what = (
             f"Stage `{stage_key}` receives `{need.binding}` as a {placement}. Provider "
-            f"`{provider_name(cells)}` is not qualified to {CELL_NEEDS[name]}."
+            f"`{name_provider(cells)}` is not qualified to {CELL_NEEDS[name]}."
         )
-        why = f"`{cell_ref(cells, name)}` is `{state}` at its pin, not `qualified`."
+        why = f"`{name_cell(cells, name)}` is `{state}` at its pin, not `qualified`."
         if tail is not None:
             why = f"{why} {tail}"
         return _draft(
@@ -706,7 +577,7 @@ class ContractResolver:
             consumer.provider_where,
             what,
             why,
-            fit_remedy(consumer, stage_key),
+            write_fit_remedy(consumer.provider_where, need.consumer),
         )
 
     @staticmethod
@@ -723,14 +594,14 @@ class ContractResolver:
         if placement == "file" and cell_of["file"] == "receive_binary":
             names = ["receive_files", "receive_binary"]
         for name in names:
-            stability = cell(cells, name).stability
+            stability = read_cell(cells, name).stability
             if stability in ("beta", "preview"):
                 what = (
-                    f"Stage `{_key(need.consumer)}` receives `{need.binding}` as a {placement} on "
-                    f"`{cell_ref(cells, name)}`, which is `{stability}`."
+                    f"Stage `{key_of(need.consumer)}` receives `{need.binding}` as a {placement} "
+                    f"on `{name_cell(cells, name)}`, which is `{stability}`."
                 )
                 why = "A planned placement rests on a cell that is not generally available."
-                text = "A line on the launch plan; a launch policy may refuse it."
+                text = UNSTABLE_TEXT
                 return [
                     _draft("CELL_NOT_STABLE", stability, consumer.provider_where, what, why, text)
                 ]
@@ -752,15 +623,13 @@ def _lower(node: object, at: str, keep: frozenset[str], dropped: list[JsonPointe
         return node
     out: dict[str, object] = {}
     for keyword, value in node.items():
-        here = f"{at}/{str(keyword).replace('~', '~0').replace('/', '~1')}"
+        here = f"{at}/{escape(str(keyword))}"
         if keyword not in keep:
             dropped.append(JsonPointer(here))
             continue
         if keyword in ("properties", "$defs") and isinstance(value, Mapping):
             out[keyword] = {
-                name: _lower(
-                    sub, f"{here}/{str(name).replace('~', '~0').replace('/', '~1')}", keep, dropped
-                )
+                name: _lower(sub, f"{here}/{escape(str(name))}", keep, dropped)
                 for name, sub in value.items()
             }
         elif keyword == "items":
@@ -770,28 +639,11 @@ def _lower(node: object, at: str, keep: frozenset[str], dropped: list[JsonPointe
     return out
 
 
-def fit_remedy(consumer: EdgeConsumer, stage_key: str) -> str:
-    stage_pointer = consumer.provider_where
-    for suffix in ("/environment/provider",):
-        if stage_pointer.endswith(suffix) and "/stages/" in stage_pointer:
-            stage_pointer = JsonPointer(stage_pointer[: -len(suffix)])
-    if "/stages/" not in stage_pointer:
-        stage_pointer = JsonPointer(f"/workflow/stages/{stage_key}")
-    return (
-        f"Run `fit {stage_pointer}` to see which providers pass, or run `{stage_key}` on one of "
-        "them."
-    )
-
-
-def _key(address: str) -> str:
-    return address.rsplit("/", 1)[-1]
-
-
 def _schema_ref(promise: ResolvedOutputContract) -> str:
     return str(promise.schema.ref) if promise.schema is not None else "none"
 
 
-def _narrow(promise: ResolvedOutputContract, pointer: str) -> ResolvedOutputContract:
+def narrow_promise(promise: ResolvedOutputContract, pointer: str) -> ResolvedOutputContract:
     """The promise narrowed to the schema at a `select` pointer: `structured` when that is an
     object or an array, else `text`; the whole output's size; no facts (5.6)."""
     assert promise.schema is not None
@@ -882,3 +734,139 @@ def _show(value: object) -> str:
     return (
         value if isinstance(value, str) and value.startswith(("a ", "more ", "`")) else f"`{value}`"
     )
+
+
+@dataclass
+class LayeredOutput:
+    """An output's fields over the author's value, the contract profile and the transfer profile,
+    with the layer that gave each (A4; SD-165)."""
+
+    given: Mapping[str, object]  # the contract profile's fields
+    values: dict[str, object]
+    set_by: dict[str, Layer]
+
+    def value(self, name: str) -> object:
+        return self.values.get(name)
+
+    def field_of(self, name: str) -> str:
+        """The field a finding about a value points at: the author's field when the author wrote
+        it, else the output's `profile`, which named the value (A2)."""
+        return name if self.set_by.get(name) == "stage" else "profile"
+
+
+def _layer_fields(
+    output: OutputContract, transfer: TransferProfile | None, items: Mapping[Ref, CatalogItem]
+) -> LayeredOutput:
+    profile = items.get(output.profile) if output.profile is not None else None
+    fields = profile.body.get("fields") if profile is not None else None
+    given: Mapping[str, object] = fields if isinstance(fields, dict) else {}
+    layered = LayeredOutput(given, {}, {})
+    if output.profile is not None:
+        layered.set_by["profile"] = "stage"
+    for name in ("form", "schema", "media_type", "required", "max_bytes", "checks", "facts",
+                 "requires", "digest"):  # fmt: skip
+        mine = getattr(output, name)
+        if mine is not None:
+            layered.values[name], layered.set_by[name] = mine, "stage"
+        elif name in given:
+            layered.values[name], layered.set_by[name] = given[name], "contract_profile"
+    if layered.value("required") is None:
+        layered.values["required"], layered.set_by["required"] = True, "built_in"
+    if layered.value("max_bytes") is None and transfer is not None:
+        layered.values["max_bytes"] = transfer.inline_limit_bytes
+        layered.set_by["max_bytes"] = "transfer_profile"
+    for name in ("checks", "facts", "requires"):  # their default, none, is a built-in one
+        layered.set_by.setdefault(name, "built_in")
+    return layered
+
+
+def _open_items(
+    output: OutputContract, layered: LayeredOutput, base: JsonPointer
+) -> list[DraftFinding]:
+    """A4 step 1: an output with no form, and a `structured` or `collection` output with no
+    schema, are each the open item VALUE_MISSING."""
+    form = layered.value("form")
+    if form is None:
+        what = f"The output `{output.name}` has no form, and no layer gives one."
+        return [_value_missing(join(base, "form"), what)]
+    if form in ("structured", "collection") and layered.value("schema") is None:
+        what = f"The `{form}` output `{output.name}` has no schema, and no layer gives one."
+        return [_value_missing(join(base, "schema"), what)]
+    return []
+
+
+def _schema_of(schema_ref: object, items: Mapping[Ref, CatalogItem]) -> Schema | None:
+    item = items.get(Ref(schema_ref)) if isinstance(schema_ref, str) else None
+    if item is None or not isinstance(schema_ref, str):
+        return None
+    document = item.body.get("document")
+    return Schema(Ref(schema_ref), item.hash, document if isinstance(document, dict) else {})
+
+
+def _resolve_checks(
+    layered: LayeredOutput, base: JsonPointer, items: Mapping[Ref, CatalogItem]
+) -> tuple[list[ResolvedCheck], list[DraftFinding], bool]:
+    """A4 step 3: each check's runner and samples, and its `params` against its
+    `params_schema`; whether a check's item is missing (refused in pass 7)."""
+    checks: list[ResolvedCheck] = []
+    found: list[DraftFinding] = []
+    by_author = layered.field_of("checks") == "checks"
+    for position, (ref, params, severity, has_params) in enumerate(
+        _checks(layered.value("checks"))
+    ):
+        item = items.get(Ref(ref))
+        if item is None:
+            return checks, found, True
+        where_use = join(base, "checks", position, "use") if by_author else join(base, "profile")
+        runner, samples = item.body.get("runner"), item.body.get("samples")
+        if not runner:
+            found.append(_no_runner("no_runner", where_use, ref))
+        elif not (isinstance(samples, dict) and "good" in samples and "bad" in samples):
+            found.append(_no_runner("no_tests", where_use, ref))
+        params_schema = item.body.get("params_schema")
+        errors = (
+            list(jsonschema.Draft202012Validator(params_schema).iter_errors(params))
+            if isinstance(params_schema, dict)
+            else []
+        )
+        if errors:
+            at = join(base, "checks", position)
+            where = (
+                (join(at, "params") if has_params else at) if by_author else join(base, "profile")
+            )
+            what = f"The check `{ref}` refuses its params: {errors[0].message}."
+            why = "A check's `params` are typed by its `params_schema`."
+            text = "Write params the check's `params_schema` accepts."
+            found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
+        checks.append(ResolvedCheck(Ref(ref), item.hash, params, severity))
+    return checks, found, False
+
+
+def _check_facts(
+    facts: Sequence[DeclaredFact], schema: Schema, base: JsonPointer, field: str
+) -> list[DraftFinding]:
+    """A4 step 4: each fact's pointer may exist in the schema, and its type agrees with the
+    schema's at its pointer, where the schema gives one."""
+    found: list[DraftFinding] = []
+    for fact in facts:
+        at_fact = join(base, "facts", fact.name)
+        node = schema_at(schema.document, fact.pointer)
+        if node is None:
+            where = join(at_fact, "pointer") if field == "facts" else join(base, "profile")
+            what = (
+                f"The fact `{fact.name}` reads `{fact.pointer}`, which the schema "
+                f"`{schema.ref}` shows cannot exist."
+            )
+            why = "A fact's pointer is checked against the output's schema."
+            text = "Point at a value the schema holds."
+            found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
+        elif type_agrees(fact.type, node) is False:
+            where = join(at_fact, "type") if field == "facts" else join(base, "profile")
+            what = (
+                f"The fact `{fact.name}` is `{fact.type}`, and the schema gives "
+                f"`{node.get('type')}` at `{fact.pointer}`."
+            )
+            why = "A fact's type agrees with the schema's type at its pointer."
+            text = "Write the type the schema gives."
+            found.append(_draft("SCHEMA_INVALID", "bad_value", where, what, why, text))
+    return found

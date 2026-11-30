@@ -18,11 +18,16 @@ from mission_control.domain.engine.compiler.compile_types import (
     LockEntry,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
+from mission_control.domain.engine.compiler.fragment_places import (
+    find_matches,
+    list_places,
+    match_pattern,
+)
 from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, name_ref
 
 
-def named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
+def collect_named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
     """Every ref the document writes, with the pointer of the field that holds it, in the
     manifest's order."""
     named: list[tuple[Ref, JsonPointer]] = []
@@ -56,29 +61,27 @@ def named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
                 named.append((output.schema, base if expanded else join(base, "schema")))
             for i, check in enumerate(output.checks or ()):
                 named.append((check.use, base if expanded else join(base, "checks", i, "use")))
-    named += fragment_names(state)
+    named += collect_fragment_names(state)
     named.sort(key=lambda pair: state.order(pair[1]))
     return named
 
 
-def fragment_names(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
+def collect_fragment_names(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
     """Every name a fragment declares: a `catalog_item` reference, a key that names a profile
     layer (7.4, `layers`), and a `call` stage's callee."""
-    from mission_control.domain.engine.compiler.fragment_places import match, matches, places
-    from mission_control.domain.engine.compiler.graph_passes import _fragments
 
     named: list[tuple[Ref, JsonPointer]] = []
-    for fragment in _fragments(state):
+    for fragment in state.registries.fragments():
         patterns = [r.pointer for r in fragment.references if r.to == "catalog_item"]
         patterns += [k.pointer for k in fragment.layers]
         for pattern in patterns:
-            for found in matches(state, fragment.applies_to, pattern):
+            for found in find_matches(state, fragment.applies_to, pattern):
                 for value in found.value if isinstance(found.value, list) else [found.value]:
                     if isinstance(value, str):
                         named.append((Ref(value), found.where))
         if fragment.callee is not None:
-            for place in places(state, fragment.applies_to):
-                for found in match(state, place, fragment.callee):
+            for place in list_places(state, fragment.applies_to):
+                for found in match_pattern(state, place, fragment.callee):
                     if isinstance(found.value, str):
                         named.append((Ref(found.value), found.where))
     return named
@@ -101,7 +104,7 @@ def refs_named_by(item: CatalogItem) -> list[Ref]:
     return refs
 
 
-def item_of(world: CompileWorld | None, written: Ref) -> CatalogItem | None:
+def find_item(world: CompileWorld | None, written: Ref) -> CatalogItem | None:
     """The item a ref as written names in the world, by the catalog or by the lock; no finding."""
     if world is None:
         return None
@@ -114,14 +117,14 @@ def item_of(world: CompileWorld | None, written: Ref) -> CatalogItem | None:
     return None if exact is None else world.catalog.items.get(exact)
 
 
-def reached_refs(state: Compilation, written: Sequence[Ref]) -> list[Ref]:
+def collect_reached_refs(state: Compilation, written: Sequence[Ref]) -> list[Ref]:
     """Every ref reached through the items the world already holds for `written`, until none is
     new."""
     out: list[Ref] = []
     queue = list(written)
     seen = set(queue)
     while queue:
-        item = item_of(state.world, queue.pop(0))
+        item = find_item(state.world, queue.pop(0))
         for ref in refs_named_by(item) if item is not None else ():
             if ref not in seen:
                 seen.add(ref)
@@ -212,8 +215,8 @@ def _not_in_lock(state: Compilation, written: Ref, where: JsonPointer, outer: Re
             "A manifest compiled in `locked` mode takes every name from its lock only, and may "
             "name nothing the lock does not hold."
         )
-    kind_and_id = str(written).split("@", 1)[0]
-    same = [w for w in state.world.lock.entries if str(w).split("@", 1)[0] == kind_and_id]
+    kind_and_id = name_ref(written)
+    same = [w for w in state.world.lock.entries if name_ref(w) == kind_and_id]
     if fragment and len(same) == 1 and written == outer:
         text = f"Name `{same[0]}`, the entry the lock holds for this item."
         return DraftFinding(
@@ -231,11 +234,12 @@ def _not_in_lock(state: Compilation, written: Ref, where: JsonPointer, outer: Re
 
 
 def resolve_names(state: Compilation) -> None:
-    """A2, steps 1 to 9 (step 10, a `call` stage's callees, waits on 12's fragment)."""
+    """A2, steps 1 to 10: each name once, the names reached through items, then the callees
+    of every `call` stage (step 10, through the fragment that names the callee field)."""
     world = state.world
     if world is None:
         return
-    queue = [(ref, where, ref) for ref, where in named_refs(state)]
+    queue = [(ref, where, ref) for ref, where in collect_named_refs(state)]
     refused: set[Ref] = set()
     while queue:
         written, where, outer = queue.pop(0)
@@ -276,11 +280,10 @@ def resolve_names(state: Compilation) -> None:
         state.entries[written] = entry  # 8.
         state.items[written] = item
         queue += [(ref, where, outer) for ref in refs_named_by(item)]  # 9. the same pointer
-    _mark_reached_refusals(state)
     _call_cycles(state)  # 10.
 
 
-def calls_of(world: CompileWorld | None, exact: Ref) -> list[Ref]:
+def read_calls(world: CompileWorld | None, exact: Ref) -> list[Ref]:
     """The exact refs a published workflow calls, read through its typed view (7.6)."""
     item = _by_exact(world, exact)
     calls = item.body.get("calls") if item is not None else None
@@ -302,17 +305,15 @@ def _call_cycles(state: Compilation) -> None:
     """A2 step 10: follow each resolved `call` stage's callee through the `calls` of its typed
     view; a path that reaches the workflow being compiled, at any version, is CALL_CYCLE at the
     `call` stage's callee field (FV-D120 EX-30)."""
-    from mission_control.domain.engine.compiler.fragment_places import match, places
-    from mission_control.domain.engine.compiler.graph_passes import _fragments
 
     if state.manifest is None:
         return
     own = f"workflow:{state.manifest.workflow.key}"
-    for fragment in _fragments(state):
+    for fragment in state.registries.fragments():
         if fragment.callee is None:
             continue
-        for place in places(state, fragment.applies_to):
-            for found in match(state, place, fragment.callee):
+        for place in list_places(state, fragment.applies_to):
+            for found in match_pattern(state, place, fragment.callee):
                 entry = state.entries.get(Ref(str(found.value)))
                 if entry is None:
                     continue
@@ -333,23 +334,10 @@ def _path_to(state: Compilation, start: Ref, own: str) -> list[Ref] | None:
     seen = {start}
     while queue:
         path = queue.pop(0)
-        if str(path[-1]).split("@", 1)[0] == own:
+        if name_ref(path[-1]) == own:
             return path
-        for callee in calls_of(state.world, path[-1]):
+        for callee in read_calls(state.world, path[-1]):
             if callee not in seen:
                 seen.add(callee)
                 queue.append([*path, callee])
     return None
-
-
-def _mark_reached_refusals(state: Compilation) -> None:
-    """A name reached through an item that was refused leaves the outer item unusable: its output
-    is not whole, though the outer name itself resolved (A2)."""
-    for found in state.findings.items:
-        if found.step == 7 and found.list == "refusal":
-            where = found.draft.where
-            if "/outputs/" in where:
-                for index, stage in enumerate(state.stages):
-                    prefix = stage.where + "/outputs/"
-                    if where.startswith(prefix):
-                        state.outputs_not_whole.add((index, where[len(prefix) :].split("/", 1)[0]))

@@ -1,0 +1,9 @@
+# A7: CEL's rules make only a missing value unknown. A division by zero, with every fact given, is
+# an error of the data, which `eval` raises; it is never `None`.
+call: eval
+text: 10 / scan.sdk_count > 1
+facts:
+  scan.sdk_count: integer
+values:
+  scan.sdk_count: 0
+raises: ExpressionFault

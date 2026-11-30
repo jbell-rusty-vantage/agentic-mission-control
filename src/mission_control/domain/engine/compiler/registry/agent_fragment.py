@@ -5,10 +5,11 @@ opens an agent session and must declare an output. 08 replaces it at build step 
 
 from __future__ import annotations
 
+from mission_control.domain.engine.compiler.registry.codes import OWNER
 from mission_control.domain.engine.compiler.registry.registered_check import StaticFragment
 
 AGENT_FRAGMENT = StaticFragment(
-    owner="03",
+    owner=OWNER,
     applies_to="kind:agent",
     document={
         "type": "object",

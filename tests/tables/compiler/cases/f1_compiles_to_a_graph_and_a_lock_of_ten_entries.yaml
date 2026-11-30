@@ -16,6 +16,19 @@ expect:
     "model:default@1": "model:default@1"
     "contract_profile:sdk-list@1": "contract_profile:sdk-list@1"
     "schema:sdk-stats@1": "schema:sdk-stats@1"
+  # Each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}), computed from
+  # the item files by a script apart from the code (scratchpad independent_hashes.py; TE-4).
+  lock_hashes:
+    "schema:text@1": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2"
+    "schema:scan-plan@1": "sha256:7c10c2b2794c9461b0ca3abe0dc330fca408dabe7199ab1b25ca2d702dfca68d"
+    "provider:deep_agents@latest": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1"
+    "model:default@latest": "sha256:062f4b1075e4d0b72b2609271a4b631b4ea149a309642ec84bf639f22456d3d6"
+    "transfer_profile:standard@1": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4"
+    "schema:sdk-list@1": "sha256:6d4917d069dadb643222d2ce4bb4133ba6ee8fee8b1b3748e93b77a7b271d9fd"
+    "check:unique_keys@1": "sha256:9ab1ccfe749b1ca82899672ab6d68a719fd5c9efd6181aa979788d6e09d0f615"
+    "model:default@1": "sha256:062f4b1075e4d0b72b2609271a4b631b4ea149a309642ec84bf639f22456d3d6"
+    "contract_profile:sdk-list@1": "sha256:b52b5413032e1ebb9453446977051116337b8080ff6d0111d349bb857f453783"
+    "schema:sdk-stats@1": "sha256:1a027917629aea26276f02b0069d3c91725c23029d5fc22ad84610ace4e6506d"
   graph:
     order: [plan, scan_quick, scan_deep, triage, merge, audit]
     transfer_rows: 13

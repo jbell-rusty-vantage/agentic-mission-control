@@ -1,0 +1,9 @@
+# 06's body of the scripted model as it ships at build step 2 (06, 7.4.6).
+ref: "model:default@1"
+body:
+  kind: scripted
+  scripts:
+    default:                               # for a stage the map does not name
+      replies:
+        - text: "No script names this stage."
+      when_exhausted: stop

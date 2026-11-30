@@ -16,6 +16,17 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from mission_control.domain.engine.compiler.manifest_types import (
+    FACT_TYPES,
+    FORMS,
+    GATED_TOOL_CLASSES,
+    INPUT_FORMS,
+    JOIN_WORDS,
+    PLACEMENTS,
+    ROUTE_MODES,
+    SEVERITIES,
+)
+
 REF_PATTERN = r"^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$"
 KEY_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,63}$"
 CEL_KEY_PATTERN = r"^[a-z][a-z0-9_]{0,63}$"
@@ -24,9 +35,6 @@ MEDIA_TYPE_PATTERN = (
     r"^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$"
 )
 
-FORMS = ["text", "structured", "file", "collection", "code_change", "receipt"]
-GATED_TOOL_CLASSES = ["shell", "file_tools", "mcp_tools", "host_tools", "network", "computer_use"]
-FACT_TYPES = ["boolean", "integer", "number", "string", "list_of_string"]
 PLACES = ("manifest", "workflow", "workflow_input", "stage", "environment", "binding", "output")
 
 _REF = {"type": "string", "pattern": REF_PATTERN}
@@ -50,7 +58,7 @@ _ON_OUTCOME = {
 
 _JOIN = {
     "if": {"type": "string"},
-    "then": {"enum": ["all", "any", "first", "all_settled"]},
+    "then": {"enum": list(JOIN_WORDS)},
     "else": {
         "type": "object",
         "minProperties": 1,
@@ -106,7 +114,7 @@ _BASE: dict[str, Any] = {
                 "fail_fast": {"type": "boolean"},
                 "gated_tool_classes": {
                     "type": "array",
-                    "items": {"enum": GATED_TOOL_CLASSES},
+                    "items": {"enum": list(GATED_TOOL_CLASSES)},
                 },
                 "purpose": {"enum": ["analysis"]},
                 "stages": {
@@ -122,7 +130,7 @@ _BASE: dict[str, Any] = {
             "additionalProperties": False,
             "properties": {
                 "name": _KEY,
-                "form": {"enum": ["text", "structured", "file"]},
+                "form": {"enum": list(INPUT_FORMS)},
                 "schema": _REF,
                 "max_bytes": _POSITIVE,
                 "from": {"type": "string"},
@@ -172,14 +180,14 @@ _BASE: dict[str, Any] = {
                 "from_any": _STRINGS,
                 "collect": _STRINGS,
                 "select": _POINTER,
-                "placement": {"enum": ["inline", "file", "reference"]},
+                "placement": {"enum": list(PLACEMENTS)},
                 "required": {"type": "boolean"},
                 "needs": {
                     "type": "object",
                     "additionalProperties": False,
                     "properties": {
                         "fields": _STRINGS,
-                        "form": {"enum": FORMS},
+                        "form": {"enum": list(FORMS)},
                         "facts": _STRINGS,
                         "max_bytes": _POSITIVE,
                     },
@@ -193,7 +201,7 @@ _BASE: dict[str, Any] = {
             "properties": {
                 "name": _KEY,
                 "profile": _REF,
-                "form": {"enum": FORMS},
+                "form": {"enum": list(FORMS)},
                 "schema": _REF,
                 "media_type": {"type": "string", "pattern": MEDIA_TYPE_PATTERN},
                 "required": {"type": "boolean"},
@@ -207,7 +215,7 @@ _BASE: dict[str, Any] = {
                         "properties": {
                             "use": _REF,
                             "params": {"type": "object"},
-                            "severity": {"enum": ["block", "warn"]},
+                            "severity": {"enum": list(SEVERITIES)},
                         },
                     },
                 },
@@ -220,7 +228,7 @@ _BASE: dict[str, Any] = {
                         "properties": {
                             "name": _CEL_KEY,
                             "pointer": _POINTER,
-                            "type": {"enum": FACT_TYPES},
+                            "type": {"enum": list(FACT_TYPES)},
                         },
                     },
                 },
@@ -231,7 +239,7 @@ _BASE: dict[str, Any] = {
             "required": ["mode", "branches"],
             "additionalProperties": False,
             "properties": {
-                "mode": {"enum": ["exclusive", "multi"]},
+                "mode": {"enum": list(ROUTE_MODES)},
                 "branches": {
                     "type": "array",
                     "minItems": 1,

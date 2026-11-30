@@ -5,8 +5,8 @@ in one mapping, found on the event stream the parser composes.
     read_document(data, limit) -> ParsedDocument | YamlRefusal
 
 The seed catalog's item files and the Provider table's files are read by the same rules (03,
-section 2, rule 6). A plain scalar resolves by YAML 1.2's core schema, so `yes`, `on` and `0755`
-stay text. Pure.
+section 2, rule 6). A plain scalar resolves by YAML 1.2's core schema: `yes` and `on` stay text,
+and `0755` is the decimal integer 755 (an octal is written `0o755`). Pure.
 """
 
 from __future__ import annotations

@@ -9,11 +9,13 @@ is skipped with no finding (A1).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 
 from mission_control.domain.engine.compiler.compile_state import Compilation, PlannedStage
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
+from mission_control.domain.engine.compiler.fragment_places import (
+    find_matches,
+)
 from mission_control.domain.engine.compiler.manifest_parse import SYSTEM_FACTS
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
@@ -25,13 +27,8 @@ from mission_control.domain.engine.expressions import (
     FactTypes,
 )
 
-_NAMED = re.compile(r"^`([^`]+)`")
-_DOTTED = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
 
-
-def _facts_of(
-    state: Compilation, index: int, stage: PlannedStage
-) -> tuple[dict[str, FactType], set[str]]:
+def _facts_of(state: Compilation, stage: PlannedStage) -> tuple[dict[str, FactType], set[str]]:
     """The facts a stage offers, by `<stage key>.<fact>`, and those of them that are not whole."""
     facts: dict[str, FactType] = {}
     broken: set[str] = set()
@@ -63,14 +60,8 @@ Offered = Mapping[str, tuple[dict[str, FactType], set[str]]]
 def compile_expressions(state: Compilation) -> None:
     """Every expression of the base schema and of the fragments, each program kept under its
     pointer in its stage's programs or the workflow's."""
-    from mission_control.domain.engine.compiler.fragment_places import matches
-    from mission_control.domain.engine.compiler.graph_passes import _fragments
 
-    facts_by_stage = {
-        id(stage): _facts_of(state, index, stage)
-        for index, stage in enumerate(state.stages)
-        if stage.first
-    }
+    facts_by_stage = {id(stage): _facts_of(state, stage) for stage in state.stages if stage.first}
 
     def offered_by(
         stages: Sequence[PlannedStage],
@@ -95,9 +86,9 @@ def compile_expressions(state: Compilation) -> None:
             for b, branch in enumerate(route.branches):
                 where = join(stage.where, "routes", r, "branches", b, "when")
                 _one(state, stage, branch.when, where, with_own)
-    for fragment in _fragments(state):
+    for fragment in state.registries.fragments():
         for expression in fragment.expressions:
-            for found in matches(state, fragment.applies_to, expression.pointer):
+            for found in find_matches(state, fragment.applies_to, expression.pointer):
                 if not isinstance(found.value, str):
                     continue
                 holder = found.stage
@@ -105,7 +96,7 @@ def compile_expressions(state: Compilation) -> None:
                     continue
                 if expression.reads == "roots":
                     roots = {"": (dict(expression.roots), set[str]())}
-                    _one(state, holder, found.value, found.where, roots, flat=True)
+                    _one(state, holder, found.value, found.where, roots)
                 elif expression.reads == "body" and holder is not None:
                     inner = [s for s in state.stages if s.first and s.container == holder.address]
                     _one(state, holder, found.value, found.where, offered_by(inner))
@@ -119,8 +110,6 @@ def _one(
     text: str,
     where: JsonPointer,
     offered: Offered,
-    *,
-    flat: bool = False,
 ) -> None:
     facts: dict[FactName, FactType] = {}
     broken: set[str] = set()
@@ -145,7 +134,7 @@ def _one(
             "may declare it, and `check` judges it."
         )
         return
-    finding = _finding(state, text, where, result, {} if flat else offered)
+    finding = _finding(state, text, where, result)
     if finding is not None:
         state.add(finding, step=11, subject=stage.address if stage is not None else "")
 
@@ -156,20 +145,17 @@ def _reads_what_is_not_whole(state: Compilation, name: str, broken: set[str]) ->
     if name in broken:
         return True
     stage_key = name.partition(".")[0]
-    for index, stage in enumerate(state.stages):
+    for stage in state.stages:
         if stage.decl.key != stage_key or not stage.first:
             continue
-        if not stage.whole or any(i == index for i, _ in state.outputs_not_whole):
+        if not stage.whole or any(a == stage.address for a, _ in state.outputs_not_whole):
             return True
     return False
 
 
 def _read_name(text: str, error: ExpressionError) -> str:
-    named = _NAMED.match(error.message)
-    if named:
-        return named.group(1)
-    match = _DOTTED.match(text, error.offset)
-    return match.group(0) if match else text
+    """The name a FACT_UNKNOWN reads, as the Expression evaluator gives it."""
+    return error.name if error.name is not None else text
 
 
 def _finding(
@@ -177,20 +163,12 @@ def _finding(
     text: str,
     where: JsonPointer,
     error: ExpressionError,
-    offered: Mapping[str, tuple[dict[str, FactType], set[str]]],
 ) -> DraftFinding | None:
     field = where.rsplit("/", 1)[-1]
     if error.code == "FACT_UNKNOWN":
         name = _read_name(text, error)
         stage_key, _, rest = name.partition(".")
         producer = state.first_stage(stage_key)
-        if (
-            producer is not None
-            and stage_key in offered
-            and offered[stage_key][1]
-            and not producer.whole
-        ):
-            return None  # a fact of a stage that is not whole
         why = (
             "Expressions read facts only: declared facts, system facts and the facts a kind gives. "
             "They never read an output's body."
@@ -199,8 +177,6 @@ def _finding(
         if producer is not None:
             output = next((o for o in producer.decl.outputs if o.name == rest), None)
         if output is not None:
-            if output.facts is not None and not state.output_whole(producer, output.name):  # type: ignore[arg-type]
-                return None
             what = f"`{field}` reads `{name}`, an output of `{stage_key}`, which is not a fact."
             declared = [f"`{stage_key}.{f.name}`" for f in output.facts or ()]
             if len(declared) == 1:

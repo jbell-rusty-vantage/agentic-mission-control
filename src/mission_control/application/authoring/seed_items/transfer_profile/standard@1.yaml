@@ -1,0 +1,4 @@
+# The limits are 13's to ship; until 13 gives them, these are F0's fixture values (03, section 2,
+# "What ships"; a build question of 03).
+ref: "transfer_profile:standard@1"
+body: {inline_limit_bytes: 65536, largest_digest_bytes: 4096, largest_index_line_bytes: 512}

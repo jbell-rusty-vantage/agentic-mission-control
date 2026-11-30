@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from mission_control.domain.engine.compiler.compile_types import CodeEntry
 
-OWNER = "03"
+OWNER = "03-manifest-and-compiler"  # the owning specification's key (7.4)
 
 
 def _refusal(code: str, reasons: tuple[str, ...], meaning: str, change: str) -> CodeEntry:

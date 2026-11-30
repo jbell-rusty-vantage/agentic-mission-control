@@ -1,0 +1,9 @@
+# A7: only a missing fact is unknown. A fact given with another type than the program declares is
+# a fault of the caller, which `eval` raises; it is never read as missing.
+call: eval
+text: scan.sdk_count > 0
+facts:
+  scan.sdk_count: integer
+values:
+  scan.sdk_count: "3"
+raises: ExpressionFault

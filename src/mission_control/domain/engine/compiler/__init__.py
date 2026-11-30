@@ -4,14 +4,8 @@ A caller imports the public names from here: the compiler and its registries, th
 the manifest pointer, `judge_cell` and `provider_pointer`, and the types of 5 and 7.6.
 """
 
-from mission_control.domain.engine.compiler.canonical_json import (
-    Hash,
-    canonical_bytes,
-    hash_bytes,
-    hash_canonical,
-    to_json_value,
-)
-from mission_control.domain.engine.compiler.compile_state import LockBodyMissing, RegistryError
+from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.engine.compiler.compile_state import LockBodyMissing
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CatalogItem,
@@ -47,8 +41,8 @@ from mission_control.domain.engine.compiler.findings import (
     Refusal,
     Remedy,
     Warning,  # noqa: A004 (5.9's name)
-    refusal_detail,
-    remedy_json,
+    encode_remedy,
+    write_detail,
 )
 from mission_control.domain.engine.compiler.manifest_pointer import (
     PointerError,
@@ -56,9 +50,10 @@ from mission_control.domain.engine.compiler.manifest_pointer import (
     resolve_pointer,
 )
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Manifest, Ref
-from mission_control.domain.engine.compiler.registry.registries import (
+from mission_control.domain.engine.compiler.registry.compiler_registries import (
     CompilerRegistries,
     RegistrationError,
+    RegistryError,
     registries_of_03,
 )
 from mission_control.domain.engine.compiler.stage_cells import judge_cell, provider_pointer
@@ -106,14 +101,10 @@ __all__ = [
     "WorldNeed",
     "WorldRead",
     "apply_edit",
-    "canonical_bytes",
-    "hash_bytes",
-    "hash_canonical",
+    "encode_remedy",
     "judge_cell",
     "provider_pointer",
-    "refusal_detail",
     "registries_of_03",
-    "remedy_json",
     "resolve_pointer",
-    "to_json_value",
+    "write_detail",
 ]

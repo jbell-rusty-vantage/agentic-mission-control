@@ -1,15 +1,19 @@
 # 18.3: Any other second registration raises at start, and the error names it: a second
 # registration of a check.
+# `raises_naming`: the error names the second registration (18.3).
 expect:
   raises: RegistrationError
+  raises_naming: twice
 mode: draft
 manifest: f0.yaml
 seed: f0
 registrations:
   checks:
-  - &id001
-    name: twice
+  - name: twice
     owner: test
     phase: compile
     codes: []
-  - *id001
+  - name: twice
+    owner: test
+    phase: compile
+    codes: []

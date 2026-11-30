@@ -131,6 +131,17 @@ class SchemaFragment(Protocol):
     @property
     def allows_sources(self) -> frozenset[str]: ...
 
+    @property
+    def never_authored(self) -> Sequence[str]:
+        """The written forms of a selector that is never authored, as regular expressions
+        searched in a binding source (13 gives the forms; reading 18)."""
+        ...
+
+    def loosens(self, field: str, mine: object, theirs: object) -> bool:
+        """Whether an author's value of a field this fragment owns (13's `digest`) loosens the
+        contract profile's (A4's table; reading 18)."""
+        ...
+
     def facts_given(
         self, stage: StageDecl, world: CompileWorld | None
     ) -> Mapping[str, FactType]: ...
@@ -159,6 +170,10 @@ class StaticFragment:
     needs_output: bool = False
     opens_session: bool = False
     allows_sources: frozenset[str] = field(default_factory=frozenset)
+    never_authored: Sequence[str] = ()
+
+    def loosens(self, field: str, mine: object, theirs: object) -> bool:
+        return False
 
     def facts_given(self, stage: StageDecl, world: CompileWorld | None) -> Mapping[str, FactType]:
         return {}

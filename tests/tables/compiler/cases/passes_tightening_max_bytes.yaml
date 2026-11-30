@@ -1,5 +1,7 @@
 # 18.3: Earns nothing: `sdks` gains F1's profile, whose `max_bytes` is 20,000, and the author
 # writes 10,000; the lock holds an entry for the profile and each name its file reaches (SD-64).
+# `lock_hashes`: each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}),
+# computed from the item files by a script independent of the code (the lead's ledger).
 expect:
   outcome: passed
   refusals: []
@@ -13,6 +15,14 @@ expect:
     schema:sdk-list@1: schema:sdk-list@1
     check:unique_keys@1: check:unique_keys@1
     contract_profile:sdk-list@1: contract_profile:sdk-list@1
+  lock_hashes:
+    schema:text@1: sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2
+    provider:deep_agents@latest: sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1
+    model:default@latest: sha256:1dc734120a62eda037980791cfbeff2211c37e2430fa5f4675516bf367e97fde
+    transfer_profile:standard@1: sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4
+    schema:sdk-list@1: sha256:6d4917d069dadb643222d2ce4bb4133ba6ee8fee8b1b3748e93b77a7b271d9fd
+    check:unique_keys@1: sha256:9ab1ccfe749b1ca82899672ab6d68a719fd5c9efd6181aa979788d6e09d0f615
+    contract_profile:sdk-list@1: sha256:b52b5413032e1ebb9453446977051116337b8080ff6d0111d349bb857f453783
 mode: draft
 base: f0.yaml
 patch:

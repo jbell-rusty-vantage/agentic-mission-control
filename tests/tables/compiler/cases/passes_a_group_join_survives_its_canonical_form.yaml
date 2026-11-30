@@ -1,9 +1,22 @@
 # 18.3: A round trip of the graph's form, F1's `quorum` join rewritten as a `group` join: both
 # objects of `JoinRule` are told apart. It compiles nothing, so 05's refusal of `group` at step 2
 # does not bear on it.
+# 03 refuses no `group` join, so F1 so rewritten compiles to a graph, whose round trip is the case.
 expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
   round_trip: true
-  compiles: false
+  graph:
+    order:
+    - plan
+    - scan_quick
+    - scan_deep
+    - triage
+    - merge
+    - audit
+    transfer_rows: 13
 mode: draft
 base: f1.yaml
 text_edits:

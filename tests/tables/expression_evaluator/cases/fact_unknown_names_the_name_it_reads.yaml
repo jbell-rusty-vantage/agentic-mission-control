@@ -1,0 +1,12 @@
+# A7 step 5 and 5.9's FACT_UNKNOWN (`what`: the name the expression reads): `scan.sdks.size()`
+# reads `scan.sdks`, the longest dotted name, which is no fact; the error gives that name and where
+# it starts, so the compiler need not read it back out of the message (example 5 of 5.10).
+call: compile
+text: scan.sdks.size() > 0
+facts:
+  scan.sdk_count: integer
+error:
+  code: FACT_UNKNOWN
+  reason: null
+  offset: 0
+  name: scan.sdks

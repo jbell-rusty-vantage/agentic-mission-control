@@ -1,6 +1,8 @@
-# 18.4, A4: a field the author leaves out and the contract profile gives is set by
-# `contract_profile`; the author's smaller `max_bytes` tightens the profile and stays `stage` (F1's
-# `contract_profile:sdk-list@1`, 18.9). Nothing is refused.
+# 18.4, A4, row 2: F1's `scan.sdks` (18.9), `{name: sdks, profile: "contract_profile:sdk-list@1"}`
+# with the author's `max_bytes: 16000`. Each field the author leaves out and the contract profile
+# gives is set by `contract_profile`; the author's smaller `max_bytes` tightens the profile and is
+# set by `stage`; `required` and `requires`, which no layer gives, are A4's defaults, `built_in`.
+# Nothing is refused. The whole contract is compared.
 call: resolve_outputs
 stage:
   key: scan
@@ -58,18 +60,26 @@ items:
         additionalProperties: false
 outputs:
   sdks:
+    stage: scan
     profile: "contract_profile:sdk-list@1"
     form: structured
     schema: "schema:sdk-list@1"
+    media_type: null
+    required: true
     max_bytes: 16000
     checks: ["check:unique_keys@1"]
     facts:
       - {name: sdk_count, pointer: /sdk_count, type: integer}
+    digest: {}
+    requires: []
     set_by:
       profile: stage
       form: contract_profile
       schema: contract_profile
+      max_bytes: stage
+      required: built_in
       checks: contract_profile
       facts: contract_profile
-      max_bytes: stage
+      requires: built_in
+    standard: false
 findings: []

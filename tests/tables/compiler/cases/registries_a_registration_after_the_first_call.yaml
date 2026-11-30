@@ -1,7 +1,12 @@
 # 18.3: A registration after the first call is refused: a test check registered after F0 was
 # compiled once raises, and a second compile gives the same result (7.3 invariant 9).
+# `same_result`: F0 is compiled before the late registration, which raises naming the check,
+# and again after it: the two results are equal in canonical form (7.3 invariant 9). The late
+# check would refuse, so a registration stored before it raised would change the second result.
 expect:
   raises: RegistrationError
+  raises_naming: late
+  same_result: true
 mode: draft
 manifest: f0.yaml
 seed: f0
@@ -10,4 +15,13 @@ late_registrations:
   - name: late
     owner: test
     phase: compile
-    codes: []
+    codes:
+    - TEST_LATE
+    returns:
+    - code: TEST_LATE
+      where: ''
+      what: A check registered too late refuses.
+registrations:
+  codes:
+  - code: TEST_LATE
+    owner: test

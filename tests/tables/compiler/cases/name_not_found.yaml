@@ -1,5 +1,6 @@
 # 18.3: NAME_NOT_FOUND: `schema: "schema:sdk-list@9"`, a version the catalog fixture does not
 # hold.
+# `reads`: the World reader's loop over `needs` reads once (18.3).
 expect:
   outcome: refused
   refusals:
@@ -9,6 +10,7 @@ expect:
     edit: null
   open_items: []
   warnings: []
+  reads: 1
 mode: draft
 base: f0.yaml
 patch:

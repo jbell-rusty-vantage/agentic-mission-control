@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
-from mission_control.domain.engine.compiler.compile_state import RegistryError
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     Cell,
@@ -25,14 +24,23 @@ from mission_control.domain.engine.compiler.compile_types import (
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import (
     ContractResolver,
-    cell,
-    cell_ref,
-    provider_name,
+    read_cell,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Placement, Ref
-from mission_control.domain.engine.compiler.registry.registered_check import CellsCheck
+from mission_control.domain.engine.compiler.manifest_types import (
+    JsonPointer,
+    Placement,
+    Ref,
+    key_of,
+    name_ref,
+    split_ref,
+)
+from mission_control.domain.engine.compiler.refusal_texts import (
+    UNSTABLE_TEXT,
+    write_fit_remedy,
+)
+from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
 
 FORM_CELLS = {
     "structured": "return_structured",
@@ -48,32 +56,14 @@ FORM_NEEDS = {
 }
 
 
-def stage_pointer_of(where: str, stage: Address) -> str:
-    """The stage's own pointer, read off a pointer under it; else the top container's."""
-    marker = "/stages/"
-    index = where.rfind(marker)
-    if index >= 0:
-        tail = where[index + len(marker) :].split("/", 1)[0]
-        return where[: index + len(marker)] + tail
-    return f"/workflow/stages/{stage.rsplit('/', 1)[-1]}"
-
-
-def _fit_text(where: str, stage: Address) -> str:
-    key = stage.rsplit("/", 1)[-1]
-    return (
-        f"Run `fit {stage_pointer_of(where, stage)}` to see which providers pass, or run `{key}` "
-        "on one of them."
-    )
-
-
 def judge_cell(
     cell_read: Cell, where: JsonPointer, stage: Address, provider: Ref, need: str
 ) -> DraftFinding | None:
     """The rule of 11.2 as one function: a draft finding, or None when the cell is enough."""
-    key = stage.rsplit("/", 1)[-1]
-    name = str(provider).split("@", 1)[0]
+    key = key_of(stage)
+    name = name_ref(provider)
     cell_name = f"cell:{name.split(':', 1)[-1]}/{cell_read.name}"
-    remedy = Remedy(_fit_text(where, stage))
+    remedy = Remedy(write_fit_remedy(where, stage))
     if not cell_read.guarantee:
         if cell_read.level == "absent":
             what = f"Stage `{key}` would {need}. Provider `{name}` does not offer it."
@@ -87,7 +77,7 @@ def judge_cell(
                 f"`{cell_read.stability}` cell."
             )
             why = f"`{cell_name}` is `qualified` and `{cell_read.stability}`."
-            text = "A line on the launch plan; a launch policy may refuse it."
+            text = UNSTABLE_TEXT
             return DraftFinding(
                 "CELL_NOT_STABLE", cell_read.stability, where, what, why, Remedy(text)
             )
@@ -119,9 +109,9 @@ def provider_pointer(stage: ResolvedStage) -> JsonPointer:
     return stage.where
 
 
-def cells_at_pin(table: ProviderTableSlice, provider: Ref) -> ProviderCells | str:
+def read_cells_at_pin(table: ProviderTableSlice, provider: Ref) -> ProviderCells | str:
     """The provider's row at its pin, or why there is none: `not_in_table` or `not_at_pin`."""
-    name, _, version = str(provider).partition("@")
+    name, version = split_ref(provider)
     row = table.cells.get(name)
     if row is None:
         return "not_in_table"
@@ -211,7 +201,7 @@ def judge_stage(
     provider: Ref,
     world: CompileWorld,
     inline_limit: int | None,
-    cells_checks: Sequence[CellsCheck],
+    registries: CompilerRegistries,
     name_refusal: Callable[[Ref, JsonPointer], DraftFinding | None],
 ) -> StageJudgement:
     """A5's `check_stage_cells`, steps 0 to 6; the compiler completes the drafts (step 7)."""
@@ -221,7 +211,7 @@ def judge_stage(
     if unusable is not None:
         out.drafts.append(unusable)
         return out
-    row = cells_at_pin(world.provider_table, provider)  # 1.
+    row = read_cells_at_pin(world.provider_table, provider)  # 1.
     if isinstance(row, str):
         out.drafts.append(_no_cells(row, stage, provider, where, world.provider_table))
         return out
@@ -231,38 +221,34 @@ def judge_stage(
         name = FORM_CELLS.get(output.form)
         if name is not None:
             found = judge_cell(
-                cell(row, name), where, stage.address, provider, FORM_NEEDS[output.form]
+                read_cell(row, name), where, stage.address, provider, FORM_NEEDS[output.form]
             )
             if found is not None:
                 out.drafts.append(found)
     if stage.opens_session:  # 4.
         found = judge_cell(
-            cell(row, "submit_tool"), where, stage.address, provider, "reach the submit tool"
+            read_cell(row, "submit_tool"), where, stage.address, provider, "reach the submit tool"
         )
         if found is not None:
             out.drafts.append(found)
     gated = stage.environment.values.get("gated_tool_classes")
     for klass in gated.value if gated is not None and isinstance(gated.value, list | tuple) else ():
         found = judge_cell(
-            cell(row, f"approval_{klass}"), where, stage.address, provider, f"gate {klass}"
+            read_cell(row, f"approval_{klass}"), where, stage.address, provider, f"gate {klass}"
         )
         if found is not None:
             out.drafts.append(found)
-    for check in cells_checks:  # 6.
+    for check in registries.cells_checks():  # 6.
         for draft in check.run(stage, row, where, world):
-            if draft.code not in check.codes:
-                raise RegistryError(
-                    f"the check {check.name} returned {draft.code}, which its codes lack"
-                )
-            out.drafts.append(draft)
+            out.drafts.append(registries.accept(check, draft))
     return out
 
 
 def _no_cells(
     reason: str, stage: ResolvedStage, provider: Ref, where: JsonPointer, table: ProviderTableSlice
 ) -> DraftFinding:
-    key = stage.address.rsplit("/", 1)[-1]
-    name, _, version = str(provider).partition("@")
+    key = key_of(stage.address)
+    name, version = split_ref(provider)
     if reason == "not_in_table":
         what = f"Stage `{key}` runs on `{provider}`, which the Provider table does not hold."
         why = f"The Provider table has no row for `{name}`."
@@ -272,18 +258,5 @@ def _no_cells(
         what = f"Stage `{key}` runs on `{provider}`, which is not the Provider table's pin."
         why = f"The Provider table holds `{name}` at the pin `{pin}`; the stage names `{version}`."
     return DraftFinding(
-        "GUARANTEE_ABSENT", reason, where, what, why, Remedy(_fit_text(where, stage.address))
+        "GUARANTEE_ABSENT", reason, where, what, why, Remedy(write_fit_remedy(where, stage.address))
     )
-
-
-__all__ = [
-    "StageJudgement",
-    "cell",
-    "cell_ref",
-    "cells_at_pin",
-    "judge_cell",
-    "judge_needs",
-    "judge_stage",
-    "provider_name",
-    "provider_pointer",
-]

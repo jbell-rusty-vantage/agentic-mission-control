@@ -1,6 +1,7 @@
 # 18.3: SCHEMA_OUTSIDE_DIALECT: `$defs: {sdk: {$ref: "#/$defs/sdk"}}`, and
 # `/properties/sdks/items` replaced by `{$ref: "#/$defs/sdk"}` of `schema:sdk-list@1`; `what`
 # names the keyword and its pointer.
+# `what_has`: each text is found in the refusal's `what` (18.3).
 expect:
   outcome: refused
   refusals:
@@ -8,6 +9,9 @@ expect:
     reason: null
     where: /workflow/stages/scan/outputs/sdks/schema
     edit: null
+    what_has:
+    - '`$ref`'
+    - /$defs/sdk
   open_items: []
   warnings: []
 mode: draft

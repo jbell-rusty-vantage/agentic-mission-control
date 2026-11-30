@@ -20,14 +20,16 @@ from mission_control.domain.engine.compiler.compile_state import (
 from mission_control.domain.engine.compiler.compile_types import Edge
 from mission_control.domain.engine.compiler.edit_distance import nearest_one
 from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
-from mission_control.domain.engine.compiler.fragment_places import matches
-from mission_control.domain.engine.compiler.manifest_pointer import join, pointer_of
+from mission_control.domain.engine.compiler.fragment_places import find_matches
+from mission_control.domain.engine.compiler.manifest_pointer import join, make_pointer
 from mission_control.domain.engine.compiler.manifest_types import (
     KINDS,
     JsonPointer,
     StageInputBinding,
 )
-from mission_control.domain.engine.compiler.registry.registered_check import SchemaFragment
+from mission_control.domain.engine.compiler.refusal_texts import (
+    FACT_UNIQUE_WHY,
+)
 
 ONE_WORD_SOURCES = ("item", "knowledge", "records", "navigation")
 SELECTORS = ("inputs", "carry", "previous")
@@ -44,7 +46,7 @@ class Source:
     rest: str = ""  # after the stage's key, or the input's name
 
 
-def sources_of(stage: PlannedStage, binding: StageInputBinding) -> list[Source]:
+def list_sources(stage: PlannedStage, binding: StageInputBinding) -> list[Source]:
     base = join(stage.where, "inputs", binding.name) if stage.expanded_from is None else stage.where
     written: list[tuple[str, JsonPointer]] = []
     if binding.from_ is not None:
@@ -86,26 +88,33 @@ def _draft(
     return DraftFinding(code, reason, JsonPointer(where), what, why, Remedy(text, edit))
 
 
+def check_structure(state: Compilation) -> None:
+    """Passes 2 to 6, for `compile`, `compile_fragment` and `validate` alike, each pass marking
+    what it refuses as not whole before the next reads it."""
+    state.mark_from_findings()
+    expand_entries(state)  # 2
+    check_kinds(state)  # 3
+    check_keys_and_scope(state)  # 4
+    check_references(state)  # 5
+    check_cycles(state)  # 6
+    state.mark_from_findings()
+
+
 # --- 2 expand ------------------------------------------------------------------------------------
 
 
 def expand_entries(state: Compilation) -> None:
     """For each entry a fragment owns that has an `expand`, the stages it returns join the
     container of that entry, each with `expanded_from` set. The document is not changed."""
-    fragments = [f for f in _fragments(state) if f.expands]
+    fragments = [f for f in state.registries.fragments() if f.expands]
     for fragment in fragments:
         assert fragment.expands is not None
-        for found in matches(state, fragment.applies_to, fragment.expands):
+        for found in find_matches(state, fragment.applies_to, fragment.expands):
             if not isinstance(found.value, dict):
                 continue
             container = found.stage.container if found.stage is not None else ""
             decls = fragment.expand(found.value, found.where)
             state.add_expanded(decls, found.where, container)  # type: ignore[arg-type]
-
-
-def _fragments(state: Compilation) -> list[SchemaFragment]:
-    kinds = [state.registries.fragment(e.kind) for e in state.registries.kinds()]
-    return [f for f in kinds if f is not None] + list(state.registries.place_fragments())
 
 
 # --- 3 kinds -------------------------------------------------------------------------------------
@@ -163,7 +172,7 @@ def _key_duplicate(state: Compilation, reason: str, where: str, name: str, at: l
     what = f"Two entries share the name `{name}`: the entries at positions {shown}."
     why = "A key is one part of an address, so it is unique where it is written."
     if reason == "fact":
-        why = "A fact is read as `<stage key>.<fact>`, so its name is unique in its stage."
+        why = FACT_UNIQUE_WHY
     state.add(_draft("KEY_DUPLICATE", reason, where, what, why, "Rename one of them."), step=4)
 
 
@@ -177,7 +186,7 @@ def _containers(state: Compilation) -> dict[str, list[PlannedStage]]:
 
 def check_keys_and_scope(state: Compilation) -> None:
     for members in _containers(state).values():
-        list_where = pointer_of(state.document, members[0].path[:-1])
+        list_where = make_pointer(state.document, members[0].path[:-1])
         for key, at in _duplicates([s.decl.key for s in members]).items():
             _key_duplicate(state, "stage", list_where, key, at)
             for i in at:
@@ -187,46 +196,46 @@ def check_keys_and_scope(state: Compilation) -> None:
         for name, at in _duplicates(names).items():
             _key_duplicate(state, "input", "/workflow/inputs", name, at)
             state.inputs_not_whole.add(name)
-    for index, stage in enumerate(state.stages):
+    for stage in state.stages:
         decl = stage.decl
         if stage.expanded_from is None:
-            _stage_duplicates(state, index, stage)
+            _stage_duplicates(state, stage)
         allows = _allows(state, stage)
         for binding in decl.inputs:
-            for source in sources_of(stage, binding):
+            for source in list_sources(stage, binding):
                 found = _source_finding(state, stage, source, allows)
                 if found is not None:
                     state.add(found, step=4)
-                    state.bindings_not_whole.add((index, binding.name))
+                    state.bindings_not_whole.add((stage.address, binding.name))
 
 
-def _stage_duplicates(state: Compilation, index: int, stage: PlannedStage) -> None:
+def _stage_duplicates(state: Compilation, stage: PlannedStage) -> None:
     decl = stage.decl
     for name, at in _duplicates([b.name for b in decl.inputs]).items():
         _key_duplicate(state, "binding", join(stage.where, "inputs"), name, at)
-        state.bindings_not_whole.add((index, name))
+        state.bindings_not_whole.add((stage.address, name))
     for name, at in _duplicates([o.name for o in decl.outputs]).items():
         _key_duplicate(state, "output", join(stage.where, "outputs"), name, at)
-        state.outputs_not_whole.add((index, name))
+        state.outputs_not_whole.add((stage.address, name))
     seen: dict[str, str] = {}
     for output in decl.outputs:
         facts = [f.name for f in output.facts or ()]
         where = join(stage.where, "outputs", output.name, "facts")
         for name, at in _duplicates(facts).items():
             _key_duplicate(state, "fact", where, name, at)
-            state.outputs_not_whole.add((index, output.name))
+            state.outputs_not_whole.add((stage.address, output.name))
         for name in dict.fromkeys(facts):
             if name in seen and seen[name] != output.name:
                 what = (
                     f"The fact `{name}` is declared by the outputs `{seen[name]}` "
                     f"and `{output.name}`."
                 )
-                why = "A fact is read as `<stage key>.<fact>`, so its name is unique in its stage."
+                why = FACT_UNIQUE_WHY
                 state.add(
                     _draft("KEY_DUPLICATE", "fact", where, what, why, "Rename one of them."),
                     step=4,
                 )
-                state.outputs_not_whole.add((index, output.name))
+                state.outputs_not_whole.add((stage.address, output.name))
             seen.setdefault(name, output.name)
 
 
@@ -238,8 +247,8 @@ def _allows(state: Compilation, stage: PlannedStage) -> frozenset[str]:
 def _never_authored(state: Compilation, text: str) -> bool:
     """A selector that is never authored, in the written forms its owner (13) gives them: a
     fragment that declares `never_authored`, a list of regular expressions."""
-    for fragment in _fragments(state):
-        for pattern in getattr(fragment, "never_authored", ()):
+    for fragment in state.registries.fragments():
+        for pattern in fragment.never_authored:
             if re.search(pattern, text):
                 return True
     return False
@@ -358,17 +367,17 @@ def _keys_visible(state: Compilation, stage: PlannedStage) -> list[str]:
 
 
 def check_references(state: Compilation) -> None:
-    for index, stage in enumerate(state.stages):
+    for stage in state.stages:
         decl = stage.decl
         keys = _keys_visible(state, stage)
         for binding in decl.inputs:
-            for source in sources_of(stage, binding):
-                if (index, binding.name) in state.bindings_not_whole:
+            for source in list_sources(stage, binding):
+                if (stage.address, binding.name) in state.bindings_not_whole:
                     break
                 found = _reference_finding(state, stage, source, keys)
                 if found is not None:
                     state.add(found, step=5)
-                    state.bindings_not_whole.add((index, binding.name))
+                    state.bindings_not_whole.add((stage.address, binding.name))
         if stage.expanded_from is not None:
             continue
         for i, key in enumerate(decl.after):
@@ -442,7 +451,7 @@ def _route_ref(
     stage.whole = False
 
 
-def offered_outputs(state: Compilation, producer: PlannedStage) -> set[str]:
+def list_offered_outputs(state: Compilation, producer: PlannedStage) -> set[str]:
     """What a stage offers a binding: its declared outputs, its kind's standard outputs, and what
     its kind's fragment promises."""
     offered: set[str] = {str(o.name) for o in producer.decl.outputs}
@@ -480,7 +489,7 @@ def _reference_finding(
         return None  # pass 4 refused it, and only that
     declared = [o.name for o in producer.decl.outputs]
     fragment = state.registries.fragment(producer.decl.kind)
-    if source.rest in offered_outputs(state, producer):
+    if source.rest in list_offered_outputs(state, producer):
         return None
     if state.world is None and fragment is not None and fragment.callee is not None:
         state.not_checked.append(
@@ -507,11 +516,11 @@ def _reference_finding(
 def _fragment_references(state: Compilation) -> None:
     """Every `stage` and `output` reference a fragment declares resolves (R-03-13); a
     `catalog_item` reference is a name of pass 7."""
-    for fragment in _fragments(state):
+    for fragment in state.registries.fragments():
         for reference in fragment.references:
             if reference.to == "catalog_item":
                 continue
-            for found in matches(state, fragment.applies_to, reference.pointer):
+            for found in find_matches(state, fragment.applies_to, reference.pointer):
                 if not isinstance(found.value, str):
                     continue
                 consumer = found.stage
@@ -532,14 +541,14 @@ def _fragment_references(state: Compilation) -> None:
                     continue
                 stage_key, _, output = found.value.partition(".")
                 producer, _ = state.find_stage(stage_key, consumer)
-                if producer is not None and output in offered_outputs(state, producer):
+                if producer is not None and output in list_offered_outputs(state, producer):
                     continue
                 if producer is None:
                     near = nearest_one(stage_key, every)
                     value = f"{near}.{output}" if near is not None else None
                     text = f"Name `{value}`." if value else "Name an output that exists."
                 else:
-                    names = sorted(offered_outputs(state, producer))
+                    names = sorted(list_offered_outputs(state, producer))
                     near = nearest_one(output, names)
                     value = f"{stage_key}.{near}" if near is not None else None
                     text = f"Name `{value}`." if value else "Name an output that exists."
@@ -581,9 +590,9 @@ def _arcs(state: Compilation) -> list[_Arc]:
         if not stage.first:
             continue
         for binding in stage.decl.inputs:
-            if (t, binding.name) in state.bindings_not_whole:
+            if (stage.address, binding.name) in state.bindings_not_whole:
                 continue
-            for source in sources_of(stage, binding):
+            for source in list_sources(stage, binding):
                 if source.form != "output":
                     continue
                 s = target(source.stage, stage)
@@ -787,7 +796,8 @@ __all__ = [
     "check_keys_and_scope",
     "check_kinds",
     "check_references",
+    "check_structure",
     "expand_entries",
-    "offered_outputs",
-    "sources_of",
+    "list_offered_outputs",
+    "list_sources",
 ]

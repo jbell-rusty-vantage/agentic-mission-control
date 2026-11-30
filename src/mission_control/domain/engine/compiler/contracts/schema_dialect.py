@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from mission_control.domain.engine.compiler.manifest_pointer import escape, split
+
 ALLOWED = frozenset(
     {
         "type",
@@ -42,16 +44,6 @@ TYPES = frozenset({"object", "array", "string", "integer", "number", "boolean", 
 FORMATS = frozenset({"date", "date-time", "uri", "uuid"})
 DIALECT_SCHEMA = "https://json-schema.org/draft/2020-12/schema"
 DEFS_PREFIX = "#/$defs/"
-
-
-def _escape(token: str) -> str:
-    return token.replace("~", "~0").replace("/", "~1")
-
-
-def _split(pointer: str) -> list[str]:
-    if pointer == "":
-        return []
-    return [t.replace("~1", "/").replace("~0", "~") for t in pointer[1:].split("/")]
 
 
 def is_object_schema(schema: Mapping[str, object]) -> bool:
@@ -84,7 +76,7 @@ def _walk(
     if not isinstance(schema, Mapping):
         return
     for keyword, value in schema.items():
-        here = f"{at}/{_escape(str(keyword))}"
+        here = f"{at}/{escape(str(keyword))}"
         if keyword not in ALLOWED:
             found.append((str(keyword), here))
             continue
@@ -111,13 +103,13 @@ def _walk(
     properties = schema.get("properties")
     if isinstance(properties, Mapping):
         for name, sub in properties.items():
-            _walk(sub, f"{at}/properties/{_escape(str(name))}", found, names, recursive)
+            _walk(sub, f"{at}/properties/{escape(str(name))}", found, names, recursive)
     if "items" in schema:
         _walk(schema["items"], f"{at}/items", found, names, recursive)
     defs = schema.get("$defs")
     if at_root and isinstance(defs, Mapping):
         for name, sub in defs.items():
-            _walk(sub, f"{at}/$defs/{_escape(str(name))}", found, names, recursive)
+            _walk(sub, f"{at}/$defs/{escape(str(name))}", found, names, recursive)
 
 
 def _type_allowed(value: object) -> bool:
@@ -184,7 +176,7 @@ def schema_at(document: Mapping[str, object], pointer: str) -> Mapping[str, obje
     name in `properties` of an object schema or a position in an array schema (A4); None when the
     schema shows it cannot exist."""
     node = _follow(document, document)
-    for token in _split(pointer):
+    for token in split(pointer):
         if node is None:
             return None
         properties = node.get("properties")

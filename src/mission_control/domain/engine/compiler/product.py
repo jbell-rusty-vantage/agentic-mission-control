@@ -3,8 +3,7 @@ nothing refused and nothing is open, the compiled graph `GraphIR`, the lock in `
 transfer table.
 
 The graph holds exact refs throughout; the ref as the author wrote it stays in the lock.
-`GraphIR.hash`
-is the hash of every other member in canonical form, which makes R-03-40 testable.
+`GraphIR.hash` is the hash of every other member in canonical form, which makes R-03-40 testable.
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Mapping
 
-from mission_control.domain.engine.compiler.canonical_json import hash_canonical
+from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.engine.compiler.compile_state import Compilation, PlannedStage
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
@@ -28,10 +27,10 @@ from mission_control.domain.engine.compiler.compile_types import (
     ResolvedOutputContract,
     TransferRow,
 )
+from mission_control.domain.engine.compiler.contracts.contract_resolver import narrow_promise
+from mission_control.domain.engine.compiler.layer_rules import REF_SETTINGS
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import Ref
-
-REF_SETTINGS = ("provider", "model", "transfer.profile")
 
 
 def build_product(state: Compilation) -> CompileResult:
@@ -146,7 +145,7 @@ def _graph_stage(state: Compilation, stage: PlannedStage) -> GraphStage:
         kind=decl.kind,
         kind_fields=dict(decl.kind_fields),
         environment=_environment(state, stage.environment),
-        expanded_from=None,
+        expanded_from=stage.expanded_from,
         join=decl.join if decl.join is not None else "all",
         incoming=tuple(e for e in state.edges if e.target == stage.address),
         bindings=tuple(bindings),
@@ -159,7 +158,7 @@ def _graph_stage(state: Compilation, stage: PlannedStage) -> GraphStage:
         on_fail=_outcome(decl.on_fail),
         outputs=tuple(_output(state, o) for o in outputs),
         programs={k: v for k, v in stage.programs.items() if k not in base_programs},
-        children=(),
+        children=tuple(s.address for s in state.stages if s.first and s.container == stage.address),
     )
 
 
@@ -172,8 +171,8 @@ def _outcome(value: object) -> str | Mapping[str, str] | None:
 
 
 def _transfer_rows(state: Compilation, stages: list[PlannedStage]) -> list[TransferRow]:
-    """One row for each source of a `from` or `from_any` binding, one for a `collect` (A8 "
-    "step 4)."""
+    """One row for each source of a `from` or `from_any` binding, and one for a `collect` (A8
+    step 4)."""
     rows: list[TransferRow] = []
     for stage in stages:
         for need in stage.needs:
@@ -195,11 +194,7 @@ def _transfer_rows(state: Compilation, stages: list[PlannedStage]) -> list[Trans
                 placement = planned[i] if i < len(planned) else None
                 form = source.promise.form
                 if need.select is not None and source.promise.schema is not None:
-                    from mission_control.domain.engine.compiler.contracts.contract_resolver import (
-                        _narrow,
-                    )
-
-                    form = _narrow(source.promise, need.select).form
+                    form = narrow_promise(source.promise, need.select).form
                 rows.append(
                     TransferRow(
                         stage.address,

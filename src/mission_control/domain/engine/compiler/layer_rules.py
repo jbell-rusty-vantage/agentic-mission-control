@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any
 
 from mission_control.domain.engine.compiler.compile_state import Compilation, PlannedStage
 from mission_control.domain.engine.compiler.compile_types import (
@@ -23,10 +23,19 @@ from mission_control.domain.engine.compiler.compile_types import (
     LayerValues,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
-from mission_control.domain.engine.compiler.fragment_places import match, matches, places
+from mission_control.domain.engine.compiler.fragment_places import (
+    find_matches,
+    list_places,
+    match_pattern,
+)
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
-from mission_control.domain.engine.compiler.names_and_lock import item_of
+from mission_control.domain.engine.compiler.names_and_lock import find_item
+from mission_control.domain.engine.compiler.registry.registered_check import (
+    SchemaFragment,
+    Setting,
+    SettingRule,
+)
 
 LAYER_ORDER: tuple[Layer, ...] = (
     "built_in",
@@ -43,75 +52,77 @@ LAYER_ORDER: tuple[Layer, ...] = (
 
 
 @dataclass(frozen=True)
-class Written:
+class LayerWrite:
     layer: Layer
     value: object
     where: JsonPointer
 
 
-class AnySetting(Protocol):
-    @property
-    def name(self) -> str: ...
-
-    @property
-    def rule(self) -> str: ...
-
-    def bottom(self, world: CompileWorld | None) -> object | None: ...
-
-    def narrows(self, nearer: object, inherited: object) -> bool: ...
-
-    def merge(
-        self, items: Sequence[object], dropped: Sequence[str], nearer: object
-    ) -> tuple[Sequence[object], Sequence[str]]: ...
-
-
 @dataclass(frozen=True)
-class BaseSetting:
-    """A setting of the base schema (5.5): its rule, and its bottom when no layer sets it."""
+class SingleSetting:
+    """A setting of the base schema whose nearest layer wins (5.5), with its bottom."""
 
     name: str
-    rule: str  # single or authority
+    pointer: str
     default: object | None = None
+    rule: SettingRule = "single"
 
     def bottom(self, world: CompileWorld | None) -> object | None:
         return self.default
 
     def narrows(self, nearer: object, inherited: object) -> bool:
-        if self.name == "max_sessions":
-            return isinstance(nearer, int) and isinstance(inherited, int) and nearer <= inherited
-        if self.name == "gated_tool_classes":
-            return set(_seq(inherited)) <= set(_seq(nearer))
         return True
 
     def merge(
         self, items: Sequence[object], dropped: Sequence[str], nearer: object
     ) -> tuple[Sequence[object], Sequence[str]]:
-        return [*items, *_seq(nearer)], dropped
+        return items, dropped
+
+
+@dataclass(frozen=True)
+class CeilingSetting(SingleSetting):
+    """`max_sessions`: an authority setting that narrows when not above the inherited ceiling."""
+
+    rule: SettingRule = "authority"
+
+    def narrows(self, nearer: object, inherited: object) -> bool:
+        return isinstance(nearer, int) and isinstance(inherited, int) and nearer <= inherited
+
+
+@dataclass(frozen=True)
+class ClassesSetting(SingleSetting):
+    """`gated_tool_classes`: an authority setting that narrows when a superset of the inherited
+    classes."""
+
+    rule: SettingRule = "authority"
+
+    def narrows(self, nearer: object, inherited: object) -> bool:
+        return set(_seq(inherited)) <= set(_seq(nearer))
 
 
 def _seq(value: object) -> Sequence[object]:
     return value if isinstance(value, list | tuple) else ()
 
 
-WORKFLOW_SETTINGS = (
-    BaseSetting("provider", "single"),
-    BaseSetting("model", "single"),
-    BaseSetting("fail_fast", "single", False),
-    BaseSetting("transfer.profile", "single"),
-    BaseSetting("max_sessions", "authority"),
-    BaseSetting("gated_tool_classes", "authority", ()),
+WORKFLOW_SETTINGS: tuple[Setting, ...] = (
+    SingleSetting("provider", "environment/provider"),
+    SingleSetting("model", "environment/model"),
+    SingleSetting("fail_fast", "fail_fast", False),
+    SingleSetting("transfer.profile", "transfer/profile"),
+    CeilingSetting("max_sessions", "environment/max_sessions"),
+    ClassesSetting("gated_tool_classes", "gated_tool_classes", ()),
 )
-STAGE_SETTINGS = (
-    BaseSetting("attempts", "single", 1),
-    BaseSetting("on_reject", "single"),
-    BaseSetting("on_fail", "single"),
+STAGE_SETTINGS: tuple[Setting, ...] = (
+    SingleSetting("attempts", "attempts", 1),
+    SingleSetting("on_reject", "on_reject"),
+    SingleSetting("on_fail", "on_fail"),
 )
 REF_SETTINGS = ("provider", "model", "transfer.profile")
 
 
 def combine(
-    setting: AnySetting,
-    by_layer: Sequence[Written],
+    setting: Setting,
+    by_layer: Sequence[LayerWrite],
     state: Compilation,
     widened: str,
     subject: str,
@@ -175,8 +186,8 @@ def _show(value: object) -> str:
 # --- what each layer writes ----------------------------------------------------------------------
 
 
-def _base_workflow(state: Compilation) -> dict[str, Written]:
-    written: dict[str, Written] = {}
+def _base_workflow(state: Compilation) -> dict[str, LayerWrite]:
+    written: dict[str, LayerWrite] = {}
     if state.manifest is None:
         return written
     workflow = state.manifest.workflow
@@ -185,17 +196,17 @@ def _base_workflow(state: Compilation) -> dict[str, Written]:
         for name in ("provider", "model", "max_sessions"):
             value = getattr(environment, name)
             if value is not None:
-                written[name] = Written("workflow", value, join("/workflow/environment", name))
+                written[name] = LayerWrite("workflow", value, join("/workflow/environment", name))
     if workflow.transfer is not None and workflow.transfer.profile is not None:
-        written["transfer.profile"] = Written(
+        written["transfer.profile"] = LayerWrite(
             "workflow", workflow.transfer.profile, JsonPointer("/workflow/transfer/profile")
         )
     if workflow.fail_fast is not None:
-        written["fail_fast"] = Written(
+        written["fail_fast"] = LayerWrite(
             "workflow", workflow.fail_fast, JsonPointer("/workflow/fail_fast")
         )
     if workflow.gated_tool_classes:
-        written["gated_tool_classes"] = Written(
+        written["gated_tool_classes"] = LayerWrite(
             "workflow",
             tuple(workflow.gated_tool_classes),
             JsonPointer("/workflow/gated_tool_classes"),
@@ -203,8 +214,8 @@ def _base_workflow(state: Compilation) -> dict[str, Written]:
     return written
 
 
-def _base_stage(stage: PlannedStage) -> dict[str, Written]:
-    written: dict[str, Written] = {}
+def _base_stage(stage: PlannedStage) -> dict[str, LayerWrite]:
+    written: dict[str, LayerWrite] = {}
     decl = stage.decl
     own = stage.expanded_from is None
     if decl.environment is not None:
@@ -212,34 +223,35 @@ def _base_stage(stage: PlannedStage) -> dict[str, Written]:
             value = getattr(decl.environment, name)
             if value is not None:
                 where = join(stage.where, "environment", name) if own else stage.where
-                written[name] = Written("stage", value, where)
+                written[name] = LayerWrite("stage", value, where)
     for name in ("attempts", "on_reject", "on_fail"):
         value = getattr(decl, name)
         if value is not None:
-            written[name] = Written("stage", value, join(stage.where, name) if own else stage.where)
+            written[name] = LayerWrite(
+                "stage", value, join(stage.where, name) if own else stage.where
+            )
     return written
 
 
-def _fragment_settings(state: Compilation) -> list[tuple[Any, Any]]:
-    from mission_control.domain.engine.compiler.graph_passes import _fragments
+def _fragment_settings(state: Compilation) -> list[tuple[SchemaFragment, Setting]]:
 
-    return [(f, s) for f in _fragments(state) for s in f.settings]
+    return [(f, s) for f in state.registries.fragments() for s in f.settings]
 
 
 def _setting_layers(
-    state: Compilation, settings: list[tuple[Any, Any]]
-) -> tuple[dict[str, Written], dict[int, dict[str, Written]]]:
+    state: Compilation, settings: list[tuple[SchemaFragment, Setting]]
+) -> tuple[dict[str, LayerWrite], dict[int, dict[str, LayerWrite]]]:
     """What the workflow and each stage write of each fragment's setting, by setting name."""
-    workflow: dict[str, Written] = {}
-    by_stage: dict[int, dict[str, Written]] = {}
+    workflow: dict[str, LayerWrite] = {}
+    by_stage: dict[int, dict[str, LayerWrite]] = {}
     for fragment, setting in settings:
-        for place in places(state, fragment.applies_to):
-            for found in match(state, place, setting.pointer):
+        for place in list_places(state, fragment.applies_to):
+            for found in match_pattern(state, place, setting.pointer):
                 if place.stage is None:
-                    workflow[setting.name] = Written("workflow", found.value, found.where)
+                    workflow[setting.name] = LayerWrite("workflow", found.value, found.where)
                 else:
                     index = state.index_of(place.stage)
-                    by_stage.setdefault(index, {})[setting.name] = Written(
+                    by_stage.setdefault(index, {})[setting.name] = LayerWrite(
                         "stage", found.value, found.where
                     )
     return workflow, by_stage
@@ -249,13 +261,12 @@ def _profile_layers(
     state: Compilation,
 ) -> tuple[list[tuple[Layer, dict[str, object], JsonPointer]], dict[int, list[Any]]]:
     """The values each profile layer gives, from the item a key a fragment declares names."""
-    from mission_control.domain.engine.compiler.graph_passes import _fragments
 
     workflow: list[tuple[Layer, dict[str, object], JsonPointer]] = []
     by_stage: dict[int, list[tuple[Layer, dict[str, object], JsonPointer]]] = {}
-    for fragment in _fragments(state):
+    for fragment in state.registries.fragments():
         for key in fragment.layers:
-            for found in matches(state, fragment.applies_to, key.pointer):
+            for found in find_matches(state, fragment.applies_to, key.pointer):
                 if not isinstance(found.value, str):
                     continue
                 item = state.items.get(Ref(found.value))
@@ -270,33 +281,33 @@ def _profile_layers(
     return workflow, by_stage
 
 
-def _ordered(entries: Sequence[Written]) -> list[Written]:
+def _ordered(entries: Sequence[LayerWrite]) -> list[LayerWrite]:
     return sorted(entries, key=lambda w: LAYER_ORDER.index(w.layer))
 
 
 def combine_layers(state: Compilation) -> None:
     widened = "PLANNER_GRAPH_TOO_WIDE" if state.host is not None else "ENVIRONMENT_WIDENED"
     fragment_settings = _fragment_settings(state)
-    settings: list[AnySetting] = [*WORKFLOW_SETTINGS]
+    settings: list[Setting] = [*WORKFLOW_SETTINGS]
     settings += [s for _, s in fragment_settings]
-    stage_only: list[AnySetting] = [*STAGE_SETTINGS]
+    stage_only: list[Setting] = [*STAGE_SETTINGS]
     workflow_written = _base_workflow(state)
     fragment_workflow, fragment_stages = _setting_layers(state, fragment_settings)
     workflow_written.update(fragment_workflow)
     profiles_workflow, profiles_stage = _profile_layers(state)
 
-    def from_profiles(entries: Sequence[Any], name: str) -> list[Written]:
+    def from_profiles(entries: Sequence[Any], name: str) -> list[LayerWrite]:
         return [
-            Written(layer, values[name], where)
+            LayerWrite(layer, values[name], where)
             for layer, values, where in entries
             if name in values
         ]
 
-    host: dict[str, Written] = {}
+    host: dict[str, LayerWrite] = {}
     if state.host is not None:
         _host_items(state)
         for name, value in state.host.environment.values.items():
-            host[name] = Written("host_stage", value.value, JsonPointer(""))
+            host[name] = LayerWrite("host_stage", value.value, JsonPointer(""))
     values: dict[str, EffectiveValue] = {}
     for setting in settings:
         layers = from_profiles(profiles_workflow, setting.name)
@@ -327,7 +338,7 @@ def combine_layers(state: Compilation) -> None:
             if any(w.layer == "host_stage" for w in layers):
                 # A fragment stage on the host's values: a finding about them points at the stage.
                 layers = [
-                    Written(w.layer, w.value, stage.where) if w.layer == "host_stage" else w
+                    LayerWrite(w.layer, w.value, stage.where) if w.layer == "host_stage" else w
                     for w in layers
                 ]
             effective = combine(setting, _ordered(layers), state, widened, stage.address)
@@ -347,7 +358,7 @@ def _host_items(state: Compilation) -> None:
     for value in state.host.environment.values.values():
         if isinstance(value.value, str) and "@" in value.value:
             ref = Ref(value.value)
-            item = item_of(world, ref)
+            item = find_item(world, ref)
             if item is not None:
                 state.items.setdefault(ref, item)
                 if world is not None and world.lock is not None and ref in world.lock.entries:

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal, NewType
+from typing import ClassVar, Literal, NewType, get_args
 
 from mission_control.domain.engine.expressions import FactType
 
@@ -28,6 +28,33 @@ Severity = Literal["block", "warn"]
 RouteMode = Literal["exclusive", "multi"]
 JoinWord = Literal["all", "any", "first", "all_settled"]
 Owned = Mapping[str, object]
+
+# Each closed set once: the members of its Literal.
+FORMS: tuple[str, ...] = get_args(Form)
+INPUT_FORMS: tuple[str, ...] = get_args(InputForm)
+GATED_TOOL_CLASSES: tuple[str, ...] = get_args(GatedToolClass)
+PLACEMENTS: tuple[Placement, ...] = get_args(Placement)
+SEVERITIES: tuple[str, ...] = get_args(Severity)
+ROUTE_MODES: tuple[str, ...] = get_args(RouteMode)
+JOIN_WORDS: tuple[str, ...] = get_args(JoinWord)
+FACT_TYPES: tuple[str, ...] = get_args(FactType)
+
+
+def split_ref(ref: str) -> tuple[str, str]:
+    """A ref's `kind:id` and its version (`latest` for a moving name)."""
+    name, _, version = ref.partition("@")
+    return name, version
+
+
+def name_ref(ref: str) -> str:
+    """A ref's `kind:id`, with no version: one item, one provider."""
+    return split_ref(ref)[0]
+
+
+def key_of(address: str) -> str:
+    """A stage's own key: the last part of its address."""
+    return address.rsplit("/", 1)[-1]
+
 
 KINDS = (
     "agent",

@@ -1,6 +1,7 @@
 # 18.3: CELL_NOT_QUALIFIED, integrated, inherited provider: F0's own provider, set on the
 # workflow, with the cell for reaching the submit tool `integrated`; one refusal, whose `what` is
 # `scan`'s, then ` Also: summarize.`
+# `what_has`: each text is found in the refusal's `what` (18.3).
 expect:
   outcome: refused
   refusals:
@@ -8,6 +9,9 @@ expect:
     reason: integrated
     where: /workflow/environment/provider
     edit: null
+    what_has:
+    - Stage `scan`
+    - ' Also: summarize.'
   open_items: []
   warnings: []
 mode: draft

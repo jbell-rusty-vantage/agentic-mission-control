@@ -1,0 +1,43 @@
+# 18.4, A4, rows 1, 3 and 4 (SD-165): F0's `summarize.summary`, `{form: text, media_type:
+# text/markdown}`, with no contract profile. A field the author writes is set by `stage`; the
+# `max_bytes` neither the author nor a profile gives is the transfer profile's inline limit, set by
+# `transfer_profile`; `required` no layer gives is true, and `checks`, `facts` and `requires` are
+# none, each set by `built_in`; `set_by` has no key for `profile` and `schema`, which no layer
+# gives. `digest` is 13's fragment and has no default in A4. The whole contract is compared.
+call: resolve_outputs
+stage:
+  key: summarize
+  kind: agent
+  outputs:
+    - {name: summary, form: text, media_type: text/markdown}
+at: {address: summarize, where: /workflow/stages/summarize, skip: []}
+transfer:
+  ref: "transfer_profile:standard@1"
+  hash: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  inline_limit_bytes: 65536
+  largest_digest_bytes: 4096
+  largest_index_line_bytes: 512
+items: {}
+outputs:
+  summary:
+    stage: summarize
+    profile: null
+    form: text
+    schema: null
+    media_type: text/markdown
+    required: true
+    max_bytes: 65536
+    checks: []
+    facts: []
+    digest: {}
+    requires: []
+    set_by:
+      form: stage
+      media_type: stage
+      required: built_in
+      max_bytes: transfer_profile
+      checks: built_in
+      facts: built_in
+      requires: built_in
+    standard: false
+findings: []

@@ -1,6 +1,8 @@
-# 18.4, A6 steps 1 and 3 (SD-31): the lowered copy is the schema with only the dropped keywords
-# left out: it adds no keyword and changes no value, `$ref` and `enum` included. It names the
-# provider and the schema's hash.
+# 18.4, A6, rows 8 and 9 (R-03-31, SD-31): `lower_schema` of F1's `schema:sdk-stats@1` (18.9)
+# for a provider whose subset lacks `$schema`, `pattern` and `format`. The copy leaves each out
+# and lists its pointer in `dropped`, in the schema's order; it adds no keyword and changes no
+# value, `$ref` and `enum` included; it names the provider and the schema's hash. The whole
+# result is compared.
 call: lower_schema
 schema:
   ref: "schema:sdk-stats@1"
@@ -39,3 +41,8 @@ document:
     grade: {enum: [draft, final]}
   $defs:
     vendor_id: {type: string}
+dropped:
+  - /$schema
+  - /properties/vendors/items/pattern
+  - /properties/as_of/format
+  - /$defs/vendor_id/pattern

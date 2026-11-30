@@ -1,6 +1,7 @@
 # 18.3: CELL_NOT_QUALIFIED, tested, on an edge: the promise and the need at 120,000 bytes, on a
 # provider where the only placement that would work, `file`, rests on a cell to receive files that
 # is `tested`.
+# `why_has`: each text is found in the refusal's `why` (18.3).
 expect:
   outcome: refused
   refusals:
@@ -8,6 +9,10 @@ expect:
     reason: tested
     where: /workflow/stages/summarize/environment/provider
     edit: null
+    why_has:
+    - receive_files
+    - inline
+    - open_reference
   open_items: []
   warnings: []
 mode: draft

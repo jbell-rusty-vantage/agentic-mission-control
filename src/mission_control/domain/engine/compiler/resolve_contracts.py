@@ -22,29 +22,33 @@ from mission_control.domain.engine.compiler.compile_types import (
     TransferProfile,
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
-from mission_control.domain.engine.compiler.graph_passes import Source, sources_of
+from mission_control.domain.engine.compiler.graph_passes import Source, list_sources
 from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.engine.compiler.refusal_texts import (
+    LOOSENED_WHY,
+)
+from mission_control.domain.engine.compiler.typed_views import view_transfer_profile
 
 
-def transfer_profile(state: Compilation, stage: PlannedStage | None) -> TransferProfile | None:
-    item = state.transfer_item(stage)
-    if item is None:
-        return None
-    body = item.body
-    limits = [
-        body.get(k)
-        for k in ("inline_limit_bytes", "largest_digest_bytes", "largest_index_line_bytes")
-    ]
-    numbers = [v for v in limits if isinstance(v, int)]
-    if len(numbers) != len(limits):
-        return None
-    inline, digest, line = numbers
-    return TransferProfile(item.ref, item.hash, inline, digest, line)
+def read_transfer_profile(state: Compilation, stage: PlannedStage | None) -> TransferProfile | None:
+    return view_transfer_profile(state.transfer_item(stage))
+
+
+def check_output_missing(state: Compilation, stage: PlannedStage) -> None:
+    """A4 step 5: a stage of a kind whose fragment has `needs_output` and that declares no output
+    is the open item OUTPUT_MISSING; `validate` runs this test too (A1)."""
+    fragment = state.registries.fragment(stage.decl.kind)
+    if fragment is None or not fragment.needs_output or stage.decl.outputs:
+        return
+    what = f"Stage `{stage.decl.key}` of the kind `{stage.decl.kind}` declares no output."
+    where = join(stage.where, "outputs")
+    state.add(
+        DraftFinding("OUTPUT_MISSING", None, where, what, "", Remedy("Declare an output.")), step=9
+    )
 
 
 def resolve_contracts(state: Compilation) -> None:
-    transfer = transfer_profile(state, None)
+    transfer = read_transfer_profile(state, None)
     if state.host is not None:
         state.inputs = _host_inputs(state)
     elif state.manifest is not None:
@@ -52,20 +56,13 @@ def resolve_contracts(state: Compilation) -> None:
         state.inputs = state.resolver.resolve_inputs(inputs, transfer, state.items)
         for draft in state.inputs.findings:
             state.add(draft, step=9)
-    for index, stage in enumerate(state.stages):
+    for stage in state.stages:
         if not (stage.whole and stage.first):
             continue
-        fragment = state.registries.fragment(stage.decl.kind)
-        if fragment is not None and fragment.needs_output and not stage.decl.outputs:  # step 5
-            what = f"Stage `{stage.decl.key}` of the kind `{stage.decl.kind}` declares no output."
-            where = join(stage.where, "outputs")
-            state.add(
-                DraftFinding("OUTPUT_MISSING", None, where, what, "", Remedy("Declare an output.")),
-                step=9,
-            )
-        skip = frozenset(name for i, name in state.outputs_not_whole if i == index)
+        check_output_missing(state, stage)  # step 5
+        skip = frozenset(name for a, name in state.outputs_not_whole if a == stage.address)
         at = StageAt(stage.address, stage.where, skip)
-        stage_transfer = transfer_profile(state, stage)
+        stage_transfer = read_transfer_profile(state, stage)
         resolved = state.resolver.resolve_outputs(stage.decl, at, stage_transfer, state.items)
         for draft in resolved.findings:
             state.add(draft, step=9, subject=stage.address)
@@ -81,15 +78,14 @@ def resolve_contracts(state: Compilation) -> None:
         stage.outputs = ResolvedOutputs(stage.address, outputs, resolved.findings)
         _digest_loosened(state, stage)
     state.mark_from_findings()
-    for index, stage in enumerate(state.stages):
+    for stage in state.stages:
         if stage.whole and stage.first:
-            stage.needs = tuple(_needs(state, index, stage))
+            stage.needs = tuple(_needs(state, stage))
 
 
 def _digest_loosened(state: Compilation, stage: PlannedStage) -> None:
     """`digest` is 13's: an author's digest that 13's fragment says loosens the contract
     profile's is PROFILE_LOOSENED, `digest` (A4's table). A fragment says it through `loosens`."""
-    from mission_control.domain.engine.compiler.graph_passes import _fragments
 
     for output in stage.decl.outputs:
         item = state.items.get(output.profile) if output.profile is not None else None
@@ -97,12 +93,11 @@ def _digest_loosened(state: Compilation, stage: PlannedStage) -> None:
         theirs = fields.get("digest") if isinstance(fields, dict) else None
         if output.digest is None or theirs is None:
             continue
-        for fragment in _fragments(state):
-            loosens = getattr(fragment, "loosens", None)
-            if loosens is not None and loosens("digest", output.digest, theirs):
+        for fragment in state.registries.fragments():
+            if fragment.loosens("digest", output.digest, theirs):
                 where = join(stage.where, "outputs", output.name, "digest")
                 what = f"The output `{output.name}` writes a `digest` that loosens its profile's."
-                why = "A contract may tighten a profile, never loosen it."
+                why = LOOSENED_WHY
                 text = "Keep the contract profile's `digest`, or tighten it."
                 state.add(
                     DraftFinding("PROFILE_LOOSENED", "digest", where, what, why, Remedy(text)),
@@ -174,16 +169,16 @@ def _promise(
     return None
 
 
-def _needs(state: Compilation, index: int, stage: PlannedStage) -> list[Need]:
+def _needs(state: Compilation, stage: PlannedStage) -> list[Need]:
     needs: list[Need] = []
     for binding in stage.decl.inputs:
-        if (index, binding.name) in state.bindings_not_whole:
+        if (stage.address, binding.name) in state.bindings_not_whole:
             continue
         form: BindingForm = (
             "from" if binding.from_ is not None else "from_any" if binding.from_any else "collect"
         )
         sources = [
-            NeedSource(s.text, _promise(state, stage, s)) for s in sources_of(stage, binding)
+            NeedSource(s.text, _promise(state, stage, s)) for s in list_sources(stage, binding)
         ]
         decl = binding.needs
         needs.append(
@@ -209,4 +204,4 @@ def _needs(state: Compilation, index: int, stage: PlannedStage) -> list[Need]:
     return needs
 
 
-__all__ = ["Ref", "resolve_contracts", "transfer_profile"]
+__all__ = ["check_output_missing", "read_transfer_profile", "resolve_contracts"]

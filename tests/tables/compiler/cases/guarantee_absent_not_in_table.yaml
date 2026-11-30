@@ -1,5 +1,6 @@
 # 18.3: GUARANTEE_ABSENT, not_in_table: `summarize` on its own fixture provider, which the catalog
 # holds and the provider table lacks; the only finding of that stage.
+# `reads`: the World reader's loop over `needs` reads once (18.3).
 expect:
   outcome: refused
   refusals:
@@ -9,6 +10,7 @@ expect:
     edit: null
   open_items: []
   warnings: []
+  reads: 1
 mode: draft
 base: f0.yaml
 patch:

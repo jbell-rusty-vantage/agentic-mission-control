@@ -6,6 +6,7 @@ Its public names are re-exported here, so a caller imports them from
 
 from mission_control.domain.engine.expressions.expression_evaluator import (
     CEL_LIBRARY,
+    CEL_LIBRARY_VERSION,
     MAX_EXPRESSION_CHARS,
     MAX_EXPRESSION_DEPTH,
     MAX_EXPRESSION_NODES,
@@ -13,6 +14,7 @@ from mission_control.domain.engine.expressions.expression_evaluator import (
     CelProgram,
     ExpressionError,
     ExpressionEvaluator,
+    ExpressionFault,
     ExpressionFunction,
     FactName,
     Facts,
@@ -23,6 +25,7 @@ from mission_control.domain.engine.expressions.expression_evaluator import (
 
 __all__ = [
     "CEL_LIBRARY",
+    "CEL_LIBRARY_VERSION",
     "MAX_EXPRESSION_CHARS",
     "MAX_EXPRESSION_DEPTH",
     "MAX_EXPRESSION_NODES",
@@ -30,6 +33,7 @@ __all__ = [
     "CelProgram",
     "ExpressionError",
     "ExpressionEvaluator",
+    "ExpressionFault",
     "ExpressionFunction",
     "FactName",
     "FactType",

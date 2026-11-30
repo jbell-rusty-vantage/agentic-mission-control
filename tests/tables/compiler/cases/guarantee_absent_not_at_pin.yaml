@@ -1,5 +1,6 @@
 # 18.3: GUARANTEE_ABSENT, not_at_pin: `summarize` on its own fixture provider, whose row's `pin`
 # is not the exact version the catalog resolves.
+# `why_has`: each text is found in the refusal's `why` (18.3).
 expect:
   outcome: refused
   refusals:
@@ -7,6 +8,9 @@ expect:
     reason: not_at_pin
     where: /workflow/stages/summarize/environment/provider
     edit: null
+    why_has:
+    - '`2`'
+    - '`1`'
   open_items: []
   warnings: []
 mode: draft

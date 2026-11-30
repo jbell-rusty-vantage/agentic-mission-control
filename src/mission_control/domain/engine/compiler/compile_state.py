@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
 
-from mission_control.domain.engine.compiler.canonical_json import Hash, hash_canonical
+from mission_control.domain.engine.canonical_json import Hash, hash_canonical
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CatalogItem,
@@ -29,8 +28,12 @@ from mission_control.domain.engine.compiler.compile_types import (
     WorldRead,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import ContractResolver
-from mission_control.domain.engine.compiler.findings import DraftFinding, FindingList, Findings
-from mission_control.domain.engine.compiler.manifest_pointer import PathPart, pointer_of
+from mission_control.domain.engine.compiler.findings import DraftFinding, Findings
+from mission_control.domain.engine.compiler.manifest_pointer import (
+    PathPart,
+    make_pointer,
+    walk_path,
+)
 from mission_control.domain.engine.compiler.manifest_types import (
     JsonPointer,
     Manifest,
@@ -38,10 +41,8 @@ from mission_control.domain.engine.compiler.manifest_types import (
     Ref,
     StageDecl,
 )
-from mission_control.domain.engine.compiler.registry.registries import (
-    CompilerRegistries,
-    RegistrationError,
-)
+from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
+from mission_control.domain.engine.compiler.typed_views import view_transfer_profile
 from mission_control.domain.engine.expressions import CelProgram, ExpressionEvaluator
 
 TOP = Address("")  # the top container
@@ -49,11 +50,6 @@ TOP = Address("")  # the top container
 MARKING_STEPS = range(1, 10)
 # The kinds whose bodies see only their own declared inputs (03, 5.6, the scope rule).
 CLOSED_BODIES = ("subgraph", "call")
-
-
-class RegistryError(RegistrationError):
-    """A registered check returned a code that is not in its own `codes` list, or a code is not
-    registered: a defect, which reaches the caller as 01's INTERNAL_ERROR (7.3, invariant 6)."""
 
 
 class LockBodyMissing(Exception):
@@ -82,14 +78,14 @@ class PlannedStage:
     expanded_from: JsonPointer | None = None  # the entry an expanded stage came from
 
 
-def order_of(
+def make_order(
     document: Mapping[str, object], positions: Mapping[tuple[PathPart, ...], tuple[int, int]]
 ) -> Callable[[str], tuple[int, ...]]:
     """The manifest's order of a pointer: the line and column of the node it addresses, or of the
     nearest node above it; the whole document comes first."""
     by_pointer: dict[str, tuple[int, int]] = {}
     for path, position in positions.items():
-        by_pointer.setdefault(pointer_of(document, path), position)
+        by_pointer.setdefault(make_pointer(document, path), position)
 
     def order(where: str) -> tuple[int, ...]:
         probe = where
@@ -104,7 +100,7 @@ def order_of(
     return order
 
 
-def empty_world() -> CompileWorld:
+def make_empty_world() -> CompileWorld:
     """The world of `validate`, which has none: nothing in it."""
     return CompileWorld(
         tenant=TenantId(""),
@@ -136,8 +132,9 @@ class Compilation:
     findings: Findings = field(default_factory=Findings)
     stages: list[PlannedStage] = field(default_factory=list)
     stages_at: tuple[PathPart, ...] = ()
-    outputs_not_whole: set[tuple[int, str]] = field(default_factory=set)
-    bindings_not_whole: set[tuple[int, str]] = field(default_factory=set)
+    # Whole-ness of an output and of a binding, by the stage's address and the name (A1).
+    outputs_not_whole: set[tuple[str, str]] = field(default_factory=set)
+    bindings_not_whole: set[tuple[str, str]] = field(default_factory=set)
     inputs_not_whole: set[str] = field(default_factory=set)
     not_checked: list[str] = field(default_factory=list)  # `validate`: what needs a world
     # Pass 6
@@ -156,18 +153,13 @@ class Compilation:
 
     # --- findings -------------------------------------------------------------------------------
 
-    def list_of(self, code: str) -> FindingList:
-        entry = self.registries.code(code)
-        if entry is None:
-            raise RegistryError(f"the code {code} is not registered")
-        return entry.list
-
     def add(self, draft: DraftFinding, *, step: int, subject: str = "") -> None:
-        self.findings.add(draft, step=step, subject=subject, as_list=self.list_of(draft.code))
+        as_list = self.registries.list_of(draft.code)
+        self.findings.add(draft, step=step, subject=subject, as_list=as_list)
 
     def order(self, where: str) -> tuple[int, ...]:
         if self._order is None:
-            self._order = order_of(self.document, self.positions)
+            self._order = make_order(self.document, self.positions)
         return self._order(where)
 
     # --- stages ---------------------------------------------------------------------------------
@@ -185,14 +177,7 @@ class Compilation:
     ) -> None:
         from mission_control.domain.engine.compiler.manifest_parse import to_stages
 
-        node: Any = self.document
-        for part in at:
-            if isinstance(node, dict):
-                node = node.get(part)
-            elif isinstance(node, list) and isinstance(part, int) and part < len(node):
-                node = node[part]
-            else:
-                node = None
+        node = walk_path(self.document, at)
         entries = node if isinstance(node, list) else []
         positions = [i for i, entry in enumerate(entries) if isinstance(entry, dict)]
         seen: set[str] = set()
@@ -201,7 +186,7 @@ class Compilation:
             planned = PlannedStage(
                 decl=decl,
                 path=path,
-                where=pointer_of(self.document, path),
+                where=make_pointer(self.document, path),
                 address=Address(f"{prefix}/{decl.key}" if prefix else decl.key),
                 first=decl.key not in seen,
                 container=container,
@@ -291,10 +276,10 @@ class Compilation:
         return self.stages.index(stage)
 
     def output_whole(self, stage: PlannedStage, name: str) -> bool:
-        return stage.whole and (self.index_of(stage), name) not in self.outputs_not_whole
+        return stage.whole and (stage.address, name) not in self.outputs_not_whole
 
     def binding_whole(self, stage: PlannedStage, name: str) -> bool:
-        return stage.whole and (self.index_of(stage), name) not in self.bindings_not_whole
+        return stage.whole and (stage.address, name) not in self.bindings_not_whole
 
     def mark_from_findings(self) -> None:
         """Mark as not whole what a refusal or an open item of passes 1 to 9 is about (A1). A
@@ -329,9 +314,9 @@ class Compilation:
         index, stage = best
         rest = where[len(stage.where) :].split("/")[1:]
         if len(rest) >= 2 and rest[0] == "outputs":
-            self.outputs_not_whole.add((index, rest[1]))
+            self.outputs_not_whole.add((stage.address, rest[1]))
         elif len(rest) >= 2 and rest[0] == "inputs":
-            self.bindings_not_whole.add((index, rest[1]))
+            self.bindings_not_whole.add((stage.address, rest[1]))
         elif rest[:2] == ["environment", "provider"] or rest[:2] == ["environment", "model"]:
             return
         else:
@@ -340,7 +325,7 @@ class Compilation:
     # --- what the later passes read -------------------------------------------------------------
 
     def world_or_empty(self) -> CompileWorld:
-        return self.world if self.world is not None else empty_world()
+        return self.world if self.world is not None else make_empty_world()
 
     def transfer_item(self, stage: PlannedStage | None) -> CatalogItem | None:
         values = stage.environment.values if stage is not None else self.workflow_values.values
@@ -350,9 +335,8 @@ class Compilation:
         return self.items.get(Ref(str(value.value)))
 
     def inline_limit(self, stage: PlannedStage | None) -> int | None:
-        item = self.transfer_item(stage)
-        limit = item.body.get("inline_limit_bytes") if item is not None else None
-        return limit if isinstance(limit, int) else None
+        profile = view_transfer_profile(self.transfer_item(stage))
+        return None if profile is None else profile.inline_limit_bytes
 
     def resolved_stage(self, stage: PlannedStage) -> ResolvedStage:
         outputs = stage.outputs or ResolvedOutputs(stage.address, {}, ())

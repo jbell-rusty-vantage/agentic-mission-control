@@ -6,7 +6,7 @@ is addressed by that key or name, never by its position. An entry with neither, 
 not a string, is addressed by its position from 0. A finding inside one of two entries that share a
 key points at the list.
 
-    pointer_of(document, path)       the manifest pointer of a path of keys and positions
+    make_pointer(document, path)       the manifest pointer of a path of keys and positions
     resolve_pointer(document, p)     the value a manifest pointer addresses
     apply_edit(document, edit)       the document with one edit applied (RFC 6902's meaning)
 
@@ -59,7 +59,7 @@ def entry_name(entry: object) -> str | None:
     return None
 
 
-def pointer_of(
+def make_pointer(
     document: object, path: Sequence[PathPart], by_position: Sequence[PathPart] | None = None
 ) -> JsonPointer:
     """The manifest pointer of `path`. The entry at `by_position` (a prefix of `path`) is
@@ -84,13 +84,49 @@ def pointer_of(
     return JsonPointer(out)
 
 
-def _find(node: Sequence[object], token: str) -> int | None:
+def find_entry(node: Sequence[object], token: str) -> int | None:
+    """The position of the entry of a list a token addresses: by its key or name, else by a
+    position of digits."""
     for index, entry in enumerate(node):
         if entry_name(entry) == token:
             return index
     if token.isdigit() and int(token) < len(node):
         return int(token)
     return None
+
+
+def walk_path(document: object, path: Sequence[PathPart]) -> object:
+    """The node a path of keys and positions reaches, or None where it reaches nothing."""
+    node = document
+    for part in path:
+        if isinstance(node, Mapping):
+            node = node.get(part)
+        elif isinstance(node, list) and isinstance(part, int) and 0 <= part < len(node):
+            node = node[part]
+        else:
+            return None
+    return node
+
+
+def match_tokens(
+    document: object, base: Sequence[PathPart], pattern: str
+) -> list[tuple[tuple[PathPart, ...], object]]:
+    """Every node a pointer pattern reaches from `base`, in the document's order: a manifest
+    pointer relative to `base` in which `*` stands for every entry of a list (7.4)."""
+    found: list[tuple[tuple[PathPart, ...], object]] = [(tuple(base), walk_path(document, base))]
+    for token in split("/" + pattern.strip("/")) if pattern.strip("/") else []:
+        reached: list[tuple[tuple[PathPart, ...], object]] = []
+        for path, node in found:
+            if token == "*" and isinstance(node, list):  # noqa: S105 (a pattern, not a secret)
+                reached += [((*path, i), entry) for i, entry in enumerate(node)]
+            elif isinstance(node, Mapping) and token in node:
+                reached.append(((*path, token), node[token]))
+            elif isinstance(node, list):
+                index = find_entry(node, token)
+                if index is not None:
+                    reached.append(((*path, index), node[index]))
+        found = reached
+    return found
 
 
 def resolve_pointer(document: Mapping[str, object], pointer: JsonPointer) -> object:
@@ -102,7 +138,7 @@ def resolve_pointer(document: Mapping[str, object], pointer: JsonPointer) -> obj
                 raise PointerError(f"{pointer}: no key `{token}`")
             node = node[token]
         elif isinstance(node, Sequence) and not isinstance(node, str):
-            index = _find(node, token)
+            index = find_entry(node, token)
             if index is None:
                 raise PointerError(f"{pointer}: no entry `{token}`")
             node = node[index]
@@ -141,7 +177,7 @@ def apply_edit(document: Mapping[str, object], edit: Edit) -> Mapping[str, objec
                 raise PointerError(f"{edit.pointer}: no position `{last}`")
             parent.insert(int(last), value)
             return result
-        index = _find(parent, last)
+        index = find_entry(parent, last)
         if index is None:
             raise PointerError(f"{edit.pointer}: no entry `{last}`")
         if edit.op == "remove":

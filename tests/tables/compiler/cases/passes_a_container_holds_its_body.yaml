@@ -1,0 +1,45 @@
+# 7.6 `GraphStage.children`, A8 step 1 (CO-2): a container's body is listed in its graph stage, by
+# address; a stage of a `subgraph` body binds the subgraph's own declared input (fragment: 12).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  graph:
+    order: [scan, summarize, box, box/inner]
+    transfer_rows: 4
+    children:
+      box: [box/inner]
+      scan: []
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/stages/-
+  value:
+    key: box
+    kind: subgraph
+    inputs:
+    - {name: topic, from: inputs.topic}
+    body:
+    - key: inner
+      kind: agent
+      instruction: "Read the topic."
+      inputs:
+      - {name: topic, from: inputs.topic}
+      outputs:
+      - {name: note, form: text}
+seed: f0
+registrations:
+  kinds:
+  - {kind: subgraph, owner: '12', has_runtime: true}
+  fragments:
+  - owner: '12'
+    applies_to: kind:subgraph
+    document:
+      type: object
+      properties:
+        body:
+          type: array
+          items: {$ref: "#/$defs/stage"}
+    body: body

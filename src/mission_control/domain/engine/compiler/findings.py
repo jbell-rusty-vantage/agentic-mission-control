@@ -4,23 +4,22 @@ them.
 A pure part, a registered check or `judge_cell` gives a `DraftFinding` (7.4). `Findings` keeps each
 with the pass that found it, the list it belongs to and what it is about (a stage's address or a
 binding's pointer, for a merged `what`); `Findings.complete` merges the findings that share a code,
-a
-reason and a pointer, orders them by pass and then by the manifest's order, and completes each from
-the code's registry entry with `see`, `kind`, `retry_safe` and the fingerprint (A1; 7.3, invariants
-10 and 11).
+a reason and a pointer, orders them by pass and then by the manifest's order, and completes each
+from the code's registry entry with `see`, `kind`, `retry_safe` and the fingerprint (A1; 7.3,
+invariants 10 and 11).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-from mission_control.domain.engine.compiler.canonical_json import (
+from mission_control.domain.engine.canonical_json import (
     Hash,
-    canonical_bytes,
+    encode_value,
     hash_canonical,
-    to_json_value,
+    write_canonical,
 )
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 
@@ -85,17 +84,17 @@ class DraftFinding:  # what a check returns; the compiler completes it (7.4)
     remedy: Remedy
 
 
-def remedy_json(remedy: Remedy) -> dict[str, object]:
+def encode_remedy(remedy: Remedy) -> dict[str, object]:
     """A remedy in its canonical form: an edit's `value` is left out for `remove` (5.9)."""
     if remedy.edit is None:
         return {"text": remedy.text, "edit": None}
     edit: dict[str, object] = {"op": remedy.edit.op, "pointer": remedy.edit.pointer}
     if remedy.edit.op != "remove":
-        edit["value"] = to_json_value(remedy.edit.value)
+        edit["value"] = encode_value(remedy.edit.value)
     return {"text": remedy.text, "edit": edit}
 
 
-def refusal_detail(refusal: Refusal) -> bytes:
+def write_detail(refusal: Refusal) -> bytes:
     """The refusal's detail: exactly its other fields, in canonical form (5.9), which `DraftCheck`
     puts in Blob custody and whose hash is `detail_ref`."""
     detail = {
@@ -105,21 +104,21 @@ def refusal_detail(refusal: Refusal) -> bytes:
         "what": refusal.what,
         "why": refusal.why,
         "retry_safe": refusal.retry_safe,
-        "remedy": remedy_json(refusal.remedy),
+        "remedy": encode_remedy(refusal.remedy),
         "see": refusal.see,
         "kind": refusal.kind,
         "fingerprint": refusal.fingerprint,
     }
-    return canonical_bytes(detail)
+    return write_canonical(detail)
 
 
-def fingerprint(code: str, reason: str | None, where: str, document: Hash) -> Hash:
+def make_fingerprint(code: str, reason: str | None, where: str, document: Hash) -> Hash:
     """The hash of `{"code", "document", "reason", "where"}` (5.9)."""
     return hash_canonical({"code": code, "document": document, "reason": reason, "where": where})
 
 
 @dataclass(frozen=True)
-class Found:
+class KeptFinding:
     """A draft finding as the compiler keeps it until the end of the compile."""
 
     draft: DraftFinding
@@ -131,17 +130,17 @@ class Found:
 
 @dataclass(frozen=True)
 class CodeTerms:
-    """What completing a finding reads of its code's registry entry."""
+    """What completing a refusal reads of its code's registry entry."""
 
-    kind: FailureKind | None
-    retry_safe: bool | None
+    kind: FailureKind
+    retry_safe: bool
 
 
 @dataclass
 class Findings:
     """The findings of one compile, in the order they were found."""
 
-    items: list[Found] = field(default_factory=list)
+    items: list[KeptFinding] = field(default_factory=list)
 
     def add(
         self,
@@ -151,13 +150,7 @@ class Findings:
         subject: str = "",
         as_list: FindingList = "refusal",
     ) -> None:
-        self.items.append(Found(draft, as_list, step, subject))
-
-    def refusals_at(self, step: int) -> list[DraftFinding]:
-        return [f.draft for f in self.items if f.step == step and f.list == "refusal"]
-
-    def has(self, as_list: FindingList) -> bool:
-        return any(f.list == as_list for f in self.items)
+        self.items.append(KeptFinding(draft, as_list, step, subject))
 
     def complete(
         self,
@@ -193,17 +186,17 @@ class Findings:
                     where=d.where,
                     what=d.what,
                     why=d.why,
-                    retry_safe=bool(entry.retry_safe),
+                    retry_safe=entry.retry_safe,
                     remedy=d.remedy,
                     see=see,
-                    kind=entry.kind or "fixable",
-                    fingerprint=fingerprint(d.code, d.reason, d.where, document),
+                    kind=entry.kind,
+                    fingerprint=make_fingerprint(d.code, d.reason, d.where, document),
                 )
             )
         return refusals, open_items, warnings
 
 
-def _as_incomplete(f: Found) -> Found:
+def _as_incomplete(f: KeptFinding) -> KeptFinding:
     if f.list != "open_item":
         return f
     d = f.draft
@@ -212,15 +205,15 @@ def _as_incomplete(f: Found) -> Found:
     return replace(f, draft=draft, list="refusal")
 
 
-def _merge(found: Sequence[Found]) -> list[Found]:
+def _merge(found: Sequence[KeptFinding]) -> list[KeptFinding]:
     """Findings that share a list, a code, a reason and a pointer are one: the first finding's
     `what`, then ` Also: ` and the other subjects in the manifest's order, and a full stop; the
     edit is theirs when every merged finding has the same edit (A1)."""
-    groups: dict[tuple[str, str, str | None, str], list[Found]] = {}
+    groups: dict[tuple[str, str, str | None, str], list[KeptFinding]] = {}
     for f in found:
         key = (f.list, f.draft.code, f.draft.reason, f.draft.where)
         groups.setdefault(key, []).append(f)
-    out: list[Found] = []
+    out: list[KeptFinding] = []
     for group in groups.values():
         first = group[0]
         others: list[str] = []
@@ -236,10 +229,3 @@ def _merge(found: Sequence[Found]) -> list[Found]:
         out.append(replace(first, draft=replace(first.draft, what=what, remedy=remedy)))
     out.sort(key=lambda f: (f.step, f.order))
     return out
-
-
-def as_terms(entries: Mapping[str, CodeTerms]) -> Callable[[str], CodeTerms]:
-    def read(code: str) -> CodeTerms:
-        return entries[code]
-
-    return read

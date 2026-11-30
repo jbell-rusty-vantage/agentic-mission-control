@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, NewType
 
-from mission_control.domain.engine.compiler.canonical_json import Hash
+from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.findings import (
     DraftFinding,
     OpenItem,

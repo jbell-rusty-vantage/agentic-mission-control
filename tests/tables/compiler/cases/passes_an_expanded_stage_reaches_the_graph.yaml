@@ -1,0 +1,36 @@
+# R-03-38, A8 step 1 (CO-1): a stage a fragment's `expand` returns joins the graph, and its
+# `GraphStage.expanded_from` is the pointer of the entry it came from (fragment: a test fragment
+# with `expand`; 13's `publish` is the first real one).
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  warnings: []
+  graph:
+    order: [scan, summarize, publish_1]
+    transfer_rows: 2
+    expanded_from:
+      publish_1: /workflow/publish/0
+mode: draft
+base: f0.yaml
+patch:
+- op: add
+  path: /workflow/publish
+  value:
+  - {to: somewhere}
+seed: f0
+registrations:
+  fragments:
+  - owner: '13'
+    applies_to: workflow
+    document:
+      type: object
+      properties:
+        publish: {type: array}
+    expands: publish/*
+    expand_stages:
+    - key: publish_1
+      kind: agent
+      instruction: "Publish the summary."
+      outputs:
+      - {name: receipt, form: text}

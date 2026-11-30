@@ -20,7 +20,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
-from mission_control.domain.engine.compiler.canonical_json import hash_canonical
+from mission_control.domain.engine.canonical_json import hash_canonical
+from mission_control.domain.engine.compiler.base_schema import REF_PATTERN
 from mission_control.domain.engine.compiler.compile_types import (
     CatalogItem,
     CatalogSlice,
@@ -28,13 +29,16 @@ from mission_control.domain.engine.compiler.compile_types import (
     PrincipalId,
     TenantId,
 )
-from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.engine.compiler.manifest_types import Ref, split_ref
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 
 ITEM_KEYS = frozenset({"ref", "state", "admitted", "runnable", "granted", "body"})
 STATES = ("active", "retired", "revoked")
 _FILE = re.compile(r"^([a-z][a-z0-9_]*)/([a-z0-9][a-z0-9_-]*)@([0-9][0-9a-z.]*)\.yaml$")
-_REF = re.compile(r"^([a-z][a-z0-9_]*):([a-z0-9][a-z0-9_-]*)@([0-9][0-9a-z.]*|latest)$")
+_REF = re.compile(REF_PATTERN)
+# The seed directory that ships with Mission Control (section 2, "What ships"): what `MC_SEED_DIR`
+# names in an installation, read by the bootstrap (01, 7.8).
+SHIPPED_SEED_DIR = Path(__file__).resolve().parent / "seed_items"
 
 
 class CatalogReadError(Exception):
@@ -42,7 +46,7 @@ class CatalogReadError(Exception):
     World reader returns it as `WORLD_UNAVAILABLE`, `catalog`."""
 
 
-def version_key(version: str) -> tuple[tuple[int, int | str], ...]:
+def order_version(version: str) -> tuple[tuple[int, int | str], ...]:
     """Rule 3's order of versions: part by part at each `.`, a part of digits as a number and before
     any text, other parts as text by code point; a shorter version whose parts all equal the
     longer's comes first."""
@@ -80,19 +84,18 @@ class SeedCatalog:
 
     @staticmethod
     def _resolve(ref: Ref, items: dict[Ref, CatalogItem]) -> Ref | None:
-        match = _REF.match(ref)
-        if match is None:
+        if _REF.match(ref) is None:
             return None
-        kind, name, version = match.groups()
+        name, version = split_ref(ref)
         if version != "latest":
             return ref if ref in items else None
-        prefix = f"{kind}:{name}@"
+        prefix = f"{name}@"
         versions = [r for r in items if r.startswith(prefix)]
         usable = [r for r in versions if items[r].state == "active" and items[r].admitted]
         pool = usable or versions
         if not pool:
             return None
-        return max(pool, key=lambda r: version_key(r.removeprefix(prefix)))
+        return max(pool, key=lambda r: order_version(r.removeprefix(prefix)))
 
     def _read_all(self) -> dict[Ref, CatalogItem]:
         if not self.directory.is_dir():

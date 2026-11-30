@@ -17,18 +17,13 @@ registries close at its first call (7.3, invariant 9).
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
 
-from mission_control.domain.engine.compiler.canonical_json import hash_bytes
-from mission_control.domain.engine.compiler.compile_state import (
-    Compilation,
-    RegistryError,
-)
+from mission_control.domain.engine.canonical_json import hash_bytes
+from mission_control.domain.engine.compiler.compile_state import Compilation
 from mission_control.domain.engine.compiler.compile_types import (
     CompileMode,
     CompileResult,
     CompileWorld,
-    EdgeConsumer,
     ForecastFindings,
     ResolvedStage,
     StageCellsResult,
@@ -36,12 +31,10 @@ from mission_control.domain.engine.compiler.compile_types import (
     WorldNeed,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import ContractResolver
-from mission_control.domain.engine.compiler.findings import DraftFinding, Findings, Remedy
+from mission_control.domain.engine.compiler.edges_and_cells import check_edges_and_cells
+from mission_control.domain.engine.compiler.findings import DraftFinding, Findings
 from mission_control.domain.engine.compiler.graph_passes import (
-    check_cycles,
-    check_keys_and_scope,
-    check_kinds,
-    check_references,
+    check_structure,
     expand_entries,
 )
 from mission_control.domain.engine.compiler.layer_rules import combine_layers
@@ -52,27 +45,33 @@ from mission_control.domain.engine.compiler.manifest_parse import (
     to_manifest,
     to_stages,
 )
-from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, name_ref
 from mission_control.domain.engine.compiler.names_and_lock import (
-    calls_of,
+    collect_named_refs,
+    collect_reached_refs,
     draft_refusal,
-    item_of,
-    named_refs,
-    reached_refs,
+    find_item,
+    read_calls,
     resolve_names,
 )
 from mission_control.domain.engine.compiler.product import build_product
-from mission_control.domain.engine.compiler.registry.registered_check import CellsCheck
-from mission_control.domain.engine.compiler.registry.registries import CompilerRegistries
-from mission_control.domain.engine.compiler.resolve_contracts import resolve_contracts
+from mission_control.domain.engine.compiler.registered_checks import (
+    run_compile_checks,
+    run_forecast_checks,
+)
+from mission_control.domain.engine.compiler.registry.compiler_registries import (
+    CompilerRegistries,
+    RegistryError,
+)
+from mission_control.domain.engine.compiler.resolve_contracts import (
+    check_output_missing,
+    resolve_contracts,
+)
 from mission_control.domain.engine.compiler.stage_cells import (
-    StageJudgement,
-    judge_needs,
     judge_stage,
-    provider_pointer,
 )
 from mission_control.domain.engine.compiler.stage_expressions import compile_expressions
+from mission_control.domain.engine.compiler.typed_views import view_transfer_profile
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
 from mission_control.domain.engine.expressions import ExpressionEvaluator, ExpressionFunction
 
@@ -80,11 +79,16 @@ __all__ = ["Compiler", "RegistryError"]
 
 # What `validate` cannot judge with no world, one line each (7.5; 9.4).
 NOT_CHECKED = (
-    "names: every ref is resolved against the tenant's catalog, and locked, by `check`",
-    "layers: profile layers, and what an authority setting inherits from them, by `check`",
-    "contracts: contract profiles, schemas, checks and the cover of every binding, by `check`",
-    "cells: every stage against its provider's cells at its pin, by `check` and `fit`",
-    "registered checks of phase `compile`, `cells` and `forecast`, by `check`",
+    "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active "
+    "and granted; a cycle of `call` stages",
+    "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the "
+    "workflow's transfer profile",
+    "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, "
+    "the checks' runners, and VALUE_MISSING for an output's form or schema",
+    "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the "
+    "registered checks of phase `cells`",
+    "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and "
+    "the forecast itself",
 )
 
 
@@ -110,17 +114,9 @@ class Compiler:
         state = self._start(manifest, None, "draft", host=None)
         if isinstance(state, CompileResult):
             return ValidateResult(tuple(state.refusals), (), NOT_CHECKED)
-        state.mark_from_findings()
-        expand_entries(state)  # 2
-        check_kinds(state)  # 3
-        check_keys_and_scope(state)  # 4
-        check_references(state)  # 5
-        check_cycles(state)  # 6
-        state.mark_from_findings()
+        check_structure(state)  # 2 to 6
         for stage in state.whole_stages():  # 9: only the test that needs the kind's fragment
-            fragment = self.registries.fragment(stage.decl.kind)
-            if fragment is not None and fragment.needs_output and not stage.decl.outputs:
-                state.add(_output_missing(stage.decl.key, stage.decl.kind, stage.where), step=9)
+            check_output_missing(state, stage)
         compile_expressions(state)  # 11
         refusals, open_items, _ = state.findings.complete(
             state.document_hash, self.registries.terms, state.order, locked=False
@@ -185,66 +181,16 @@ class Compiler:
         return state
 
     def _run(self, state: Compilation) -> CompileResult:
-        state.mark_from_findings()
-        expand_entries(state)  # 2
-        check_kinds(state)  # 3
-        check_keys_and_scope(state)  # 4
-        check_references(state)  # 5
-        check_cycles(state)  # 6
-        state.mark_from_findings()
+        check_structure(state)  # 2 to 6
         resolve_names(state)  # 7
         state.mark_from_findings()
         combine_layers(state)  # 8
         resolve_contracts(state)  # 9
         state.mark_from_findings()
-        self._edges_and_cells(state)  # 10
+        check_edges_and_cells(state)  # 10
         compile_expressions(state)  # 11
-        self._registered_checks(state)  # 12
+        run_compile_checks(state)  # 12
         return build_product(state)  # 13, and the completed findings
-
-    # --- pass 10 --------------------------------------------------------------------------------
-
-    def _edges_and_cells(self, state: Compilation) -> None:
-        for planned in state.whole_stages():
-            stage = state.resolved_stage(planned)
-            if stage.opens_session and stage.provider is not None:
-                judged = judge_stage(
-                    self.resolver,
-                    stage,
-                    stage.provider,
-                    state.world_or_empty(),
-                    state.inline_limit(planned),
-                    self._cells_checks(),
-                    lambda _p, _w: None,  # step 0 never fires in a compile (A5)
-                )
-            else:
-                judged = StageJudgement()
-                consumer = EdgeConsumer(
-                    stage.address,
-                    stage.decl.kind,
-                    None,
-                    state.inline_limit(planned),
-                    provider_pointer(stage),
-                )
-                judge_needs(self.resolver, stage.needs, consumer, judged)
-            for draft in judged.drafts:
-                state.add(draft, step=10, subject=stage.address)
-            planned.placements = {k: tuple(v) for k, v in judged.placements.items()}
-
-    def _cells_checks(self) -> Sequence[CellsCheck]:
-        return self.registries.cells_checks()
-
-    def _registered_checks(self, state: Compilation) -> None:
-        """Pass 12: every check of phase `compile`, in the order (owner, name), on the whole
-        resolved graph."""
-        checks = self.registries.compile_checks()
-        if not checks:
-            return
-        graph = state.resolved_graph()
-        for check in checks:
-            for draft in check.run(graph, state.world_or_empty()):
-                _own_code(check.name, check.codes, draft)
-                state.add(draft, step=12)
 
     # --- check_stage_cells, for compile and `fit` -----------------------------------------------
 
@@ -256,11 +202,10 @@ class Compiler:
         own, step 0 judges the provider's catalog item as compile would judge its name."""
         self.registries.close()
         transfer = stage.environment.values.get("transfer.profile")
-        inline: int | None = None
-        if transfer is not None:
-            item = item_of(world, Ref(str(transfer.value)))
-            limit = item.body.get("inline_limit_bytes") if item is not None else None
-            inline = limit if isinstance(limit, int) else None
+        profile = view_transfer_profile(
+            None if transfer is None else find_item(world, Ref(str(transfer.value)))
+        )
+        inline = None if profile is None else profile.inline_limit_bytes
 
         def name_refusal(ref: Ref, where: JsonPointer) -> DraftFinding | None:
             if world.catalog is None or ref == stage.provider:
@@ -268,11 +213,13 @@ class Compiler:
             return draft_refusal(world, ref, where, ref)
 
         judged = judge_stage(
-            self.resolver, stage, provider, world, inline, self._cells_checks(), name_refusal
+            self.resolver, stage, provider, world, inline, self.registries, name_refusal
         )
         findings = Findings()
         for draft in judged.drafts:
-            findings.add(draft, step=10, subject=stage.address, as_list=self._list_of(draft.code))
+            findings.add(
+                draft, step=10, subject=stage.address, as_list=self.registries.list_of(draft.code)
+            )
         refusals, _, warnings = findings.complete(
             stage.document, self.registries.terms, lambda _w: (), locked=False
         )
@@ -286,17 +233,7 @@ class Compiler:
         """A12: every check of phase `forecast`, in the order (owner, name), on the forecast as
         data; each draft completed. It counts nothing itself."""
         self.registries.close()
-        if result.resolved is None:
-            return ForecastFindings((), ())
-        findings = Findings()
-        for check in self.registries.forecast_checks():
-            for draft in check.run(result.resolved, forecast, world):
-                _own_code(check.name, check.codes, draft)
-                findings.add(draft, step=13, as_list=self._list_of(draft.code))
-        refusals, _, warnings = findings.complete(
-            result.resolved.document, self.registries.terms, lambda _w: (), locked=False
-        )
-        return ForecastFindings(tuple(refusals), tuple(warnings))
+        return run_forecast_checks(self.registries, result, forecast, world)
 
     # --- needs ----------------------------------------------------------------------------------
 
@@ -315,7 +252,7 @@ class Compiler:
             return ()
         expand_entries(state)
         wanted: list[WorldNeed] = []
-        named = named_refs(state)
+        named = collect_named_refs(state)
         if world.lock is not None:
             for entry in world.lock.entries.values():
                 if entry.exact not in world.asked:
@@ -323,24 +260,22 @@ class Compiler:
         else:
             asked = world.catalog.resolved if world.catalog is not None else {}
             written = [ref for ref, _ in named]
-            refs = [*written, *reached_refs(state, written)]
+            refs = [*written, *collect_reached_refs(state, written)]
             for ref in refs:
                 exact = asked.get(ref)
                 for callee in _callees(world, exact):
                     if callee not in refs:
                         refs.append(callee)
             wanted += [WorldNeed("catalog_item", ref) for ref in refs if ref not in asked]
-        providers = {
-            str(ref).split("@", 1)[0] for ref, _ in named if str(ref).startswith("provider:")
-        }
+        providers = {name_ref(ref) for ref, _ in named if str(ref).startswith("provider:")}
         if host is not None and host.provider is not None:
-            providers.add(str(host.provider).split("@", 1)[0])
+            providers.add(name_ref(host.provider))
         wanted += [
             WorldNeed("provider", name)
             for name in sorted(providers)
             if name not in world.provider_table.cells
         ]
-        for check in (*self.registries.checks("compile"), *self.registries.checks("cells")):
+        for check in self.registries.all_checks():
             got = world.lookups.get(check.name, {})
             for key in check.lookup_keys(state.document, world):
                 if key not in got:
@@ -384,26 +319,6 @@ class Compiler:
     def _standard_names(self, kind: str) -> frozenset[str]:
         return frozenset(o.name for o in self.registries.standard_outputs(kind))
 
-    def _list_of(self, code: str) -> Any:
-        entry = self.registries.code(code)
-        if entry is None:
-            raise RegistryError(f"the code {code} is not registered")
-        return entry.list
-
-
-def _own_code(check: str, codes: Sequence[str], draft: DraftFinding) -> None:
-    """A registered check that returns a code outside its own `codes` is a defect (7.3,
-    invariant 6): the compiler raises and returns no result."""
-    if draft.code not in codes:
-        raise RegistryError(f"the check {check} returned {draft.code}, which its codes lack")
-
 
 def _callees(world: CompileWorld, exact: Ref | None) -> list[Ref]:
-    return [] if exact is None else calls_of(world, exact)
-
-
-def _output_missing(key: str, kind: str, where: str) -> DraftFinding:
-    what = f"Stage `{key}` of the kind `{kind}` declares no output."
-    return DraftFinding(
-        "OUTPUT_MISSING", None, join(where, "outputs"), what, "", Remedy("Declare an output.")
-    )
+    return [] if exact is None else read_calls(world, exact)
