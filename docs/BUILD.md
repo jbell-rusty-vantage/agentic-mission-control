@@ -60,13 +60,18 @@ model says so and stops before it writes code.
 
 The owner authorizes the coding session and its delegated agents to use the owner's actual frontier-model
 credits through the configured coding-agent accounts for implementation and review. When the owner chooses
-a model or reasoning level for a session, follow that choice. Fixture budgets below cover calls made by
-Mission Control during a run. An authorized live fixture may use the owner's configured provider credits
-within the issue's budget.
+a model or reasoning level for a session, follow that choice. For live Mission Control workflows, use the following provider and spending policy.
 
-A fixture that proves a part may cost a few dollars. A whole run of a full fixture may cost up to 20 dollars.
-A gate spends nothing: its proof runs on the scripted model. Read every paid run's cost back and write it in the
-issue's completion and in the handoff.
+| Live workflow run | Authorized spend |
+| --- | --- |
+| Small proof or part of a workflow | Up to a few dollars. MCB-12 has a few dollars for the whole issue's fixtures. |
+| Later, a full stage-graph workflow variation | Budget $15-$20 per complete variation run, with a $20 ceiling. |
+
+Use the owner's configured `ANTHROPIC_API_KEY` for Anthropic or `OPENAI_API_KEY` for OpenAI.
+Prefer Sonnet 5.5 and GPT 6.2 Sol for these runs. Workflow subagents may use the same model
+or a slightly less capable model suited to their role. Include their calls in the run's budget.
+Acceptance gates use the scripted model at zero provider cost. Read back the actual cost of
+each paid run and record it in the issue completion and handoff.
 
 ## The two passes after a commit
 
