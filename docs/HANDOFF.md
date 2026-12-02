@@ -10,6 +10,23 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## Next session: MCB-12 / OVE-255
+
+Start with a new F0 run on the four local processes. MCB-11's owner decision is bound to its
+sealed F1 hashes. Obtain approval for F0's own seal. Use the scripted model and the F0 test
+provider table on both the API and work processes. Restore their ordinary configuration after the walk.
+
+Fix the provider port, wire types and recorder interfaces first. Pin Deep Agents to 0.7.43
+with the lockfile, adapter skeleton and first conformance case. Then join the engine, unit
+workflow, adapter and recorder. Commit the first end-to-end proof when `show_run` reports
+`ended`, `completed` and `accepted: true`. Verify both accepted units, each session's first
+and last entry, and both output blobs.
+
+The [source issue](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/blob/main/interviews/specs/issues/05-engine/MCB-12-the-run-tick-unit-workflow-adapter-and-recorder.md)
+lists the remaining 04, 05, 06 and 07 criteria, conformance cases and tables.
+[OVE-255](https://linear.app/overtonbell/issue/OVE-255) follows the
+[verified MCB-11 runtime commit](https://github.com/jbell-rusty-vantage/agentic-mission-control/actions/runs/46969771694).
+
 ## MCB-11 - Seal, approve and start a checked workflow
 
 On December 2 the build agent checked and submitted the six-stage F1 SDK survey against the
