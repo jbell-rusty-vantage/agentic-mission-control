@@ -1,0 +1,177 @@
+{
+  "graph": "first.json",
+  "state": {
+    "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+    "prefix": "",
+    "run_status": "active",
+    "run_result": null,
+    "position": 1,
+    "units": {
+      "x": {
+        "address": "x",
+        "stage": "x",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": null
+      },
+      "y": {
+        "address": "y",
+        "stage": "y",
+        "kind": "agent",
+        "status": "running",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": true,
+        "holds_slot": true,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": null
+      },
+      "z": {
+        "address": "z",
+        "stage": "z",
+        "kind": "agent",
+        "status": "running",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": true,
+        "holds_slot": true,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      },
+      "consumer": {
+        "address": "consumer",
+        "stage": "consumer",
+        "kind": "agent",
+        "status": "blocked",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": "upstream",
+        "wait_detail": null,
+        "release_result": null,
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      }
+    },
+    "facts": {},
+    "edge_outcomes": [],
+    "accepted_heads": [],
+    "settlements": [],
+    "conditions": [],
+    "commands": [],
+    "timers": []
+  },
+  "inputs": {
+    "now": "2026-12-01T09:15:00.000000Z",
+    "woke": [
+      "start"
+    ],
+    "free_slots": {
+      "agent": 3
+    },
+    "sealed": {
+      "scheduler": "scheduler@1",
+      "scope_width": 200,
+      "silence_bound_s": 180,
+      "reconcile_interval_s": 300,
+      "admission_batch": 100,
+      "fairness": "by_address",
+      "graph_hash": "sha256:796c03e3ca507d546edb0b74ee3773a0f4542cde4adb72beeac34bf1453b3bca"
+    }
+  },
+  "expected": {
+    "decisions": [
+      {
+        "kind": "decide",
+        "address": "consumer",
+        "attempt": 0,
+        "cause": "release",
+        "status": "ready",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "accepted": [],
+        "facts": {},
+        "settlement_hash": null,
+        "condition_index": null,
+        "settles": false
+      },
+      {
+        "kind": "decide",
+        "address": "y",
+        "attempt": 1,
+        "cause": "cancel",
+        "status": "cancelled",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": null,
+        "reason": "surplus",
+        "reason_detail": null,
+        "accepted": [],
+        "facts": {},
+        "settlement_hash": null,
+        "condition_index": null,
+        "settles": false
+      },
+      {
+        "kind": "decide",
+        "address": "z",
+        "attempt": 1,
+        "cause": "cancel",
+        "status": "cancelled",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": null,
+        "reason": "surplus",
+        "reason_detail": null,
+        "accepted": [],
+        "facts": {},
+        "settlement_hash": null,
+        "condition_index": null,
+        "settles": true
+      },
+      {
+        "address": "consumer",
+        "kind": "admit",
+        "attempt": 1,
+        "repair_turns": 1,
+        "queue_class": "agent"
+      }
+    ],
+    "next_wake": null,
+    "end": null,
+    "more": false
+  }
+}

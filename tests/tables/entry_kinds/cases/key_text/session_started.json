@@ -1,0 +1,8 @@
+{
+  "kind": "session_started",
+  "key": [
+    "1",
+    2
+  ],
+  "expected": "session_started:1/2"
+}

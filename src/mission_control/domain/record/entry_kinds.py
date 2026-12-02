@@ -1,0 +1,309 @@
+"""The record's 32 kinds, their entry keys and phase-specific payloads (07 section 7.3, A5)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import MappingProxyType
+
+from mission_control.domain.engine.canonical_json import Hash, hash_canonical, write_canonical
+from mission_control.domain.record.entry_fact_types import fact_matches
+from mission_control.domain.record.entry_types import (
+    ActorKind,
+    BodyForm,
+    CloseBody,
+    EntryKey,
+    FactType,
+    Family,
+    Phase,
+)
+from mission_control.domain.record.entry_types import (
+    Content as Content,
+)
+from mission_control.domain.record.entry_types import (
+    EntryShapeError as EntryShapeError,
+)
+from mission_control.domain.record.entry_types import (
+    FactSpec as FactSpec,
+)
+from mission_control.domain.record.entry_types import (
+    KindSpec as KindSpec,
+)
+from mission_control.domain.record.entry_types import (
+    StoredBody as StoredBody,
+)
+from mission_control.domain.surface.edge_types import JsonValue
+
+FACT_STRING_LIMIT = 1_000
+FACTS_LIMIT = 16_384
+KEY_LIMIT = 1_000
+
+
+def _facts(phase: Phase, **types: FactType) -> tuple[FactSpec, ...]:
+    return tuple(
+        FactSpec(name.removesuffix("_"), typ, phase, True, True) for name, typ in types.items()
+    )
+
+
+def _kind(
+    kind: str,
+    family: Family,
+    actor: ActorKind,
+    parts: tuple[str, ...],
+    facts: tuple[FactSpec, ...],
+    *,
+    body_open: BodyForm = "none",
+    body_close: CloseBody = "none",
+    key_family: str | None = None,
+    other_parts: tuple[str, ...] = (),
+    owner: str = "07",
+) -> KindSpec:
+    forms = (parts, other_parts) if other_parts else (parts,)
+    return KindSpec(
+        kind, family, 1, key_family or kind, True, owner, forms, facts, body_open, body_close, actor
+    )
+
+
+# Step 3 replaces this row with the full relay payload (07 section 2.4).
+relay = _kind(
+    "relay",
+    "context",
+    "engine",
+    ("attempt", "session"),
+    _facts("open", to_session="integer"),
+    owner="11",
+)
+
+_BUILT = (
+    _kind(
+        "session_started",
+        "lifecycle",
+        "engine",
+        ("attempt", "session"),
+        _facts(
+            "open",
+            provider="string",
+            pin="string",
+            model="string",
+            configuration_hash="hash",
+            instruction_hash="hash",
+            tools_hash="hash",
+            composition_hash="hash",
+        ),
+        body_open="content",
+    ),
+    _kind(
+        "plan_delivered",
+        "context",
+        "engine",
+        ("attempt", "session", "delivery_hash"),
+        _facts("open", items="integer"),
+        body_open="stored",
+    ),
+    _kind(
+        "model_call",
+        "model",
+        "agent",
+        ("session", "namespace", "step", "ordinal"),
+        _facts(
+            "open",
+            namespace="string",
+            step="integer",
+            ordinal="integer",
+            model="string",
+            tools_hash="hash",
+            history_count="integer",
+            history_last="string_or_null",
+        )
+        + _facts(
+            "close",
+            input_tokens="integer",
+            output_tokens="integer",
+            cache_read_tokens="integer",
+            cache_write_tokens="integer",
+            reasoning_tokens="integer",
+            tokens_by_source="object",
+            finish_reason="string_or_null",
+            duration_ms="integer",
+        ),
+    ),
+    _kind(
+        "message",
+        "talk",
+        "agent",
+        ("message_id",),
+        _facts("open", message_id="string", role="string") + _facts("close", chars="integer"),
+        body_close="content_or_stored",
+    ),
+    _kind(
+        "tool_call",
+        "tools",
+        "agent",
+        ("call_id",),
+        _facts("open", call_id="string", tool="string")
+        + _facts("close", status="string")
+        + (FactSpec("duration_ms", "integer", "close", False, True),),
+        body_close="content",
+    ),
+    _kind(
+        "point",
+        "lifecycle",
+        "provider",
+        ("namespace", "checkpoint_id"),
+        _facts("open", kind="string", handle="object", step="integer", snapshot="hash_or_null"),
+    ),
+    _kind(
+        "turn_ended",
+        "lifecycle",
+        "agent",
+        ("session", "namespace", "step"),
+        _facts("open", namespace="string", step="integer", usage="object"),
+    ),
+    _kind(
+        "provider_status",
+        "lifecycle",
+        "provider",
+        ("session", "step", "ordinal", "try"),
+        _facts(
+            "open",
+            status="string",
+            try_="integer",
+            error="string",
+            wait_s="number_or_null",
+        )
+        + _facts("close", cleared="boolean", duration_ms="integer"),
+    ),
+    _kind(
+        "fault",
+        "lifecycle",
+        "engine",
+        ("session", "kind"),
+        _facts(
+            "open",
+            kind="string",
+            code="string_or_null",
+            reason="string_or_null",
+            fingerprint="hash",
+        ),
+        other_parts=("session", "namespace", "step", "kind"),
+    ),
+    _kind(
+        "output_submitted",
+        "results",
+        "agent",
+        ("call_id",),
+        _facts("open", name="string", facts="object"),
+        body_open="stored",
+        key_family="submission",
+    ),
+    _kind(
+        "output_refused",
+        "results",
+        "engine",
+        ("call_id",),
+        _facts("open", name="string", count="integer"),
+        body_open="content",
+        key_family="submission",
+    ),
+    _kind(
+        "session_ended",
+        "lifecycle",
+        "engine",
+        ("attempt", "session"),
+        _facts(
+            "open",
+            complete="boolean",
+            gap="array",
+            gap_count="integer",
+            settlement="string",
+            owed="array",
+        ),
+    ),
+    relay,
+)
+
+_UNBUILT: tuple[tuple[Family, str, str], ...] = (
+    ("talk", "08", "reasoning"),
+    ("tools", "10", "shell file_read file_edit"),
+    ("tools", "08", "web_search web_read"),
+    ("tools", "23", "knowledge_read knowledge_write"),
+    ("delegation", "09", "subagent_call"),
+    ("people", "14", "request approval"),
+    ("people", "11", "addition"),
+    ("context", "13", "input_opened"),
+    ("context", "08", "skill_loaded memory_opened"),
+    ("context", "11", "compaction checklist"),
+    ("lifecycle", "08", "hook_ran"),
+    ("artifacts", "13", "artifact"),
+)
+ENTRY_KINDS: Mapping[str, KindSpec] = MappingProxyType(
+    {
+        **{entry.kind: entry for entry in _BUILT},
+        **{
+            name: KindSpec(name, family, 1, name, False, owner, (), (), "none", "none", "engine")
+            for family, owner, names in _UNBUILT
+            for name in names.split()
+        },
+    }
+)
+
+
+def _built(kind: str) -> KindSpec:
+    spec = ENTRY_KINDS.get(kind)
+    if spec is None or not spec.built:
+        raise EntryShapeError("KIND_NOT_BUILT")
+    return spec
+
+
+def key_text(kind: str, key: EntryKey) -> str:
+    spec = _built(kind)
+    if not any(len(parts) == len(key) for parts in spec.key_parts) or any(
+        type(p) not in (str, int) for p in key
+    ):
+        raise EntryShapeError("key_parts")
+    text = (
+        spec.key_family
+        + ":"
+        + "/".join(str(p).replace("%", "%25").replace("/", "%2F") for p in key)
+    )
+    if len(text) > KEY_LIMIT:
+        raise EntryShapeError("key_too_long")
+    return text
+
+
+def check_payload(
+    kind: str,
+    phase: Phase,
+    facts: Mapping[str, JsonValue],
+    body: Content | StoredBody | None,
+    filled_in: bool = False,
+    *,
+    open_facts: Mapping[str, JsonValue] | None = None,
+) -> None:
+    """Validate phase fields and count stored open facts toward the whole-entry byte limit."""
+    spec = _built(kind)
+    expected = {f.name: f for f in spec.facts if f.phase == phase}
+    for name, fact in expected.items():
+        if name not in facts and (fact.required or not filled_in):
+            raise EntryShapeError("fact_missing")
+    if facts.keys() - expected.keys():
+        raise EntryShapeError("fact_unknown")
+    for name, value in facts.items():
+        if not fact_matches(kind, name, expected[name].type, value):
+            raise EntryShapeError("fact_type")
+        if isinstance(value, str) and len(value) > FACT_STRING_LIMIT:
+            raise EntryShapeError("string_too_long")
+    if len(write_canonical({**(open_facts or {}), **facts})) > FACTS_LIMIT:
+        raise EntryShapeError("facts_too_large")
+    allowed = spec.body_open if phase == "open" else spec.body_close
+    if body is None:
+        valid = allowed == "none"
+    elif isinstance(body, Content):
+        valid = allowed in ("content", "content_or_stored")
+    else:
+        valid = isinstance(body, StoredBody) and allowed in ("stored", "content_or_stored")
+    if not valid:
+        raise EntryShapeError("body_form")
+
+
+def fault_fingerprint(kind: str, code: str | None, reason: str | None) -> Hash:
+    return hash_canonical({"kind": kind, "code": code, "reason": reason})

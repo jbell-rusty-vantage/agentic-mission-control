@@ -28,17 +28,32 @@ env:
 
 jobs:
   gate:
-    name: Offline gate (make ci)
+    name: Offline gate (make ci and ./dev check)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0 # waiting.grown compares coverage with the step-0 tag
       - name: Install uv
         run: pipx install "uv==${UV_VERSION}"
       - name: Install the locked environment (runtime, dev, dbcontract, biotech)
         run: make install
       - name: Offline gate (no tests)
         run: make ci
+      - name: Enforcers, planted violations and issue tables
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            base=$(git merge-base "origin/$BASE_REF" HEAD)
+          elif [ -n "$EVENT_BEFORE" ] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
+            base="$EVENT_BEFORE"
+          else
+            base=HEAD~1
+          fi
+          ./dev check --base "$base"
 
   provenance:
     # SPEC-02 §5: every pushed commit carries `Refs:` naming an issue or a record. Warn-only

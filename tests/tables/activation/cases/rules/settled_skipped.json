@@ -1,0 +1,18 @@
+{
+  "given": {
+    "join": "all_settled",
+    "incoming": [
+      [
+        "k",
+        "skipped",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "skip",
+    "reason": "input_skipped",
+    "detail": null,
+    "surplus": []
+  }
+}

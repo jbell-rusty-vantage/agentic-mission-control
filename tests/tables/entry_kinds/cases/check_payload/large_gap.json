@@ -1,0 +1,9 @@
+{
+  "kind": "session_ended",
+  "body": "none",
+  "gap_keys": [
+    100,
+    200
+  ],
+  "error": "facts_too_large"
+}

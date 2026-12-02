@@ -1,0 +1,38 @@
+{
+  "rows": [
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "plan",
+            "stage": "plan",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": []
+      }
+    },
+    {
+      "position": 2,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "plan",
+            "stage": "plan",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": []
+      }
+    }
+  ],
+  "error": "ValueError",
+  "address": "plan"
+}

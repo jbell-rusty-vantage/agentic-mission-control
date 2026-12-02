@@ -1,0 +1,8 @@
+{
+  "kind": "message",
+  "body": "none",
+  "set": {
+    "chars": 4
+  },
+  "error": "fact_unknown"
+}

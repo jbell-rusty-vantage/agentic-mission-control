@@ -1,0 +1,22 @@
+{
+  "given": {
+    "when": "producer.amount > 0",
+    "types": {
+      "producer.amount": "integer"
+    },
+    "facts": {},
+    "incoming": [
+      [
+        "u",
+        "routed",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "skip",
+    "reason": "when_unknown",
+    "detail": null,
+    "surplus": []
+  }
+}

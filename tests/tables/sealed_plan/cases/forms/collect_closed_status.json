@@ -1,0 +1,51 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "collect",
+        "sources": [
+          "u.notes"
+        ],
+        "select": null,
+        "required": true,
+        "placements": [
+          "file"
+        ]
+      }
+    ],
+    "incoming": [
+      [
+        "u",
+        "closed",
+        "cancelled"
+      ]
+    ],
+    "heads": [],
+    "inputs": []
+  },
+  "expected": {
+    "address": "summarize",
+    "attempt": 1,
+    "entries": [
+      {
+        "binding": "value",
+        "form": "collect",
+        "select": null,
+        "sources": [
+          {
+            "binding_source": "u.notes",
+            "unit": "u",
+            "status": "cancelled",
+            "output": "notes",
+            "hash": null,
+            "size": null,
+            "media_type": null,
+            "placement": "file"
+          }
+        ]
+      }
+    ],
+    "hash": "sha256:1fd8317938c1a5e7a498d7b5f036eb6ef65ad3af712f510ecfb7dcc47226f5c1"
+  }
+}

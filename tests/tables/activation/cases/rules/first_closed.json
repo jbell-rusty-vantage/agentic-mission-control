@@ -1,0 +1,18 @@
+{
+  "given": {
+    "join": "first",
+    "incoming": [
+      [
+        "c",
+        "closed",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "closed",
+    "reason": "upstream_not_accepted",
+    "detail": "c",
+    "surplus": []
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "given": {
+    "status": "rejected",
+    "held": true,
+    "routes": [],
+    "reject": {
+      "route": "z"
+    }
+  },
+  "expected": null
+}

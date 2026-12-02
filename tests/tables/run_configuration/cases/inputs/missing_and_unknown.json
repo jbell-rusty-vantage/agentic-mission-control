@@ -1,0 +1,21 @@
+{
+  "declared": {
+    "z": true,
+    "a": true,
+    "optional": false
+  },
+  "given": {
+    "extra": false,
+    "a": null
+  },
+  "expect": [
+    [
+      "unknown",
+      "extra"
+    ],
+    [
+      "missing",
+      "z"
+    ]
+  ]
+}

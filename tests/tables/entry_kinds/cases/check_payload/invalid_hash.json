@@ -1,0 +1,8 @@
+{
+  "kind": "fault",
+  "body": "none",
+  "set": {
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "error": "fact_type"
+}

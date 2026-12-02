@@ -10,6 +10,38 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-9 landing (OVE-252), 2026-12-01
+
+Codex holds `wt/MCB-9` at base `c91b7c2` in `D:/dev/BellLabs/.worktrees/MCB-9`.
+The first Scheduler proof uses 03's two compiled GraphIR files.
+Eleven distinct tick cases cover F0, the false condition in F0, and both F1 outcomes. F1 ends
+completed on each path, with acceptance false when the deep scan is rejected.
+
+The twelve issue tables passed 363 cases. The ordinary canon pull staged the pin and closed sets from
+specifications commit `5d5d437` (FV-D188 and FV-D189). All three parts of the normal check passed,
+with 865 tests passed and three pre-existing compiler skips. Three rounds of independent build
+reviews and the reports are in the Codex ledger under `build/MCB-9/`. Spec 07 question 22 records
+the three published sets for fact types and open and close bodies.
+
+05 build question 18 records a closed run with 262,140 bytes of mandatory observations. Its required
+Complete gives a 262,215-byte envelope, with zero admissible units. The current implementation
+keeps the observations together and decides the run's end immediately. John approved the exception
+for mandatory completion with zero admissions. Every terminal step returns `more=false`, including
+fail-fast with a listed attempt still pending. Ordinary admissions were verified at exactly
+262,144 bytes with and without additional ready work.
+
+The 04 and 05 machine tables follow 00 A5. MCB-10 should compose the compiler with
+`release_registries()` to install the join check. MCB-12 migrates the old StageGraph service and
+workflow callers and removes the historical interface with its last user, per 02 section 7.1.
+MCB-11 owns launch SQL parity. MCB-12 and MCB-13 own the recorder and read interfaces.
+
+John brought SD-173 forward for MCB-9 and MCB-10, superseding the earlier scheduling hold.
+Execution state belongs in Mission Control's database. The integrated enforcer rejects a domain-schema
+write, an alternate database, and a durable execution-state file. The MCB-6 owner's deferred-path
+comparison reports zero violations on this change. The local Codex hooks and MCB-6 edits remain in
+their owner's checkout. The generated map includes the seven issue modules and Compiler's registry.
+Paid calls were zero. Exact pushed-commit CI and closure are recorded in the issue and build ledger.
+
 ## Last closed: MCB-8, the compiler's pure modules (OVE-251), 2026-11-30
 
 **A manifest's bytes go into `Compiler.compile` with a `CompileWorld` and come out as a `GraphIR` and a lock, or as

@@ -1,0 +1,7 @@
+{
+  "kind": "message",
+  "phase": "open",
+  "body": "none",
+  "remove": "message_id",
+  "error": "fact_missing"
+}

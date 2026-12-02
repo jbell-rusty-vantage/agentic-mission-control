@@ -3,3 +3,28 @@
 machine = "directive table row"
 specification = "02"
 step = 1
+
+[[machine]]
+machine = "one-start approval"
+specification = "04"
+step = 2
+
+[[machine]]
+machine = "principal row"
+specification = "04"
+step = 2
+
+[[machine]]
+machine = "run"
+specification = "04"
+step = 2
+
+[[machine]]
+machine = "unit"
+specification = "05"
+step = 2
+
+[[machine]]
+machine = "unit attempt (start and liveness)"
+specification = "05"
+step = 2

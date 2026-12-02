@@ -1,0 +1,7 @@
+{
+  "kind": "model_call",
+  "phase": "open",
+  "body": "none",
+  "remove": "history_last",
+  "error": "fact_missing"
+}

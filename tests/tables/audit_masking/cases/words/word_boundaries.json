@@ -1,0 +1,24 @@
+{
+  "fields": {
+    "api_key": "value",
+    "token": "value",
+    "token_count": "value",
+    "my_password_field": "value",
+    "credential": "value",
+    "secret": "value",
+    "keyboard": "value",
+    "tokens": "value",
+    "monkey": "value"
+  },
+  "expect": {
+    "api_key": "<masked>",
+    "token": "<masked>",
+    "token_count": "<masked>",
+    "my_password_field": "<masked>",
+    "credential": "<masked>",
+    "secret": "<masked>",
+    "keyboard": "value",
+    "tokens": "value",
+    "monkey": "value"
+  }
+}

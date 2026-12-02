@@ -1,0 +1,42 @@
+{
+  "given": {
+    "join": "any",
+    "bindings": [
+      [
+        "test",
+        "from_any",
+        false,
+        [
+          "a.o",
+          "k.o"
+        ]
+      ]
+    ],
+    "incoming": [
+      [
+        "root",
+        "accepted",
+        false
+      ],
+      [
+        "a",
+        "accepted",
+        false
+      ],
+      [
+        "k",
+        "skipped",
+        false
+      ]
+    ],
+    "heads": []
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  },
+  "binding_result": "release",
+  "bound": {}
+}

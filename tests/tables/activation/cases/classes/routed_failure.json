@@ -1,0 +1,27 @@
+{
+  "given": {
+    "status": "failed",
+    "held": false,
+    "edges": [
+      "route"
+    ],
+    "fail": {
+      "route": "consumer"
+    },
+    "outcomes": {
+      "on_fail": "taken"
+    }
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "routed",
+    "required": false,
+    "route_forms": [
+      "on_fail"
+    ],
+    "outcomes": [
+      "taken"
+    ],
+    "status": "failed"
+  }
+}

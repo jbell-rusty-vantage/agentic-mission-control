@@ -1,0 +1,15 @@
+{
+  "approval": {
+    "approval_id": "24be4a3f-a347-4cfe-b58f-e4d37f56cab5",
+    "stored_state": "revoked",
+    "lapses_at": "2026-12-01T12:00:00Z",
+    "configuration_hash": "sha256:fdfe0bef7dbcaa268ca19fcf135536bbdabc231b5d052244b7e510991d26bc00",
+    "answer": null
+  },
+  "run_hash": "sha256:fdfe0bef7dbcaa268ca19fcf135536bbdabc231b5d052244b7e510991d26bc00",
+  "now": "2027-01-01T12:00:00Z",
+  "expect": [
+    "APPROVAL_REVOKED",
+    "revoked"
+  ]
+}

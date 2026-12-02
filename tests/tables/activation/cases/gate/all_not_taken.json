@@ -1,0 +1,22 @@
+{
+  "given": {
+    "join": "any",
+    "incoming": [
+      [
+        "a",
+        "accepted",
+        false,
+        [
+          "on_fail",
+          "not_taken"
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "result": "skip",
+    "reason": "route_not_taken",
+    "detail": null,
+    "surplus": []
+  }
+}

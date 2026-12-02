@@ -1,0 +1,73 @@
+{
+  "unit": {
+    "address": "fruit/scan_deep",
+    "stage": "scan_deep",
+    "kind": "agent",
+    "status": "running",
+    "held": false,
+    "attempt": 3,
+    "wait_reason": null,
+    "wait_detail": null,
+    "release_result": "release",
+    "reason": null,
+    "reason_detail": null,
+    "pending": false,
+    "holds_slot": false,
+    "start_listed": true,
+    "session_started": true,
+    "last_mark_at": null
+  },
+  "settlement": {
+    "address": "fruit/scan_deep",
+    "attempt": 3,
+    "settlement": "complete",
+    "outputs": [
+      {
+        "name": "sdks",
+        "size": 5,
+        "media_type": "application/json",
+        "hash": "sha256:5421aeddf91aa20b8c009f1742286a152d9ffa71e9af153364daf9d344182fd5",
+        "facts": {
+          "sdk_count": 2,
+          "undeclared": 42
+        }
+      }
+    ],
+    "result_hash": "sha256:cbfe4a2c476ccedf0e5704061adce155e3010543bbf50536907b7a7ab3aa3630"
+  },
+  "on_reject": null,
+  "on_fail": null,
+  "fail_fast": false,
+  "expected": {
+    "address": "fruit/scan_deep",
+    "attempt": 3,
+    "cause": "settlement",
+    "status": "accepted",
+    "held": false,
+    "wait_reason": null,
+    "wait_detail": null,
+    "release_result": null,
+    "reason": null,
+    "reason_detail": null,
+    "accepted": [
+      {
+        "name": "sdks",
+        "size": 5,
+        "media_type": "application/json",
+        "hash": "sha256:5421aeddf91aa20b8c009f1742286a152d9ffa71e9af153364daf9d344182fd5",
+        "facts": {
+          "sdk_count": 2,
+          "undeclared": 42
+        }
+      }
+    ],
+    "facts": {
+      "scan_deep.sdk_count": 2
+    },
+    "settlement_hash": "sha256:cbfe4a2c476ccedf0e5704061adce155e3010543bbf50536907b7a7ab3aa3630",
+    "condition_index": null,
+    "settles": false,
+    "kind": "decide"
+  },
+  "hit": false
+}

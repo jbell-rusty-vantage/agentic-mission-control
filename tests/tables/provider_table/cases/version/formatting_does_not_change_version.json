@@ -1,0 +1,12 @@
+{
+  "same_version": true,
+  "edits": [
+    {
+      "file": "providers/deep_agents.yaml",
+      "replace": [
+        "pin: \"0.7.43\"",
+        "pin:    \"0.7.43\"   # exact version"
+      ]
+    }
+  ]
+}

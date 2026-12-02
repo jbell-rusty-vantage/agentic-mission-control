@@ -1,0 +1,23 @@
+{
+  "given": {
+    "join": "all",
+    "incoming": [
+      [
+        "z",
+        "open",
+        false
+      ],
+      [
+        "o",
+        "open",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "wait",
+    "reason": null,
+    "detail": "o",
+    "surplus": []
+  }
+}

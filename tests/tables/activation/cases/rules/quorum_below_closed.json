@@ -1,0 +1,28 @@
+{
+  "given": {
+    "join": {
+      "quorum": {
+        "k": 2,
+        "cancel_rest": false
+      }
+    },
+    "incoming": [
+      [
+        "a",
+        "accepted",
+        false
+      ],
+      [
+        "c",
+        "closed",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "closed",
+    "reason": "upstream_not_accepted",
+    "detail": "c",
+    "surplus": []
+  }
+}

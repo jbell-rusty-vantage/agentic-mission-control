@@ -1,0 +1,59 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "from",
+        "sources": [
+          "u.output"
+        ],
+        "select": "/vendors",
+        "required": true,
+        "placements": [
+          "file"
+        ]
+      }
+    ],
+    "incoming": [
+      [
+        "u",
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "heads": [
+      {
+        "address": "u",
+        "output": "output",
+        "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 27,
+        "media_type": "text/plain"
+      }
+    ],
+    "inputs": []
+  },
+  "expected": {
+    "address": "summarize",
+    "attempt": 1,
+    "entries": [
+      {
+        "binding": "value",
+        "form": "from",
+        "select": "/vendors",
+        "sources": [
+          {
+            "binding_source": "u.output",
+            "unit": "u",
+            "status": "accepted",
+            "output": "output",
+            "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 27,
+            "media_type": "text/plain",
+            "placement": "file"
+          }
+        ]
+      }
+    ],
+    "hash": "sha256:b6e2d064ac26e95f17a2839aecc910f15c56794e3eadc7280a949e268c9fb709"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "given": {
+    "join": "any",
+    "incoming": [
+      [
+        "a",
+        "accepted",
+        false,
+        [
+          "route",
+          "taken"
+        ]
+      ],
+      [
+        "q",
+        "open",
+        false,
+        [
+          "on_reject",
+          null
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  }
+}

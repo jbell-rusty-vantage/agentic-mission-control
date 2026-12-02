@@ -431,7 +431,7 @@ class CandidateOrderingKey:
     priority: int
     identity: StageCandidateIdentity
 
-    def as_tuple(self) -> tuple[object, ...]:
+    def as_tuple(self) -> tuple[int, bytes, int, bytes, int, int, bytes]:
         identity = self.identity
         return (
             self.priority,

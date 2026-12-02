@@ -1,0 +1,29 @@
+{
+  "given": {
+    "status": "failed",
+    "held": false,
+    "routes": [],
+    "reject": {
+      "route": "z"
+    },
+    "fail": {
+      "route": "a"
+    }
+  },
+  "expected": {
+    "upstream": "u",
+    "kind": "route",
+    "outcomes": [
+      {
+        "consumer": "a",
+        "form": "on_fail",
+        "outcome": "taken"
+      },
+      {
+        "consumer": "z",
+        "form": "on_reject",
+        "outcome": "not_taken"
+      }
+    ]
+  }
+}

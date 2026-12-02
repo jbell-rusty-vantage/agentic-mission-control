@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -12,6 +11,8 @@ from mission_control.domain.authoring.contracts import (
     ExactDefinitionRef,
 )
 from mission_control.domain.graph_runtime.definitions import RunPlanV3, UnavailableStageSurface
+from mission_control.domain.launch.approval_states import is_expired as is_expired
+from mission_control.domain.launch.audit_masking import PRIVATE_TICKET_FIELDS
 from mission_control.domain.policies.contracts import (
     ActorContext,
     BudgetEnvelope,
@@ -284,13 +285,7 @@ class PreparedLaunchTicket(Contract):
         return PublicPreparedLaunchTicket.model_validate(
             self.model_dump(
                 mode="json",
-                exclude={
-                    "initial_goal",
-                    "frozen_run_request",
-                    "semantic_binding_plan",
-                    "runtime_run_plan",
-                    "runtime_unavailable_surfaces",
-                },
+                exclude=set(PRIVATE_TICKET_FIELDS),
             )
         )
 
@@ -472,7 +467,3 @@ def validate_launch_context(
     for valid, message in checks:
         if not valid:
             raise LaunchAuthorizationError(message)
-
-
-def is_expired(expires_at: datetime, observed_at: datetime) -> bool:
-    return observed_at >= expires_at

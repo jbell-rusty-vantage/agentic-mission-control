@@ -1,0 +1,7 @@
+{
+  "kind": "output_refused",
+  "key": [
+    "call-3"
+  ],
+  "expected": "submission:call-3"
+}

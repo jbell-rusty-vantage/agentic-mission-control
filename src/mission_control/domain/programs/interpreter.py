@@ -13,6 +13,7 @@ from mission_control.domain.authoring.contracts import (
     StageJoin,
     StageOperationSlot,
 )
+from mission_control.domain.engine.scheduler.quorum import threshold_state
 from mission_control.domain.programs.completion import output_binding_errors
 from mission_control.domain.programs.contracts import (
     AcceptedResultFact,
@@ -253,27 +254,14 @@ class StageGraphInterpreter:
                 unresolved += 1
             elif self.dependency_satisfies(edge.dependency_class, disposition):
                 satisfied += 1
-        count = len(non_advisory)
-        if join.kind == JoinKind.ALL:
-            if satisfied == count:
-                return JoinDisposition.SATISFIED
-            if satisfied + unresolved < count:
-                return JoinDisposition.IMPOSSIBLE
-            return JoinDisposition.PENDING
-        if join.kind == JoinKind.ANY:
-            if satisfied >= 1:
-                return JoinDisposition.SATISFIED
-            if unresolved == 0:
-                return JoinDisposition.IMPOSSIBLE
-            return JoinDisposition.PENDING
         minimum = join.minimum
+        if join.kind == JoinKind.ALL:
+            minimum = len(non_advisory)
+        elif join.kind == JoinKind.ANY:
+            minimum = 1
         if minimum is None:
             raise StageGraphExecutionError("minimum join is missing its frozen threshold")
-        if satisfied >= minimum:
-            return JoinDisposition.SATISFIED
-        if satisfied + unresolved < minimum:
-            return JoinDisposition.IMPOSSIBLE
-        return JoinDisposition.PENDING
+        return JoinDisposition(threshold_state(minimum, satisfied, unresolved))
 
     def frontier(
         self,
@@ -1641,11 +1629,7 @@ class StageGraphInterpreter:
         threshold = 1 if join.kind == JoinKind.ANY else join.minimum
         if threshold is None:
             raise StageGraphExecutionError("minimum join is missing its frozen threshold")
-        if satisfied >= threshold:
-            return JoinDisposition.SATISFIED, selection
-        if satisfied + pending < threshold:
-            return JoinDisposition.IMPOSSIBLE, selection
-        return JoinDisposition.PENDING, selection
+        return JoinDisposition(threshold_state(threshold, satisfied, pending)), selection
 
     def _edge_selection(
         self,

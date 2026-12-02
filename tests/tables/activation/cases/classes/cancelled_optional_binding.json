@@ -1,0 +1,27 @@
+{
+  "given": {
+    "status": "cancelled",
+    "held": false,
+    "edges": [
+      "binding"
+    ],
+    "bindings": [
+      [
+        "value",
+        "from",
+        false,
+        [
+          "u.o"
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "closed",
+    "required": false,
+    "route_forms": [],
+    "outcomes": [],
+    "status": "cancelled"
+  }
+}

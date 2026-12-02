@@ -1,0 +1,7 @@
+{
+  "kind": "tool_call",
+  "key": [
+    "call-12"
+  ],
+  "expected": "tool_call:call-12"
+}

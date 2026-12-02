@@ -1,0 +1,9 @@
+{
+  "kind": "provider_status",
+  "phase": "open",
+  "body": "none",
+  "set": {
+    "wait_s": true
+  },
+  "error": "fact_type"
+}

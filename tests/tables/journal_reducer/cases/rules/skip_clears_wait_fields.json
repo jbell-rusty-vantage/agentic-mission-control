@@ -1,0 +1,77 @@
+{
+  "rows": [
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "scan_quick",
+            "stage": "scan_quick",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "scan_quick",
+            "attempt": 0,
+            "cause": "wait",
+            "status": "blocked",
+            "held": false,
+            "wait_reason": "upstream",
+            "wait_detail": "plan",
+            "release_result": "wait",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          }
+        ]
+      }
+    },
+    {
+      "position": 2,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "skip",
+            "address": "scan_quick",
+            "reason": "route_not_taken"
+          }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "units": {
+      "scan_quick": {
+        "address": "scan_quick",
+        "stage": "scan_quick",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "skipped",
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "skip",
+        "reason": "route_not_taken",
+        "reason_detail": null
+      }
+    },
+    "edge_outcomes": [],
+    "facts": [],
+    "accepted_heads": [],
+    "result": null,
+    "accepted": null
+  }
+}

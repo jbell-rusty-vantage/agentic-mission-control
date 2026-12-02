@@ -1,0 +1,10 @@
+{
+  "kind": "model_call",
+  "key": [
+    1,
+    "ns",
+    2,
+    3
+  ],
+  "expected": "model_call:1/ns/2/3"
+}

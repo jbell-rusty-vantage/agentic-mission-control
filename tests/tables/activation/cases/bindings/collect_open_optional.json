@@ -1,0 +1,42 @@
+{
+  "given": {
+    "join": "any",
+    "bindings": [
+      [
+        "test",
+        "collect",
+        false,
+        [
+          "c.o",
+          "o.o"
+        ]
+      ]
+    ],
+    "incoming": [
+      [
+        "root",
+        "accepted",
+        false
+      ],
+      [
+        "c",
+        "closed",
+        false
+      ],
+      [
+        "o",
+        "open",
+        false
+      ]
+    ],
+    "heads": []
+  },
+  "expected": {
+    "result": "wait",
+    "reason": null,
+    "detail": "o",
+    "surplus": []
+  },
+  "binding_result": "wait",
+  "bound": {}
+}

@@ -1,0 +1,233 @@
+{
+  "graph": "f1.json",
+  "state": {
+    "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+    "prefix": "",
+    "run_status": "active",
+    "run_result": null,
+    "position": 4,
+    "units": {
+      "plan": {
+        "address": "plan",
+        "stage": "plan",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "scan_quick": {
+        "address": "scan_quick",
+        "stage": "scan_quick",
+        "kind": "agent",
+        "status": "skipped",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "skip",
+        "reason": "route_not_taken",
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      },
+      "scan_deep": {
+        "address": "scan_deep",
+        "stage": "scan_deep",
+        "kind": "agent",
+        "status": "rejected",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "triage": {
+        "address": "triage",
+        "stage": "triage",
+        "kind": "agent",
+        "status": "running",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "merge": {
+        "address": "merge",
+        "stage": "merge",
+        "kind": "agent",
+        "status": "cancelled",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "closed",
+        "reason": "upstream_not_accepted",
+        "reason_detail": "scan_deep",
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      },
+      "audit": {
+        "address": "audit",
+        "stage": "audit",
+        "kind": "agent",
+        "status": "cancelled",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "closed",
+        "reason": "upstream_not_accepted",
+        "reason_detail": "merge",
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      }
+    },
+    "facts": {
+      "plan.deep": true,
+      "plan.depth": 3,
+      "plan.vendors": [
+        "acme"
+      ]
+    },
+    "edge_outcomes": [
+      {
+        "upstream": "plan",
+        "consumer": "scan_deep",
+        "form": "route",
+        "outcome": "taken"
+      },
+      {
+        "upstream": "plan",
+        "consumer": "scan_quick",
+        "form": "route",
+        "outcome": "not_taken"
+      },
+      {
+        "upstream": "scan_deep",
+        "consumer": "triage",
+        "form": "on_reject",
+        "outcome": "taken"
+      }
+    ],
+    "accepted_heads": [
+      {
+        "address": "plan",
+        "output": "brief",
+        "hash": "sha256:f50b46000bc6d387ac6c8df711f589088c161521a535c24e7ad248611ecb17f9",
+        "size": 80,
+        "media_type": "text/plain"
+      }
+    ],
+    "settlements": [
+      {
+        "address": "triage",
+        "attempt": 1,
+        "settlement": "complete",
+        "outputs": [
+          {
+            "name": "note",
+            "hash": "sha256:3afaa8af262cbb92468e279dfaf318eaa89f3f4188d3d56bad508cc4b68d9941",
+            "size": 80,
+            "media_type": "text/plain",
+            "facts": {}
+          }
+        ],
+        "result_hash": "sha256:ea63603eb37b34efcf96e73a926861db589be8be0a8010da8224eac85e142210"
+      }
+    ],
+    "conditions": [],
+    "commands": [],
+    "timers": []
+  },
+  "inputs": {
+    "now": "2026-12-01T09:15:00.000000Z",
+    "woke": [
+      "unit_settled"
+    ],
+    "free_slots": {
+      "agent": 3
+    },
+    "sealed": {
+      "scheduler": "scheduler@1",
+      "scope_width": 200,
+      "silence_bound_s": 180,
+      "reconcile_interval_s": 300,
+      "admission_batch": 100,
+      "fairness": "by_address",
+      "graph_hash": "sha256:fbd950ac081b1dd578addbbe718aacdbfb380cce9c2a33de09a1e1e7ce6b7fcc"
+    }
+  },
+  "expected": {
+    "decisions": [
+      {
+        "kind": "decide",
+        "address": "triage",
+        "attempt": 1,
+        "cause": "settlement",
+        "status": "accepted",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": null,
+        "reason": null,
+        "reason_detail": null,
+        "accepted": [
+          {
+            "name": "note",
+            "hash": "sha256:3afaa8af262cbb92468e279dfaf318eaa89f3f4188d3d56bad508cc4b68d9941",
+            "size": 80,
+            "media_type": "text/plain",
+            "facts": {}
+          }
+        ],
+        "facts": {},
+        "settlement_hash": "sha256:ea63603eb37b34efcf96e73a926861db589be8be0a8010da8224eac85e142210",
+        "condition_index": null,
+        "settles": false
+      },
+      {
+        "kind": "complete",
+        "result": "completed",
+        "accepted": false,
+        "cause": "closed"
+      }
+    ],
+    "next_wake": null,
+    "end": "completed",
+    "more": false
+  }
+}

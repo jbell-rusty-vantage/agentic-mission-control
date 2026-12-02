@@ -1,0 +1,75 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "from_any",
+        "sources": [
+          "u.missing",
+          "u.output",
+          "v.output"
+        ],
+        "select": null,
+        "required": true,
+        "placements": [
+          "inline",
+          "file",
+          "reference"
+        ]
+      }
+    ],
+    "incoming": [
+      [
+        "u",
+        "accepted",
+        "accepted"
+      ],
+      [
+        "v",
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "heads": [
+      {
+        "address": "u",
+        "output": "output",
+        "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 27,
+        "media_type": "text/plain"
+      },
+      {
+        "address": "v",
+        "output": "output",
+        "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 27,
+        "media_type": "text/plain"
+      }
+    ],
+    "inputs": []
+  },
+  "expected": {
+    "address": "summarize",
+    "attempt": 1,
+    "entries": [
+      {
+        "binding": "value",
+        "form": "from_any",
+        "select": null,
+        "sources": [
+          {
+            "binding_source": "u.output",
+            "unit": "u",
+            "status": "accepted",
+            "output": "output",
+            "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 27,
+            "media_type": "text/plain",
+            "placement": "file"
+          }
+        ]
+      }
+    ],
+    "hash": "sha256:5d4ea971a9396857b0fc1b01791c27b23584a664ca4f33f51cd79565e40f835a"
+  }
+}

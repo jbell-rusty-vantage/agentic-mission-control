@@ -1,0 +1,7 @@
+{
+  "kind": "point",
+  "phase": "open",
+  "body": "none",
+  "remove": "snapshot",
+  "error": "fact_missing"
+}

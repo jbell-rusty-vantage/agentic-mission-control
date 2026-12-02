@@ -1,0 +1,7 @@
+{
+  "kind": "session_started",
+  "phase": "open",
+  "body": "content",
+  "remove": "model",
+  "error": "fact_missing"
+}

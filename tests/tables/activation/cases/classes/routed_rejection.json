@@ -1,0 +1,27 @@
+{
+  "given": {
+    "status": "rejected",
+    "held": false,
+    "edges": [
+      "route"
+    ],
+    "reject": {
+      "route": "consumer"
+    },
+    "outcomes": {
+      "on_reject": "taken"
+    }
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "routed",
+    "required": false,
+    "route_forms": [
+      "on_reject"
+    ],
+    "outcomes": [
+      "taken"
+    ],
+    "status": "rejected"
+  }
+}

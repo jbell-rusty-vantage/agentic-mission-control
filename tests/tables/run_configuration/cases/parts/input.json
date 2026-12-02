@@ -1,0 +1,17 @@
+{
+  "changes": {
+    "inputs": [
+      {
+        "name": "topic",
+        "hash": "sha256:11fb682be0a0233d5fb899721ecfc1827d20f0d2ff2e093310efa61efca8af1c",
+        "size": 2,
+        "media_type": "text/plain; charset=utf-8"
+      }
+    ]
+  },
+  "expect": {
+    "stable_hash": "sha256:26c7b580d38b79fa867a1eb48d287c34243d9dfe1b9d97e8e027f860cda05573",
+    "per_run_hash": "sha256:a669ee6be81f36c287677e45159148b841222df11371e88e3ac5ee9b59eaafd9",
+    "hash": "sha256:8fa9400e503bd5a17aea17c682972b40f6b0df09dbe01a8178fb74d68afb78b8"
+  }
+}

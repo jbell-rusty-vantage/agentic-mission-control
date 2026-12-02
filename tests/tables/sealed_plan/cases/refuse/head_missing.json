@@ -1,0 +1,28 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "from",
+        "sources": [
+          "u.output"
+        ],
+        "select": null,
+        "required": true,
+        "placements": [
+          "file"
+        ]
+      }
+    ],
+    "incoming": [
+      [
+        "u",
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "heads": [],
+    "inputs": []
+  },
+  "error": "value"
+}

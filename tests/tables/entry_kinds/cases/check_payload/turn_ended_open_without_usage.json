@@ -1,0 +1,7 @@
+{
+  "kind": "turn_ended",
+  "phase": "open",
+  "body": "none",
+  "remove": "usage",
+  "error": "fact_missing"
+}

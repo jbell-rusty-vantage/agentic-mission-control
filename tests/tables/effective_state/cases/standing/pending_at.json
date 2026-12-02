@@ -1,0 +1,8 @@
+{
+  "kind": "standing",
+  "stored": "pending",
+  "lapses_at": "2026-12-01T12:00:00Z",
+  "now": "2026-12-01T12:00:00Z",
+  "expect": "lapsed",
+  "lapse_reason": null
+}

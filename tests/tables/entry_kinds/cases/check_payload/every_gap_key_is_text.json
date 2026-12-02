@@ -1,0 +1,11 @@
+{
+  "kind": "session_ended",
+  "phase": "open",
+  "body": "none",
+  "set": {
+    "gap": [
+      1
+    ]
+  },
+  "error": "fact_type"
+}

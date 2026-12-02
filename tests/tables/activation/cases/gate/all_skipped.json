@@ -1,0 +1,22 @@
+{
+  "given": {
+    "join": "any",
+    "incoming": [
+      [
+        "a",
+        "skipped",
+        false,
+        [
+          "on_fail",
+          null
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "result": "skip",
+    "reason": "input_skipped",
+    "detail": null,
+    "surplus": []
+  }
+}

@@ -1,0 +1,527 @@
+{
+  "workflow_id": "6a1266f9-3009-5c05-a575-2e0848ad0ab9",
+  "manifest_hash": "sha256:cfddd80c97c1cd41a7d17555c7c85f96d95ee35c2490543f22678c6754a90784",
+  "lock": {
+    "hash": "sha256:04a12c5815813b1aa4f8b68072aa817a2756d546066bd53eafcf2d7aba6d0031",
+    "entries": {
+      "check:unique_keys@1": {
+        "written": "check:unique_keys@1",
+        "exact": "check:unique_keys@1",
+        "hash": "sha256:9ab1ccfe749b1ca82899672ab6d68a719fd5c9efd6181aa979788d6e09d0f615",
+        "tool_definitions": null,
+        "footprint": null
+      },
+      "model:default@latest": {
+        "written": "model:default@latest",
+        "exact": "model:default@1",
+        "hash": "sha256:1dc734120a62eda037980791cfbeff2211c37e2430fa5f4675516bf367e97fde",
+        "tool_definitions": null,
+        "footprint": null
+      },
+      "provider:deep_agents@latest": {
+        "written": "provider:deep_agents@latest",
+        "exact": "provider:deep_agents@0.7.43",
+        "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+        "tool_definitions": null,
+        "footprint": null
+      },
+      "schema:sdk-list@1": {
+        "written": "schema:sdk-list@1",
+        "exact": "schema:sdk-list@1",
+        "hash": "sha256:6d4917d069dadb643222d2ce4bb4133ba6ee8fee8b1b3748e93b77a7b271d9fd",
+        "tool_definitions": null,
+        "footprint": null
+      },
+      "schema:text@1": {
+        "written": "schema:text@1",
+        "exact": "schema:text@1",
+        "hash": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2",
+        "tool_definitions": null,
+        "footprint": null
+      },
+      "transfer_profile:standard@1": {
+        "written": "transfer_profile:standard@1",
+        "exact": "transfer_profile:standard@1",
+        "hash": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4",
+        "tool_definitions": null,
+        "footprint": null
+      }
+    }
+  },
+  "graph": {
+    "manifest_version": 1,
+    "workflow_key": "sdk-scan",
+    "stages": {
+      "scan": {
+        "address": "scan",
+        "kind": "agent",
+        "kind_fields": {
+          "instruction": "List the agent SDKs released for the topic, with their versions."
+        },
+        "environment": {
+          "values": {
+            "provider": {
+              "value": "provider:deep_agents@0.7.43",
+              "set_by": "workflow",
+              "dropped": []
+            },
+            "model": {
+              "value": "model:default@1",
+              "set_by": "workflow",
+              "dropped": []
+            },
+            "fail_fast": {
+              "value": false,
+              "set_by": "built_in",
+              "dropped": []
+            },
+            "transfer.profile": {
+              "value": "transfer_profile:standard@1",
+              "set_by": "workflow",
+              "dropped": []
+            },
+            "gated_tool_classes": {
+              "value": [],
+              "set_by": "built_in",
+              "dropped": []
+            },
+            "attempts": {
+              "value": 1,
+              "set_by": "built_in",
+              "dropped": []
+            }
+          }
+        },
+        "expanded_from": null,
+        "join": "all",
+        "incoming": [],
+        "bindings": [
+          {
+            "name": "topic",
+            "form": "from",
+            "sources": [
+              "inputs.topic"
+            ],
+            "select": null,
+            "required": true,
+            "placements": [
+              "inline"
+            ]
+          }
+        ],
+        "when": null,
+        "routes": [],
+        "attempts": 1,
+        "on_reject": null,
+        "on_fail": null,
+        "outputs": [
+          {
+            "stage": "scan",
+            "name": "sdks",
+            "profile": null,
+            "form": "structured",
+            "schema": {
+              "ref": "schema:sdk-list@1",
+              "hash": "sha256:6d4917d069dadb643222d2ce4bb4133ba6ee8fee8b1b3748e93b77a7b271d9fd",
+              "document": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sdks",
+                  "sdk_count"
+                ],
+                "properties": {
+                  "sdk_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sdks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "version"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "media_type": null,
+            "required": true,
+            "max_bytes": 20000,
+            "checks": [
+              {
+                "use": "check:unique_keys@1",
+                "hash": "sha256:9ab1ccfe749b1ca82899672ab6d68a719fd5c9efd6181aa979788d6e09d0f615",
+                "params": {},
+                "severity": "block"
+              }
+            ],
+            "digest": {},
+            "facts": [
+              {
+                "name": "sdk_count",
+                "pointer": "/sdk_count",
+                "type": "integer"
+              }
+            ],
+            "requires": [],
+            "set_by": {
+              "form": "stage",
+              "schema": "stage",
+              "max_bytes": "stage",
+              "checks": "stage",
+              "facts": "stage",
+              "required": "built_in",
+              "requires": "built_in"
+            },
+            "standard": false
+          },
+          {
+            "stage": "scan",
+            "name": "notes",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": null,
+            "required": false,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "built_in",
+              "required": "built_in",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in",
+              "max_bytes": "transfer_profile"
+            },
+            "standard": true
+          },
+          {
+            "stage": "scan",
+            "name": "trace",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": null,
+            "required": false,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "built_in",
+              "required": "built_in",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in",
+              "max_bytes": "transfer_profile"
+            },
+            "standard": true
+          },
+          {
+            "stage": "scan",
+            "name": "answers",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": null,
+            "required": false,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "built_in",
+              "required": "built_in",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in",
+              "max_bytes": "transfer_profile"
+            },
+            "standard": true
+          }
+        ],
+        "programs": {},
+        "children": []
+      },
+      "summarize": {
+        "address": "summarize",
+        "kind": "agent",
+        "kind_fields": {
+          "instruction": "Summarize the SDKs in one page."
+        },
+        "environment": {
+          "values": {
+            "provider": {
+              "value": "provider:deep_agents@0.7.43",
+              "set_by": "workflow",
+              "dropped": []
+            },
+            "model": {
+              "value": "model:default@1",
+              "set_by": "workflow",
+              "dropped": []
+            },
+            "fail_fast": {
+              "value": false,
+              "set_by": "built_in",
+              "dropped": []
+            },
+            "transfer.profile": {
+              "value": "transfer_profile:standard@1",
+              "set_by": "workflow",
+              "dropped": []
+            },
+            "gated_tool_classes": {
+              "value": [],
+              "set_by": "built_in",
+              "dropped": []
+            },
+            "attempts": {
+              "value": 1,
+              "set_by": "built_in",
+              "dropped": []
+            }
+          }
+        },
+        "expanded_from": null,
+        "join": "all",
+        "incoming": [
+          {
+            "kind": "binding",
+            "source": "scan",
+            "target": "summarize",
+            "where": "/workflow/stages/summarize/inputs/sdks/from"
+          }
+        ],
+        "bindings": [
+          {
+            "name": "sdks",
+            "form": "from",
+            "sources": [
+              "scan.sdks"
+            ],
+            "select": null,
+            "required": true,
+            "placements": [
+              "inline"
+            ]
+          }
+        ],
+        "when": {
+          "text": "scan.sdk_count > 0",
+          "checked": "eyJmYWN0cyI6W1sic2Nhbi5zZGtfY291bnQiLCJpbnRlZ2VyIl1dLCJsaWJyYXJ5Ijp7Im5hbWUiOiJjZWwtZXhwci1weXRob24iLCJ2ZXJzaW9uIjoiMC4xLjQifSwidGV4dCI6InNjYW4uc2RrX2NvdW50ID4gMCJ9",
+          "reads": [
+            "scan.sdk_count"
+          ],
+          "nodes": 4,
+          "depth": 3
+        },
+        "routes": [],
+        "attempts": 1,
+        "on_reject": null,
+        "on_fail": null,
+        "outputs": [
+          {
+            "stage": "summarize",
+            "name": "summary",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": "text/markdown",
+            "required": true,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "stage",
+              "media_type": "stage",
+              "required": "built_in",
+              "max_bytes": "transfer_profile",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in"
+            },
+            "standard": false
+          },
+          {
+            "stage": "summarize",
+            "name": "notes",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": null,
+            "required": false,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "built_in",
+              "required": "built_in",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in",
+              "max_bytes": "transfer_profile"
+            },
+            "standard": true
+          },
+          {
+            "stage": "summarize",
+            "name": "trace",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": null,
+            "required": false,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "built_in",
+              "required": "built_in",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in",
+              "max_bytes": "transfer_profile"
+            },
+            "standard": true
+          },
+          {
+            "stage": "summarize",
+            "name": "answers",
+            "profile": null,
+            "form": "text",
+            "schema": null,
+            "media_type": null,
+            "required": false,
+            "max_bytes": 65536,
+            "checks": [],
+            "digest": {},
+            "facts": [],
+            "requires": [],
+            "set_by": {
+              "form": "built_in",
+              "required": "built_in",
+              "checks": "built_in",
+              "facts": "built_in",
+              "requires": "built_in",
+              "max_bytes": "transfer_profile"
+            },
+            "standard": true
+          }
+        ],
+        "programs": {},
+        "children": []
+      }
+    },
+    "order": [
+      "scan",
+      "summarize"
+    ],
+    "programs": {},
+    "fail_fast": false,
+    "ceilings": {},
+    "hash": "sha256:daa8edfa8c686f7623c3d5a717c9ce3ec6c918f550486525d80afd9681d336ad"
+  },
+  "forecast_hash": null,
+  "compile_product_hash": "sha256:3965f9ddae4f26986a77a1b23db084e4f49938dcc4129dc2a47163e4efeb3be1",
+  "model": {
+    "ref": "model:default@1",
+    "body": {
+      "kind": "scripted",
+      "scripts": {
+        "scan": {
+          "replies": [
+            {
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    },
+                    "stated": {}
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 120,
+                "output_tokens": 40
+              }
+            }
+          ],
+          "when_exhausted": "stop"
+        },
+        "summarize": {
+          "replies": [
+            {
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "summary",
+                    "value": "One SDK: x, version 1.",
+                    "stated": {}
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 90,
+                "output_tokens": 20
+              }
+            }
+          ],
+          "when_exhausted": "stop"
+        }
+      }
+    }
+  },
+  "settings": {
+    "installation": "local",
+    "api_url": "http://localhost",
+    "release": "dev",
+    "contract_version": "1.0.0",
+    "scheduler": "scheduler@1"
+  },
+  "inputs": [
+    {
+      "name": "topic",
+      "hash": "sha256:8f5887585854dd7f18b31571697475a4a2aea6e0a05649c6639bde9e45f297c8",
+      "size": 10,
+      "media_type": "text/plain; charset=utf-8"
+    }
+  ],
+  "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+  "date": "2026-12-01"
+}

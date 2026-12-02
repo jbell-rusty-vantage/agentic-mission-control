@@ -1,0 +1,17 @@
+{
+  "edits": [
+    {
+      "file": "providers/deep_agents.yaml",
+      "replace": [
+        "pin: \"0.7.43\"",
+        "pin: 4"
+      ]
+    }
+  ],
+  "error": [
+    "PROVIDER_TABLE_INVALID",
+    "providers/deep_agents.yaml",
+    "pin",
+    "wrong_type"
+  ]
+}

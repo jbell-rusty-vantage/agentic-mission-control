@@ -1,0 +1,8 @@
+{
+  "kind": "one_start",
+  "stored": "used",
+  "lapses_at": "2026-12-01T12:00:00Z",
+  "now": "2027-01-01T12:00:00Z",
+  "expect": "used",
+  "lapse_reason": null
+}

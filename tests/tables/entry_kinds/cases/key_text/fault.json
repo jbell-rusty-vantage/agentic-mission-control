@@ -1,0 +1,8 @@
+{
+  "kind": "fault",
+  "key": [
+    1,
+    "declined"
+  ],
+  "expected": "fault:1/declined"
+}

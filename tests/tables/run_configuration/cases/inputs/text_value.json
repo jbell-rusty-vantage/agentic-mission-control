@@ -1,0 +1,7 @@
+{
+  "value": "é",
+  "expect": [
+    "é",
+    "text/plain; charset=utf-8"
+  ]
+}

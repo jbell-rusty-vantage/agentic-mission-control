@@ -1,0 +1,7 @@
+{
+  "kind": "session_ended",
+  "phase": "open",
+  "body": "none",
+  "remove": "gap_count",
+  "error": "fact_missing"
+}

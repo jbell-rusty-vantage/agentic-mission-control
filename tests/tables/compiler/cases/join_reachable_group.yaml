@@ -1,0 +1,20 @@
+mode: draft
+base: f0.yaml
+seed: f0
+patch:
+  - {op: add, path: /workflow/stages/summarize/join, value: {group: {members: [scan], threshold: 1, subjects: [sdks]}}}
+expect:
+  outcome: refused
+  open_items: []
+  warnings: []
+  refusals:
+    - code: JOIN_UNREACHABLE
+      reason: not_built
+      where: /workflow/stages/summarize/join
+      kind: fixable
+      retry_safe: false
+      what: "Stage `summarize` uses the join rule `group`."
+      why: "This release of Mission Control does not run the join rule `group`."
+      remedy:
+        text: "Use `all`, `any`, `first`, `quorum` or `all_settled`."
+        edit: null

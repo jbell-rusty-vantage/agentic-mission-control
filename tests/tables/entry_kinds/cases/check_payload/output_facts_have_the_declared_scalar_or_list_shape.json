@@ -1,0 +1,13 @@
+{
+  "kind": "output_submitted",
+  "phase": "open",
+  "body": "stored",
+  "set": {
+    "facts": {
+      "bad": {
+        "nested": 1
+      }
+    }
+  },
+  "error": "fact_type"
+}

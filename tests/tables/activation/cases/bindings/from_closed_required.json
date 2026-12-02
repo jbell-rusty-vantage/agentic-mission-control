@@ -1,0 +1,36 @@
+{
+  "given": {
+    "join": "any",
+    "bindings": [
+      [
+        "test",
+        "from",
+        true,
+        [
+          "c.o"
+        ]
+      ]
+    ],
+    "incoming": [
+      [
+        "root",
+        "accepted",
+        false
+      ],
+      [
+        "c",
+        "closed",
+        false
+      ]
+    ],
+    "heads": []
+  },
+  "expected": {
+    "result": "closed",
+    "reason": "upstream_not_accepted",
+    "detail": "c",
+    "surplus": []
+  },
+  "binding_result": "closed",
+  "bound": {}
+}

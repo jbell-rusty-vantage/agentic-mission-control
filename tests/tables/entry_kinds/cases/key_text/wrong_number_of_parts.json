@@ -1,0 +1,8 @@
+{
+  "kind": "message",
+  "key": [
+    1,
+    2
+  ],
+  "error": "key_parts"
+}

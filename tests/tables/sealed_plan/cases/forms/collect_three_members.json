@@ -1,0 +1,91 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "collect",
+        "sources": [
+          "k.notes",
+          "a.notes",
+          "b.notes"
+        ],
+        "select": null,
+        "required": true,
+        "placements": [
+          "file"
+        ]
+      }
+    ],
+    "incoming": [
+      [
+        "k",
+        "skipped",
+        "skipped"
+      ],
+      [
+        "a",
+        "accepted",
+        "accepted"
+      ],
+      [
+        "b",
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "heads": [
+      {
+        "address": "b",
+        "output": "notes",
+        "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 27,
+        "media_type": "text/plain"
+      }
+    ],
+    "inputs": []
+  },
+  "expected": {
+    "address": "summarize",
+    "attempt": 1,
+    "entries": [
+      {
+        "binding": "value",
+        "form": "collect",
+        "select": null,
+        "sources": [
+          {
+            "binding_source": "k.notes",
+            "unit": "k",
+            "status": "skipped",
+            "output": "notes",
+            "hash": null,
+            "size": null,
+            "media_type": null,
+            "placement": "file"
+          },
+          {
+            "binding_source": "a.notes",
+            "unit": "a",
+            "status": "absent",
+            "output": "notes",
+            "hash": null,
+            "size": null,
+            "media_type": null,
+            "placement": "file"
+          },
+          {
+            "binding_source": "b.notes",
+            "unit": "b",
+            "status": "accepted",
+            "output": "notes",
+            "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 27,
+            "media_type": "text/plain",
+            "placement": "file"
+          }
+        ]
+      }
+    ],
+    "hash": "sha256:0f4103e6713ec882b7a139436d951f7748045c25666a60c31a41a77e65f73f07"
+  }
+}

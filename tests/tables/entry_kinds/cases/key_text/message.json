@@ -1,0 +1,7 @@
+{
+  "kind": "message",
+  "key": [
+    "m%/1"
+  ],
+  "expected": "message:m%25%2F1"
+}

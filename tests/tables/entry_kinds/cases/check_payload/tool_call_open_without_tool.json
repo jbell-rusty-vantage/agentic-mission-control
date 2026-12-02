@@ -1,0 +1,7 @@
+{
+  "kind": "tool_call",
+  "phase": "open",
+  "body": "none",
+  "remove": "tool",
+  "error": "fact_missing"
+}

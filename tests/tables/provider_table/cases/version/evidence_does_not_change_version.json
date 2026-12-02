@@ -1,0 +1,28 @@
+{
+  "same_version": true,
+  "base_case": "load/every_cell_has_qualified_evidence.json",
+  "expected_version": "sha256:5e910a14e70c09172d94b16d4f5de94bd76a34bb112d8b8f2a1ba3388d15c43c",
+  "provider": "provider:deep_agents",
+  "cell": "receive_files",
+  "evidence": "evidence/deep_agents/receive_files.json",
+  "edits": [
+    {
+      "file": "evidence/deep_agents/receive_files.json",
+      "json": {
+        "case_set": "tests/conformance/deep_agents/receive_files",
+        "provider": "provider:deep_agents",
+        "pin": "0.7.43",
+        "cell": "receive_files",
+        "ran_at": "2026-11-30T00:00:00Z",
+        "outcome": "passed",
+        "cases": [
+          {
+            "name": "file_input",
+            "input_hash": "sha256:110ce3a22eba00d0576e69ba4fc1801dcab49895970b33cec6f7416b9148236c",
+            "outcome": "passed"
+          }
+        ]
+      }
+    }
+  ]
+}

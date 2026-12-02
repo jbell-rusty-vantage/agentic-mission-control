@@ -1,0 +1,23 @@
+{
+  "given": {
+    "join": "all_settled",
+    "incoming": [
+      [
+        "c",
+        "closed",
+        false
+      ],
+      [
+        "k",
+        "skipped",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  }
+}

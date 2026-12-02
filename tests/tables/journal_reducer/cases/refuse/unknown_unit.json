@@ -1,0 +1,23 @@
+{
+  "rows": [
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "admit",
+            "address": "plan",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    }
+  ],
+  "error": "KeyError",
+  "address": "plan"
+}

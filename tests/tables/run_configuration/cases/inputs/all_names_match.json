@@ -1,0 +1,9 @@
+{
+  "declared": {
+    "a": true
+  },
+  "given": {
+    "a": null
+  },
+  "expect": []
+}

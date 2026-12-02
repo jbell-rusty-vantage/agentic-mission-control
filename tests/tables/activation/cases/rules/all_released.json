@@ -1,0 +1,23 @@
+{
+  "given": {
+    "join": "all",
+    "incoming": [
+      [
+        "a",
+        "accepted",
+        false
+      ],
+      [
+        "u",
+        "routed",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  }
+}

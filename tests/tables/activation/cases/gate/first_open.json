@@ -1,0 +1,31 @@
+{
+  "given": {
+    "join": "any",
+    "incoming": [
+      [
+        "z",
+        "open",
+        false,
+        [
+          "route",
+          null
+        ]
+      ],
+      [
+        "o",
+        "open",
+        false,
+        [
+          "route",
+          null
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "result": "wait",
+    "reason": null,
+    "detail": "o",
+    "surplus": []
+  }
+}

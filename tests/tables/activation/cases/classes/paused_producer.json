@@ -1,0 +1,17 @@
+{
+  "given": {
+    "status": "paused",
+    "held": false,
+    "edges": [
+      "after"
+    ]
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "open",
+    "required": true,
+    "route_forms": [],
+    "outcomes": [],
+    "status": "paused"
+  }
+}

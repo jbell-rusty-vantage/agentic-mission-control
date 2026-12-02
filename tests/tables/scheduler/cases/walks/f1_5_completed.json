@@ -1,0 +1,262 @@
+{
+  "graph": "f1.json",
+  "state": {
+    "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+    "prefix": "",
+    "run_status": "active",
+    "run_result": null,
+    "position": 5,
+    "units": {
+      "plan": {
+        "address": "plan",
+        "stage": "plan",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "scan_quick": {
+        "address": "scan_quick",
+        "stage": "scan_quick",
+        "kind": "agent",
+        "status": "skipped",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "skip",
+        "reason": "route_not_taken",
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      },
+      "scan_deep": {
+        "address": "scan_deep",
+        "stage": "scan_deep",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "triage": {
+        "address": "triage",
+        "stage": "triage",
+        "kind": "agent",
+        "status": "skipped",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "skip",
+        "reason": "route_not_taken",
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      },
+      "merge": {
+        "address": "merge",
+        "stage": "merge",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "audit": {
+        "address": "audit",
+        "stage": "audit",
+        "kind": "agent",
+        "status": "running",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      }
+    },
+    "facts": {
+      "plan.deep": true,
+      "plan.depth": 3,
+      "plan.vendors": [
+        "acme"
+      ],
+      "scan_deep.sdk_count": 2,
+      "merge.stat_total": 2,
+      "merge.coverage": 0.5,
+      "merge.top_vendor": "acme",
+      "merge.has_beta": false,
+      "merge.vendor_ids": [
+        "acme"
+      ]
+    },
+    "edge_outcomes": [
+      {
+        "upstream": "plan",
+        "consumer": "scan_deep",
+        "form": "route",
+        "outcome": "taken"
+      },
+      {
+        "upstream": "plan",
+        "consumer": "scan_quick",
+        "form": "route",
+        "outcome": "not_taken"
+      },
+      {
+        "upstream": "scan_deep",
+        "consumer": "triage",
+        "form": "on_reject",
+        "outcome": "not_taken"
+      }
+    ],
+    "accepted_heads": [
+      {
+        "address": "plan",
+        "output": "brief",
+        "hash": "sha256:f50b46000bc6d387ac6c8df711f589088c161521a535c24e7ad248611ecb17f9",
+        "size": 80,
+        "media_type": "text/plain"
+      },
+      {
+        "address": "scan_deep",
+        "output": "sdks",
+        "hash": "sha256:cecba7431dbcda4c4c90edf3dd8752624d73cca17653352386df77bd8cc1669f",
+        "size": 80,
+        "media_type": "text/plain"
+      },
+      {
+        "address": "merge",
+        "output": "report",
+        "hash": "sha256:efbce94ae794170ad6acd816878ef1b4785d52f3a7fcb0ca95b769e66c748403",
+        "size": 80,
+        "media_type": "text/plain"
+      },
+      {
+        "address": "merge",
+        "output": "stats",
+        "hash": "sha256:e5ae5672e9f97cb0791216fdbb76113ee7fd177a1da66bba42e37f57b4d0d068",
+        "size": 80,
+        "media_type": "text/plain"
+      }
+    ],
+    "settlements": [
+      {
+        "address": "audit",
+        "attempt": 1,
+        "settlement": "complete",
+        "outputs": [
+          {
+            "name": "findings",
+            "hash": "sha256:26f8e10123daa533aa44c407634196ab5558ccaed3491c96bcb6832ada04321b",
+            "size": 80,
+            "media_type": "text/plain",
+            "facts": {}
+          }
+        ],
+        "result_hash": "sha256:fbe0622a899c226ea9680815aa70eb513a2fe1fdd81da0a086d119df762fa3e0"
+      }
+    ],
+    "conditions": [],
+    "commands": [],
+    "timers": []
+  },
+  "inputs": {
+    "now": "2026-12-01T09:15:00.000000Z",
+    "woke": [
+      "unit_settled"
+    ],
+    "free_slots": {
+      "agent": 3
+    },
+    "sealed": {
+      "scheduler": "scheduler@1",
+      "scope_width": 200,
+      "silence_bound_s": 180,
+      "reconcile_interval_s": 300,
+      "admission_batch": 100,
+      "fairness": "by_address",
+      "graph_hash": "sha256:fbd950ac081b1dd578addbbe718aacdbfb380cce9c2a33de09a1e1e7ce6b7fcc"
+    }
+  },
+  "expected": {
+    "decisions": [
+      {
+        "kind": "decide",
+        "address": "audit",
+        "attempt": 1,
+        "cause": "settlement",
+        "status": "accepted",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": null,
+        "reason": null,
+        "reason_detail": null,
+        "accepted": [
+          {
+            "name": "findings",
+            "hash": "sha256:26f8e10123daa533aa44c407634196ab5558ccaed3491c96bcb6832ada04321b",
+            "size": 80,
+            "media_type": "text/plain",
+            "facts": {}
+          }
+        ],
+        "facts": {},
+        "settlement_hash": "sha256:fbe0622a899c226ea9680815aa70eb513a2fe1fdd81da0a086d119df762fa3e0",
+        "condition_index": null,
+        "settles": false
+      },
+      {
+        "kind": "complete",
+        "result": "completed",
+        "accepted": true,
+        "cause": "closed"
+      }
+    ],
+    "next_wake": null,
+    "end": "completed",
+    "more": false
+  }
+}

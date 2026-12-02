@@ -43,11 +43,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = ".github"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = ".gitignore"
 step = 2
 owner = "none"
@@ -63,7 +58,7 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = ".sdlc"
+path = ".sdlc/fixtures"
 step = 1
 owner = "02"
 
@@ -193,11 +188,6 @@ step = 1
 owner = "02"
 
 [[waiting]]
-path = "docs/CODE-MAP.md"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "docs/DEPLOYMENT_OPTIONS_2026-10-12.md"
 step = 2
 owner = "none"
@@ -306,11 +296,6 @@ owner = "none"
 path = "docs/specs"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "docs/tools/agents_docs_index.py"
-step = 1
-owner = "02"
 
 [[waiting]]
 path = "docs/tools/bench_retrieval.py"

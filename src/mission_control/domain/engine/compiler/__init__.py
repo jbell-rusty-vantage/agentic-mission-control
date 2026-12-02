@@ -2,6 +2,9 @@
 
 A caller imports the public names from here: the compiler and its registries, the one resolver of
 the manifest pointer, `judge_cell` and `provider_pointer`, and the types of 5 and 7.6.
+
+Release composition uses release_registries(), which installs 05's join_reachable check before
+the first compile. registries_of_03() builds the compiler owner's registries alone.
 """
 
 from mission_control.domain.engine.canonical_json import Hash
@@ -56,6 +59,7 @@ from mission_control.domain.engine.compiler.registry.compiler_registries import 
     RegistryError,
     registries_of_03,
 )
+from mission_control.domain.engine.compiler.registry.release import release_registries
 from mission_control.domain.engine.compiler.stage_cells import judge_cell, provider_pointer
 
 __all__ = [
@@ -105,6 +109,7 @@ __all__ = [
     "judge_cell",
     "provider_pointer",
     "registries_of_03",
+    "release_registries",
     "resolve_pointer",
     "write_detail",
 ]

@@ -1,0 +1,27 @@
+{
+  "given": {
+    "incoming": [],
+    "bindings": [
+      [
+        "query",
+        "from",
+        true,
+        [
+          "inputs.query"
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  },
+  "binding_result": "release",
+  "bound": {
+    "query": [
+      null
+    ]
+  }
+}

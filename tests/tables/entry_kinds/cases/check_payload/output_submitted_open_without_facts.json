@@ -1,0 +1,7 @@
+{
+  "kind": "output_submitted",
+  "phase": "open",
+  "body": "stored",
+  "remove": "facts",
+  "error": "fact_missing"
+}

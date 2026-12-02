@@ -1,0 +1,10 @@
+{
+  "kind": "fault",
+  "key": [
+    1,
+    "",
+    2,
+    "uncertain"
+  ],
+  "expected": "fault:1//2/uncertain"
+}

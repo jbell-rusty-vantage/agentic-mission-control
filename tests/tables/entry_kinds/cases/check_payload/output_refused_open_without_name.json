@@ -1,0 +1,7 @@
+{
+  "kind": "output_refused",
+  "phase": "open",
+  "body": "content",
+  "remove": "name",
+  "error": "fact_missing"
+}

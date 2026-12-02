@@ -1,0 +1,153 @@
+{
+  "graph": "f0.json",
+  "state": {
+    "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+    "prefix": "",
+    "run_status": "active",
+    "run_result": null,
+    "position": 2,
+    "units": {
+      "scan": {
+        "address": "scan",
+        "stage": "scan",
+        "kind": "agent",
+        "status": "running",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": "2026-12-01T09:15:00.000000Z"
+      },
+      "summarize": {
+        "address": "summarize",
+        "stage": "summarize",
+        "kind": "agent",
+        "status": "blocked",
+        "held": false,
+        "attempt": 0,
+        "wait_reason": "upstream",
+        "wait_detail": "scan",
+        "release_result": "wait",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": false,
+        "session_started": false,
+        "last_mark_at": null
+      }
+    },
+    "facts": {},
+    "edge_outcomes": [],
+    "accepted_heads": [],
+    "settlements": [
+      {
+        "address": "scan",
+        "attempt": 1,
+        "settlement": "complete",
+        "outputs": [
+          {
+            "name": "sdks",
+            "hash": "sha256:e5a22d53fab28db2ca489146ea3e67feacfcec3cfed8a5a50b0600487bf3801e",
+            "size": 80,
+            "media_type": "text/plain",
+            "facts": {
+              "sdk_count": 1
+            }
+          }
+        ],
+        "result_hash": "sha256:708ab18f36345dc96f4edc0f25a108f33e4b1709f0f16443c5c2dfea834fdb66"
+      }
+    ],
+    "conditions": [],
+    "commands": [],
+    "timers": []
+  },
+  "inputs": {
+    "now": "2026-12-01T09:15:00.000000Z",
+    "woke": [
+      "unit_settled"
+    ],
+    "free_slots": {
+      "agent": 3
+    },
+    "sealed": {
+      "scheduler": "scheduler@1",
+      "scope_width": 200,
+      "silence_bound_s": 180,
+      "reconcile_interval_s": 300,
+      "admission_batch": 100,
+      "fairness": "by_address",
+      "graph_hash": "sha256:daa8edfa8c686f7623c3d5a717c9ce3ec6c918f550486525d80afd9681d336ad"
+    }
+  },
+  "expected": {
+    "decisions": [
+      {
+        "kind": "decide",
+        "address": "scan",
+        "attempt": 1,
+        "cause": "settlement",
+        "status": "accepted",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": null,
+        "reason": null,
+        "reason_detail": null,
+        "accepted": [
+          {
+            "name": "sdks",
+            "hash": "sha256:e5a22d53fab28db2ca489146ea3e67feacfcec3cfed8a5a50b0600487bf3801e",
+            "size": 80,
+            "media_type": "text/plain",
+            "facts": {
+              "sdk_count": 1
+            }
+          }
+        ],
+        "facts": {
+          "scan.sdk_count": 1
+        },
+        "settlement_hash": "sha256:708ab18f36345dc96f4edc0f25a108f33e4b1709f0f16443c5c2dfea834fdb66",
+        "condition_index": null,
+        "settles": false
+      },
+      {
+        "kind": "decide",
+        "address": "summarize",
+        "attempt": 0,
+        "cause": "release",
+        "status": "ready",
+        "held": false,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "accepted": [],
+        "facts": {},
+        "settlement_hash": null,
+        "condition_index": null,
+        "settles": false
+      },
+      {
+        "kind": "admit",
+        "address": "summarize",
+        "attempt": 1,
+        "repair_turns": 1,
+        "queue_class": "agent"
+      }
+    ],
+    "next_wake": null,
+    "end": null,
+    "more": false
+  }
+}

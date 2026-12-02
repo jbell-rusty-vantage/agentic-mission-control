@@ -1,0 +1,20 @@
+{
+  "given": {
+    "when": "false",
+    "types": {},
+    "facts": {},
+    "incoming": [
+      [
+        "u",
+        "routed",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "skip",
+    "reason": "when_false",
+    "detail": null,
+    "surplus": []
+  }
+}

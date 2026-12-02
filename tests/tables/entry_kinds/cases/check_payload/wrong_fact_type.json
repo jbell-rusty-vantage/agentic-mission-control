@@ -1,0 +1,8 @@
+{
+  "kind": "relay",
+  "body": "none",
+  "set": {
+    "to_session": true
+  },
+  "error": "fact_type"
+}

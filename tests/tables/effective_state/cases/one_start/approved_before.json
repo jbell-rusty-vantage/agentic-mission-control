@@ -1,0 +1,8 @@
+{
+  "kind": "one_start",
+  "stored": "approved",
+  "lapses_at": "2026-12-01T12:00:00Z",
+  "now": "2026-12-01T11:59:59Z",
+  "expect": "approved",
+  "lapse_reason": null
+}

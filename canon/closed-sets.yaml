@@ -501,6 +501,33 @@ entries:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#q-ways SN-14
   - ANSWERS.md#decisions FV-D113
   in the tree: null
+- name: body forms of a closed record entry
+  members:
+  - none
+  - content
+  - stored
+  - content_or_stored
+  where: ../../specs/mc/07-record.md#s7-kinds 07 7.3
+  words: 'body_close: Literal["none", "content", "stored", "content_or_stored"]'
+  stated_in:
+  - ../../specs/mc/07-record.md#s7-kinds 07 7.3
+  decided_by:
+  - FV-D189
+  ruled_by:
+  - FV-D189
+- name: body forms of an open record entry
+  members:
+  - none
+  - content
+  - stored
+  where: ../../specs/mc/07-record.md#s7-kinds 07 7.3
+  words: 'body_open: Literal["none", "content", "stored"]'
+  stated_in:
+  - ../../specs/mc/07-record.md#s7-kinds 07 7.3
+  decided_by:
+  - FV-D189
+  ruled_by:
+  - FV-D189
 - name: body states
   members:
   - present
@@ -10604,6 +10631,28 @@ entries:
   - FV-D187
   ruled_by:
   - FV-D187
+- name: types of a record entry fact
+  members:
+  - string
+  - integer
+  - number
+  - boolean
+  - hash
+  - object
+  - array
+  - string_or_null
+  - integer_or_null
+  - number_or_null
+  - hash_or_null
+  where: ../../specs/mc/07-record.md#s7-kinds 07 7.3
+  words: 'type: Literal["string", "integer", "number", "boolean", "hash", "object", "array", "string_or_null", "integer_or_null",
+    "number_or_null", "hash_or_null"]'
+  stated_in:
+  - ../../specs/mc/07-record.md#s7-kinds 07 7.3
+  decided_by:
+  - FV-D189
+  ruled_by:
+  - FV-D189
 - name: unit conditions
   members:
   - waiting

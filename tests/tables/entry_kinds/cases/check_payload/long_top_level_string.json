@@ -1,0 +1,8 @@
+{
+  "kind": "message",
+  "body": "none",
+  "repeat_string": {
+    "message_id": 1001
+  },
+  "error": "string_too_long"
+}

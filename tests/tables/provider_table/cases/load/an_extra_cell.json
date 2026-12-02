@@ -1,0 +1,17 @@
+{
+  "edits": [
+    {
+      "file": "providers/deep_agents.yaml",
+      "replace": [
+        "  receive_files:",
+        "  another: {}\n  receive_files:"
+      ]
+    }
+  ],
+  "error": [
+    "INTERNAL_ERROR",
+    "providers/deep_agents.yaml",
+    "cells.another",
+    "cell_mismatch"
+  ]
+}

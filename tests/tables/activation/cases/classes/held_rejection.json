@@ -1,0 +1,23 @@
+{
+  "given": {
+    "status": "rejected",
+    "held": true,
+    "edges": [
+      "after"
+    ]
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "open",
+    "required": true,
+    "route_forms": [],
+    "outcomes": [],
+    "status": "rejected"
+  },
+  "all_settled": {
+    "result": "wait",
+    "reason": null,
+    "detail": "u",
+    "surplus": []
+  }
+}

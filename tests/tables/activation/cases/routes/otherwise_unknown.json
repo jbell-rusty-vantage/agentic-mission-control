@@ -1,0 +1,41 @@
+{
+  "given": {
+    "status": "accepted",
+    "held": false,
+    "routes": [
+      {
+        "mode": "exclusive",
+        "branches": [
+          [
+            "u.amount > 0",
+            [
+              "a"
+            ]
+          ]
+        ],
+        "else": [
+          "z"
+        ]
+      }
+    ],
+    "types": {
+      "u.amount": "integer"
+    }
+  },
+  "expected": {
+    "upstream": "u",
+    "kind": "route",
+    "outcomes": [
+      {
+        "consumer": "a",
+        "form": "route",
+        "outcome": "not_taken"
+      },
+      {
+        "consumer": "z",
+        "form": "route",
+        "outcome": "taken"
+      }
+    ]
+  }
+}

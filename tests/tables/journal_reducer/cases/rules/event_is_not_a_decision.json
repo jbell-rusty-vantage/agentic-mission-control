@@ -1,0 +1,59 @@
+{
+  "rows": [
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "plan",
+            "stage": "plan",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": []
+      }
+    },
+    {
+      "position": 2,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "decisions": [
+          {
+            "kind": "admit",
+            "address": "plan",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "units": {
+      "plan": {
+        "address": "plan",
+        "stage": "plan",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "blocked",
+        "attempt": 0,
+        "wait_reason": "upstream",
+        "wait_detail": null,
+        "release_result": null,
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    "edge_outcomes": [],
+    "facts": [],
+    "accepted_heads": [],
+    "result": null,
+    "accepted": null
+  }
+}

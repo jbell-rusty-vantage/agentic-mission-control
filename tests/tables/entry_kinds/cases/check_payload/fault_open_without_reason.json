@@ -1,0 +1,7 @@
+{
+  "kind": "fault",
+  "phase": "open",
+  "body": "none",
+  "remove": "reason",
+  "error": "fact_missing"
+}

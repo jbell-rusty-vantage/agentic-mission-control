@@ -1,0 +1,10 @@
+{
+  "changes": {
+    "model": "model:alternative@1"
+  },
+  "expect": {
+    "stable_hash": "sha256:4887955c9a59bbcf819b76fb0a9ca6e190b2fd6c0637d63a4700b4607f20e115",
+    "per_run_hash": "sha256:78c864c04c4be0b16dfec5a417ddda916fb4fee6992e731865ee80541a353590",
+    "hash": "sha256:f0cbfb631d211bafbd3ef197ae6cd8b2f933defd8e191526fa4c6df276949712"
+  }
+}

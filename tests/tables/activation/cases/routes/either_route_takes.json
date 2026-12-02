@@ -1,0 +1,57 @@
+{
+  "given": {
+    "status": "accepted",
+    "held": false,
+    "routes": [
+      {
+        "mode": "exclusive",
+        "branches": [
+          [
+            "true",
+            [
+              "a"
+            ]
+          ]
+        ],
+        "else": [
+          "b"
+        ]
+      },
+      {
+        "mode": "multi",
+        "branches": [
+          [
+            "false",
+            [
+              "a"
+            ]
+          ]
+        ],
+        "else": [
+          "z"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "upstream": "u",
+    "kind": "route",
+    "outcomes": [
+      {
+        "consumer": "a",
+        "form": "route",
+        "outcome": "taken"
+      },
+      {
+        "consumer": "b",
+        "form": "route",
+        "outcome": "not_taken"
+      },
+      {
+        "consumer": "z",
+        "form": "route",
+        "outcome": "taken"
+      }
+    ]
+  }
+}

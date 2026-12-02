@@ -323,11 +323,11 @@ waiver = ""
 [[directive]]
 id = "SD-173"
 rule = "Execution state lives only in Mission Control's database. A domain schema holds references to runs and outputs, never copies"
-paths = ["src/mission_control/**"]
+paths = ["src/mission_control/**", "packages/mission-control-db-contract/**"]
 enforcer_kind = "lint"
-enforcer = ""
-test = ""
-state = "unenforced"
+enforcer = "./dev check execution_state"
+test = "tests/enforcers/execution_state"
+state = "enforced"
 waiver = ""
 
 [[directive]]

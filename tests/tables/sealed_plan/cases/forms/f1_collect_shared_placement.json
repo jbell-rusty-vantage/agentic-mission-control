@@ -1,0 +1,57 @@
+{
+  "given": {
+    "compiled_binding": [
+      "f1.json",
+      "audit",
+      "scan_notes"
+    ],
+    "incoming": [
+      [
+        "scan_quick",
+        "skipped",
+        "skipped"
+      ],
+      [
+        "scan_deep",
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "heads": [],
+    "inputs": []
+  },
+  "expected": {
+    "address": "audit",
+    "attempt": 1,
+    "entries": [
+      {
+        "binding": "scan_notes",
+        "form": "collect",
+        "select": null,
+        "sources": [
+          {
+            "binding_source": "scan_quick.notes",
+            "unit": "scan_quick",
+            "status": "skipped",
+            "output": "notes",
+            "hash": null,
+            "size": null,
+            "media_type": null,
+            "placement": "file"
+          },
+          {
+            "binding_source": "scan_deep.notes",
+            "unit": "scan_deep",
+            "status": "absent",
+            "output": "notes",
+            "hash": null,
+            "size": null,
+            "media_type": null,
+            "placement": "file"
+          }
+        ]
+      }
+    ],
+    "hash": "sha256:26c219180b5d8235f10a6f6d410ef0a1d4fda838721e5e5cdee015d747c23d0d"
+  }
+}

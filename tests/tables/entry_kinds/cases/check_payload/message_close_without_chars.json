@@ -1,0 +1,7 @@
+{
+  "kind": "message",
+  "phase": "close",
+  "body": "stored",
+  "remove": "chars",
+  "error": "fact_missing"
+}

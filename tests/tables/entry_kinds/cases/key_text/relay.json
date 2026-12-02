@@ -1,0 +1,8 @@
+{
+  "kind": "relay",
+  "key": [
+    1,
+    2
+  ],
+  "expected": "relay:1/2"
+}

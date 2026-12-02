@@ -68,3 +68,45 @@ path = "src/mission_control/domain/engine/compiler/registry/standard_outputs.py"
 stands_in_for = "13's contracts of the three standard outputs: at step 2 text, with no checks"
 specification = "03-manifest-and-compiler"
 ends_at_step = 4
+
+[[standin]]
+name = "stand_in_for"
+path = "src/mission_control/domain/launch/run_configuration.py"
+stands_in_for = "A stage's effective agent configuration in 06's shape until 06 and 08 take it over"
+specification = "04-launch"
+ends_at_step = 3
+
+[[standin]]
+name = "seal_plan"
+path = "src/mission_control/domain/engine/sealed_plan.py"
+stands_in_for = "13's Transfer planner sealing inside admit_units"
+specification = "05-engine"
+ends_at_step = 4
+
+[[standin]]
+name = "holds_required_outputs"
+path = "src/mission_control/domain/engine/scheduler/failure_policy.py"
+stands_in_for = "13's acceptance of an output by the Output ledger"
+specification = "05-engine"
+ends_at_step = 4
+
+[[standin]]
+name = "judge_run_accepted"
+path = "src/mission_control/domain/engine/scheduler/completion.py"
+stands_in_for = "13's run result and its acceptance"
+specification = "05-engine"
+ends_at_step = 4
+
+[[standin]]
+name = "SavedOutput"
+path = "src/mission_control/domain/engine/scheduler/state.py"
+stands_in_for = "13's declared output facts carried in the saved submit result"
+specification = "05-engine"
+ends_at_step = 4
+
+[[standin]]
+name = "relay"
+path = "src/mission_control/domain/record/entry_kinds.py"
+stands_in_for = "the relay entry's payload, 11's"
+specification = "07-record"
+ends_at_step = 3

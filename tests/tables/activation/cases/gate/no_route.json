@@ -1,0 +1,18 @@
+{
+  "given": {
+    "join": "any",
+    "incoming": [
+      [
+        "a",
+        "accepted",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  }
+}

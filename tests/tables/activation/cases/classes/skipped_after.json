@@ -1,0 +1,17 @@
+{
+  "given": {
+    "status": "skipped",
+    "held": false,
+    "edges": [
+      "after"
+    ]
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "skipped",
+    "required": true,
+    "route_forms": [],
+    "outcomes": [],
+    "status": "skipped"
+  }
+}

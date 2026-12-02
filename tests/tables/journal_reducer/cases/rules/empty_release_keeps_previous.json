@@ -1,0 +1,140 @@
+{
+  "rows": [
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "plan",
+            "stage": "plan",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": []
+      }
+    },
+    {
+      "position": 2,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "plan",
+            "attempt": 0,
+            "cause": "release",
+            "status": "ready",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": "release",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "admit",
+            "address": "plan",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          },
+          {
+            "kind": "decide",
+            "address": "plan",
+            "attempt": 1,
+            "cause": "settlement",
+            "status": "accepted",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": null,
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [
+              {
+                "name": "brief",
+                "hash": "sha256:f50b46000bc6d387ac6c8df711f589088c161521a535c24e7ad248611ecb17f9",
+                "size": 80,
+                "media_type": "text/plain",
+                "facts": {
+                  "deep": true,
+                  "depth": 3,
+                  "vendors": [
+                    "acme"
+                  ]
+                }
+              }
+            ],
+            "facts": {
+              "plan.deep": true,
+              "plan.depth": 3,
+              "plan.vendors": [
+                "acme"
+              ]
+            },
+            "settlement_hash": "sha256:4f87e02caf963104a037d49e0395ddc46707e63856c9c95a4222eaf004108639",
+            "condition_index": null,
+            "settles": false
+          }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "units": {
+      "plan": {
+        "address": "plan",
+        "stage": "plan",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "accepted",
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    "edge_outcomes": [],
+    "facts": [
+      [
+        "plan",
+        "deep",
+        true
+      ],
+      [
+        "plan",
+        "depth",
+        3
+      ],
+      [
+        "plan",
+        "vendors",
+        [
+          "acme"
+        ]
+      ]
+    ],
+    "accepted_heads": [
+      [
+        "plan",
+        "brief",
+        "sha256:f50b46000bc6d387ac6c8df711f589088c161521a535c24e7ad248611ecb17f9"
+      ]
+    ],
+    "result": null,
+    "accepted": null
+  }
+}

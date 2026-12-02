@@ -1,0 +1,15 @@
+{
+  "approval": {
+    "approval_id": "24be4a3f-a347-4cfe-b58f-e4d37f56cab5",
+    "stored_state": "approved",
+    "lapses_at": "2026-12-01T12:00:00Z",
+    "configuration_hash": "sha256:d448c0e0f65da7948e3edb7805b5272b54f75f427c33333157324b626f5ca51f",
+    "answer": "yes"
+  },
+  "run_hash": "sha256:fdfe0bef7dbcaa268ca19fcf135536bbdabc231b5d052244b7e510991d26bc00",
+  "now": "2026-12-01T11:59:59Z",
+  "expect": [
+    "CONFIGURATION_MISMATCH",
+    "configuration"
+  ]
+}

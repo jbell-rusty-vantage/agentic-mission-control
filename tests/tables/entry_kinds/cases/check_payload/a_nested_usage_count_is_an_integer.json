@@ -1,0 +1,11 @@
+{
+  "kind": "model_call",
+  "phase": "close",
+  "body": "none",
+  "set": {
+    "tokens_by_source": {
+      "model": true
+    }
+  },
+  "error": "fact_type"
+}

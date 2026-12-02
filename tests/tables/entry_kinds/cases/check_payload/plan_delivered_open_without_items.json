@@ -1,0 +1,7 @@
+{
+  "kind": "plan_delivered",
+  "phase": "open",
+  "body": "stored",
+  "remove": "items",
+  "error": "fact_missing"
+}

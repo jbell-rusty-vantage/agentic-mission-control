@@ -1,0 +1,8 @@
+{
+  "kind": "session_ended",
+  "key": [
+    1,
+    2
+  ],
+  "expected": "session_ended:1/2"
+}

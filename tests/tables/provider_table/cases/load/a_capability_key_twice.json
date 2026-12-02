@@ -1,0 +1,17 @@
+{
+  "edits": [
+    {
+      "file": "capabilities.yaml",
+      "replace": [
+        "  - key: receive_binary",
+        "  - key: receive_files"
+      ]
+    }
+  ],
+  "error": [
+    "INTERNAL_ERROR",
+    "capabilities.yaml",
+    "capabilities.1.key",
+    "duplicate_key"
+  ]
+}

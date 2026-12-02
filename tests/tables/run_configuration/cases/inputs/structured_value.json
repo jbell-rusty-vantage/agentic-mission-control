@@ -1,0 +1,10 @@
+{
+  "value": {
+    "z": 1,
+    "a": "café"
+  },
+  "expect": [
+    "{\"a\":\"café\",\"z\":1}",
+    "application/json"
+  ]
+}

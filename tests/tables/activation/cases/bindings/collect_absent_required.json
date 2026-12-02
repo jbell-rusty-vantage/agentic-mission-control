@@ -1,0 +1,40 @@
+{
+  "given": {
+    "join": "any",
+    "bindings": [
+      [
+        "test",
+        "collect",
+        true,
+        [
+          "a.o"
+        ]
+      ]
+    ],
+    "incoming": [
+      [
+        "root",
+        "accepted",
+        false
+      ],
+      [
+        "a",
+        "accepted",
+        false
+      ]
+    ],
+    "heads": []
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  },
+  "binding_result": "release",
+  "bound": {
+    "test": [
+      "a"
+    ]
+  }
+}

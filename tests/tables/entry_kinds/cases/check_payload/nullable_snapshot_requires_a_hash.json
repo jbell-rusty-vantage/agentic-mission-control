@@ -1,0 +1,9 @@
+{
+  "kind": "point",
+  "phase": "open",
+  "body": "none",
+  "set": {
+    "snapshot": "checkpoint"
+  },
+  "error": "fact_type"
+}

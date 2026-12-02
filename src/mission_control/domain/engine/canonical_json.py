@@ -21,6 +21,7 @@ import math
 import types
 import typing
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from typing import NewType
 from uuid import UUID
 
@@ -48,6 +49,10 @@ def encode_value(value: object) -> object:
         return value
     if isinstance(value, bytes):
         return base64.b64encode(value).decode("ascii")
+    if isinstance(value, datetime):
+        if value.utcoffset() is None:
+            raise CanonicalFormError("a canonical timestamp needs an offset")
+        return value.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
     if isinstance(value, UUID):
         return str(value)
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
@@ -130,22 +135,34 @@ class CanonicalFormError(ValueError):
     """A JSON value that is not the canonical form of the type it is read as."""
 
 
-def decode_value(kind: object, value: object) -> object:
+def decode_value(kind: object, value: object, *, ignore_extra: bool = False) -> object:
     """The value of the declared type `kind` whose canonical form is `value`. A union is told
     apart by the JSON type of the value, and `JoinRule`'s two objects by their one key, so no tag
     is needed (A8). Raises CanonicalFormError where the value fits no member."""
     origin = typing.get_origin(kind)
     if kind is typing.Any or kind is object:
         return value
+    if isinstance(kind, typing.TypeAliasType):
+        return decode_value(kind.__value__, value, ignore_extra=ignore_extra)
+    if kind is UUID:
+        if not isinstance(value, str):
+            raise CanonicalFormError("a UUID is a string")
+        try:
+            parsed = UUID(value)
+        except ValueError as error:
+            raise CanonicalFormError(f"{value!r} is not a UUID") from error
+        if str(parsed) != value:
+            raise CanonicalFormError(f"{value!r} is not a canonical UUID")
+        return parsed
     supertype = getattr(kind, "__supertype__", None)
     if supertype is not None:  # a NewType
-        return decode_value(supertype, value)
+        return decode_value(supertype, value, ignore_extra=ignore_extra)
     if origin is typing.Literal:
         if value not in typing.get_args(kind):
             raise CanonicalFormError(f"{value!r} is not one of {typing.get_args(kind)}")
         return value
     if origin in (typing.Union, types.UnionType):
-        return _from_union(typing.get_args(kind), value)
+        return _from_union(typing.get_args(kind), value, ignore_extra)
     if kind in (str, int, float, bool):
         return _from_scalar(kind, value)
     if kind is type(None):
@@ -157,20 +174,23 @@ def decode_value(kind: object, value: object) -> object:
             raise CanonicalFormError("bytes are base64 text")
         return base64.b64decode(value)
     if isinstance(kind, type) and dataclasses.is_dataclass(kind):
-        return _from_dataclass(kind, value)
+        return _from_dataclass(kind, value, ignore_extra)
     args = typing.get_args(kind)
     if origin in (dict, Mapping, typing.Mapping) or kind in (dict, Mapping):
         if not isinstance(value, dict):
             raise CanonicalFormError(f"{value!r} is not an object")
         inner = args[1] if len(args) == 2 else object
-        return {k: decode_value(inner, v) for k, v in value.items()}
+        return {k: decode_value(inner, v, ignore_extra=ignore_extra) for k, v in value.items()}
     if origin in (tuple, list, Sequence, typing.Sequence, frozenset, set):
         if not isinstance(value, list):
             raise CanonicalFormError(f"{value!r} is not a list")
         if origin is tuple and args and args[-1] is not Ellipsis:
-            return tuple(decode_value(a, v) for a, v in zip(args, value, strict=True))
+            return tuple(
+                decode_value(a, v, ignore_extra=ignore_extra)
+                for a, v in zip(args, value, strict=True)
+            )
         inner = args[0] if args else object
-        items = [decode_value(inner, v) for v in value]
+        items = [decode_value(inner, v, ignore_extra=ignore_extra) for v in value]
         return frozenset(items) if origin in (frozenset, set) else tuple(items)
     raise CanonicalFormError(f"no reading of {kind!r}")
 
@@ -185,32 +205,37 @@ def _from_scalar(kind: type, value: object) -> object:
     return value
 
 
-def _from_union(members: tuple[object, ...], value: object) -> object:
+def _from_union(members: tuple[object, ...], value: object, ignore_extra: bool) -> object:
     for member in members:
         key = getattr(member, WRAP_KEY, None)
         if isinstance(key, str) and isinstance(value, dict) and set(value) == {key}:
-            return _from_dataclass(member, value[key])  # type: ignore[arg-type]
+            return _from_dataclass(member, value[key], ignore_extra)  # type: ignore[arg-type]
     for member in members:
         if getattr(member, WRAP_KEY, None) is not None:
             continue
         try:
-            return decode_value(member, value)
+            return decode_value(member, value, ignore_extra=ignore_extra)
         except CanonicalFormError:
             continue
     raise CanonicalFormError(f"{value!r} fits no member of {members!r}")
 
 
-def _from_dataclass(kind: type, value: object) -> object:
+def _from_dataclass(kind: type, value: object, ignore_extra: bool) -> object:
     if not isinstance(value, dict):
         raise CanonicalFormError(f"{value!r} is not an object of {kind.__name__}")
     hints = typing.get_type_hints(kind)
     fields = {f.name: f for f in dataclasses.fields(kind)}
     written = {name.rstrip("_"): name for name in fields}
-    if set(value) - set(written):
+    if not ignore_extra and set(value) - set(written):
         raise CanonicalFormError(
             f"{kind.__name__} has no field {sorted(set(value) - set(written))}"
         )
     missing = [key for key in written if key not in value]
     if missing:  # the canonical form writes every field, none as null
         raise CanonicalFormError(f"{kind.__name__} lacks the field {missing}")
-    return kind(**{name: decode_value(hints[name], value[key]) for key, name in written.items()})
+    return kind(
+        **{
+            name: decode_value(hints[name], value[key], ignore_extra=ignore_extra)
+            for key, name in written.items()
+        }
+    )

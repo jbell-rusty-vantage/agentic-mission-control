@@ -1,0 +1,131 @@
+{
+  "session_started": {
+    "open": {
+      "provider": "provider:deep_agents",
+      "pin": "0.7.43",
+      "model": "model:dummy@1",
+      "configuration_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "instruction_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tools_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "composition_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "plan_delivered": {
+    "open": {
+      "items": 2
+    }
+  },
+  "model_call": {
+    "open": {
+      "namespace": "",
+      "step": 1,
+      "ordinal": 0,
+      "model": "model:dummy@1",
+      "tools_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "history_count": 2,
+      "history_last": null
+    },
+    "close": {
+      "input_tokens": 1,
+      "output_tokens": 2,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "tokens_by_source": {
+        "model": 1
+      },
+      "finish_reason": "stop",
+      "duration_ms": 3
+    }
+  },
+  "message": {
+    "open": {
+      "message_id": "mc:opening:1:1",
+      "role": "system"
+    },
+    "close": {
+      "chars": 3
+    }
+  },
+  "tool_call": {
+    "open": {
+      "tool": "submit",
+      "call_id": "call-12"
+    },
+    "close": {
+      "status": "ok",
+      "duration_ms": 10
+    }
+  },
+  "point": {
+    "open": {
+      "kind": "provider_checkpoint",
+      "handle": {
+        "checkpoint": "a"
+      },
+      "step": 2,
+      "snapshot": null
+    }
+  },
+  "turn_ended": {
+    "open": {
+      "namespace": "ns",
+      "step": 2,
+      "usage": {
+        "input_tokens": 1,
+        "output_tokens": 1,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      }
+    }
+  },
+  "provider_status": {
+    "open": {
+      "status": "rate_limited",
+      "try": 1,
+      "error": "RateLimited",
+      "wait_s": null
+    },
+    "close": {
+      "cleared": true,
+      "duration_ms": 3
+    }
+  },
+  "fault": {
+    "open": {
+      "kind": "declined",
+      "code": null,
+      "reason": null,
+      "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "output_submitted": {
+    "open": {
+      "name": "report",
+      "facts": {
+        "count": 50
+      }
+    }
+  },
+  "output_refused": {
+    "open": {
+      "name": "report",
+      "count": 3
+    }
+  },
+  "session_ended": {
+    "open": {
+      "complete": true,
+      "gap": [],
+      "gap_count": 0,
+      "settlement": "complete",
+      "owed": []
+    }
+  },
+  "relay": {
+    "open": {
+      "to_session": 3
+    }
+  }
+}

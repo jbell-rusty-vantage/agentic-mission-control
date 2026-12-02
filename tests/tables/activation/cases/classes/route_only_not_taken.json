@@ -1,0 +1,25 @@
+{
+  "given": {
+    "status": "accepted",
+    "held": false,
+    "edges": [
+      "route"
+    ],
+    "route": true,
+    "outcomes": {
+      "route": "not_taken"
+    }
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "skipped",
+    "required": false,
+    "route_forms": [
+      "route"
+    ],
+    "outcomes": [
+      "not_taken"
+    ],
+    "status": "accepted"
+  }
+}

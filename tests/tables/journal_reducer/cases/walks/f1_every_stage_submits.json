@@ -1,0 +1,865 @@
+{
+  "rows": [
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "plan",
+            "stage": "plan",
+            "kind": "agent",
+            "parent": ""
+          },
+          {
+            "address": "scan_quick",
+            "stage": "scan_quick",
+            "kind": "agent",
+            "parent": ""
+          },
+          {
+            "address": "scan_deep",
+            "stage": "scan_deep",
+            "kind": "agent",
+            "parent": ""
+          },
+          {
+            "address": "triage",
+            "stage": "triage",
+            "kind": "agent",
+            "parent": ""
+          },
+          {
+            "address": "merge",
+            "stage": "merge",
+            "kind": "agent",
+            "parent": ""
+          },
+          {
+            "address": "audit",
+            "stage": "audit",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": []
+      }
+    },
+    {
+      "position": 2,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "run.started",
+        "address": "",
+        "attempt": 0,
+        "ids": {
+          "launch_decision": "00000000-0000-4000-8000-000000000002"
+        }
+      }
+    },
+    {
+      "position": 3,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "audit",
+            "attempt": 0,
+            "cause": "wait",
+            "status": "blocked",
+            "held": false,
+            "wait_reason": "upstream",
+            "wait_detail": "merge",
+            "release_result": "wait",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "decide",
+            "address": "merge",
+            "attempt": 0,
+            "cause": "wait",
+            "status": "blocked",
+            "held": false,
+            "wait_reason": "upstream",
+            "wait_detail": "scan_deep",
+            "release_result": "wait",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "decide",
+            "address": "plan",
+            "attempt": 0,
+            "cause": "release",
+            "status": "ready",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": "release",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "decide",
+            "address": "scan_deep",
+            "attempt": 0,
+            "cause": "wait",
+            "status": "blocked",
+            "held": false,
+            "wait_reason": "upstream",
+            "wait_detail": "plan",
+            "release_result": "wait",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "decide",
+            "address": "scan_quick",
+            "attempt": 0,
+            "cause": "wait",
+            "status": "blocked",
+            "held": false,
+            "wait_reason": "upstream",
+            "wait_detail": "plan",
+            "release_result": "wait",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "decide",
+            "address": "triage",
+            "attempt": 0,
+            "cause": "wait",
+            "status": "blocked",
+            "held": false,
+            "wait_reason": "upstream",
+            "wait_detail": "scan_deep",
+            "release_result": "wait",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "admit",
+            "address": "plan",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    },
+    {
+      "position": 4,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.ready",
+        "address": "plan",
+        "attempt": 0,
+        "ids": {}
+      }
+    },
+    {
+      "position": 5,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.admitted",
+        "address": "plan",
+        "attempt": 1,
+        "ids": {
+          "plan_hash": "sha256:4d291515f4969903774df5e431930068334ab3b075bc1a03c493a134343c8683"
+        }
+      }
+    },
+    {
+      "position": 6,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "plan",
+            "attempt": 1,
+            "cause": "settlement",
+            "status": "accepted",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": null,
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [
+              {
+                "name": "brief",
+                "hash": "sha256:f50b46000bc6d387ac6c8df711f589088c161521a535c24e7ad248611ecb17f9",
+                "size": 80,
+                "media_type": "text/plain",
+                "facts": {
+                  "deep": true,
+                  "depth": 3,
+                  "vendors": [
+                    "acme"
+                  ]
+                }
+              }
+            ],
+            "facts": {
+              "plan.deep": true,
+              "plan.depth": 3,
+              "plan.vendors": [
+                "acme"
+              ]
+            },
+            "settlement_hash": "sha256:4f87e02caf963104a037d49e0395ddc46707e63856c9c95a4222eaf004108639",
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "route",
+            "upstream": "plan",
+            "outcomes": [
+              {
+                "consumer": "scan_deep",
+                "form": "route",
+                "outcome": "taken"
+              },
+              {
+                "consumer": "scan_quick",
+                "form": "route",
+                "outcome": "not_taken"
+              }
+            ]
+          },
+          {
+            "kind": "decide",
+            "address": "scan_deep",
+            "attempt": 0,
+            "cause": "release",
+            "status": "ready",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": "release",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "skip",
+            "address": "scan_quick",
+            "reason": "route_not_taken"
+          },
+          {
+            "kind": "admit",
+            "address": "scan_deep",
+            "attempt": 1,
+            "repair_turns": 2,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    },
+    {
+      "position": 7,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.accepted",
+        "address": "plan",
+        "attempt": 1,
+        "ids": {
+          "result_hash": "sha256:4f87e02caf963104a037d49e0395ddc46707e63856c9c95a4222eaf004108639"
+        }
+      }
+    },
+    {
+      "position": 8,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.ready",
+        "address": "scan_deep",
+        "attempt": 0,
+        "ids": {}
+      }
+    },
+    {
+      "position": 9,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.skipped",
+        "address": "scan_quick",
+        "attempt": 0,
+        "ids": {
+          "reason": "route_not_taken"
+        }
+      }
+    },
+    {
+      "position": 10,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.admitted",
+        "address": "scan_deep",
+        "attempt": 1,
+        "ids": {
+          "plan_hash": "sha256:ee12f2f0ed325a48a060a482268ea16f36fff8ea68512945d2f2b8b14c4344ef"
+        }
+      }
+    },
+    {
+      "position": 11,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "scan_deep",
+            "attempt": 1,
+            "cause": "settlement",
+            "status": "accepted",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": null,
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [
+              {
+                "name": "sdks",
+                "hash": "sha256:cecba7431dbcda4c4c90edf3dd8752624d73cca17653352386df77bd8cc1669f",
+                "size": 80,
+                "media_type": "text/plain",
+                "facts": {
+                  "sdk_count": 2
+                }
+              }
+            ],
+            "facts": {
+              "scan_deep.sdk_count": 2
+            },
+            "settlement_hash": "sha256:d59e2c6dfd76a4611deea08b9c07729e3fc4267a9d069d2759c92b3a93ac361f",
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "route",
+            "upstream": "scan_deep",
+            "outcomes": [
+              {
+                "consumer": "triage",
+                "form": "on_reject",
+                "outcome": "not_taken"
+              }
+            ]
+          },
+          {
+            "kind": "decide",
+            "address": "merge",
+            "attempt": 0,
+            "cause": "release",
+            "status": "ready",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": "release",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "skip",
+            "address": "triage",
+            "reason": "route_not_taken"
+          },
+          {
+            "kind": "admit",
+            "address": "merge",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    },
+    {
+      "position": 12,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.accepted",
+        "address": "scan_deep",
+        "attempt": 1,
+        "ids": {
+          "result_hash": "sha256:d59e2c6dfd76a4611deea08b9c07729e3fc4267a9d069d2759c92b3a93ac361f"
+        }
+      }
+    },
+    {
+      "position": 13,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.ready",
+        "address": "merge",
+        "attempt": 0,
+        "ids": {}
+      }
+    },
+    {
+      "position": 14,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.skipped",
+        "address": "triage",
+        "attempt": 0,
+        "ids": {
+          "reason": "route_not_taken"
+        }
+      }
+    },
+    {
+      "position": 15,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.admitted",
+        "address": "merge",
+        "attempt": 1,
+        "ids": {
+          "plan_hash": "sha256:25ec32a28b9665e9c5aad5e68853cd5c7bec4846622e2ad8876cdc7486596b1f"
+        }
+      }
+    },
+    {
+      "position": 16,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "merge",
+            "attempt": 1,
+            "cause": "settlement",
+            "status": "accepted",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": null,
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [
+              {
+                "name": "report",
+                "hash": "sha256:efbce94ae794170ad6acd816878ef1b4785d52f3a7fcb0ca95b769e66c748403",
+                "size": 80,
+                "media_type": "text/plain",
+                "facts": {}
+              },
+              {
+                "name": "stats",
+                "hash": "sha256:e5ae5672e9f97cb0791216fdbb76113ee7fd177a1da66bba42e37f57b4d0d068",
+                "size": 80,
+                "media_type": "text/plain",
+                "facts": {
+                  "stat_total": 2,
+                  "coverage": 0.5,
+                  "top_vendor": "acme",
+                  "has_beta": false,
+                  "vendor_ids": [
+                    "acme"
+                  ]
+                }
+              }
+            ],
+            "facts": {
+              "merge.stat_total": 2,
+              "merge.coverage": 0.5,
+              "merge.top_vendor": "acme",
+              "merge.has_beta": false,
+              "merge.vendor_ids": [
+                "acme"
+              ]
+            },
+            "settlement_hash": "sha256:25b5e7c5a6b22bb20b7f3e5cf6f004ec73eadb31ac94f08f6232653403394d19",
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "decide",
+            "address": "audit",
+            "attempt": 0,
+            "cause": "release",
+            "status": "ready",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": "release",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "admit",
+            "address": "audit",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    },
+    {
+      "position": 17,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.accepted",
+        "address": "merge",
+        "attempt": 1,
+        "ids": {
+          "result_hash": "sha256:25b5e7c5a6b22bb20b7f3e5cf6f004ec73eadb31ac94f08f6232653403394d19"
+        }
+      }
+    },
+    {
+      "position": 18,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.ready",
+        "address": "audit",
+        "attempt": 0,
+        "ids": {}
+      }
+    },
+    {
+      "position": 19,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.admitted",
+        "address": "audit",
+        "attempt": 1,
+        "ids": {
+          "plan_hash": "sha256:e3fb4f6d4f7a7951bffd0010b9cfa7e3d86a870fd1703d8f418e040ff0c72a76"
+        }
+      }
+    },
+    {
+      "position": 20,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "audit",
+            "attempt": 1,
+            "cause": "settlement",
+            "status": "accepted",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": null,
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [
+              {
+                "name": "findings",
+                "hash": "sha256:26f8e10123daa533aa44c407634196ab5558ccaed3491c96bcb6832ada04321b",
+                "size": 80,
+                "media_type": "text/plain",
+                "facts": {}
+              }
+            ],
+            "facts": {},
+            "settlement_hash": "sha256:fbe0622a899c226ea9680815aa70eb513a2fe1fdd81da0a086d119df762fa3e0",
+            "condition_index": null,
+            "settles": false
+          },
+          {
+            "kind": "complete",
+            "result": "completed",
+            "accepted": true,
+            "cause": "closed"
+          }
+        ]
+      }
+    },
+    {
+      "position": 21,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "stage.accepted",
+        "address": "audit",
+        "attempt": 1,
+        "ids": {
+          "result_hash": "sha256:fbe0622a899c226ea9680815aa70eb513a2fe1fdd81da0a086d119df762fa3e0"
+        }
+      }
+    },
+    {
+      "position": 22,
+      "kind": "event",
+      "scope": "",
+      "body": {
+        "type": "run.ended",
+        "address": "",
+        "attempt": 0,
+        "ids": {
+          "result": "completed",
+          "accepted": true
+        }
+      }
+    }
+  ],
+  "expected": {
+    "units": {
+      "plan": {
+        "address": "plan",
+        "stage": "plan",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "accepted",
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null
+      },
+      "scan_quick": {
+        "address": "scan_quick",
+        "stage": "scan_quick",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "skipped",
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "skip",
+        "reason": "route_not_taken",
+        "reason_detail": null
+      },
+      "scan_deep": {
+        "address": "scan_deep",
+        "stage": "scan_deep",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "accepted",
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null
+      },
+      "merge": {
+        "address": "merge",
+        "stage": "merge",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "accepted",
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null
+      },
+      "audit": {
+        "address": "audit",
+        "stage": "audit",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "accepted",
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null
+      },
+      "triage": {
+        "address": "triage",
+        "stage": "triage",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "skipped",
+        "attempt": 0,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "skip",
+        "reason": "route_not_taken",
+        "reason_detail": null
+      }
+    },
+    "edge_outcomes": [
+      [
+        "plan",
+        "scan_deep",
+        "route",
+        "taken"
+      ],
+      [
+        "plan",
+        "scan_quick",
+        "route",
+        "not_taken"
+      ],
+      [
+        "scan_deep",
+        "triage",
+        "on_reject",
+        "not_taken"
+      ]
+    ],
+    "facts": [
+      [
+        "merge",
+        "coverage",
+        0.5
+      ],
+      [
+        "merge",
+        "has_beta",
+        false
+      ],
+      [
+        "merge",
+        "stat_total",
+        2
+      ],
+      [
+        "merge",
+        "top_vendor",
+        "acme"
+      ],
+      [
+        "merge",
+        "vendor_ids",
+        [
+          "acme"
+        ]
+      ],
+      [
+        "plan",
+        "deep",
+        true
+      ],
+      [
+        "plan",
+        "depth",
+        3
+      ],
+      [
+        "plan",
+        "vendors",
+        [
+          "acme"
+        ]
+      ],
+      [
+        "scan_deep",
+        "sdk_count",
+        2
+      ]
+    ],
+    "accepted_heads": [
+      [
+        "audit",
+        "findings",
+        "sha256:26f8e10123daa533aa44c407634196ab5558ccaed3491c96bcb6832ada04321b"
+      ],
+      [
+        "merge",
+        "report",
+        "sha256:efbce94ae794170ad6acd816878ef1b4785d52f3a7fcb0ca95b769e66c748403"
+      ],
+      [
+        "merge",
+        "stats",
+        "sha256:e5ae5672e9f97cb0791216fdbb76113ee7fd177a1da66bba42e37f57b4d0d068"
+      ],
+      [
+        "plan",
+        "brief",
+        "sha256:f50b46000bc6d387ac6c8df711f589088c161521a535c24e7ad248611ecb17f9"
+      ],
+      [
+        "scan_deep",
+        "sdks",
+        "sha256:cecba7431dbcda4c4c90edf3dd8752624d73cca17653352386df77bd8cc1669f"
+      ]
+    ],
+    "result": "completed",
+    "accepted": true
+  }
+}

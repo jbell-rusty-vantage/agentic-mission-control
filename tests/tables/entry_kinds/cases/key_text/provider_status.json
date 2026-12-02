@@ -1,0 +1,10 @@
+{
+  "kind": "provider_status",
+  "key": [
+    1,
+    2,
+    3,
+    1
+  ],
+  "expected": "provider_status:1/2/3/1"
+}

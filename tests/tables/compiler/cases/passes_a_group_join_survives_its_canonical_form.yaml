@@ -23,3 +23,4 @@ text_edits:
 - old: 'join: {quorum: {k: 1, cancel_rest: false}}'
   new: 'join: {group: {members: [scan_quick, scan_deep], threshold: 1, subjects: [sdks]}}'
 seed: f1
+compiler_only: true

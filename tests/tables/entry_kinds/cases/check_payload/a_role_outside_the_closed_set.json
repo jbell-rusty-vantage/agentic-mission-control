@@ -1,0 +1,9 @@
+{
+  "kind": "message",
+  "phase": "open",
+  "body": "none",
+  "set": {
+    "role": "host"
+  },
+  "error": "fact_type"
+}

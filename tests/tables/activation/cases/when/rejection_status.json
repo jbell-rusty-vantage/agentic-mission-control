@@ -1,0 +1,24 @@
+{
+  "given": {
+    "when": "u.status == 'rejected'",
+    "types": {
+      "u.status": "string"
+    },
+    "facts": {
+      "u.status": "rejected"
+    },
+    "incoming": [
+      [
+        "u",
+        "routed",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": []
+  }
+}

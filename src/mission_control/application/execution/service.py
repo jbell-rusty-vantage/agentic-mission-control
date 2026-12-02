@@ -19,6 +19,7 @@ from mission_control.application.execution.run_control_repository import (
 from mission_control.domain.authoring.canonical import contract_fingerprint, sha256_digest
 from mission_control.domain.authoring.errors import ControlPlaneError
 from mission_control.domain.authoring.identity import stable_id
+from mission_control.domain.launch.launch_ids import run_identity_for as run_identity_for
 from mission_control.domain.policies.boundary_commands import (
     RUN_CONTROL_RECORDER,
     boundary_command_record,
@@ -1679,18 +1680,6 @@ def _fingerprint(value: object, *, exclude: set[str]) -> str:
 def _require_same_fingerprint(actual: str, expected: str, subject: str) -> None:
     if actual != expected:
         raise IdempotencyConflict(f"{subject} identity was reused with a conflicting payload")
-
-
-def run_identity_for(
-    request_scope: str,
-    idempotency_issuer: str,
-    request_id: str,
-) -> str:
-    """Return the immutable run identity used by authoritative admission."""
-
-    if not request_scope or not idempotency_issuer or not request_id:
-        raise ValueError("run identity inputs must be non-empty")
-    return stable_id("run", request_scope, idempotency_issuer, request_id)
 
 
 def _event(

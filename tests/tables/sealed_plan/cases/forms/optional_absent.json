@@ -1,0 +1,33 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "from",
+        "sources": [
+          "u.o"
+        ],
+        "select": null,
+        "required": false,
+        "placements": [
+          "file"
+        ]
+      }
+    ],
+    "incoming": [
+      [
+        "u",
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "heads": [],
+    "inputs": []
+  },
+  "expected": {
+    "address": "summarize",
+    "attempt": 1,
+    "entries": [],
+    "hash": "sha256:53f4453265da3c9cc5ceefd1256e6c4842ac1a6ac503d570b7a6435f74849865"
+  }
+}

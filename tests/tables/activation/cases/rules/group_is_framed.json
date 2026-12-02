@@ -1,0 +1,23 @@
+{
+  "given": {
+    "incoming": [
+      [
+        "a",
+        "accepted",
+        false
+      ]
+    ],
+    "join": {
+      "group": {
+        "members": [
+          "a"
+        ],
+        "threshold": 1,
+        "subjects": [
+          "x"
+        ]
+      }
+    }
+  },
+  "error": "join:group"
+}

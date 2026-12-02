@@ -1,0 +1,8 @@
+{
+  "kind": "point",
+  "key": [
+    "",
+    "checkpoint"
+  ],
+  "expected": "point:/checkpoint"
+}

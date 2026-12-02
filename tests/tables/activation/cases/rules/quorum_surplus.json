@@ -1,0 +1,30 @@
+{
+  "given": {
+    "join": {
+      "quorum": {
+        "k": 1,
+        "cancel_rest": true
+      }
+    },
+    "incoming": [
+      [
+        "u",
+        "routed",
+        false
+      ],
+      [
+        "o",
+        "open",
+        false
+      ]
+    ]
+  },
+  "expected": {
+    "result": "release",
+    "reason": null,
+    "detail": null,
+    "surplus": [
+      "o"
+    ]
+  }
+}

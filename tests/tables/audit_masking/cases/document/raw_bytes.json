@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "document": "topic: café",
+    "other": null
+  },
+  "document_field": "document",
+  "document": "topic: café",
+  "expect": {
+    "document": {
+      "bytes": 12,
+      "hash": "sha256:c08301f6451d854fbb205901bd5afc7e7942721f66139ed1167c18cf7b6d4b44"
+    },
+    "other": null
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "model_call",
+  "phase": "close",
+  "body": "none",
+  "remove": "output_tokens",
+  "error": "fact_missing"
+}

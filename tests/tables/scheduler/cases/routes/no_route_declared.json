@@ -1,0 +1,79 @@
+{
+  "graph": "two.json",
+  "state": {
+    "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+    "prefix": "",
+    "run_status": "active",
+    "run_result": null,
+    "position": 1,
+    "units": {
+      "z": {
+        "address": "z",
+        "stage": "z",
+        "kind": "agent",
+        "status": "running",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": true,
+        "holds_slot": true,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": null
+      },
+      "a": {
+        "address": "a",
+        "stage": "a",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "pending": false,
+        "holds_slot": false,
+        "start_listed": true,
+        "session_started": true,
+        "last_mark_at": null
+      }
+    },
+    "facts": {},
+    "edge_outcomes": [],
+    "accepted_heads": [],
+    "settlements": [],
+    "conditions": [],
+    "commands": [],
+    "timers": []
+  },
+  "inputs": {
+    "now": "2026-12-01T09:15:00.000000Z",
+    "woke": [
+      "start"
+    ],
+    "free_slots": {
+      "agent": 3
+    },
+    "sealed": {
+      "scheduler": "scheduler@1",
+      "scope_width": 200,
+      "silence_bound_s": 180,
+      "reconcile_interval_s": 300,
+      "admission_batch": 100,
+      "fairness": "by_address",
+      "graph_hash": "sha256:38ed8f797e831b77f359ada3ffce9410e057aa1d9232fbc42bf49a0a44c8d5c1"
+    }
+  },
+  "expected": {
+    "decisions": [],
+    "next_wake": null,
+    "end": null,
+    "more": false
+  }
+}

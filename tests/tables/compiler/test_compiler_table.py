@@ -115,6 +115,7 @@ from mission_control.domain.engine.compiler import (
     encode_remedy,
     judge_cell,
     registries_of_03,
+    release_registries,
     write_detail,
 )
 from mission_control.domain.engine.compiler.accepted_names import find_item
@@ -615,7 +616,7 @@ def make_compiler(case: Mapping[str, Any], seed: Path | None = None) -> Compiler
     registrations = case.get("registrations") or {}
     early = CompilerRegistries()
     register(early, registrations, before_03=True)
-    registries = registries_of_03(early)
+    registries = registries_of_03(early) if case.get("compiler_only") else release_registries(early)
     register(registries, registrations, before_03=False, seed=seed)
     return Compiler(registries, CelExpressionEvaluator())
 

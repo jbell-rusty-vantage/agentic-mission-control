@@ -1,0 +1,20 @@
+mode: draft
+base: f0.yaml
+seed: f0
+patch:
+  - {op: add, path: /workflow/stages/summarize/join, value: {quorum: {k: 2}}}
+expect:
+  outcome: refused
+  open_items: []
+  warnings: []
+  refusals:
+    - code: JOIN_UNREACHABLE
+      reason: quorum_k
+      where: /workflow/stages/summarize/join/quorum/k
+      kind: fixable
+      retry_safe: false
+      what: "Stage `summarize` needs `2` accepted incoming stages and has `1`."
+      why: "A quorum above the incoming stages can never release the stage."
+      remedy:
+        text: "Lower `k` to at most `1`."
+        edit: {op: replace, pointer: /workflow/stages/summarize/join/quorum/k, value: 1}

@@ -10,6 +10,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev check [ENFORCER] [--root P] [--base C] [--step N] [--report F]
                                        every rule that needs nothing, and their planted violations
   ./dev accept KEY|all                 walk a specification's acceptance file; store its result
+  ./dev docs [--check]                 generate or verify the code map from its module registry
   ./dev up [--fresh] | down            the local stack (deployments/local/compose.yaml), installed
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
   ./dev cut schema VERSION [--specification KEY]...
@@ -236,6 +237,9 @@ def main() -> int:
     p_check.add_argument("--base", help="the commit to compare with (default: HEAD)")
     p_check.add_argument("--step", type=int, help="the step of a gate (waiting.due)")
     p_check.add_argument("--report", type=Path, help="also write each part's outcome as JSON")
+    p_docs = sub.add_parser("docs", help="generate the code map from .sdlc/modules.json")
+    p_docs.add_argument("--check", action="store_true", help="check the map without writing")
+    p_docs.add_argument("--root", type=Path, default=ROOT, help="the tree holding the module map")
     p_accept = sub.add_parser(
         "accept",
         help="walk tests/acceptance/test_KEY.py and write evidence/acceptance/KEY.json",
@@ -301,6 +305,10 @@ def main() -> int:
         return set_up()
     if args.command == "check":
         return run_check(args.enforcer, args.root.resolve(), args.base, args.step, args.report)
+    if args.command == "docs":
+        from dev_docs import docs
+
+        return docs(args.root.resolve(), args.check)
     return accept(args.key)
 
 

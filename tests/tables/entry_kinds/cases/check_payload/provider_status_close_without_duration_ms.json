@@ -1,0 +1,7 @@
+{
+  "kind": "provider_status",
+  "phase": "close",
+  "body": "none",
+  "remove": "duration_ms",
+  "error": "fact_missing"
+}

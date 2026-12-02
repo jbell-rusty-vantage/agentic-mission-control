@@ -1,0 +1,27 @@
+{
+  "given": {
+    "status": "accepted",
+    "held": false,
+    "edges": [
+      "binding"
+    ],
+    "bindings": [
+      [
+        "value",
+        "from_any",
+        true,
+        [
+          "u.o"
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "upstream": "u",
+    "klass": "accepted",
+    "required": false,
+    "route_forms": [],
+    "outcomes": [],
+    "status": "accepted"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "given": {
+    "bindings": [
+      {
+        "name": "value",
+        "form": "from",
+        "sources": [
+          "inputs.topic"
+        ],
+        "select": null,
+        "required": true,
+        "placements": [
+          "inline"
+        ]
+      }
+    ],
+    "incoming": [],
+    "heads": [],
+    "inputs": [
+      {
+        "name": "topic",
+        "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "size": 27,
+        "media_type": "text/plain"
+      }
+    ]
+  },
+  "expected": {
+    "address": "summarize",
+    "attempt": 1,
+    "entries": [
+      {
+        "binding": "value",
+        "form": "from",
+        "select": null,
+        "sources": [
+          {
+            "binding_source": "inputs.topic",
+            "unit": null,
+            "status": null,
+            "output": "topic",
+            "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "size": 27,
+            "media_type": "text/plain",
+            "placement": "inline"
+          }
+        ]
+      }
+    ],
+    "hash": "sha256:cfd600d94522c504977d5ece8aeb90ab2c66b42a83fa87b87adc6e45629a1c9d"
+  }
+}

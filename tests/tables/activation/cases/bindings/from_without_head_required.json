@@ -1,0 +1,36 @@
+{
+  "given": {
+    "join": "any",
+    "bindings": [
+      [
+        "test",
+        "from",
+        true,
+        [
+          "a.o"
+        ]
+      ]
+    ],
+    "incoming": [
+      [
+        "root",
+        "accepted",
+        false
+      ],
+      [
+        "a",
+        "accepted",
+        false
+      ]
+    ],
+    "heads": []
+  },
+  "expected": {
+    "result": "skip",
+    "reason": "input_skipped",
+    "detail": null,
+    "surplus": []
+  },
+  "binding_result": "skip",
+  "bound": {}
+}

@@ -1,0 +1,249 @@
+{
+  "previous": {
+    "version": "1.0",
+    "stable": {
+      "workflow_id": "6a1266f9-3009-5c05-a575-2e0848ad0ab9",
+      "manifest_hash": "sha256:cfddd80c97c1cd41a7d17555c7c85f96d95ee35c2490543f22678c6754a90784",
+      "lock_hash": "sha256:04a12c5815813b1aa4f8b68072aa817a2756d546066bd53eafcf2d7aba6d0031",
+      "graph_hash": "sha256:daa8edfa8c686f7623c3d5a717c9ce3ec6c918f550486525d80afd9681d336ad",
+      "compile_product_hash": "sha256:3965f9ddae4f26986a77a1b23db084e4f49938dcc4129dc2a47163e4efeb3be1",
+      "forecast_hash": null,
+      "stages": {
+        "scan": {
+          "kind": "agent",
+          "provider": {
+            "ref": "provider:deep_agents@0.7.43",
+            "pin": "0.7.43"
+          },
+          "model": "model:default@1",
+          "configuration_hash": "sha256:ec885e40e29fb2b204255b37db8dbc59c3d5311027bd9e8dadba701db29826e5",
+          "set_by": {
+            "provider": "workflow",
+            "model": "workflow",
+            "fail_fast": "built_in",
+            "transfer.profile": "workflow",
+            "gated_tool_classes": "built_in",
+            "attempts": "built_in"
+          }
+        },
+        "summarize": {
+          "kind": "agent",
+          "provider": {
+            "ref": "provider:deep_agents@0.7.43",
+            "pin": "0.7.43"
+          },
+          "model": "model:default@1",
+          "configuration_hash": "sha256:556661935d1cb1577a727f73b5da9d9f9a6bf0546f85303fd742cefc64c058bb",
+          "set_by": {
+            "provider": "workflow",
+            "model": "workflow",
+            "fail_fast": "built_in",
+            "transfer.profile": "workflow",
+            "gated_tool_classes": "built_in",
+            "attempts": "built_in"
+          }
+        }
+      },
+      "ceilings": {},
+      "fail_fast": false,
+      "data_class": null,
+      "scheduler": "scheduler@1"
+    },
+    "per_run": {
+      "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+      "inputs": [
+        {
+          "name": "topic",
+          "hash": "sha256:8f5887585854dd7f18b31571697475a4a2aea6e0a05649c6639bde9e45f297c8",
+          "size": 10,
+          "media_type": "text/plain; charset=utf-8"
+        }
+      ],
+      "date": "2026-12-01",
+      "sealed": {
+        "scope_width": 200,
+        "silence_bound_s": 180,
+        "reconcile_interval_s": 300,
+        "admission_batch": 100,
+        "fairness": "by_address"
+      },
+      "versions": {
+        "release": "dev",
+        "contract_version": "1.0.0",
+        "provider_pins": {
+          "provider:deep_agents": "0.7.43"
+        }
+      }
+    },
+    "hashes": {
+      "stable_hash": "sha256:26c7b580d38b79fa867a1eb48d287c34243d9dfe1b9d97e8e027f860cda05573",
+      "per_run_hash": "sha256:78c864c04c4be0b16dfec5a417ddda916fb4fee6992e731865ee80541a353590",
+      "hash": "sha256:fdfe0bef7dbcaa268ca19fcf135536bbdabc231b5d052244b7e510991d26bc00"
+    }
+  },
+  "new": {
+    "version": "1.0",
+    "stable": {
+      "workflow_id": "6a1266f9-3009-5c05-a575-2e0848ad0ab9",
+      "manifest_hash": "sha256:cfddd80c97c1cd41a7d17555c7c85f96d95ee35c2490543f22678c6754a90784",
+      "lock_hash": "sha256:04a12c5815813b1aa4f8b68072aa817a2756d546066bd53eafcf2d7aba6d0031",
+      "graph_hash": "sha256:daa8edfa8c686f7623c3d5a717c9ce3ec6c918f550486525d80afd9681d336ad",
+      "compile_product_hash": "sha256:3965f9ddae4f26986a77a1b23db084e4f49938dcc4129dc2a47163e4efeb3be1",
+      "forecast_hash": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "stages": {
+        "scan": {
+          "kind": "agent",
+          "provider": {
+            "ref": "provider:deep_agents@0.7.43",
+            "pin": "0.7.43"
+          },
+          "model": "model:default@1",
+          "configuration_hash": "sha256:ec885e40e29fb2b204255b37db8dbc59c3d5311027bd9e8dadba701db29826e5",
+          "set_by": {
+            "provider": "workflow",
+            "model": "workflow",
+            "fail_fast": "built_in",
+            "transfer.profile": "workflow",
+            "gated_tool_classes": "built_in",
+            "attempts": "built_in"
+          }
+        },
+        "summarize": {
+          "kind": "agent",
+          "provider": {
+            "ref": "provider:deep_agents@0.7.43",
+            "pin": "0.7.43"
+          },
+          "model": "model:default@1",
+          "configuration_hash": "sha256:556661935d1cb1577a727f73b5da9d9f9a6bf0546f85303fd742cefc64c058bb",
+          "set_by": {
+            "provider": "workflow",
+            "model": "workflow",
+            "fail_fast": "built_in",
+            "transfer.profile": "workflow",
+            "gated_tool_classes": "built_in",
+            "attempts": "built_in"
+          }
+        }
+      },
+      "ceilings": {},
+      "fail_fast": false,
+      "data_class": null,
+      "scheduler": "scheduler@1"
+    },
+    "per_run": {
+      "run_id": "641db219-289a-529d-b686-783d51ee0d5a",
+      "inputs": [
+        {
+          "name": "topic",
+          "hash": "sha256:8f5887585854dd7f18b31571697475a4a2aea6e0a05649c6639bde9e45f297c8",
+          "size": 10,
+          "media_type": "text/plain; charset=utf-8"
+        }
+      ],
+      "date": "2026-12-01",
+      "sealed": {
+        "scope_width": 200,
+        "silence_bound_s": 180,
+        "reconcile_interval_s": 300,
+        "admission_batch": 100,
+        "fairness": "by_address"
+      },
+      "versions": {
+        "release": "dev",
+        "contract_version": "1.0.0",
+        "provider_pins": {
+          "provider:deep_agents": "0.7.43"
+        }
+      }
+    },
+    "hashes": {
+      "stable_hash": "sha256:62b79174cf6a9c0b9c4857b1b6d48a2274667436ade5c35200dcdde5826f2e78",
+      "per_run_hash": "sha256:78c864c04c4be0b16dfec5a417ddda916fb4fee6992e731865ee80541a353590",
+      "hash": "sha256:17ced203b23464f211f2af555df1de9ca7c9d14e9602210160287464d28daa10"
+    }
+  },
+  "order": [
+    "summarize",
+    "scan"
+  ],
+  "expect": {
+    "renderer_version": 1,
+    "configuration_hash": "sha256:17ced203b23464f211f2af555df1de9ca7c9d14e9602210160287464d28daa10",
+    "changed": [
+      {
+        "kind": "keys",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      },
+      {
+        "kind": "hosts",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      },
+      {
+        "kind": "effects",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      },
+      {
+        "kind": "publication_targets",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      },
+      {
+        "kind": "providers_and_models",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      },
+      {
+        "kind": "budget",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      },
+      {
+        "kind": "data_class",
+        "result": "equal",
+        "items": [],
+        "first_approval": false
+      }
+    ],
+    "brief": [],
+    "stages": [
+      {
+        "address": "summarize",
+        "kind": "agent",
+        "provider": "provider:deep_agents@0.7.43",
+        "model": "model:default@1",
+        "new": []
+      },
+      {
+        "address": "scan",
+        "kind": "agent",
+        "provider": "provider:deep_agents@0.7.43",
+        "model": "model:default@1",
+        "new": []
+      }
+    ],
+    "leaves": [],
+    "budget_and_forecast": [
+      {
+        "forecast_hash": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    ],
+    "rules_and_hooks": [],
+    "schedule": [],
+    "hash": [
+      {
+        "configuration_hash": "sha256:17ced203b23464f211f2af555df1de9ca7c9d14e9602210160287464d28daa10",
+        "short": "17ced203b234"
+      }
+    ]
+  }
+}

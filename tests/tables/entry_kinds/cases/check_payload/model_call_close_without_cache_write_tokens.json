@@ -1,0 +1,7 @@
+{
+  "kind": "model_call",
+  "phase": "close",
+  "body": "none",
+  "remove": "cache_write_tokens",
+  "error": "fact_missing"
+}

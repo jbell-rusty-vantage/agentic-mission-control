@@ -1,0 +1,31 @@
+{
+  "given": {
+    "when": "u.amount > 0",
+    "types": {
+      "u.amount": "integer"
+    },
+    "incoming": [
+      [
+        "c",
+        "closed",
+        true
+      ]
+    ],
+    "bindings": [
+      [
+        "report",
+        "from",
+        true,
+        [
+          "c.o"
+        ]
+      ]
+    ]
+  },
+  "expected": {
+    "result": "closed",
+    "reason": "upstream_not_accepted",
+    "detail": "c",
+    "surplus": []
+  }
+}

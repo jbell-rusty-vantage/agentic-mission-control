@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "position": 3,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "admit",
+            "address": "plan",
+            "attempt": 1,
+            "repair_turns": 1,
+            "queue_class": "agent"
+          }
+        ]
+      }
+    },
+    {
+      "position": 1,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [
+          {
+            "address": "plan",
+            "stage": "plan",
+            "kind": "agent",
+            "parent": ""
+          }
+        ],
+        "decisions": []
+      }
+    },
+    {
+      "position": 2,
+      "kind": "decision",
+      "scope": "",
+      "body": {
+        "created": [],
+        "decisions": [
+          {
+            "kind": "decide",
+            "address": "plan",
+            "attempt": 0,
+            "cause": "release",
+            "status": "ready",
+            "held": false,
+            "wait_reason": null,
+            "wait_detail": null,
+            "release_result": "release",
+            "reason": null,
+            "reason_detail": null,
+            "accepted": [],
+            "facts": {},
+            "settlement_hash": null,
+            "condition_index": null,
+            "settles": false
+          }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "units": {
+      "plan": {
+        "address": "plan",
+        "stage": "plan",
+        "kind": "agent",
+        "parent": "",
+        "held": false,
+        "status": "running",
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null
+      }
+    },
+    "edge_outcomes": [],
+    "facts": [],
+    "accepted_heads": [],
+    "result": null,
+    "accepted": null
+  }
+}
