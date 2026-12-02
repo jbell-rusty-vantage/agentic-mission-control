@@ -1,17 +1,9 @@
-"""The API process, `python -m mission_control.bootstrap.api_process` (01, 7.8 and 9.5).
+"""The local API process (01 section 7.8).
 
-It holds every surface a person, an agent or a service calls (R-01-2): the API's two route
-families, the MCP server at `/mcp`, the Socket.IO namespace at `/socket.io`, and its health check,
-all on `MC_API_BIND`. It connects to the database with `mc_api` alone (R-01-17) and is a Temporal
-client only (R-01-3): at build step 1 it asks Temporal only whether it answers, for `show_status`.
-
-Composition, in 9.5's order: the settings (A8, step 0, in `serving.start`); the registry, with
-each specification's entry (`show_status`, 01's own); the codes of the snapshot, made from
-`edge_codes.py` alone at build step 1 (an accepted stand-in, 01, 2.4, until the compiler's registry
-of codes at step 2); `snapshot(RELEASE, codes)`, which seals the registry; in a cut release,
-`snapshot_refusal` against the shipped file; the verifier over `LocalIssuerKeys`, `SeedPrincipals`
-and `OwnerAuthority`; the dispatcher with no guard; the probes of `show_status`; then the start-up
-checks and the serving.
+The operation registry supplies the HTTP, MCP and CLI contracts. The API verifies the caller
+against PostgreSQL, wires the compiler and launch gate to blob custody and the contract wrappers,
+and starts a committed run through Temporal. A successful startup binds the database contract
+version used when sealing a run configuration.
 """
 
 from __future__ import annotations
@@ -20,15 +12,19 @@ import json
 import logging
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
-from mission_control.adapters.local.seed_principals import SeedFileRefused, SeedPrincipals
 from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
+from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
+from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
+from mission_control.adapters.postgres.postgres_run_reads import PostgresRunReads
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
+from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.authoring.authoring_operations import (
     compiler_code_facts,
@@ -51,6 +47,9 @@ from mission_control.application.edge.show_status import (
     show_status_entry,
 )
 from mission_control.application.edge.startup import STARTUP_LOG, snapshot_refusal
+from mission_control.application.engine.run_reads import make_run_reads
+from mission_control.application.launch.launch_gate import LaunchGate
+from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, provider_start_refusal
 from mission_control.bootstrap.serving import (
@@ -63,6 +62,8 @@ from mission_control.bootstrap.serving import (
 )
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
+from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
+from mission_control.domain.launch.launch_types import LaunchSettings
 from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
 from mission_control.domain.surface.edge_types import OperationEntry, ProcessName, RegistrySnapshot
 from mission_control.domain.surface.operation_registry import (
@@ -156,10 +157,26 @@ class ApiProcess:
             self.object_storage,
             PostgresCheckResults(self.pool),
         )
+        self.launch = LaunchGate(
+            draft,
+            catalog,
+            self.object_storage,
+            PostgresLaunchGate(self.pool, compiler.registries),
+            TemporalRunStarter(self.temporal.connect, settings.installation),
+            SystemClock(),
+            LaunchSettings(
+                settings.installation, settings.text("MC_API_URL"), RELEASE, "", CURRENT_SCHEDULER
+            ),
+        )
         try:
             registry, self.snapshot = compose_registry(
                 self.give_sources,
-                (*make_authoring_operations(draft), fit_entry(world, compiler, table)),
+                (
+                    *make_authoring_operations(draft),
+                    fit_entry(world, compiler, table),
+                    *make_launch_operations(self.launch),
+                    *make_run_reads(PostgresRunReads(self.pool), compiler.registries),
+                ),
                 compiler.registries,
             )
         except RegistryError as error:
@@ -194,16 +211,19 @@ class ApiProcess:
 
     def build_verifier(self) -> RequestVerifier:
         settings = self.settings
-        jwks, seed = settings.path("MC_ISSUER_JWKS"), settings.path("MC_INSTALLATION_FILE")
+        jwks = settings.path("MC_ISSUER_JWKS")
         try:
             keys = LocalIssuerKeys.from_file(jwks, settings.issuer)
         except (OSError, ValueError) as error:
             raise unreadable(PROCESS, jwks, error) from None
-        try:
-            principals = SeedPrincipals.from_file(seed, settings.issuer)
-        except (OSError, SeedFileRefused) as error:
-            raise unreadable(PROCESS, seed, error) from None
+        principals = PostgresPrincipalReads(self.pool)
         return RequestVerifier(keys, principals, OwnerAuthority(), SystemClock())
+
+    async def bind_contract_version(self, pool: AsyncpgLoginPool) -> str | None:
+        version = await functions.contract_version(pool)
+        if version is not None:
+            self.launch.settings = replace(self.launch.settings, contract_version=str(version))
+        return str(version) if version is not None else None
 
     async def contract_version(self) -> str | None:
         """`contract_version()`; None when it gives NULL, as when it does not answer."""
@@ -220,7 +240,12 @@ class ApiProcess:
         mcp = McpBinder(self.dispatcher, self.snapshot)
         sockets = SocketIoBinder(self.dispatcher)
         app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes()]))
-        startup = startup_of(PROCESS, (self.pool,), (self.object_storage_check,))
+        startup = startup_of(
+            PROCESS,
+            (self.pool,),
+            (self.object_storage_check,),
+            read_version=self.bind_contract_version,
+        )
         try:
             bind = self.settings.text(BINDS[PROCESS])
             return await run_process(PROCESS, app, bind, health, startup)

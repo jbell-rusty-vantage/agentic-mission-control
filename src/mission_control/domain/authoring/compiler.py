@@ -701,7 +701,7 @@ def _validate_bindings(
     return decisions
 
 
-def compile_effective_run_configuration(
+def preview_configuration(
     request: CompilationRequest,
     definitions: ResolvedDefinitions,
 ) -> EffectiveRunConfiguration:

@@ -8,20 +8,26 @@ from dataclasses import dataclass, replace
 from typing import Literal, Protocol, cast
 from uuid import UUID
 
+from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.domain.engine.canonical_json import (
     Hash,
+    decode_value,
     encode_value,
     hash_bytes,
     write_canonical,
 )
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
+    CompileResult,
     CompileWorld,
     ForecastFindings,
+    GraphIR,
     Lock,
     ResolvedStage,
     WorldRead,
 )
+from mission_control.domain.engine.compiler.compile_types import PrincipalId as WorldOwner
+from mission_control.domain.engine.compiler.compile_types import TenantId as WorldTenant
 from mission_control.domain.engine.compiler.compiler import Compiler
 from mission_control.domain.engine.compiler.findings import OpenItem, Refusal, Remedy, write_detail
 from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
@@ -38,12 +44,52 @@ class World(Protocol):
         self, document: bytes, tenant: TenantId, owner: PrincipalId
     ) -> CompileWorld: ...
 
+    async def for_lock(
+        self, document: bytes, lock: Lock, tenant: WorldTenant, owner: WorldOwner
+    ) -> CompileWorld: ...
+
+
+class PassingCheck(Protocol):
+    @property
+    def manifest_hash(self) -> str: ...
+    @property
+    def forecast_hash(self) -> str | None: ...
+    @property
+    def id(self) -> UUID: ...
+
+
+class StoredLock(Protocol):
+    @property
+    def entries(self) -> object: ...
+
+
+@dataclass(frozen=True)
+class Submission:
+    manifest_hash: Hash
+    lock: Lock
+    graph: GraphIR
+    result: CompileResult
+    forecast_hash: Hash | None
+    check_result: UUID
+    workflow_id: WorkflowId
+
+
+@dataclass(frozen=True)
+class Refused:
+    refusals: Sequence[Refusal]
+
 
 class Blobs(Protocol):
     async def put(self, tenant: TenantId, data: bytes, media_type: str) -> Hash: ...
 
 
 class Results(Protocol):
+    async def check_result_by_lock(
+        self, call: CallContext, lock_hash: str, workflow_id: UUID, manifest_hash: str
+    ) -> PassingCheck | None: ...
+
+    async def lock_by_hash(self, call: CallContext, lock_hash: str) -> StoredLock | None: ...
+
     async def record_check(
         self,
         call: CallContext,
@@ -96,6 +142,90 @@ class DraftCheck:
     window_composer: WindowComposer
     blobs: Blobs
     results: Results
+
+    async def prepare_submission(
+        self,
+        manifest: bytes,
+        lock_hash: Hash,
+        workflow_id: WorkflowId,
+        owner: PrincipalId,
+        call: CallContext,
+    ) -> Submission | Refused:
+        digest = hash_bytes(manifest)
+        row = await self.results.check_result_by_lock(call, lock_hash, workflow_id, digest)
+
+        def refused(code: str) -> Refused:
+            refusal = operation_refusal(self.compiler.registries, code, document=digest)
+            return Refused((refusal,))
+
+        if row is None:
+            return refused("LOCK_NOT_FOUND")
+        if row.manifest_hash != digest:
+            return refused("LOCK_REVISION_MISMATCH")
+        stored = await self.results.lock_by_hash(call, lock_hash)
+        if stored is None:
+            raise RuntimeError("passing check references a missing lock")
+        entries = json.loads(stored.entries) if isinstance(stored.entries, str) else stored.entries
+        lock = cast(Lock, decode_value(Lock, {"hash": lock_hash, "entries": entries}))
+        world = await self.world.for_lock(
+            manifest, lock, WorldTenant(str(call.tenant)), WorldOwner(str(owner))
+        )
+        if world.current is None:
+            raise RuntimeError("locked world lacks the current catalog")
+        moved = []
+        for entry in lock.entries.values():
+            exact = world.current.resolved.get(entry.written)
+            item = world.current.items.get(exact) if exact is not None else None
+            if item is None:
+                change = "no such item"
+            elif exact != entry.exact or item.hash != entry.hash:
+                change = f"{exact} {item.hash}"
+            elif item.state != "active":
+                change = item.state
+            else:
+                change = ", ".join(
+                    f"no longer {flag}"
+                    for flag, allowed in (
+                        ("admitted", item.admitted),
+                        ("runnable", item.runnable),
+                        ("granted", item.granted),
+                    )
+                    if not allowed
+                )
+            if change:
+                moved.append(f"{entry.written} (locked {entry.exact} {entry.hash}): {change}")
+        if moved:
+            finding = operation_refusal(
+                self.compiler.registries,
+                "CATALOG_MOVED",
+                document=digest,
+                why=(
+                    "Moving a pin is an edit to a draft, a new check, a new lock and a new approval"
+                ),
+            )
+            return Refused(
+                (
+                    replace(
+                        finding,
+                        what="; ".join(sorted(moved)),
+                        remedy=Remedy("Run the draft check again; it makes a new lock"),
+                    ),
+                )
+            )
+        result = self.compiler.compile(manifest, world, "locked")
+        if result.refusals:
+            return Refused(result.refusals)
+        if result.graph is None or result.resolved is None:
+            raise RuntimeError("successful locked compilation lacks a graph")
+        return Submission(
+            digest,
+            lock,
+            result.graph,
+            result,
+            Hash(row.forecast_hash) if row.forecast_hash else None,
+            row.id,
+            workflow_id,
+        )
 
     async def check(
         self, manifest: bytes, workflow_id: WorkflowId, owner: PrincipalId, call: CallContext

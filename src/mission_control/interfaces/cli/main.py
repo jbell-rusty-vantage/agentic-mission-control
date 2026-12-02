@@ -39,11 +39,7 @@ def request_timeout(args: argparse.Namespace) -> float:
         raw = os.environ.get("MISSION_CONTROL_TIMEOUT", "").strip()
         explicit = float(raw) if raw else None
     if explicit is None:
-        manifest = args.group == "preflight" or (
-            args.group == "mission"
-            and getattr(args, "action", None) in {"compile", "submit", "start"}
-        )
-        return MANIFEST_TIMEOUT_SECONDS if manifest else DEFAULT_TIMEOUT_SECONDS
+        return MANIFEST_TIMEOUT_SECONDS if args.group == "preflight" else DEFAULT_TIMEOUT_SECONDS
     if not 0 < explicit <= 3600:
         raise ValueError("--timeout must be greater than zero and at most 3600 seconds")
     return explicit
@@ -81,42 +77,25 @@ class MissionClient:
     def commands(self, run_id: str) -> httpx.Response:
         return self.client.get(f"{self.prefix}/runs/{self._id(run_id)}/commands")
 
-    def manifest(
-        self, verb: str, body: dict[str, Any], *, notify: str | None = None
-    ) -> httpx.Response:
-        """Submit or start a mission."""
-
-        return self.client.post(
-            f"{self.prefix}/missions:{verb}", json=body, params=_notify_params(notify)
-        )
+    def preflight(self, body: dict[str, Any]) -> httpx.Response:
+        return self.client.post(f"{self.prefix}/missions:preflight", json=body)
 
     def chain(self, chain_id: str) -> httpx.Response:
         """FT-D2: the ``mc.chain.v1`` projection with each member's run."""
 
         return self.client.get(f"{self.prefix}/chains/{self._id(chain_id)}")
 
-    def admit(self, body: dict[str, Any]) -> httpx.Response:
-        return self.client.post(
-            f"{self.prefix}/run-requests",
-            json=body,
-            headers={"Idempotency-Key": str(body.get("request_id", ""))},
-        )
-
-    def runtime_action(
-        self, run_id: str, action: str, body: dict[str, Any], *, notify: str | None = None
-    ) -> httpx.Response:
+    def runtime_action(self, run_id: str, action: str, body: dict[str, Any]) -> httpx.Response:
         suffix = {
             "snapshot": "snapshots",
             "fork": "forks",
             "reconcile": "reconcile-unit",
-            "start": "launch",
         }[action]
         headers = {"Idempotency-Key": str(body["request_id"])} if "request_id" in body else {}
         return self.client.post(
             f"{self.prefix}/runs/{self._id(run_id)}/{suffix}",
             json=body,
             headers=headers,
-            params=_notify_params(notify),
         )
 
     def catalog(self, action: str, body: dict[str, Any] | None = None) -> httpx.Response:
@@ -356,12 +335,6 @@ class MissionClient:
         if not value or value in {".", ".."}:
             raise ValueError("run id must be a nonempty identifier")
         return quote(value, safe="")
-
-
-def _notify_params(notify: str | None) -> dict[str, str] | None:
-    """`--notify none` on a launch: skip auto-subscribing the launcher's inbox (SPEC-04 §6)."""
-
-    return {"notify": notify} if notify else None
 
 
 def read_bundle_directory(directory: Path) -> list[tuple[str, bytes]]:
@@ -1115,14 +1088,6 @@ def run_frames_tail(client: MissionClient, args: argparse.Namespace, wait: float
     return 0
 
 
-def _add_notify(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--notify",
-        choices=("inbox", "none"),
-        help="launcher inbox (default inbox: `missionctl wait --run` wakes you)",
-    )
-
-
 def lane_async_graphs(args: argparse.Namespace) -> int:
     """`lane async-graphs`: the served Agent Server graphs as a launch-bindings block.
 
@@ -1210,14 +1175,10 @@ def build_parser() -> argparse.ArgumentParser:
     run_commands = run.add_subparsers(dest="action", required=True)
     inspect = run_commands.add_parser("inspect", parents=[common])
     inspect.add_argument("run_id")
-    admission = run_commands.add_parser("admit", parents=[common])
-    admission.add_argument("--request-file", required=True)
-    for action in ("snapshot", "reconcile", "start"):
+    for action in ("snapshot", "reconcile"):
         operation = run_commands.add_parser(action, parents=[common])
         operation.add_argument("run_id")
         operation.add_argument("--request-file", required=True)
-        if action == "start":
-            _add_notify(operation)
     # FT-F4: fork from a Snapshot (default: the latest safe one) with a queued instruction.
     fork = run_commands.add_parser("fork", parents=[common])
     fork.add_argument("run_id")
@@ -1375,17 +1336,6 @@ def build_parser() -> argparse.ArgumentParser:
     cancel.add_argument("--urgency", choices=("normal", "immediate"), default="normal")
     cancel.add_argument("--reason", default="cancelled by missionctl")
     cancel.add_argument("--request-id", help=REQUEST_ID_HELP)
-    mission = groups.add_parser("mission", parents=[common])
-    mission_commands = mission.add_subparsers(dest="action", required=True)
-    submit = mission_commands.add_parser("submit", parents=[common])
-    submit.add_argument("file")
-    submit.add_argument("--request-id", dest="request_id_arg", help=REQUEST_ID_HELP)
-    mission_start = mission_commands.add_parser("start", parents=[common])
-    mission_start.add_argument("run_id")
-    mission_start.add_argument(
-        "--request-file", help="family input JSON (when the deployment does not author it)"
-    )
-    _add_notify(mission_start)
     # FT-D2: Mission Chains (read-only; members are cancelled individually in v1).
     chain = groups.add_parser("chain", parents=[common])
     chain_commands = chain.add_subparsers(dest="action", required=True)
@@ -1501,7 +1451,6 @@ def main(argv: list[str] | None = None) -> int:
         if deadline_seconds is not None and not (
             (args.group == "run" and args.action in {"inspect", "transcript", "frames"})
             or (args.group == "chain" and args.action == "inspect")
-            or (args.group == "mission" and args.action == "start")
             or args.group == "wait"
         ):
             raise ValueError(
@@ -1531,13 +1480,6 @@ def main(argv: list[str] | None = None) -> int:
             args.action = args.action or "create"
         if args.group == "preflight":
             body = {"manifest_yaml": Path(args.file).read_text(encoding="utf-8")}
-        if args.group == "mission" and args.action == "submit":
-            body = {
-                "manifest_yaml": Path(args.file).read_text(encoding="utf-8"),
-                "request_id": request_uuid(args.request_id_arg),
-            }
-        if args.group == "mission" and args.action == "start":
-            body = {"run_id": args.run_id, "family_input": body}
         if args.group == "subscribe" and args.action == "create":
             body = subscription_body(args)
         with httpx.Client(
@@ -1586,7 +1528,6 @@ def main(argv: list[str] | None = None) -> int:
             if args.group in {"guide", "describe", "whoami"}:
                 return run_guide(client, args)
             deadline = time.monotonic() + (deadline_seconds or 0)
-            started = False
             # FT-F6: `run inspect --wait` returns early on a lifecycle, phase or terminal
             # change from the first observation (polled well under a second apart).
             initial: tuple[object, ...] | None = None
@@ -1615,23 +1556,12 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 elif args.group == "chain":
                     response = client.chain(args.chain_id)
-                elif args.group == "mission" and args.action == "start" and started:
-                    response = client.inspection(args.run_id)
                 elif args.group == "preflight" and body is not None:
-                    response = client.manifest("preflight", body)
-                elif args.group == "mission" and body is not None:
-                    response = client.manifest(
-                        args.action, body, notify=getattr(args, "notify", None)
-                    )
-                    started = args.action == "start" and response.status_code == 202
+                    response = client.preflight(body)
                 elif args.action == "inspect":
                     response = client.inspection(args.run_id)
-                elif args.action == "admit" and body is not None:
-                    response = client.admit(body)
                 elif args.group == "run" and body is not None:
-                    response = client.runtime_action(
-                        args.run_id, args.action, body, notify=getattr(args, "notify", None)
-                    )
+                    response = client.runtime_action(args.run_id, args.action, body)
                 elif body is not None:
                     response = client.command(args.run_id, body)
                 else:

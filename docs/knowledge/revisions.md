@@ -34,7 +34,7 @@ rows; `admit_run_for_revision` (`:220`) admits the run that executes it. Writers
 (`PostgresNestedRunAdmissions` into the parent's mission revision, [recursive composition](recursive-composition.md)) and
 the older `insert_admitted_run` (`adapters/postgres/run_control/canonical.py:249`). Committing a revision never
 starts a run, and a new revision does not change a run already executing: it runs on its starting revision.
-Compile resolves exact definition refs and verifies each digest (`compile_effective_run_configuration`,
+Stored-manifest preflight resolves exact definition refs and verifies each digest (`preview_configuration`,
 `domain/authoring/compiler.py`; `ControlPlaneService.compile`, `application/authoring/service.py`), and expected-head
 concurrency guards *definition publication* (`PublishRequest.expected_head_revision`, `DefinitionConflict`), not a
 mission's scheduling head.

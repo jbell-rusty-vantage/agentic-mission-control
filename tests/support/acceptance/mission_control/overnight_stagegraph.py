@@ -50,57 +50,9 @@ def overnight_launch_bindings(technical: Any) -> Any:
 async def production_lifecycle(
     stack: ProductionStack, components: Any, *, models: Any = None
 ) -> Any:
-    """Use the actual manifest launch author, including ERC obligations and transfer pins."""
-    assert stack.database is not None
-    from mission_control.adapters.postgres.control_plane.definition_repository import (
-        PostgresDefinitionRepository,
-    )
-    from mission_control.adapters.postgres.control_plane.manifest_submission import (
-        PostgresManifestSubmissionRepository,
-    )
-    from mission_control.adapters.storage.control_plane_payloads import InMemoryPayloadStore
-    from mission_control.application.authoring.manifest_service import (
-        ManifestCompileService,
-        ManifestProgramCompiler,
-    )
-    from mission_control.application.authoring.manifest_submit import (
-        ManifestSubmitService,
-        register_manifest_admission_policies,
-    )
-    from mission_control.bootstrap.manifests import compose_manifest_launch_inputs
-    from mission_control.bootstrap.technical_api import api
-    from mission_control.domain.authoring.extensions import ExtensionRegistry
-    from tests.support.manifests.seeded_catalog import fast_track_catalog
-    from tests.support.model_catalog import catalog_for
-
-    run_control = api.state.run_control_service
-    register_manifest_admission_policies(api.state.admission_policy_registry)
-    author = compose_manifest_launch_inputs(
-        stack.worker_pool,
-        settings=stack.settings,
-        application_id=stack.database.application_id,
-        run_control=run_control,
-        control_plane=stack.control_plane,
-        additional=components,
-        models=models
-        if models is not None
-        else catalog_for({"frontier.default": stack.technical.binding.model}),
-        trusted_settlement_ready=lambda: stack.factory.knowledge.trusted is not None,
-    )
-    assert author is not None, "fixture needs an explicit MANIFEST_LAUNCH_BINDINGS_PATH"
-    definitions, search = await fast_track_catalog()
-    catalog = PostgresDefinitionRepository(
-        stack.worker_pool, catalog_scope=stack.settings.mission_control_catalog_scope or ""
-    )
-    programs = ManifestProgramCompiler(catalog, ExtensionRegistry(), InMemoryPayloadStore())
-    return ManifestSubmitService(
-        compiler=ManifestCompileService(definitions=definitions, search=search, programs=programs),
-        programs=programs,
-        run_control=run_control,
-        submissions=PostgresManifestSubmissionRepository(stack.worker_pool),
-        request_scope=stack.database.scope("tenant-1"),
-        launches=api.state.run_launch_service,
-        launch_inputs=author,
+    raise RuntimeError(
+        "This fixture uses the retired manifest-submit protocol. Use an authenticated check and "
+        "submit of a current manifest, approve its sealed hashes as a person, then call start."
     )
 
 

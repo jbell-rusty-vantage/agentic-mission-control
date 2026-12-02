@@ -1424,16 +1424,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/adapters/postgres/coordinator/coordinator_audit_repository.py"
-step = 2
-owner = "04"
-
-[[waiting]]
-path = "src/mission_control/adapters/postgres/coordinator/launch_ticket_repository.py"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/adapters/postgres/coordinator/workflow_result_repository.py"
 step = 2
 owner = "none"
@@ -2043,11 +2033,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/adapters/temporal/submission.py"
-step = 2
-owner = "05"
-
-[[waiting]]
 path = "src/mission_control/adapters/temporal/terminal_adoption_inputs.py"
 step = 2
 owner = "none"
@@ -2422,11 +2407,6 @@ owner = "none"
 
 [[waiting]]
 path = "src/mission_control/application/coordinator/coordinator_facade.py"
-step = 2
-owner = "04"
-
-[[waiting]]
-path = "src/mission_control/application/coordinator/coordinator_launch.py"
 step = 2
 owner = "04"
 
@@ -2945,11 +2925,6 @@ owner = "none"
 path = "src/mission_control/application/missions/__init__.py"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "src/mission_control/application/missions/admission.py"
-step = 2
-owner = "04"
 
 [[waiting]]
 path = "src/mission_control/application/missions/completion_evidence.py"
@@ -3791,7 +3766,7 @@ path = "src/mission_control/domain/authoring/canonical.py"
 step = 2
 owner = "04"
 
-# MCB-10: ControlPlaneService still calls compile_effective_run_configuration for previously stored definitions.
+# The older manifest preflight still previews the configuration of stored definitions.
 [[waiting]]
 path = "src/mission_control/domain/authoring/compiler.py"
 step = 2

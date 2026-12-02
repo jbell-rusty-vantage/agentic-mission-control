@@ -19,7 +19,8 @@ from mission_control.application.coordinator.coordinator_facade import (
 )
 from mission_control.domain.authoring.contracts import DefinitionKind
 from mission_control.domain.capabilities.host_support import LaneProfile
-from mission_control.domain.coordinator.errors import CoordinatorDomainError, CoordinatorErrorCode
+from mission_control.domain.coordinator.errors import CoordinatorDomainError
+from mission_control.domain.surface.edge_types import PrincipalKind
 from mission_control.interfaces.mcp.cognition_point_tools import (
     ScopedCognitionPoints,
     register_cognition_point_tools,
@@ -76,8 +77,6 @@ PRODUCTION_COORDINATOR_TOOL_NAMES = (
     "discover_agent_skills",
     "inspect_external_candidate",
     "validate_workflow_design",
-    "prepare_workflow_launch",
-    "launch_workflow",
     "get_workflow_result",
 )
 
@@ -95,6 +94,7 @@ class CoordinatorPrincipal:
     # The grant's authority refs, reported by `mission_whoami` only: the MCP tools build their
     # actor without them, as before.
     authority_refs: frozenset[str] = frozenset()
+    kind: PrincipalKind | None = None
 
 
 class PrincipalResolver(Protocol):
@@ -157,20 +157,6 @@ class CoordinatorFacade(Protocol):
         self,
         principal: CoordinatorPrincipalLike,
         draft: dict[str, object],
-    ) -> object: ...
-
-    async def prepare_workflow_launch(
-        self,
-        principal: CoordinatorPrincipalLike,
-        proposal: dict[str, object],
-    ) -> object: ...
-
-    async def launch_workflow(
-        self,
-        principal: CoordinatorPrincipalLike,
-        ticket_id: str,
-        idempotency_issuer: str,
-        idempotency_key: str,
     ) -> object: ...
 
     async def get_workflow_result(
@@ -327,8 +313,6 @@ def create_coordinator_server(
                 "discover_agent_skills",
                 "inspect_external_candidate",
                 "validate_workflow_design",
-                "prepare_workflow_launch",
-                "launch_workflow",
                 "get_workflow_result",
             ),
             resource_templates=(
@@ -500,60 +484,6 @@ def create_coordinator_server(
             context,
             principals,
             lambda principal: facade.validate_workflow_design(principal, draft),
-        )
-
-    @server.tool
-    async def prepare_workflow_launch(
-        proposal: dict[str, object],
-        context: Context,
-    ) -> dict[str, object]:
-        async def invoke(principal: CoordinatorPrincipal) -> object:
-            request_scope = principal.request_scope or principal.tenant_scope
-            if proposal.get("tenant_scope") != principal.tenant_scope:
-                raise ValueError("proposal tenant_scope must match the authenticated tenant")
-            if proposal.get("request_scope") != request_scope:
-                raise ValueError(
-                    "proposal request_scope must match the authenticated request scope"
-                )
-            return await facade.prepare_workflow_launch(principal, proposal)
-
-        return await _principal_call(
-            context,
-            principals,
-            invoke,
-        )
-
-    @server.tool(
-        annotations={
-            "destructiveHint": False,
-            "idempotentHint": True,
-            "openWorldHint": True,
-        },
-        tags={"consequential"},
-    )
-    async def launch_workflow(
-        ticket_id: str,
-        idempotency_issuer: str,
-        idempotency_key: str,
-        context: Context,
-    ) -> dict[str, object]:
-        async def invoke(principal: CoordinatorPrincipal) -> object:
-            if "workflow.launch" not in principal.permissions:
-                raise CoordinatorDomainError(
-                    code=CoordinatorErrorCode.FORBIDDEN,
-                    message="authenticated principal lacks workflow.launch",
-                )
-            return await facade.launch_workflow(
-                principal,
-                ticket_id,
-                idempotency_issuer,
-                idempotency_key,
-            )
-
-        return await _principal_call(
-            context,
-            principals,
-            invoke,
         )
 
     @server.tool(annotations={"readOnlyHint": True})

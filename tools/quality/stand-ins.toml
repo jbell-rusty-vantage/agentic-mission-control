@@ -5,13 +5,19 @@
 # Written by hand, in the issue that writes the stand-in. 01's rows come with the issues that build
 # what they stand in for.
 
-# MCB-3 (01's 2.4): the seed file's principals in place of 04's principal reads.
 [[standin]]
-name = "SeedPrincipals"
-path = "src/mission_control/adapters/local/seed_principals.py"
-stands_in_for = "04's principal reads: find_principal over 04's principal table, loaded from the same seed file"
-specification = "01-architecture"
-ends_at_step = 2
+name = "mint_agent"
+path = "src/mission_control/bootstrap/install.py"
+stands_in_for = "22's credential for each agent conversation"
+specification = "04-launch"
+ends_at_step = 3
+
+[[standin]]
+name = "LaunchGate.start"
+path = "src/mission_control/application/launch/launch_gate.py"
+stands_in_for = "16's Outbox dispatcher for a recorded start"
+specification = "04-launch"
+ends_at_step = 5
 
 # MCB-3 (01's 2.4): the owner holds every authority, in place of 22's authority resolver (O-01-3).
 [[standin]]

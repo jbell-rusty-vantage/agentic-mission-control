@@ -102,6 +102,10 @@ jobs:
         run: ./dev accept 07-record
       - name: F1 draft through missionctl
         run: uv run --no-sync pytest -q tests/acceptance/test_03_manifest_and_compiler.py::test_f1_check_through_missionctl
+      - name: F1 launch, F0 start and Temporal recovery
+        run: uv run --no-sync pytest -q tests/acceptance/test_launch_start_walks.py
+      - name: Launch acceptance
+        run: ./dev accept 04-launch
       - name: Stack logs
         if: failure()
         run: docker compose --file deployments/local/compose.yaml --project-name mission-control-local logs --no-color --tail 200 || true

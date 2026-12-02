@@ -19,10 +19,6 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from mission_control.application.execution.run_control_repository import (
-    TemporalIdentityConflict,
-    TemporalIdentityRecorder,
-)
 from mission_control.application.execution.service import RunControlService
 from mission_control.application.programs.fork_templates import ForkPatchNotApplicable
 from mission_control.application.recovery.run_forks import ForkMaterializationStore
@@ -200,7 +196,6 @@ class RunLaunchService:
         cluster_bindings: RunClusterBindingPort | None = None,
         cluster: TemporalClusterIdentity | None = None,
         prerequisites: PrerequisiteLaunchGuard | None = None,
-        temporal_ids: TemporalIdentityRecorder | None = None,
         promises: PromiseLaunchRegistrar | None = None,
     ) -> None:
         self._promises = promises
@@ -208,13 +203,6 @@ class RunLaunchService:
             raise ValueError("cluster bindings and the submitting cluster are composed together")
         self._cluster_bindings = cluster_bindings
         self._cluster = cluster
-        # 1.4.4 (F-T4-2): the run-control repository records `mission_run.temporal_*`
-        # right after the submit; absent, the columns stay NULL (and `run inspect` says so).
-        if temporal_ids is None:
-            candidate = getattr(run_control, "repository", None)
-            if candidate is not None and hasattr(candidate, "record_temporal_ids"):
-                temporal_ids = candidate
-        self._temporal_ids = temporal_ids
         self._mission_ids = mission_ids
         self._run_control = run_control
         self._submitter = submitter
@@ -231,9 +219,13 @@ class RunLaunchService:
         """Trusted composition shares the manifest preflight with every launch route."""
         self._prerequisites = check
 
-    async def launch(self, request: RunLaunchRequest, actor: ActorContext) -> RunLaunchReceipt:
+    async def start_chain_member(
+        self, request: RunLaunchRequest, actor: ActorContext
+    ) -> RunLaunchReceipt:
         if LAUNCH_PERMISSION not in actor.permissions:
             raise RunLaunchRejected("unauthorized", f"{LAUNCH_PERMISSION} is required")
+        if not actor.actor_id.startswith("chain:") or request.mission_id is None:
+            raise RunLaunchRejected("chain_member_required", "A released chain member is required")
         run = await self._run_control.get_run(request.request_scope, request.run_id)
         if run.phase != RunPhase.PENDING:
             raise RunLaunchRejected(
@@ -283,16 +275,6 @@ class RunLaunchService:
             )
         except LaunchIdempotencyConflict as error:
             raise RunLaunchRejected(error.code, str(error)) from error
-        if self._temporal_ids is not None:
-            try:
-                await self._temporal_ids.record_temporal_ids(
-                    request.request_scope,
-                    run.run_id,
-                    workflow_id=submission.workflow_id,
-                    temporal_run_id=submission.temporal_run_id,
-                )
-            except TemporalIdentityConflict as error:
-                raise RunLaunchRejected("temporal_identity_conflict", str(error)) from error
         return RunLaunchReceipt(
             run_id=run.run_id,
             request_scope=run.request_scope,

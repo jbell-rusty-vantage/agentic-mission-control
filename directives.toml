@@ -13,11 +13,66 @@
 [[directive]]
 id = "SD-1"
 rule = "Workflow engine history carries references and digests, never result bodies"
-paths = ["src/mission_control/adapters/temporal/**"]
+paths = [
+    "src/mission_control/adapters/temporal/AGENTS.md",
+    "src/mission_control/adapters/temporal/__init__.py",
+    "src/mission_control/adapters/temporal/activities/**",
+    "src/mission_control/adapters/temporal/artifact_activities.py",
+    "src/mission_control/adapters/temporal/artifact_submission.py",
+    "src/mission_control/adapters/temporal/artifact_workflow.py",
+    "src/mission_control/adapters/temporal/boundary_activities.py",
+    "src/mission_control/adapters/temporal/boundary_commands.py",
+    "src/mission_control/adapters/temporal/client.py",
+    "src/mission_control/adapters/temporal/closed_workflow.py",
+    "src/mission_control/adapters/temporal/cloud_namespace.py",
+    "src/mission_control/adapters/temporal/continuation_composition.py",
+    "src/mission_control/adapters/temporal/coordinator_runtime.py",
+    "src/mission_control/adapters/temporal/deployment_composition.py",
+    "src/mission_control/adapters/temporal/family_failure_activity.py",
+    "src/mission_control/adapters/temporal/hosted_lane_composition.py",
+    "src/mission_control/adapters/temporal/human_gate_wake.py",
+    "src/mission_control/adapters/temporal/linked_run_activities.py",
+    "src/mission_control/adapters/temporal/linked_run_workflow.py",
+    "src/mission_control/adapters/temporal/local_signals.py",
+    "src/mission_control/adapters/temporal/native_inputs.py",
+    "src/mission_control/adapters/temporal/nested_program_activities.py",
+    "src/mission_control/adapters/temporal/operation_activities.py",
+    "src/mission_control/adapters/temporal/orchestration_activities.py",
+    "src/mission_control/adapters/temporal/provider_lane_composition.py",
+    "src/mission_control/adapters/temporal/reaction_dispatch.py",
+    "src/mission_control/adapters/temporal/registration/**",
+    "src/mission_control/adapters/temporal/search_attributes.py",
+
+    "src/mission_control/adapters/temporal/temporal_client.py",
+    "src/mission_control/adapters/temporal/terminal_adoption_inputs.py",
+    "src/mission_control/adapters/temporal/unit_reconciliation.py",
+    "src/mission_control/adapters/temporal/versioning.py",
+    "src/mission_control/adapters/temporal/visibility.py",
+    "src/mission_control/adapters/temporal/watcher_composition.py",
+    "src/mission_control/adapters/temporal/watcher_starter.py",
+    "src/mission_control/adapters/temporal/worker.py",
+    "src/mission_control/adapters/temporal/workflow_sandbox.py",
+    "src/mission_control/adapters/temporal/workflows/**",
+]
 enforcer_kind = "architecture"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+# The run starter sends only the run identity and visibility labels to Temporal.
+[[directive]]
+id = "SD-1"
+rule = "Workflow engine history carries references and digests, never result bodies"
+paths = [
+    "src/mission_control/adapters/temporal/run_starter.py",
+    "src/mission_control/adapters/temporal/submission.py",
+    "src/mission_control/domain/engine/unit_wire.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/checks/test_launch_directives.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]
@@ -89,11 +144,42 @@ waiver = ""
 [[directive]]
 id = "SD-43"
 rule = "A command is accepted once, by its request id, in the database, before the engine hears of it"
-paths = ["src/mission_control/application/edge/operation_dispatcher.py", "src/mission_control/application/engine/**"]
+paths = [
+    "src/mission_control/application/edge/operation_dispatcher.py",
+]
 enforcer_kind = "test"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+# The Run ledger projections expose reads only. 04 exercises committed command acceptance and replay.
+[[directive]]
+id = "SD-43"
+rule = "A command is accepted once, by its request id, in the database, before the engine hears of it"
+paths = [
+    "src/mission_control/application/engine/__init__.py",
+    "src/mission_control/application/engine/run_reads.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/checks/test_launch_directives.py"
+state = "enforced"
+waiver = ""
+
+# The local-stack walk loses Temporal after approval, verifies the committed database rows,
+# retries the same start and verifies that exactly one run workflow is created.
+[[directive]]
+id = "SD-43"
+rule = "A command is accepted once, by its request id, in the database, before the engine hears of it"
+paths = [
+    "src/mission_control/application/launch/launch_gate.py",
+    "src/mission_control/adapters/postgres/postgres_launch_gate.py",
+]
+enforcer_kind = "test"
+enforcer = "pytest tests/acceptance/test_launch_start_walks.py"
+test = "tests/acceptance/test_launch_start_walks.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]
@@ -106,7 +192,22 @@ test = "tests/tables/operation_dispatcher/cases/kind_not_allowed.yaml"
 state = "enforced"
 waiver = ""
 
-# 03 AC-11/12 cover the current authoring path. Other application homes keep their hold; 04 and 07 own the future launch and record reads.
+# Removed admission modules have no callable reads. The edge enforces the read request page size.
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = [
+    "src/mission_control/application/coordinator/coordinator_launch.py",
+    "src/mission_control/application/missions/admission.py",
+    "src/mission_control/application/edge/request_parse.py",
+    "src/mission_control/application/edge/request_verifier.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/checks/test_launch_directives.py"
+state = "enforced"
+waiver = ""
+
 [[directive]]
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
@@ -137,13 +238,16 @@ paths = [
     "src/mission_control/application/capabilities/**",
     "src/mission_control/application/chains/**",
     "src/mission_control/application/context/**",
-    "src/mission_control/application/coordinator/**",
+    "src/mission_control/application/coordinator/__init__.py",
+    "src/mission_control/application/coordinator/coordinator_facade.py",
+    "src/mission_control/application/coordinator/coordinator_results.py",
+    "src/mission_control/application/coordinator/coordinator_run_resources.py",
+    "src/mission_control/application/coordinator/coordinator_semantic_bindings.py",
+    "src/mission_control/application/coordinator/coordinator_surface_promotion.py",
     "src/mission_control/application/edge/local_dispatch.py",
     "src/mission_control/application/edge/operation_dispatcher.py",
     "src/mission_control/application/edge/owner_authority.py",
     "src/mission_control/application/edge/repeat_passing.py",
-    "src/mission_control/application/edge/request_parse.py",
-    "src/mission_control/application/edge/request_verifier.py",
     "src/mission_control/application/edge/show_status.py",
     "src/mission_control/application/effects/**",
     "src/mission_control/application/environments/**",
@@ -153,8 +257,13 @@ paths = [
     "src/mission_control/application/human_tasks/**",
     "src/mission_control/application/installations/**",
     "src/mission_control/application/knowledge/**",
-    "src/mission_control/application/launch/**",
-    "src/mission_control/application/missions/**",
+    "src/mission_control/application/missions/AGENTS.md",
+    "src/mission_control/application/missions/__init__.py",
+    "src/mission_control/application/missions/completion_evidence.py",
+    "src/mission_control/application/missions/inspection.py",
+    "src/mission_control/application/missions/retrieval.py",
+    "src/mission_control/application/missions/runtime.py",
+    "src/mission_control/application/missions/service.py",
     "src/mission_control/application/outputs/**",
     "src/mission_control/application/ports/__init__.py",
     "src/mission_control/application/ports/faults.py",
@@ -189,6 +298,7 @@ rule = "A read made by an agent has a bound and states its size. No read returns
 paths = [
     "src/mission_control/application/authoring/authoring_operations.py",
     "src/mission_control/application/authoring/draft_check.py",
+    "src/mission_control/application/authoring/operation_refusal.py",
     "src/mission_control/application/authoring/fit.py",
     "src/mission_control/application/authoring/provider_source.py",
     "src/mission_control/application/authoring/seed_catalog.py",
@@ -202,6 +312,26 @@ paths = [
 enforcer_kind = "test"
 enforcer = "./dev accept 03-manifest-and-compiler"
 test = "tests/acceptance/test_03_manifest_and_compiler.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = [
+    "src/mission_control/application/launch/__init__.py",
+    "src/mission_control/application/launch/launch_gate.py",
+    "src/mission_control/application/launch/launch_operations.py",
+    "src/mission_control/application/launch/launch_refusals.py",
+    "src/mission_control/application/launch/launch_rows.py",
+    "src/mission_control/application/launch/seal_preparation.py",
+    "src/mission_control/application/engine/__init__.py",
+    "src/mission_control/application/engine/run_reads.py",
+    "src/mission_control/application/ports/run_starter_port.py",
+]
+enforcer_kind = "test"
+enforcer = "pytest tests/acceptance/test_launch_start_walks.py"
+test = "tests/acceptance/test_launch_start_walks.py"
 state = "enforced"
 waiver = ""
 
@@ -297,11 +427,42 @@ waiver = ""
 [[directive]]
 id = "SD-103"
 rule = "No bytes are read or written, and no other service is called, inside a decision transaction"
-paths = ["src/mission_control/bootstrap/scheduler_process.py", "src/mission_control/application/engine/**"]
+paths = [
+    "src/mission_control/bootstrap/scheduler_process.py",
+]
 enforcer_kind = "lint"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+# Run reads have no decision transaction; only the two scoped projection reads are reachable.
+[[directive]]
+id = "SD-103"
+rule = "No bytes are read or written, and no other service is called, inside a decision transaction"
+paths = [
+    "src/mission_control/application/engine/__init__.py",
+    "src/mission_control/application/engine/run_reads.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/checks/test_launch_directives.py"
+state = "enforced"
+waiver = ""
+
+# The local-stack walk loses Temporal after approval, verifies the committed database rows,
+# retries the same start and verifies that exactly one run workflow is created.
+[[directive]]
+id = "SD-103"
+rule = "No bytes are read or written, and no other service is called, inside a decision transaction"
+paths = [
+    "src/mission_control/application/launch/launch_gate.py",
+    "src/mission_control/adapters/postgres/postgres_launch_gate.py",
+]
+enforcer_kind = "test"
+enforcer = "pytest tests/acceptance/test_launch_start_walks.py"
+test = "tests/acceptance/test_launch_start_walks.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]
@@ -423,11 +584,32 @@ waiver = ""
 [[directive]]
 id = "SD-149"
 rule = "A service, and every remote start, starts a run only under a standing approval a person gave for a published workflow, with only declared inputs filled. It never carries its creator's grant. Applies SD-110"
-paths = ["src/mission_control/application/launch/**"]
+paths = [
+    "src/mission_control/application/signals/launch.py",
+    "packages/mission-control-db-contract/tables/launch_policy_rule.sql",
+]
 enforcer_kind = "runtime"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+# At step 2 the service and remote paths are closed. Standing policy and ingress remain deferred.
+[[directive]]
+id = "SD-149"
+rule = "A service, and every remote start, starts a run only under a standing approval a person gave for a published workflow, with only declared inputs filled. It never carries its creator's grant. Applies SD-110"
+paths = [
+    "src/mission_control/application/launch/__init__.py",
+    "src/mission_control/application/launch/launch_gate.py",
+    "src/mission_control/application/launch/launch_operations.py",
+    "src/mission_control/application/launch/launch_refusals.py",
+    "src/mission_control/application/launch/launch_rows.py",
+    "src/mission_control/application/launch/seal_preparation.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/checks/test_launch_directives.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]

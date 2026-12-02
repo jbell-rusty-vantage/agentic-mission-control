@@ -27,7 +27,6 @@ from mission_control.application.execution.run_control_repository import (
     AdmissionMutation,
     CommandMutation,
     FamilyAdmissionCommit,
-    TemporalIdentityConflict,
     _was_accepted,
     append_receipt,
     authority_state_digest,
@@ -112,7 +111,7 @@ class PostgresRunControlRepository:
             )
         return AdmissionDecision.model_validate(mc.load(row["result"])) if row else None
 
-    async def commit_admission(self, mutation: AdmissionMutation) -> AdmissionDecision:
+    async def commit_derived_admission(self, mutation: AdmissionMutation) -> AdmissionDecision:
         decision = mutation.decision
         lock_key = (
             f"admission:{decision.request_scope}:"
@@ -189,57 +188,6 @@ class PostgresRunControlRepository:
                 await mc.insert_effect_entries(connection, args, mutation.effect_entries, actor)
             await self._inject("admission")
             return decision
-
-    async def record_temporal_ids(
-        self,
-        request_scope: str,
-        run_id: str,
-        *,
-        workflow_id: str,
-        temporal_run_id: str | None,
-    ) -> None:
-        """1.4.4 (F-T4-2): `mission_run.temporal_workflow_id/temporal_run_id`, written once
-        after `start_workflow`. NULL or equal values are written/kept (idempotent); a
-        different recorded Temporal identity is a `TemporalIdentityConflict`."""
-
-        async with self._pool.acquire() as connection, connection.transaction():
-            args = await mc.begin(connection, request_scope)
-            row = await connection.fetchrow(
-                f"""
-                SELECT temporal_workflow_id, temporal_run_id
-                FROM mission_control.mission_run
-                WHERE {SCOPE} AND run_key = $4
-                FOR UPDATE
-                """,
-                *args,
-                run_id,
-            )
-            if row is None:
-                raise RunControlNotFound(f"workflow run not found: {run_id}")
-            recorded = (row["temporal_workflow_id"], row["temporal_run_id"])
-            if recorded == (workflow_id, temporal_run_id):
-                return
-            if temporal_run_id is None and recorded[0] == workflow_id:
-                # Tracing Stage 3 (R1-F14): an idempotent re-launch that does not know the
-                # Temporal run id offers None; that is "unknown", not a different identity.
-                return
-            if recorded[1] is not None:
-                raise TemporalIdentityConflict(
-                    run_id, recorded=recorded[1], offered=temporal_run_id
-                )
-            if recorded[0] is not None and recorded[0] != workflow_id:
-                raise TemporalIdentityConflict(run_id, recorded=recorded[0], offered=workflow_id)
-            await connection.execute(
-                f"""
-                UPDATE mission_control.mission_run
-                SET temporal_workflow_id = $5, temporal_run_id = $6
-                WHERE {SCOPE} AND run_key = $4
-                """,
-                *args,
-                run_id,
-                workflow_id,
-                temporal_run_id,
-            )
 
     async def get_command_result(
         self,

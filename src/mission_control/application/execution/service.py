@@ -77,6 +77,7 @@ from mission_control.domain.policies.family_admission import (
     FamilyAdmissionReceipt,
     FamilyMutationReceipt,
 )
+from mission_control.domain.policies.forks import RunForkRequest
 from mission_control.domain.policies.reducer import (
     ACTION_PERMISSIONS as _ACTION_PERMISSIONS,
 )
@@ -363,11 +364,19 @@ class RunControlService:
     @property
     def repository(self) -> RunControlRepository:
         """The run-control repository this service writes through (composition reads it for
-        the ports that live on the same rows, such as the Temporal identity recorder)."""
+        the ports that live on the same rows)."""
 
         return self._repository
 
-    async def admit(self, request: RunRequest) -> AdmissionDecision:
+    async def admit_linked(self, request: RunRequest) -> AdmissionDecision:
+        if request.parent_run_id is None:
+            raise AdmissionRejected("linked-run admission requires its parent run")
+        return await self._admit_derived(request)
+
+    async def admit_fork(self, fork: RunForkRequest) -> AdmissionDecision:
+        return await self._admit_derived(fork.target)
+
+    async def _admit_derived(self, request: RunRequest) -> AdmissionDecision:
         if "workflow_run.admit" not in request.actor.permissions:
             raise AdmissionRejected("actor lacks workflow_run.admit permission")
         fingerprint = _fingerprint(request, exclude={"requested_at"})
@@ -391,12 +400,14 @@ class RunControlService:
                 reason=error.message,
                 recorded_at=request.requested_at,
             )
-            return await self._repository.commit_admission(AdmissionMutation(decision=decision))
+            return await self._repository.commit_derived_admission(
+                AdmissionMutation(decision=decision)
+            )
 
         mutation = accepted_admission_mutation(request, configuration)
         decision = mutation.decision
         try:
-            return await self._repository.commit_admission(mutation)
+            return await self._repository.commit_derived_admission(mutation)
         except ReductionRejected as error:
             rejected = decision.model_copy(
                 update={
@@ -406,7 +417,9 @@ class RunControlService:
                     "reason": error.message,
                 }
             )
-            return await self._repository.commit_admission(AdmissionMutation(decision=rejected))
+            return await self._repository.commit_derived_admission(
+                AdmissionMutation(decision=rejected)
+            )
 
     async def verify_admission(self, request: RunRequest) -> VerifiedRunConfiguration:
         """Every admission check except idempotency, without writing anything.
@@ -1543,7 +1556,7 @@ def accepted_admission_mutation(
     """The accepted admission of a verified Run Request: projection, budget, transition, events.
 
     Pure: the same request and configuration always produce the same mutation, so the chain
-    reducer (FT-D2) admits a consumer through exactly the path ``RunControlService.admit`` uses.
+    reducer (FT-D2) admits a consumer using the derived-run admission rules.
     """
 
     fingerprint = _fingerprint(request, exclude={"requested_at"})

@@ -452,9 +452,6 @@ class OverlayDefinitionRepository:
     async def retire(self, *args: Any, **kwargs: Any) -> PublishedDefinition:
         raise ReferenceMismatch("definitions are not retired by a manifest compile")
 
-    async def save_erc_record(self, record: dict[str, Any]) -> None:
-        await self._overlay.save_erc_record(record)
-
     async def get_erc_record(self, digest: str) -> dict[str, Any]:
         try:
             return await self._overlay.get_erc_record(digest)

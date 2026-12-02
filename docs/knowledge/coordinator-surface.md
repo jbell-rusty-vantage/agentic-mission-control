@@ -19,7 +19,7 @@ The owner's surfaces for Mission Control are an MCP server, agent skills plus th
 API, and later the dashboard control plane. One service sits behind all of them, so the same handler answers
 HTTP, CLI and MCP in the principal's verified tenant scope (inventory: [interfaces](interfaces.md)). The aim is
 that a coordinator in the agent tool of the user's choice can spawn and supervise big work, across providers,
-with granular intervention ([goal](goals.md#goal-mission-control-service)).
+with granular intervention ([goal](goals.md#goal-mission-control-service)). For installed launches, use the [checked submission and approval flow](authoring.md#installed-launch-flow).
 
 ## The skill router
 
@@ -30,7 +30,7 @@ with granular intervention ([goal](goals.md#goal-mission-control-service)).
 | Job | Bundle | Guide pages it carries |
 | --- | --- | --- |
 | Start: who you are, the jobs in order | `mission-control` (router) | `index`, the `whoami` shape |
-| Interview, fill a template, compile, preflight, submit, start | `mission-control-author` | `interview`, `templates`, `manifest`, `launch` |
+| Interview, fill a template and preflight | `mission-control-author` | `interview`, `templates`, `manifest`, `launch` |
 | Choose a lane, a model, capabilities, a workflow system | `mission-control-catalog` | `capabilities`, `lanes`, `models`, `workflows` |
 | Wait on a run, read its evidence, accept its results | `mission-control-observe` | `observe` |
 | Queue, inject, pause, cancel, fork, read state at a point | `mission-control-intervene` | `control` |

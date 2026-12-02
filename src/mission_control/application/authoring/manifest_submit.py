@@ -1,23 +1,10 @@
-"""Mission Manifest submit and start (SPEC-05 "Submit and start", FT-E3).
-
-``submit`` compiles; refuses on blockers (nothing is written); publishes each mission's lowered
-definitions and compiles its Effective Run Configuration into the catalog (content-addressed,
-idempotent); builds and verifies each mission's Run Request exactly as an ordinary admission
-does; and commits everything in one application transaction (revision, typed definition rows,
-authoring provenance, the admitted Run or the Mission Chain with its first Run and the frozen
-admissions of later members). It is idempotent on ``request_id`` and never starts anything.
-
-``start`` is the governed launch of an admitted run through ``RunLaunchService`` (the mission id
-reaches the root's ``mc_mission_id`` search attribute) and registers the manifest's
-``controls.subscriptions`` on the run before the launch, so the first events are delivered.
-"""
+"""Waiting family launch bindings, subscription setup and admission policies."""
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any, Literal, Protocol, runtime_checkable
 from uuid import UUID
 
@@ -25,31 +12,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mission_control.application.authoring.manifest_service import (
     ManifestCompilation,
-    ManifestCompileService,
     ManifestPermissionDenied,
-    ManifestProgramCompiler,
-    ManifestScope,
-    require_any,
-)
-from mission_control.application.environments.requirements import readiness_requirements
-from mission_control.application.execution.run_launch import (
-    RunLaunchRequest,
-    RunLaunchService,
 )
 from mission_control.application.execution.service import (
     REQUIRED_SHARED_BUDGET_DIMENSIONS,
     AdmissionPolicyRegistry,
-    RunControlService,
 )
-from mission_control.application.prerequisites.preflight import PrerequisitePreflight
-from mission_control.application.watchers.ports import WatcherStartPort
 from mission_control.domain.authoring.contracts import EffectiveRunConfiguration, ExactDefinitionRef
-from mission_control.domain.authoring.manifest import ManifestErrorCode, ManifestIssue
+from mission_control.domain.authoring.manifest import ManifestIssue
 from mission_control.domain.authoring.manifest_lowering import (
     MANIFEST_INPUT_CONTRACT,
     MANIFEST_INVARIANT,
-    lower_mission,
-    lowering_digests,
 )
 from mission_control.domain.authoring.mission_definition import MissionDefinition
 from mission_control.domain.composition.chain import ChainResolution
@@ -62,10 +35,6 @@ from mission_control.domain.policies.contracts import (
     BudgetEnvelope,
     RunRequest,
     VerifiedRunConfiguration,
-)
-from mission_control.domain.policies.errors import (
-    AdmissionRejected,
-    ConfigurationVerificationFailed,
 )
 from mission_control.domain.subscriptions.contracts import (
     McpSessionChannel,
@@ -354,303 +323,18 @@ def budget_envelope(configuration: EffectiveRunConfiguration) -> BudgetEnvelope:
     return BudgetEnvelope(dimensions=tuple(dimensions))
 
 
-class ManifestSubmitService:
+class StoredManifestBindings:
+    """Fork source and subscription binding for pre-step-2 stored manifests."""
+
     def __init__(
         self,
-        *,
-        compiler: ManifestCompileService,
-        programs: ManifestProgramCompiler,
-        run_control: RunControlService,
-        submissions: SubmissionRepository,
         request_scope: str,
-        launches: RunLaunchService | None = None,
-        launch_inputs: LaunchInputPort | None = None,
-        subscriptions: SubscriptionPort | None = None,
-        watchers: WatcherStartPort | None = None,
-        prerequisites: PrerequisitePreflight | None = None,
-        fork_sources: ForkSourcePort | None = None,
-        clock: Any = None,
+        fork_sources: ForkSourcePort | None,
+        subscriptions: SubscriptionPort | None,
     ) -> None:
-        self._fork_sources = fork_sources
-        self._compiler = compiler
-        self._programs = programs
-        self._run_control = run_control
-        self._submissions = submissions
         self._scope = request_scope
-        self._launches = launches
-        self._launch_inputs = launch_inputs
+        self._fork_sources = fork_sources
         self._subscriptions = subscriptions
-        self._watchers = watchers
-        self._prerequisites = prerequisites
-        self._clock = clock or (lambda: datetime.now(UTC))
-
-    @property
-    def request_scope(self) -> str:
-        return self._scope
-
-    # -- submit --------------------------------------------------------------------------
-
-    async def submit(self, request: SubmitRequest) -> tuple[Any, bool]:
-        """Returns ``(receipt, replayed)``; ``replayed`` is an exact replay of ``request_id``."""
-
-        require_any(request.actor.permissions, SUBMIT_GRANTS, "manifest submit")
-        # W1 D8: before compile, which persists definitions and the run configuration, so an
-        # unprovisioned tenant writes nothing at all (a commit-time check stays for races).
-        if not await self._submissions.tenant_provisioned(self._scope):
-            raise TenantNotProvisioned(
-                f"the tenant of {self._scope} is not provisioned (active) in this installation; "
-                "run mission-db tenant-apply for this deployment"
-            )
-        request_id = str(request.request_id)
-        actor_ref = request.actor.actor_id
-        at = self._clock()
-        compilation = await self._compiler.compile(
-            request.manifest_yaml,
-            ManifestScope(request_scope=self._scope, actor_id=actor_ref, at=at),
-        )
-        prior = await self._submissions.receipt(self._scope, actor_ref, request_id)
-        if prior is not None:
-            digest, receipt = prior
-            if digest != compilation.report.manifest_digest:
-                raise ManifestIdempotencyConflict(
-                    "request_id was already used for a different manifest digest"
-                )
-            return receipt, True
-        if not compilation.ok:
-            raise ManifestBlocked(compilation, compilation.report.blockers)
-        sponsorship = sorted(request.sponsorship_refs)
-        if not sponsorship:
-            raise ManifestBlocked(
-                compilation,
-                (
-                    ManifestIssue(
-                        code=ManifestErrorCode.AUTHORITY_DENIED,
-                        pointer="",
-                        message="the principal holds no sponsorship for a run",
-                        reason="no_sponsorship",
-                    ),
-                ),
-            )
-        assert compilation.manifest is not None and compilation.resolution is not None
-        chain = compilation.resolution.chain
-        order = list(chain.order) if chain is not None else [compilation.definitions[0].mission_key]
-        by_key = {item.mission_key: item for item in compilation.programs}
-        definitions = {item.mission_key: item for item in compilation.definitions}
-        missions = []
-        for index, key in enumerate(order):
-            compiled = by_key[key]
-            configuration, workflow_ref = await self._programs.compile(
-                compiled.lowered,
-                request_scope=self._scope,
-                actor_id=actor_ref,
-                at=at,
-                persist=True,
-                compilation_suffix=request_id,
-            )
-            run_request = RunRequest(
-                request_scope=self._scope,
-                idempotency_issuer=json.dumps([SUBMIT_ISSUER, actor_ref], separators=(",", ":")),
-                request_id=f"{request_id}:{key}",
-                actor=request.actor,
-                effective_configuration_digest=configuration.digest,
-                workflow_type_ref=workflow_ref,
-                input_manifest=configuration.input_manifest,
-                budget_envelope=budget_envelope(configuration),
-                requested_at=at,
-                correlation_id=f"manifest:{compilation.report.manifest_digest}:{key}",
-                sponsorship_ref=sponsorship[0],
-                approval_refs=tuple(sorted(request.approval_refs)),
-                admission_evidence_refs=(f"manifest:{compilation.report.manifest_digest}",),
-            )
-            verified = await self._verify(run_request, compilation, key)
-            definition = definitions[key]
-            missions.append(
-                _mission_submission(
-                    definition,
-                    compiled.lowered.family,
-                    configuration,
-                    workflow_ref,
-                    compiled.lowered,
-                    run_request,
-                    verified,
-                    autostart=_autostart(definition),
-                    first=index == 0,
-                )
-            )
-        plan = SubmissionPlan(
-            request_scope=self._scope,
-            request_id=request_id,
-            actor_ref=actor_ref,
-            manifest_digest=str(compilation.report.manifest_digest),
-            manifest_yaml=request.manifest_yaml,
-            resolution=compilation.resolution.model_dump(mode="json", by_alias=True),
-            at=at,
-            missions=tuple(missions),
-            chain=chain,
-            chain_title=" + ".join(definitions[key].title for key in order) if chain else None,
-        )
-        return await self._submissions.commit(plan), False
-
-    async def _verify(
-        self, request: RunRequest, compilation: ManifestCompilation, key: str
-    ) -> VerifiedRunConfiguration:
-        try:
-            return await self._run_control.verify_admission(request)
-        except (AdmissionRejected, ConfigurationVerificationFailed) as error:
-            pointer = next(
-                (
-                    item.pointer
-                    for item in compilation.report.definitions
-                    if item.mission_key == key
-                ),
-                "",
-            )
-            raise ManifestBlocked(
-                compilation,
-                (
-                    ManifestIssue(
-                        code=ManifestErrorCode.AUTHORITY_DENIED,
-                        pointer=pointer,
-                        message=f"admission of {key} would be rejected: {error}",
-                        reason="admission_rejected",
-                    ),
-                ),
-            ) from error
-
-    async def head_run(self, mission_id: UUID) -> str | None:
-        return await self._submissions.head_run(self._scope, mission_id)
-
-    # -- start ---------------------------------------------------------------------------
-
-    async def start(
-        self,
-        run_id: str,
-        actor: ActorContext,
-        *,
-        family_input: dict[str, Any] | None = None,
-    ) -> ManifestStartReceipt:
-        require_any(actor.permissions, START_GRANTS, "run start")
-        if self._launches is None:
-            raise ManifestStartUnavailable("the Temporal launcher is not configured")
-        info = await self._submissions.run_subscriptions(self._scope, run_id)
-        if info is None:
-            raise ManifestStartUnavailable(f"run {run_id} was not submitted from a manifest")
-        fork = await self._fork_of(run_id, info["definition"])
-        body = info["definition"]
-        if fork is not None:
-            source = await self._submissions.run_subscriptions(self._scope, fork.source_run_id)
-            if source is None or _run_request_definition(source["definition"]):
-                raise ManifestStartRefused(
-                    "fork_source_not_manifest",
-                    f"run {run_id} was forked from {fork.source_run_id}, which was not "
-                    "submitted from a manifest; start it with the governed launch",
-                )
-            body = source["definition"]
-        try:
-            definition = MissionDefinition.model_validate(body)
-        except ValueError as error:
-            raise ManifestStartRefused(
-                "definition_unreadable",
-                f"run {run_id} names no readable MissionDefinition@1: {error}"[:500],
-            ) from error
-        if self._prerequisites is not None:
-            await self._prerequisites.require(self._scope, definition)
-        if definition.policies.watchers and self._watchers is None:
-            # A declared watcher never silently does nothing (SPEC-04 §8 "no dead fields").
-            raise ManifestStartUnavailable(
-                f"run {run_id} declares watchers but no Watcher Evaluator is composed"
-            )
-        lowered = lower_mission(definition)
-        templates: Mapping[str, OperationExecutionRequest] | None = None
-        source_binding: str | None = None
-        if fork is not None and lowered.family != "StageGraph":
-            # A Goal Directed fork carries the fork's minted Goal Revision, which this route
-            # does not derive yet; the governed launch takes it explicitly.
-            raise ManifestStartRefused(
-                "fork_start_unsupported",
-                f"run {run_id} is a fork of a {lowered.family} manifest run; start it with the "
-                "governed launch (POST /runs/{id}/launch)",
-            )
-        if fork is not None:
-            if family_input is not None:
-                raise ManifestStartRefused(
-                    "fork_family_input_derived",
-                    "a fork-derived run's family input is derived from its source; omit it",
-                )
-            if not isinstance(self._launch_inputs, ForkLaunchInputPort):
-                raise ManifestStartRefused(
-                    "fork_start_unavailable",
-                    "no launch input author that derives a fork's input is composed",
-                )
-            family_input, source_binding = await self._launch_inputs.fork_family_input(
-                request_scope=self._scope,
-                run_id=run_id,
-                source_run_id=fork.source_run_id,
-                fork_request_id=fork.fork_request_id,
-                family=lowered.family,
-            )
-        elif family_input is None:
-            if self._launch_inputs is None:
-                raise ManifestStartUnavailable(
-                    "no launch input author is composed: pass the family input, or compose a "
-                    "semantic input binding author for manifest runs"
-                )
-            family_input = await self._launch_inputs.family_input(
-                request_scope=self._scope,
-                run_id=run_id,
-                family=lowered.family,
-                initial_goal=lowered.initial_goal,
-            )
-            if isinstance(self._launch_inputs, LaunchTemplatesPort):
-                # The templates the family input was just authored from (read back, frozen).
-                templates = await self._launch_inputs.bind(
-                    self._scope, run_id, family=lowered.family
-                )
-        subscribed, pending = await self._register_subscriptions(
-            definition, info["run_uuid"], actor
-        )
-        launch_actor = actor.model_copy(
-            update={"permissions": actor.permissions | {"workflow_run.start"}}
-        )
-        # The evaluator starts before the launch. Its start is idempotent, so a start that
-        # fails between the two is retried in full (a launched run answers `run_not_pending`).
-        watchers = (
-            await self._watchers.start(self._scope, run_id)
-            if definition.policies.watchers and self._watchers is not None
-            else None
-        )
-        receipt = await self._launches.launch(
-            RunLaunchRequest(
-                request_scope=self._scope,
-                run_id=run_id,
-                family=lowered.family,
-                stagegraph=family_input if lowered.family == "StageGraph" else None,
-                goal_directed=family_input if lowered.family == "GoalDirected" else None,
-                mission_id=str(info["mission_id"]),
-                source_semantic_input_binding_ref=source_binding,
-            ),
-            launch_actor,
-        )
-        if fork is not None and isinstance(self._launch_inputs, ForkLaunchInputPort):
-            # The derived templates the launch just froze under the fork's binding.
-            templates = await self._launch_inputs.frozen_templates(
-                self._scope, receipt.semantic_input_binding_ref
-            )
-        return ManifestStartReceipt(
-            run_id=run_id,
-            mission_id=info["mission_id"],
-            family=receipt.family,
-            workflow_id=receipt.workflow_id,
-            temporal_run_id=receipt.temporal_run_id,
-            semantic_input_binding_ref=receipt.semantic_input_binding_ref,
-            accepted_run_version=receipt.accepted_run_version,
-            subscriptions=subscribed,
-            pending_subscriptions=pending,
-            environment_readiness=readiness_requirements(definition, templates=templates),
-            watchers_workflow_id=watchers,
-            forked_from_run_id=None if fork is None else fork.source_run_id,
-            fork_request_id=None if fork is None else fork.fork_request_id,
-        )
 
     async def _fork_of(self, run_id: str, body: Any) -> ForkStartSource | None:
         """F1-G2: the fork of a derived run. A fork admits the derived run with a run-request
@@ -736,39 +420,6 @@ def _run_request_definition(body: Any) -> bool:
     return isinstance(body, dict) and body.get("contract") == RUN_REQUEST_DEFINITION
 
 
-def _autostart(definition: MissionDefinition) -> bool:
-    value = definition.policies.chain_autostart
-    return True if value is None else value
-
-
-def _mission_submission(
-    definition: MissionDefinition,
-    family: Literal["StageGraph", "GoalDirected"],
-    configuration: EffectiveRunConfiguration,
-    workflow_ref: Any,
-    lowered: Any,
-    run_request: RunRequest,
-    verified: VerifiedRunConfiguration,
-    *,
-    autostart: bool,
-    first: bool,
-) -> Any:
-    del first
-    return MissionSubmission(
-        mission_key=definition.mission_key,
-        title=definition.title,
-        definition=definition,
-        family=family,
-        effective_configuration_digest=configuration.digest,
-        workflow_type_ref=workflow_ref,
-        lowering=lowering_digests(lowered),
-        initial_goal=lowered.initial_goal,
-        run_request=run_request,
-        verified=verified,
-        autostart=autostart,
-    )
-
-
 __all__ = [
     "ManifestBlocked",
     "ManifestIdempotencyConflict",
@@ -776,7 +427,6 @@ __all__ = [
     "ManifestStartReceipt",
     "ManifestStartRefused",
     "ManifestStartUnavailable",
-    "ManifestSubmitService",
     "StoredForkSources",
     "SubmitRequest",
     "register_manifest_admission_policies",

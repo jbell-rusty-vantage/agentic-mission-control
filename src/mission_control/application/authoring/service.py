@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import json
-from dataclasses import asdict
 from typing import TypeVar
 
 from pydantic import TypeAdapter
 
 from mission_control.application.authoring.control_plane_repository import DefinitionRepository
 from mission_control.application.ports.payloads import ContentAddress, ContentAddressedPayloadStore
-from mission_control.domain.authoring.canonical import sha256_digest, stable_json_dump
-from mission_control.domain.authoring.compiler import compile_effective_run_configuration
+from mission_control.domain.authoring.canonical import sha256_digest
+from mission_control.domain.authoring.compiler import preview_configuration
 from mission_control.domain.authoring.contracts import (
     AgentProfileDefinition,
     AliasBinding,
@@ -69,7 +67,6 @@ class ControlPlaneService:
         self._repository = repository
         self._extensions = extension_registry
         self._payload_store = payload_store
-        self._externalize_above_bytes = externalize_above_bytes
 
     @property
     def extensions(self) -> ExtensionRegistry:
@@ -274,9 +271,7 @@ class ControlPlaneService:
             context=invocation.context,
             alias_evidence=tuple(evidence),
         )
-        erc = compile_effective_run_configuration(request, definitions)
-        await self._persist_erc(erc)
-        return erc
+        return preview_configuration(request, definitions)
 
     async def retrieve(self, digest: str) -> EffectiveRunConfiguration:
         record = await self._repository.get_erc_record(digest)
@@ -601,27 +596,3 @@ class ControlPlaneService:
                 f"expected {expected.__name__}, got {type(definition).__name__}"
             )
         return definition
-
-    async def _persist_erc(self, erc: EffectiveRunConfiguration) -> None:
-        erc_payload = stable_json_dump(erc)
-        payload = json.dumps(
-            erc_payload,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode()
-        record: dict[str, object] = {
-            "contract_id": "CON-CP-ERC-V1",
-            "schema_version": erc.schema_version,
-            "digest": erc.digest,
-            "compiler_version": erc.compiler_version,
-            "compilation_id": erc.context.compilation_id,
-            "compiled_at": erc.context.compiled_at,
-            "payload": erc_payload,
-            "payload_ref": None,
-        }
-        if len(payload) > self._externalize_above_bytes:
-            address = await self._payload_store.put(payload)
-            record["payload"] = None
-            record["payload_ref"] = asdict(address)
-        await self._repository.save_erc_record(record)

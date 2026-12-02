@@ -14,7 +14,17 @@ def test_each_application_path_has_an_sd_52_owner() -> None:
     folders = tuple(path.removesuffix("**") for path in paths if path.endswith("/**"))
     listed = (
         subprocess.check_output(
-            ["git", "ls-files", "-z", "--", "src/mission_control/application"], cwd=ROOT
+            [
+                "git",
+                "ls-files",
+                "--cached",
+                "--others",
+                "--exclude-standard",
+                "-z",
+                "--",
+                "src/mission_control/application",
+            ],
+            cwd=ROOT,
         )
         .decode()
         .split("\0")

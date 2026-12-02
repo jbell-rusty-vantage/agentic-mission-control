@@ -65,8 +65,7 @@ class CredentialKeys(Protocol):
 
 
 class PrincipalReads(Protocol):
-    """04's port: one call of the installation-scoped `find_principal` (R-01-27); at build step 1
-    the stand-in `SeedPrincipals`."""
+    """04's installation-scoped principal lookup (R-01-27)."""
 
     async def by_subject(self, issuer: str, subject: str) -> PrincipalRow | None: ...
 

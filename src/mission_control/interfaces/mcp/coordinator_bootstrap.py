@@ -11,7 +11,6 @@ from mission_control.bootstrap.settings import Settings
 from mission_control.interfaces.mcp.coordinator_auth import VerifiedAccessTokenPrincipalResolver
 from mission_control.interfaces.mcp.coordinator_server import (
     CoordinatorFacade,
-    PrincipalResolver,
     create_coordinator_server,
 )
 from mission_control.interfaces.mcp.run_control_tools import ScopedRunControl
@@ -29,9 +28,9 @@ def create_coordinator_http_deployment(
     *,
     settings: Settings,
     facade: CoordinatorFacade,
-    auth: AuthProvider | None,
+    auth: AuthProvider,
     mount_path: str = "/mcp/coordinator",
-    principals: PrincipalResolver | None = None,
+    principals: VerifiedAccessTokenPrincipalResolver,
     run_control: ScopedRunControl | None = None,
 ) -> CoordinatorHttpDeployment:
     """Build authenticated Streamable HTTP without creating a second control plane."""
@@ -39,9 +38,9 @@ def create_coordinator_http_deployment(
         raise RuntimeError("COORDINATOR_MCP_ENABLED is false")
     if not mount_path.startswith("/") or mount_path == "/":
         raise ValueError("coordinator MCP mount path must be a non-root absolute path")
-    if auth is None and principals is None:
+    if auth is None or not isinstance(principals, VerifiedAccessTokenPrincipalResolver):
         raise ValueError(
-            "coordinator HTTP requires authentication or an explicit principal resolver"
+            "coordinator HTTP requires a bearer provider and a current principal resolver"
         )
     origins = settings.cors_origins
     allowed_hosts = sorted(
@@ -50,7 +49,7 @@ def create_coordinator_http_deployment(
     )
     server = create_coordinator_server(
         facade,
-        principals or VerifiedAccessTokenPrincipalResolver(),
+        principals,
         auth=auth,
         run_control=run_control,
     )

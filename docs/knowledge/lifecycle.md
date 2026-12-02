@@ -91,7 +91,7 @@ Built / specified / goal: admission, ordered commands, boundary delivery, family
 # Citations
 
 - [Mission lifecycle facade](../../src/mission_control/application/missions/service.py).
-- [Admission wrapper](../../src/mission_control/application/missions/admission.py).
+- [Launch gate](../../src/mission_control/application/launch/launch_gate.py).
 - [Run reducer service](../../src/mission_control/application/execution/service.py).
 - [Boundary relay](../../src/mission_control/application/execution/boundary_relay.py).
 - PostgreSQL HTTP lifecycle proof.

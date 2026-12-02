@@ -161,6 +161,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         login_setting("mc_api"),
         *TEMPORAL,
         "MC_API_BIND",
+        "MC_API_URL",
         "MC_SEED_DIR",
         "MC_PROVIDER_TABLE_DIR",
         "MC_ISSUER",

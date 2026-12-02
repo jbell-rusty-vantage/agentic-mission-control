@@ -1,5 +1,8 @@
 # Temporal execution mechanics
 
+run_starter.py starts the committed run as mc.run.v2 using its derived identity. A repeat
+recognizes an existing workflow. The run body belongs to MCB-12.
+
 workflows/mission_run.py implements mc.mission_run.v1 using the governed root;
 workflows/stagegraph.py and goal_directed.py reconcile family decisions;
 workflows/operation.py implements mc.operation.v1 bounded operation execution.

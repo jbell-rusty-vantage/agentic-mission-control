@@ -3,11 +3,6 @@
 - tool `mission_chain_inspect(chain_id)` (read-only) and resource
   `mc://applications/{application_id}/chains/{chain_id}`: the `mc.chain.v1` projection with
   each member's run, the same document `GET /chains/{id}` returns for the same principal.
-- tools `mission_manifest_submit(manifest_yaml, request_id)` (consequential; `mission.author`)
-  and `mission_run_start(run_id, notify)` (consequential; `mission.start`), as
-  `POST /missions:submit` and `POST /missions:start`; a start subscribes the launcher's
-  coordinator inbox first unless `notify` is `none` (SPEC-04 §6).
-
 The principal's canonical request scope selects the tenant's service; a principal from
 another application is refused.
 """
@@ -16,11 +11,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal, Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from fastmcp import Context, FastMCP
-from pydantic import BaseModel, Field, GetJsonSchemaHandler
+from pydantic import BaseModel, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
@@ -28,34 +23,13 @@ from mission_control.application.authoring.manifest_service import (
     ManifestPermissionDenied,
     MissionManifestService,
 )
-from mission_control.application.authoring.manifest_submit import (
-    ManifestBlocked,
-    ManifestIdempotencyConflict,
-    ManifestStartRefused,
-    ManifestStartUnavailable,
-    SubmitRequest,
-    TenantNotProvisioned,
-)
 from mission_control.application.chains.service import ChainInspectionService, ChainNotFound
-from mission_control.application.execution.run_launch import RunLaunchRejected
-from mission_control.application.prerequisites.preflight import PrerequisitesUnmet
-from mission_control.application.subscriptions.coordinator_service import (
-    CoordinatorInboxService,
-)
-from mission_control.application.subscriptions.launcher import LaunchNotify, subscribe_launcher
 from mission_control.contracts.identities import parse_request_scope
 from mission_control.domain.coordinator.errors import CoordinatorDomainError, CoordinatorErrorCode
 from mission_control.domain.policies.contracts import ActorContext
 
 CHAIN_RESOURCE = "mc://applications/{application_id}/chains/{chain_id}"
 CHAIN_TOOL = "mission_chain_inspect"
-# A submit's idempotency key, as `POST /missions:submit` takes it: published as a UUID in
-# `tools/list` and refused in these words when it is not one.
-RequestId = Annotated[str, Field(json_schema_extra={"format": "uuid"})]
-REQUEST_ID_NOT_UUID = (
-    "request_id must be a UUID (for example 3f1c2a9e-5b7d-4e8a-9c0f-6d2b1a4e7c85): choose a "
-    "new one for each submit and repeat it to retry that submit"
-)
 READ_GRANTS = frozenset({"workflow_run.read", "mission.read", "workflow.result.read"})
 
 
@@ -68,16 +42,6 @@ class MissionToolPrincipal(Protocol):
 
     @property
     def request_scope(self) -> str: ...
-
-
-class SponsoringPrincipal(MissionToolPrincipal, Protocol):
-    """A verified principal that carries its own run sponsorships and approvals."""
-
-    @property
-    def sponsorship_refs(self) -> frozenset[str]: ...
-
-    @property
-    def approval_refs(self) -> frozenset[str]: ...
 
 
 class PrincipalResolver(Protocol):
@@ -194,30 +158,11 @@ def register_chain_tools(
 # ------------------------------------------------------------------------------------------
 
 
-SUBMIT_TOOL = "mission_manifest_submit"
-START_TOOL = "mission_run_start"
-
-
 class ScopedManifests:
-    """Selects the manifest service of the principal's verified tenant scope.
+    """Select the manifest service of the principal's verified tenant scope."""
 
-    ``sponsorship_refs`` are the run sponsorships this coordinator deployment may bind on a
-    submit (an MCP principal carries permissions, not sponsorships). ``inboxes`` are the
-    tenants' coordinator inbox services a start subscribes the launcher with.
-    """
-
-    def __init__(
-        self,
-        services: Mapping[str, MissionManifestService],
-        *,
-        sponsorship_refs: frozenset[str] = frozenset(),
-        approval_refs: frozenset[str] = frozenset(),
-        inboxes: Mapping[str, CoordinatorInboxService] | None = None,
-    ) -> None:
+    def __init__(self, services: Mapping[str, MissionManifestService]) -> None:
         self._services = dict(services)
-        self._sponsorships = sponsorship_refs
-        self._approvals = approval_refs
-        self._inboxes = dict(inboxes or {})
 
     def service(self, principal: MissionToolPrincipal) -> MissionManifestService:
         service = self._services.get(scope_of(principal, None))
@@ -240,93 +185,6 @@ class ScopedManifests:
             ) from None
         return report.model_dump(mode="json")
 
-    def _lifecycle(self, principal: MissionToolPrincipal) -> Any:
-        lifecycle = self.service(principal).lifecycle
-        if lifecycle is None:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.DEPENDENCY_UNAVAILABLE,
-                message="manifest submit and start are not composed",
-            )
-        return lifecycle
-
-    @staticmethod
-    def _actor(principal: MissionToolPrincipal) -> ActorContext:
-        return ActorContext(
-            actor_id=principal.actor_id,
-            authority_refs=frozenset(),
-            permissions=frozenset(principal.permissions),
-        )
-
-    async def submit(
-        self, principal: SponsoringPrincipal, manifest_yaml: str, request_id: str
-    ) -> object:
-        """As `POST /missions:submit`: the deployment's and the principal's own sponsorships."""
-
-        try:
-            submit_id = UUID(request_id)
-        except ValueError:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.INVALID_ARGUMENT,
-                message=REQUEST_ID_NOT_UUID,
-                details={"argument": "request_id", "expected": "uuid"},
-            ) from None
-        try:
-            receipt, replayed = await self._lifecycle(principal).submit(
-                SubmitRequest(
-                    manifest_yaml=manifest_yaml,
-                    request_id=submit_id,
-                    actor=self._actor(principal),
-                    sponsorship_refs=self._sponsorships | principal.sponsorship_refs,
-                    approval_refs=self._approvals | principal.approval_refs,
-                )
-            )
-        except ManifestPermissionDenied as denied:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.FORBIDDEN, message=str(denied)
-            ) from None
-        except ManifestIdempotencyConflict as conflict:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.IDEMPOTENCY_CONFLICT, message=str(conflict)
-            ) from None
-        except ManifestBlocked as blocked:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.ADMISSION_REJECTED,
-                message=str(blocked) or "the manifest has blockers",
-            ) from None
-        except TenantNotProvisioned as missing:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.CONFLICT, message=str(missing)
-            ) from None
-        return {"replayed": replayed, **receipt.model_dump(mode="json")}
-
-    async def start(
-        self, principal: MissionToolPrincipal, run_id: str, notify: LaunchNotify = "inbox"
-    ) -> object:
-        lifecycle = self._lifecycle(principal)
-        actor = self._actor(principal)
-        inbox = await subscribe_launcher(
-            self._inboxes.get(scope_of(principal, None)), run_id, actor, notify=notify
-        )
-        try:
-            receipt = await lifecycle.start(run_id, actor)
-        except ManifestPermissionDenied as denied:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.FORBIDDEN, message=str(denied)
-            ) from None
-        except PrerequisitesUnmet as error:
-            return {
-                "ok": False,
-                "error": {"code": error.code, "report": error.report.model_dump(mode="json")},
-            }
-        except (ManifestStartRefused, ManifestStartUnavailable, RunLaunchRejected) as error:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.CONFLICT, message=str(error)
-            ) from None
-        return {
-            **receipt.model_dump(mode="json"),
-            "coordinator_inbox": inbox.model_dump(mode="json"),
-        }
-
 
 def register_manifest_tools(
     server: FastMCP,
@@ -343,50 +201,5 @@ def register_manifest_tools(
 
         async def invoke(principal: Any) -> object:
             return await manifests.preflight(principal, manifest_yaml)
-
-        return await call(context, principals, invoke)
-
-    @server.tool(
-        name=SUBMIT_TOOL,
-        annotations={
-            "readOnlyHint": False,
-            "destructiveHint": False,
-            "idempotentHint": True,
-            "openWorldHint": False,
-        },
-        tags={"consequential"},
-    )
-    async def mission_manifest_submit(
-        manifest_yaml: str, request_id: RequestId, context: Context
-    ) -> dict[str, object]:
-        """Commit the manifest as a revision and admit its run (or chain); never starts.
-        `request_id` is a UUID you choose: repeating it returns the first receipt."""
-
-        async def invoke(principal: Any) -> object:
-            return await manifests.submit(principal, manifest_yaml, request_id)
-
-        return await call(context, principals, invoke)
-
-    @server.tool(
-        name=START_TOOL,
-        annotations={
-            "readOnlyHint": False,
-            "destructiveHint": False,
-            "idempotentHint": True,
-            "openWorldHint": True,
-        },
-        tags={"consequential"},
-    )
-    async def mission_run_start(
-        run_id: str, context: Context, notify: Literal["inbox", "none"] = "inbox"
-    ) -> dict[str, object]:
-        """Launch an admitted manifest run (the only verb that starts agents).
-
-        Subscribes your coordinator inbox over the run first (``notify: none`` opts out);
-        wait on it with coordinator_inbox_wait.
-        """
-
-        async def invoke(principal: Any) -> object:
-            return await manifests.start(principal, run_id, notify)
 
         return await call(context, principals, invoke)

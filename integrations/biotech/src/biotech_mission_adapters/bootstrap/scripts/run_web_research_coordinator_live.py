@@ -18,12 +18,7 @@ DEFAULT_GOAL = (
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=(
-            "Run the core Viome tracer through mounted Streamable HTTP MCP, coordinator "
-            "preparation, PostgreSQL "
-            "admission, three immutable OEBs, Temporal StageGraph worker, terminal "
-            "Run Control, and durable typed-result path."
-        )
+        description=("Run the Viome coordinator planning and discovery proof through mounted MCP.")
     )
     parser.add_argument("--goal", default=DEFAULT_GOAL)
     parser.add_argument("--artifact-dir", required=True, type=Path)

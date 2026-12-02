@@ -82,7 +82,9 @@ from mission_control.adapters.postgres.orchestration.native_inputs import Postgr
 from mission_control.adapters.postgres.orchestration.orchestration_binding_repository import (
     PostgresRunSemanticInputBindingRepository,
 )
+from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
 from mission_control.adapters.postgres.run_control.stop_fence import PostgresStopFenceRepository
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.subscriptions.store import PostgresSubscriptionStore
 from mission_control.adapters.postgres.workspace_closures import PostgresWorkspaceClosures
 from mission_control.adapters.postgres.workspaces.artifact_metadata_repository import (
@@ -99,13 +101,10 @@ from mission_control.adapters.temporal.human_gate_wake import TemporalHumanGateW
 from mission_control.adapters.temporal.native_inputs import TemporalNativeInputBinding
 from mission_control.adapters.temporal.registration.task_queues import (
     maintenance_task_queue,
-    watchers_task_queue,
 )
 from mission_control.adapters.temporal.search_attributes import verify_belllabs_search_attributes
-from mission_control.adapters.temporal.submission import TemporalWorkflowSubmitter
 from mission_control.adapters.temporal.unit_reconciliation import TemporalUnitReconciliationNudge
 from mission_control.adapters.temporal.visibility import TemporalRunVisibility
-from mission_control.adapters.temporal.watcher_starter import TemporalWatcherStarter
 from mission_control.application.artifacts.artifact_promotion import ArtifactPayloadAddress
 from mission_control.application.capabilities.catalog import CatalogService
 from mission_control.application.chains.service import ChainInspectionService
@@ -140,6 +139,7 @@ from mission_control.application.installations.registry import (
     request_scope,
 )
 from mission_control.application.missions.retrieval import RunEvidenceService
+from mission_control.application.ports.faults import StoreUnavailable
 from mission_control.application.ports.payloads import ContentAddressedPayloadStore
 from mission_control.application.recovery.run_forks import ForkPatchPolicyRegistry
 from mission_control.application.streams.service import MissionStreamService
@@ -158,7 +158,6 @@ from mission_control.bootstrap.composition import (
     compose_application_services,
     compose_knowledge_review,
     database_release_check,
-    temporal_cluster_identity,
 )
 from mission_control.bootstrap.guide import compose_guide
 from mission_control.bootstrap.lanes import (
@@ -167,10 +166,10 @@ from mission_control.bootstrap.lanes import (
     settings_bound_lanes,
 )
 from mission_control.bootstrap.manifests import (
-    compose_manifest_launch_inputs,
     compose_manifest_service,
 )
 from mission_control.bootstrap.model_profiles import compose_model_catalog
+from mission_control.bootstrap.process_settings import read_settings
 from mission_control.bootstrap.selection import (
     bound_sandbox_details,
     bound_sandbox_profiles,
@@ -337,7 +336,7 @@ class RuntimeOptions:
 def bearer_authenticator(verifier: MissionTokenVerifier) -> BearerAuthenticator:
     """The one bearer verification behind the HTTP routes and the operator MCP mount."""
 
-    def authenticate(
+    async def authenticate(
         application_id: str,
         authorization: Annotated[str | None, Header(alias="Authorization")] = None,
     ) -> MissionPrincipal:
@@ -345,13 +344,18 @@ def bearer_authenticator(verifier: MissionTokenVerifier) -> BearerAuthenticator:
         if scheme.lower() != "bearer" or not token:
             raise HTTPException(status_code=401, detail={"code": "bearer_token_required"})
         try:
-            authenticated = verifier.authenticate(application_id, token)
+            authenticated = await verifier.authenticate(application_id, token)
+        except StoreUnavailable:
+            raise HTTPException(
+                status_code=503, detail={"code": "principal_store_unavailable"}
+            ) from None
         except MissionAuthenticationRejected as error:
             raise HTTPException(
                 status_code=error.status_code, detail={"code": error.code}
             ) from None
         identity = authenticated.identity
         return MissionPrincipal(
+            kind=authenticated.kind,
             installation_id=identity.installation_id,
             application_id=identity.application_id,
             tenant_id=identity.tenant_id,
@@ -618,7 +622,11 @@ def create_application(
     if deployment.storage_mode != "production_common":
         raise RuntimeError("only the common Mission Control component is supported")
     configs = tuple(item.authentication for item in deployment.applications)
-    verifier = MissionTokenVerifier(configs)
+    principal_settings = read_settings("api", os.environ)
+    if not principal_settings.values.get("MC_DATABASE_URL_API"):
+        raise RuntimeError("MC_DATABASE_URL_API is required to verify active principals")
+    principal_pool = AsyncpgLoginPool("mc_api", principal_settings.login_url("mc_api"))
+    verifier = MissionTokenVerifier(configs, PostgresPrincipalReads(principal_pool))
     registry = ApplicationRegistry(tuple(config.binding for config in configs))
     options_by_app = dict(runtime_options or {})
     allowed_applications = {item.binding.application_id for item in configs}
@@ -638,6 +646,7 @@ def create_application(
         )
         catalog_embeddings = configured_catalog_embeddings(get_settings())
         async with AsyncExitStack() as stack:
+            stack.push_async_callback(principal_pool.close)
             # P1 turn 4: `state-as-of` reads a point's graph state from the registered saver,
             # so the operator API opens the runtime persistence the worker uses when its DSN
             # is configured; without it the time-travel registry stays empty (501).
@@ -703,12 +712,10 @@ def create_application(
                                 else None
                             ),
                         )
-                    transport = submitter = nudge = None
+                    transport = nudge = None
                     closed_workflow_observer = None
                     run_visibility: TemporalRunVisibility | None = None
                     gate_wake: TemporalHumanGateWake | None = None
-                    watcher_starter: TemporalWatcherStarter | None = None
-                    cluster = None
                     if item.temporal is not None:
                         temporal = item.temporal
                         # FT-G7: local server by default; Temporal Cloud only when
@@ -733,26 +740,6 @@ def create_application(
                         closed_workflow_observer = TemporalClosedWorkflowObserver(client)
                         # MP-10: a committed resolution nudges its waiting Human Gate.
                         gate_wake = TemporalHumanGateWake(client)
-                        # MO-44: manifest start launches the run's Watcher Evaluator.
-                        watcher_starter = TemporalWatcherStarter(
-                            client, task_queue=watchers_task_queue(temporal.root_task_queue)
-                        )
-                        submitter = TemporalWorkflowSubmitter.for_production(
-                            client,
-                            root_task_queue=temporal.root_task_queue,
-                            stagegraph_task_queue=temporal.stagegraph_task_queue,
-                            goal_directed_task_queue=temporal.goal_directed_task_queue,
-                            search_attribute_policy="required",
-                            mission_installation_id=binding.installation_id,
-                            mission_application_id=binding.application_id,
-                        )
-                        # MP-22: every launch binds the run to this cluster first.
-                        cluster = temporal_cluster_identity(
-                            target=connection.target,
-                            address=temporal.address,
-                            namespace=connection.namespace,
-                            task_queue=temporal.root_task_queue,
-                        )
                     tenants = {tenant for grant in config.grants for tenant in grant.tenant_ids}
                     if not tenants:
                         raise RuntimeError("deployment must grant at least one application tenant")
@@ -777,12 +764,10 @@ def create_application(
                             family_admissions=options.family_admissions,
                             fork_policies=options.fork_policies,
                             boundary_transport=transport,
-                            submitter=submitter,
                             nudge=nudge,
                             closed_workflow_observer=closed_workflow_observer,
                             artifact_payloads=options.artifact_payloads,
                             externalize_above_bytes=15_000_000,
-                            cluster=cluster,
                             time_travel=lambda: getattr(
                                 application.state, "time_travel_registry", None
                             ),
@@ -801,9 +786,6 @@ def create_application(
                         key = (binding.installation_id, binding.application_id, tenant)
                         application.state.mission_control_services[key] = services.lifecycle
                         application.state.mission_control_runtime_services[key] = services.runtime
-                        application.state.mission_control_admission_services[key] = (
-                            services.admission
-                        )
                         application.state.mission_control_compositions[key] = services
                         catalog_scope = (
                             f"mc/{binding.installation_id}/{binding.application_id}/catalog"
@@ -1074,19 +1056,6 @@ def create_application(
                                 request_scope=request_scope(identity),
                             )
                         )
-                        # FT-E2/E3: Mission Manifest compile, submit and start for the tenant;
-                        # MP-02: start authors the launch inputs from the deployment bindings.
-                        launch_inputs = (
-                            compose_manifest_launch_inputs(
-                                pool,
-                                settings=get_settings(),
-                                application_id=binding.application_id,
-                                run_control=services.run_control,
-                                control_plane=services.control_plane,
-                            )
-                            if services.launch is not None
-                            else None
-                        )
                         application.state.mission_control_manifest_services[key] = (
                             compose_manifest_service(
                                 pool,
@@ -1098,11 +1067,8 @@ def create_application(
                                 payload_store=options.payload_store,
                                 run_control=services.run_control,
                                 admission_policies=options.admission_policies,
-                                launches=services.launch,
                                 subscriptions=subscriptions,
-                                launch_inputs=launch_inputs,
                                 data_class_policy=binding.data_class_policy,
-                                watchers=watcher_starter,
                                 placement_lanes=application.state.mission_control_lanes,
                             )
                         )
@@ -1157,7 +1123,6 @@ def create_application(
     application.state.mission_control_services = {}
     application.state.mission_control_ingress = {}
     application.state.mission_control_runtime_services = {}
-    application.state.mission_control_admission_services = {}
     application.state.mission_control_catalog_services = {}
     application.state.mission_control_transcript_services = {}
     application.state.mission_control_cognition_point_services = {}
@@ -1233,7 +1198,7 @@ def create_application(
             "component_versions": sorted({item.readiness.component_version for item in services}),
             # VER-S1: declared range, release, state, verdict and mode per bound database.
             "database_releases": database_release_report(item.readiness for item in services),
-            "launch_configured": all(item.launch is not None for item in services),
+            "launch_configured": False,
         }
 
     return application

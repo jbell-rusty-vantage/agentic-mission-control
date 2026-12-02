@@ -71,7 +71,6 @@ from mission_control.adapters.temporal.activities.transcript_projection import (
     TranscriptProjectionActivities,
     start_transcript_projection_relay,
 )
-from mission_control.adapters.temporal.boundary_commands import TemporalBoundaryCommandTransport
 from mission_control.adapters.temporal.client import connect_temporal, resolve_temporal_connection
 from mission_control.adapters.temporal.deployment_composition import (
     ProductionWorkerActivityCompositionFactory,
@@ -89,13 +88,11 @@ from mission_control.adapters.temporal.registration.task_queues import (
     watchers_task_queue,
 )
 from mission_control.adapters.temporal.search_attributes import verify_belllabs_search_attributes
-from mission_control.adapters.temporal.submission import TemporalWorkflowSubmitter
 from mission_control.adapters.temporal.versioning import (
     promote_worker_deployment_version,
     worker_deployment_config,
 )
 from mission_control.adapters.temporal.watcher_composition import compose_watcher_activities
-from mission_control.adapters.temporal.watcher_starter import TemporalWatcherStarter
 from mission_control.adapters.temporal.worker import (
     WorkerActivityCompositionFactory,
     compose_worker_run_control_service,
@@ -113,15 +110,12 @@ from mission_control.adapters.temporal.workflows.transcript_projection import (
 )
 from mission_control.adapters.temporal.workflows.watchers import WatchersWorkflow
 from mission_control.application.authoring.service import ControlPlaneService
-from mission_control.application.chains.relay import ChainRelayPump
 from mission_control.application.execution.harness.hook_callbacks import HookCallbackService
 from mission_control.application.execution.harness.retention import SessionDeletionService
-from mission_control.application.execution.run_launch import TemporalClusterIdentity
 from mission_control.application.execution.service import (
     AdmissionPolicyRegistry,
     F1RunConfigurationVerifier,
     FamilyAdmissionRegistry,
-    RunControlService,
 )
 from mission_control.application.frames.search import TranscriptProjector
 from mission_control.application.frames.transcript import TranscriptService
@@ -154,11 +148,6 @@ from mission_control.bootstrap.common_installation import (
 from mission_control.bootstrap.composition import (
     database_release_check,
     inspect_family_writer_installation,
-    temporal_cluster_identity,
-)
-from mission_control.bootstrap.manifests import (
-    compose_chain_relay_pump,
-    compose_manifest_launch_inputs,
 )
 from mission_control.bootstrap.preflight import (
     PreflightIssue,
@@ -461,6 +450,11 @@ async def run_worker(
     runtime_options: RuntimeOptions | None = None,
     stop: asyncio.Event | None = None,
 ) -> None:
+    if settings.chain_relay_enabled:
+        raise InstallationUnavailable(
+            "CHAIN_RELAY_ENABLED requires unattended launch, which is not available at this step. "
+            "Disable the relay and use check, submit, person approval and start for each run."
+        )
     async with (
         prepare_worker(
             deployment,
@@ -688,21 +682,6 @@ async def run_worker(
                 request_scopes=tenant_request_scopes(prepared.application),
                 task_queue=maintenance_queue,
             )
-        if settings.chain_relay_enabled:
-            start_chain_relay(
-                stack,
-                prepared,
-                settings=settings,
-                client=client,
-                run_control=runs,
-                control_plane=catalog,
-                cluster=temporal_cluster_identity(
-                    target=connection.target,
-                    address=temporal.address,
-                    namespace=connection.namespace,
-                    task_queue=temporal.root_task_queue,
-                ),
-            )
         from mission_control.bootstrap.worker_ingress import start_worker_ingress
 
         ingress_tasks = await start_worker_ingress(
@@ -710,16 +689,6 @@ async def run_worker(
             prepared=prepared,
             settings=settings,
             client=client,
-            control_plane=catalog,
-            run_control=runs,
-            options=options,
-            payload_store=payloads,
-            cluster=temporal_cluster_identity(
-                target=connection.target,
-                address=temporal.address,
-                namespace=connection.namespace,
-                task_queue=temporal.root_task_queue,
-            ),
         )
         await wait_worker_background(stop or asyncio.Event(), ingress_tasks)
 
@@ -737,68 +706,6 @@ async def wait_worker_background(stop: asyncio.Event, tasks: tuple[asyncio.Task,
         stopping.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await stopping
-
-
-def start_chain_relay(
-    stack: AsyncExitStack,
-    prepared: PreparedWorker,
-    *,
-    settings: Settings,
-    client: Client,
-    run_control: RunControlService,
-    control_plane: ControlPlaneService,
-    cluster: TemporalClusterIdentity | None = None,
-) -> ChainRelayPump:
-    """MP-02: deliver `mc.chain.start_run` intents through the governed launch while the
-    worker runs; the pump stops with the worker (bounded by the graceful shutdown)."""
-
-    temporal = prepared.application.temporal
-    assert temporal is not None
-    author = compose_manifest_launch_inputs(
-        prepared.runtime_pool,
-        settings=settings,
-        application_id=prepared.application.authentication.binding.application_id,
-        run_control=run_control,
-        control_plane=control_plane,
-    )
-    if author is None:
-        raise InstallationUnavailable(
-            "CHAIN_RELAY_ENABLED requires MANIFEST_LAUNCH_BINDINGS_PATH (the launch input author)"
-        )
-    binding = prepared.application.authentication.binding
-    pump = compose_chain_relay_pump(
-        prepared.runtime_pool,
-        boundary_transport=TemporalBoundaryCommandTransport(client),
-        application_binding=binding,
-        settings=settings,
-        author=author,
-        run_control=run_control,
-        submitter=TemporalWorkflowSubmitter.for_production(
-            client,
-            root_task_queue=temporal.root_task_queue,
-            stagegraph_task_queue=temporal.stagegraph_task_queue,
-            goal_directed_task_queue=temporal.goal_directed_task_queue,
-            search_attribute_policy="required",
-            mission_installation_id=binding.installation_id,
-            mission_application_id=binding.application_id,
-        ),
-        request_scopes=tenant_request_scopes(prepared.application),
-        lease_owner=f"chain-relay:{socket.gethostname()}:{os.getpid()}",
-        cluster=cluster,
-        watchers=TemporalWatcherStarter(
-            client, task_queue=watchers_task_queue(temporal.root_task_queue)
-        ),
-    )
-    halt = asyncio.Event()
-    task = asyncio.create_task(pump.run(halt))
-
-    async def stop_pump() -> None:
-        halt.set()
-        with contextlib.suppress(TimeoutError, asyncio.CancelledError):
-            await asyncio.wait_for(task, timeout=max(settings.worker_graceful_shutdown_seconds, 1))
-
-    stack.push_async_callback(stop_pump)
-    return pump
 
 
 async def ensure_retention_schedule(

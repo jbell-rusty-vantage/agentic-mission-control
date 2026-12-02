@@ -11,13 +11,14 @@ each login's password, which it sets to the one its setting holds.
 3. The contract package's `install`, with each login's password: the schema version this release
    serves. This file is the one place in `mission_control` that imports the contract package.
 4. `create_tenant` with the seed file's tenant, as `mc_installation`.
-5. (From build step 2: the owner into 04's principal table.)
+5. Install the owner and the engine principals.
 6. The issuer's Ed25519 key, then its key set, each when missing, each written by rename.
 7. Only when the `missionctl` profile does not exist, or with `--mint`: mint the owner's credential.
 8. In the same case: write the `missionctl` profile, by rename, readable by its owner only.
 
-`--mint` runs steps 7 and 8 alone: no database, no lock. Every refusal is in the refusal shape, with
-`install` in the place of `what`, printed as one envelope on standard error, and the exit is 1.
+`--mint` renews the owner profile offline. With `--agent`, the installer locks the database,
+checks the agent principal and writes its delegated profile. Every refusal names
+`install` in `what` and prints one envelope on standard error before exiting with status 1.
 
 Steps 7 and 8 are an accepted stand-in of build step 1 (01, 2.4): 22's browser sign-in replaces
 them at build step 3.
@@ -39,17 +40,20 @@ from pathlib import Path
 import asyncpg
 import psycopg
 
-from mission_control.adapters.local.local_issuer_keys import (
-    generate_issuer_key,
-    mint_credential,
-    public_key_set,
-    read_issuer_key,
-)
-from mission_control.adapters.local.seed_principals import (
+from mission_control.adapters.local.installation_seed import (
     SeedFile,
     SeedFileRefused,
     read_seed_file,
 )
+from mission_control.adapters.local.local_issuer_keys import (
+    generate_issuer_key,
+    public_key_set,
+    read_issuer_key,
+)
+from mission_control.adapters.local.local_issuer_keys import (
+    mint_credential as sign_credential,
+)
+from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.edge.edge_codes import edge_refusal
@@ -67,6 +71,8 @@ from mission_control.bootstrap.serving import (
     defect,
     write_refusals,
 )
+from mission_control.domain.launch.launch_ids import agent_principal_id_for, engine_principal_id_for
+from mission_control.domain.surface.edge_types import PrincipalId, PrincipalKind
 from mission_control.domain.surface.operation_registry import version_text, version_triple
 from mission_control.interfaces.cli.missionctl import profile_path
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
@@ -171,6 +177,19 @@ async def create_tenant(settings: ProcessSettings, seed: SeedFile) -> None:
     )
     try:
         made = await functions.create_tenant(pool, seed.tenant_id, seed.application, seed.slug)
+        if made != seed.tenant_id:
+            raise refuse("installation_mismatch", named=str(seed.tenant_id), held=str(made))
+        await put_principal(
+            pool, settings, seed, seed.owner_principal, "person", seed.owner_subject
+        )
+        await put_principal(
+            pool,
+            settings,
+            seed,
+            engine_principal_id_for(seed.tenant_id),
+            "service",
+            "service:engine",
+        )
     except asyncpg.PostgresError as error:
         if getattr(error, "sqlstate", None) == TENANT_ID_TAKEN:
             held = f"{seed.tenant_id} for another application or slug"
@@ -179,8 +198,6 @@ async def create_tenant(settings: ProcessSettings, seed: SeedFile) -> None:
         raise
     finally:
         await pool.close()
-    if made != seed.tenant_id:
-        raise refuse("installation_mismatch", named=str(seed.tenant_id), held=str(made))
 
 
 # ---------------------------------------------------------------------------------- the files
@@ -217,25 +234,93 @@ def make_keys(settings: ProcessSettings) -> str:
     return " and ".join(made) if made else "kept"
 
 
-def mint(settings: ProcessSettings, subject: str, now: dt.datetime) -> str:
-    """Step 7: the owner's credential, signed with EdDSA by the local issuer, for 12 hours."""
-    key = read_issuer_key(settings.path("MC_ISSUER_KEY_FILE"))
+async def put_principal(
+    pool: AsyncpgLoginPool,
+    settings: ProcessSettings,
+    seed: SeedFile,
+    principal: PrincipalId,
+    kind: PrincipalKind,
+    subject: str,
+) -> None:
+    try:
+        await functions.put_principal(
+            pool, principal, seed.tenant_id, kind, settings.issuer, subject, None
+        )
+    except asyncpg.PostgresError as error:
+        message = getattr(error, "message", None)
+        if getattr(error, "sqlstate", None) == "MC499" and message in {
+            "principal_id_taken",
+            "principal_subject_taken",
+            "tenant_unknown",
+        }:
+            held = (
+                "no tenant; run mission-control install first"
+                if message == "tenant_unknown"
+                else "a different principal"
+            )
+            raise refuse("installation_mismatch", named=subject, held=held) from None
+        raise
+
+
+def mint_credential(
+    key_file: Path, issuer: str, subject: str, act: tuple[str, str] | None, life: dt.timedelta
+) -> str:
+    key = read_issuer_key(key_file)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # joserfc marks EdDSA deprecated by RFC 9864; 01 names it
-        return mint_credential(key, settings.issuer, subject, now, CREDENTIAL_LIFE)
+        warnings.simplefilter("ignore")
+        return sign_credential(key, issuer, subject, dt.datetime.now(dt.UTC), life, act)
 
 
-def write_profile(settings: ProcessSettings, token: str) -> None:
-    """Step 8: `server` and `token`, and no other key."""
-    text = json.dumps({"server": settings.text("MC_API_URL"), "token": token}) + "\n"
-    write_whole(profile_path(settings.installation), text.encode("utf-8"), private=True)
+def write_profile(settings: ProcessSettings, token: str, agent: str | None = None) -> None:
+    name = settings.installation if agent is None else f"{settings.installation}-{agent}"
+    document = {
+        "kind": "owner" if agent is None else "agent",
+        "server": settings.text("MC_API_URL"),
+        "token": token,
+    }
+    write_whole(profile_path(name), (json.dumps(document) + "\n").encode(), private=True)
+
+
+async def mint_agent(settings: ProcessSettings, seed: SeedFile, name: str) -> PrincipalId:
+    principal = agent_principal_id_for(seed.tenant_id, name)
+    subject = f"agent:{name}"
+    pool = AsyncpgLoginPool(
+        "mc_admin", settings.text("MC_DATABASE_URL_ADMIN"), role="mc_installation"
+    )
+    try:
+        await put_principal(pool, settings, seed, principal, "agent", subject)
+        row = await PostgresPrincipalReads(pool).by_subject(settings.issuer, subject)
+        if row is None or row.id != principal:
+            raise RuntimeError("installed principal missing")
+        if row.revoked:
+            raise refuse("principal_revoked", agent=name)
+        token = mint_credential(
+            settings.path("MC_ISSUER_KEY_FILE"),
+            settings.issuer,
+            subject,
+            (settings.issuer, seed.owner_subject),
+            CREDENTIAL_LIFE,
+        )
+        write_profile(settings, token, name)
+    finally:
+        await pool.close()
+    return principal
 
 
 def mint_and_write(settings: ProcessSettings, seed: SeedFile, forced: bool) -> str:
     """Steps 7 and 8: only when the profile does not exist, or with `--mint`."""
     if profile_path(settings.installation).exists() and not forced:
         return "kept"
-    write_profile(settings, mint(settings, seed.owner_subject, dt.datetime.now(dt.UTC)))
+    write_profile(
+        settings,
+        mint_credential(
+            settings.path("MC_ISSUER_KEY_FILE"),
+            settings.issuer,
+            seed.owner_subject,
+            None,
+            CREDENTIAL_LIFE,
+        ),
+    )
     return "written"
 
 
@@ -247,13 +332,22 @@ def unreachable() -> RefusedToStart:
     return refuse("database", "STORE_UNAVAILABLE", why_key="login_unreachable", login="mc_admin")
 
 
-def run(environment: Mapping[str, str], forced_mint: bool) -> dict[str, str]:
+def run(
+    environment: Mapping[str, str], forced_mint: bool, agent: str | None = None
+) -> dict[str, str]:
     refused = settings_refusals("install", environment)
     if refused:
         raise RefusedToStart(*refused)
     settings = read_settings("install", environment)
     seed = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
-    if forced_mint:
+    if agent is not None:
+        if not forced_mint:
+            raise refuse("missing_field", field="--mint")
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", agent):
+            raise refuse("wrong_type", field="--agent", expected="a valid agent name")
+        if not settings.path("MC_ISSUER_KEY_FILE").is_file():
+            raise refuse("missing_field", field="MC_ISSUER_KEY_FILE")
+    elif forced_mint:
         if not settings.path("MC_ISSUER_KEY_FILE").exists():
             raise refuse("document_unreadable", path=settings.text("MC_ISSUER_KEY_FILE"))
         return {"profile": mint_and_write(settings, seed, forced=True)}
@@ -263,6 +357,11 @@ def run(environment: Mapping[str, str], forced_mint: bool) -> dict[str, str]:
     except psycopg.OperationalError:
         raise unreachable() from None
     with connection, installer_lock(connection):
+        if agent is not None:
+            try:
+                return {"agent": str(asyncio.run(mint_agent(settings, seed, agent)))}
+            except StoreUnavailable:
+                raise unreachable() from None
         version, outcome = install_schema(connection, settings)
         try:
             asyncio.run(create_tenant(settings, seed))
@@ -284,10 +383,11 @@ def main(argv: list[str] | None = None) -> int:
     verbs = parser.add_subparsers(dest="verb", required=True)
     verb = verbs.add_parser("install", help="install the schema, the tenant, the keys, the profile")
     verb.add_argument("--mint", action="store_true", help="mint the owner's credential again")
+    verb.add_argument("--agent", help="mint a credential for the named agent")
     args = parser.parse_args(argv)
     configure_log()
     try:
-        done = run(os.environ, forced_mint=args.mint)
+        done = run(os.environ, forced_mint=args.mint, agent=args.agent)
     except RefusedToStart as refused:
         write_refusals(refused.refusals, refused.request_id)
         return 1
@@ -296,7 +396,8 @@ def main(argv: list[str] | None = None) -> int:
         refused_by = defect(WHAT, error)
         write_refusals(refused_by.refusals, refused_by.request_id)
         return 1
-    sys.stdout.write(json.dumps({"install": "done", **done}) + "\n")
+    output = done["agent"] if "agent" in done else json.dumps({"install": "done", **done})
+    sys.stdout.write(output + "\n")
     return 0
 
 

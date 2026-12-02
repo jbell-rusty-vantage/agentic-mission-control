@@ -13,6 +13,6 @@ Entrypoints:
 - bootstrap.py — Per-profile evidence for how mandatory configuration reaches a session before it…
 Explained by (docs/knowledge): environment-preparation, deep-agents-lane, environments
 Decided by (docs/adr): ADR-0005, ADR-0006, ADR-0017, ADR-0042
-Depends on: domain.execution, domain, domain.authoring, domain.frames · Used by: adapters.cursor, adapters.temporal, adapters.claude, adapters.codex, adapters, application.authoring (+1)
+Depends on: domain.execution, domain, domain.authoring, domain.frames · Used by: adapters.cursor, adapters.temporal, adapters.claude, adapters.codex, adapters, bootstrap (+1)
 Program: docs/specs/provider-consolidation-2026-10/LEDGER.md
 <!-- END:sdlc-module -->

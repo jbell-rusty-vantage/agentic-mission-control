@@ -218,9 +218,16 @@ def _shape(
         return {"type": "array", "items": _shape(args[0], False, seen)}
     if origin is Mapping:
         key, item = get_args(t)
+        item_schema = _shape(item, False, seen)
+        if get_origin(key) is Literal and all(isinstance(k, str) for k in get_args(key)):
+            return {
+                "type": "object",
+                "propertyNames": _shape(key, False, seen),
+                "additionalProperties": item_schema,
+            }
         if _unwrap_new_type(key) is not str:
             raise RegistryError("bad_shape")
-        return {"type": "object", "additionalProperties": _shape(item, False, seen)}
+        return {"type": "object", "additionalProperties": item_schema}
     if t is None or t is type(None):
         return {"type": "null"}
     if base is bool:

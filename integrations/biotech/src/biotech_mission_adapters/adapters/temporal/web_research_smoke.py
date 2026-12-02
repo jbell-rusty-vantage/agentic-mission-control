@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from temporalio.client import Client
 from temporalio.worker import Worker
 
+from biotech_mission_adapters.adapters.temporal.schema_grounding_smoke import start_smoke_family
 from biotech_mission_adapters.application.web_research.web_research_repository import (
     web_research_record_ref,
 )
@@ -15,7 +16,6 @@ from mission_control.adapters.temporal.orchestration_activities import (
     StageGraphActivities,
     create_stagegraph_worker,
 )
-from mission_control.adapters.temporal.submission import TemporalWorkflowSubmitter
 from mission_control.adapters.temporal.workflows.stagegraph import StageGraphWorkflow
 from mission_control.application.coordinator.coordinator_results import (
     TerminalWorkflowCompletionPort,
@@ -30,7 +30,6 @@ from mission_control.application.programs.service import (
 )
 from mission_control.domain.authoring.canonical import sha256_digest
 from mission_control.domain.authoring.contracts import StageGraphBlueprint
-from mission_control.domain.coordinator.launch import BlueprintFamily
 from mission_control.domain.programs.bindings import RunSemanticInputBinding
 from mission_control.domain.programs.contracts import StageGraphRunInput, StageGraphRunResult
 
@@ -93,17 +92,8 @@ async def run_web_research_stagegraph_smoke(
         decision_service=decision_service,
         operation_materializer=operation_materializer,
     )
-    submitter = TemporalWorkflowSubmitter(
-        client,
-        stagegraph_task_queue=task_queue,
-        goal_directed_task_queue=f"{task_queue}-unused-goal-directed",
-    )
     async with worker:
-        submission = await submitter.submit(
-            run_input,
-            workflow_id=workflow_id,
-            blueprint_family=BlueprintFamily.STAGE_GRAPH,
-        )
+        submission = await start_smoke_family(client, task_queue, run_input)
         result = await client.get_workflow_handle_for(
             StageGraphWorkflow.run,
             submission.workflow_id,

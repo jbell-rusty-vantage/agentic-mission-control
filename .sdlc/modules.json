@@ -47,7 +47,7 @@
     "paths": [
       "src/mission_control/application/edge/request_verifier.py",
       "src/mission_control/application/edge/owner_authority.py",
-      "src/mission_control/adapters/local/seed_principals.py",
+      "src/mission_control/adapters/postgres/postgres_principal_reads.py",
       "src/mission_control/adapters/local/local_issuer_keys.py"
     ],
     "purpose": "Who calls: the credential verified against the installation's keys, the principal read, and the authority that lets it through",
@@ -71,6 +71,35 @@
     "purpose": "Whether Temporal answers, for the processes' start-up and show_status",
     "tests": ["tests/acceptance/test_01_architecture.py"],
     "verify": ["./dev accept 01-architecture"]
+  },
+  {
+    "name": "Launch gate",
+    "specification": "04-launch",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/launch/launch_gate.py",
+      "src/mission_control/application/launch/launch_operations.py",
+      "src/mission_control/application/launch/launch_rows.py",
+      "src/mission_control/application/launch/seal_preparation.py",
+      "src/mission_control/adapters/postgres/postgres_launch_gate.py"
+    ],
+    "purpose": "Seal checked inputs and configuration, show the plan, bind a person's decision to its hashes, and start the approved run",
+    "tests": ["tests/acceptance/test_04_launch.py"],
+    "verify": ["./dev accept 04-launch"]
+  },
+  {
+    "name": "Run starter and reads",
+    "specification": "05-engine",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/ports/run_starter_port.py",
+      "src/mission_control/adapters/temporal/run_starter.py",
+      "src/mission_control/application/engine/run_reads.py",
+      "src/mission_control/adapters/postgres/postgres_run_reads.py"
+    ],
+    "purpose": "Start the committed run under its derived Temporal identity and expose its PostgreSQL status and units",
+    "tests": ["tests/acceptance/test_04_launch.py"],
+    "verify": ["./dev accept 04-launch"]
   },
   {
     "name": "Blob custody",

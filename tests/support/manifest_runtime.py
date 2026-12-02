@@ -18,8 +18,6 @@ import httpx
 from fastapi import FastAPI
 
 from mission_control.adapters.storage.control_plane_payloads import InMemoryPayloadStore
-from mission_control.adapters.temporal.coordinator_runtime import coordinator_task_queues
-from mission_control.adapters.temporal.submission import TemporalWorkflowSubmitter
 from mission_control.application.authoring.manifest_launch_inputs import ManifestLaunchInputAuthor
 from mission_control.application.authoring.manifest_service import (
     ManifestCompileService,
@@ -28,14 +26,11 @@ from mission_control.application.authoring.manifest_service import (
     MissionManifestService,
 )
 from mission_control.application.chains.relay import ChainRelayPump, ChainRelayReport
-from mission_control.application.execution.service import RunControlService
 from mission_control.application.installations.registry import (
     ApplicationBinding,
     ApplicationRegistry,
     InstallationObservation,
 )
-from mission_control.bootstrap.manifests import compose_chain_relay_pump
-from mission_control.bootstrap.technical_api import api
 from mission_control.contracts.identities import parse_request_scope
 from mission_control.domain.authoring.extensions import ExtensionRegistry
 from mission_control.domain.authoring.manifest import canonical_manifest_bytes, load_manifest_yaml
@@ -211,6 +206,7 @@ def missions_app(lifecycle: MissionManifestService) -> FastAPI:
     app.state.mission_control_registry = registry
     app.state.mission_control_manifest_services = {OWNER_KEY: lifecycle}
     app.dependency_overrides[get_mission_principal] = lambda: MissionPrincipal(
+        kind="person",
         installation_id=installation_id,
         application_id=KEY.application_id,
         tenant_id=KEY.tenant_id,
@@ -250,22 +246,8 @@ async def root_executions(stack: ProductionStack, run_key: str) -> list[str]:
 
 
 def relay_pump(stack: ProductionStack, author: CountingAuthor) -> ChainRelayPump:
-    """The production relay composition over the test stack's root submitter."""
-
-    queues = coordinator_task_queues(stack.settings.temporal_task_queue)
-    return compose_chain_relay_pump(
-        stack.worker_pool,
-        settings=stack.settings,
-        author=author,
-        run_control=cast(RunControlService, api.state.run_control_service),
-        submitter=TemporalWorkflowSubmitter.for_production(
-            stack.client,
-            stagegraph_task_queue=queues.stagegraph,
-            goal_directed_task_queue=queues.goal_directed,
-            search_attribute_policy="required",
-        ),
-        request_scopes=[SCOPE],
-        lease_owner="mp02-relay",
+    raise RuntimeError(
+        "The old chain relay cannot approve a launch. Use check, submit, person approval and start."
     )
 
 

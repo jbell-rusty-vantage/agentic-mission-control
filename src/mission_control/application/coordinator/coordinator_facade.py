@@ -55,10 +55,6 @@ from mission_control.application.capabilities.external_capability_discovery impo
     ExternalCapabilityDiscoveryService,
     ExternalCapabilityDiscoveryUnavailable,
 )
-from mission_control.application.coordinator.coordinator_launch import (
-    CoordinatorLaunchPreparationService,
-    CoordinatorWorkflowLaunchService,
-)
 from mission_control.application.coordinator.coordinator_results import CoordinatorResultService
 from mission_control.application.programs.orchestration_binding_repository import (
     SemanticInputBindingNotFound,
@@ -94,13 +90,7 @@ from mission_control.domain.coordinator.errors import CoordinatorDomainError, Co
 from mission_control.domain.coordinator.launch import (
     BlueprintFamily,
     LaunchAuthorizationError,
-    LaunchIdempotencyConflict,
     LaunchRequestContext,
-    LaunchTicketNotFound,
-    LaunchTicketUnavailable,
-    PublicPreparedLaunchTicket,
-    WorkflowLaunchHandle,
-    WorkflowLaunchProposal,
     WorkflowResultView,
 )
 
@@ -269,13 +259,6 @@ class RunResourceReader(Protocol):
     ) -> object: ...
 
 
-class LoggingCoordinatorAuditSink:
-    """Production-safe sink: only identities and digests, never request bodies."""
-
-    async def emit(self, event: CoordinatorAuditEvent) -> None:
-        LOGGER.info("coordinator_audit %s", event.model_dump_json())
-
-
 class PermissionCatalogAuthorization:
     """Default global-catalog policy with optional per-kind scope narrowing."""
 
@@ -364,8 +347,6 @@ class ProductionCoordinatorFacade:
         "discover_agent_skills",
         "inspect_external_candidate",
         "validate_workflow_design",
-        "prepare_workflow_launch",
-        "launch_workflow",
         "get_workflow_result",
     )
     RECOMMENDED_SEQUENCE = (
@@ -375,8 +356,6 @@ class ProductionCoordinatorFacade:
         "search_capabilities:required_assets",
         "discover_only_if_internal_capability_is_missing",
         "validate_workflow_design_if_novel",
-        "prepare_workflow_launch",
-        "launch_workflow",
         "get_workflow_result",
     )
     _CATALOG_RESOURCE_TEMPLATES = RESOURCE_TEMPLATES[:5]
@@ -397,8 +376,6 @@ class ProductionCoordinatorFacade:
         discovery: ExternalCapabilityDiscoveryService | None = None,
         inspections: ExternalCandidateInspectionService | None = None,
         inspection_reports: InspectionReportReader | None = None,
-        preparation: CoordinatorLaunchPreparationService | None = None,
-        launcher: CoordinatorWorkflowLaunchService | None = None,
         results: CoordinatorResultService | None = None,
         launch_contexts: LaunchContextProvider | None = None,
         run_resources: RunResourceReader | None = None,
@@ -418,8 +395,6 @@ class ProductionCoordinatorFacade:
         self._discovery = discovery
         self._inspections = inspections
         self._inspection_reports = inspection_reports
-        self._preparation = preparation
-        self._launcher = launcher
         self._results = results
         self._launch_contexts = launch_contexts
         self._run_resources = run_resources
@@ -741,57 +716,6 @@ class ProductionCoordinatorFacade:
 
         return await self._run("validate_workflow_design", principal, draft, operation)
 
-    async def prepare_workflow_launch(
-        self,
-        principal: CoordinatorPrincipalLike,
-        proposal: dict[str, object],
-    ) -> object:
-        async def operation() -> PublicPreparedLaunchTicket:
-            self._require_permission(principal, "workflow.prepare")
-            preparation, contexts = self._required_preparation()
-            parsed = WorkflowLaunchProposal.model_validate(proposal)
-            self._enforce_launch_identity(principal, parsed)
-            context = await contexts.current(principal, parsed.request_scope)
-            return await preparation.prepare(parsed, context)
-
-        return await self._run(
-            "prepare_workflow_launch",
-            principal,
-            proposal,
-            operation,
-        )
-
-    async def launch_workflow(
-        self,
-        principal: CoordinatorPrincipalLike,
-        ticket_id: str,
-        idempotency_issuer: str,
-        idempotency_key: str,
-    ) -> object:
-        async def operation() -> WorkflowLaunchHandle:
-            self._require_permission(principal, "workflow.launch")
-            if idempotency_issuer != principal.actor_id:
-                raise self._forbidden("launch idempotency issuer differs from authenticated actor")
-            if not idempotency_key.strip() or len(idempotency_key) > 256:
-                raise self._invalid("launch idempotency key is invalid")
-            launcher, contexts = self._required_launcher()
-            context = await contexts.current(
-                principal,
-                _principal_request_scope(principal),
-            )
-            return await launcher.launch(ticket_id, context)
-
-        return await self._run(
-            "launch_workflow",
-            principal,
-            {
-                "ticket_id": ticket_id,
-                "idempotency_issuer": idempotency_issuer,
-                "idempotency_key": idempotency_key,
-            },
-            operation,
-        )
-
     async def get_workflow_result(
         self,
         principal: CoordinatorPrincipalLike,
@@ -1064,43 +988,11 @@ class ProductionCoordinatorFacade:
             raise self._dependency("external capability discovery is disabled")
         return self._discovery
 
-    def _required_preparation(
-        self,
-    ) -> tuple[CoordinatorLaunchPreparationService, LaunchContextProvider]:
-        if not self._flags.coordinator_launch_enabled or self._launch_contexts is None:
-            raise self._dependency("coordinator launch is disabled")
-        if self._preparation is None:
-            raise self._dependency("coordinator launch preparation is unavailable")
-        return self._preparation, self._launch_contexts
-
-    def _required_launcher(
-        self,
-    ) -> tuple[CoordinatorWorkflowLaunchService, LaunchContextProvider]:
-        if not self._flags.coordinator_launch_enabled or self._launch_contexts is None:
-            raise self._dependency("coordinator launch is disabled")
-        if self._launcher is None:
-            raise self._dependency("coordinator workflow launcher is unavailable")
-        return self._launcher, self._launch_contexts
-
     def _derive_effective_surface(self) -> EffectiveCoordinatorSurface:
         if self._flags.capability_search_enabled and self._search is None:
             raise ValueError("capability search is enabled without a composed search provider")
         if self._flags.external_discovery_enabled and self._discovery is None:
             raise ValueError("external discovery is enabled without a composed discovery provider")
-        if self._flags.coordinator_launch_enabled:
-            required_launch = {
-                "preparation": self._preparation,
-                "launcher": self._launcher,
-                "results": self._results,
-                "launch_contexts": self._launch_contexts,
-                "run_resources": self._run_resources,
-            }
-            missing = tuple(name for name, provider in required_launch.items() if provider is None)
-            if missing:
-                raise ValueError(
-                    "coordinator launch is enabled without providers: " + ", ".join(missing)
-                )
-
         tools = ["coordinator_bootstrap", "get_capability", "validate_workflow_design"]
         if self._flags.capability_search_enabled:
             tools.insert(1, "search_capabilities")
@@ -1109,14 +1001,8 @@ class ProductionCoordinatorFacade:
             tools.extend(("discover_mcp_servers", "discover_agent_skills"))
         if self._inspections is not None:
             tools.append("inspect_external_candidate")
-        if self._flags.coordinator_launch_enabled:
-            tools.extend(
-                (
-                    "prepare_workflow_launch",
-                    "launch_workflow",
-                    "get_workflow_result",
-                )
-            )
+        if self._results is not None and self._launch_contexts is not None:
+            tools.append("get_workflow_result")
 
         resources = list(self._CATALOG_RESOURCE_TEMPLATES)
         if self._results is not None and self._launch_contexts is not None:
@@ -1133,28 +1019,6 @@ class ProductionCoordinatorFacade:
             resource_templates=tuple(resources),
             prompts=tuple(sorted(self._prompt_bindings)),
         )
-
-    @staticmethod
-    def _enforce_launch_identity(
-        principal: CoordinatorPrincipalLike,
-        proposal: WorkflowLaunchProposal,
-    ) -> None:
-        if proposal.tenant_scope != principal.tenant_scope:
-            raise ProductionCoordinatorFacade._forbidden(
-                "launch tenant differs from authenticated tenant"
-            )
-        if proposal.request_scope != _principal_request_scope(principal):
-            raise ProductionCoordinatorFacade._forbidden(
-                "launch request scope differs from authenticated request scope"
-            )
-        if proposal.admission.actor.actor_id != principal.actor_id:
-            raise ProductionCoordinatorFacade._forbidden(
-                "launch actor differs from authenticated actor"
-            )
-        if proposal.idempotency_issuer != principal.actor_id:
-            raise ProductionCoordinatorFacade._forbidden(
-                "launch idempotency issuer differs from authenticated actor"
-            )
 
     async def _run(
         self,
@@ -1440,24 +1304,6 @@ def _translate_dependency_error(error: Exception) -> CoordinatorDomainError:
         return ProductionCoordinatorFacade._forbidden(
             "authenticated principal is not authorized for this operation"
         )
-    if isinstance(error, LaunchTicketNotFound):
-        return ProductionCoordinatorFacade._not_found("launch ticket was not found")
-    if isinstance(error, LaunchIdempotencyConflict):
-        return CoordinatorDomainError(
-            CoordinatorErrorCode.IDEMPOTENCY_CONFLICT,
-            "launch idempotency identity conflicts with prior state",
-        )
-    if isinstance(error, LaunchTicketUnavailable):
-        message = str(error).casefold()
-        if "expired" in message:
-            code = CoordinatorErrorCode.LAUNCH_TICKET_EXPIRED
-        elif "invalidated" in message:
-            code = CoordinatorErrorCode.LAUNCH_TICKET_INVALIDATED
-        elif "admission" in message:
-            code = CoordinatorErrorCode.ADMISSION_REJECTED
-        else:
-            code = CoordinatorErrorCode.CONFLICT
-        return CoordinatorDomainError(code, "launch ticket is unavailable")
     if isinstance(error, ExternalCapabilityDiscoveryDisabled):
         return ProductionCoordinatorFacade._dependency("external capability discovery is disabled")
     if isinstance(error, ExternalCapabilityDiscoveryUnavailable):

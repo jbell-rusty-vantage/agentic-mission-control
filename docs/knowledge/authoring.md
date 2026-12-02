@@ -2,14 +2,14 @@
 type: Concept
 category: surfaces
 title: Coordinator authoring and launch
-description: How a coordinator or a human takes a mission from description to an explicit start - the coordinator MCP launch path and the Mission Manifest v1 compile, submit and start path - and which steps run today; mission start has a production launch input author (MP-02, mission/v1 and v2, sealed provider and Cursor bindings) but answers start_unavailable until the operator's launch bindings file binds every node.
+description: How a coordinator checks a workflow, submits its manifest and inputs for human approval, and starts the sealed run.
 tags: [mission-control, authoring, coordinator, mcp, implementation]
 aliases: [coordinator authoring, mission launch, manifest start, authoring session]
 questions:
   - How does a mission go from description to an explicit start?
   - Why is my mission start blocked?
   - How do I compile and submit a Mission Manifest?
-updated: 2026-11-16
+updated: 2026-12-02
 ---
 
 # Coordinator authoring and launch
@@ -20,7 +20,7 @@ conversation with the human is not the execution program and not Temporal histor
 (`mission-control-general/general-mission-control/SPECIFICATION.md` (deleted 2026-11-01; last at `66185d2e`),
 "Coordinator interaction and authoring").
 
-## The required interaction
+## Specified interaction
 
 1. Establish application, tenant and actor from authenticated context, then select a
    bounded context pack: schemas, available behaviors, templates, capabilities,
@@ -52,107 +52,29 @@ raw chat stays in the client's product store. The spec's MCP surface for this fl
 the `mission_*` family (`mission_create`, `mission_validate`, `mission_proposal_create`,
 `mission_revision_activate`, `mission_run_start`, `mission_human_task_resolve`, ...).
 
-## Implemented today: the coordinator MCP server
+## Installed launch flow
 
-`create_coordinator_server` in `src/mission_control/interfaces/mcp/coordinator_server.py`
-builds a FastMCP server ("BellLabs Coordinator"). The coordinator launch path uses these
-tools (the manifest, run-control, transcript, chain and subscription tools registered on the
-same server are listed in [interfaces](interfaces.md)):
+1. Use the agent's installation profile to check the manifest and retain the resulting lock hash.
+2. Call `submit` with the manifest bytes, workflow ID, lock hash and inputs. The Launch gate checks
+   the submission and records a sealed run, launch plan and pending approval.
+3. Read `show_launch_plan` and `show_approval`. A person calls `approve` with the approval ID,
+   answer, configuration hash, plan hash and renderer version displayed for review.
+4. After approval, call `start` for the run. If delivery to Temporal failed after the database
+   recorded the start, retry with the same request ID. Read the recorded start time with `show_run`.
 
-`coordinator_bootstrap`, `search_capabilities`, `get_capability`,
-`discover_mcp_servers`, `discover_agent_skills`, `inspect_external_candidate`,
-`validate_workflow_design`, `prepare_workflow_launch`, `launch_workflow`,
-`get_workflow_result`.
-
-Read-only tools are annotated as such; the two discovery tools are open-world and
-return candidate-only results that must be inspected and published before use;
-`launch_workflow` is tagged `consequential`, requires the `workflow.launch` grant on
-the authenticated principal and an idempotency issuer equal to the actor. Prompts are
-`propose_workflow`, `review_workflow_design`, `explain_launch_blocker` and
-`summarize_workflow_result` (`coordinator_prompts.py`); resources cover workflow-type
-contracts and schemas, catalog assets and manifests, and
-`belllabs://runs/{run_id}/result|launch|bindings` (`coordinator_resources.py`).
-Tools, prompts and resources absent from the effective surface are disabled, not faked.
-
-Each tool calls `ProductionCoordinatorFacade` in
-`src/mission_control/application/coordinator/coordinator_facade.py`, which enforces a
-grant per operation, rate limits, audits and never touches the database directly:
-
-- `validate_workflow_design` parses a `WorkflowDesignDraft`
-  (`src/mission_control/domain/coordinator/contracts.py`), resolves each requested
-  exact asset, lists missing refs and candidates requiring promotion, and always
-  returns `launchable=False` and `requires_publication=True`. It is a structural
-  validation report; it launches nothing and carries no transition impact.
-- `prepare_workflow_launch` (`CoordinatorLaunchPreparationService` in
-  `src/mission_control/application/coordinator/coordinator_launch.py`) compiles the
-  proposal through `ControlPlaneService.compile`
-  (`src/mission_control/application/authoring/service.py`), runs an admission
-  preview, freezes the run request and its digest, and stores a
-  `PreparedLaunchTicket` with a TTL, warnings and a `launchable` flag. This is the
-  code's [Launch Ticket](../../GLOSSARY.md); its durable row is
-  `mission_control.coordinator_launch_ticket` (migration `0016_coordinator_support.sql`,
-  states `prepared | consumed | expired | invalidated`).
-- `launch_workflow` (`CoordinatorWorkflowLaunchService.launch`) is the separate
-  explicit start: it re-validates the launch context, rejects expired, invalidated,
-  unlaunchable or already-consumed tickets, admits the frozen run request through the
-  reducer, authors the exact semantic binding, submits the Temporal root and consumes
-  the ticket.
-
-## Mission Manifest v1 (compile, submit, start)
-
-ADR-0022 and ADR-0034, SPEC-05. A `mission.yml` (`mc.mission_manifest.v1`) is compiled
-deterministically into a typed `MissionDefinition@1`, a Compiled Program and a Validation Report
-(`compile`, nothing persisted), committed as a revision with the admitted run or chain
-(`submit`, nothing started), and launched by a separate authorized `start`. The verbs are on
-`missionctl mission`, `/missions:compile|submit|start` and MCP `mission_manifest_*` /
-`mission_run_start`. Detail is in [mission manifest](mission-manifest.md). Compile runs the fresh-launch acceptance
-check start applies (`launch_acceptance_issues`, root and nested bodies; e.g. `completion_evaluator_unavailable` for
-human criteria owned by agent stages) and reports its refusals as `start_blockers` with `startable: false`; `ok`
-stays compile validity, so compile still describes such contracts without hiding the start refusal (OVE-169).
-
-**Mission start needs the operator's bindings (B1).** Since MP-02 the API composes
-`ManifestLaunchInputAuthor` from `MANIFEST_LAUNCH_BINDINGS_PATH` (`bootstrap/manifests.py`), and the
-worker's chain relay uses the same author. Since the 2026-10-09 recovery it also accepts mission/v2
-and `mc.manifest_launch_bindings.v2`, sealing a `ProviderExecutionBinding` for Claude and Codex
-nodes from the file's `providers` section (`application/authoring/provider_launch.py`) and a
-`mc.cursor_binding.v2` for Cursor nodes (`cursor_launch.py`, hook scripts and plugins pinned
-since MO-31); it lowers manifest Human Gates ([Human Gates](human-gates.md)). For any node the
-file does not bind, or an executor the Cursor binding has no slot for, `start` answers
-`409 start_unavailable` with the manifest pointer; hosted profiles compile with a warning and never launch. No production bindings
-file exists; its model, auth, sandbox and secret-ref choices are owner decisions
-([mission manifest](mission-manifest.md),
-[owner runbook](../specs/archive/fast-track-2026-10/OWNER-FIXTURE-RUNBOOK.md)).
+The installed API, MCP server and CLI expose the same operations. The
+[operator guide](../MISSION_CONTROL_LOCAL_API.md#check-approve-and-start-a-workflow) gives the HTTP
+fields and installation profile commands. The earlier coordinator facade still provides catalog
+discovery, design validation and result reads. Its design validation alone confers no launch authority.
+The [Mission Manifest](mission-manifest.md) concept describes the earlier family-specific authoring model.
 
 ## Specified only
 
-The Interview's result is recorded (the Mission Brief, sealed with the Revision); the session that produced it is not. No `AuthoringSession@1` record, interview budget, `mission_*` draft or proposal tools,
-or context-pack selection operation exists in `src/`; the coordinator path is validate
-design, prepare ticket, launch, and the manifest path is compile, submit, start (the
-manifest Validation Report does carry JSON pointers). The only drafts are catalog definition drafts
-(`ControlPlaneService.save_draft`, `publish_draft` and `AuthoringHead` with
-`draft_revision` and `published_revision`), not mission drafts. Remote MCP onboarding
-with resource-bound OAuth (ADR-0015) lives in `coordinator_auth.py`, outside this concept.
+The earlier family authoring model records the interview's Mission Brief. The specified
+`AuthoringSession@1` record, interview budget and context-pack selection remain design work.
 
 # Citations
 
+- [Launch gate](../../src/mission_control/application/launch/launch_gate.py), [operation registry entries](../../src/mission_control/application/launch/launch_operations.py), [acceptance walk](../../tests/acceptance/test_04_launch.py).
+- [Coordinator MCP server](../../src/mission_control/interfaces/mcp/coordinator_server.py), [coordinator facade](../../src/mission_control/application/coordinator/coordinator_facade.py).
 - [SPEC-05](../specs/archive/fast-track-2026-10/SPEC-05-mission-manifest.md), [ADR-0022](../adr/0022-mission-manifest-yaml-authoring-surface.md), [ADR-0034](../adr/0034-mission-manifest-v1-settled-environment-inheritance-chains-agents-hooks.md).
-- `mission-control-general/general-mission-control/SPECIFICATION.md` (deleted 2026-11-01; last at `66185d2e`) ("Coordinator interaction and authoring", "Public skill CLI MCP and dashboard contract").
-- `mission-control-general/workflow-types/07-MISSION_REVISION_AND_RUNTIME_EVOLUTION.md` (deleted 2026-11-01; last at `66185d2e`) (section 3).
-- [ADR-0015](../adr/0015-remote-mcp-oauth-no-jwt-forwarding.md).
-- [Coordinator MCP server](../../src/mission_control/interfaces/mcp/coordinator_server.py),
-  [prompts](../../src/mission_control/interfaces/mcp/coordinator_prompts.py),
-  [resources](../../src/mission_control/interfaces/mcp/coordinator_resources.py).
-- [Coordinator facade](../../src/mission_control/application/coordinator/coordinator_facade.py),
-  [launch preparation and launch](../../src/mission_control/application/coordinator/coordinator_launch.py),
-  [coordinator domain contracts](../../src/mission_control/domain/coordinator/contracts.py),
-  [launch ticket contracts](../../src/mission_control/domain/coordinator/launch.py),
-  [control-plane authoring service](../../src/mission_control/application/authoring/service.py).
-- Launch preparation tests,
-  idempotency tests,
-  facade tests,
-  MCP surface tests,
-  control-plane tests.
-- Manifest: [mission manifest](mission-manifest.md);
-  [provider launch](../../src/mission_control/application/authoring/provider_launch.py),
-  [Cursor launch](../../src/mission_control/application/authoring/cursor_launch.py).
-- `0016_coordinator_support.sql` (`packages/mission-control-db-contract/component/migrations/0016_coordinator_support.sql`, deleted by MCB-5; at the tag `step-0`).

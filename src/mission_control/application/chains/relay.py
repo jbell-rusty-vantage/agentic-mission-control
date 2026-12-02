@@ -284,7 +284,7 @@ class LaunchServiceChainStarter:
         if self._watchers is not None:
             await self._watchers.start(intent.request_scope, intent.run_key)
         try:
-            receipt = await self._launches.launch(
+            receipt = await self._launches.start_chain_member(
                 RunLaunchRequest(
                     request_scope=intent.request_scope,
                     run_id=intent.run_key,

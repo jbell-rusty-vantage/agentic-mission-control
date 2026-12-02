@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Protocol
 
-from mission_control.application.coordinator.coordinator_launch import SemanticBindingProvider
 from mission_control.application.programs.orchestration_routing import SemanticRoutingError
 from mission_control.domain.authoring.contracts import EffectiveRunConfiguration
 from mission_control.domain.coordinator.launch import (
@@ -11,6 +11,24 @@ from mission_control.domain.coordinator.launch import (
     WorkflowLaunchProposal,
 )
 from mission_control.domain.programs.bindings import RunSemanticInputBinding
+
+
+class SemanticBindingProvider(Protocol):
+    """Author family-neutral frozen plans and exact post-admission run bindings."""
+
+    async def prepare(
+        self,
+        proposal: WorkflowLaunchProposal,
+        configuration: EffectiveRunConfiguration,
+    ) -> SemanticBindingPlan: ...
+
+    async def author(
+        self,
+        plan: SemanticBindingPlan,
+        ticket: PreparedLaunchTicket,
+        *,
+        run_id: str,
+    ) -> RunSemanticInputBinding: ...
 
 
 class WorkflowSemanticBindingProviderRouter:

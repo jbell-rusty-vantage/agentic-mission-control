@@ -91,82 +91,9 @@ async def lifecycle_for(
     application_id: str = "biotech",
     output_schemas: dict[str, Any] | None = None,
 ) -> Any:
-    from mission_control.adapters.postgres.control_plane.definition_repository import (
-        PostgresDefinitionRepository,
-    )
-    from mission_control.adapters.postgres.control_plane.manifest_submission import (
-        PostgresManifestSubmissionRepository,
-    )
-    from mission_control.adapters.storage.control_plane_payloads import InMemoryPayloadStore
-    from mission_control.application.authoring.manifest_service import (
-        ManifestCompileService,
-        ManifestProgramCompiler,
-    )
-    from mission_control.application.authoring.manifest_submit import (
-        ManifestSubmitService,
-        register_manifest_admission_policies,
-    )
-    from mission_control.bootstrap.manifests import compose_manifest_launch_inputs
-    from mission_control.bootstrap.technical_api import api
-    from mission_control.domain.authoring.extensions import ExtensionRegistry
-
-    register_manifest_admission_policies(api.state.admission_policy_registry)
-    author = compose_manifest_launch_inputs(
-        stack.worker_pool,
-        settings=stack.settings,
-        application_id=application_id,
-        run_control=api.state.run_control_service,
-        control_plane=stack.control_plane,
-        additional=components,
-        models=catalog_for({profile.profile: stack.technical.binding.model}, rows=[profile]),
-        trusted_settlement_ready=lambda: False,
-    )
-    assert author is not None
-    definitions, search = await fast_track_catalog()
-    for definition in web.definitions.values():
-        await definitions.publish(definition, "qualia-fixture", datetime.now(UTC), 0)
-    for definition in extra.definitions.values() if extra is not None else ():
-        await definitions.publish(definition, "qualia-fixture", datetime.now(UTC), 0)
-    await publish_output_schemas(definitions, output_schemas or {"qualia_record@1": RECORD_SCHEMA})
-    catalog = PostgresDefinitionRepository(
-        stack.worker_pool,
-        catalog_scope=stack.settings.mission_control_catalog_scope or "",
-    )
-    programs: ManifestProgramCompiler
-    fork_programs = None
-    if fork_manifests is not None:
-        from experiments.knowledge_loop.qualia_fork_contract import QualiaForkPrograms
-
-        fork_programs = QualiaForkPrograms(catalog, ExtensionRegistry(), InMemoryPayloadStore())
-        programs = fork_programs
-    else:
-        programs = ManifestProgramCompiler(catalog, ExtensionRegistry(), InMemoryPayloadStore())
-    compiler = ManifestCompileService(definitions=definitions, search=search, programs=programs)
-    if fork_manifests is not None:
-        from tests.support.manifests.lifecycle import AUTHOR
-
-        assert fork_programs is not None
-        preparation = await fork_programs.prepare(
-            compiler,
-            fork_manifests,
-            request_scope=stack.database.scope("tenant-1"),
-            actor_id=AUTHOR.actor_id,
-            at=datetime.now(UTC),
-        )
-        (
-            (preparation_root or stack.payload_root.parent) / "fork-contract-preparation.json"
-        ).write_text(
-            json.dumps(preparation, indent=2),
-            encoding="utf-8",
-        )
-    return ManifestSubmitService(
-        compiler=compiler,
-        programs=programs,
-        run_control=api.state.run_control_service,
-        submissions=PostgresManifestSubmissionRepository(stack.worker_pool),
-        request_scope=stack.database.scope("tenant-1"),
-        launches=api.state.run_launch_service,
-        launch_inputs=author,
+    raise RuntimeError(
+        "This fixture uses the retired manifest-submit protocol. Use an authenticated check and "
+        "submit of a current manifest, approve its sealed hashes as a person, then call start."
     )
 
 

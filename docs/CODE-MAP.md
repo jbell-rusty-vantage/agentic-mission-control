@@ -39,7 +39,7 @@ Who calls: the credential verified against the installation's keys, the principa
 
 - Specification: `01-architecture`
 - Layer: application
-- Paths: `src/mission_control/application/edge/request_verifier.py`, `src/mission_control/application/edge/owner_authority.py`, `src/mission_control/adapters/local/seed_principals.py`, `src/mission_control/adapters/local/local_issuer_keys.py`
+- Paths: `src/mission_control/application/edge/request_verifier.py`, `src/mission_control/application/edge/owner_authority.py`, `src/mission_control/adapters/postgres/postgres_principal_reads.py`, `src/mission_control/adapters/local/local_issuer_keys.py`
 - Tests: `tests/tables/operation_dispatcher/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -62,6 +62,26 @@ Whether Temporal answers, for the processes' start-up and show_status
 - Paths: `src/mission_control/adapters/temporal/temporal_client.py`
 - Tests: `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev accept 01-architecture`
+
+## Launch gate
+
+Seal checked inputs and configuration, show the plan, bind a person's decision to its hashes, and start the approved run
+
+- Specification: `04-launch`
+- Layer: application
+- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`
+- Tests: `tests/acceptance/test_04_launch.py`
+- Verify: `./dev accept 04-launch`
+
+## Run starter and reads
+
+Start the committed run under its derived Temporal identity and expose its PostgreSQL status and units
+
+- Specification: `05-engine`
+- Layer: application
+- Paths: `src/mission_control/application/ports/run_starter_port.py`, `src/mission_control/adapters/temporal/run_starter.py`, `src/mission_control/application/engine/run_reads.py`, `src/mission_control/adapters/postgres/postgres_run_reads.py`
+- Tests: `tests/acceptance/test_04_launch.py`
+- Verify: `./dev accept 04-launch`
 
 ## Blob custody
 

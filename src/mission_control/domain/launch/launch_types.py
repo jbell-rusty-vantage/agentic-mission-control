@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Literal, NewType
 from uuid import UUID
@@ -13,7 +13,7 @@ from mission_control.domain.engine.compiler.compile_types import Address, Layer
 from mission_control.domain.engine.compiler.manifest_types import DeclaredFact, Ref
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.sealed_plan import InputRef
-from mission_control.domain.surface.edge_types import JsonValue
+from mission_control.domain.surface.edge_types import JsonValue, PrincipalId
 
 WorkflowId = NewType("WorkflowId", UUID)
 ApprovalId = NewType("ApprovalId", UUID)
@@ -219,3 +219,135 @@ class LaunchSettings:
     release: str
     contract_version: str
     scheduler: str
+
+
+@dataclass(frozen=True)
+class SubmitRequest:
+    manifest: bytes
+    workflow_id: WorkflowId
+    lock_hash: Hash
+    inputs: Mapping[str, JsonValue] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class SubmitReply:
+    run_id: RunId
+    workflow_id: WorkflowId
+    approval_id: ApprovalId
+    approval_state: ApprovalState
+    configuration_hash: Hash
+    plan_hash: Hash
+    plan_lines: Mapping[PlanSection, int]
+    changed: tuple[ChangedLine, ...]
+    link: str
+    short_code: str
+
+
+@dataclass(frozen=True)
+class ShowLaunchPlanRequest:
+    run_id: RunId
+    sections: tuple[PlanSection, ...] = ()
+    max_chars: int = PLAN_READ_DEFAULT
+
+
+@dataclass(frozen=True)
+class LeftOut:
+    section: PlanSection
+    lines: int
+
+
+@dataclass(frozen=True)
+class ShowLaunchPlanReply:
+    run_id: RunId
+    configuration_hash: Hash
+    plan_hash: Hash
+    renderer_version: int
+    size: int
+    left_out: tuple[LeftOut, ...]
+    changed: tuple[ChangedLine, ...] | None
+    brief: tuple[JsonValue, ...] | None
+    stages: tuple[PlanStage, ...] | None
+    leaves: tuple[JsonValue, ...] | None
+    budget_and_forecast: tuple[ForecastLine, ...] | None
+    rules_and_hooks: tuple[JsonValue, ...] | None
+    schedule: tuple[JsonValue, ...] | None
+    hash: tuple[HashLine, ...] | None
+
+
+@dataclass(frozen=True)
+class ShowApprovalRequest:
+    approval_id: ApprovalId
+
+
+@dataclass(frozen=True)
+class ShowApprovalReply:
+    approval_id: ApprovalId
+    kind: ApprovalKind
+    state: ApprovalState
+    short_code: str
+    link: str
+    run_id: RunId | None
+    configuration_hash: Hash | None
+    plan_hash: Hash
+    renderer_version: int
+    lapses_at: datetime
+    answer: Answer | None
+    answered_by: PrincipalId | None
+    answered_at: datetime | None
+
+
+@dataclass(frozen=True)
+class ApproveRequest:
+    approval_id: ApprovalId
+    answer: Answer
+    configuration_hash: Hash
+    plan_hash: Hash
+    renderer_version: int
+
+
+@dataclass(frozen=True)
+class ApproveReply:
+    approval_id: ApprovalId
+    state: ApprovalState
+    answered_at: datetime
+    lapses_at: datetime
+
+
+@dataclass(frozen=True)
+class RevokeApprovalRequest:
+    approval_id: ApprovalId
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class RevokeApprovalReply:
+    approval_id: ApprovalId
+    state: Literal["revoked"]
+    revoked_at: datetime
+
+
+@dataclass(frozen=True)
+class StartRequest:
+    run_id: RunId
+
+
+@dataclass(frozen=True)
+class StartReply:
+    run_id: RunId
+    decision_id: LaunchDecisionId
+    decision_kind: LaunchDecisionKind
+    sponsor: PrincipalId
+    already_active: bool
+    workflow: Literal["started", "already_started"]
+
+
+@dataclass(frozen=True)
+class RevokePrincipalRequest:
+    principal_id: PrincipalId
+
+
+@dataclass(frozen=True)
+class RevokePrincipalReply:
+    principal_id: PrincipalId
+    found: bool
+    revoked_at: datetime | None

@@ -18,13 +18,14 @@ from mcp.types import (
 
 from mission_control.bootstrap.settings import Settings
 from mission_control.interfaces.mcp.coordinator_bootstrap import (
-    create_coordinator_http_deployment,
+    CoordinatorHttpDeployment,
     mount_coordinator_http,
 )
 from mission_control.interfaces.mcp.coordinator_server import (
     CoordinatorFacade,
     CoordinatorPrincipal,
     StaticPrincipalResolver,
+    create_coordinator_server,
 )
 
 
@@ -107,11 +108,19 @@ async def mounted_coordinator_client(
 ) -> AsyncIterator[CoordinatorStreamableHttpClient]:
     """Exercise the same Streamable HTTP adapter mounted in FastAPI."""
 
-    deployment = create_coordinator_http_deployment(
-        settings=settings.model_copy(update={"coordinator_mcp_enabled": True}),
-        facade=facade,
-        auth=None,
-        principals=StaticPrincipalResolver(principal),
+    # This client uses an in-process ASGI transport. A production mount requires its
+    # bearer provider and per-request database principal resolver.
+    server = create_coordinator_server(facade, StaticPrincipalResolver(principal))
+    deployment = CoordinatorHttpDeployment(
+        server.http_app(
+            path="/",
+            transport="streamable-http",
+            stateless_http=True,
+            json_response=True,
+            allowed_hosts=["coordinator.internal"],
+            allowed_origins=[],
+        ),
+        "/mcp/coordinator",
     )
 
     @asynccontextmanager

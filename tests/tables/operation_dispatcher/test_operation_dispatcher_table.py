@@ -7,7 +7,7 @@ expected value.
 
 The verifier is built as 18.4 says: `LocalIssuerKeys` over a key set made for the table (two
 Ed25519 keys are made when the runner loads, so that no private key is committed; the key set holds
-the first), `SeedPrincipals` over `fixtures/seed.yaml`, `OwnerAuthority`, and a clock at `now` (the
+the first), the fixture owner, `OwnerAuthority`, and a clock at `now` (the
 case's, or 2026-11-30T12:00:00Z). The issuer is `mc:table`.
 
 What a case gives:
@@ -62,9 +62,9 @@ import pytest
 import yaml
 from joserfc import jwt
 from joserfc.jwk import OKPKey
+from tests.support.installation_owner import InstallationOwner
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
-from mission_control.adapters.local.seed_principals import SeedPrincipals
 from mission_control.application.edge.edge_codes import edge_code_facts
 from mission_control.application.edge.local_dispatch import dispatch_local
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
@@ -296,7 +296,7 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
     }
     verifier = RequestVerifier(
         LocalIssuerKeys(KEY_SET, ISSUER),
-        SeedPrincipals.from_file(FIXTURES / "seed.yaml", ISSUER),
+        InstallationOwner(FIXTURES / "seed.yaml", ISSUER),
         OwnerAuthority(),
         Clock(now),
     )

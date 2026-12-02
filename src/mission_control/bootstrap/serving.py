@@ -95,6 +95,8 @@ def startup_of(
     process: ProcessName,
     pools: tuple[AsyncpgLoginPool, ...],
     checks: tuple[NamedCheck, ...] = (),
+    *,
+    read_version: Callable[[AsyncpgLoginPool], Awaitable[Any]] = functions.contract_version,
 ) -> Startup:
     """A8's steps 1 to 3 for an entry point: its pools, then its checks."""
 
@@ -103,7 +105,7 @@ def startup_of(
             process,
             pools,
             checks,
-            read_version=functions.contract_version,
+            read_version=read_version,
             minimum=CONTRACT_MIN,
             below=CONTRACT_BELOW,
             request_id=request_id,

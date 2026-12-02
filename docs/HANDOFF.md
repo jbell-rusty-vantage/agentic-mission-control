@@ -10,6 +10,18 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-11 - Seal, approve and start a checked workflow
+
+On December 2 the build agent checked and submitted the six-stage F1 SDK survey against the
+qualified fixture table. The owner approved the exact configuration and plan hashes with renderer
+version 1. The agent started run `7a988ddb-e761-550c-a46a-c18a2d392cc5`.
+The API returned `active`, the approval row was `used`, and Temporal held one execution at
+`mc/belllabs-local/ai-engineer/run/7a988ddb-e761-550c-a46a-c18a2d392cc5`.
+All ten assigned 04 criteria passed locally, along with all eight assigned 03 criteria. The F0
+walk also verified person launch and recovery after an interrupted Temporal start.
+The pending and active readbacks are in the MCB-11 Codex ledger. The release table has zero
+qualified cells. MCB-12 owns the run workflow body and MCB-13 owns release qualification.
+
 ## MCB-10 · Check a workflow selection
 
 The API registers `validate`, `check` and `fit`. Missionctl and MCP use the generated contracts.

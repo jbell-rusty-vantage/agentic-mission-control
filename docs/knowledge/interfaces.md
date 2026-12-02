@@ -10,7 +10,7 @@ questions:
   - Which prefix does a given route live under and who may call it?
   - Why did the API answer unauthorized, stale_version or installation_unavailable?
   - Which surfaces are specified but not built?
-updated: 2026-11-16
+updated: 2026-12-02
 ---
 
 # Public interfaces
@@ -32,7 +32,7 @@ scoped prefix unless stated.
 
 | Router (`interfaces/http/`) | Routes |
 | --- | --- |
-| `mission_control` | `GET runs/{id}/inspection`, `runs/{id}/commands`; `POST runs/{id}/commands`, `snapshots`, `forks`, `reconcile-unit`, `launch`; `GET runs/{id}/snapshots/{snapshot_id}`; `POST run-requests` |
+| `mission_control` | `GET runs/{id}/inspection`, `runs/{id}/commands`; `POST runs/{id}/commands`, `snapshots`, `forks`, `reconcile-unit`; `GET runs/{id}/snapshots/{snapshot_id}` |
 | `ingress` (prefix `/v1/ingress/{application_id}`) | `POST signals`, `artifacts:prepare`, `artifacts:commit`, `provider/cursor/{run_ref}`, `provider/{provider}`, `github`, `missions:request`; `GET missions:request/{request_id}` ([signal ingress](signal-ingress.md)) |
 | `catalog` (`/catalog`) | `GET definitions`, `pins/{pin}`; `POST resolve`, `search`, `discover`, `inspect`, `components/search`, `publish:prepare`, `publish:complete`, `pin`, `render` ([capabilities](capabilities.md)) |
 | `lanes`, `models` | `/lanes` list and `{lane_profile}`; `/models` list and `{profile}` with every lane's route verdict ([model catalog](model-catalog.md)) |
@@ -44,20 +44,14 @@ scoped prefix unless stated.
 | `artifacts` | `GET runs/{id}/artifacts/{ref:path}` (`frame-body://`, `closure-body://`, `artifact://`) |
 | `run_evidence` | `GET runs/{id}/evidence`, `inputs`, `completion-evidence`, `goal-completion-evidence` |
 | `subscriptions` | `POST` and `GET /subscriptions`, `DELETE /subscriptions/{id}`, `POST .../resume`, `GET missions/{id}/events` (SSE) |
-| `chains`, `missions` | `GET chains/{id}`, `chains?mission_id=`; `POST missions:compile`, `missions:submit`, `missions:start`, `missions/{id}/runs` |
+| `chains`, `missions` | `GET chains/{id}`, `chains?mission_id=`; `POST missions:preflight` |
 | `human_tasks` | `GET human-tasks[/{id}]`, `POST human-tasks/{id}/resolutions` |
 | `coordinator_inbox` | `POST/GET /coordinator-inboxes`, `GET .../{sub}/notifications`, `attention`, `POST .../acks`, `notifications/{n}/commands\|observations\|content`, `DELETE` ([wake channels](wake-channels.md), [coordinator attention](coordinator-attention.md)) |
 | `output_inspection` | `GET runs/{id}/outputs` (with the run's estimated `cost`), `outputs/{obligation_key}/revisions`, `outputs/{obligation_key}/content` (the bounded text of the accepted or latest submitted revision; also needs `workflow.result.read`), `output-events`, `transfer-plans`; `GET transfer-plans/{plan_id}` ([output contracts](output-contracts.md)) |
 | `knowledge_reviews` | `POST runs/{id}/knowledge-reviews`, `POST runs/{id}/evaluator-attempt-resets` ([trusted judgment](trusted-judgment.md), [evaluator attempts](evaluator-attempts.md)) |
 
-Mounted only by the proof facade `bootstrap/technical_api.py` (not primary startup): `/control-plane/v1`,
-`/run-control/v1` (run-requests, launch, commands, budget, effects, outbox, snapshots and forks via
-`run_forks.py`) and `/v2/graph-runtime/schemas`. The Agent Server app also mounts the graph-runtime
-schema router. The worker-only Kernel Hook callback `POST /v1/applications/{app}/internal/hook-callback`
-(`hook_callback.py`) is served on the worker's loopback listener, never the public API.
-`bootstrap.realtime:create_asgi_app` serves the same API plus the `/missions` Socket.IO namespace
-([mission stream](mission-stream.md)). `missions:start` answers `409 start_unavailable` with a manifest
-pointer until the operator's launch bindings bind every node ([mission manifest](mission-manifest.md)).
+The worker-only Kernel Hook callback runs on the worker's loopback listener. The installed API
+serves the [mission stream](mission-stream.md) and the [checked submission and approval flow](authoring.md#installed-launch-flow).
 
 ## missionctl
 
@@ -65,9 +59,9 @@ pointer until the operator's launch bindings bind every node ([mission manifest]
 
 | Group | Verbs |
 | --- | --- |
-| `run` | `inspect`, `admit`, `snapshot`, `fork` (`--instruction-file`), `reconcile`, `start`, `transcript`, `frames --tail`, `list`, `search`, `checkpoint`, `points`, `state-as-of`, `artifact`, `closure`, `replay --dry-run` |
+| `run` | `inspect`, `snapshot`, `fork` (`--instruction-file`), `reconcile`, `transcript`, `frames --tail`, `list`, `search`, `checkpoint`, `points`, `state-as-of`, `artifact`, `closure`, `replay --dry-run` |
 | `command` | `send`, `list`, `queue`, `inject`, `cancel --urgency` |
-| `mission`, `chain` | `schema`, `compile --offline`, `submit`, `start`; `chain inspect` |
+| `chain` | `inspect` |
 | `subscribe`, `events`, `wait`, `inbox` | `create\|list\|close`; `watch --after-seq`; `wait`; `inbox list\|ack\|observe\|content\|attention` |
 | `lane`, `model`, `catalog` | `list`, `describe`, `async-graphs`; `catalog list\|resolve\|search\|discover\|inspect\|components\|pin\|render\|publish` |
 | `search`, `workspace check`, `guide [TOPIC]`, `describe REF`, `whoami` | [selection workspace](selection-workspace.md); the guide as Markdown in `missionctl` words (`--json`: the envelope); `whoami` prints `mc.whoami.v1` |
@@ -76,9 +70,7 @@ pointer until the operator's launch bindings bind every node ([mission manifest]
 
 Flags `--application`, `--url`, `--json`, `--wait`, `--timeout` and `--request-file` may precede or follow
 subcommands; `MISSION_CONTROL_APPLICATION_ID`, `MISSION_CONTROL_URL` and `MISSION_CONTROL_TOKEN` are the
-inputs; HTTP is allowed only to loopback. The per-request timeout is `--timeout` seconds, else
-`MISSION_CONTROL_TIMEOUT`, else 180 s for `mission compile|submit|start` and `preflight` (they resolve
-against the catalog, ~40-50 s on a remote plane) and 30 s for everything else. Exit codes (`cli/exits.py`): 0 success, 2 invalid
+inputs; HTTP is allowed only to loopback. Set the request timeout with `--timeout` or `MISSION_CONTROL_TIMEOUT`. Exit codes (`cli/exits.py`): 0 success, 2 invalid
 (400/404/413/422), 3 denied (401/403), 4 conflict, 5 unavailable, 6 wait timeout or blocked terminal result.
 
 ## MCP
@@ -86,17 +78,16 @@ against the catalog, ~40-50 s on a remote plane) and 30 s for everything else. E
 Two servers share one tool family (`register_scoped_tools`, `mcp/coordinator_server.py:577`).
 
 - **Coordinator server** (`coordinator_server.py`, FastMCP Streamable HTTP, local runner `__main__.py`):
-  catalog and launch facade (`coordinator_bootstrap`, `search_capabilities`, `get_capability`,
+  catalog and design facade (`coordinator_bootstrap`, `search_capabilities`, `get_capability`,
   `discover_mcp_servers`, `discover_agent_skills`, `inspect_external_candidate`, `validate_workflow_design`,
-  `prepare_workflow_launch`, `launch_workflow`, `get_workflow_result`) plus the scoped tools.
+  `get_workflow_result`) plus the scoped tools.
 - **Operator server** (`operator_server.py`, `/v1/applications/{application_id}/mcp` on the configured API):
   the scoped tools without the catalog facade or `mission_subscribe`, plus `catalog_tools.py` ([MCP-only coordinator](coordinator-surface.md#mcp-only-coordinator)).
 - **Guide** (`guide_tools.py`): `mission_guide(topic)` is the start page or one of ten topics (`pages.TOPIC_IDS`);
   `mission_describe(ref)` reads `lane:`, `model:`, `feature:`, `tool:` (every tool of the server), `template:`,
   `sandbox:`, `manifest[:<section>]` or a Capability Pin; `mission_whoami()` is `GET whoami`. A page or prose answer
   is Markdown text, its structured content the envelope without the body. Pages are also resources `mc://guide/<topic>` and one prompt.
-- **Scoped tool families:** manifests and chains (`mission_preflight`, `mission_manifest_compile\|submit`,
-  `mission_run_start`, `mission_chain_inspect`); run control (`mission_command_send`, `mission_run_inspect`,
+- **Scoped tool families:** manifests and chains (`mission_preflight`, `mission_chain_inspect`); run control (`mission_command_send`, `mission_run_inspect`,
   `mission_run_fork`); transcript (`mission_run_transcript\|search\|list`); cognition points
   (`mission_run_points`, `mission_run_state_as_of`, `mission_run_points_reconcile`, `mission_run_point_frames`,
   `mission_run_replay`); selection (`mission_search`, `selection_check`); human tasks
@@ -112,9 +103,7 @@ Two servers share one tool family (`register_scoped_tools`, `mcp/coordinator_ser
 
 Implemented grants are `workflow_run.*` names (`admit`, `start`, `read`, `pause`, `resume`, `cancel`,
 `admin`, `reconcile_unit`, `relay`, budget and effect actions; `ROLE_PERMISSIONS` in
-`interfaces/http/run_control.py`) plus `catalog.read`. Manifest submit accepts `workflow_run.admit` or
-`mission.author`; start accepts `workflow_run.start` or `mission.start`; subscribing needs
-`workflow_run.read`. HTTP errors are FastAPI `detail: {code, message}` with lower-case codes
+`interfaces/http/run_control.py`) plus `catalog.read`. Subscribing needs `workflow_run.read`. The installed Launch gate requires a person's approval before start. HTTP errors are FastAPI `detail: {code, message}` with lower-case codes
 (`unauthorized`, `stale_version`, `stale_generation`, `resource_not_found`, `request_conflict`,
 `idempotency_key_mismatch`, `unsupported_control`, `installation_unavailable`) mapped to 403, 409, 404, 422
 and 503 in `interfaces/http/mission_control.py`; the coordinator uses upper-case codes

@@ -33,10 +33,6 @@ from mission_control.adapters.postgres.orchestration.stagegraph_repository impor
 from mission_control.adapters.postgres.run_control.cluster_bindings import (
     PostgresRunClusterBindings,
 )
-from mission_control.adapters.postgres.runtime.run_forks import PostgresForkMaterializationStore
-from mission_control.adapters.postgres.runtime.stage3_kernel_repository import (
-    PostgresForkRepository,
-)
 from mission_control.adapters.remote_session.projection import digest as hosted_digest
 from mission_control.application.authoring.capability_summaries import (
     CatalogCapabilitySummaries,
@@ -58,10 +54,7 @@ from mission_control.application.authoring.manifest_service import (
 )
 from mission_control.application.authoring.manifest_submit import (
     LaunchInputPort,
-    ManifestSubmitService,
-    StoredForkSources,
     SubscriptionPort,
-    register_manifest_admission_policies,
 )
 from mission_control.application.authoring.provider_launch import CatalogProjectionRows
 from mission_control.application.authoring.service import ControlPlaneService
@@ -186,12 +179,7 @@ def compose_manifest_service(
     placement_lanes: LaneRegistry | None = None,
     application_binding: ApplicationBinding | None = None,
 ) -> MissionManifestService:
-    """Compile resolves through the tenant's catalog search and lowers onto the compiler of the
-    installation catalog (dry-run overlay: compile persists nothing). With run control composed,
-    submit publishes the lowered definitions, commits the revision and admits the run; start
-    launches through the governed launch service (no launcher: start is unavailable). Data
-    Classes are admitted under the Application Binding's ``data_class_policy`` (HL-18)."""
-
+    """Compose preflight against the installation's definitions and data-class policy."""
     definitions = PostgresDefinitionRepository(pool, catalog_scope=catalog.catalog_scope)
     programs = ManifestProgramCompiler(definitions, extensions, payload_store)
     # First: an unknown Application refuses the installation configuration file typed (P1).
@@ -251,30 +239,9 @@ def compose_manifest_service(
                 runtime_templates=PostgresManifestSubmissionRepository(pool).runtime_templates,
             )
         )
-    lifecycle = None
-    if run_control is not None:
-        if admission_policies is not None:
-            register_manifest_admission_policies(admission_policies)
-        lifecycle = ManifestSubmitService(
-            compiler=compiler,
-            programs=programs,
-            run_control=run_control,
-            submissions=PostgresManifestSubmissionRepository(pool),
-            request_scope=request_scope,
-            launches=launches,
-            launch_inputs=launch_inputs,
-            subscriptions=subscriptions,
-            watchers=watchers,
-            prerequisites=prerequisites,
-            # F1-G2: a fork-derived run of a manifest run starts from its source's submission.
-            fork_sources=StoredForkSources(
-                PostgresForkMaterializationStore(pool), PostgresForkRepository(pool)
-            ),
-        )
     service = MissionManifestService(
         compiler=compiler,
         request_scope=request_scope,
-        lifecycle=lifecycle,
         prerequisites=prerequisites,
     )
     if settings is not None and service.owner_setup is not None:

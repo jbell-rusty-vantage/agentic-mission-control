@@ -689,14 +689,6 @@ class PostgresDefinitionRepository:
 
     # -- effective run configurations --------------------------------------------
 
-    async def save_erc_record(self, record: dict[str, Any]) -> None:
-        digest, compilation_id = str(record["digest"]), str(record["compilation_id"])
-        async with self._transaction(write=True) as connection:
-            await self._insert(connection, "effective-run-configuration/1", digest, record)
-            await self._insert(
-                connection, "compilation-index/1", compilation_id, {"digest": digest}
-            )
-
     async def get_erc_record(self, digest: str) -> dict[str, Any]:
         async with self._transaction() as connection:
             record = await self._record(connection, "effective-run-configuration/1", digest)

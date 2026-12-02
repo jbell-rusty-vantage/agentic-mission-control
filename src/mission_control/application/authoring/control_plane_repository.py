@@ -57,8 +57,6 @@ class DefinitionRepository(Protocol):
         self, ref: ExactDefinitionRef, actor_id: str, retired_at: datetime
     ) -> PublishedDefinition: ...
 
-    async def save_erc_record(self, record: dict[str, Any]) -> None: ...
-
     async def get_erc_record(self, digest: str) -> dict[str, Any]: ...
 
     async def list_projection_events(self) -> tuple[dict[str, Any], ...]: ...
@@ -223,20 +221,6 @@ class InMemoryDefinitionRepository:
         event = _projection_event_record(ref, "retire", retired_at)
         self._projection_events[str(event["event_id"])] = event
         return await self.get(ref)
-
-    async def save_erc_record(self, record: dict[str, Any]) -> None:
-        digest = str(record["digest"])
-        compilation_id = str(record["compilation_id"])
-        existing = self._erc.get(digest)
-        if existing is not None and existing != record:
-            raise DefinitionConflict(f"ERC digest collision: {digest}")
-        existing_digest = self._erc_by_compilation.get(compilation_id)
-        if existing_digest is not None and existing_digest != digest:
-            raise DefinitionConflict(
-                "compilation identity already belongs to a different Effective Run Configuration"
-            )
-        self._erc[digest] = deepcopy(record)
-        self._erc_by_compilation[compilation_id] = digest
 
     async def get_erc_record(self, digest: str) -> dict[str, Any]:
         try:

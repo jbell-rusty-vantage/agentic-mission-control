@@ -45,6 +45,7 @@ import httpx
 import pytest
 import yaml
 from starlette.applications import Starlette
+from tests.support.installation_owner import InstallationOwner
 
 from mission_control.adapters.local.local_issuer_keys import (
     LocalIssuerKeys,
@@ -52,7 +53,6 @@ from mission_control.adapters.local.local_issuer_keys import (
     mint_credential,
     public_key_set,
 )
-from mission_control.adapters.local.seed_principals import SeedPrincipals
 from mission_control.application.edge.edge_codes import edge_code_facts
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
@@ -252,7 +252,7 @@ def run_server(case: Case, folder: Path) -> None:
 
 def build_binder() -> SocketIoBinder:
     """The Socket.IO binder over the real dispatcher and verifier: `LocalIssuerKeys` over a key
-    set made for the table, `SeedPrincipals` over `fixtures/seed.yaml`, `OwnerAuthority`."""
+    set made for the table, `InstallationOwner` over `fixtures/seed.yaml`, `OwnerAuthority`."""
 
     def no_sources() -> StatusSources:
         raise AssertionError("show_status is not called at a connect")
@@ -267,7 +267,7 @@ def build_binder() -> SocketIoBinder:
 
     verifier = RequestVerifier(
         LocalIssuerKeys(public_key_set(OWN_KEY), ISSUER),
-        SeedPrincipals.from_file(SEED, ISSUER),
+        InstallationOwner(SEED, ISSUER),
         OwnerAuthority(),
         Clock(),
     )

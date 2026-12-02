@@ -6,7 +6,7 @@ common-component database. This module composes the manifest lifecycle over it: 
 resolves against the seeded catalog fixture (in memory, no provider), submit publishes the
 lowered definitions into the installation catalog in PostgreSQL and admits through the API's
 own ``RunControlService``, start launches through the API's governed ``RunLaunchService``
-(the real ``TemporalWorkflowSubmitter``).
+(the historical family smoke workflow).
 
 There is no production author of a manifest run's semantic input binding yet (the lane
 binding a lowered stage or Goal Loop role executes with). ``StagedLaunchInputs`` is the test
@@ -27,34 +27,16 @@ from typing import Any, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
-from mission_control.adapters.postgres.control_plane.definition_repository import (
-    PostgresDefinitionRepository,
-)
-from mission_control.adapters.postgres.control_plane.manifest_submission import (
-    PostgresManifestSubmissionRepository,
-)
 from mission_control.adapters.postgres.orchestration.goal_directed_repository import (
     PostgresGoalDirectedDocumentRepository,
 )
 from mission_control.adapters.postgres.orchestration.stagegraph_repository import (
     PostgresStageGraphOperationTemplateRepository,
 )
-from mission_control.adapters.postgres.subscriptions.store import PostgresSubscriptionStore
-from mission_control.adapters.storage.control_plane_payloads import InMemoryPayloadStore
 from mission_control.adapters.temporal.deployment_composition import (
     DeploymentCapabilityComponents,
 )
-from mission_control.application.authoring.manifest_service import (
-    ManifestCompileService,
-    ManifestProgramCompiler,
-)
-from mission_control.application.authoring.manifest_submit import (
-    ManifestSubmitService,
-    register_manifest_admission_policies,
-)
-from mission_control.application.execution.run_launch import RunLaunchService
 from mission_control.application.execution.service import (
-    AdmissionPolicyRegistry,
     RunControlService,
 )
 from mission_control.application.programs.service import (
@@ -62,8 +44,6 @@ from mission_control.application.programs.service import (
     StageGraphLaunchService,
     WorkflowLaunchDispatcher,
 )
-from mission_control.application.subscriptions.service import SubscriptionService
-from mission_control.bootstrap.technical_api import api
 from mission_control.domain.authoring.canonical import sha256_digest
 from mission_control.domain.authoring.contracts import (
     DefinitionKind,
@@ -71,7 +51,6 @@ from mission_control.domain.authoring.contracts import (
     GoalDirectedBlueprint,
     StageGraphBlueprint,
 )
-from mission_control.domain.authoring.extensions import ExtensionRegistry
 from mission_control.domain.authoring.identity import stable_id
 from mission_control.domain.authoring.manifest_lowering import GOAL_WORKSPACE, STAGE_WORKSPACE
 from mission_control.domain.context.refs import workspace_candidate_ref
@@ -81,10 +60,6 @@ from mission_control.domain.execution.contracts import (
     WorkspaceOwnerKind,
 )
 from mission_control.domain.policies.contracts import ActorContext
-from tests.support.manifests.seeded_catalog import (
-    fast_track_catalog,
-    publish_output_schemas,
-)
 from tests.support.models import ScriptedChatModel
 from tests.support.production_stack import (
     Cognition,
@@ -228,40 +203,11 @@ async def compose_lifecycle(
     *,
     output_schemas: Mapping[str, dict[str, Any]] | None = None,
     launch_inputs: Any = None,
-) -> tuple[ManifestSubmitService, Any]:
-    """The manifest lifecycle over the stack's API services and installation catalog.
-
-    ``output_schemas`` (``name@1`` -> JSON Schema) are published into the catalog first, so
-    the manifest's declared outputs bind a schema and can be fulfilled. ``launch_inputs``
-    is the launch input author (the production ``compose_manifest_launch_inputs``);
-    without one, the test author ``StagedLaunchInputs`` binds the run.
-    """
-
-    run_control = cast(RunControlService, api.state.run_control_service)
-    policies = cast(AdmissionPolicyRegistry, api.state.admission_policy_registry)
-    register_manifest_admission_policies(policies)
-    launches = cast(RunLaunchService, api.state.run_launch_service)
-    definitions, search = await fast_track_catalog()
-    if output_schemas:
-        await publish_output_schemas(definitions, output_schemas)
-    catalog = PostgresDefinitionRepository(
-        stack.worker_pool, catalog_scope=stack.settings.mission_control_catalog_scope or ""
+) -> tuple[Any, Any]:
+    raise RuntimeError(
+        "This fixture uses the retired manifest-submit protocol. Use an authenticated check and "
+        "submit of a current manifest, approve its sealed hashes as a person, then call start."
     )
-    programs = ManifestProgramCompiler(catalog, ExtensionRegistry(), InMemoryPayloadStore())
-    inputs = launch_inputs or StagedLaunchInputs(stack, run_control)
-    service = ManifestSubmitService(
-        compiler=ManifestCompileService(definitions=definitions, search=search, programs=programs),
-        programs=programs,
-        run_control=run_control,
-        submissions=PostgresManifestSubmissionRepository(stack.worker_pool),
-        request_scope=request_scope,
-        launches=launches,
-        launch_inputs=inputs,
-        subscriptions=SubscriptionService(
-            PostgresSubscriptionStore(stack.worker_pool, request_scope)
-        ),
-    )
-    return service, inputs
 
 
 # --- Deterministic chain cognition (FT-D3) ----------------------------------------------------

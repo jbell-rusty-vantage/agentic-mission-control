@@ -1,9 +1,9 @@
 # Application logic
 
 missions/service.py maps public controls to execution/service.py and boundary
-delivery. missions/admission.py injects trusted admission fields and uses
-execution/run_launch.py. missions/runtime.py delegates snapshots, forks and
-reconciliation to recovery services.
+delivery. launch/ seals checked submissions, records person approval and starts a run.
+engine/run_reads.py exposes run and unit state. missions/runtime.py delegates snapshots, forks
+and reconciliation to recovery services.
 
 authoring compiles definitions; programs coordinates family repositories;
 execution owns lifecycle/journal/effects; subordinates coordinates delegated

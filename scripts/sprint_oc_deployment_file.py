@@ -1,36 +1,7 @@
-"""Write the operator ``MissionDeployment`` of one application for the local W1 topology (OVE-169).
+"""Generate the sprint deployment and its separate Knowledge Services reviewer credential.
 
-``scripts/sprint_oc_runtime_env.py --deployment-file`` consumes the file. Everything it holds is
-derived, never a secret:
-
-* the sealed ``ApplicationBinding`` (``bootstrap/api.py``): ``deployments/<app>/target.toml``'s
-  ``installation_id`` and ``project_ref``, ``database_secret_ref = MC_<PLANE>_DB_RUNTIME_DSN``,
-  ``family_writer_secret_ref = MC_<PLANE>_DB_FAMILY_WRITER_DSN`` (the generator fills both from
-  the integrator's restricted logins), the operator issuer and audience, and the installed common
-  component version (``--component-version``);
-* the operator's own EdDSA issuer: a minted Ed25519 key whose private JWK stays owner-only in the
-  ignored runtime directory and whose public JWKS the deployment names; one ``ActorGrant`` for the
-  operator subject on the knowledge-verification tenant of ``minted.env`` (W1 grants must use
-  that tenant, RUNTIME-ENVIRONMENT section 6), including ``knowledge.review`` (W1 D2: the
-  operator review route; the actor is never the run's producer or evaluators);
-* Temporal: ``127.0.0.1:7233``, the profile's queue base (``application.toml``
-  ``temporal_task_queue``) and a per-application namespace (default ``mc-<app>``). Both profiles
-  name the queue ``biotech-research-ingestion``; distinct namespaces keep the two worker sets
-  apart. Create the namespace and register the Search Attributes before the worker starts.
-
-A second grant names the separate reviewer principal (``sprint-oc-reviewer``, actor
-``reviewer:sprint-oc``: ``knowledge.review``, ``reviewer:owner`` for the human gates and reads, no
-launch): the launcher never reviews its
-own run's KS decision (W1 review S4); ``reviewer-grant`` prints (``--run``: executes) the KS
-``knowledge-verify grant-reviewer`` command that gives it the live KS reviewer grant (without it KS
-refuses ``reviewer_not_qualified``). ``token`` mints a short-lived operator bearer into
-``<out>/operator-token.txt``; ``token --role reviewer`` the reviewer's into
-``<out>/reviewer-token.txt`` (both owner-only). Output
-is names, paths and digests only; exit 0 = written, 2 = refused.
-
-    uv run --no-sync python scripts/sprint_oc_deployment_file.py --app biotech \
-      --component-version 1.7.0
-    uv run --no-sync python scripts/sprint_oc_deployment_file.py --app biotech token
+Use the Mission Control installer to mint the owner or an agent profile. This tool writes the
+deployment's reviewer grant and can print or execute a Knowledge Services reviewer grant.
 """
 
 from __future__ import annotations
@@ -51,12 +22,10 @@ from typing import Any
 MC_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "mc.operator_deployment.v1"
 TEMPORAL_ADDRESS = "127.0.0.1:7233"
-OPERATOR_SUBJECT = "sprint-oc-operator"
 OPERATOR_ACTOR = "operator:sprint-oc"
 OPERATOR_KEY = "operator-issuer.jwk.json"
 OPERATOR_JWKS = "operator-jwks.json"
 DEPLOYMENT = "deployment.json"
-TOKEN = "operator-token.txt"  # noqa: S105 (a file name)
 # W1 review S4: the launcher never approves its own run's KS decision, so a review is made by a
 # second principal: knowledge.review and reads only, never launch or run control.
 REVIEWER_SUBJECT = "sprint-oc-reviewer"
@@ -66,33 +35,6 @@ REVIEWER_TOKEN = "reviewer-token.txt"  # noqa: S105 (a file name)
 # (domain/programs/human_gate.py) admits the actor `owner` or the permission `reviewer:owner`.
 REVIEWER_PERMISSIONS = frozenset(
     {"knowledge.review", "workflow_run.read", "mission.read", "reviewer:owner"}
-)
-ROLES = {"operator": (OPERATOR_SUBJECT, TOKEN), "reviewer": (REVIEWER_SUBJECT, REVIEWER_TOKEN)}
-# Launch, inspection, transcript bodies, checkpoint summaries and run controls for one operator.
-EXTRA_PERMISSIONS = frozenset(
-    {
-        "workflow.launch",
-        "workflow.prepare",
-        "workflow.design.validate",
-        "workflow.result.read",
-        "workflow_run.control",
-        "mission.read",
-        "catalog.read",
-        "capability.inspect",
-        "capability.discover",
-        # W1 D2: the operator reviews an exact KS use decision (`knowledge-reviews` route).
-        # KS still requires a live reviewer grant for this actor (the reviewer qualification).
-        "knowledge.review",
-        # W1 stuck cancels: an immediate cancel of active or cancelling work requires
-        # `workflow_run.admin` (`domain/policies/stop_fence.immediate_cancel_permissions`).
-        # This is the disposable sprint's only operator, so it holds it.
-        "workflow_run.admin",
-        # Loop iter-3 F1: snapshot, fork and the derived run's admission (`run fork --point`,
-        # application/recovery/run_forks.py FORK/SNAPSHOT/ADMIT_PERMISSION).
-        "workflow_run.snapshot",
-        "workflow_run.fork",
-        "workflow_run.admit",
-    }
 )
 
 
@@ -189,7 +131,6 @@ def deployment_document(
 ) -> dict[str, Any]:
     from mission_control.adapters.temporal.coordinator_runtime import coordinator_task_queues
     from mission_control.application.installations.registry import ApplicationBinding
-    from mission_control.interfaces.http.run_control import ROLE_PERMISSIONS
 
     target = _toml(mc_root / "deployments" / app / "target.toml")["target"]
     profile = _toml(mc_root / "deployments" / app / "application.toml")["installation"]
@@ -205,9 +146,6 @@ def deployment_document(
         required_component_version=component_version,
     )
     queues = coordinator_task_queues(profile["temporal_task_queue"])
-    permissions = sorted(
-        ROLE_PERMISSIONS["operator"] | ROLE_PERMISSIONS["state_inspector"] | EXTRA_PERMISSIONS
-    )
     return {
         "storage_mode": "production_common",
         "max_request_bytes": max_request_bytes,
@@ -220,15 +158,6 @@ def deployment_document(
                     "public_jwks_file": OPERATOR_JWKS,
                     "algorithms": ["EdDSA"],
                     "grants": [
-                        {
-                            "subject": OPERATOR_SUBJECT,
-                            "actor_id": OPERATOR_ACTOR,
-                            "tenant_ids": [tenant],
-                            "permissions": permissions,
-                            "authority_refs": ["authority:lifecycle"],
-                            "sponsorship_refs": ["sponsorship:sprint-oc-w1"],
-                            "approval_refs": ["approval:sprint-oc-w1"],
-                        },
                         {
                             "subject": REVIEWER_SUBJECT,
                             "actor_id": REVIEWER_ACTOR,
@@ -264,10 +193,8 @@ def mint_token(
     tenant: str,
     ttl_minutes: int,
     now: int | None = None,
-    subject: str = OPERATOR_SUBJECT,
 ) -> str:
-    """An EdDSA bearer for ``subject`` (the operator, or the separate reviewer) on ``app`` and
-    ``tenant``, signed by the operator issuer's private JWK."""
+    """Mint the reviewer bearer on this application and tenant."""
 
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -283,7 +210,7 @@ def mint_token(
     claims = {
         "iss": issuer(app),
         "aud": audience(app),
-        "sub": subject,
+        "sub": REVIEWER_SUBJECT,
         "iat": issued,
         "exp": issued + ttl_minutes * 60,
         "app_metadata": {"application_id": app, "tenant_id": tenant},
@@ -378,14 +305,12 @@ def run(argv: list[str] | None = None) -> tuple[int, dict[str, Any]]:
     parser.add_argument("--component-version", help="the installed MC common release (1.7.0)")
     parser.add_argument("--temporal-namespace", help="default mc-<app>")
     parser.add_argument("--max-request-bytes", type=int, default=1_000_000)
-    token = sub.add_parser(
-        "token", help="mint a bearer into <out>/operator-token.txt (or reviewer-token.txt)"
-    )
+    token = sub.add_parser("token", help="mint the reviewer bearer into <out>/reviewer-token.txt")
     token.add_argument("--ttl-minutes", type=int, default=120)
     token.add_argument(
         "--role",
-        choices=sorted(ROLES),
-        default="operator",
+        choices=["reviewer"],
+        default="reviewer",
         help="reviewer: the separate knowledge.review principal (never the launcher)",
     )
     grant = sub.add_parser(
@@ -410,17 +335,14 @@ def run(argv: list[str] | None = None) -> tuple[int, dict[str, Any]]:
         if args.command == "token":
             if not 1 <= args.ttl_minutes <= 24 * 60:
                 raise Refused("TTL_INVALID", "--ttl-minutes must be between 1 and 1440")
-            subject, name = ROLES[args.role]
-            path = out / name
+            path = out / REVIEWER_TOKEN
             gen.assert_ignored(path)
-            bearer = mint_token(
-                out, args.app, tenant=tenant, ttl_minutes=args.ttl_minutes, subject=subject
-            )
+            bearer = mint_token(out, args.app, tenant=tenant, ttl_minutes=args.ttl_minutes)
             gen.write_text(path, bearer + "\n", secret=True)
             return 0, {
                 "status": "written",
                 "token_file": path.as_posix(),
-                "subject": subject,
+                "subject": REVIEWER_SUBJECT,
                 "role": args.role,
             }
         if args.command == "reviewer-grant":

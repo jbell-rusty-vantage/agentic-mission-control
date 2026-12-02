@@ -147,7 +147,7 @@ def mint_credential(
     """A credential of the local issuer (5.8, the claims): `iss`, `sub`, `aud`, `iat`, `exp`, and
     `act` only for an agent that acts for a person."""
     key = OKPKey.import_key(dict(private_key))
-    issued = int(issued_at.timestamp())
+    issued = issued_at.timestamp()
     claims: dict[str, Any] = {
         "iss": issuer,
         "sub": subject,

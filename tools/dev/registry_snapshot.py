@@ -8,6 +8,8 @@ from typing import Never
 
 from mission_control.application.authoring.authoring_operations import check_entry, validate_entry
 from mission_control.application.authoring.fit import fit_operation
+from mission_control.application.engine.run_reads import run_read_entries
+from mission_control.application.launch.launch_operations import launch_entries
 from mission_control.bootstrap.api_process import compose_registry
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import CallContext
@@ -23,7 +25,13 @@ async def unbound(call: CallContext, request: object) -> Never:
 
 
 def render_snapshot() -> bytes:
-    entries = (validate_entry(), check_entry(unbound), fit_operation(unbound))
+    entries = (
+        validate_entry(),
+        check_entry(unbound),
+        fit_operation(unbound),
+        *launch_entries(unbound),
+        *run_read_entries(unbound),
+    )
     _, snapshot = compose_registry(no_sources, entries, release_registries())
     return canonical_json(snapshot_json(snapshot)) + b"\n"
 

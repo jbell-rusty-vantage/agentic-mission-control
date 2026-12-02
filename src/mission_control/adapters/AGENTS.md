@@ -4,7 +4,7 @@ postgres implements scoped repositories and immutable persistence; temporal
 implements deterministic workflows/activities and client transport; deep_agents
 materializes bounded cognition; agent_server hosts subordinate graphs;
 capabilities and supabase_storage handle admitted bundles and object custody.
-local/ holds the local issuer's keys and the seed file's principals (01, 7.5); storage owns
+local/ reads the issuer keys and installation seed. PostgreSQL supplies the verifier's principals. Storage owns
 payload I/O; realtime owns PostgreSQL event transport; operations owns concrete execution ports. There
 is no general infrastructure catchall for new implementations.
 

@@ -24,7 +24,7 @@ environment.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Final
 
 import mcp.types
@@ -70,7 +70,7 @@ LIST_PAGE_SIZE: Final = 100
 BARE_OUTPUT_SCHEMA: Final[dict[str, Any]] = {"type": "object", "additionalProperties": True}
 EMPTY_FASTMCP_META: Final[dict[str, Any]] = {"fastmcp": {"tags": []}}
 # (application_id, Authorization header) -> verified principal; raises HTTPException.
-BearerAuthenticator = Callable[[str, str | None], MissionPrincipal]
+BearerAuthenticator = Callable[[str, str | None], Awaitable[MissionPrincipal]]
 ScopeKey = tuple[Any, str, Any]  # (installation_id, application_id, tenant_id)
 
 
@@ -79,6 +79,7 @@ def operator_principal(principal: MissionPrincipal) -> CoordinatorPrincipal:
 
     scope = principal_request_scope(principal)
     return CoordinatorPrincipal(
+        kind=principal.kind,
         actor_id=principal.actor.actor_id,
         tenant_scope=scope,
         roles=frozenset(),
@@ -104,7 +105,9 @@ class BearerPrincipalGate:
         request = Request(scope)
         application_id = str(request.path_params.get("application_id", ""))
         try:
-            principal = self._authenticate(application_id, request.headers.get("authorization"))
+            principal = await self._authenticate(
+                application_id, request.headers.get("authorization")
+            )
             authorize_application(application_id, request, principal)
         except HTTPException as error:
             await JSONResponse({"detail": error.detail}, status_code=error.status_code)(
@@ -196,9 +199,7 @@ def create_operator_server(state: Any) -> FastMCP:
             inspections=_by_scope(getattr(state, "mission_control_output_inspection_services", {})),
         ),
         chains=ScopedChains(_by_scope(state.mission_control_chain_services)),
-        manifests=ScopedManifests(
-            _by_scope(state.mission_control_manifest_services), inboxes=inboxes
-        ),
+        manifests=ScopedManifests(_by_scope(state.mission_control_manifest_services)),
         run_control=ScopedRunControl(
             _by_scope(state.mission_control_services),
             _by_scope(state.mission_control_runtime_services),

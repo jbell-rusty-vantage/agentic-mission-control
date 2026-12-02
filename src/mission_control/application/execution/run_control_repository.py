@@ -246,32 +246,6 @@ class FamilyAdmissionCommit:
             raise ValueError("non-accepted family command cannot carry authoritative mutations")
 
 
-class TemporalIdentityConflict(RuntimeError):
-    """1.4.4 (F-T4-2): the run already names another Temporal run; a re-launch may not
-    rebind it. Equal values are an idempotent no-op."""
-
-    def __init__(self, run_id: str, *, recorded: str | None, offered: str | None) -> None:
-        super().__init__(
-            f"run {run_id} is bound to Temporal run {recorded!r}; refusing {offered!r}"
-        )
-        self.run_id = run_id
-        self.recorded = recorded
-        self.offered = offered
-
-
-class TemporalIdentityRecorder(Protocol):
-    """The part of the run-control repository the launch path needs (P3.2, last bullet)."""
-
-    async def record_temporal_ids(
-        self,
-        request_scope: str,
-        run_id: str,
-        *,
-        workflow_id: str,
-        temporal_run_id: str | None,
-    ) -> None: ...
-
-
 def completion_records_of(mutation: AtomicFamilyMutation) -> CompletionRecords | None:
     """1.4.4 (TR-G9): the completion rows a family mutation carries, when its family
     declares them (`StageGraphDecisionMutation.completion`); None for every other
@@ -282,20 +256,11 @@ def completion_records_of(mutation: AtomicFamilyMutation) -> CompletionRecords |
 
 
 class RunControlRepository(Protocol):
-    async def record_temporal_ids(
-        self,
-        request_scope: str,
-        run_id: str,
-        *,
-        workflow_id: str,
-        temporal_run_id: str | None,
-    ) -> None: ...
-
     async def get_admission_decision(
         self, request_scope: str, idempotency_issuer: str, request_id: str
     ) -> AdmissionDecision | None: ...
 
-    async def commit_admission(self, mutation: AdmissionMutation) -> AdmissionDecision: ...
+    async def commit_derived_admission(self, mutation: AdmissionMutation) -> AdmissionDecision: ...
 
     async def get_command_result(
         self,
@@ -465,7 +430,6 @@ class InMemoryRunControlRepository:
         # Keyed by (run_id, idempotency_issuer, command_id): the exact command identity.
         self._boundary_commands: dict[tuple[str, str, str], BoundaryCommandStatus] = {}
         # 1.4.4: `mission_run.temporal_*` by (scope, run); the completion tables by key.
-        self._temporal_ids: dict[tuple[str, str], tuple[str, str | None]] = {}
         self._completion_candidates: dict[tuple[str, str], CompletionCandidateRecord] = {}
         self._completion_decisions: dict[tuple[str, str, str], CompletionDecisionRecord] = {}
         # FT-F1: the Runs' command mailbox, written in the admitting commit.
@@ -477,7 +441,7 @@ class InMemoryRunControlRepository:
         decision = self._admissions.get((request_scope, idempotency_issuer, request_id))
         return deepcopy(decision)
 
-    async def commit_admission(self, mutation: AdmissionMutation) -> AdmissionDecision:
+    async def commit_derived_admission(self, mutation: AdmissionMutation) -> AdmissionDecision:
         key = (
             mutation.decision.request_scope,
             mutation.decision.idempotency_issuer,
@@ -533,36 +497,6 @@ class InMemoryRunControlRepository:
                 "combined family command identity cannot be replayed as a plain command"
             )
         return deepcopy(self._commands.get((run_id, idempotency_issuer, command_id)))
-
-    async def record_temporal_ids(
-        self,
-        request_scope: str,
-        run_id: str,
-        *,
-        workflow_id: str,
-        temporal_run_id: str | None,
-    ) -> None:
-        async with self._lock:
-            self._require_scope(request_scope, run_id)
-            key = (request_scope, run_id)
-            recorded = self._temporal_ids.get(key, (None, None))
-            if recorded == (workflow_id, temporal_run_id):
-                return
-            if temporal_run_id is None and recorded[0] == workflow_id:
-                # Tracing Stage 3 (R1-F14), as the Postgres repository: an idempotent
-                # re-launch that offers no run id for the same workflow is a no-op.
-                return
-            if recorded[1] is not None:
-                raise TemporalIdentityConflict(
-                    run_id, recorded=recorded[1], offered=temporal_run_id
-                )
-            if recorded[0] is not None and recorded[0] != workflow_id:
-                # A recorded workflow id binds the run even before its run id is known.
-                raise TemporalIdentityConflict(run_id, recorded=recorded[0], offered=workflow_id)
-            self._temporal_ids[key] = (workflow_id, temporal_run_id)
-
-    def temporal_ids(self, request_scope: str, run_id: str) -> tuple[str, str | None] | None:
-        return self._temporal_ids.get((request_scope, run_id))
 
     def completion_candidates(self, request_scope: str) -> tuple[CompletionCandidateRecord, ...]:
         return tuple(
@@ -931,7 +865,6 @@ class InMemoryRunControlRepository:
                 "_family_journal",
                 "_family_results",
                 "_boundary_commands",
-                "_temporal_ids",
                 "_completion_candidates",
                 "_completion_decisions",
             )

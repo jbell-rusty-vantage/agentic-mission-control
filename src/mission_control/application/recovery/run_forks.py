@@ -1535,7 +1535,7 @@ class RunControlForkAuthority:
         self._decisions = decisions
 
     async def admit_fork(self, request: RunForkRequest) -> ForkAdmission:
-        decision = await self._run_control.admit(request.target)
+        decision = await self._run_control.admit_fork(request)
         return await self._admission(request, decision)
 
     async def admitted_baseline(self, request_scope: str, run_id: str) -> dict[str, int] | None:

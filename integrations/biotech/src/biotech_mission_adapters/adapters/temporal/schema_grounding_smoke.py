@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 
 from temporalio.client import Client
+from temporalio.common import WorkflowIDConflictPolicy, WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
 
 from biotech_mission_adapters.application.schema.schema_catalog_build import (
     SchemaCatalogBuildService,
@@ -29,7 +31,7 @@ from mission_control.adapters.temporal.orchestration_activities import (
     StageGraphActivities,
     create_stagegraph_worker,
 )
-from mission_control.adapters.temporal.submission import TemporalWorkflowSubmitter
+from mission_control.adapters.temporal.workflows.belllabs_run import BellLabsRunWorkflow
 from mission_control.adapters.temporal.workflows.goal_directed import GoalDirectedWorkflow
 from mission_control.adapters.temporal.workflows.stagegraph import StageGraphWorkflow
 from mission_control.application.ports.payloads import ContentAddressedPayloadStore
@@ -48,9 +50,10 @@ from mission_control.domain.authoring.contracts import (
     GoalDirectedBlueprint,
     StageGraphBlueprint,
 )
-from mission_control.domain.coordinator.launch import BlueprintFamily
+from mission_control.domain.coordinator.launch import BlueprintFamily, WorkflowSubmission
 from mission_control.domain.programs.bindings import RunSemanticInputBinding
 from mission_control.domain.programs.contracts import (
+    BellLabsRunInput,
     GoalDirectedRunInput,
     GoalDirectedRunResult,
     StageGraphRunInput,
@@ -121,13 +124,8 @@ async def run_schema_context_stagegraph_smoke(
         task_queue=task_queue,
         activities=activities,
     )
-    submitter = _submitter(client, task_queue, stagegraph=True)
     async with worker:
-        submission = await submitter.submit(
-            run_input,
-            workflow_id=workflow_id,
-            blueprint_family=BlueprintFamily.STAGE_GRAPH,
-        )
+        submission = await start_smoke_family(client, task_queue, run_input)
         result = await client.get_workflow_handle_for(
             StageGraphWorkflow.run,
             submission.workflow_id,
@@ -183,13 +181,8 @@ async def run_supporting_graph_goal_smoke(
         task_queue=task_queue,
         activities=activities,
     )
-    submitter = _submitter(client, task_queue, stagegraph=False)
     async with worker:
-        submission = await submitter.submit(
-            run_input,
-            workflow_id=workflow_id,
-            blueprint_family=BlueprintFamily.GOAL_DIRECTED,
-        )
+        submission = await start_smoke_family(client, task_queue, run_input)
         result = await client.get_workflow_handle_for(
             GoalDirectedWorkflow.run,
             submission.workflow_id,
@@ -222,26 +215,49 @@ def _verify_shared_authority(
         raise ValueError("semantic binding does not match the frozen Temporal run authority")
 
 
-def _submitter(
-    client: Client,
-    task_queue: str,
-    *,
-    stagegraph: bool,
-) -> TemporalWorkflowSubmitter:
-    family_queue = task_queue
-    return TemporalWorkflowSubmitter(
-        client,
-        stagegraph_task_queue=family_queue if stagegraph else f"{task_queue}-unused-stagegraph",
-        goal_directed_task_queue=(
-            family_queue if not stagegraph else f"{task_queue}-unused-goal-directed"
-        ),
-        root_task_queue=task_queue,
-    )
-
-
 __all__ = [
     "SchemaContextTemporalSmokeResult",
     "SupportingGraphTemporalSmokeResult",
     "run_schema_context_stagegraph_smoke",
     "run_supporting_graph_goal_smoke",
 ]
+
+
+async def start_smoke_family(
+    client: Client,
+    queue: str,
+    run: StageGraphRunInput | GoalDirectedRunInput,
+) -> WorkflowSubmission:
+    """Run an already-bound family smoke fixture on its own worker queue."""
+    family = (
+        BlueprintFamily.STAGE_GRAPH
+        if isinstance(run, StageGraphRunInput)
+        else BlueprintFamily.GOAL_DIRECTED
+    )
+    root = BellLabsRunInput(
+        schema_version="belllabs.temporal-root.v1",
+        run_id=run.run_id,
+        request_scope=run.request_scope,
+        effective_configuration_digest=run.effective_configuration_digest,
+        workflow_type_digest=run.blueprint_digest,
+        family=family.value,
+        family_input=asdict(replace(run, durable_operation_children=True)),
+        family_task_queue=queue,
+        search_attribute_policy="disabled",
+    )
+    try:
+        handle = await client.start_workflow(
+            BellLabsRunWorkflow.run,
+            root,
+            id=root.workflow_id,
+            task_queue=queue,
+            id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
+            id_conflict_policy=WorkflowIDConflictPolicy.USE_EXISTING,
+        )
+    except WorkflowAlreadyStartedError as error:
+        return WorkflowSubmission(
+            workflow_id=root.workflow_id, temporal_run_id=error.run_id or None
+        )
+    return WorkflowSubmission(
+        workflow_id=handle.id, temporal_run_id=handle.first_execution_run_id or None
+    )

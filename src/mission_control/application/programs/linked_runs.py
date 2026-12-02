@@ -273,7 +273,7 @@ class LinkedRunService:
                 "compiled child does not match the requested exact Workflow Type revision"
             )
 
-        decision = await self._run_control.admit(
+        decision = await self._run_control.admit_linked(
             RunRequest(
                 request_scope=request.request_scope,
                 idempotency_issuer=f"linked-run:{request.parent_run_id}",

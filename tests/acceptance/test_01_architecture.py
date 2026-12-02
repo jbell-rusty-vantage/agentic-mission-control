@@ -610,7 +610,8 @@ def test_ac_13_the_installer_run_a_second_time_then_with_mint(env: Mapping[str, 
     assert after == before
     assert profile_after["server"] == profile_before["server"]
     assert profile_after["token"] != profile_before["token"]
-    assert set(profile_after) == {"server", "token"}
+    assert set(profile_after) == {"kind", "server", "token"}
+    assert profile_after["kind"] == "owner"
     # AC-2 with the new token: both of its calls, every clause.
     token = profile_after["token"]
     first = show_status(env, **bearer(token))

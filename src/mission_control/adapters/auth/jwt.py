@@ -19,12 +19,27 @@ from joserfc.errors import JoseError
 from joserfc.jwk import KeySet, KeySetSerialization
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mission_control.application.edge.request_verifier import PrincipalReads
 from mission_control.application.installations.registry import (
     ApplicationBinding,
     VerifiedApplicationIdentity,
 )
 from mission_control.contracts.json import parse_json_object
 from mission_control.domain.policies.contracts import ActorContext
+from mission_control.domain.surface.edge_types import PrincipalKind
+
+# These historical grants could admit or start a run. Launch authority now comes
+# from the recorded decision for its sealed hashes.
+_LEGACY_LAUNCH_PERMISSIONS = frozenset(
+    {
+        "workflow.launch",
+        "workflow.prepare",
+        "mission.author",
+        "mission.start",
+        "workflow_run.admit",
+        "workflow_run.start",
+    }
+)
 
 
 class ActorGrant(BaseModel):
@@ -69,6 +84,7 @@ class ApplicationAuthentication(BaseModel):
 
 @dataclass(frozen=True)
 class AuthenticatedActor:
+    kind: PrincipalKind
     identity: VerifiedApplicationIdentity
     actor: ActorContext
     sponsorship_refs: frozenset[str]
@@ -103,9 +119,11 @@ class MissionTokenVerifier:
     def __init__(
         self,
         configurations: tuple[ApplicationAuthentication, ...],
+        principals: PrincipalReads,
         *,
         clock: Callable[[], float] = time.time,
     ) -> None:
+        self._principals = principals
         self._clock = clock
         self._configurations: dict[str, ApplicationAuthentication] = {}
         self._keys: dict[str, KeySet] = {}
@@ -133,7 +151,7 @@ class MissionTokenVerifier:
             self._keys[application] = KeySet.import_key_set(cast(KeySetSerialization, document))
             self._configurations[application] = config
 
-    def authenticate(self, application_id: str, token: str) -> AuthenticatedActor:
+    async def authenticate(self, application_id: str, token: str) -> AuthenticatedActor:
         config = self._configurations.get(application_id)
         if config is None:
             raise MissionAuthenticationRejected("application_scope_denied", 403)
@@ -179,28 +197,40 @@ class MissionTokenVerifier:
             tenant = UUID(_claim(claims, config.tenant_claim))
         except (ValueError, TypeError, AttributeError):
             raise MissionAuthenticationRejected("tenant_scope_denied", 403) from None
+        subject = claims["sub"]
+        if not isinstance(subject, str) or not subject:
+            raise MissionAuthenticationRejected("invalid_token")
+        row = await self._principals.by_subject(config.issuer, subject)
+        if row is None or row.revoked:
+            raise MissionAuthenticationRejected("principal_unknown_or_revoked")
+        if row.application != application_id or row.tenant != tenant:
+            raise MissionAuthenticationRejected("tenant_scope_denied", 403)
+        if row.kind not in ("agent", "person"):
+            raise MissionAuthenticationRejected("principal_kind_denied", 403)
+        # Legacy operation permissions remain a deployment allowlist, subordinate to the row.
         grant = next((item for item in config.grants if item.subject == claims["sub"]), None)
         if grant is None or tenant not in grant.tenant_ids:
             raise MissionAuthenticationRejected("tenant_scope_denied", 403)
-        permissions = grant.permissions
+        permissions = grant.permissions - _LEGACY_LAUNCH_PERMISSIONS
         if "mc_scope" in claims:
             if not isinstance(claims["mc_scope"], str):
                 raise MissionAuthenticationRejected("invalid_token")
             permissions = permissions.intersection(claims["mc_scope"].split())
         audiences = claims["aud"] if isinstance(claims["aud"], list) else [claims["aud"]]
         return AuthenticatedActor(
+            kind=row.kind,
             identity=VerifiedApplicationIdentity(
                 issuer=config.issuer,
                 audiences=frozenset(audiences),
-                application_id=application_id,
+                application_id=row.application,
                 installation_id=config.binding.installation_id,
-                tenant_id=tenant,
+                tenant_id=row.tenant,
             ),
             actor=ActorContext(
-                actor_id=grant.actor_id,
+                actor_id=str(row.id),
                 permissions=permissions,
                 authority_refs=grant.authority_refs,
             ),
-            sponsorship_refs=grant.sponsorship_refs,
-            approval_refs=grant.approval_refs,
+            sponsorship_refs=frozenset(),
+            approval_refs=frozenset(),
         )

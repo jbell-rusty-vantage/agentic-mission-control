@@ -152,8 +152,8 @@ def _convert(t: Any, value: object) -> object:
     if origin is Mapping:
         if not isinstance(value, dict):
             raise _WrongType(_describe(t))
-        item_type = get_args(t)[1]
-        return {str(key): _convert(item_type, item) for key, item in value.items()}
+        key_type, item_type = get_args(t)
+        return {_convert(key_type, key): _convert(item_type, item) for key, item in value.items()}
     base = t
     while isinstance(base, typing.NewType):
         base = base.__supertype__

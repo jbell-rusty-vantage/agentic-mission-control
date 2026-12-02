@@ -1,0 +1,200 @@
+"""Regression checks for the parts of the owner directives reached by the launch build."""
+
+import ast
+import json
+import subprocess
+import tomllib
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import get_args
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
+
+import pytest
+from temporalio.converter import DataConverter
+
+from mission_control.adapters.temporal.run_starter import TemporalRunStarter
+from mission_control.application.edge.request_parse import ParseError, parse
+from mission_control.application.edge.request_verifier import (
+    PrincipalRow,
+    RequestVerifier,
+    VerifiedClaims,
+)
+from mission_control.application.engine.run_reads import (
+    ListUnitsRequest,
+    PageSize,
+    run_read_entries,
+)
+from mission_control.application.launch.launch_operations import launch_entries
+from mission_control.domain.engine.unit_wire import RunInput
+from mission_control.domain.surface.edge_types import CallContext, Presented
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = "src/mission_control/application"
+
+
+def test_every_file_in_split_directive_scopes_remains_registered():
+    rows = tomllib.loads((ROOT / "directives.toml").read_text(encoding="utf-8"))["directive"]
+    for directive, folder in (
+        ("SD-1", "src/mission_control/adapters/temporal"),
+        ("SD-43", f"{APP}/engine"),
+        ("SD-103", f"{APP}/engine"),
+        ("SD-149", f"{APP}/launch"),
+    ):
+        paths = {path for row in rows if row["id"] == directive for path in row["paths"]}
+        folders = tuple(path.removesuffix("**") for path in paths if path.endswith("/**"))
+        files = (
+            subprocess.check_output(
+                [
+                    "git",
+                    "ls-files",
+                    "--cached",
+                    "--others",
+                    "--exclude-standard",
+                    "-z",
+                    "--",
+                    folder,
+                ],
+                cwd=ROOT,
+            )
+            .decode()
+            .split("\0")
+        )
+        missing = [
+            file for file in files if file and file not in paths and not file.startswith(folders)
+        ]
+        assert not missing, (directive, missing)
+
+
+@pytest.mark.asyncio
+async def test_starter_submits_only_run_identity_to_temporal():
+    assert not (ROOT / "src/mission_control/adapters/temporal/submission.py").exists()
+    client = AsyncMock()
+    starter = TemporalRunStarter(AsyncMock(return_value=client), "local")
+    value = RunInput(uuid4(), uuid4(), "sample", "")
+    assert await starter.start(value) == "started"
+    (workflow, argument), options = client.start_workflow.await_args
+    assert workflow == "mc.run.v2"
+    (payload,) = await DataConverter.default.encode([argument])
+    assert json.loads(payload.data) == {
+        "run_id": str(value.run_id),
+        "tenant": str(value.tenant),
+        "application": "sample",
+        "prefix": "",
+    }
+    assert set(options) == {
+        "id",
+        "task_queue",
+        "id_reuse_policy",
+        "id_conflict_policy",
+        "search_attributes",
+        "static_summary",
+    }
+    assert options["static_summary"] == "run"
+    assert {pair.key.name: pair.value for pair in options["search_attributes"]} == {
+        "McRun": str(value.run_id),
+        "McAddress": "",
+        "McKind": "run",
+    }
+
+
+def test_run_projections_have_only_scoped_read_calls():
+    entries = run_read_entries(AsyncMock())
+    assert {(entry.mode, entry.name) for entry in entries} == {
+        ("read", "show_run"),
+        ("read", "list_units"),
+    }
+    assert get_args(PageSize) == (25, 100, 500)
+    # These read handlers must never open a decision transaction, accept a command, or do I/O
+    # outside the projection port. The PostgreSQL implementation uses generated read wrappers.
+    for source, functions in (
+        (
+            f"{APP}/engine/run_reads.py",
+            {
+                "show_run": {"rows.show_run", "scope_of", "operation_refusal"},
+                "list_units": {"rows.list_units", "scope_of", "operation_refusal"},
+            },
+        ),
+        (
+            "src/mission_control/adapters/postgres/postgres_run_reads.py",
+            {
+                "show_run": {
+                    "reads.run_overview",
+                    "Scope",
+                    "TypeAdapter",
+                    "asdict",
+                    "TypeAdapter(ShowRunReply).validate_python",
+                },
+                "list_units": {
+                    "reads.run_overview",
+                    "reads.run_units",
+                    "Scope",
+                    "TypeAdapter",
+                    "asdict",
+                    "TypeAdapter(UnitLine).validate_python",
+                    "tuple",
+                    "len",
+                    "ListUnitsReply",
+                },
+            },
+        ),
+    ):
+        module = ast.parse((ROOT / source).read_text(encoding="utf-8"))
+        for name, allowed in functions.items():
+            implementations = [
+                fn
+                for fn in ast.walk(module)
+                if isinstance(fn, ast.AsyncFunctionDef)
+                and fn.name == name
+                and not isinstance(fn.body[0], ast.Expr)
+            ]
+            assert len(implementations) == 1
+            called = {
+                ast.unparse(node.func)
+                for node in ast.walk(implementations[0])
+                if isinstance(node, ast.Call)
+            }
+            assert called == allowed, (source, name, called ^ allowed)
+
+
+def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
+    entries = {entry.name: entry for entry in launch_entries(AsyncMock())}
+    assert {entry.name for entry in entries.values() if entry.mode == "act"} == {
+        "submit",
+        "approve",
+        "revoke_approval",
+        "start",
+        "revoke_principal",
+    }
+    assert entries["start"].principals == entries["submit"].principals == {"agent", "person"}
+    assert entries["approve"].principals == {"person"}
+    assert entries["approve"].surfaces == {"api"}
+    assert set(asdict(entries["start"].request(uuid4()))) == {"run_id"}
+
+
+def test_replaced_admission_modules_cannot_expose_unbounded_reads():
+    for path in ("coordinator/coordinator_launch.py", "missions/admission.py"):
+        assert not (ROOT / APP / path).exists()
+
+
+@pytest.mark.asyncio
+async def test_authenticated_agent_cannot_request_an_unbounded_units_read():
+    tenant, agent, owner = uuid4(), uuid4(), uuid4()
+    keys, principals, authority, clock = Mock(), AsyncMock(), AsyncMock(), Mock()
+    keys.verify.return_value = VerifiedClaims("local", "agent", ("local", "owner"))
+    principals.by_subject.side_effect = [
+        PrincipalRow(agent, "agent", tenant, "sample", False),
+        PrincipalRow(owner, "person", tenant, "sample", False),
+    ]
+    authority.resolve.return_value = {}
+    clock.now.return_value = datetime(2026, 1, 1, tzinfo=UTC)
+    verifier = RequestVerifier(keys, principals, authority, clock)
+    context = await verifier.verify(Presented("token", "api", None, "req"), "req", "list_units")
+    assert isinstance(context, CallContext)
+    assert context.actor_chain[-1].kind == "agent" and context.subject == owner
+    run_id = str(uuid4())
+    for limit in (0, -1, 501, "all", None):
+        with pytest.raises(ParseError):
+            parse(ListUnitsRequest, {"run_id": run_id, "limit": limit}, None, None)
+    assert parse(ListUnitsRequest, {"run_id": run_id}, None, None).limit == 100

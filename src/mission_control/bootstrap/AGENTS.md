@@ -3,7 +3,7 @@
 The four processes of 01's 7.8 are `api_process.py`, `scheduler_process.py`,
 `work_process.py` and `ingress_process.py`, each started as `python -m
 mission_control.bootstrap.<process>_process` (by `./dev up` locally); `install.py` is the
-installer, `mission-control install [--mint]` (7.9). `process_settings.py` reads their `MC_`
+installer, `mission-control install [--mint [--agent <name>]]` (04 section 7.8). `process_settings.py` reads their `MC_`
 settings (5.9) and nothing else; `serving.py` is their one lifecycle (9.5): the log, step 0 of the
 start-up checks, the health check at 503, the checks, then 200 and serving, or the refusals on
 standard error and exit 1. Today's api.py, worker.py, preflight.py and settings.py wait on the

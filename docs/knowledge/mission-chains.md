@@ -54,9 +54,10 @@ trigger. A `supplies` link also waits for accepted output evidence; a terminal s
 condition blocks it (`upstream_not_accepted`, `upstream_execution_failed`); a consumer is admitted when every
 incoming link is released (`consumer_already_started` blocks). A replayed commit reaches the same decision.
 
-**Production relay.** The worker runs `ChainRelayPump` when `CHAIN_RELAY_ENABLED=1` (`bootstrap/worker.py`); it
-leases intents and starts the consumer through `ChainLaunchInputPort` over `ManifestChainLaunchInputs`, refusing
-startup without `MANIFEST_LAUNCH_BINDINGS_PATH`. A redelivered start attaches to the consumer's existing workflow.
+**Production relay.** The worker refuses startup when `CHAIN_RELAY_ENABLED=1`. Automated chain
+starts require the unattended launch path assigned to build step 4. Disable the relay and launch
+each current manifest through `check`, `submit`, a person's approval of the sealed hashes, and
+`start`. The stored-chain projection and the chain reducer retain their historical behavior.
 
 **Cancellation.** The default `on_upstream_cancel` is `continue` (release 1.10.0): an already-running consumer
 finishes on its valid sealed inputs; `cancel_downstream` propagates governed cancellation (a consumer that never
@@ -116,7 +117,7 @@ parses `ChildMissionInvocationNode` (`mode`, `child`, `await`, `portal`; `domain
 requires `governors.depth`; there is no Portal, SpawnGrant or invocation runtime (grep: no hit), and
 `mission_relationship` rows record only chain, link and fork edges.
 
-Built / specified / goal: chains, release, relay, exact linked exports, adoption and cancellation policy built and integrated locally (1.10.0/1.11.0), not qualified; Child Mission Invocation, Portals and Spawn Grants specified only.
+Built / specified / goal: the pre-rebuild chains, release, relay, exact linked exports, adoption and cancellation policy built and integrated locally (1.10.0/1.11.0), not qualified; Child Mission Invocation, Portals and Spawn Grants specified only.
 
 # Citations
 

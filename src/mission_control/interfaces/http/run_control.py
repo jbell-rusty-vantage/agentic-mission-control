@@ -32,13 +32,6 @@ from mission_control.application.execution.operations.unit_reconciliation import
     UnitReconciliationService,
 )
 from mission_control.application.execution.run_control_repository import RunControlRepository
-from mission_control.application.execution.run_launch import (
-    LAUNCH_PERMISSION,
-    RunLaunchReceipt,
-    RunLaunchRejected,
-    RunLaunchRequest,
-    RunLaunchService,
-)
 from mission_control.application.execution.service import (
     AdmissionPolicyRegistry,
     F1RunConfigurationVerifier,
@@ -320,19 +313,6 @@ async def get_unit_reconciliation_service(request: Request) -> UnitReconciliatio
         return service
 
 
-async def get_run_launch_service(request: Request) -> RunLaunchService:
-    """The governed API-to-Temporal launch (RRM-009); composed by the deployment
-    (`compose_runtime_control`) on `app.state.run_launch_service`."""
-
-    launcher = getattr(request.app.state, "run_launch_service", None)
-    if launcher is None:
-        raise HTTPException(
-            status_code=503,
-            detail="governed Temporal launch is not composed (RUN_CONTROL_TEMPORAL_ENABLED)",
-        )
-    return launcher
-
-
 def get_family_liability_hints(request: Request) -> FamilyLiabilityHints | None:
     """RRM-008 composed by RRM-009: the `liability_reconciled` hint to a cancelling family,
     attached by the deployment (`compose_runtime_control`); absent, the family's timer is
@@ -421,7 +401,6 @@ ArtifactSubmitter = Annotated[
     GenericArtifactSubmissionPort,
     Depends(get_generic_artifact_submitter),
 ]
-Launcher = Annotated[RunLaunchService, Depends(get_run_launch_service)]
 LiabilityHints = Annotated[FamilyLiabilityHints | None, Depends(get_family_liability_hints)]
 ChildUsageReconciliation = Annotated[
     AsyncChildUsageReconciliation, Depends(get_async_child_usage_reconciliation)
@@ -445,63 +424,6 @@ class AsyncChildUsageReconciliationReceipt(BaseModel):
 
     link: ParentAsyncSubagentLink
     liability_hint_sent: bool
-
-
-@router.post("/run-requests", response_model=AdmissionDecision, status_code=201)
-async def admit_run(
-    run_request: RunRequest, principal: Principal, service: Service
-) -> AdmissionDecision:
-    _authorize_scope(principal, run_request.request_scope)
-    if run_request.idempotency_issuer != principal.actor_id:
-        raise HTTPException(status_code=403, detail="idempotency issuer mismatch")
-    trusted_actor = _authorize_actor(
-        principal,
-        run_request.actor.actor_id,
-        run_request.actor.permissions,
-        run_request.actor.authority_refs,
-    )
-    if run_request.sponsorship_ref not in principal.sponsorship_refs:
-        raise HTTPException(status_code=403, detail="sponsorship was not granted")
-    if not set(run_request.approval_refs) <= principal.approval_refs:
-        raise HTTPException(status_code=403, detail="approval was not granted")
-    return await service.admit(
-        run_request.model_copy(update={"actor": trusted_actor, "requested_at": datetime.now(UTC)})
-    )
-
-
-@router.post("/runs/{run_id}/launch", response_model=RunLaunchReceipt, status_code=202)
-async def launch_run(
-    run_id: str, launch: RunLaunchRequest, principal: Principal, launcher: Launcher
-) -> RunLaunchReceipt:
-    """RRM-009: start the admitted run's `BellLabsRunWorkflow` from the facade. The family
-    input is verified against the admitted authority; a fork-derived run starts with its
-    parent and patched templates; a repeated launch of a pending run is idempotent."""
-
-    if launch.run_id != run_id:
-        raise HTTPException(status_code=422, detail="path and launch run ids differ")
-    _authorize_scope(principal, launch.request_scope)
-    granted = principal_permissions(principal)
-    if LAUNCH_PERMISSION not in granted:
-        raise HTTPException(status_code=403, detail=f"{LAUNCH_PERMISSION} permission required")
-    actor = ActorContext(
-        actor_id=principal.actor_id,
-        permissions=granted,
-        authority_refs=principal.authority_refs,
-    )
-    try:
-        return await launcher.launch(launch, actor)
-    except RunLaunchRejected as error:
-        status = 409 if error.retryable or error.code == "run_not_pending" else 422
-        from mission_control.application.prerequisites.preflight import PrerequisitesUnmet
-
-        if isinstance(error, PrerequisitesUnmet):
-            raise HTTPException(
-                status_code=422,
-                detail={"code": error.code, "report": error.report.model_dump(mode="json")},
-            ) from error
-        raise HTTPException(
-            status_code=status, detail={"code": error.code, "message": error.message}
-        ) from error
 
 
 @router.post("/runs/{run_id}/commands", response_model=CommandResult)

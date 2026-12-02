@@ -16,9 +16,6 @@ from mission_control.adapters.postgres.capability.capability_search_repository i
 from mission_control.adapters.postgres.control_plane.definition_repository import (
     PostgresDefinitionRepository,
 )
-from mission_control.adapters.postgres.coordinator.coordinator_audit_repository import (
-    PostgresCoordinatorAuditSink,
-)
 from mission_control.adapters.postgres.coordinator.workflow_result_repository import (
     PostgresWorkflowResultRepository,
 )
@@ -42,19 +39,6 @@ from mission_control.application.coordinator.coordinator_facade import (
     RunResourceReader,
     RuntimeReadinessPort,
 )
-from mission_control.application.coordinator.coordinator_launch import (
-    AdmissionPort,
-    AdmissionPreviewPort,
-    BoundLaunchDispatcherPort,
-    CompilerPort,
-    CoordinatorLaunchPreparationService,
-    CoordinatorWorkflowLaunchService,
-    LaunchTicketRepository,
-    RuntimePlanPreparer,
-    RuntimePlanRequirement,
-    SemanticBindingProvider,
-    WorkflowSubmissionPort,
-)
 from mission_control.application.coordinator.coordinator_results import (
     CoordinatorResultService,
     RunProjectionPort,
@@ -64,7 +48,6 @@ from mission_control.application.coordinator.coordinator_run_resources import (
 )
 from mission_control.application.programs.orchestration_binding_repository import (
     RunSemanticInputBindingRepository,
-    RunSemanticInputBindingService,
 )
 from mission_control.bootstrap.settings import Settings
 from mission_control.domain.authoring.contracts import (
@@ -101,62 +84,22 @@ class ReadOnlyCoordinatorRuntimeReadiness:
 
 
 @dataclass(frozen=True)
-class CoordinatorLaunchProductionInputs:
-    """One exact provider graph shared by preparation and post-admission launch."""
-
-    compiler: CompilerPort
-    admission_preview: AdmissionPreviewPort
-    admission: AdmissionPort
-    tickets: LaunchTicketRepository
-    dispatcher: BoundLaunchDispatcherPort
-    submissions: WorkflowSubmissionPort
-    semantic_bindings: SemanticBindingProvider
-    runtime_plans: RuntimePlanPreparer
-    binding_service: RunSemanticInputBindingService
-
-    def build(
-        self,
-    ) -> tuple[CoordinatorLaunchPreparationService, CoordinatorWorkflowLaunchService]:
-        preparation = CoordinatorLaunchPreparationService(
-            compiler=self.compiler,
-            admission=self.admission_preview,
-            tickets=self.tickets,
-            semantic_bindings=self.semantic_bindings,
-            runtime_plans=self.runtime_plans,
-            runtime_plan_requirement=RuntimePlanRequirement.REQUIRE_RUN_PLAN_V3,
-        )
-        launcher = CoordinatorWorkflowLaunchService(
-            tickets=self.tickets,
-            admission=self.admission,
-            dispatcher=self.dispatcher,
-            submissions=self.submissions,
-            semantic_bindings=self.semantic_bindings,
-            binding_service=self.binding_service,
-            runtime_plan_requirement=RuntimePlanRequirement.REQUIRE_RUN_PLAN_V3,
-        )
-        return preparation, launcher
-
-
-@dataclass(frozen=True)
 class CoordinatorProductionDependencies:
     """Deployment-owned dependencies that cannot be safely inferred."""
 
+    audit: CoordinatorAuditSink
     readiness: RuntimeReadinessPort
     coordinator_skill: DefinitionSelector
     prompt_bindings: Mapping[str, ExactDefinitionRef]
     discovery: ExternalCapabilityDiscoveryService | None = None
     inspections: ExternalCandidateInspectionService | None = None
     inspection_reports: InspectionReportReader | None = None
-    launch: CoordinatorLaunchProductionInputs | None = None
-    preparation: CoordinatorLaunchPreparationService | None = None
-    launcher: CoordinatorWorkflowLaunchService | None = None
     results: CoordinatorResultService | None = None
     run_projections: RunProjectionPort | None = None
     launch_contexts: LaunchContextProvider | None = None
     run_resources: RunResourceReader | None = None
     run_bindings: RunSemanticInputBindingRepository | None = None
     payloads: CatalogPayloadReader | None = None
-    audit: CoordinatorAuditSink | None = None
     catalog_authorization: CatalogAuthorizationPort | None = None
 
 
@@ -173,22 +116,11 @@ def build_production_coordinator_facade(
         raise ValueError("MISSION_CONTROL_CATALOG_SCOPE must identify the trusted installation")
     if settings.external_capability_discovery_enabled and dependencies.discovery is None:
         raise ValueError("external discovery requires an explicitly mounted discovery service")
-    if dependencies.launch is not None and (
-        dependencies.preparation is not None or dependencies.launcher is not None
-    ):
-        raise ValueError(
-            "provide either coordinator launch production inputs or prebuilt launch "
-            "services, not both"
-        )
     if dependencies.results is not None and dependencies.run_projections is not None:
         raise ValueError(
             "provide either a prebuilt coordinator result service or a Run "
             "Projection port for production result composition, not both"
         )
-    preparation = dependencies.preparation
-    launcher = dependencies.launcher
-    if dependencies.launch is not None:
-        preparation, launcher = dependencies.launch.build()
     results = dependencies.results
     if results is None and dependencies.run_projections is not None:
         results = CoordinatorResultService(
@@ -235,13 +167,11 @@ def build_production_coordinator_facade(
             external_discovery_enabled=settings.external_capability_discovery_enabled,
             coordinator_launch_enabled=settings.coordinator_launch_enabled,
         ),
-        audit=dependencies.audit or PostgresCoordinatorAuditSink(application_postgres_pool),
+        audit=dependencies.audit,
         catalog_authorization=dependencies.catalog_authorization,
         discovery=discovery,
         inspections=dependencies.inspections,
         inspection_reports=dependencies.inspection_reports,
-        preparation=preparation,
-        launcher=launcher,
         results=results,
         launch_contexts=dependencies.launch_contexts,
         run_resources=run_resources,

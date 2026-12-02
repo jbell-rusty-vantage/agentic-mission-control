@@ -11,7 +11,6 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from mission_control.domain.authoring.compiler import compile_effective_run_configuration
     from mission_control.domain.authoring.contracts import (
         EffectiveRunConfiguration,
         ExactDefinitionRef,
@@ -20,7 +19,6 @@ if TYPE_CHECKING:
 _EXPORTS = {
     "EffectiveRunConfiguration": "mission_control.domain.authoring.contracts",
     "ExactDefinitionRef": "mission_control.domain.authoring.contracts",
-    "compile_effective_run_configuration": "mission_control.domain.authoring.compiler",
 }
 
 
@@ -34,5 +32,4 @@ def __getattr__(name: str) -> Any:
 __all__ = [
     "EffectiveRunConfiguration",
     "ExactDefinitionRef",
-    "compile_effective_run_configuration",
 ]

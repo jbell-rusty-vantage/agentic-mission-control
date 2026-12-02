@@ -7,6 +7,26 @@ tags: [mission-control, operations]
 # Configured Mission Control API
 
 **Since MCB-3:** Mission Control starts with `./dev up` (the local stack, the installer and 01's four processes; `./dev restart <process>` starts one again), each process answers `GET /healthz`, and the owner's credential is the `missionctl` profile the installer writes (`mission-control install --mint` mints a new one). The API process is `mission_control.bootstrap.api_process` (01, 7.8).
+
+### Check, approve and start a workflow
+
+On the installed stack, `mission-control install --mint --agent build` writes the
+`belllabs-local-build` profile and prints the agent principal ID. Use that profile to
+check the manifest. Send its bytes and a JSON request with `workflow_id`, `lock_hash`,
+and `inputs` to `POST /v1/acts/submit` as multipart fields `manifest` and `request`.
+Read the pending run and its plan through `show_run` and `show_launch_plan`.
+
+The person reviews the displayed plan. To approve one start, the owner posts the
+approval ID, `answer` of `yes`, configuration hash, plan hash and renderer version 1
+to `/v1/acts/approve` with the owner credential. The agent posts the run ID to
+`/v1/acts/start`. If Temporal was unavailable after the database committed the start,
+repeat with the same request ID. `show_run` reports the recorded start time.
+
+The local F1 proof uses the MCB-10 test catalog and Provider table. The release
+qualifications belong to MCB-13.
+
+### Earlier configured API
+
 The rest of this guide describes today's `mission_control.bootstrap.api:create_app`, which waits
 on the waiting list for its owners.
 

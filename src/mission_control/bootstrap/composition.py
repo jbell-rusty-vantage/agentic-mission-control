@@ -33,7 +33,6 @@ from mission_control.adapters.postgres.control_plane.manifest_submission import 
     PostgresManifestSubmissionRepository,
 )
 from mission_control.adapters.postgres.frames.repository import PostgresFrameRepository
-from mission_control.adapters.postgres.frames.transcript_projection import PostgresRunMissionIds
 from mission_control.adapters.postgres.frames.transcript_reads import (
     PostgresFamilyFactsReader,
     PostgresMissionEventReader,
@@ -45,12 +44,6 @@ from mission_control.adapters.postgres.operations.checkpoint_lineage import (
 )
 from mission_control.adapters.postgres.operations.cognition_points import (
     PostgresCognitionPointRepository,
-)
-from mission_control.adapters.postgres.orchestration.stagegraph_repository import (
-    PostgresStageGraphOperationTemplateRepository,
-)
-from mission_control.adapters.postgres.run_control.cluster_bindings import (
-    PostgresRunClusterBindings,
 )
 from mission_control.adapters.postgres.run_control.inspection_repository import (
     PostgresBudgetViewReader,
@@ -98,7 +91,6 @@ from mission_control.application.execution.operations.unit_reconciliation import
     UnitReconciliationNudge,
 )
 from mission_control.application.execution.run_launch import (
-    RunLaunchService,
     RunWorkflowSubmitter,
     TemporalClusterIdentity,
 )
@@ -120,15 +112,10 @@ from mission_control.application.installations.registry import (
     VerifiedApplicationIdentity,
     request_scope,
 )
-from mission_control.application.missions.admission import MissionAdmissionService
 from mission_control.application.missions.inspection import InspectionSources
 from mission_control.application.missions.runtime import MissionControlRuntimeService
 from mission_control.application.missions.service import MissionControlService
 from mission_control.application.ports.payloads import ContentAddressedPayloadStore
-from mission_control.application.prerequisites.preflight import (
-    StoredPrerequisiteLaunchGuard,
-)
-from mission_control.application.programs.fork_templates import StageGraphForkTemplateDerivation
 from mission_control.application.recovery.closed_workflow import (
     ClosedWorkflowObserver,
     ClosedWorkflowRecovery,
@@ -160,11 +147,9 @@ from mission_control.bootstrap.common_installation import (
     inspect_common_installation,
     verify_pool_role,
 )
-from mission_control.bootstrap.launch_promises import compose_launch_promises
 from mission_control.bootstrap.operation_recovery_composition import (
     compose_postgres_operation_recovery,
 )
-from mission_control.bootstrap.prerequisites import compose_prerequisite_preflight
 from mission_control.bootstrap.settings import Settings, get_settings
 from mission_control.domain.authoring.extensions import ExtensionRegistry
 from mission_control.domain.resolution.resolved import KnowledgePortBinding
@@ -179,8 +164,6 @@ class MissionApplicationServices:
     run_control: RunControlService
     lifecycle: MissionControlService
     runtime: MissionControlRuntimeService
-    admission: MissionAdmissionService
-    launch: RunLaunchService | None
     delivery: BoundaryCommandDeliveryService | None
     snapshots: RunSnapshotService
     forks: SemanticForkService
@@ -354,35 +337,6 @@ async def compose_application_services(
     recovery = compose_postgres_operation_recovery(
         runtime_pool, run_control=run_control, nudge=nudge, verifier=checkpoint_verifier
     )
-    launch = (
-        RunLaunchService(
-            prerequisites=StoredPrerequisiteLaunchGuard(
-                PostgresManifestSubmissionRepository(runtime_pool).run_subscriptions,
-                compose_prerequisite_preflight(runtime_pool, binding=binding),
-                runtime_templates=PostgresManifestSubmissionRepository(
-                    runtime_pool
-                ).runtime_templates,
-            ),
-            run_control=run_control,
-            submitter=submitter,
-            forks=fork_receipts,
-            materializations=materializations,
-            fork_templates=StageGraphForkTemplateDerivation(
-                PostgresStageGraphOperationTemplateRepository(runtime_pool)
-            ),
-            # FT-C4: the root starts with the ledger mission as `mc_mission_id`.
-            mission_ids=PostgresRunMissionIds(runtime_pool),
-            # OVE-166 / WI-02: the admitted named promises are registered before the submit.
-            promises=compose_launch_promises(runtime_pool),
-            # MP-22: the run is bound to this cluster before its first submit.
-            cluster_bindings=(
-                PostgresRunClusterBindings(runtime_pool) if cluster is not None else None
-            ),
-            cluster=cluster,
-        )
-        if submitter is not None
-        else None
-    )
     # FT-F1 / MP-15: one mailbox service per tenant; the coordinator inbox prompts through it.
     mailbox = MailboxDeliveryService(PostgresCommandMailbox(runtime_pool), run_control)
     result = MissionApplicationServices(
@@ -470,8 +424,6 @@ async def compose_application_services(
                 else None
             ),
         ),
-        admission=MissionAdmissionService(run_control, request_scope=scope, launch_service=launch),
-        launch=launch,
         delivery=delivery,
         snapshots=snapshots,
         forks=forks,

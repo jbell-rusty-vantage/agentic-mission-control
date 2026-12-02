@@ -7,11 +7,13 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from mission_control.application.authoring.manifest_launch_inputs import ManifestLaunchBindingError
-from mission_control.application.authoring.manifest_service import ManifestPermissionDenied
+from mission_control.application.authoring.manifest_service import (
+    ManifestLifecyclePort,
+    ManifestPermissionDenied,
+)
 from mission_control.application.authoring.manifest_submit import (
     ManifestBlocked,
     ManifestIdempotencyConflict,
-    ManifestSubmitService,
     SubmitRequest,
     TenantNotProvisioned,
 )
@@ -23,7 +25,7 @@ from mission_control.domain.policies.contracts import ActorContext
 
 @dataclass(frozen=True)
 class ResolvedLaunch:
-    lifecycle: ManifestSubmitService
+    lifecycle: ManifestLifecyclePort
     actor: ActorContext
     manifest_yaml: str
     sponsorship_refs: frozenset[str]

@@ -1,5 +1,5 @@
-from mission_control.application.coordinator.coordinator_launch import SemanticBindingProvider
 from mission_control.application.coordinator.coordinator_semantic_bindings import (
+    SemanticBindingProvider,
     WorkflowSemanticBindingProviderRouter,
 )
 

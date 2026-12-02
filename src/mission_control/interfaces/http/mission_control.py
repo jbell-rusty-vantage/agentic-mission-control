@@ -24,7 +24,6 @@ from mission_control.application.installations.registry import (
     VerifiedApplicationIdentity,
     request_scope,
 )
-from mission_control.application.missions.admission import MissionAdmissionService
 from mission_control.application.missions.runtime import MissionControlRuntimeService
 from mission_control.application.missions.service import MissionControlService
 from mission_control.application.recovery.run_forks import ForkSnapshotNotFound
@@ -34,11 +33,6 @@ from mission_control.application.subscriptions.coordinator_service import (
 from mission_control.application.subscriptions.launcher import (
     LauncherInbox,
     LaunchNotify,
-    subscribe_launcher,
-)
-from mission_control.contracts.admission_contracts import (
-    MissionAdmissionRequest,
-    MissionLaunchRequest,
 )
 from mission_control.contracts.contracts import (
     MissionCommandReceipt,
@@ -71,12 +65,14 @@ from mission_control.domain.policies.errors import (
     RunVersionConflict,
 )
 from mission_control.domain.policies.forks import ForkRejected, RunSnapshotManifest
+from mission_control.domain.surface.edge_types import PrincipalKind
 
 router = APIRouter(prefix="/v1/applications/{application_id}", tags=["mission-control"])
 
 
 class MissionPrincipal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+    kind: PrincipalKind
     installation_id: UUID
     application_id: str = Field(min_length=1)
     tenant_id: UUID
@@ -237,24 +233,6 @@ def get_runtime_service(
 
 
 RuntimeService = Annotated[MissionControlRuntimeService, Depends(get_runtime_service)]
-
-
-def get_admission_service(
-    application_id: str,
-    request: Request,
-    principal: Principal,
-) -> MissionAdmissionService:
-    authorize_application(application_id, request, principal)
-    registry = getattr(request.app.state, "mission_control_admission_services", {})
-    service = registry.get((principal.installation_id, application_id, principal.tenant_id))
-    if not isinstance(service, MissionAdmissionService):
-        raise HTTPException(status_code=503, detail={"code": "admission_services_unavailable"})
-    if service.request_scope != principal_request_scope(principal):
-        raise HTTPException(status_code=503, detail={"code": "service_scope_mismatch"})
-    return service
-
-
-AdmissionService = Annotated[MissionAdmissionService, Depends(get_admission_service)]
 
 
 def launcher_inbox_service(
@@ -558,62 +536,3 @@ async def closed_workflow_recovery_result(
     if result is None:
         raise HTTPException(status_code=404, detail={"code": "resource_not_found"})
     return {"application_id": principal.application_id, "result": result.model_dump(mode="json")}
-
-
-@router.post(
-    "/run-requests",
-    response_model=ScopedAdmissionDecision,
-    dependencies=[Depends(require_strict_json_body)],
-)
-async def admit_run(
-    body: MissionAdmissionRequest,
-    response: Response,
-    principal: Principal,
-    service: AdmissionService,
-    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-) -> dict[str, Any]:
-    if idempotency_key is not None and idempotency_key != str(body.request_id):
-        raise HTTPException(status_code=409, detail={"code": "idempotency_key_mismatch"})
-    try:
-        decision = await service.admit(
-            body,
-            principal.actor,
-            sponsorship_refs=principal.sponsorship_refs,
-            approval_refs=principal.approval_refs,
-        )
-    except _EXPECTED_ERRORS as exc:
-        raise _error(exc) from None
-    response.status_code = 201 if decision.status == "accepted" else 422
-    return {
-        "application_id": principal.application_id,
-        "admission": decision.model_dump(mode="json"),
-    }
-
-
-@router.post(
-    "/runs/{run_id}/launch",
-    response_model=ScopedLaunchReceipt,
-    status_code=202,
-    dependencies=[Depends(require_strict_json_body)],
-)
-async def launch_run(
-    run_id: str,
-    body: MissionLaunchRequest,
-    request: Request,
-    principal: Principal,
-    service: AdmissionService,
-    notify: NotifyQuery = "inbox",
-) -> dict[str, Any]:
-    # SPEC-04 §6: the launcher's inbox exists before the launch, so no event precedes it.
-    inbox = await subscribe_launcher(
-        launcher_inbox_service(request, principal), run_id, principal.actor, notify=notify
-    )
-    try:
-        receipt = await service.launch(run_id, body, principal.actor)
-    except _EXPECTED_ERRORS as exc:
-        raise _error(exc) from None
-    return {
-        "application_id": principal.application_id,
-        **receipt.model_dump(mode="json"),
-        "coordinator_inbox": inbox.model_dump(mode="json"),
-    }

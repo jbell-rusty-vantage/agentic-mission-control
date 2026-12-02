@@ -14,7 +14,6 @@ from uuid import UUID
 
 import asyncpg
 
-from mission_control.adapters.auth.jwt import ApplicationAuthentication
 from mission_control.adapters.postgres.frames.repository import PostgresFrameRepository
 from mission_control.adapters.postgres.ingress_drainer import (
     PostgresIngressDrainStore,
@@ -22,8 +21,6 @@ from mission_control.adapters.postgres.ingress_drainer import (
 )
 from mission_control.adapters.postgres.lanes.execution_state import PostgresLaneExecutionStateStore
 from mission_control.adapters.postgres.run_control.canonical import SCOPE, begin
-from mission_control.application.authoring.manifest_service import MissionManifestService
-from mission_control.application.authoring.manifest_submit import ManifestSubmitService
 from mission_control.application.frames.writer import FrameWriter
 from mission_control.application.signals.drainer import (
     DrainDeferred,
@@ -32,111 +29,24 @@ from mission_control.application.signals.drainer import (
     IngressDrainer,
     write_signal,
 )
-from mission_control.application.signals.launch import RemoteMissionLauncher, ResolvedLaunch
 from mission_control.contracts.identities import (
     mission_operation_id,
     mission_root_id,
-    parse_request_scope,
 )
 from mission_control.domain.execution.bindings import ProviderExecutionBinding
 from mission_control.domain.execution.history_reconciliation import HistoryDeferred, HistoryRequest
 from mission_control.domain.execution.lanes import CursorExecutionBinding
-from mission_control.domain.policies.contracts import ActorContext
-
-
-class ProductionLaunchResolver:
-    def __init__(
-        self,
-        pool: asyncpg.Pool,
-        authentication: ApplicationAuthentication,
-        services: Mapping[str, MissionManifestService],
-        manifests: Mapping[str, str],
-    ) -> None:
-        self._pool, self._authentication = pool, authentication
-        self._services, self._manifests = services, manifests
-
-    async def resolve(self, item: DrainItem) -> ResolvedLaunch:
-        if item.request_scope is None or not item.credential_ref.startswith("credential:"):
-            raise DrainRejected("invalid_launch_credential")
-        scope = parse_request_scope(item.request_scope)
-        binding = self._authentication.binding
-        if (
-            scope.installation_id != binding.installation_id
-            or scope.application_id != binding.application_id
-        ):
-            raise DrainRejected("cross_scope_launch")
-        async with self._pool.acquire() as connection, connection.transaction():
-            args = await begin(connection, item.request_scope)
-            row = await connection.fetchrow(
-                f"""SELECT purpose, scopes, context, expires_at, revoked_at, created_by_actor_ref
-                FROM mission_control.ingress_credential
-                WHERE {SCOPE} AND credential_id=$4""",
-                *args,
-                UUID(item.credential_ref.removeprefix("credential:")),
-            )
-        if (
-            row is None
-            or row["purpose"] != "mission_request"
-            or "mission:request" not in row["scopes"]
-        ):
-            raise DrainRejected("invalid_launch_credential")
-        if row["revoked_at"] is not None or row["expires_at"] <= datetime.now(UTC):
-            raise DrainRejected("expired_or_revoked_launch")
-        context = json.loads(row["context"]) if isinstance(row["context"], str) else row["context"]
-        ref = item.payload.get("manifest_ref")
-        if (
-            not isinstance(ref, str)
-            or ref not in context.get("manifest_refs", [])
-            or ref not in self._manifests
-        ):
-            raise DrainRejected("manifest_not_allowed")
-
-        grant = next(
-            (
-                g
-                for g in self._authentication.grants
-                if g.actor_id == row["created_by_actor_ref"] and scope.tenant_id in g.tenant_ids
-            ),
-            None,
-        )
-        if grant is None:
-            raise DrainRejected("launch_actor_grant_missing")
-        service = self._services.get(item.request_scope)
-        if service is None or not isinstance(service.lifecycle, ManifestSubmitService):
-            raise DrainRejected("launch_service_unavailable")
-        return ResolvedLaunch(
-            service.lifecycle,
-            ActorContext(
-                actor_id=grant.actor_id,
-                permissions=grant.permissions,
-                authority_refs=grant.authority_refs,
-            ),
-            bind_remote_inputs(self._manifests[ref], item.payload.get("inputs", {})),
-            grant.sponsorship_refs,
-            grant.approval_refs,
-        )
-
-    async def preflight(self, launch: ResolvedLaunch) -> None:
-        service = self._services[launch.lifecycle.request_scope]
-        report = await service.preflight(
-            launch.manifest_yaml,
-            actor_id=launch.actor.actor_id,
-            permissions=launch.actor.permissions,
-        )
-        if not report.ready:
-            raise DrainRejected("launch_prerequisites_unmet")
 
 
 class ProductionIngressEffects:
     def __init__(
         self,
         pool: asyncpg.Pool,
-        launcher: RemoteMissionLauncher,
         client: Any,
         request_scopes: tuple[str, ...],
         artifact_custody: Any = None,
     ) -> None:
-        self._pool, self._launcher = pool, launcher
+        self._pool = pool
         self._client, self._scopes = client, request_scopes
         self._custody = artifact_custody
         self._frames = PostgresFrameRepository(pool)
@@ -144,7 +54,7 @@ class ProductionIngressEffects:
 
     async def persist(self, item: DrainItem) -> Mapping[str, Any]:
         if item.kind == "mission_request":
-            return await self._launcher.admit(item)
+            raise DrainRejected("use_check_submit_and_person_approval_before_start")
         if item.kind.startswith("webhook."):
             request = self._stored_history_request(item)
             if request is None:
@@ -361,22 +271,18 @@ def compose_ingress_drainer(
     claim_pool: asyncpg.Pool,
     runtime_pool: asyncpg.Pool,
     request_scope: str,
-    authentication: ApplicationAuthentication,
-    manifest_services: Mapping[str, MissionManifestService],
-    manifests: Mapping[str, str],
+    request_scopes: tuple[str, ...],
     temporal_client: Any,
     artifact_custody: Any = None,
 ) -> IngressDrainer:
     if claim_pool is runtime_pool:
         raise ValueError("ingress claims require a separate pool from runtime effects")
-    resolver = ProductionLaunchResolver(runtime_pool, authentication, manifest_services, manifests)
     return IngressDrainer(
         PostgresIngressDrainStore(claim_pool, request_scope),
         ProductionIngressEffects(
             runtime_pool,
-            RemoteMissionLauncher(resolver),
             temporal_client,
-            tuple(manifest_services),
+            request_scopes,
             artifact_custody,
         ),
     )

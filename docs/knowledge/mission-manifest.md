@@ -2,7 +2,7 @@
 type: Concept
 category: domain-model
 title: Mission Manifest
-description: The Mission Manifest YAML authoring surface (mission/v1 and mission/v2) as the one place a workflow is declared at the four levels (program behaviors and links, output promises, input bindings, per-node environment), how it lowers to a MissionDefinition and a family, the compile, submit and start verbs, lane admission and the launch bindings start needs.
+description: The Mission Manifest YAML authoring surface (mission/v1 and mission/v2) as the one place a workflow is declared at the four levels (program behaviors and links, output promises, input bindings, per-node environment), how it lowers to a MissionDefinition and a family, the earlier family compiler and lane bindings, and the installed checked submission and approval flow.
 tags: [mission-control, authoring, manifest, compile, lowering, implementation]
 aliases: [mission.yml, mission/v2, manifest lowering, MissionDefinition, manifest compile submit start]
 questions:
@@ -11,13 +11,17 @@ questions:
   - What does each manifest root behavior lower to?
   - Why does start fail with 409 start_unavailable?
   - Where do I search for capabilities and lanes before authoring?
-updated: 2026-11-16
+updated: 2026-12-02
 ---
 
 # Mission Manifest
 
+For the installed workflow, check the manifest, pass its bytes and lock hash to `submit`, review the sealed plan, obtain a person's approval and call `start`. See the [launch walkthrough](authoring.md#installed-launch-flow).
+
+## Earlier family manifest model
+
 The [Mission Manifest](../../GLOSSARY.md) (`mission.yml`, `manifest: mission/v1` or `mission/v2`, schema `mc.mission_manifest.v1`,
-exported by `missionctl mission schema`) is the human and coordinator authoring surface for one mission or for `missions`
+defined by the family authoring schema) is the human and coordinator authoring surface for one mission or for `missions`
 plus `links` (a chain, [mission chains](mission-chains.md)). It compiles into a [Mission Definition](../../GLOSSARY.md) and is
 never the committed revision. It is parsed with YAML 1.2 core scalars; duplicate keys, floats and unknown keys are
 rejected; every failure is a `(code, JSON pointer, message)` triple (`domain/authoring/manifest.py`). ADR-0022, ADR-0034,
@@ -59,28 +63,16 @@ model profile (a Model Catalog row such as `producer.default`, never a raw model
 sandbox, capabilities by `search` or `pin`, MCP servers, skills, subagents, hooks, `provider_options`. Resolution runs
 through the single seam of ADR-0063 ([agent configuration](agent-configuration.md), [capabilities](capabilities.md)).
 
-- **compile** (`application/authoring/manifest_service.py`, `POST /missions:compile`, `missionctl mission compile`, MCP
-  `mission_manifest_compile`) is deterministic and persists nothing: checks `application` against the authenticated scope,
-  expands plugins, resolves every `search` through [Hybrid Search](capabilities.md) to the top admitted hit
-  (`CAPABILITY_UNAVAILABLE` when none, `ambiguous_search` within 0.05) and every `pin` to its exact row (`CAPABILITY_DRIFT`),
-  computes effective environments, validates lane host support (a static `V2_LANE_BEHAVIORS` table derived from each lane's
-  declared family support), hook events, coverage, budgets and depth, and compiles through the control plane against a
-  dry-run overlay. Output: the Validation Report plus `mc.manifest_resolution.v1`. `--offline` runs only the structure compile.
-- **submit** (`manifest_submit.py`, `POST /missions:submit`, MCP `mission_manifest_submit`, grants `workflow_run.admit` or
-  `mission.author`) refuses on blockers, publishes lowered definitions and the Effective Run Configuration
-  (content-addressed, idempotent), builds the Run Request as ordinary admission does and commits revision, typed
-  definition rows, authoring provenance and the admitted run (or the chain with its first run) in one transaction
-  (`adapters/postgres/control_plane/manifest_submission.py`). Idempotent on `request_id`; never starts anything.
-- **start** (`POST /missions:start`, `missionctl mission start`, MCP `mission_run_start`, grants `workflow_run.start` or
-  `mission.start`) registers `controls.subscriptions` and launches through `RunLaunchService`, writing `mc_mission_id` to the root.
+The earlier family compiler resolves catalog pins and searches, effective environments, host support,
+coverage, budgets and depth. Its deployment bindings belong to that family implementation.
 
-**Start needs a deployment bindings file (B1, MP-02).** `ManifestLaunchInputAuthor` (`application/authoring/manifest_launch_inputs.py`,
-composed by `bootstrap/manifests.py` for the API and the worker's chain relay) resolves each node's effective environment against the
+`ManifestLaunchInputAuthor` (`application/authoring/manifest_launch_inputs.py`,
+constructed in `bootstrap/manifests.py`) resolves each node's effective environment against the
 operator-reviewed `mc.manifest_launch_bindings.v1` file at `MANIFEST_LAUNCH_BINDINGS_PATH` (Deep Agent profile scaffold and
 placement, `model_profiles`, `sandbox_profiles`, catalog `capabilities` to exact MCP/Skill/tool components) and persists one
 template per stage or Goal Loop role under `semantic-input:manifest:{run_id}`. Anything without an exact binding (a provider
 lane without a `providers` entry, an unbound model, sandbox or capability, a missing credential name, hook scripts, plugins,
-context bundles) fails `409 start_unavailable` before dispatch, at its pointer. Which pinned model serves each catalog row,
+context bundles) raises a family binding refusal before dispatch, at its pointer. Which pinned model serves each catalog row,
 which sandbox backs `research.standard`, and which secret refs each lane may use are owner decisions in that file. Subagent
 profiles and lane-keyed `provider_options` adapt per lane ([Deep Agents lane](deep-agents-lane.md)).
 
@@ -116,7 +108,7 @@ frozen in the template as the one host-assembled instruction segment (`host:purp
 source, class and header; its digest travels in each attempt's bound `prompt_sources`. Every lane reads it first in its
 instruction channel ([instruction layering](instruction-layering.md), [Deep Agents lane](deep-agents-lane.md#instruction-channel)).
 
-Built / specified / goal: compile, submit and start for Stage Graph and Goal Loop roots built and tested on PostgreSQL and Temporal, integrated on paid Deep Agents fixtures; the brief and the Purpose Card are built, unit-tested and observed in two paid Deep Agents Stage Graph runs on the local AI Engineer installation (2026-11-16, [Deep Agents CHANGES](../specs/provider-consolidation-2026-10/providers/deep_agents/CHANGES.md)), with no other lane and no Goal Loop run; Swarm and EO nodes parse and are refused at compile (`behavior_not_built`, OVE-215); mid-run manifest mutation is a goal ([revisions](revisions.md)).
+Historical family evidence: the brief and the Purpose Card are built, unit-tested and observed in two paid Deep Agents Stage Graph runs on the local AI Engineer installation (2026-11-16, [Deep Agents CHANGES](../specs/provider-consolidation-2026-10/providers/deep_agents/CHANGES.md)), with no other lane and no Goal Loop run; Swarm and EO nodes parse and are refused at compile (`behavior_not_built`, OVE-215); mid-run manifest mutation is a goal ([revisions](revisions.md)).
 
 # Citations
 
@@ -125,7 +117,7 @@ Built / specified / goal: compile, submit and start for Stage Graph and Goal Loo
 - Code: [manifest schema](../../src/mission_control/domain/authoring/manifest.py), [mission/v2](../../src/mission_control/domain/authoring/manifest_v2.py),
   [v2 admission](../../src/mission_control/application/authoring/manifest_v2_admission.py), [definition](../../src/mission_control/domain/authoring/mission_definition.py),
   [lowering](../../src/mission_control/domain/authoring/manifest_lowering.py), [compile](../../src/mission_control/application/authoring/manifest_service.py),
-  [submit and start](../../src/mission_control/application/authoring/manifest_submit.py), [launch author](../../src/mission_control/application/authoring/manifest_launch_inputs.py),
+  [family launch binding contracts](../../src/mission_control/application/authoring/manifest_submit.py), [launch author](../../src/mission_control/application/authoring/manifest_launch_inputs.py),
   [provider launch](../../src/mission_control/application/authoring/provider_launch.py), [composition](../../src/mission_control/bootstrap/manifests.py),
   [PostgreSQL submit](../../src/mission_control/adapters/postgres/control_plane/manifest_submission.py), [routes](../../src/mission_control/interfaces/http/missions.py),
   [MCP tools](../../src/mission_control/interfaces/mcp/mission_tools.py), [brief](../../src/mission_control/domain/authoring/brief.py),

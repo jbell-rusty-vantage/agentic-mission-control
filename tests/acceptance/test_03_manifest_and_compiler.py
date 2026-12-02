@@ -18,12 +18,14 @@ from tests.acceptance.check_result_database import (
     check_result_database_walk,
 )
 from tests.acceptance.check_stopped_store import stopped_store_walk
+from tests.acceptance.launch_walk import install
 from tests.acceptance.test_01_architecture import (
     ROOT,
     bearer,
     mcp,
     missionctl,
     owner_token,
+    profile_path,
     read_env,
     run_dev,
     stack_module,
@@ -80,12 +82,14 @@ def seed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         restart()
 
 
-def api(command: str, manifest: bytes, **fields: str) -> httpx.Response:
+def api(
+    command: str, manifest: bytes, *, token: str | None = None, **fields: object
+) -> httpx.Response:
     settings = read_env()
-    mode = "acts" if command == "check" else "reads"
+    mode = "acts" if command in ("check", "submit") else "reads"
     return httpx.post(
         f"{settings['MC_API_URL']}/v1/{mode}/{command}",
-        headers=bearer(owner_token(settings)),
+        headers=bearer(token or owner_token(settings)),
         files={
             "manifest": ("manifest.yaml", manifest),
             "request": (None, json.dumps(fields), "application/json"),
@@ -352,3 +356,184 @@ def test_f1_check_through_missionctl(tmp_path: Path) -> None:
             print(cli.stdout.rstrip())
     finally:
         restart()
+
+
+def submit(document: bytes, checked: dict, *, token: str | None = None, **fields: object) -> dict:
+    request = {
+        "workflow_id": checked["workflow_id"],
+        "lock_hash": checked["lock"]["hash"],
+        "inputs": {"topic": "SDK versions"},
+        **fields,
+    }
+    return api("submit", document, token=token, **request).json()
+
+
+async def sealed_product(run: dict) -> dict:
+    from mission_control.bootstrap.process_settings import read_settings
+    from mission_control.bootstrap.serving import object_storage_of
+
+    env = read_env()
+    installation = yaml.safe_load(
+        await asyncio.to_thread(Path(env["MC_INSTALLATION_FILE"]).read_bytes)
+    )
+    tenant = installation["tenant"]
+    scope = Scope(TenantId(UUID(tenant["id"])), tenant["application"])
+    pool = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
+    blobs, _, close = object_storage_of("api", read_settings("api", env), pool)
+    try:
+        (view,) = await reads.launch_view(pool, scope, UUID(run["run_id"]))
+        assert view.configuration_hash == run["configuration_hash"] and view.run_status == "pending"
+        config = json.loads(await blobs.get(scope.tenant, view.document_hash))
+        return json.loads(await blobs.get(scope.tenant, config["stable"]["compile_product_hash"]))
+    finally:
+        await close()
+        await pool.close()
+
+
+def test_ac_7_submit_checked_graph(seed: Path) -> None:
+    doc = F0.read_bytes()
+    checked = check(doc)
+    envelope = submit(doc, checked)
+    product = asyncio.run(sealed_product(envelope["reply"]))
+    assert len(product["transfer_table"]) == 2 and not product["graph"]["ceilings"]
+    assert "@latest" not in json.dumps(product["graph"])
+    assert checked["forecast_hash"] is None and checked["lock"]["count"] == 6
+
+
+def assert_unsealed(envelope: dict, code: str, where: str = "") -> dict:
+    from mission_control.domain.launch.launch_ids import run_id_for
+
+    (finding,) = envelope["refusals"]
+    assert (finding["code"], finding["where"]) == (code, where)
+    env = read_env()
+    tenant = yaml.safe_load(Path(env["MC_INSTALLATION_FILE"]).read_bytes())["tenant"]
+    run_id = run_id_for(TenantId(UUID(tenant["id"])), envelope["request_id"])
+    response = httpx.post(
+        f"{env['MC_API_URL']}/v1/reads/show_run",
+        json={"run_id": str(run_id)},
+        headers=bearer(owner_token(env)),
+        timeout=30,
+    )
+    assert response.json()["refusals"][0]["code"] == "RUN_NOT_FOUND"
+    return finding
+
+
+def test_ac_8_revision_mismatch(seed: Path) -> None:
+    doc = F0.read_bytes()
+    assert_unsealed(
+        submit(doc.replace(b"in one page", b"in one Page", 1), check(doc)),
+        "LOCK_REVISION_MISMATCH",
+    )
+
+
+def test_ac_9_retired_item(seed: Path) -> None:
+    doc = F0.read_bytes()
+    checked = check(doc)
+    item = seed / "schema/sdk-list@1.yaml"
+    before = item.read_bytes()
+    try:
+        item.write_bytes(before + b"\nstate: retired\n")
+        refusal = assert_unsealed(submit(doc, checked), "CATALOG_MOVED")
+        assert "schema:sdk-list@1" in refusal["what"] and "retired" in refusal["what"]
+        assert "sha256:" in refusal["what"]
+    finally:
+        item.write_bytes(before)
+
+
+def test_ac_10_provider_cell_lost_qualification(seed: Path, tmp_path: Path) -> None:
+    doc = F0.read_bytes()
+    checked = check(doc)
+    folder = tmp_path / "table"
+    shutil.copytree(PROVIDERS, folder)
+    file = folder / "providers/deep_agents.yaml"
+    provider = yaml.safe_load(file.read_bytes())
+    provider["cells"]["submit_tool"]["proof_state"] = "tested"
+    file.write_text(yaml.safe_dump(provider), encoding="utf-8")
+    try:
+        started = run_dev(
+            "restart",
+            "api",
+            "--set",
+            f"MC_SEED_DIR={seed}",
+            "--set",
+            f"MC_PROVIDER_TABLE_DIR={folder}",
+        )
+        assert started.returncode == 0, started.stderr
+        finding = assert_unsealed(
+            submit(doc, checked), "CELL_NOT_QUALIFIED", "/workflow/environment/provider"
+        )
+        assert finding["reason"] == "tested" and finding["what"].endswith(" Also: summarize.")
+    finally:
+        restart(seed)
+
+
+def test_ac_13_agent_and_owner_check_and_submit(seed: Path) -> None:
+    env = read_env()
+    minted = install("--mint", "--agent", "compiler")
+    assert minted.returncode == 0, minted.stderr
+    profile = profile_path(env).with_name(f"{env['MC_INSTALLATION']}-compiler.json")
+    agent = json.loads(profile.read_bytes())["token"]
+    doc = F0.read_bytes()
+    owner_check = check(doc)
+    owner = str(asyncio.run(stored(owner_check))[0].subject_id)
+    workflow_id = owner_check["workflow_id"]
+    for kind, token in (("agent", agent), ("person", owner_token(env))):
+        checked = api("check", doc, token=token, workflow_id=workflow_id).json()["reply"]
+        row, _ = asyncio.run(stored(checked))
+        actors = (
+            json.loads(row.actor_chain) if isinstance(row.actor_chain, str) else row.actor_chain
+        )
+        assert actors[-1]["kind"] == kind
+        assert str(row.subject_id) == owner and (actors[-1]["principal"] == owner) == (
+            kind == "person"
+        )
+        assert submit(doc, checked, token=token)["reply"]["approval_state"] == "pending"
+
+
+def test_ac_17_prepare_without_start(seed: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from temporalio.client import Client
+    from temporalio.service import RPCError, RPCStatusCode
+    from tests.acceptance.checked_submission_probe import observe_submission
+
+    from mission_control.domain.engine.temporal_names import derive_run_workflow_id
+
+    run = asyncio.run(observe_submission(seed, PROVIDERS, F0.read_bytes(), monkeypatch))
+    env = read_env()
+    tenant = yaml.safe_load(Path(env["MC_INSTALLATION_FILE"]).read_bytes())["tenant"]
+
+    async def verify() -> None:
+        client = await Client.connect(
+            env["MC_TEMPORAL_ADDRESS"], namespace=env["MC_TEMPORAL_NAMESPACE"]
+        )
+        name = derive_run_workflow_id(
+            env["MC_INSTALLATION"], tenant["application"], UUID(run["run_id"])
+        )
+        with pytest.raises(RPCError) as error:
+            await client.get_workflow_handle(name).describe()
+        assert error.value.status == RPCStatusCode.NOT_FOUND
+
+    asyncio.run(verify())
+
+
+def test_ac_18_lock_scoped_to_workflow(seed: Path) -> None:
+    doc = F0.read_bytes()
+    other = check(doc.replace(b"model:default@latest", b"model:default@1"))
+    checked = check(doc)
+    assert checked["workflow_id"] != other["workflow_id"]
+    assert_unsealed(submit(doc, checked, workflow_id=other["workflow_id"]), "LOCK_NOT_FOUND")
+
+
+def test_ac_19_f1_submits(seed: Path) -> None:
+    doc = (FIXTURES / "manifests/f1.yaml").read_bytes()
+    try:
+        restart(FIXTURES / "seed_f1")
+        checked = check(doc)
+        assert checked["outcome"] == "passed" and checked["lock"]["count"] == 10
+        assert (
+            submit(
+                doc, checked, inputs={"topic": "SDK versions", "scope": {"languages": ["python"]}}
+            )["reply"]["approval_state"]
+            == "pending"
+        )
+    finally:
+        restart(seed)

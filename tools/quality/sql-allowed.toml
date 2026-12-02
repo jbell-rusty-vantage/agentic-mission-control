@@ -1,0 +1,34 @@
+[[allowed]]
+path = "packages/mission-control-db-contract/"
+reason = "It is the contract package"
+specification = "02-code-organization-and-build-protocol section 8"
+
+[[allowed]]
+path = "src/mission_control/adapters/postgres/scope.py"
+reason = "The transaction, the binding and the call of a function by name"
+specification = "01-architecture section 7.7"
+
+[[allowed]]
+path = "src/mission_control/adapters/postgres/wrappers/"
+reason = "Generated; a wrapper of a named read holds the read's text"
+specification = "02-code-organization-and-build-protocol section 8"
+
+[[allowed]]
+path = "tests/acceptance/test_01_architecture.py"
+reason = "01's walks of the tenant boundary are statements sent on the admin connection, acting as mc_owner"
+specification = "01-architecture section 18"
+
+[[allowed]]
+path = "tests/acceptance/launch_sql_parity.py"
+reason = "AC-12 binds the owner to the fixture tenant and prepares the stored approval states for parity with the pure rules."
+specification = "04-launch section 18"
+
+[[allowed]]
+path = "tests/acceptance/test_04_launch.py"
+reason = "The launch walks verify principal, configuration, approval, decision and audit rows in the fixture tenant."
+specification = "04-launch section 18"
+
+[[allowed]]
+path = "tests/acceptance/test_launch_start_walks.py"
+reason = "The F0 start walks read the sealed rows, blob custody, journal and audit in the fixture tenant."
+specification = "04-launch section 18"
