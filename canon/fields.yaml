@@ -4476,6 +4476,22 @@ entries:
     - check inside a contract . severity
     why: A check's severity, block or warn (TO-18), from the table and from the question.
 - object: check reply
+  name: characters
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/03-manifest-and-compiler.md#s14-reply 03 14.2
+  words: Size of the serialized reply in characters, including this count.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s14-reply 03 14.2
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
+- object: check reply
   name: check_result
   type: CheckResultId
   allowed_values: null
@@ -4489,6 +4505,22 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#types 03 7.6
   decided_by: null
   ruled_by: []
+- object: check reply
+  name: counts
+  type: map of string to integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/03-manifest-and-compiler.md#s14-reply 03 14.2
+  words: Full counts of refusals, open items, warnings and lock entries.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s14-reply 03 14.2
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
 - object: check reply
   name: forecast
   type: Mapping[str, JsonValue] | None
@@ -4546,6 +4578,22 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#types 03 7.6
   decided_by: null
   ruled_by: []
+- object: check reply
+  name: omitted
+  type: map of string to integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/03-manifest-and-compiler.md#s14-reply 03 14.2
+  words: Counts of the parts left out by the bounded presentation.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s14-reply 03 14.2
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
 - object: check reply
   name: open_items
   type: tuple[OpenItem, ...]
@@ -9766,11 +9814,91 @@ entries:
   set_by: null
   layer_rule: null
   where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
-  words: 'lines: tuple[FitLine, ...]                # one for each provider, in key order'
+  words: 'lines: tuple[FitLine, ...]                # provider lines that fit, in key order'
   stated_in:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
   decided_by: null
   ruled_by: []
+- object: fit reply
+  name: omitted_lines
+  type: int
+  allowed_values: null
+  required: true
+  default: 0
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  words: Whole provider lines omitted from the end to meet the bound.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
+- object: fit reply
+  name: omitted_open_items
+  type: int
+  allowed_values: null
+  required: true
+  default: 0
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  words: Stage open items omitted from the reply.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
+- object: fit reply
+  name: omitted_refusals
+  type: int
+  allowed_values: null
+  required: true
+  default: 0
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  words: Stage refusals omitted from the reply.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
+- object: fit reply
+  name: open_items
+  type: tuple[OpenItem, ...]
+  allowed_values: null
+  required: true
+  default: []
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  words: Original compiler open items about a partial stage, in compiler order within the bound.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
+- object: fit reply
+  name: refusals
+  type: tuple[Refusal, ...]
+  allowed_values: null
+  required: true
+  default: []
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  words: Original compiler refusals about a partial stage, in compiler order within the bound.
+  stated_in:
+  - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
+  decided_by:
+  - FV-D190
+  ruled_by:
+  - FV-D190
 - object: fit reply
   name: table_version
   type: Hash
