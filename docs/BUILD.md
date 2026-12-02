@@ -58,6 +58,12 @@ tooling at the pin's move is in specification 06's folder, `notes/deep-agents-do
 Only frontier models build Mission Control: Fable 5.2, Opus 5.5 and GPT 6 Astra 6.2. A session on a smaller
 model says so and stops before it writes code.
 
+The owner authorizes the coding session and its delegated agents to use the owner's actual frontier-model
+credits through the configured coding-agent accounts for implementation and review. When the owner chooses
+a model or reasoning level for a session, follow that choice. Fixture budgets below cover calls made by
+Mission Control during a run. An authorized live fixture may use the owner's configured provider credits
+within the issue's budget.
+
 A fixture that proves a part may cost a few dollars. A whole run of a full fixture may cost up to 20 dollars.
 A gate spends nothing: its proof runs on the scripted model. Read every paid run's cost back and write it in the
 issue's completion and in the handoff.
