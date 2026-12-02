@@ -1,0 +1,130 @@
+"""03 §18.5. The read and a comparison draft agree for each provider in the same table."""
+
+from copy import deepcopy
+from pathlib import Path
+from shutil import copytree
+from uuid import UUID
+
+import pytest
+import yaml
+
+from mission_control.application.authoring.fit import (
+    FitLine,
+    FitReply,
+    FitRequest,
+    _bounded,
+    make_fit,
+)
+from mission_control.application.authoring.provider_source import read_provider_table
+from mission_control.application.authoring.seed_catalog import SeedCatalog
+from mission_control.application.authoring.world_reader import WorldReader
+from mission_control.domain.engine.compiler import Compiler, release_registries
+from mission_control.domain.engine.expressions import CelExpressionEvaluator
+from mission_control.domain.search.provider_checks import SessionCellCheck
+from mission_control.domain.search.provider_table import ProviderTableReader
+from mission_control.domain.surface.edge_types import Actor, CallContext, PrincipalId, TenantId
+from mission_control.domain.surface.operation_registry import canonical_json
+from mission_control.domain.surface.surface_generator import to_json
+
+FIXTURES = Path(__file__).parents[1] / "fixtures/authoring/provider_table"
+SEED = Path(__file__).parents[1] / "tables/compiler/fixtures/seed_f0"
+TENANT, OWNER = TenantId(UUID(int=1)), PrincipalId(UUID(int=2))
+CALL = CallContext(
+    TENANT, "local", OWNER, (Actor(OWNER, "person"),), {"grant": "owner"}, "fit", "api", None
+)
+POINTER = "/workflow/stages/scan"
+
+
+def test_fit_keeps_the_longest_prefix_of_an_oversized_provider_table():
+    lines = [FitLine(f"provider:test_provider_{i:02}@1", "not_runnable", (), ()) for i in range(30)]
+    reply = _bounded(lines.copy(), "sha256:" + "a" * 64)
+    assert len(canonical_json(to_json(reply)).decode()) <= 2000
+    assert reply.omitted_lines == len(lines) - len(reply.lines) > 0
+    assert reply.lines == tuple(lines[: len(reply.lines)])
+    assert reply.trimmed == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("form", "placement", "level", "proof", "stability", "named"),
+    [
+        ("file", "file", "absent", "not_read", "ga", True),
+        ("structured", "inline", "native", "documented", "ga", True),
+        ("text", "reference", "emulated", "implemented", "beta", True),
+        ("file", "reference", "native", "tested", "preview", True),
+        ("structured", "file", "emulated", "integrated", "ga", True),
+        ("text", "inline", "emulated", "qualified", "beta", True),
+        ("text", "inline", "native", "qualified", "ga", False),
+    ],
+)
+async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, stability, named):
+    seed = copytree(SEED, tmp_path / "seed")
+    table_dir = copytree(FIXTURES, tmp_path / "table")
+    source = table_dir / "providers/deep_agents.yaml"
+    row = yaml.safe_load(source.read_bytes())
+    # A file input with no promised media type can contain binary bytes. Both
+    # providers admit this input so the comparison isolates the session cell.
+    row["cells"]["receive_binary"].update(
+        proof_state="qualified",
+        suite="fit_table",
+        run="evidence/fit_binary.json",
+    )
+    (table_dir / "evidence/fit_binary.json").write_text('{"pin":"0.7.43","fixture":"fit"}')
+    alternative = deepcopy(row)
+    alternative["provider"] = "provider:alternative"
+    (table_dir / "providers/alternative.yaml").write_text(yaml.safe_dump(alternative))
+    (seed / "provider/alternative@0.7.43.yaml").write_text('ref: "provider:alternative@0.7.43"\n')
+    row["cells"]["resume_session"].update(level=level, proof_state=proof, stability=stability)
+    source.write_text(yaml.safe_dump(row))
+    table = read_provider_table(table_dir)
+    registries = release_registries()
+    registries.register_check(
+        SessionCellCheck("fit_table_check", "receive_binary", "receive binary data")
+    )
+    compiler = Compiler(registries, CelExpressionEvaluator())
+    reader = WorldReader(compiler, SeedCatalog(seed), ProviderTableReader(table))
+    input_decl = {"name": "topic", "form": form, "max_bytes": 300}
+    if form == "structured":
+        input_decl["schema"] = "schema:sdk-list@1"
+    stage = {
+        "key": "scan",
+        "kind": "agent",
+        "instruction": "Summarize the input.",
+        "inputs": [{"name": "topic", "from": "inputs.topic", "placement": placement}],
+        "outputs": [{"name": "summary", "form": "text", "media_type": "text/plain"}],
+    }
+    if named:
+        stage["environment"] = {"provider": "provider:deep_agents@latest"}
+    workflow = {
+        "key": "compare",
+        "inputs": [input_decl],
+        "environment": {"model": "model:default@1"},
+        "transfer": {"profile": "transfer_profile:standard@1"},
+        "stages": [stage],
+    }
+    manifest = {"manifest_version": 1, "workflow": workflow}
+    data = yaml.safe_dump(manifest).encode()
+    reply = await make_fit(reader, compiler, table)(CALL, FitRequest(data, POINTER))
+    assert isinstance(reply, FitReply)
+    assert reply.trimmed == 0
+    assert tuple(line.provider for line in reply.lines) == (
+        "provider:alternative@0.7.43",
+        "provider:deep_agents@0.7.43",
+    )
+    world = await reader.for_draft(data, str(TENANT), str(OWNER), providers="all")
+    original = compiler.compile(data, world, "draft").resolved.stages["scan"]
+    for line in reply.lines:
+        stage["environment"] = {"provider": line.provider}
+        comparison = yaml.safe_dump(manifest).encode()
+        changed = await reader.for_draft(comparison, str(TENANT), str(OWNER))
+        result = compiler.compile(comparison, changed, "draft")
+        assert line.outcome == ("refused" if result.refusals else "fits")
+        for actual, expected in (
+            (line.refusals, result.refusals),
+            (line.warnings, result.warnings),
+        ):
+            assert [(f.code, f.reason, f.where) for f in actual] == [
+                (f.code, f.reason, f.where) for f in expected
+            ]
+        judged = compiler.check_stage_cells(original, line.provider, world)
+        assert judged.placements == result.resolved.stages["scan"].placements

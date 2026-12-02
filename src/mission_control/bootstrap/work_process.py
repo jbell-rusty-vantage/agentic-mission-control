@@ -16,7 +16,9 @@ from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
+from mission_control.bootstrap.provider_settings import configured_table
 from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
+from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import ProcessName
 from mission_control.interfaces.http.health import Health, make_app
 
@@ -24,11 +26,12 @@ PROCESS: ProcessName = "work"
 
 
 async def serve(settings: ProcessSettings) -> int:
+    configured_table(PROCESS, settings, release_registries())
     pool = AsyncpgLoginPool("mc_unit", settings.login_url("mc_unit"))
     temporal = TemporalClient(
         settings.text("MC_TEMPORAL_ADDRESS"), settings.text("MC_TEMPORAL_NAMESPACE"), PROBE_SECONDS
     )
-    object_storage, check = object_storage_of(PROCESS, settings)
+    _custody, check, close_storage = object_storage_of(PROCESS, settings, pool)
     health = Health()
 
     async def connect() -> None:
@@ -40,7 +43,7 @@ async def serve(settings: ProcessSettings) -> int:
         return await run_process(PROCESS, make_app(health), bind, health, startup, connect)
     finally:
         await pool.close()
-        await object_storage.close()
+        await close_storage()
 
 
 def main() -> int:

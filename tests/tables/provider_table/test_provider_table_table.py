@@ -13,7 +13,7 @@ from mission_control.domain.search.provider_table import ProviderTableError, loa
 
 CASES = Path(__file__).parent / "cases"
 DATA = Path(provider_table.__file__).parent / "provider_table_data"
-CASES_IN_ORDER = sorted(CASES.glob("*/*.json"))
+CASES_IN_ORDER = sorted((*CASES.glob("load/*.json"), *CASES.glob("version/*.json")))
 
 
 def _files(case: dict) -> dict[str, bytes]:

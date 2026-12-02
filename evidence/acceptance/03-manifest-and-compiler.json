@@ -1,0 +1,112 @@
+{
+  "key": "03-manifest-and-compiler",
+  "commit": "144a9665adde5ec689a84dace595ab78e97abd38",
+  "at": "2026-12-02T03:01:59Z",
+  "release": "dev",
+  "versions": {
+    "python": "3.12.16",
+    "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "temporal_server": "1.31.0",
+    "contract": "1.0.0",
+    "providers": {
+      "deepagents": "0.7.5"
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-1",
+      "outcome": "pass",
+      "seconds": 17.378
+    },
+    {
+      "id": "AC-2",
+      "outcome": "pass",
+      "seconds": 0.291
+    },
+    {
+      "id": "AC-3",
+      "outcome": "pass",
+      "seconds": 0.2
+    },
+    {
+      "id": "AC-4",
+      "outcome": "pass",
+      "seconds": 0.85
+    },
+    {
+      "id": "AC-5",
+      "outcome": "pass",
+      "seconds": 0.205
+    },
+    {
+      "id": "AC-6",
+      "outcome": "pass",
+      "seconds": 0.389
+    },
+    {
+      "id": "AC-7",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-8",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-9",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-10",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-11",
+      "outcome": "pass",
+      "seconds": 2.71
+    },
+    {
+      "id": "AC-12",
+      "outcome": "pass",
+      "seconds": 3.157
+    },
+    {
+      "id": "AC-13",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-14",
+      "outcome": "pass",
+      "seconds": 0.242
+    },
+    {
+      "id": "AC-15",
+      "outcome": "pass",
+      "seconds": 32.356
+    },
+    {
+      "id": "AC-16",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-17",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-18",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-19",
+      "outcome": "not_built",
+      "seconds": 0
+    }
+  ]
+}

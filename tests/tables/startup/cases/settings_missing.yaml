@@ -6,6 +6,7 @@ environment:
   MC_DATABASE_URL_UNIT: postgresql://mc_unit:secret@127.0.0.1:55432/mission_control
   MC_TEMPORAL_ADDRESS: 127.0.0.1:7233
   MC_TEMPORAL_NAMESPACE: mission-control
+  MC_PROVIDER_TABLE_DIR: provider_table_data
   MC_OBJECT_STORAGE_URL: http://127.0.0.1:8333
   MC_OBJECT_STORAGE_REGION: us-east-1
   MC_OBJECT_STORAGE_BUCKET: mc-belllabs-local-custody

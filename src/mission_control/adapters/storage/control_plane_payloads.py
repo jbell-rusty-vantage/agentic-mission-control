@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 
-from mission_control.adapters.storage.s3 import s3_client
+from mission_control.adapters.storage.s3_blob_store import s3_client
 from mission_control.application.ports.payloads import ContentAddress
 from mission_control.bootstrap.settings import Settings
 from mission_control.domain.authoring.errors import PayloadIntegrityError

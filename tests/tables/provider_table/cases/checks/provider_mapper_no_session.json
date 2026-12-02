@@ -1,0 +1,9 @@
+{
+  "check": "provider_mapper",
+  "cell": "session_log",
+  "need": "record its session",
+  "opens": false,
+  "proof": "documented",
+  "level": "emulated",
+  "error": null
+}

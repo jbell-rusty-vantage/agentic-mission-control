@@ -10,9 +10,36 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## MCB-9 landing (OVE-252), 2026-12-01
+## MCB-10 · Check a workflow selection
 
-Codex holds `wt/MCB-9` at base `c91b7c2` in `D:/dev/BellLabs/.worktrees/MCB-9`.
+The API registers `validate`, `check` and `fit`. Missionctl and MCP use the generated contracts.
+Local `missionctl validate <file> --json` reads a draft with the API stopped. A check compiles the
+manifest against the selected seed catalog and provider table, uploads immutable refusal details,
+then records the result and any passing lock in Mission Control's PostgreSQL database. The owner's
+credential supplies the tenant and principal. Repeating a check with the same workflow, manifest
+and world returns the recorded result.
+
+With the local stack running, the following walk calls the installed CLI twice, reads the PostgreSQL
+rows and refusal detail, prints the replies, and restarts the API on the ordinary release table.
+
+```powershell
+.venv/Scripts/python.exe -m pytest -q -s tests/acceptance/test_03_manifest_and_compiler.py::test_f1_check_through_missionctl
+```
+
+F1 selects Deep Agents for an SDK survey. The passing reply reports ten entries and
+`FORECAST_UNAVAILABLE`. The failing version changes the audit stage's report binding to
+`merge.repor`. It returns `BINDING_UNCOVERED` and a replacement edit to `merge.report`.
+The qualified provider cells used by this walk belong to the test folder. The release cells
+remain documented or unread. Launch and result retrieval belong to later issues.
+
+The real-stack acceptance commands are `./dev accept 03-manifest-and-compiler` and
+`./dev accept 07-record`. The partial-stage fit reply retains the original compiler findings
+and returns no provider lines. Responses that exceed their bounds report omissions. Each check
+result records its full findings and lock independently of the size of its reply.
+
+## MCB-9 landed (OVE-252), 2026-12-01
+
+MCB-9 landed as `144a9665adde5ec689a84dace595ab78e97abd38`. Its three push CI jobs passed in run 46795425870.
 The first Scheduler proof uses 03's two compiled GraphIR files.
 Eleven distinct tick cases cover F0, the false condition in F0, and both F1 outcomes. F1 ends
 completed on each path, with acceptance false when the deep scan is rejected.

@@ -54,6 +54,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
     Workflow,
     WorkflowInput,
 )
+from mission_control.domain.engine.compiler.refusal_texts import excerpt
 from mission_control.domain.engine.compiler.yaml_document import (
     MAX_MANIFEST_BYTES,
     ParsedDocument,
@@ -199,7 +200,7 @@ def _from_error(
     if validator == "pattern":
         what = f"`{where}` holds {_show(instance)}, which does not match `{error.validator_value}`."
         return [_invalid("bad_value", where, what)]
-    what = f"`{where}` holds {_show(instance)}: {error.message}."
+    what = f"`{where}` holds {_show(instance)}: {excerpt(error.message)}."
     return [_invalid("bad_value", where, what)]
 
 
@@ -219,7 +220,7 @@ def _allowed_keys(
 
 def _show(value: object) -> str:
     if isinstance(value, str):
-        return f"`{value}`"
+        return f"`{excerpt(value)}`"
     if isinstance(value, dict | list):
         return f"a {'mapping' if isinstance(value, dict) else 'list'}"
     return f"`{value}`"

@@ -73,13 +73,23 @@
     "verify": ["./dev accept 01-architecture"]
   },
   {
-    "name": "Object storage probe",
-    "specification": "01-architecture",
-    "layer": "adapters",
-    "paths": ["src/mission_control/adapters/storage/object_storage_probe.py"],
-    "purpose": "Whether the custody bucket answers a signed HeadBucket, for the processes that hold a storage credential",
-    "tests": ["tests/acceptance/test_01_architecture.py"],
-    "verify": ["./dev accept 01-architecture"]
+    "name": "Blob custody",
+    "specification": "07-record",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/record/blob_custody.py",
+      "src/mission_control/application/ports/blob_custody_port.py",
+      "src/mission_control/adapters/postgres/postgres_blob_custody.py",
+      "src/mission_control/adapters/storage/s3_blob_store.py"
+    ],
+    "purpose": "Store immutable content by tenant and hash, verify it on retrieval, and maintain the custody row through guarded database calls.",
+    "tests": [
+      "tests/acceptance/test_07_record.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 07-record"
+    ]
   },
   {
     "name": "API binder",
@@ -360,6 +370,60 @@
     ],
     "verify": [
       "./dev check"
+    ]
+  },
+  {
+    "name": "World reader",
+    "specification": "03-manifest-and-compiler",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/authoring/world_reader.py"
+    ],
+    "purpose": "Read seed catalog items, provider cells and registered lookups at a consistent generation and version.",
+    "tests": [
+      "tests/acceptance/test_03_manifest_and_compiler.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 03-manifest-and-compiler"
+    ]
+  },
+  {
+    "name": "Draft check",
+    "specification": "03-manifest-and-compiler",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/authoring/draft_check.py",
+      "src/mission_control/application/authoring/authoring_operations.py",
+      "src/mission_control/adapters/postgres/postgres_check_results.py",
+      "src/mission_control/domain/engine/compiler/authoring_requests.py"
+    ],
+    "purpose": "Compile a selection, put its refusal details in custody, then record its result and lock in one database transaction.",
+    "tests": [
+      "tests/acceptance/test_03_manifest_and_compiler.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 03-manifest-and-compiler"
+    ]
+  },
+  {
+    "name": "Provider fit",
+    "specification": "06-provider-port-and-deep-agents-adapter",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/authoring/fit.py",
+      "src/mission_control/application/authoring/provider_source.py",
+      "src/mission_control/bootstrap/provider_settings.py"
+    ],
+    "purpose": "Read the selected table, compare runnable pins to the catalog and report each provider's fit for a stage.",
+    "tests": [
+      "tests/checks/test_fit_agrees_with_compile.py",
+      "tests/acceptance/test_03_manifest_and_compiler.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 03-manifest-and-compiler"
     ]
   }
 ]

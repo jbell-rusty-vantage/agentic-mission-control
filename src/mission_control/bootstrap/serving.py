@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import os
 import sys
@@ -33,7 +34,6 @@ from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.edge.edge_codes import log_event, request_invalid
 from mission_control.application.edge.operation_dispatcher import fault_refusal
 from mission_control.application.edge.request_parse import mint_request_id
-from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.application.edge.startup import (
     STARTUP_LOG,
     NamedCheck,
@@ -48,7 +48,7 @@ from mission_control.interfaces.http.health import Health, ready_gate
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 if TYPE_CHECKING:
-    from mission_control.adapters.storage.object_storage_probe import ObjectStorageProbe
+    from mission_control.application.record.blob_custody import BlobCustody
 
 Startup = Callable[[str], Awaitable[tuple[Refusal, ...]]]
 Background = Callable[[], Coroutine[Any, Any, None]]
@@ -113,22 +113,49 @@ def startup_of(
 
 
 def object_storage_of(
-    process: ProcessName, settings: ProcessSettings
-) -> tuple[ObjectStorageProbe, NamedCheck]:
-    """The object storage probe of 7.3 and the check of 7.8, over the endpoint the settings name;
-    a key file that cannot be read refuses the start."""
-    from mission_control.adapters.storage.object_storage_probe import (  # the scheduler loads none
-        KEY_FILE,
-        ObjectStorageEndpoint,
-        ObjectStorageProbe,
-    )
+    process: ProcessName,
+    settings: ProcessSettings,
+    pool: AsyncpgLoginPool,
+) -> tuple[BlobCustody, NamedCheck, Callable[[], Awaitable[None]]]:
+    """Build custody with this process's DB login and the bucket credential from its key file."""
+    from mission_control.adapters.postgres.postgres_blob_custody import PostgresBlobCustody
+    from mission_control.adapters.storage.s3_blob_store import ObjectStorageEndpoint, S3BlobStore
+    from mission_control.application.record.blob_custody import BlobCustody
 
+    setting = "MC_OBJECT_STORAGE_ACCESS_KEY_FILE"
+    path = settings.path(setting)
     try:
-        endpoint = ObjectStorageEndpoint.from_settings(settings.values)
-    except (OSError, ValueError) as error:
-        raise unreadable(process, settings.text(KEY_FILE), error) from None
-    probe = ObjectStorageProbe(endpoint, PROBE_SECONDS)
-    return probe, object_storage_check(process, probe.reachable)
+        if not path.is_absolute():
+            raise ValueError("relative path")
+        with path.open(encoding="utf-8") as stream:
+            if os.name == "posix" and os.fstat(stream.fileno()).st_mode & 0o077:
+                raise ValueError("key file permissions")
+            key = json.load(stream)
+        if not isinstance(key, dict) or set(key) != {"access_key_id", "secret_access_key"}:
+            raise ValueError("key file fields")
+        if not all(isinstance(value, str) and value for value in key.values()):
+            raise ValueError("empty or malformed credential")
+    except (OSError, ValueError):
+        raise RefusedToStart(
+            request_invalid(
+                process, "wrong_type", field=setting, expected="a private access key file"
+            )
+        ) from None
+    endpoint = ObjectStorageEndpoint(
+        settings.text("MC_OBJECT_STORAGE_URL"),
+        settings.text("MC_OBJECT_STORAGE_REGION"),
+        settings.text("MC_OBJECT_STORAGE_BUCKET"),
+        key["access_key_id"],
+        key["secret_access_key"],
+    )
+    store = S3BlobStore(endpoint)
+    rows = PostgresBlobCustody(pool)
+    custody = BlobCustody(store, rows, rows)
+    return (
+        custody,
+        object_storage_check(process, custody.reachable, endpoint.bucket, endpoint.url),
+        store.close,
+    )
 
 
 def write_refusals(refusals: tuple[Refusal, ...], request_id: str | None = None) -> None:

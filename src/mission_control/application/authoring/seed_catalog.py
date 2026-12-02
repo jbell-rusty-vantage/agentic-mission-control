@@ -10,12 +10,12 @@ else the highest; 4. every ref asked is a key of `resolved`, and `granted` is th
 `tool_definitions` and `footprint` are none; 6. an item file is read by the manifest's rules, and a
 bad file fails the read, naming it.
 
-The directory is given by the caller. `SHIPPED_SEED_DIR` names the directory that ships; reading
-`MC_SEED_DIR` against it is the World reader's, which is not built yet (nothing reads it here).
+The bootstrap selects `MC_SEED_DIR`, defaulting to the release's `SHIPPED_SEED_DIR`.
 """
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Sequence
 from pathlib import Path
@@ -62,7 +62,7 @@ class SeedCatalog:
     async def read_items(
         self, tenant: TenantId, owner: PrincipalId, refs: Sequence[Ref]
     ) -> CatalogSlice:
-        return self.read_now(refs)
+        return await asyncio.to_thread(self.read_now, refs)
 
     def read_now(self, refs: Sequence[Ref]) -> CatalogSlice:
         """The slice for `refs`, read from the directory now."""

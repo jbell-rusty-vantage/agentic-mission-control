@@ -3,8 +3,7 @@
 Every type of 01's 7.2 is declared here, in the domain layer, so that the registry imports nothing
 from a later layer; the two faults alone are the application layer's
 (`application/ports/faults.py`).
-`Refusal`, `Remedy` and `Edit` are 03's types (03, 5.9; FV-D56), used unchanged: they are declared
-here until 03 builds its compiler's home, which then holds them and this file imports them.
+`Refusal`, `Remedy` and `Edit` come from the compiler (03, 5.9; FV-D56).
 `LocalOperation` (01, 7.6) is here too, because `local_operations.py` imports nothing outside the
 domain layer.
 
@@ -18,6 +17,12 @@ from dataclasses import dataclass
 from typing import Any, Literal, NewType
 from uuid import UUID
 
+from mission_control.domain.engine.canonical_json import Hash as Hash
+from mission_control.domain.engine.compiler.findings import Edit as Edit
+from mission_control.domain.engine.compiler.findings import Refusal as Refusal
+from mission_control.domain.engine.compiler.findings import Remedy as Remedy
+from mission_control.domain.json_value import JsonValue as JsonValue
+
 PrincipalKind = Literal["person", "agent", "run", "service"]  # FV-D134 PG-1
 OperationMode = Literal["read", "act"]  # SD-172
 Transport = Literal["api", "mcp", "socketio"]  # how a call arrived
@@ -28,9 +33,6 @@ FailureKind = Literal["passing", "fixable", "needs_person"]  # FV-D56; the same 
 
 TenantId = NewType("TenantId", UUID)
 PrincipalId = NewType("PrincipalId", UUID)
-Hash = NewType("Hash", str)  # "sha256:" and 64 lower-case hex digits, as in 03
-
-type JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 
 
 @dataclass(frozen=True)
@@ -129,42 +131,6 @@ class Presented:
     transport: Transport
     client_release: str | None
     request_id: str | None
-
-
-@dataclass(frozen=True)
-class Edit:
-    """03's: one mechanical change that fixes a refusal. The edge never proposes one."""
-
-    op: Literal["replace", "add", "remove"]
-    pointer: str
-    value: JsonValue | None = None
-
-
-@dataclass(frozen=True)
-class Remedy:
-    """03's: what to do next."""
-
-    text: str
-    edit: Edit | None = None
-
-
-@dataclass(frozen=True)
-class Refusal:
-    """03's one refusal shape (03, 5.9; FV-D56). The edge fills its own as 01's 5.5 gives."""
-
-    code: str
-    reason: str | None  # None where the code has no reasons
-    where: (
-        str  # a JSON pointer; empty for a refusal of the act itself, and for every one of the edge
-    )
-    what: str
-    why: str
-    retry_safe: bool
-    remedy: Remedy
-    see: str  # `refusal:<CODE>`
-    kind: FailureKind
-    fingerprint: Hash
-    detail_ref: Hash | None
 
 
 @dataclass(frozen=True)

@@ -1097,6 +1097,7 @@ path = "src/mission_control/adapters/deep_agents/compile.py"
 step = 2
 owner = "06"
 
+# MCB-10: The Deep Agents harness and selection bootstrap still consume this declaration (06, 17.2).
 [[waiting]]
 path = "src/mission_control/adapters/deep_agents/describe.py"
 step = 3
@@ -1812,16 +1813,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/adapters/storage/s3.py"
-step = 2
-owner = "07"
-
-[[waiting]]
-path = "src/mission_control/adapters/storage/snapshot_payloads.py"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/adapters/subscriptions"
 step = 2
 owner = "none"
@@ -2276,6 +2267,7 @@ path = "src/mission_control/application/authoring/manifest_launch_inputs.py"
 step = 4
 owner = "04"
 
+# MCB-10: Stored-manifest submit and prerequisite preflight need its definitions and resolution until their migration.
 [[waiting]]
 path = "src/mission_control/application/authoring/manifest_service.py"
 step = 2
@@ -2286,6 +2278,7 @@ path = "src/mission_control/application/authoring/manifest_submit.py"
 step = 2
 owner = "03"
 
+# MCB-10: The waiting submit compiler still calls admit_mission for existing mission/v2 documents.
 [[waiting]]
 path = "src/mission_control/application/authoring/manifest_v2_admission.py"
 step = 2
@@ -2351,6 +2344,7 @@ path = "src/mission_control/application/chains/relay.py"
 step = 5
 owner = "17"
 
+# MCB-10: ManifestStructureService is gone. The waiting submit compiler and chain inspection still consume report types.
 [[waiting]]
 path = "src/mission_control/application/chains/service.py"
 step = 2
@@ -2596,6 +2590,7 @@ path = "src/mission_control/application/execution/harness/controls.py"
 step = 2
 owner = "none"
 
+# MCB-10: Lane setup, qualification and preflight still read the existing declared_matrix (06, 17.2).
 [[waiting]]
 path = "src/mission_control/application/execution/harness/describe.py"
 step = 2
@@ -3796,6 +3791,7 @@ path = "src/mission_control/domain/authoring/canonical.py"
 step = 2
 owner = "04"
 
+# MCB-10: ControlPlaneService still calls compile_effective_run_configuration for previously stored definitions.
 [[waiting]]
 path = "src/mission_control/domain/authoring/compiler.py"
 step = 2
@@ -3811,6 +3807,7 @@ path = "src/mission_control/domain/authoring/environment_kits.py"
 step = 2
 owner = "none"
 
+# MCB-10: The control plane, its PostgreSQL repository and the waiting payload store still use the exception types.
 [[waiting]]
 path = "src/mission_control/domain/authoring/errors.py"
 step = 2
@@ -3826,6 +3823,7 @@ path = "src/mission_control/domain/authoring/fixtures.py"
 step = 2
 owner = "none"
 
+# MCB-10: Runtime program routing still interprets old graph predicates and stage-graph bounds.
 [[waiting]]
 path = "src/mission_control/domain/authoring/graph_routes.py"
 step = 2
@@ -3836,6 +3834,7 @@ path = "src/mission_control/domain/authoring/identity.py"
 step = 2
 owner = "none"
 
+# MCB-10: Ingress, revision reads and the waiting submit compiler still use existing mission/v1 definitions.
 [[waiting]]
 path = "src/mission_control/domain/authoring/manifest.py"
 step = 2
@@ -3846,11 +3845,13 @@ path = "src/mission_control/domain/authoring/manifest_lowering.py"
 step = 2
 owner = "03"
 
+# MCB-10: Ingress, guides and waiting submit admission still parse previously stored mission/v2 documents.
 [[waiting]]
 path = "src/mission_control/domain/authoring/manifest_v2.py"
 step = 2
 owner = "03"
 
+# MCB-10: The waiting submit compiler still lowers manifest nodes, including their inputs, into stored definitions.
 [[waiting]]
 path = "src/mission_control/domain/authoring/mission_definition.py"
 step = 2
@@ -4076,6 +4077,7 @@ path = "src/mission_control/domain/execution/journal.py"
 step = 2
 owner = "none"
 
+# MCB-10: Waiting manifest admission, launch inputs and approvals coverage still check lane requirements.
 [[waiting]]
 path = "src/mission_control/domain/execution/lane_requirements.py"
 step = 2
@@ -4086,6 +4088,7 @@ path = "src/mission_control/domain/execution/lane_turns.py"
 step = 2
 owner = "none"
 
+# MCB-10: Legacy runtime lanes still consume their declarations and execution data types (06, 17.2).
 [[waiting]]
 path = "src/mission_control/domain/execution/lanes.py"
 step = 2
@@ -4351,6 +4354,7 @@ path = "src/mission_control/domain/resolution/item_config.py"
 step = 2
 owner = "none"
 
+# MCB-10: Adapter declarations and bootstrap bindings still consume the existing profile types (06, 17.2).
 [[waiting]]
 path = "src/mission_control/domain/resolution/profiles.py"
 step = 2

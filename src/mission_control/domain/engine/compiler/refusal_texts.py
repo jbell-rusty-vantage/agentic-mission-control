@@ -15,6 +15,13 @@ RENAME_TEXT = "Rename one of them."
 UNSTABLE_TEXT = "A line on the launch plan; a launch policy may refuse it."
 
 
+def excerpt(text: str) -> str:
+    """Render a user-supplied value without consuming the finding's whole reply budget."""
+    if len(text) <= 120:
+        return text
+    return f"{text[:96]}… ({len(text)} characters)"
+
+
 def write_fact_twice(name: str, first: str, second: str, where: str) -> DraftFinding:
     """KEY_DUPLICATE, `fact`: two outputs of one stage declare one fact, whether the author wrote
     both (pass 4) or a profile gave one (pass 9; A4 step 4)."""

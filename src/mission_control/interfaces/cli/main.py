@@ -84,7 +84,7 @@ class MissionClient:
     def manifest(
         self, verb: str, body: dict[str, Any], *, notify: str | None = None
     ) -> httpx.Response:
-        """FT-E2/E3: ``POST /missions:compile``, ``missions:submit`` and ``missions:start``."""
+        """Submit or start a mission."""
 
         return self.client.post(
             f"{self.prefix}/missions:{verb}", json=body, params=_notify_params(notify)
@@ -1115,49 +1115,6 @@ def run_frames_tail(client: MissionClient, args: argparse.Namespace, wait: float
     return 0
 
 
-def contract_schema_texts() -> dict[str, str]:
-    """Generated JSON Schemas committed under ``src/mission_control/contracts/schemas``."""
-
-    from mission_control.domain.authoring.manifest import (
-        MANIFEST_SCHEMA_ID,
-        manifest_json_schema_text,
-    )
-    from mission_control.domain.composition.chain import chain_contract_schemas
-
-    texts = {MANIFEST_SCHEMA_ID: manifest_json_schema_text()}
-    for name, schema in chain_contract_schemas().items():
-        texts[name] = json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    return texts
-
-
-def mission_local(args: argparse.Namespace) -> int:
-    """Manifest verbs that need no service: JSON Schema export and the structural compile.
-
-    ``compile`` validates shape, inheritance and chain links offline and persists nothing;
-    catalog search-to-pin resolution (FT-E2) is reported as deferred.
-    """
-
-    try:
-        if args.action == "schema":
-            text = contract_schema_texts()[getattr(args, "contract", "mc.mission_manifest.v1")]
-            if getattr(args, "out", None):
-                Path(args.out).write_text(text, encoding="utf-8", newline="\n")
-            else:
-                sys.stdout.write(text)
-            return 0
-        from mission_control.application.chains.service import ManifestStructureService
-
-        report = ManifestStructureService().compile(Path(args.file).read_text(encoding="utf-8"))
-        if getattr(args, "json", False):
-            print(report.model_dump_json(by_alias=True))
-        else:
-            print(json.dumps(report.model_dump(mode="json", by_alias=True), indent=2))
-        return 0 if report.ok else 2
-    except OSError as exc:
-        print(json.dumps({"error": str(exc)}), file=sys.stderr)
-        return 2
-
-
 def _add_notify(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--notify",
@@ -1420,20 +1377,6 @@ def build_parser() -> argparse.ArgumentParser:
     cancel.add_argument("--request-id", help=REQUEST_ID_HELP)
     mission = groups.add_parser("mission", parents=[common])
     mission_commands = mission.add_subparsers(dest="action", required=True)
-    schema = mission_commands.add_parser("schema", parents=[common])
-    schema.add_argument("--out")
-    schema.add_argument(
-        "--contract",
-        choices=("mc.mission_manifest.v1", "mc.chain.v1", "mc.chain_link.v1"),
-        default="mc.mission_manifest.v1",
-    )
-    compile_ = mission_commands.add_parser("compile", parents=[common])
-    compile_.add_argument("file")
-    compile_.add_argument(
-        "--offline",
-        action="store_true",
-        help="structure-only compile without the service (no catalog resolution)",
-    )
     submit = mission_commands.add_parser("submit", parents=[common])
     submit.add_argument("file")
     submit.add_argument("--request-id", dest="request_id_arg", help=REQUEST_ID_HELP)
@@ -1536,8 +1479,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.group == "mission" and (args.action == "schema" or getattr(args, "offline", False)):
-        return mission_local(args)
     if args.group == "lane" and args.action == "async-graphs":
         return lane_async_graphs(args)
     application = getattr(args, "application", os.environ.get("MISSION_CONTROL_APPLICATION_ID"))
@@ -1589,8 +1530,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.group == "subscribe":
             args.action = args.action or "create"
         if args.group == "preflight":
-            body = {"manifest_yaml": Path(args.file).read_text(encoding="utf-8")}
-        if args.group == "mission" and args.action == "compile":
             body = {"manifest_yaml": Path(args.file).read_text(encoding="utf-8")}
         if args.group == "mission" and args.action == "submit":
             body = {

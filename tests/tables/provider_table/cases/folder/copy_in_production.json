@@ -1,0 +1,8 @@
+{
+  "directory": "copy",
+  "production": true,
+  "error": [
+    "PROVIDER_TABLE_INVALID",
+    "not_release"
+  ]
+}

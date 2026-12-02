@@ -28,7 +28,7 @@ seed_files:
 
     '
 provider_rows:
-  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"2\"\ncells:\n  receive_files: {level:\
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"2\"\ncells:\n  resume_session: {level: emulated, stability: ga, proof_state: qualified}\n  session_log: {level: emulated, stability: ga, proof_state: qualified}\n  receive_files: {level:\
     \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
     \ proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
     \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\

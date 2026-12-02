@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import Literal, get_args
 from uuid import UUID
 
+from mission_control.domain.engine.compiler.findings import Remedy, encode_remedy
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     EntryFacts,
@@ -262,6 +263,8 @@ def to_json(value: object) -> JsonValue:
         return str(value)
     if isinstance(value, datetime):
         return value.isoformat()
+    if isinstance(value, Remedy):
+        return to_json(encode_remedy(value))
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return {
             field.name: to_json(getattr(value, field.name)) for field in dataclasses.fields(value)

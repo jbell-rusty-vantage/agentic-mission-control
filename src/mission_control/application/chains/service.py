@@ -1,12 +1,4 @@
-"""Catalog-free manifest compile: structure, inheritance and Mission Chain links.
-
-``ManifestStructureService.compile`` is the deterministic part of SPEC-05's compile
-algorithm that needs no catalog (steps 1, 5 and 7 for structure, plus SPEC-04 link
-validation): it parses the manifest, computes every node's effective environment, lowers
-each mission to ``MissionDefinition@1`` and validates the chain. It persists nothing.
-Capability search-to-pin resolution and lane support (FT-E2) are reported as
-``catalog_resolution: "deferred"`` until the manifest compile service adds them.
-"""
+"""Stored manifest reports and the read surface for mission chains."""
 
 from __future__ import annotations
 
@@ -16,29 +8,20 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mission_control.application.environments.requirements import readiness_requirements
 from mission_control.domain.authoring.brief import MissionBrief
 from mission_control.domain.authoring.contracts import ExactDefinitionRef
 from mission_control.domain.authoring.manifest import (
     Environment,
     Lane,
     ManifestIssue,
-    ManifestRejected,
-    resolve_environments,
-)
-from mission_control.domain.authoring.manifest_v2 import (
-    brief_warnings,
-    parse_manifest_yaml_versioned,
 )
 from mission_control.domain.authoring.mission_definition import (
     DefinitionCapability,
-    manifest_to_definition,
 )
 from mission_control.domain.capabilities.hooks import HookMode
 from mission_control.domain.composition.chain import (
     ChainResolution,
     MissionChain,
-    compile_chain,
 )
 from mission_control.domain.execution.environment_preparation import ReadinessRequirement
 from mission_control.domain.policies.contracts import ActorContext
@@ -198,81 +181,6 @@ class ManifestValidationReport(ReportModel):
     # with what the manifest declares (`declaration_source="manifest"`). The records carry this
     # digest unless the deployment host binding adds to it; the start receipt cites theirs.
     environment_readiness: tuple[ReadinessRequirement, ...] = ()
-
-
-class ManifestStructureService:
-    """Structural compile for ``missionctl mission compile`` and the chain verbs."""
-
-    def compile(self, manifest_yaml: str) -> ManifestValidationReport:
-        try:
-            # `mission/v1` takes the exact v1 parser; `mission/v2` the v2 model (MP-02).
-            manifest, document = parse_manifest_yaml_versioned(manifest_yaml)
-        except ManifestRejected as rejected:
-            return ManifestValidationReport(ok=False, blockers=rejected.issues)
-        structure = resolve_environments(manifest, document)
-        chain = compile_chain(manifest)
-        environments = {item.pointer: item for item in structure.missions}
-        definitions = [
-            manifest_to_definition(
-                block,
-                pointer=pointer,
-                digest=structure.manifest_digest,
-                environments=environments[pointer],
-            )
-            for pointer, block in manifest.mission_blocks()
-        ]
-        blockers = structure.blockers + chain.blockers
-        warnings = structure.warnings + chain.warnings + brief_warnings(manifest)
-        resolution = ManifestResolution(
-            manifest_digest=structure.manifest_digest,
-            capabilities=tuple(
-                MissionCapabilities(mission_key=item.mission_key, capabilities=item.capabilities)
-                for item in definitions
-            ),
-            nodes=tuple(
-                ResolvedNode(
-                    mission_key=mission.mission_key,
-                    node_key=node.node_key,
-                    role=node.role,
-                    pointer=node.pointer,
-                    lane=node.lane,
-                    lane_changed_from=node.lane_changed_from,
-                    effective_environment=node.effective_environment,
-                    field_provenance=node.field_provenance,
-                )
-                for mission in structure.missions
-                for node in mission.nodes
-            ),
-            chain=chain.resolution,
-            blockers=blockers,
-            warnings=warnings,
-        )
-        return ManifestValidationReport(
-            ok=not blockers,
-            manifest_digest=structure.manifest_digest,
-            blockers=blockers,
-            warnings=warnings,
-            definitions=tuple(
-                DefinitionSummary(
-                    mission_key=item.mission_key,
-                    pointer=item.manifest_pointer,
-                    definition_digest=item.digest,
-                    is_resolved=item.is_resolved,
-                    brief=item.brief,
-                )
-                for item in definitions
-            ),
-            resolution=resolution,
-            environment_readiness=tuple(
-                requirement for item in definitions for requirement in readiness_requirements(item)
-            ),
-        )
-
-
-# ---------------------------------------------------------------------------
-# Inspection (FT-D2): ``missionctl chain inspect``, ``GET /chains/{id}``,
-# ``mission_chain_inspect`` and ``mc://applications/{app}/chains/{id}``.
-# ---------------------------------------------------------------------------
 
 
 class ChainMemberRun(ReportModel):

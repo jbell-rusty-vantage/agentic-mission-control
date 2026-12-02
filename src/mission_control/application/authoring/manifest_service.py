@@ -1299,7 +1299,7 @@ class ManifestCompileService:
         blockers: list[ManifestIssue],
         warnings: list[ManifestIssue],
     ) -> None:
-        """The mission's watcher descriptors, pinned templates included (SPEC-04 Â§5).
+        """The mission's watcher descriptors, pinned templates included (SPEC-04 §5).
 
         A pinned entry takes its body from the resolved ``mc.watcher.v1`` row and may only
         narrow its limits; every descriptor is checked against the mission's waits, command
@@ -2081,7 +2081,7 @@ class ManifestLifecyclePort(Protocol):
 
 
 class MissionManifestService:
-    """Compile, submit and start Mission Manifests under one tenant scope."""
+    """The prerequisite, submission and start services for stored pre-step-2 manifests."""
 
     def __init__(
         self,
@@ -2103,7 +2103,11 @@ class MissionManifestService:
     async def preflight(
         self, manifest_yaml: str, *, actor_id: str, permissions: frozenset[str]
     ) -> PreflightReport:
-        compilation = await self.compile(manifest_yaml, actor_id=actor_id, permissions=permissions)
+        require_any(permissions, READ_GRANTS, "manifest compile")
+        require_any(permissions, CATALOG_GRANTS, "manifest compile")
+        compilation = await self._compiler.compile(
+            manifest_yaml, ManifestScope(request_scope=self._scope, actor_id=actor_id)
+        )
         if self.prerequisites is None:
             return PreflightReport(
                 ready=False, blockers=("Owner prerequisite checks are not composed",)
@@ -2142,15 +2146,6 @@ class MissionManifestService:
     @property
     def request_scope(self) -> str:
         return self._scope
-
-    async def compile(
-        self, manifest_yaml: str, *, actor_id: str, permissions: frozenset[str]
-    ) -> ManifestCompilation:
-        require_any(permissions, READ_GRANTS, "manifest compile")
-        require_any(permissions, CATALOG_GRANTS, "manifest compile")
-        return await self._compiler.compile(
-            manifest_yaml, ManifestScope(request_scope=self._scope, actor_id=actor_id)
-        )
 
 
 async def catalog_output_schemas(

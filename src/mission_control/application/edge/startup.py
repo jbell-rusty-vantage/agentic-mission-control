@@ -137,13 +137,15 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_INSTALLATION_FILE": PATH_FORM,
     "MC_PRODUCTION": SettingForm(lambda v: v in ("true", "false"), "`true` or `false`"),
     "MC_OBJECT_STORAGE_URL": HTTP_FORM,
+    "MC_SEED_DIR": PATH_FORM,
+    "MC_PROVIDER_TABLE_DIR": PATH_FORM,
     "MC_OBJECT_STORAGE_REGION": TEXT_FORM,
     "MC_OBJECT_STORAGE_BUCKET": SettingForm(lambda v: bool(BUCKET.match(v)), "a bucket's name"),
     "MC_OBJECT_STORAGE_ACCESS_KEY_FILE": PATH_FORM,
 }
 # The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
 # `MC_PRODUCTION` false.
-MAY_BE_ABSENT = frozenset({"MC_ISSUER", "MC_PRODUCTION"})
+MAY_BE_ABSENT = frozenset({"MC_ISSUER", "MC_PRODUCTION", "MC_SEED_DIR"})
 OBJECT_STORAGE = (
     "MC_OBJECT_STORAGE_URL",
     "MC_OBJECT_STORAGE_REGION",
@@ -159,6 +161,8 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         login_setting("mc_api"),
         *TEMPORAL,
         "MC_API_BIND",
+        "MC_SEED_DIR",
+        "MC_PROVIDER_TABLE_DIR",
         "MC_ISSUER",
         "MC_ISSUER_JWKS",
         "MC_INSTALLATION_FILE",
@@ -177,6 +181,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         login_setting("mc_unit"),
         *TEMPORAL,
         "MC_WORK_HEALTH_BIND",
+        "MC_PROVIDER_TABLE_DIR",
         "MC_PRODUCTION",
         *OBJECT_STORAGE,
     ),
@@ -342,7 +347,7 @@ async def startup_checks(
 
 
 def object_storage_check(
-    process: ProcessName, reachable: Callable[[], Awaitable[bool]]
+    process: ProcessName, reachable: Callable[[], Awaitable[bool]], bucket: str, url: str
 ) -> NamedCheck:
     """The object storage check of the API's and the work process's entry points (7.8): this
     specification's at build step 1, over the plain reachability call; 07's Blob custody's from
@@ -351,6 +356,13 @@ def object_storage_check(
     async def check() -> Refusal | None:
         if await reachable():
             return None
-        return edge_refusal("STORE_UNAVAILABLE", process, reason="object_storage")
+        return edge_refusal(
+            "STORE_UNAVAILABLE",
+            process,
+            reason="object_storage",
+            why_key="custody_unreachable",
+            bucket=bucket,
+            url=url,
+        )
 
     return NamedCheck("object_storage", check)

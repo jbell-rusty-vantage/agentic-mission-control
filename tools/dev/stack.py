@@ -215,6 +215,9 @@ def write_generated_files(folder: Path) -> None:
         "MC_INSTALLATION_FILE": str(folder / "installation.yaml"),
         "MC_PRODUCTION": "false",
         "MC_OBJECT_STORAGE_URL": f"http://127.0.0.1:{ports['MC_LOCAL_OBJECT_STORAGE_PORT']}",
+        "MC_PROVIDER_TABLE_DIR": str(
+            find_tree() / "src/mission_control/domain/search/provider_table_data"
+        ),
         "MC_OBJECT_STORAGE_REGION": "us-east-1",
         "MC_OBJECT_STORAGE_BUCKET": bucket,
         "MC_OBJECT_STORAGE_ACCESS_KEY_FILE": str(key_file),
@@ -539,13 +542,23 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
     logs = find_generated_folder(ROOT) / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     with (logs / f"{process}.log").open("ab") as log:
-        subprocess.Popen(
+        child = subprocess.Popen(
             [sys.executable, "-X", "utf8", "-m", module], cwd=find_tree(), env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             creationflags=new_group if os.name == "nt" else 0,
         )  # fmt: skip
     bind = environment[bind_setting]
-    wait_for(process, lambda: is_health_answering(bind))
+
+    def ready() -> bool:
+        status = child.poll()
+        if status is not None:
+            log = logs / f"{process}.log"
+            raise StackError(
+                f"{process} exited with status {status} before it became ready; see {log}"
+            )
+        return is_health_answering(bind)
+
+    wait_for(process, ready)
 
 
 # --------------------------------------------------------------------------- the claim
@@ -693,7 +706,17 @@ def up(fresh: bool) -> int:
     if first:
         write_generated_files(folder)
         say("a first run: wrote the five files of deployments/local/.generated/")
-    env = read_env_file(folder / "local.env")
+    # Upgrade existing step-1 installations in place, keeping their keys, ports and volumes.
+    local_env = folder / "local.env"
+    env = read_env_file(local_env)
+    if "MC_PROVIDER_TABLE_DIR" not in env:
+        directory = tree / "src/mission_control/domain/search/provider_table_data"
+        env["MC_PROVIDER_TABLE_DIR"] = str(directory)
+        write_private(
+            local_env,
+            local_env.read_text(encoding="utf-8").rstrip()
+            + f"\nMC_PROVIDER_TABLE_DIR={directory}\n",
+        )
     compose("up", "--detach", "--wait", "postgres", "temporal-store", "object-storage")
     wait_for("postgres", is_postgres_answering)
     apply_temporal_schema()

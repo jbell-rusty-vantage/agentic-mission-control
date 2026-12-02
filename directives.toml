@@ -50,14 +50,30 @@ test = "tests/acceptance/test_01_architecture.py"
 state = "enforced"
 waiver = ""
 
+# 03 AC-4 retrieves the actual bytes. Output ledger coverage stays with 13.
 [[directive]]
 id = "SD-37"
 rule = "Every output's bytes are in Mission Control's storage, whatever other service also holds a copy"
-paths = ["src/mission_control/application/outputs/**", "src/mission_control/adapters/storage/**"]
+paths = [
+    "src/mission_control/application/outputs/**",
+]
 enforcer_kind = "lint"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-37"
+rule = "Every output's bytes are in Mission Control's storage, whatever other service also holds a copy"
+paths = [
+    "src/mission_control/adapters/storage/**",
+    "src/mission_control/application/record/blob_custody.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 03-manifest-and-compiler"
+test = "tests/acceptance/test_03_manifest_and_compiler.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]
@@ -90,11 +106,115 @@ test = "tests/tables/operation_dispatcher/cases/kind_not_allowed.yaml"
 state = "enforced"
 waiver = ""
 
+# 03 AC-11/12 cover the current authoring path. Other application homes keep their hold; 04 and 07 own the future launch and record reads.
 [[directive]]
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
-paths = ["src/mission_control/application/**"]
+paths = [
+    "src/mission_control/application/AGENTS.md",
+    "src/mission_control/application/__init__.py",
+    "src/mission_control/application/agentic_components/**",
+    "src/mission_control/application/artifacts/**",
+    "src/mission_control/application/authoring/AGENTS.md",
+    "src/mission_control/application/authoring/__init__.py",
+    "src/mission_control/application/authoring/capability_summaries.py",
+    "src/mission_control/application/authoring/completion_support.py",
+    "src/mission_control/application/authoring/control_plane_repository.py",
+    "src/mission_control/application/authoring/cursor_launch.py",
+    "src/mission_control/application/authoring/goal_verifier_objective.py",
+    "src/mission_control/application/authoring/manifest_fork_admission.py",
+    "src/mission_control/application/authoring/manifest_launch_inputs.py",
+    "src/mission_control/application/authoring/manifest_service.py",
+    "src/mission_control/application/authoring/manifest_submit.py",
+    "src/mission_control/application/authoring/manifest_v2_admission.py",
+    "src/mission_control/application/authoring/provider_launch.py",
+    "src/mission_control/application/authoring/purpose_card.py",
+    "src/mission_control/application/authoring/run_brief.py",
+    "src/mission_control/application/authoring/seed_items/**",
+    "src/mission_control/application/authoring/service.py",
+    "src/mission_control/application/authoring/subagent_discriminator.py",
+    "src/mission_control/application/authoring/subagent_support.py",
+    "src/mission_control/application/capabilities/**",
+    "src/mission_control/application/chains/**",
+    "src/mission_control/application/context/**",
+    "src/mission_control/application/coordinator/**",
+    "src/mission_control/application/edge/local_dispatch.py",
+    "src/mission_control/application/edge/operation_dispatcher.py",
+    "src/mission_control/application/edge/owner_authority.py",
+    "src/mission_control/application/edge/repeat_passing.py",
+    "src/mission_control/application/edge/request_parse.py",
+    "src/mission_control/application/edge/request_verifier.py",
+    "src/mission_control/application/edge/show_status.py",
+    "src/mission_control/application/effects/**",
+    "src/mission_control/application/environments/**",
+    "src/mission_control/application/execution/**",
+    "src/mission_control/application/frames/**",
+    "src/mission_control/application/guide/**",
+    "src/mission_control/application/human_tasks/**",
+    "src/mission_control/application/installations/**",
+    "src/mission_control/application/knowledge/**",
+    "src/mission_control/application/launch/**",
+    "src/mission_control/application/missions/**",
+    "src/mission_control/application/outputs/**",
+    "src/mission_control/application/ports/__init__.py",
+    "src/mission_control/application/ports/faults.py",
+    "src/mission_control/application/ports/knowledge.py",
+    "src/mission_control/application/ports/outputs.py",
+    "src/mission_control/application/ports/payloads.py",
+    "src/mission_control/application/ports/provider_errors.py",
+    "src/mission_control/application/prerequisites/**",
+    "src/mission_control/application/programs/**",
+    "src/mission_control/application/reactions/**",
+    "src/mission_control/application/record/entry_reads.py",
+    "src/mission_control/application/recovery/**",
+    "src/mission_control/application/resolution/**",
+    "src/mission_control/application/secrets/**",
+    "src/mission_control/application/selection/**",
+    "src/mission_control/application/signals/**",
+    "src/mission_control/application/streams/**",
+    "src/mission_control/application/subordinates/**",
+    "src/mission_control/application/subscriptions/**",
+    "src/mission_control/application/watchers/**",
+    "src/mission_control/application/workspaces/**",
+]
 enforcer_kind = "test"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = [
+    "src/mission_control/application/authoring/authoring_operations.py",
+    "src/mission_control/application/authoring/draft_check.py",
+    "src/mission_control/application/authoring/fit.py",
+    "src/mission_control/application/authoring/provider_source.py",
+    "src/mission_control/application/authoring/seed_catalog.py",
+    "src/mission_control/application/authoring/world_reader.py",
+    "src/mission_control/application/edge/edge_codes.py",
+    "src/mission_control/application/edge/startup.py",
+    "src/mission_control/application/ports/blob_custody_port.py",
+    "src/mission_control/application/record/__init__.py",
+    "src/mission_control/application/record/blob_custody.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 03-manifest-and-compiler"
+test = "tests/acceptance/test_03_manifest_and_compiler.py"
+state = "enforced"
+waiver = ""
+
+# 03 AC-4 and AC-15 prove hash custody before the row. The scheduler and 07 session-entry guard retain their own checks.
+[[directive]]
+id = "SD-60"
+rule = "A row names content by hash only. The bytes are in custody before the row commits, only Custody holds storage credentials, and a signed address never enters a window or the record. **Qualified by SD-151** on 2026-11-25 (FV-D134 PG-47), for personal content about anyone but the owner"
+paths = [
+    "src/mission_control/bootstrap/scheduler_process.py",
+    "packages/mission-control-db-contract/functions/append_entries.sql",
+    "packages/mission-control-db-contract/internal/blob_present.sql",
+]
+enforcer_kind = "lint"
 enforcer = ""
 test = ""
 state = "unenforced"
@@ -103,11 +223,15 @@ waiver = ""
 [[directive]]
 id = "SD-60"
 rule = "A row names content by hash only. The bytes are in custody before the row commits, only Custody holds storage credentials, and a signed address never enters a window or the record. **Qualified by SD-151** on 2026-11-25 (FV-D134 PG-47), for personal content about anyone but the owner"
-paths = ["src/mission_control/adapters/storage/**", "src/mission_control/bootstrap/scheduler_process.py"]
-enforcer_kind = "lint"
-enforcer = ""
-test = ""
-state = "unenforced"
+paths = [
+    "src/mission_control/adapters/storage/**",
+    "src/mission_control/application/record/blob_custody.py",
+    "src/mission_control/application/authoring/draft_check.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 03-manifest-and-compiler"
+test = "tests/acceptance/test_03_manifest_and_compiler.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]
@@ -250,14 +374,30 @@ test = "tests/acceptance/test_01_architecture.py"
 state = "enforced"
 waiver = ""
 
+# 03 AC-4 checks actual subject, typed chain and authority, and AC-14 exercises the SQL guards. Other database acts retain their hold.
 [[directive]]
 id = "SD-136"
 rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
-paths = ["src/mission_control/domain/surface/edge_types.py", "packages/mission-control-db-contract/**"]
+paths = [
+    "packages/mission-control-db-contract/**",
+]
 enforcer_kind = "types"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+[[directive]]
+id = "SD-136"
+rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
+paths = [
+    "src/mission_control/domain/surface/edge_types.py",
+    "src/mission_control/adapters/postgres/postgres_check_results.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 03-manifest-and-compiler"
+test = "tests/acceptance/test_03_manifest_and_compiler.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]

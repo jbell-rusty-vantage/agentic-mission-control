@@ -32,14 +32,14 @@ provider_rows:
     \  - {key: return_files, group: out_of_stage, class: guarantee}\n  - key: submit_tool\n    group:\
     \ out_of_stage\n    class: guarantee\n    routes: [in_process, event_stream, provider_mcp, environment_mcp]\n\
     \  - {key: test_experience, group: session, class: experience}\n"
-  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  resume_session: {level: emulated, stability: ga, proof_state: qualified}\n  session_log: {level: emulated, stability: ga, proof_state: qualified}\n  receive_files: {level:\
     \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
     \ proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
     \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\
     \ {level: native, stability: ga, proof_state: qualified}\n  submit_tool: {level: native, route: in_process,\
     \ stability: ga, proof_state: qualified}\n  test_experience: {level: absent, stability: ga, proof_state:\
     \ not_read}\n"
-  providers/deep_agents.yaml: "provider: \"provider:deep_agents\"\npin: \"0.7.43\"\ncells:\n  receive_files:\
+  providers/deep_agents.yaml: "provider: \"provider:deep_agents\"\npin: \"0.7.43\"\ncells:\n  resume_session: {level: emulated, stability: ga, proof_state: qualified}\n  session_log: {level: emulated, stability: ga, proof_state: qualified}\n  receive_files:\
     \ {level: emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability:\
     \ ga, proof_state: documented}\n  open_reference: {level: emulated, stability: ga, proof_state: documented}\n\
     \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\

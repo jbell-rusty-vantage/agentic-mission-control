@@ -33,6 +33,8 @@ provider_rows:
     provider: "provider:deep_agents"
     pin: "0.7.43"
     cells:
+      resume_session: {level: emulated, stability: ga, proof_state: qualified}
+      session_log: {level: emulated, stability: ga, proof_state: qualified}
       receive_files: {level: emulated, stability: ga, proof_state: qualified}
       inline_ceiling: {level: native, stability: ga, proof_state: qualified}
       open_reference: {level: emulated, stability: ga, proof_state: qualified}

@@ -1,7 +1,10 @@
 """Generate the code map with the same renderer as the normal documents gate."""
 
+import subprocess
 import sys
 from pathlib import Path
+
+from toolchain import find_uv
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality"))
 
@@ -16,6 +19,25 @@ from documents import (
 
 
 def docs(root: Path, check: bool) -> int:
+    uv = find_uv()
+    if uv is None:
+        return 2
+    target = root / ".generated" / "registry.json"
+    if target.exists() or (root / "src/mission_control").is_dir():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        command = [
+            uv,
+            "run",
+            "--no-sync",
+            "python",
+            str(Path(__file__).with_name("registry_snapshot.py")),
+            str(target),
+        ]
+        if check:
+            command.append("--check")
+        status = subprocess.run(command, cwd=Path(__file__).resolve().parents[2], check=False)
+        if status.returncode:
+            return status.returncode
     try:
         if check:
             failed = False

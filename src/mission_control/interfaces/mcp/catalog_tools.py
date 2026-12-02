@@ -14,7 +14,7 @@ tenant `CatalogService` and behind the same permissions:
 
 Discovered is not runnable: nothing here publishes, admits or binds a capability. A candidate
 becomes selectable only through governed registration into the catalog, and a mission uses a
-catalog capability only once `selection_check` and `mission_manifest_compile` admit it.
+catalog capability only once `selection_check` and `check` admit it.
 
 `search_capabilities` and `get_capability` are not here (`mission_search` and
 `mission_describe` answer for them), nor the ticket launch tools: the manifest is the one

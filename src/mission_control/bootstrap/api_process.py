@@ -19,15 +19,27 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from importlib import resources
+from pathlib import Path
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
 from mission_control.adapters.local.seed_principals import SeedFileRefused, SeedPrincipals
+from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.edge.edge_codes import edge_code_facts, edge_refusal, log_event
+from mission_control.application.authoring.authoring_operations import (
+    compiler_code_facts,
+    make_authoring_operations,
+)
+from mission_control.application.authoring.draft_check import DraftCheck, NoWindowComposer
+from mission_control.application.authoring.fit import fit_entry
+from mission_control.application.authoring.provider_source import check_provider_runnable
+from mission_control.application.authoring.seed_catalog import SHIPPED_SEED_DIR, SeedCatalog
+from mission_control.application.authoring.world_reader import WorldReader
+from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
 from mission_control.application.edge.request_parse import mint_request_id
@@ -40,6 +52,7 @@ from mission_control.application.edge.show_status import (
 )
 from mission_control.application.edge.startup import STARTUP_LOG, snapshot_refusal
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
+from mission_control.bootstrap.provider_settings import configured_table, provider_start_refusal
 from mission_control.bootstrap.serving import (
     RefusedToStart,
     object_storage_of,
@@ -48,7 +61,10 @@ from mission_control.bootstrap.serving import (
     startup_of,
     unreadable,
 )
-from mission_control.domain.surface.edge_types import ProcessName, RegistrySnapshot
+from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
+from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
+from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
+from mission_control.domain.surface.edge_types import OperationEntry, ProcessName, RegistrySnapshot
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
     RegistryError,
@@ -97,6 +113,20 @@ def load_shipped() -> RegistrySnapshot | None:
         raise RefusedToStart(refusal, request_id=request_id) from None
 
 
+def compose_registry(
+    sources: Callable[[], StatusSources],
+    authoring: Sequence[OperationEntry],
+    compiler: CompilerRegistries,
+    release: str = RELEASE,
+) -> tuple[OperationRegistry, RegistrySnapshot]:
+    """Seal runtime and publication snapshots using identical entries and code facts."""
+    registry = OperationRegistry()
+    registry.register(show_status_entry(make_show_status(sources)))
+    for entry in authoring:
+        registry.register(entry)
+    return registry, registry.snapshot(release, compiler_code_facts(compiler))
+
+
 class ApiProcess:
     """The modules of the API process, built in 9.5's order."""
 
@@ -108,11 +138,30 @@ class ApiProcess:
             settings.text("MC_TEMPORAL_NAMESPACE"),
             PROBE_SECONDS,
         )
-        self.object_storage, self.object_storage_check = object_storage_of(PROCESS, settings)
-        registry = OperationRegistry()
+        self.object_storage, self.object_storage_check, self.close_storage = object_storage_of(
+            PROCESS, settings, self.pool
+        )
+        compiler = Compiler(release_registries(), CelExpressionEvaluator())
+        catalog = SeedCatalog(Path(settings.values.get("MC_SEED_DIR", SHIPPED_SEED_DIR)))
+        table = configured_table(PROCESS, settings, compiler.registries)
         try:
-            registry.register(show_status_entry(make_show_status(self.give_sources)))
-            self.snapshot = registry.snapshot(RELEASE, edge_code_facts())
+            check_provider_runnable(catalog, table)
+        except ProviderTableError as error:
+            raise provider_start_refusal(compiler.registries, error) from None
+        world = WorldReader(compiler, catalog, ProviderTableReader(table))
+        draft = DraftCheck(
+            world,
+            compiler,
+            NoWindowComposer(),
+            self.object_storage,
+            PostgresCheckResults(self.pool),
+        )
+        try:
+            registry, self.snapshot = compose_registry(
+                self.give_sources,
+                (*make_authoring_operations(draft), fit_entry(world, compiler, table)),
+                compiler.registries,
+            )
         except RegistryError as error:
             refusal = edge_refusal(
                 "INTERNAL_ERROR",
@@ -177,7 +226,7 @@ class ApiProcess:
             return await run_process(PROCESS, app, bind, health, startup)
         finally:
             await self.pool.close()
-            await self.object_storage.close()
+            await self.close_storage()
 
 
 async def serve(settings: ProcessSettings) -> int:

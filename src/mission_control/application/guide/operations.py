@@ -152,9 +152,7 @@ OPERATIONS: Final[dict[str, Operation]] = {
         "inspect_external_candidate", "missionctl catalog inspect", "POST catalog/inspect"
     ),
     # -- author and launch -------------------------------------------------------------------
-    "compile": Operation(
-        "mission_manifest_compile", "missionctl mission compile", "POST missions:compile"
-    ),
+    "compile": Operation("check", "missionctl check", "POST /v1/acts/check"),
     "preflight": Operation("mission_preflight", "missionctl preflight", "POST missions:preflight"),
     "submit": Operation(
         "mission_manifest_submit", "missionctl mission submit", "POST missions:submit"

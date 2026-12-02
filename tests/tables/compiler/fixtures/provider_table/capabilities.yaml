@@ -16,3 +16,5 @@ capabilities:
   - {key: approval_host_tools, group: risk, class: guarantee}
   - {key: approval_network, group: risk, class: guarantee}
   - {key: approval_computer_use, group: risk, class: guarantee}
+  - {key: session_log, group: record, class: guarantee}
+  - {key: resume_session, group: session, class: guarantee}

@@ -40,6 +40,7 @@ from mission_control.application.edge.edge_codes import EDGE_WIRE, edge_refusal,
 from mission_control.application.edge.local_dispatch import dispatch_local
 from mission_control.application.edge.repeat_passing import repeat_passing
 from mission_control.application.edge.request_parse import accept_request_id
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     Edit,
@@ -294,7 +295,7 @@ def refusal_from_json(item: Mapping[str, Any]) -> Refusal:
     return Refusal(
         code=str(item["code"]),
         reason=item.get("reason"),
-        where=str(item.get("where", "")),
+        where=JsonPointer(str(item.get("where", ""))),
         what=str(item["what"]),
         why=str(item["why"]),
         retry_safe=bool(item["retry_safe"]),

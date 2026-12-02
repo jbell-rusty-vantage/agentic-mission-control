@@ -33,6 +33,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
 from mission_control.domain.engine.compiler.refusal_texts import (
     FACT_UNIQUE_WHY,
     RENAME_TEXT,
+    excerpt,
     write_fact_twice,
 )
 
@@ -391,11 +392,12 @@ def _unresolved_stage(
     near = nearest_one(key, keys)
     value = whole.replace(key, near, 1) if near is not None else None
     edit = Edit("replace", JsonPointer(where), value) if value is not None else None
-    what = f"Stage `{stage_key}` names the stage `{key}`, which does not exist."
+    what = f"Stage `{excerpt(stage_key)}` names the stage `{excerpt(key)}`, which does not exist."
     if not stage_key:
-        what = f"`{whole}` names the stage `{key}`, which does not exist."
-    why = f"The stages are: {', '.join(keys)}."
-    text = f"Name `{near}`." if near is not None else f"Name one of the stages: {', '.join(keys)}."
+        what = f"`{excerpt(whole)}` names the stage `{excerpt(key)}`, which does not exist."
+    listed = excerpt(", ".join(keys))
+    why = f"The stages are: {listed}."
+    text = f"Name `{near}`." if near is not None else f"Name one of the stages: {listed}."
     return make_draft("REF_UNRESOLVED", "no_such_stage", where, what, why, text, edit)
 
 
@@ -456,8 +458,11 @@ def _reference_finding(
             return None
         near = nearest_one(source.rest, inputs)
         edit = Edit("replace", source.where, f"inputs.{near}") if near is not None else None
-        what = f"Stage `{key}` binds `{source.text}`; there is no declared input `{source.rest}`."
-        why = f"The declared inputs are: {', '.join(inputs) or 'none'}."
+        what = (
+            f"Stage `{key}` binds `{excerpt(source.text)}`; "
+            f"there is no declared input `{excerpt(source.rest)}`."
+        )
+        why = f"The declared inputs are: {excerpt(', '.join(inputs)) or 'none'}."
         text = (
             f"Bind `inputs.{near}`."
             if near is not None
@@ -484,14 +489,14 @@ def _reference_finding(
     near = nearest_one(source.rest, declared)
     edit = Edit("replace", source.where, f"{source.stage}.{near}") if near is not None else None
     what = (
-        f"Stage `{key}` binds `{source.text}`. Stage `{source.stage}` declares no output "
+        f"Stage `{key}` binds `{excerpt(source.text)}`. Stage `{source.stage}` declares no output "
         "of that name."
     )
-    why = f"`{source.stage}` declares: {', '.join(declared) or 'no output'}."
+    why = f"`{source.stage}` declares: {excerpt(', '.join(declared)) or 'no output'}."
     text = (
         f"Bind `{source.stage}.{near}`."
         if near is not None
-        else f"Bind an output `{source.stage}` declares, or declare `{source.rest}` "
+        else f"Bind an output `{source.stage}` declares, or declare `{excerpt(source.rest)}` "
         f"on `{source.stage}`."
     )
     return make_draft("BINDING_UNCOVERED", "no_such_output", source.where, what, why, text, edit)

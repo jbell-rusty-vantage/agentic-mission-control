@@ -1,0 +1,17 @@
+{
+  "add": "provider:inactive",
+  "runnable": false,
+  "expected": [
+    [
+      "provider:deep_agents@0.7.43",
+      "fits"
+    ],
+    [
+      "provider:inactive@0.7.43",
+      "not_runnable"
+    ]
+  ],
+  "judged": [
+    "provider:deep_agents@0.7.43"
+  ]
+}

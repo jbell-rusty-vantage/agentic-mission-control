@@ -1,0 +1,23 @@
+{
+  "ask": [
+    "provider:deep_agents"
+  ],
+  "cells": [
+    "provider:deep_agents"
+  ],
+  "pin": "0.7.43",
+  "qualified": false,
+  "guarantee": {
+    "resume_session": true,
+    "inline_ceiling": false
+  },
+  "fields": [
+    "name",
+    "level",
+    "proof_state",
+    "guarantee",
+    "enforcement",
+    "stability",
+    "limit"
+  ]
+}

@@ -98,6 +98,12 @@ jobs:
         run: ./dev up
       - name: The contract check on the installed schema
         run: ./dev check contract
+      - name: Manifest and compiler acceptance
+        run: ./dev accept 03-manifest-and-compiler
+      - name: Record acceptance
+        run: ./dev accept 07-record
+      - name: F1 draft through missionctl
+        run: uv run --no-sync pytest -q tests/acceptance/test_03_manifest_and_compiler.py::test_f1_check_through_missionctl
       - name: Stack logs
         if: failure()
         run: docker compose --file deployments/local/compose.yaml --project-name mission-control-local logs --no-color --tail 200 || true

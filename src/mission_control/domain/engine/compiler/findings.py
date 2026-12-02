@@ -22,6 +22,7 @@ from mission_control.domain.engine.canonical_json import (
     write_canonical,
 )
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
+from mission_control.domain.json_value import JsonValue
 
 FailureKind = Literal["passing", "fixable", "needs_person"]
 FindingList = Literal["refusal", "open_item", "warning"]
@@ -31,7 +32,7 @@ FindingList = Literal["refusal", "open_item", "warning"]
 class Edit:
     op: Literal["replace", "add", "remove"]  # as 5.9 writes it; the canon lacks the set (R-00-10)
     pointer: JsonPointer
-    value: object | None = None  # left out for `remove`
+    value: JsonValue = None  # left out for `remove`
 
 
 @dataclass(frozen=True)

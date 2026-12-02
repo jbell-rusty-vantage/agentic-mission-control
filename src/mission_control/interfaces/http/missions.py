@@ -1,8 +1,5 @@
 """Mission Manifest verbs over HTTP (SPEC-05 "Interfaces").
 
-- `POST /v1/applications/{app}/missions:compile` body `{manifest_yaml}`: 200 with the
-  Validation Report and the `mc.manifest_resolution.v1` document, 422 with the report when it
-  has blockers. Nothing is persisted.
 - `POST .../missions:submit` body `{manifest_yaml, request_id}`: 201 with the mission, revision
   and run ids (or the chain id and members); 200 on an exact replay or an unchanged head; 409
   `IDEMPOTENCY_CONFLICT`; 422 with the blockers. Nothing is started.
@@ -24,7 +21,6 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from mission_control.application.authoring.manifest_service import (
-    ManifestCompilation,
     ManifestPermissionDenied,
     MissionManifestService,
 )
@@ -166,29 +162,6 @@ async def verify_owner(
         raise HTTPException(
             422, detail={"code": "verification_refused", "message": str(error)}
         ) from error
-
-
-def compilation_body(application_id: str, compilation: ManifestCompilation) -> dict[str, Any]:
-    return {
-        "application_id": application_id,
-        "report": compilation.report.model_dump(mode="json", by_alias=True),
-    }
-
-
-@router.post("/missions:compile")
-async def compile_manifest(
-    body: ManifestBody, response: Response, principal: Principal, service: Service
-) -> dict[str, Any]:
-    try:
-        compilation = await service.compile(
-            body.manifest_yaml,
-            actor_id=principal.actor.actor_id,
-            permissions=principal.actor.permissions,
-        )
-    except ManifestPermissionDenied:
-        raise HTTPException(status_code=403, detail={"code": "unauthorized"}) from None
-    response.status_code = 200 if compilation.ok else 422
-    return compilation_body(principal.application_id, compilation)
 
 
 @router.post("/missions:preflight")

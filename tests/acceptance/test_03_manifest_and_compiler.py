@@ -1,0 +1,354 @@
+"""03 §18.2 on the real local API, with the step-2 catalog and qualified test table."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import shutil
+from collections.abc import Iterator
+from copy import deepcopy
+from pathlib import Path
+from uuid import UUID, uuid5
+
+import httpx
+import pytest
+import yaml
+from tests.acceptance.check_result_database import (
+    check_refusal_recorded,
+    check_result_database_walk,
+)
+from tests.acceptance.check_stopped_store import stopped_store_walk
+from tests.acceptance.test_01_architecture import (
+    ROOT,
+    bearer,
+    mcp,
+    missionctl,
+    owner_token,
+    read_env,
+    run_dev,
+    stack_module,
+)
+
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
+from mission_control.adapters.postgres.wrappers import reads
+from mission_control.domain.surface.edge_types import TenantId
+
+CRITERIA = (
+    "AC-1",
+    "AC-2",
+    "AC-3",
+    "AC-4",
+    "AC-5",
+    "AC-6",
+    "AC-7",
+    "AC-8",
+    "AC-9",
+    "AC-10",
+    "AC-11",
+    "AC-12",
+    "AC-13",
+    "AC-14",
+    "AC-15",
+    "AC-16",
+    "AC-17",
+    "AC-18",
+    "AC-19",
+)
+FIXTURES = ROOT / "tests/tables/compiler/fixtures"
+F0 = FIXTURES / "manifests/f0.yaml"
+PROVIDERS = ROOT / "tests/fixtures/authoring/provider_table"
+
+
+def restart(seed: Path | None = None) -> None:
+    options = (
+        ("--set", f"MC_SEED_DIR={seed}", "--set", f"MC_PROVIDER_TABLE_DIR={PROVIDERS}")
+        if seed
+        else ()
+    )
+    result = run_dev("restart", "api", *options)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.fixture(scope="module")
+def seed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    folder = tmp_path_factory.mktemp("compiler") / "seed"
+    shutil.copytree(FIXTURES / "seed_f0", folder)
+    try:
+        restart(folder)
+        yield folder
+    finally:
+        restart()
+
+
+def api(command: str, manifest: bytes, **fields: str) -> httpx.Response:
+    settings = read_env()
+    mode = "acts" if command == "check" else "reads"
+    return httpx.post(
+        f"{settings['MC_API_URL']}/v1/{mode}/{command}",
+        headers=bearer(owner_token(settings)),
+        files={
+            "manifest": ("manifest.yaml", manifest),
+            "request": (None, json.dumps(fields), "application/json"),
+        },
+        timeout=30,
+    )
+
+
+def check(manifest: bytes, **fields: str) -> dict:
+    response = api("check", manifest, **fields)
+    assert response.status_code == 200, response.text
+    return response.json()["reply"]
+
+
+async def stored(reply: dict):
+    env = read_env()
+    installation = await asyncio.to_thread(Path(env["MC_INSTALLATION_FILE"]).read_bytes)
+    tenant = yaml.safe_load(installation)["tenant"]
+    scope = Scope(TenantId(UUID(tenant["id"])), tenant["application"])
+    pool = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
+    try:
+        rows = await reads.check_result_by_manifest(
+            pool, scope, scope.tenant, reply["manifest_hash"], 1000
+        )
+        (row,) = [row for row in rows if str(row.id) == reply["check_result"]]
+        locks = (
+            await reads.lock_by_hash(pool, scope, scope.tenant, row.lock_hash)
+            if row.lock_hash
+            else []
+        )
+        return row, locks
+    finally:
+        await pool.close()
+
+
+def broken_binding() -> bytes:
+    return F0.read_bytes().replace(b"from: scan.sdks", b"from: scan.sdk")
+
+
+def test_ac_1_validate_with_api_stopped(seed: Path, tmp_path: Path) -> None:
+    stack = stack_module()
+    path = tmp_path / "invalid.yaml"
+    path.write_bytes(F0.read_bytes().replace(b"kind: agent", b"kind: agnet", 1))
+    try:
+        stack.stop_process("api")
+        assert not stack.is_health_answering(read_env()["MC_API_BIND"])
+        result = missionctl("validate", str(path), "--json")
+        assert result.returncode == 0, result.stdout
+        reply = json.loads(result.stdout)["reply"]
+        refusal = next(r for r in reply["refusals"] if r["code"] == "KIND_UNKNOWN")
+        assert refusal["where"] == "/workflow/stages/scan/kind"
+        assert refusal["remedy"]["edit"] == {
+            "op": "replace",
+            "pointer": refusal["where"],
+            "value": "agent",
+        }
+        assert reply["not_checked"]
+    finally:
+        restart(seed)
+
+
+def test_ac_2_check_and_store_one_lock(seed: Path) -> None:
+    response = api("check", F0.read_bytes()).json()
+    reply = response["reply"]
+    row, locks = asyncio.run(stored(reply))
+    assert reply["outcome"] == row.outcome == "passed"
+    assert str(uuid5(row.tenant_id, response["request_id"])) == reply["workflow_id"]
+    assert reply["read_at"]["provider_table_version"] == row.provider_table_version
+    assert len(locks) == 1 and locks[0].hash == reply["lock"]["hash"]
+    assert reply["forecast"] is reply["forecast_hash"] is None
+    assert "FORECAST_UNAVAILABLE" in {w["code"] for w in reply["warnings"]}
+
+
+def test_ac_3_missing_outputs(seed: Path) -> None:
+    manifest = yaml.safe_load(F0.read_bytes())
+    del manifest["workflow"]["stages"][1]["outputs"]
+    reply = check(yaml.safe_dump(manifest).encode())
+    assert reply["outcome"] == "open"
+    assert ("OUTPUT_MISSING", "/workflow/stages/summarize/outputs") in [
+        (i["code"], i["where"]) for i in reply["open_items"]
+    ]
+    row, locks = asyncio.run(stored(reply))
+    assert row.lock_hash is None and not locks
+
+
+def test_ac_4_binding_edit(seed: Path) -> None:
+    manifest = broken_binding()
+    reply = check(manifest)
+    check_refusal_recorded(reply)
+    refusal = reply["refusals"][0]
+    assert (refusal["code"], refusal["reason"]) == ("BINDING_UNCOVERED", "no_such_output")
+    assert refusal["remedy"]["edit"] == {
+        "op": "replace",
+        "pointer": "/workflow/stages/summarize/inputs/sdks/from",
+        "value": "scan.sdks",
+    }
+    assert manifest == broken_binding()
+
+
+def test_ac_5_latest_refs(seed: Path) -> None:
+    original = F0.read_bytes()
+    _, locks = asyncio.run(stored(check(original)))
+    entries = locks[0].entries
+    if isinstance(entries, str):
+        entries = json.loads(entries)
+    for ref in ("provider:deep_agents", "model:default"):
+        item = entries[ref + "@latest"]
+        assert item["written"] == ref + "@latest" and item["exact"].startswith(ref + "@")
+        assert not item["exact"].endswith("@latest") and item["hash"].startswith("sha256:")
+    assert F0.read_bytes() == original
+
+
+def test_ac_6_repeat_and_move_generation(seed: Path) -> None:
+    manifest = F0.read_bytes()
+    first = check(manifest)
+    second = check(manifest, workflow_id=first["workflow_id"])
+    assert first["check_result"] == second["check_result"]
+    stray = seed / "model/unread@1.yaml"
+    try:
+        stray.write_text('ref: "model:unread@1"\nbody: {}\n', encoding="utf-8")
+        third = check(manifest, workflow_id=first["workflow_id"])
+        assert third["check_result"] != first["check_result"]
+        assert third["read_at"]["catalog_generation"] != first["read_at"]["catalog_generation"]
+        assert third["lock"] == first["lock"] and asyncio.run(stored(first))[1]
+    finally:
+        stray.unlink(missing_ok=True)
+
+
+def test_ac_11_fit_agrees_across_surfaces(seed: Path) -> None:
+    result = api("fit", F0.read_bytes(), stage="/workflow/stages/summarize").json()["reply"]
+    cli = missionctl("fit", str(F0), "--stage", "/workflow/stages/summarize", "--json")
+    assert json.loads(cli.stdout)["reply"] == result
+    assert [(line["outcome"], line["refusals"]) for line in result["lines"]] == [("fits", [])]
+    partial = yaml.safe_load(F0.read_bytes())
+    partial["workflow"]["stages"][1]["outputs"] = []
+    report = api(
+        "fit", yaml.safe_dump(partial).encode(), stage="/workflow/stages/summarize"
+    ).json()["reply"]
+    assert report["lines"] == [] and not report["refusals"]
+    assert [(i["code"], i["where"]) for i in report["open_items"]] == [
+        ("OUTPUT_MISSING", "/workflow/stages/summarize/outputs")
+    ]
+    missing = api("fit", F0.read_bytes(), stage="missing")
+    assert missing.json()["refusals"][0]["code"] == "STAGE_NOT_FOUND"
+
+
+def test_ac_12_refusal_parity_and_bound(seed: Path, tmp_path: Path) -> None:
+    manifest = broken_binding()
+    path = tmp_path / "binding.yaml"
+    path.write_bytes(manifest)
+    expected = check(manifest)["refusals"]
+    cli = missionctl("check", str(path), "--json")
+    assert json.loads(cli.stdout)["reply"]["refusals"] == expected
+    env = read_env()
+    message = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "check", "arguments": {"manifest": manifest.decode()}},
+    }
+    tool = mcp(env, message, owner_token(env)).json()["result"]
+    assert not tool["isError"] and tool["structuredContent"]["reply"]["refusals"] == expected
+
+    document = yaml.safe_load(F0.read_bytes())
+    inputs = document["workflow"]["stages"][1]["inputs"]
+    inputs[:] = [
+        dict(deepcopy(inputs[0]), name=f"missing{i}", **{"from": f"scan.missing{i}"})
+        for i in range(40)
+    ]
+    reply = check(yaml.safe_dump(document).encode())
+    row, _ = asyncio.run(stored(reply))
+    all_refusals = json.loads(row.refusals) if isinstance(row.refusals, str) else row.refusals
+    assert len(all_refusals) == reply["counts"]["refusals"] == 40
+    assert 0 < reply["omitted"]["refusals"] == 40 - len(reply["refusals"])
+    assert reply["characters"] == len(json.dumps(reply, ensure_ascii=False)) <= 8000
+
+    # A huge stage identifier can make a single pointer and edit exceed the whole budget.
+    oversized = yaml.safe_load(F0.read_bytes())
+    oversized["workflow"]["stages"][0].update(key="s" + "a" * 9000, kind="agnet")
+    bounded = check(yaml.safe_dump(oversized).encode())
+    first = bounded["refusals"][0]
+    assert bounded["outcome"] == "refused" and bounded["characters"] <= 8000
+    assert set(first) == set(expected[0])
+    assert first["detail_ref"] and first["remedy"]["edit"] is None
+    assert bounded["omitted"]["oversized_refusal_fields"] == 1
+
+
+def test_ac_14_tenant_and_write_guards(seed: Path) -> None:
+    check_result_database_walk()
+
+
+def test_ac_15_unavailable_seed_and_store(seed: Path) -> None:
+    broken = seed / "schema/broken@1.yaml"
+    manifest = F0.read_bytes()
+    try:
+        broken.write_bytes(b"ref: [\n")
+        refused = api("check", manifest)
+        assert refused.status_code == 503 and "retry-after" in refused.headers
+        fault = refused.json()["refusals"][0]
+        assert (
+            fault["code"],
+            fault["reason"],
+            fault["kind"],
+            fault["retry_safe"],
+            fault["where"],
+        ) == ("WORLD_UNAVAILABLE", "catalog", "passing", True, "")
+        cli = missionctl("check", str(F0), "--json")
+        assert json.loads(cli.stdout)["refusals"][0]["kind"] == "needs_person"
+        env = read_env()
+        message = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": "check", "arguments": {"manifest": manifest.decode()}},
+        }
+        tool = mcp(env, message, owner_token(env)).json()["result"]
+        assert (
+            tool["isError"] and tool["structuredContent"]["refusals"][0]["kind"] == "needs_person"
+        )
+
+    finally:
+        broken.unlink(missing_ok=True)
+    assert check(manifest)["outcome"] == "passed"
+    stopped_store_walk()
+
+
+def test_f1_check_through_missionctl(tmp_path: Path) -> None:
+    """The MCB-10 first proof on an installed stack. Restore the release table even on failure."""
+    f1 = FIXTURES / "manifests/f1.yaml"
+    original = f1.read_bytes()
+    assert original.count(b"from: merge.report,") == 1
+    broken = tmp_path / "f1-invalid.yaml"
+    broken.write_bytes(original.replace(b"from: merge.report,", b"from: merge.repor,"))
+    try:
+        restart(FIXTURES / "seed_f1")
+        for path, outcome in ((f1, "passed"), (broken, "refused")):
+            cli = missionctl("check", str(path), "--json")
+            assert cli.returncode == 0, cli.stdout
+            envelope = json.loads(cli.stdout)
+            reply = envelope["reply"]
+            row, locks = asyncio.run(stored(reply))
+            assert reply["outcome"] == outcome == row.outcome
+            assert str(uuid5(row.tenant_id, envelope["request_id"])) == reply["workflow_id"]
+            assert row.provider_table_version == reply["read_at"]["provider_table_version"]
+            if outcome == "passed":
+                assert reply["counts"]["lock_entries"] == reply["lock"]["count"] == 10
+                assert [w["code"] for w in reply["warnings"]] == ["FORECAST_UNAVAILABLE"]
+                assert len(locks) == 1 and locks[0].hash == reply["lock"]["hash"]
+                entries = locks[0].entries
+                assert len(json.loads(entries) if isinstance(entries, str) else entries) == 10
+            else:
+                assert not locks and reply["lock"] is None
+                (refusal,) = reply["refusals"]
+                assert (refusal["code"], refusal["reason"]) == (
+                    "BINDING_UNCOVERED",
+                    "no_such_output",
+                )
+                assert refusal["remedy"]["edit"] == {
+                    "op": "replace",
+                    "pointer": "/workflow/stages/audit/inputs/report/from",
+                    "value": "merge.report",
+                }
+                check_refusal_recorded(reply)
+            print(cli.stdout.rstrip())
+    finally:
+        restart()

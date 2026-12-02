@@ -16,3 +16,5 @@ cells:
   approval_host_tools: {level: native, stability: ga, proof_state: qualified}
   approval_network: {level: native, stability: ga, proof_state: qualified}
   approval_computer_use: {level: native, stability: ga, proof_state: qualified}
+  resume_session: {level: emulated, stability: ga, proof_state: qualified}
+  session_log: {level: emulated, stability: ga, proof_state: qualified}

@@ -63,15 +63,15 @@ Whether Temporal answers, for the processes' start-up and show_status
 - Tests: `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev accept 01-architecture`
 
-## Object storage probe
+## Blob custody
 
-Whether the custody bucket answers a signed HeadBucket, for the processes that hold a storage credential
+Store immutable content by tenant and hash, verify it on retrieval, and maintain the custody row through guarded database calls.
 
-- Specification: `01-architecture`
-- Layer: adapters
-- Paths: `src/mission_control/adapters/storage/object_storage_probe.py`
-- Tests: `tests/acceptance/test_01_architecture.py`
-- Verify: `./dev accept 01-architecture`
+- Specification: `07-record`
+- Layer: application
+- Paths: `src/mission_control/application/record/blob_custody.py`, `src/mission_control/application/ports/blob_custody_port.py`, `src/mission_control/adapters/postgres/postgres_blob_custody.py`, `src/mission_control/adapters/storage/s3_blob_store.py`
+- Tests: `tests/acceptance/test_07_record.py`
+- Verify: `./dev check`, `./dev accept 07-record`
 
 ## API binder
 
@@ -272,3 +272,33 @@ Declare the record entry kinds and validate the key, facts and body of each phas
 - Paths: `src/mission_control/domain/record/`
 - Tests: `tests/tables/entry_kinds/`
 - Verify: `./dev check`
+
+## World reader
+
+Read seed catalog items, provider cells and registered lookups at a consistent generation and version.
+
+- Specification: `03-manifest-and-compiler`
+- Layer: application
+- Paths: `src/mission_control/application/authoring/world_reader.py`
+- Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## Draft check
+
+Compile a selection, put its refusal details in custody, then record its result and lock in one database transaction.
+
+- Specification: `03-manifest-and-compiler`
+- Layer: application
+- Paths: `src/mission_control/application/authoring/draft_check.py`, `src/mission_control/application/authoring/authoring_operations.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
+- Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## Provider fit
+
+Read the selected table, compare runnable pins to the catalog and report each provider's fit for a stage.
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: application
+- Paths: `src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/bootstrap/provider_settings.py`
+- Tests: `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`

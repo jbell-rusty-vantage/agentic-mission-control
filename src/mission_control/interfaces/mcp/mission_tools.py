@@ -3,12 +3,10 @@
 - tool `mission_chain_inspect(chain_id)` (read-only) and resource
   `mc://applications/{application_id}/chains/{chain_id}`: the `mc.chain.v1` projection with
   each member's run, the same document `GET /chains/{id}` returns for the same principal.
-- tool `mission_manifest_compile(manifest_yaml)` (read-only; mission read + catalog read): the
-  Validation Report with the `mc.manifest_resolution.v1` document, as `POST /missions:compile`.
 - tools `mission_manifest_submit(manifest_yaml, request_id)` (consequential; `mission.author`)
   and `mission_run_start(run_id, notify)` (consequential; `mission.start`), as
   `POST /missions:submit` and `POST /missions:start`; a start subscribes the launcher's
-  coordinator inbox first unless `notify` is `none` (SPEC-04 Â§6).
+  coordinator inbox first unless `notify` is `none` (SPEC-04 §6).
 
 The principal's canonical request scope selects the tenant's service; a principal from
 another application is refused.
@@ -196,7 +194,6 @@ def register_chain_tools(
 # ------------------------------------------------------------------------------------------
 
 
-COMPILE_TOOL = "mission_manifest_compile"
 SUBMIT_TOOL = "mission_manifest_submit"
 START_TOOL = "mission_run_start"
 
@@ -229,19 +226,6 @@ class ScopedManifests:
                 code=CoordinatorErrorCode.FORBIDDEN, message="no manifest service for scope"
             )
         return service
-
-    async def compile(self, principal: MissionToolPrincipal, manifest_yaml: str) -> object:
-        try:
-            compilation = await self.service(principal).compile(
-                manifest_yaml,
-                actor_id=principal.actor_id,
-                permissions=frozenset(principal.permissions),
-            )
-        except ManifestPermissionDenied as denied:
-            raise CoordinatorDomainError(
-                code=CoordinatorErrorCode.FORBIDDEN, message=str(denied)
-            ) from None
-        return compilation.report.model_dump(mode="json", by_alias=True)
 
     async def preflight(self, principal: MissionToolPrincipal, manifest_yaml: str) -> object:
         try:
@@ -359,15 +343,6 @@ def register_manifest_tools(
 
         async def invoke(principal: Any) -> object:
             return await manifests.preflight(principal, manifest_yaml)
-
-        return await call(context, principals, invoke)
-
-    @server.tool(name=COMPILE_TOOL, annotations={"readOnlyHint": True})
-    async def mission_manifest_compile(manifest_yaml: str, context: Context) -> dict[str, object]:
-        """Compile a Mission Manifest: Validation Report and resolution; persists nothing."""
-
-        async def invoke(principal: Any) -> object:
-            return await manifests.compile(principal, manifest_yaml)
 
         return await call(context, principals, invoke)
 

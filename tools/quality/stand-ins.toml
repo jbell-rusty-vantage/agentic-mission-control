@@ -29,14 +29,6 @@ stands_in_for = "22's browser sign-in: the owner's credential minted at 7.9 step
 specification = "01-architecture"
 ends_at_step = 3
 
-# MCB-3 (01's 2.4): the snapshot's codes are the edge's ten, until 03's registry of codes gives them.
-[[standin]]
-name = "the snapshot's codes are the edge's ten"
-path = "src/mission_control/bootstrap/api_process.py"
-stands_in_for = "03's compiler registry of codes, from which the API makes the snapshot's codes"
-specification = "01-architecture"
-ends_at_step = 2
-
 # MCB-3 (01's 2.4): the generator's ceilings count tokens as bytes over four, until 11's counter.
 [[standin]]
 name = "approximate_tokens"
@@ -110,3 +102,38 @@ path = "src/mission_control/domain/record/entry_kinds.py"
 stands_in_for = "the relay entry's payload, 11's"
 specification = "07-record"
 ends_at_step = 3
+
+[[standin]]
+name = "NoWindowComposer"
+path = "src/mission_control/application/authoring/draft_check.py"
+stands_in_for = "11's Window composer: forecast raises ForecastUnavailable until step 3"
+specification = "03-manifest-and-compiler"
+ends_at_step = 3
+
+[[standin]]
+name = "CheckRequest"
+path = "src/mission_control/domain/engine/compiler/authoring_requests.py"
+stands_in_for = "21's drafts, revisions and stamp: check currently takes manifest bytes"
+specification = "03-manifest-and-compiler"
+ends_at_step = 7
+
+[[standin]]
+name = "derive_workflow_id"
+path = "src/mission_control/application/authoring/authoring_operations.py"
+stands_in_for = "21's naming of a workflow before the first check"
+specification = "03-manifest-and-compiler"
+ends_at_step = 7
+
+[[standin]]
+name = "make_fit"
+path = "src/mission_control/application/authoring/fit.py"
+stands_in_for = "22's workflow owner: at step 2 the call's subject owns the draft"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "MCB-10 provider table fixture"
+path = "tests/fixtures/authoring/provider_table/"
+stands_in_for = "Test evidence for the cells of F0 and F1 until release qualification in MCB-13"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 2

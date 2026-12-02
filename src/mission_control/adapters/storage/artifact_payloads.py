@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 
-from mission_control.adapters.storage.s3 import s3_client
+from mission_control.adapters.storage.s3_blob_store import s3_client
 from mission_control.application.artifacts.artifact_promotion import ArtifactPayloadAddress
 from mission_control.bootstrap.settings import Settings
 from mission_control.domain.execution.errors import WorkspaceDigestMismatch

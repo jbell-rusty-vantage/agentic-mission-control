@@ -42,7 +42,7 @@ seed_files:
 
     '
 provider_rows:
-  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  receive_files: {level:\
+  providers/fixture.yaml: "provider: \"provider:fixture\"\npin: \"1\"\ncells:\n  resume_session: {level: emulated, stability: ga, proof_state: qualified}\n  session_log: {level: emulated, stability: ga, proof_state: qualified}\n  receive_files: {level:\
     \ emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability: ga,\
     \ proof_state: documented}\n  open_reference: {level: absent, stability: ga, proof_state: not_read}\n\
     \  return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}\n  return_files:\

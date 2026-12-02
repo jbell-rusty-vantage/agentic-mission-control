@@ -28,6 +28,8 @@ provider_rows:
     provider: "provider:claude_managed"
     pin: "1"
     cells:
+      resume_session: {level: emulated, stability: ga, proof_state: qualified}
+      session_log: {level: emulated, stability: ga, proof_state: qualified}
       receive_files: {level: emulated, stability: ga, proof_state: documented}
       open_reference: {level: absent, stability: ga, proof_state: not_read}
       submit_tool: {level: native, stability: ga, proof_state: qualified}

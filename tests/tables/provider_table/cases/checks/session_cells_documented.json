@@ -1,0 +1,9 @@
+{
+  "check": "session_cells",
+  "cell": "resume_session",
+  "need": "resume its session after a lost worker",
+  "opens": true,
+  "proof": "documented",
+  "level": "emulated",
+  "error": "CELL_NOT_QUALIFIED"
+}

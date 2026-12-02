@@ -8,3 +8,6 @@
     "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11",
     "AC-12", "AC-13",
 ]  # MCB-3; AC-14 needs ./dev docs (MCB-6)
+
+"07-record" = ["AC-6"]  # MCB-10
+"03-manifest-and-compiler" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-11", "AC-12", "AC-14", "AC-15"]

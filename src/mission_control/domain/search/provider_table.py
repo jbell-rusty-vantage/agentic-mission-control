@@ -4,14 +4,23 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
 from typing import Literal, cast, get_args
 
 from mission_control.domain.engine.canonical_json import Hash, hash_canonical
-from mission_control.domain.engine.compiler.compile_types import CellLevel, ProofState, Stability
+from mission_control.domain.engine.compiler.compile_types import (
+    Cell,
+    CellLevel,
+    ProofState,
+    ProviderCells,
+    ProviderSchemaSubset,
+    ProviderTableSlice,
+    Stability,
+)
+from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.compiler.yaml_document import (
     ParsedDocument,
     YamlRefusal,
@@ -88,6 +97,24 @@ class ProviderTable:
     def row(self, provider: str) -> ProviderRow | None:
         return self._rows.get(provider)
 
+    def cells_for_compile(self, provider: str) -> ProviderCells | None:
+        row = self.row(provider)
+        if row is None:
+            return None
+        cells = {}
+        for capability in self._capabilities:
+            cell = row.cells[capability.key]
+            cells[cell.key] = Cell(
+                cell.key,
+                cell.level,
+                cell.proof_state,
+                capability.klass == "guarantee",
+                cell.enforcement,
+                cell.stability,
+                cell.limit,
+            )
+        return ProviderCells(Ref(f"{provider}@{row.pin}"), row.pin, cells)
+
     def qualified(self, provider: str) -> bool:
         row = self.row(provider)
         return (
@@ -95,6 +122,25 @@ class ProviderTable:
             and bool(row.cells)
             and all(cell.proof_state == "qualified" for cell in row.cells.values())
         )
+
+
+class ProviderTableReader:
+    """The compiler projection of the loaded release table (06, 7.5)."""
+
+    def __init__(self, table: ProviderTable) -> None:
+        self.table = table
+
+    async def list_providers(self) -> Sequence[str]:
+        return self.table.providers()
+
+    async def read_cells(self, providers: Sequence[str]) -> ProviderTableSlice:
+        cells = {key: self.table.cells_for_compile(key) for key in providers}
+        subsets = {
+            key: ProviderSchemaSubset(projection.provider, row.schema_subset)
+            for key, projection in cells.items()
+            if projection is not None and (row := self.table.row(key)) is not None
+        }
+        return ProviderTableSlice(self.table.version, cells, subsets)
 
 
 class ProviderTableError(ValueError):
