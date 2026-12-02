@@ -497,7 +497,7 @@ def find_process_ids(process: str) -> list[int]:
         listing = "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"  # noqa: E501
         command = [shell, "-NoProfile", "-NonInteractive", "-Command", listing]
     else:
-        command = ["ps", "-eo", "pid=,args="]
+        command = ["ps", "-ww", "-eo", "pid=,args="]
     done = subprocess.run(
         command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
     )
@@ -512,7 +512,8 @@ def find_process_ids(process: str) -> list[int]:
 
 
 def stop_process(process: str) -> None:
-    for pid in find_process_ids(process):
+    pids = set(find_process_ids(process))
+    for pid in pids:
         try:
             if os.name == "nt":
                 subprocess.run(
@@ -522,6 +523,14 @@ def stop_process(process: str) -> None:
                 os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
+    if pids:
+        # SIGTERM requests shutdown. The old listener may still answer while requests drain.
+        # A zombie no longer has the module argv and cannot own a listening socket.
+        deadline = time.monotonic() + WAIT_SECONDS
+        while pids.intersection(find_process_ids(process)):
+            if time.monotonic() >= deadline:
+                raise StackError(f"{process} did not stop within {int(WAIT_SECONDS)} seconds")
+            time.sleep(0.1)
 
 
 def is_health_answering(bind: str) -> bool:
@@ -532,11 +541,26 @@ def is_health_answering(bind: str) -> bool:
         return False
 
 
+def has_listener(bind: str) -> bool:
+    """Only a new listener can prove readiness. The child validates malformed bind settings."""
+    try:
+        address = urlsplit(f"//{bind}")
+        if address.hostname is None or address.port is None:
+            return False
+        with socket.create_connection((address.hostname, address.port), timeout=1):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
 def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) -> None:
     module, bind_setting = PROCESSES[process]
     if not is_process_built(process):
         raise StackError(f"the process {process} ({module}) is not built yet: it is MCB-3's")
     environment = {**os.environ, **env, **overrides}
+    bind = environment[bind_setting]
+    if has_listener(bind):
+        raise StackError(f"cannot start {process}: {bind} already has a listener")
     new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     # The process's log: its standard output and error, appended, in `.generated/logs/`.
     logs = find_generated_folder(ROOT) / "logs"
@@ -547,7 +571,6 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             creationflags=new_group if os.name == "nt" else 0,
         )  # fmt: skip
-    bind = environment[bind_setting]
 
     def ready() -> bool:
         status = child.poll()

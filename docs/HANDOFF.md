@@ -33,9 +33,14 @@ The qualified provider cells used by this walk belong to the test folder. The re
 remain documented or unread. Launch and result retrieval belong to later issues.
 
 The real-stack acceptance commands are `./dev accept 03-manifest-and-compiler` and
-`./dev accept 07-record`. The partial-stage fit reply retains the original compiler findings
-and returns no provider lines. Responses that exceed their bounds report omissions. Each check
+`./dev accept 07-record`. Under FV-D190 a partial-stage fit returns the compiler's original
+`OUTPUT_MISSING` open item and zero provider lines. Responses that exceed their bounds report omissions. Each check
 result records its full findings and lock independently of the size of its reply.
+
+The workflow-check implementation landed in `f94949b13078c4878cbb6b68db6ca3aaea83a132`.
+Its first Linux acceptance run caught a restart race. The local stack now waits for the old
+process to exit and checks the bind address before launching its replacement. This lets the
+walk distinguish the fixture API from the release API during both configuration changes.
 
 ## MCB-9 landed (OVE-252), 2026-12-01
 

@@ -1,0 +1,62 @@
+"""A retiring process must release its listener before the replacement can pass readiness."""
+
+import socket
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/dev"))
+import stack
+
+SERVER = """
+import os, signal, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+class Health(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(os.environ['GENERATION'].encode())
+
+host, port = os.environ['TEST_BIND'].split(':')
+server = HTTPServer((host, int(port)), Health)
+server.timeout = 0.05
+stop_at = float('inf')
+def stop(*_):
+    global stop_at
+    stop_at = time.monotonic() + 0.4
+signal.signal(signal.SIGTERM, stop)
+while time.monotonic() < stop_at:
+    server.handle_request()
+"""
+
+
+def test_restart_waits_for_the_old_listener(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    monkeypatch.setattr(stack, "ROOT", tmp_path)
+    module = "restart_fixture_" + uuid4().hex
+    monkeypatch.setitem(stack.PROCESSES, module, (module, "TEST_BIND"))
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / f"{module}.py").write_text(SERVER, encoding="utf-8")
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        bind = f"127.0.0.1:{free.getsockname()[1]}"
+    env = {"TEST_BIND": bind, "PYTHONPATH": str(source), "GENERATION": "release"}
+    try:
+        stack.start_process(module, env, {})
+        stack.stop_process(module)
+        assert not stack.is_health_answering(bind)
+        stack.start_process(module, env, {"GENERATION": "fixture"})
+        with urllib.request.urlopen(f"http://{bind}/healthz", timeout=2) as response:
+            assert response.read() == b"fixture"
+        with pytest.raises(stack.StackError, match="already has a listener"):
+            stack.start_process(module, env, {})
+    finally:
+        stack.stop_process(module)
