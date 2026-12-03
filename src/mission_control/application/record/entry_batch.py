@@ -7,7 +7,11 @@ from logging import Logger
 from uuid import UUID, uuid4
 
 from mission_control.application.ports.blob_custody_port import BlobScope
-from mission_control.application.ports.session_recorder_port import SessionRecorderPort
+from mission_control.application.ports.session_recorder_port import (
+    DriverClaim,
+    DriverSuperseded,
+    SessionRecorderPort,
+)
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.unit_wire import UnitRef
@@ -32,7 +36,9 @@ class EntryBatch:
         self.log = log
         self.pending: list[Operation] = []
         self.size = 2
-        self.sending: tuple[UUID, list[Operation]] | None = None
+        self.owner: DriverClaim | None = None
+        self.superseded = False
+        self.sending: tuple[UUID, list[Operation], DriverClaim | None] | None = None
         self.reopened: dict[str, int] = {}
         self.gather_lock = asyncio.Lock()
         self.error: RecordError | None = None
@@ -50,6 +56,8 @@ class EntryBatch:
     async def gather(self, ops: Sequence[Operation]) -> None:
         async with self.gather_lock:
             self.check()
+            if self.superseded:
+                raise DriverSuperseded
             # Allow space for the reopened count that is resolved after the previous commit.
             size = sum(len(json.dumps(op, ensure_ascii=False).encode("utf-8")) + 24 for op in ops)
             while self.pending and (
@@ -72,13 +80,15 @@ class EntryBatch:
     async def flush(self) -> AppendResult | None:
         async with self.lock:
             self.check()
+            if self.superseded:
+                return None
             if self.sending is None:
                 if not self.pending:
                     return None
                 self._resolve_counts()
-                self.sending = uuid4(), self.pending
+                self.sending = uuid4(), self.pending, self.owner
                 self.pending, self.size = [], 2
-            batch_id, batch = self.sending
+            batch_id, batch, owner = self.sending
             try:
                 reply = await self.port.append_entries(
                     self.scope,
@@ -89,7 +99,16 @@ class EntryBatch:
                     self.sub,
                     batch_id,
                     batch,
+                    owner=owner,
                 )
+            except DriverSuperseded:
+                # The database definitively rejected this batch. The activity flushes once
+                # more after drive returns, including on worker cancellation.
+                self.superseded = True
+                self.sending = None
+                self.pending.clear()
+                self.size = 2
+                raise
             except RecordError as exc:
                 self.fail(exc)
                 raise

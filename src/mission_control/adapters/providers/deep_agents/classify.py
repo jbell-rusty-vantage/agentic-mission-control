@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, cast
 
@@ -11,11 +12,16 @@ from deepagents.middleware.filesystem import _file_data_delta_reducer
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.channels.delta import DeltaChannel
-from langgraph.checkpoint.base import BaseCheckpointSaver, CheckpointTuple
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.message import _messages_delta_reducer
 from langgraph.types import StateSnapshot
 
-from mission_control.application.ports.provider_port import DriveContext, PointHandle, SessionSpec
+from mission_control.application.ports.provider_port import (
+    DriveContext,
+    PointHandle,
+    SessionRef,
+    SessionSpec,
+)
 from mission_control.domain.engine.canonical_json import hash_canonical, write_canonical
 from mission_control.domain.engine.session_wire import ResumeClass
 from mission_control.domain.json_value import JsonValue
@@ -25,6 +31,7 @@ from mission_control.domain.record.entry_types import Content, EntryActor, Entry
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
 
+from .checkpoint_store import config_for
 from .mapper import StreamMapper
 
 type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
@@ -113,67 +120,81 @@ async def gaps(messages: Sequence[BaseMessage], record: RecordSink) -> list[Reco
     ]
 
 
+@dataclass(frozen=True)
+class CheckpointAncestor:
+    handle: dict[str, str]
+    time: datetime
+    step: int
+    opening_ids: tuple[str, ...]
+    model_write: bool
+
+
 async def checkpoint_ancestors(
     saver: BaseCheckpointSaver[int], head: RunnableConfig
-) -> list[CheckpointTuple]:
-    # Several checkpoints can commit before their stream parts reach the record. Follow the
-    # selected point's ancestry, so an in-place resume never fills a later sibling branch.
-    handle = head["configurable"]
-    config: RunnableConfig = {
-        "configurable": {k: handle[k] for k in ("thread_id", "checkpoint_ns")}
-    }
-    saved = {item.checkpoint["id"]: item async for item in saver.alist(config)}
+) -> list[CheckpointAncestor]:
+    # A thread can contain newer checkpoints on a sibling branch. Fetch each exact parent
+    # and discard its decoded payload before reading another, including out-of-line blobs.
     lineage = []
-    cursor = handle["checkpoint_id"]
-    while cursor in saved:
-        item = saved[cursor]
-        lineage.append(item)
-        if item.parent_config is None:
-            break
-        cursor = item.parent_config["configurable"]["checkpoint_id"]
-    return list(reversed(lineage))
+    cursor: RunnableConfig | None = head
+    while cursor is not None:
+        item = await saver.aget_tuple(cursor)
+        if item is None:
+            raise ValueError("Checkpoint ancestry missing a referenced checkpoint")
+        opening_ids = []
+        model_write = False
+        for _, channel, messages in item.pending_writes or ():
+            if channel == "messages" and isinstance(messages, (tuple, list)):
+                for message in messages:
+                    if isinstance(message, AIMessage):
+                        model_write = True
+                    elif isinstance(message, HumanMessage) and (message.id or "").startswith(
+                        "mc:opening:"
+                    ):
+                        opening_ids.append(str(message.id))
+        handle = item.config["configurable"]
+        lineage.append(
+            CheckpointAncestor(
+                {k: handle[k] for k in ("thread_id", "checkpoint_ns", "checkpoint_id")},
+                datetime.fromisoformat(item.checkpoint["ts"]),
+                item.metadata.get("step", -1),
+                tuple(opening_ids),
+                model_write,
+            )
+        )
+        cursor = item.parent_config
+    lineage.reverse()
+    return lineage
 
 
 async def missing_points(
-    ancestors: Sequence[CheckpointTuple], record: RecordSink
+    ancestors: Sequence[CheckpointAncestor], record: RecordSink
 ) -> list[tuple[EntryKey, PointHandle, datetime, int]]:
-    keys = [
-        (item.config["configurable"]["checkpoint_ns"], item.checkpoint["id"]) for item in ancestors
-    ]
+    keys = [(item.handle["checkpoint_ns"], item.handle["checkpoint_id"]) for item in ancestors]
     existing = await record.entries("point", keys) if keys else {}
     missing: list[tuple[EntryKey, PointHandle, datetime, int]] = []
     for key, item in zip(keys, ancestors, strict=True):
         row = existing.get(key_text("point", key))
         if row is None or row.state != "closed":
-            point = PointHandle("provider_checkpoint", dict(item.config["configurable"]), None)
-            missing.append(
-                (
-                    key,
-                    point,
-                    datetime.fromisoformat(item.checkpoint["ts"]),
-                    item.metadata.get("step", -1),
-                )
-            )
+            point = PointHandle("provider_checkpoint", item.handle, None)
+            missing.append((key, point, item.time, item.step))
     return missing
 
 
 async def unclosed_model_receipts(
-    ancestors: Sequence[CheckpointTuple], session: int, record: RecordSink
+    ancestors: Sequence[CheckpointAncestor], session: SessionRef, record: RecordSink
 ) -> list[str]:
-    # Before model receipts were committed inside the hook, task writes could outlive the
-    # row's close. Its monotonic duration is absent from provider history.
-    keys = []
+    # Copied history can include an earlier session's model writes. A session owns
+    # the calls after its own opening reached the selected branch.
+    opening = f"mc:opening:{session.unit.attempt}:{session.session}"
+    owned = False
+    keys: list[EntryKey] = []
     for item in ancestors:
-        if any(
-            channel == "messages"
-            and isinstance(messages, (list, tuple))
-            and any(isinstance(message, AIMessage) for message in messages)
-            for _, channel, messages in item.pending_writes or ()
-        ):
-            namespace = item.config["configurable"]["checkpoint_ns"]
-            keys.append((session, namespace, item.metadata.get("step", -1) + 1, 0))
+        owned = owned or opening in item.opening_ids
+        if owned and item.model_write:
+            keys.append((session.session, item.handle["checkpoint_ns"], item.step + 1, 0))
     rows = await record.entries("model_call", keys) if keys else {}
-    return [row.key for row in rows.values() if row.state != "closed"]
+    expected = (key_text("model_call", key) for key in keys)
+    return [text for text in expected if (row := rows.get(text)) is None or row.state != "closed"]
 
 
 def _pending(messages: Sequence[BaseMessage]) -> list[ToolCall]:
@@ -208,7 +229,8 @@ def _class_of(
 
 
 async def _fill(
-    history: AsyncIterator[StateSnapshot],
+    get_state: Callable[[RunnableConfig], Awaitable[StateSnapshot]],
+    ancestors: Sequence[CheckpointAncestor],
     record: RecordSink,
     missing: list[RecoveredEntry],
     state: StateSnapshot,
@@ -221,14 +243,15 @@ async def _fill(
     # Durable pending task writes belong to this checkpoint and can contribute a
     # message to its live view before the successor appears in checkpoint history.
     first_seen = dict.fromkeys(keys, datetime.fromisoformat(state.created_at))
-    async for checkpoint in history:
+    for ancestor in reversed(ancestors[:-1]):
+        checkpoint = await get_state({"configurable": ancestor.handle})
         if not checkpoint.created_at or not checkpoint.values:
             continue
         when = datetime.fromisoformat(checkpoint.created_at)
         for kind, key, _, _ in facts_from_history(checkpoint.values.get("messages", [])):
             entry = kind, key
             if entry in keys:
-                # The saver yields ancestors from newest to oldest.
+                # Visit only ancestors of this head, from newest to oldest.
                 first_seen[entry] = when
     for kind, key, facts, body in missing:
         await record.open_and_close(
@@ -255,6 +278,16 @@ async def classify(
     if ctx.driver != (1, 1):
         await ctx.record.abandon_open("worker_lost" if ctx.driver[1] > 1 else "interrupted")
         await ctx.record.flush()
+    selection = config.get("metadata", {}).get("mc_resume_selection")
+    if selection is not None and ctx.driver[1] > 1:
+        # A new logical drive may have selected an older point. Once this selection
+        # writes a checkpoint its retries continue at the head, after claiming the thread.
+        handle = config["configurable"]
+        head = await graph.checkpointer.aget_tuple(
+            config_for(handle["thread_id"], handle["checkpoint_ns"])
+        )
+        if head is not None and head.metadata.get("mc_resume_selection") == selection:
+            handle.pop("checkpoint_id", None)
     state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []
     opening_id = f"mc:opening:{spec.unit.attempt}:{spec.session}"
@@ -291,8 +324,8 @@ async def classify(
         for call in pending:
             await writer.pending_call(call)
     missing = await gaps(messages, ctx.record)
-    await _fill(graph.aget_state_history(config), ctx.record, missing, state)
     ancestors = await checkpoint_ancestors(graph.checkpointer, state.config)
+    await _fill(graph.aget_state, ancestors, ctx.record, missing, state)
     point_gaps = await missing_points(ancestors, ctx.record)
     for key, handle_point, when, step in point_gaps:
         await ctx.record.open_and_close(

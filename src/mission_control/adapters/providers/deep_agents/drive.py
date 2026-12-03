@@ -15,7 +15,6 @@ from langgraph.runtime import RunControl
 from langgraph.types import Command, StateSnapshot
 from langsmith import tracing_context
 
-from mission_control.adapters.postgres.postgres_session_recorder import record_driver
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.provider_port import (
     DriveContext,
@@ -225,16 +224,19 @@ async def drive(
 ) -> DriveResult:
     graph = cast(Any, spec.native)
     thread = cast(str, session.handle["thread_id"])
-    # A named point selects where a new drive starts. A retry must continue from the
-    # newest durable checkpoint created on that thread after the first execution.
-    checkpoint = session.handle.get("checkpoint_id") if ctx.driver == (1, 1) else None
-    config = config_for(thread, checkpoint=cast(str | None, checkpoint))
+    namespace = cast(str, session.handle.get("checkpoint_ns", ""))
+    config = config_for(thread, namespace, cast(str | None, session.handle.get("checkpoint_id")))
+    if selected := session.handle.get("checkpoint_id"):
+        config["metadata"] = {
+            "mc_resume_selection": f"{ctx.driver[0]}:{thread}:{namespace}:{selected}"
+        }
     config["recursion_limit"] = 1_000_000_000
     if session != spec.ref:
         spec = replace(spec, ref=session, session=session.session, unit=session.unit)
     run = RunContext(ctx, spec, custody, RunControl(), graph.mc_config)
     mapper = StreamMapper(ctx.record)
-    with tracing_context(enabled=False), record_driver(thread, ctx.driver):
+    ctx.record.batch.owner = (thread, ctx.driver)
+    with tracing_context(enabled=False):
         # Recovery may need to traverse many durable checkpoints before the stream starts.
         heartbeat = asyncio.create_task(_heartbeat(run, mapper))
         execution = asyncio.create_task(_execute(run, session, config, mapper))

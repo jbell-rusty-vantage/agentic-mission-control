@@ -65,35 +65,24 @@ def install():
             state["point"] = point.handle if point else None
             return klass, point
 
-        buffered = []
-        gather = ctx.record.batch.gather
+        fault_context = nullcontext(None)
+        if ctx.driver == (1, 1) and (folder / "delay-tool-close").exists():
+            from tests.conformance.deep_agents.adapter.injected_tool_close_loss.fault import (
+                delay_tool_close,
+            )
 
-        async def hold_tool_close(ops):
-            # A stalled recorder can leave the tool close in memory while other rows and
-            # package checkpoints commit. Hand that exact operation back at the final hold.
-            immediate = []
-            for op in ops:
-                if op["op"] == "close" and op.get("kind") == "tool_call":
-                    buffered.append(op)
-                else:
-                    immediate.append(op)
-            if immediate:
-                await gather(immediate)
+            fault_context = delay_tool_close(ctx.record.batch)
 
         async def at_hold(directory, hold, at, tool=None):
             if hold and hold.at == at and hold.tool == tool:
-                if buffered and at == "after_run":
-                    state["buffered_tool_closes"] = [op["key"] for op in buffered]
-                    await gather(buffered)
-                    buffered.clear()
+                if fault is not None and at == "after_run":
+                    state["buffered_tool_closes"] = await fault()
                 await asyncio.to_thread(write)
             await original_hold(directory, hold, at, tool)
 
         with (
             recording.observe(),
-            patch.object(ctx.record.batch, "gather", hold_tool_close)
-            if ctx.driver == (1, 1) and (folder / "delay-tool-close").exists()
-            else nullcontext(),
+            fault_context as fault,
             patch.object(drive, "classify", classify),
             patch.object(drive, "wait_for_hold", at_hold),
             patch.object(script_hold, "wait_for_hold", at_hold),

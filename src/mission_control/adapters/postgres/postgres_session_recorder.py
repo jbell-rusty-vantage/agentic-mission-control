@@ -1,8 +1,6 @@
 """Map the generated record wrappers on the calling process's login (07 section 8)."""
 
-from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
-from contextvars import ContextVar
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 from uuid import UUID
 
@@ -11,6 +9,7 @@ from mission_control.adapters.postgres.scope import LoginPool, in_transaction
 from mission_control.adapters.postgres.scope import Scope as DatabaseScope
 from mission_control.adapters.postgres.wrappers import functions, reads, row_types
 from mission_control.application.ports.blob_custody_port import BlobScope as Scope
+from mission_control.application.ports.session_recorder_port import DriverClaim, DriverSuperseded
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.state import RunId, SavedOutput
@@ -82,23 +81,6 @@ def _entry(row: Row) -> EntryRow:
     )
 
 
-class DriverSuperseded(Exception):
-    """A later drive owns this provider session."""
-
-
-# Graph tasks inherit this claim. Ledger writes outside the provider drive stay independent.
-_driver: ContextVar[tuple[str, tuple[int, int]] | None] = ContextVar("record_driver", default=None)
-
-
-@contextmanager
-def record_driver(thread: str, driver: tuple[int, int]) -> Iterator[None]:
-    token = _driver.set((thread, driver))
-    try:
-        yield
-    finally:
-        _driver.reset(token)
-
-
 class PostgresSessionRecorder:
     def __init__(self, pool: LoginPool) -> None:
         self.pool = pool
@@ -113,8 +95,9 @@ class PostgresSessionRecorder:
         sub: str | None,
         batch_id: UUID,
         batch: Sequence[Mapping[str, JsonValue]],
+        *,
+        owner: DriverClaim | None = None,
     ) -> AppendResult:
-        owner = _driver.get()
         db_scope = _scope(scope)
 
         async def append(pool: LoginPool) -> Any:

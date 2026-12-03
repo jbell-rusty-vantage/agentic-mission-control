@@ -62,7 +62,9 @@ class Rows:
     def __init__(self):
         self.ops = []
 
-    async def append_entries(self, scope, run, address, attempt, session, sub, batch, ops):
+    async def append_entries(
+        self, scope, run, address, attempt, session, sub, batch, ops, *, owner=None
+    ):
         self.ops.extend(ops)
         return AppendResult(batch, (), (), 0)
 

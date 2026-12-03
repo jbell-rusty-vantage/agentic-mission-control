@@ -42,6 +42,8 @@ async def snapshot(env, run):
 
 
 def verify_crash(case, folder, before, after):
+    from tests.acceptance.provider_resume_walks import INJECTED_TOOL_CLOSE
+
     old = json.loads((folder / "execution-1-1.json").read_bytes())
     new = json.loads((folder / "execution-1-2.json").read_bytes())
     assert old["class"] == "not_started"
@@ -51,6 +53,7 @@ def verify_crash(case, folder, before, after):
         "ac-3": {"mid_turn", "at_point", "ended_unobserved", "ended"},
         "record-ac-3": {"mid_turn"},
         "log-completeness": {"ended_unobserved"},
+        INJECTED_TOOL_CLOSE: {"ended_unobserved"},
     }
     assert new["class"] in allowed[case], new["class"]
     assert after["messages"][: len(before["messages"])] == before["messages"]
@@ -64,22 +67,43 @@ def verify_crash(case, folder, before, after):
     assert not after["gap"]
     (end,) = [row for row in after["rows"] if row.kind == "session_ended"]
     assert end.facts["complete"] is True and end.facts["gap_count"] == 0
-    if case == "log-completeness":
+    recovery = {}
+    if case in ("log-completeness", INJECTED_TOOL_CLOSE):
         final = next(
             row
             for row in after["rows"]
             if row.kind == "point" and row.facts["handle"] == before["checkpoint"]
         )
         assert final.filled_in and final.time == datetime.fromisoformat(before["checkpoint_time"])
-        if (folder / "delay-tool-close").exists():
-            (tool,) = [r for r in after["rows"] if r.kind == "tool_call"]
-            assert old["buffered_tool_closes"] == [tool.key]
-            assert tool.key in before["gap"]
-            assert tool.filled_in and tool.state == "closed" and tool.reopened == 1
-        assert before["gap"] and set(before["gap"]) <= {
+        (before_tool,) = [r for r in before["rows"] if r.kind == "tool_call"]
+        (tool,) = [r for r in after["rows"] if r.kind == "tool_call"]
+        assert final.key in before["gap"] and set(before["gap"]) <= {
             row.key for row in after["rows"] if row.filled_in
         }
+        if case == INJECTED_TOOL_CLOSE:
+            assert old["buffered_tool_closes"] == [tool.key] and tool.key in before["gap"]
+            assert set(before["gap"]) == {final.key, tool.key}
+            assert before_tool.state == "open"
+            assert tool.filled_in and tool.state == "closed" and tool.reopened == 1
+        else:
+            assert set(before["gap"]) == {final.key}
+            assert not (folder / "delay-tool-close").exists()
+            assert "buffered_tool_closes" not in old and tool.key not in before["gap"]
+            assert before_tool.state == tool.state == "closed"
+            assert not tool.filled_in and tool.reopened == 0
+        recovery = {
+            "recovery": {
+                "resume_class": new["class"],
+                "model_requests_on_retry": len(new["model_requests"]),
+                "terminal_point_missing_before": final.key in before["gap"],
+                "tool_close_missing_before": tool.key in before["gap"],
+                "tool_state_before": before_tool.state,
+                "deferred_tool_closes": old.get("buffered_tool_closes", []),
+                "gap_after": list(after["gap"]),
+            }
+        }
     return {
+        **recovery,
         "pin": version("deepagents"),
         **{key: old[key] + new[key] for key in ("stream_parts", "model_requests", "model_replies")},
         "entries": comparable_entries(after["rows"]),

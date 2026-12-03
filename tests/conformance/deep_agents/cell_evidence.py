@@ -109,16 +109,21 @@ def write_document(path, document):
 def verify_cell(cell, cases, recording, *, record=False):
     """Publish only after the caller has exercised every case and checked its assertions."""
     suite = SUITES / cell
+    verify_recording(suite, recording, record=record)
+    verify_report(suite, cell, cases, recording["pin"], EVIDENCE / f"{cell}.json", record=record)
+
+
+def verify_recording(suite, recording, *, record=False):
     session = suite / "session.json"
     assert recording["pin"] == version("deepagents")
     if not record:
         expected = json.loads(session.read_bytes())
         assert expected["pin"] == recording["pin"] and expected["stream_parts"]
         assert expected["model_requests"] and expected["model_replies"]
-        assert expected["entries"] == recording["entries"], cell
+        assert expected["entries"] == recording["entries"], suite.name
+        assert expected.get("recovery") == recording.get("recovery"), suite.name
     else:
         write_document(session, recording)
-    verify_report(suite, cell, cases, recording["pin"], EVIDENCE / f"{cell}.json", record=record)
 
 
 def verify_report(suite, cell, cases, pin, report, *, record=False):

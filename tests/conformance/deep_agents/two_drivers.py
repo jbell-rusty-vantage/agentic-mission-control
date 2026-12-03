@@ -140,11 +140,20 @@ async def verify_two_drivers(fixture, session):
         ]
         assert opening.state == "closed" and opening.reopened == 0
 
-        in_place = await fixture.adapter.resume_at(spec, result.point, fork=False)
+        opening_id = f"mc:opening:{fixture.unit.attempt}:{target.session}"
+        async for earlier in target.native.aget_state_history(config_for(fork.handle["thread_id"])):
+            if earlier.next == ("model",) and opening_id in [
+                m.id for m in earlier.values.get("messages", ())
+            ]:
+                break
+        else:
+            raise AssertionError("A nonterminal model checkpoint is required")
+        selected = PointHandle("provider_checkpoint", earlier.config["configurable"], None)
+        assert selected.handle["checkpoint_id"] != result.point.handle["checkpoint_id"]
+        in_place = await fixture.adapter.resume_at(spec, selected, fork=False)
         assert in_place.session == target.session and in_place.session != spec.session
         repair = fixture.context(cfg, target.session)
         repair.delivery, repair.driver = context.delivery, (2, 1)
-        repair.repair, repair.repair_number = ("result",), 1
         advanced = await fixture.adapter.drive(in_place, spec, repair)
         assert advanced.kind == "ended" and advanced.point != result.point
         handle = advanced.point.handle
@@ -156,4 +165,11 @@ async def verify_two_drivers(fixture, session):
             handle["checkpoint_id"],
         )
         assert (owned.thread_id, owned.session) == (in_place.handle["thread_id"], in_place.session)
+        assert owned.metadata["mc_resume_selection"].endswith(str(selected.handle["checkpoint_id"]))
+        repair.driver = (2, 2)
+        with patch.object(
+            spec.native, "astream", side_effect=AssertionError("selected point restarted")
+        ):
+            continued = await fixture.adapter.drive(in_place, spec, repair)
+        assert continued.point == advanced.point
         return {"model": model, "output": output, "drivers": (one.driver, two.driver)}

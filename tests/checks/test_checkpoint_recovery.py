@@ -194,10 +194,14 @@ async def test_completed_model_usage_commits_before_package_task_writes(monkeypa
     result = await sample.adapter.drive(spec.ref, spec, sample.ctx)
     assert result.end == "complete" and len(observed) == 1
 
+    absent = False
+
     async def legacy_rows(kind, keys):
         rows = {}
         for key in keys:
             text = key_text(kind, key)
+            if absent and text in observed:
+                continue
             rows[text] = SimpleNamespace(
                 key=text, state="abandoned" if text in observed else "closed"
             )
@@ -205,6 +209,8 @@ async def test_completed_model_usage_commits_before_package_task_writes(monkeypa
 
     record = AsyncMock()
     record.entries.side_effect = legacy_rows
+    assert await sample.adapter.history_gap(spec.ref, record) == tuple(observed)
+    absent = True
     assert await sample.adapter.history_gap(spec.ref, record) == tuple(observed)
 
 
@@ -222,7 +228,15 @@ async def test_waiting_dispatch_uses_interrupt_observed_by_classification():
         metadata={"step": 1},
     )
     graph = spec.native
-
+    graph.checkpointer.aget_tuple = AsyncMock(
+        return_value=SimpleNamespace(
+            checkpoint={"id": "saved", "ts": state.created_at},
+            metadata=state.metadata,
+            config=state.config,
+            parent_config=None,
+            pending_writes=(),
+        )
+    )
     graph.aget_state = AsyncMock(side_effect=[state, AssertionError("waiting read raced")])
     record = AsyncMock()
 

@@ -232,5 +232,5 @@ class DeepAgentsAdapter:
         missing.extend(
             key_text("point", key) for key, _, _, _ in await missing_points(ancestors, record)
         )
-        missing.extend(await unclosed_model_receipts(ancestors, session.session, record))
+        missing.extend(await unclosed_model_receipts(ancestors, session, record))
         return tuple(missing)

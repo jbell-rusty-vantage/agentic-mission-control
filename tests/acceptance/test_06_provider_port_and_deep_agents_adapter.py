@@ -147,3 +147,9 @@ def test_ac_3_resume_after_tool():
 
 def test_ac_7_crash_conformance_cells():
     verify_crash_cells()
+
+
+def test_ac_7_injected_tool_close_loss():
+    from tests.conformance.deep_agents.adapter.injected_tool_close_loss.suite import verify
+
+    verify()

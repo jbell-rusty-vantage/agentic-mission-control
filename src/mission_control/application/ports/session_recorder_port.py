@@ -10,6 +10,12 @@ from mission_control.domain.engine.scheduler.state import RunId, SavedOutput
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import AppendResult, EntryRow
 
+type DriverClaim = tuple[str, tuple[int, int]]
+
+
+class DriverSuperseded(Exception):
+    """A later drive owns this provider session."""
+
 
 class SessionRecorderPort(Protocol):
     async def append_entries(
@@ -22,6 +28,8 @@ class SessionRecorderPort(Protocol):
         sub: str | None,
         batch_id: UUID,
         batch: Sequence[Mapping[str, JsonValue]],
+        *,
+        owner: DriverClaim | None = None,
     ) -> AppendResult: ...
     async def entries_by_key(
         self, scope: Scope, run_id: RunId, session_address: str, keys: Sequence[str]

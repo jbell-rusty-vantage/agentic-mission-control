@@ -19,9 +19,6 @@ from langgraph.checkpoint.base import (
 )
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
-from mission_control.adapters.postgres.postgres_session_recorder import (
-    DriverSuperseded as DriverSuperseded,
-)
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.adapters.postgres.wrappers.row_types import (
@@ -29,6 +26,9 @@ from mission_control.adapters.postgres.wrappers.row_types import (
     ProviderCheckpointListRow,
 )
 from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.application.ports.session_recorder_port import (
+    DriverSuperseded as DriverSuperseded,
+)
 from mission_control.domain.json_value import JsonValue
 
 MAX_INLINE = 262_144
@@ -173,6 +173,9 @@ class ProviderSaver(BaseCheckpointSaver[int]):
     ) -> RunnableConfig:
         cfg = config["configurable"]
         tag, data, digest = await self._encode(checkpoint)
+        metadata_for_store: dict[str, Any] = dict(metadata)
+        if selection := config.get("metadata", {}).get("mc_resume_selection"):
+            metadata_for_store["mc_resume_selection"] = selection
         await _guard(
             functions.put_provider_checkpoint(
                 self.pool,
@@ -185,7 +188,7 @@ class ProviderSaver(BaseCheckpointSaver[int]):
                 data,
                 digest,
                 tag,
-                cast(JsonValue, metadata),
+                cast(JsonValue, metadata_for_store),
                 *self._driver(cfg),
             )
         )

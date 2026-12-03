@@ -26,11 +26,13 @@ from mission_control.application.authoring.provider_source import read_provider_
 from mission_control.domain.engine.canonical_json import write_canonical
 
 SCAN = "scan/attempt:1/session:1"
+INJECTED_TOOL_CLOSE = "injected-tool-close-loss"
 HOLDS = {
     "ac-2": {"name": "replied", "at": "after_model"},
     "ac-3": {"name": "answered", "at": "after_tool", "tool": "submit_output"},
     "record-ac-3": {"name": "tool_open", "at": "before_tool", "tool": "submit_output"},
     "log-completeness": {"name": "ended", "at": "after_run"},
+    INJECTED_TOOL_CLOSE: {"name": "ended", "at": "after_run"},
 }
 
 
@@ -43,7 +45,7 @@ def crash_input(case, *, conformance=False):
     if conformance:
         manifest["workflow"]["stages"][0]["inputs"][0]["placement"] = "file"
     return {
-        "delay_tool_close": conformance and case == "log-completeness",
+        "delay_tool_close": case == INJECTED_TOOL_CLOSE,
         "model": model,
         "manifest": manifest,
         "inputs": {"topic": "agent SDKs"},

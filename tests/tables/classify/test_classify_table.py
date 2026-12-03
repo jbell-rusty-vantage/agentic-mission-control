@@ -49,9 +49,6 @@ async def test_classify(case):
         interrupts=(SimpleNamespace(value="review"),) if case.get("interrupt") else (),
     )
 
-    async def history(_):
-        yield state
-
     async def entries(kind, keys):
         return {
             key_text(kind, key): SimpleNamespace(state="closed")
@@ -62,18 +59,15 @@ async def test_classify(case):
     graph = SimpleNamespace(
         checkpointer=AsyncMock(),
         aget_state=AsyncMock(return_value=state),
-        aget_state_history=history,
     )
 
-    async def checkpoints(_):
-        yield SimpleNamespace(
-            checkpoint={"id": "checkpoint", "ts": when.isoformat()},
-            metadata={"step": 1},
-            config=config,
-            parent_config=None,
-        )
-
-    graph.checkpointer.alist = checkpoints
+    graph.checkpointer.aget_tuple.return_value = SimpleNamespace(
+        checkpoint={"id": "checkpoint", "ts": when.isoformat()},
+        metadata={"step": 1},
+        config=config,
+        parent_config=None,
+        pending_writes=(),
+    )
     record = AsyncMock()
     record.entries.side_effect = entries
     events = Mock()
