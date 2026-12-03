@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.session_recorder_port import (
-    BatchOpenings,
+    ClaimedBatch,
     DriverClaim,
     DriverSuperseded,
     SessionRecorderPort,
@@ -39,7 +39,7 @@ class EntryBatch:
         self.size = 2
         self.owner: DriverClaim | None = None
         self.superseded = False
-        self.sending: tuple[UUID, list[Operation], DriverClaim | None, BatchOpenings] | None = None
+        self.sending: tuple[UUID | ClaimedBatch, list[Operation]] | None = None
         self.reopened: dict[str, int] = {}
         self.owned: dict[str, int] = {}
         self.gather_lock = asyncio.Lock()
@@ -93,9 +93,13 @@ class EntryBatch:
                     for op in self.pending
                     if isinstance(key := op.get("key"), str) and key in self.owned
                 }
-                self.sending = uuid4(), self.pending, self.owner, BatchOpenings(observed)
+                identity = uuid4()
+                submission = (
+                    ClaimedBatch(identity, self.owner, observed) if self.owner else identity
+                )
+                self.sending = submission, self.pending
                 self.pending, self.size = [], 2
-            batch_id, batch, owner, openings = self.sending
+            batch_id, batch = self.sending
             try:
                 reply = await self.port.append_entries(
                     self.scope,
@@ -106,8 +110,6 @@ class EntryBatch:
                     self.sub,
                     batch_id,
                     batch,
-                    owner=owner,
-                    openings=openings,
                 )
             except DriverSuperseded:
                 # The database definitively rejected this batch. The activity flushes once
@@ -122,21 +124,15 @@ class EntryBatch:
                 raise
             self.sending = None
             self.reopened.update({entry.key: entry.reopened for entry in reply.entries})
-            # A late repeated open reports the successor's generation. The old sink never
-            # acquired it, even if a later read has observed the new row.
-            acquired = {op.key for op in reply.ops if op.outcome in ("inserted", "reopened")}
-            self.owned.update(
-                {
-                    entry.key: entry.reopened
-                    for entry in reply.entries
-                    if not openings.attempts or entry.key in acquired
-                }
-            )
+            # A late insert or reopen can immediately be repeated by the current driver
+            # at the same generation. Only an active claim can acquire future ownership.
+            if isinstance(batch_id, ClaimedBatch) and not batch_id.attempts:
+                self.owned.update({entry.key: entry.reopened for entry in reply.entries})
             for op in reply.ops:
                 if op.outcome == "stale" or op.differs:
                     self.log.warning(
                         "session batch %s key %s outcome %s differs=%s",
-                        batch_id,
+                        reply.batch_id,
                         op.key,
                         op.outcome,
                         op.differs,

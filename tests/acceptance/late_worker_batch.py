@@ -42,7 +42,7 @@ async def verify_late_batches(fixture, session):
         await open_key(old, key)
     await old.flush()
     await old.abandon_open("worker_lost")
-    for key in ("will-close", "will-abandon"):
+    for key in ("will-close", "will-abandon", "late-reopen"):
         await open_key(old, key)
     await old.flush()
     assert old.batch.reopened["message:will-close"] == 1
@@ -57,6 +57,23 @@ async def verify_late_batches(fixture, session):
     await new.flush()
     assert new.batch.reopened["message:will-close"] == 2
     assert await old.flush() == original
+
+    # The old driver wins the open race after abandon_open. A later active open
+    # repeats the same count on both a reopened key and a previously unseen key.
+    for key in ("late-reopen", "late-insert"):
+        await open_key(old, key)
+    old_open = await old.flush()
+    assert [op.outcome for op in old_open.ops] == ["reopened", "inserted"]
+    for key in ("late-reopen", "late-insert"):
+        await open_key(new, key)
+    new_open = await new.flush()
+    assert [op.outcome for op in new_open.ops] == ["repeat", "repeat"]
+    assert [entry.reopened for entry in new_open.entries] == [
+        entry.reopened for entry in old_open.entries
+    ]
+    await close_key(old, "late-reopen", "old")
+    await old.abandon("message", ("late-insert",), "interrupted")
+    assert [op.outcome for op in (await old.flush()).ops] == ["stale", "stale"]
 
     for key in ("will-close", "will-abandon", "successor-only", "new-key"):
         await open_key(old, key)
@@ -92,15 +109,24 @@ async def verify_late_batches(fixture, session):
     await new.flush()
     retry = await old.flush()
     assert [op.outcome for op in retry.ops] == ["repeat", "stale"]
-    for key in ("will-close", "will-abandon", "successor-only", "delivery-race"):
+    for key in (
+        "will-close",
+        "will-abandon",
+        "successor-only",
+        "delivery-race",
+        "late-reopen",
+        "late-insert",
+    ):
         await close_key(new, key, "successor")
-    assert [op.outcome for op in (await new.flush()).ops] == ["closed"] * 4
+    assert [op.outcome for op in (await new.flush()).ops] == ["closed"] * 6
     rows = {row.key: row for row in await fixture.entries(session)}
     for key, count in (
         ("will-close", 2),
         ("will-abandon", 2),
         ("successor-only", 0),
         ("delivery-race", 0),
+        ("late-insert", 0),
+        ("late-reopen", 1),
     ):
         row = rows[f"message:{key}"]
         assert (row.state, row.reopened, row.inline) == ("closed", count, b"successor")

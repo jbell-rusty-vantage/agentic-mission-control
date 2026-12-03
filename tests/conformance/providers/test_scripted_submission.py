@@ -24,6 +24,7 @@ from mission_control.application.engine.session_collaborators import (
     UnmeteredBudget,
 )
 from mission_control.application.ports.provider_port import BoundaryState, Composition
+from mission_control.application.ports.session_recorder_port import ClaimedBatch
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
@@ -87,11 +88,9 @@ class Rows:
     def __init__(self):
         self.ops = []
 
-    async def append_entries(
-        self, scope, run, address, attempt, session, sub, batch, ops, *, owner=None, openings=None
-    ):
+    async def append_entries(self, scope, run, address, attempt, session, sub, batch, ops):
         self.ops.extend(ops)
-        return AppendResult(batch, (), (), 0)
+        return AppendResult(batch.id if isinstance(batch, ClaimedBatch) else batch, (), (), 0)
 
     async def entries_by_key(self, *args):
         return []

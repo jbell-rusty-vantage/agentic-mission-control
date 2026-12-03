@@ -10,6 +10,7 @@ from typing import Any, cast
 from langchain_core.exceptions import ModelRefusalError
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.base import CheckpointTuple
 from langgraph.errors import GraphDrained
 from langgraph.pregel._task_status import read_task_statuses
 from langgraph.runtime import RunControl
@@ -34,6 +35,7 @@ from .checkpoint_store import DriverSuperseded, config_for, session_config
 from .classify import classify, saved_messages
 from .delivery import opening
 from .mapper import StreamMapper
+from .release_decision import ReleaseDecision
 from .run_context import CURRENT_RUN, RunContext
 from .script_hold import wait_for_hold
 
@@ -123,6 +125,19 @@ async def _flush_each_second(ctx: DriveContext) -> None:
         await ctx.record.flush()
 
 
+def _needs_historical_replay(latest: CheckpointTuple, origin: object, release: object) -> bool:
+    if latest.checkpoint["id"] != origin:
+        return True
+    if not isinstance(release, Mapping):
+        return False
+    # Parallel tasks can finish independently. Their output is durable before the
+    # superstep advances, so the checkpoint ID alone cannot identify a new answer.
+    return any(
+        status.finished and any(question.id in release for question in status.interrupts)
+        for status in read_task_statuses(latest.pending_writes or []).values()
+    )
+
+
 async def _consume(
     run: RunContext,
     session: SessionRef,
@@ -133,57 +148,41 @@ async def _consume(
 ) -> DriveResult:
     graph = cast(Any, run.spec.native)
     origin = session.handle.get("checkpoint_id")
-    if isinstance(inputs, Command) and origin:
+    if isinstance(inputs, Command) and isinstance(inputs.resume, Mapping):
         handle = config["configurable"]
-        replay = None
-        if "checkpoint_id" in handle:
+        anchor = mapper.release_anchor
+        if not isinstance(anchor, str):
+            raise TurnUncertain(mapper.point)
+        decision = ReleaseDecision(
+            graph.checkpointer,
+            config_for(handle["thread_id"], handle["checkpoint_ns"], anchor),
+            config.get("metadata", {}).get("mc_resume_selection", handle["thread_id"]),
+            run.ctx.driver[0],
+        )
+        await decision.start(
+            inputs.resume, await graph.aget_state(config), fresh="checkpoint_id" in handle
+        )
+        if decision.bound is None and "checkpoint_id" in handle:
             latest = await graph.checkpointer.aget_tuple(
                 config_for(handle["thread_id"], handle["checkpoint_ns"])
             )
-            if latest and latest.checkpoint["id"] != origin:
-                # A historical Command on this pin keeps the old task's cached answers.
-                # Replay to a fresh interrupt first, so the release is written on its own branch.
+            if latest and _needs_historical_replay(latest, origin, inputs.resume):
+                # A historical Command keeps the old task's cached answers on this pin.
+                # Create an independent interrupt occurrence before delivering the release.
                 replay = await _stream(run, session, None, config, mapper, flush)
                 if replay.kind == "ended":
                     raise TurnUncertain(replay.point)
                 if replay.kind != "waiting":
                     return replay
-                handle.pop("checkpoint_id")
-        if "checkpoint_id" not in handle and isinstance(inputs.resume, Mapping):
-            previous = await graph.aget_state(
-                config_for(handle["thread_id"], handle["checkpoint_ns"], str(origin))
-            )
-            pending = await graph.aget_state(config)
-            release = _release_on_branch(inputs.resume, previous, pending)
-            if release is None or (
-                replay
-                and replay.wait_id != mapper.wait_id
-                and not inputs.resume.keys() & {i.id for i in previous.interrupts}
-            ):
-                if not pending.interrupts:
-                    raise TurnUncertain(mapper.point)
-                return DriveResult("waiting", None, mapper.point, str(pending.interrupts[0].value))
-            inputs = Command(resume=release)
+        handle.pop("checkpoint_id", None)
+        pending = await graph.aget_state(config)
+        answer = await decision.command(inputs.resume, pending)
+        if answer is None:
+            if not pending.interrupts:
+                raise TurnUncertain(mapper.point)
+            return DriveResult("waiting", None, mapper.point, str(pending.interrupts[0].value))
+        inputs = Command(resume=answer)
     return await _stream(run, session, inputs, config, mapper, flush)
-
-
-def _release_on_branch(
-    release: Mapping[str, Any], previous: StateSnapshot, current: StateSnapshot
-) -> dict[str, Any] | None:
-    # LangGraph gives a replayed task new interrupt IDs. Match its question within
-    # the same task path, preserving a caller's ordinary (unkeyed) decision document.
-    current_tasks = {task.path: task for task in current.tasks}
-    ids = {}
-    for task in previous.tasks:
-        if (replayed := current_tasks.get(task.path)) is None:
-            continue
-        for before, after in zip(task.interrupts, replayed.interrupts, strict=False):
-            if before.value == after.value:
-                ids[before.id] = after.id
-    requested = release.keys() & {question.id for question in previous.interrupts}
-    if requested - ids.keys():
-        return None
-    return {ids.get(key, key): value for key, value in release.items()}
 
 
 async def _stream(

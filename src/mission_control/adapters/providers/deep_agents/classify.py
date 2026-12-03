@@ -330,6 +330,8 @@ async def classify(
             await writer.pending_call(call)
     missing = await gaps(messages, ctx.record)
     ancestors = await checkpoint_ancestors(graph.checkpointer, state.config)
+    if mapper is not None and klass == "waiting" and ancestors:
+        mapper.release_anchor = ancestors[0].handle["checkpoint_id"]
     await _fill(graph.aget_state, ancestors, ctx.record, missing, state)
     point_gaps = await missing_points(ancestors, ctx.record)
     for key, handle_point, when, step in point_gaps:

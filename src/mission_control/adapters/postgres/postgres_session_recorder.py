@@ -12,11 +12,11 @@ from mission_control.adapters.postgres.scope import Scope as DatabaseScope
 from mission_control.adapters.postgres.wrappers import functions, reads, row_types
 from mission_control.application.ports.blob_custody_port import BlobScope as Scope
 from mission_control.application.ports.session_recorder_port import (
-    BatchOpenings,
+    ClaimedBatch,
     DriverClaim,
     DriverSuperseded,
 )
-from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.engine.canonical_json import Hash, hash_canonical
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.state import RunId, SavedOutput
 from mission_control.domain.json_value import JsonValue
@@ -118,7 +118,6 @@ async def _late_operations(
     address: str,
     batch: Sequence[Mapping[str, JsonValue]],
     observed: Mapping[str, int],
-    use_wire_counts: bool,
 ) -> list[Mapping[str, JsonValue]]:
     keys = [
         key
@@ -137,12 +136,8 @@ async def _late_operations(
         key = op.get("key")
         if op.get("op") in ("close", "abandon") and isinstance(key, str):
             count = observed.get(key)
-            if count is None:
-                wire = op.get("reopened")
-                if use_wire_counts and isinstance(wire, int):
-                    count = wire
-                elif key in present:
-                    count = -1  # The old sink never acquired this opening.
+            if count is None and key in present:
+                count = -1  # The old sink never acquired this opening.
             op = {**op, "reopened": count}
         late.append(op)
     return late
@@ -160,11 +155,8 @@ class PostgresSessionRecorder:
         attempt: int,
         session: int,
         sub: str | None,
-        batch_id: UUID,
+        batch_id: UUID | ClaimedBatch,
         batch: Sequence[Mapping[str, JsonValue]],
-        *,
-        owner: DriverClaim | None = None,
-        openings: BatchOpenings | None = None,
     ) -> AppendResult:
         db_scope = _scope(scope)
 
@@ -177,32 +169,30 @@ class PostgresSessionRecorder:
                 attempt,
                 session,
                 sub,
-                batch_id,
+                batch_id.id if isinstance(batch_id, ClaimedBatch) else batch_id,
                 list(operations),
             )
 
         async def append(pool: LoginPool) -> Any:
-            if owner is None:
+            if not isinstance(batch_id, ClaimedBatch):
                 return await write(pool, batch)
-            if await _lock_driver(pool, db_scope, owner, batch):
+            if await _lock_driver(pool, db_scope, batch_id.owner, batch):
                 return await write(pool, batch)
-            generation = openings if openings is not None else BatchOpenings({})
             address = f"{unit_address}/attempt:{attempt}/session:{session}"
             if sub:
                 address += f"/{sub}"
-            late = await _late_operations(
-                pool, db_scope, run_id, address, batch, generation.observed, openings is None
-            )
+            late = await _late_operations(pool, db_scope, run_id, address, batch, batch_id.observed)
             # Only this newly checked shape may create a receipt. Earlier attempts can
             # be replayed safely once MC713 confirms that the batch already committed.
-            if late not in generation.attempts:
-                generation.attempts.append(late)
+            attempts = batch_id.attempts.setdefault(hash_canonical(batch), [])
+            if late not in attempts:
+                attempts.append(late)
             try:
                 return await write(pool, late)
             except asyncpg.PostgresError as error:
                 if error.sqlstate != "MC713":
                     raise
-                for prior in [*reversed(generation.attempts), batch]:
+                for prior in [*reversed(attempts), batch]:
                     if prior == late:
                         continue
                     try:
@@ -213,7 +203,11 @@ class PostgresSessionRecorder:
                 raise
 
         with record_refusals():
-            reply = await in_transaction(self.pool, append) if owner else await append(self.pool)
+            reply = (
+                await in_transaction(self.pool, append)
+                if isinstance(batch_id, ClaimedBatch)
+                else await append(self.pool)
+            )
         return AppendResult(
             UUID(reply["batch_id"]),
             tuple(OpResult(**op) for op in reply["ops"]),

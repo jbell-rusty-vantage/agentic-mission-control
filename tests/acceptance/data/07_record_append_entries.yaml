@@ -51,6 +51,21 @@ cases:
         outcomes: [repeat, inserted, stale]
       - {driver: [1, 2], ops: [{op: close, reopened: 1}], outcomes: [closed]}
     rows: [{key: 'message:a', state: closed, reopened: 1}, {key: 'message:b', state: open, reopened: 0}]
+  - name: late_mixed_batch_replay
+    session: 115
+    batches:
+      - {driver: [1, 2], claim: true, ops: [open], outcomes: [inserted]}
+      - id: frozen
+        driver: [1, 1]
+        ops: &late_mixed_ops
+          - open
+          - {op: close, reopened: null}
+          - {op: open, key: 'message:b', facts: {message_id: b, role: agent}}
+          - {op: close, key: 'message:b', reopened: null}
+        outcomes: [repeat, stale, inserted, closed]
+      - {id: frozen, driver: [1, 1], ops: *late_mixed_ops, outcomes: [repeat, stale, inserted, closed], repeat: true}
+      - {driver: [1, 2], ops: [close], outcomes: [closed]}
+    rows: [{key: 'message:a', state: closed, reopened: 0}, {key: 'message:b', state: closed, reopened: 0}]
   - name: batch_replay
     session: 106
     batches:

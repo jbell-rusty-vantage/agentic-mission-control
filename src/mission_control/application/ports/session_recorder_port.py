@@ -14,12 +14,16 @@ from mission_control.domain.record.entry_types import AppendResult, EntryRow
 type DriverClaim = tuple[str, tuple[int, int]]
 
 
-@dataclass
-class BatchOpenings:
+@dataclass(frozen=True)
+class ClaimedBatch:
     """Generations owned by this sink and late payloads that might already have committed."""
 
-    observed: dict[str, int]
-    attempts: list[list[Mapping[str, JsonValue]]] = field(default_factory=list)
+    id: UUID
+    owner: DriverClaim
+    observed: dict[str, int] = field(compare=False)
+    attempts: dict[str, list[list[Mapping[str, JsonValue]]]] = field(
+        default_factory=dict, compare=False
+    )
 
 
 class DriverSuperseded(Exception):
@@ -35,11 +39,8 @@ class SessionRecorderPort(Protocol):
         attempt: int,
         session: int,
         sub: str | None,
-        batch_id: UUID,
+        batch_id: UUID | ClaimedBatch,
         batch: Sequence[Mapping[str, JsonValue]],
-        *,
-        owner: DriverClaim | None = None,
-        openings: BatchOpenings | None = None,
     ) -> AppendResult: ...
     async def entries_by_key(
         self, scope: Scope, run_id: RunId, session_address: str, keys: Sequence[str]

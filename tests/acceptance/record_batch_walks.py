@@ -19,6 +19,7 @@ from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.providers.deep_agents.checkpoint_store import thread_id
 from mission_control.application.ports.blob_custody_port import BlobScope
+from mission_control.application.ports.session_recorder_port import ClaimedBatch
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.api_process import ApiProcess
 from mission_control.bootstrap.process_settings import read_settings
@@ -111,16 +112,21 @@ def compare_rows(rows, expected):
 async def run_case(case, recorder, reader, scope, run_id):
     seen = {}
     positions = {}
+    claimed_batches = {}
+    driver_openings = {}
     session = case["session"]
     address = f"scan/attempt:1/session:{session}"
     for number, batch in enumerate(case["batches"]):
         identity = uuid5(run_id, f"{session}-{batch.get('id', number)}")
         ops = [operation(spec) for spec in batch["ops"]] * batch.get("times", 1)
-        owner = None
+        submission = identity
         if "driver" in batch:
             thread = thread_id(run_id, "scan", 1, session)
             driver = tuple(batch["driver"])
-            owner = thread, driver
+            observed = driver_openings.setdefault(driver, {})
+            submission = claimed_batches.setdefault(
+                identity, ClaimedBatch(identity, (thread, driver), dict(observed))
+            )
             if batch.get("claim"):
                 await functions.claim_provider_session(
                     recorder.pool, Scope(scope.tenant, scope.application), thread, *driver
@@ -132,9 +138,8 @@ async def run_case(case, recorder, reader, scope, run_id):
             batch.get("attempt", 1),
             session,
             None,
-            identity,
+            submission,
             ops,
-            owner=owner,
         )
         if "error" in batch:
             with pytest.raises(RecordError) as refused:
@@ -146,6 +151,8 @@ async def run_case(case, recorder, reader, scope, run_id):
             assert set(batch.get("detail_keys", ())) <= refused.value.detail.keys()
         else:
             result = await send
+            if isinstance(submission, ClaimedBatch) and not submission.attempts:
+                observed.update({entry.key: entry.reopened for entry in result.entries})
             assert [op.outcome for op in result.ops] == batch["outcomes"]
             if "differs" in batch:
                 assert [op.differs for op in result.ops] == batch["differs"]

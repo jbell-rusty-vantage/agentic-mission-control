@@ -48,6 +48,7 @@ class StreamMapper:
         self.calls: dict[str, PendingCall] = {}
         self.point: PointHandle | None = None
         self.wait_id: str | None = None
+        self.release_anchor: str | None = None
 
     async def _open_call(self, identity: str, tool: str) -> PendingCall:
         if identity not in self.calls:
