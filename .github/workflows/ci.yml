@@ -81,6 +81,17 @@ jobs:
         run: pipx install "uv==${UV_VERSION}"
       - name: ./dev setup
         run: ./dev setup
+      - name: The record's registry for blr (BLR_HOME), at the commit uv.lock pins
+        run: |
+          home="$RUNNER_TEMP/belllabs-record"
+          git init --quiet "$home"
+          git -C "$home" fetch --quiet --depth 1 https://github.com/jbell-rusty-vantage/belllabs-records 7207e366b2ff1bc8d0d4b4c63e23373e64cf0566
+          git -C "$home" checkout --quiet FETCH_HEAD
+          echo "BLR_HOME=$home" >> "$GITHUB_ENV"
+      - name: A Git identity for the walks that commit in scratch clones (00, 02)
+        run: |
+          git config --global user.name "Mission Control CI"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: ./dev up
         run: ./dev up
       - name: ./dev accept all

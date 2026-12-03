@@ -867,8 +867,11 @@ def reset_clone(clone: Clone, *created: str) -> None:
 # ----------------------------------------------------------------- AC-1: a fresh clone, set up
 
 # Every tool of 7.4 that `./dev setup` installs at its pin in `uv.lock`, by its name there; `blr` is
-# the record's tool, pinned once O-02-11 says where it is fetched from (until then this walk fails).
-TOOLS_OF_7_4 = ("ruff", "import-linter", "mypy", "prek", "pytest", "mission-control-db-contract")
+# the record's tool, `belllabs-record`, pinned from its public repository at a commit (O-02-11).
+TOOLS_OF_7_4 = (
+    "ruff", "import-linter", "mypy", "prek", "pytest", "mission-control-db-contract",
+    "belllabs-record",
+)  # fmt: skip
 
 
 def make_bare_clone(folder: Path) -> Clone:
@@ -931,7 +934,9 @@ def test_ac_1_a_fresh_clone_is_set_up_then_checked() -> None:
 RUNNER = "tests/enforcers/test_enforcers_fire.py"
 PLANTS = ROOT / "tests" / "enforcers"
 NEEDS_THE_STACK = {"contract"}  # 7.3: the one enforcer whose rules need the stack (AC-5)
-RULES_THAT_NEED_NOTHING = 42  # 7.3's table as written (02's build questions, entry 33)
+RULES_THAT_NEED_NOTHING = (
+    45  # 7.3's table as written (02's build questions, entry 33), and SD-173's three
+)
 
 
 def test_ac_2_every_planted_violation_fires() -> None:
@@ -1174,14 +1179,14 @@ def test_ac_9_a_change_touches_the_paths_of_an_unenforced_directive(clone: Clone
 # ------------------------------------------------- AC-10: a home without its entry; a stale map
 
 MODULES = ".sdlc/modules.json"
-NEW_HOME = "src/mission_control/application/launch/launch_gate.py"  # 04's home (7.1), not built
+NEW_HOME = "src/mission_control/application/delivery/view_builder.py"  # a home of 7.1, not built
 NEW_ENTRY = {
-    "name": "Launch gate",
-    "specification": "04-launch",
+    "name": "View builder",
+    "specification": "07-record",
     "layer": "application",
     "paths": [NEW_HOME],
     "purpose": "The walk of AC-10's home",
-    "tests": ["tests/acceptance/test_04_launch.py"],
+    "tests": ["tests/acceptance/test_07_record.py"],
     "verify": ["./dev check"],
 }
 
@@ -1216,7 +1221,7 @@ def test_ac_10_a_home_without_its_entry_and_a_code_map_left_stale(clone: Clone) 
         fresh = clone.dev("docs", "--check")
         assert fresh.returncode == 0, fresh.stdout + fresh.stderr
     finally:
-        reset_clone(clone, "src/mission_control/application/launch")
+        reset_clone(clone, "src/mission_control/application/delivery")
 
 
 # ------------------------------------------------------- AC-11: the three briefs of a review
