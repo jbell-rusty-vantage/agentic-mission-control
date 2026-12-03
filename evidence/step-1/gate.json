@@ -1,0 +1,55 @@
+{
+  "step": 1,
+  "head": "d2e9f6b07dd45c8b0394e4718f29215299a3e378",
+  "at": "2026-12-03T22:49:04Z",
+  "lines": [
+    {
+      "line": 1,
+      "name": "check and CI",
+      "outcome": "pass",
+      "detail": [
+        "H = d2e9f6b07dd45c8b0394e4718f29215299a3e378; ./dev check --step 1 passed; CI run 47199943176 passed check, accept and commits"
+      ]
+    },
+    {
+      "line": 2,
+      "name": "sweep",
+      "outcome": "pass",
+      "detail": [
+        "sweep.2: src/mission_control/application/authoring/draft_check.py:116: class NoWindowComposer: (listed in tools/quality/stand-ins.toml)"
+      ]
+    },
+    {
+      "line": 3,
+      "name": "proof",
+      "outcome": "pass",
+      "detail": [
+        "./dev accept all passed; all 31 Step 1 criteria passed on H"
+      ]
+    },
+    {
+      "line": 4,
+      "name": "review",
+      "outcome": "pass",
+      "detail": [
+        "review-d2e9f6b07dd45c8b0394e4718f29215299a3e378.md exists; every candidate is ruled"
+      ]
+    },
+    {
+      "line": 5,
+      "name": "release cut",
+      "outcome": "pass",
+      "detail": [
+        "release 0.1.0 cut and committed on d2e9f6b07dd4"
+      ]
+    },
+    {
+      "line": 6,
+      "name": "tag",
+      "outcome": "pass",
+      "detail": [
+        "tagged step-1 on a8a71c3deefa; dev written back"
+      ]
+    }
+  ]
+}

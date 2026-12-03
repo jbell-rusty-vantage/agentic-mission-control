@@ -1,86 +1,86 @@
 {
   "key": "02-code-organization-and-build-protocol",
-  "commit": "c91b7c2e034b1e8741d0fbff14a612d93e23ed2c",
-  "at": "2026-12-01T22:42:48Z",
+  "commit": "d2e9f6b07dd45c8b0394e4718f29215299a3e378",
+  "at": "2026-12-03T21:57:21Z",
   "release": "dev",
   "versions": {
-    "python": "3.12.16",
+    "python": "3.13.18",
     "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
     "temporal_server": "1.31.0",
     "contract": "1.0.0",
     "providers": {
-      "deepagents": "0.7.5",
-      "langchain": "1.3.14",
-      "langchain-core": "1.5.3",
-      "langchain-openai": "1.3.4",
-      "langgraph": "1.2.10"
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.5",
+      "langchain-openai": "1.8.5",
+      "langgraph": "1.2.24"
     }
   },
   "criteria": [
     {
       "id": "AC-1",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 238.798
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 41.102
+      "seconds": 34.438
     },
     {
       "id": "AC-3",
-      "outcome": "fail",
-      "seconds": 9.932
+      "outcome": "pass",
+      "seconds": 379.851
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 44.036
+      "seconds": 57.438
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 124.331
+      "seconds": 117.205
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 34.178
+      "seconds": 29.173
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 102.226
+      "seconds": 163.692
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 74.339
+      "seconds": 173.564
     },
     {
       "id": "AC-9",
-      "outcome": "fail",
-      "seconds": 2.274
+      "outcome": "pass",
+      "seconds": 181.264
     },
     {
       "id": "AC-10",
-      "outcome": "fail",
-      "seconds": 1.24
+      "outcome": "pass",
+      "seconds": 17.676
     },
     {
       "id": "AC-11",
-      "outcome": "fail",
-      "seconds": 3.01
+      "outcome": "pass",
+      "seconds": 5.976
     },
     {
       "id": "AC-12",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 16.089
     },
     {
       "id": "AC-13",
-      "outcome": "fail",
-      "seconds": 10.314
+      "outcome": "pass",
+      "seconds": 17.294
     }
   ]
 }

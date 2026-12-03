@@ -10,29 +10,25 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## MCB-7 · Step 1 gate in progress
+## MCB-7 · Step 1 released
 
-The diagnostic gate started at `abd48061` in a disposable installation. All four
-canon criteria and all fourteen architecture criteria passed. The step-0 comparison
-reported 154 path/directive matches across eight directives. The owner adopted the
-named slot and field-coverage contracts. The compiler table now exercises the draft
-and locked slot outcomes and the published export binding. The release still needs
-a passing gate on a clean, published commit.
-[Gate issue](https://linear.app/overtonbell/issue/OVE-250) ·
-[Compiler decisions](https://linear.app/overtonbell/issue/OVE-263) ·
-[Directive findings](https://linear.app/overtonbell/issue/OVE-264)
+The local tag `step-1` identifies release **0.1.0** at `a8a71c3deefaa6c6b090c36aa523a858e0209f2c`.
+Its parent is candidate `d2e9f6b07dd45c8b0394e4718f29215299a3e378`, which the release manifest names.
+The next commit, `daca6f3e90a5b3fb580e5b36bfec24cc5f4d2ec3`, restores `dev` and records all six gate
+lines passing. John owns remote tag publication. [Release manifest](../releases/0.1.0/release.toml) ·
+[Six-line gate evidence](../evidence/step-1/gate.json)
 
-On December 3 the owner authorized a Step 1 amendment for the 154 historical
-directive/path matches on 141 files at `abd48061`. The enforcer checks the
-[reviewed Git blobs](../tools/quality/step-1-historical-directives.tsv), the directive
-text and subsequent history. The amendment applies only to the Step 1 comparison.
-Every subsequent edit remains subject to the ordinary rule. OVE-264 retains the open
-feature obligations under the steps assigned by each specification.
+All 31 mandatory criteria passed on the disposable installation. Its eight candidate-specific reports
+record 93 passes across 94 criteria. Spec 03 assigns AC-16 to Step 4. The three full CI jobs passed on the
+same candidate. The independent review accepted the header correction and found no unresolved sweep candidate.
+[Tagged acceptance reports](https://github.com/jbell-rusty-vantage/agentic-mission-control/tree/a8a71c3deefaa6c6b090c36aa523a858e0209f2c/evidence/acceptance) ·
+[Full CI](https://github.com/jbell-rusty-vantage/agentic-mission-control/actions/runs/47199943176) ·
+[Independent review](../evidence/step-1/review-d2e9f6b07dd45c8b0394e4718f29215299a3e378.md)
 
-The Step 1 waiting list is clear in the candidate. Two database installers consume
-the remote target manifests, and the plane registry cites both manifests and the
-Biotech graph identity. A local test compares those identities without contacting the
-deployments. [Identity check](../tests/checks/test_remote_plane_identities.py)
+The approved Step 1 disposition covers 154 historical directive/path matches on 141 unchanged blobs.
+OVE-264 retains the eight obligations at their owning steps. MCB-14 takes the tagged release as its
+comparison base for Step 2. [Step 1 issue](https://linear.app/overtonbell/issue/OVE-250) ·
+[Directive obligations](https://linear.app/overtonbell/issue/OVE-264) · [Step 2 issue](https://linear.app/overtonbell/issue/OVE-257)
 
 ## MCB-13 · Recover interrupted work and read its record
 
@@ -357,23 +353,17 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 
 ## Next
 
-1. **MCB-13** (OVE-256), on this `main`: the crash, cancel and read walks, and the Deep Agents cells qualified. Its
-   instructions are in the ledger, `claude/build/handoffs/2026-12-02-2103-next-MCB-6-landing-then-MCB-13.md`,
-   session 2. Since the landing: the table's folder is `domain/search/table_data/`; most of its legacy read files are
-   gone (its issue file says which three remain); every enforcer holds its code from the first commit.
-2. **MCB-7** (OVE-250), the gate of step 1, may run beside it in its own clone. It rules on 01's AC-9 (01's build
-   questions, entry 47) and on what MCB-3 left at step 1.
-3. A build session works in an independent clone, never a worktree of the owner's checkout: `./dev up` acts on the
-   tree that has `main` checked out, the Compose project is always `mission-control-local`, and the retained
-   installation lives in the owner's checkout. Use a disposable project and profile, as
-   `.ledger/codex/build/MCB-12/disposable.ps1` does.
+MCB-14 qualifies Step 2 in its own disposable checkout. It requires a scripted F1 submission and record readback,
+the nine Deep Agents cell proofs and the local `step-2` release. The first paid F1 follows the tag under the
+USD 20 whole-run ceiling. [Step 2 owner rulings](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/commit/86f28f50ee0cb16a70ec0360f1d61b0745b95fd3)
 
 ## For John
 
 1. **Answered 2026-12-02**: the 449 old files deleted (ruling a, 02's entry 57); 01's AC-9 walks 18.3's step-2 form.
 2. **The `Dispatcher` alias** in `interfaces/http/api_binder.py` stays until SD-39 is enforced and `mcp_binder.py` may change.
 3. **O-02-11** is the interviewer's reading (02's entry 56): `blr` from the public repository at a commit.
-4. **MCB-8's three pending compiler cases** still hold 02's AC-12 and step 1's gate (17's `links`, 21's slot).
+4. **Step 1 tag publication** belongs to John. From the integration checkout `MCB-fast-push`, run
+   `git push --no-follow-tags origin refs/tags/step-1:refs/tags/step-1`.
 5. **Your checkout** `platform/agentic-mission-control` is on `main`; MCB-6's old working tree is the branch
    `backup/mcb6-dirty`.
 6. From before: 02's entries 28 to 55, 01's 2 to 46, 03's from 10 (builders' readings to confirm or refuse); the
