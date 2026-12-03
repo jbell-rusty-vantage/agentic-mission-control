@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import commit_owed
+from review_prompt import review_context
 
 
 def main() -> int:
@@ -28,7 +29,7 @@ def main() -> int:
     message = commit_owed.git(repo, "show", "-s", "--format=%B", sha)
     if commit_owed.SKIP_TRAILER.search(message):
         return 0
-    rubric = Path(__file__).with_name("review_criteria.md").read_text(encoding="utf-8")
+    rubric = review_context()
     prompt = f"{rubric}\n\nReview commit {sha} in {repo}. Report findings only.\n"
     command = [
         "codex",

@@ -7,6 +7,8 @@ description: Test whether a fresh coding agent receives repository instructions 
 
 Run the candidate from the checkout under test. Codex runs a fresh Codex CLI process. Claude Code runs a fresh Claude CLI process. Keep the controller's conversation, skill instructions, answer key and previous results out of the candidate prompt. Record the checkout, revision, relevant uncommitted changes, CLI version and exact question. In Claude Code check which CLAUDE.md imports the intended AGENTS.md.
 
+For an automated commit review, use the [commit-review procedure](references/commit-review.md) inside the current CLI session. The fresh-process instructions below apply to independent evaluation.
+
 ## Choose the measurement
 
 **Startup instructions.** Before launching, privately select two to four specific facts visible in the current guide. Include one detail unlikely to be guessed, such as a decision ID paired with the behavior it governs. Write questions without those answers. Ask for answers from already supplied context, no tools, and "unknown" when absent. This measures observable recall of the selected facts. It cannot establish that every line of the guide was injected.

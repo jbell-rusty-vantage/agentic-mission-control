@@ -33,6 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 commit_owed = importlib.import_module("commit_owed")
 codex_review = importlib.import_module("codex_second_pass")
+review_prompt = importlib.import_module("review_prompt")
 
 CHILD_FLAG = "DEV_SECOND_PASS_CHILD"
 MODEL = "claude-sonnet-5-5"
@@ -61,6 +62,7 @@ ALLOWED_TOOLS = [
     "Bash(./dev --help)",
     "Bash(./dev search *)",
     "Bash(./dev why *)",
+    "Bash(./dev context MCB-*)",
     "Bash(missionctl --help)",
 ]
 
@@ -130,7 +132,7 @@ def run_session(repo: Path, owed: dict, backend: str) -> dict:
     cli = shutil.which(backend)
     if not cli:
         return {"state": "failed", "model": model, "error": f"{backend} is not on PATH"}
-    prompt = Path(__file__).with_name("review_criteria.md").read_text(encoding="utf-8")
+    prompt = review_prompt.review_context()
     prompt += "\n" + Path(__file__).with_name("second_pass_prompt.md").read_text(encoding="utf-8")
     shown = {
         k: v for k, v in owed.items() if k not in ("state", "repository", "created", "dispatch")

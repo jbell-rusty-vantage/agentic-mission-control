@@ -140,7 +140,9 @@ Documents and tests are kept in step with the code by two passes that run by the
    uses the reflog afterward to classify commits the command produced.
 
 Both automatic reviewers receive [the commit review criteria](../tools/hooks/review_criteria.md)
-and [the document and test instructions](../tools/hooks/second_pass_prompt.md). Codex additionally
+and [the document and test instructions](../tools/hooks/second_pass_prompt.md). Both also receive the
+[retrieval skill's commit-review procedure](../.agents/skills/retrieval-testing/references/commit-review.md)
+directly in the prompt, as does the optional direct reviewer. Each uses its current session. Codex additionally
 receives the committed diff, current document excerpts and a JSON replacement schema. The
 `./dev review <issue>` command includes the same criteria in its three manual issue briefs.
 The classifier skips ordinary document-only commits. If a checkout also installs a review of
