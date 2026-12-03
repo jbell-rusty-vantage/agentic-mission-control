@@ -8,7 +8,8 @@
 #   commits  ./dev check commits on the pushed range
 #
 # The record's tool `blr` is pinned in uv.lock, from the public repository
-# jbell-rusty-vantage/belllabs-records at a commit (02's O-02-11), so `./dev setup` installs it here.
+# jbell-rusty-vantage/belllabs-records at a commit (02's O-02-11), so `./dev setup` installs it here;
+# its registry is fetched at the same commit into BLR_HOME for the jobs that run it.
 #
 # `accept` also runs the walks that sit outside an acceptance key: F1 through missionctl, and the F0
 # start with its Temporal recovery (MCB-10 and MCB-11).
@@ -49,6 +50,13 @@ jobs:
         run: pipx install "uv==${UV_VERSION}"
       - name: ./dev setup
         run: ./dev setup
+      - name: The record's registry for blr (BLR_HOME), at the commit uv.lock pins
+        run: |
+          home="$RUNNER_TEMP/belllabs-record"
+          git init --quiet "$home"
+          git -C "$home" fetch --quiet --depth 1 https://github.com/jbell-rusty-vantage/belllabs-records 7207e366b2ff1bc8d0d4b4c63e23373e64cf0566
+          git -C "$home" checkout --quiet FETCH_HEAD
+          echo "BLR_HOME=$home" >> "$GITHUB_ENV"
       - name: ./dev docs --snapshot
         run: ./dev docs --snapshot
       - name: ./dev check
@@ -100,6 +108,13 @@ jobs:
         run: pipx install "uv==${UV_VERSION}"
       - name: ./dev setup
         run: ./dev setup
+      - name: The record's registry for blr (BLR_HOME), at the commit uv.lock pins
+        run: |
+          home="$RUNNER_TEMP/belllabs-record"
+          git init --quiet "$home"
+          git -C "$home" fetch --quiet --depth 1 https://github.com/jbell-rusty-vantage/belllabs-records 7207e366b2ff1bc8d0d4b4c63e23373e64cf0566
+          git -C "$home" checkout --quiet FETCH_HEAD
+          echo "BLR_HOME=$home" >> "$GITHUB_ENV"
       - name: ./dev check commits on the pushed range
         env:
           EVENT_BEFORE: ${{ github.event.before }}
