@@ -333,7 +333,7 @@ def test_ac_7_terminated_run_restarts_under_the_same_id(engine_run_ids):
     with held_run(hold_name="scan_held", start_id=start_id) as (walk, seal, release):
         engine_run_ids.add(UUID(seal["run_id"]))
         fields = {"run_id": seal["run_id"]}
-        original = walk.reply(walk.request("start", fields, request_id=start_id))
+        original = seal["start_reply"]
 
         async def terminate():
             client, identity = await connect_run(walk, seal["run_id"])

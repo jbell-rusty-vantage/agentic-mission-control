@@ -6,7 +6,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from tests.conformance.deep_agents.case_sets import submit
+from tests.conformance.deep_agents.driver_record_walk import verify_record_fence
 
+from mission_control.adapters.postgres.wrappers import reads
 from mission_control.adapters.providers.deep_agents import model_factory, script_hold
 from mission_control.adapters.providers.deep_agents.checkpoint_store import (
     DriverSuperseded,
@@ -21,6 +23,7 @@ from mission_control.domain.launch.launch_types import StageStandIn, StandInItem
 
 
 async def verify_two_drivers(fixture, session):
+    await verify_record_fence(fixture, session + 2)
     with TemporaryDirectory() as directory:
         reply = submit("result", "finished")
         reply["hold"] = {"name": "replied", "at": "after_model"}
@@ -118,7 +121,39 @@ async def verify_two_drivers(fixture, session):
             result.kind == "ended" and result.point.handle["thread_id"] == fork.handle["thread_id"]
         )
         assert result.point.handle["checkpoint_id"] != source.handle["checkpoint_id"]
+        original = await spec.native.aget_state(config_for(source.handle["thread_id"]))
+        assert original.config["configurable"]["checkpoint_id"] == source.handle["checkpoint_id"]
+        assert await fixture.entries(session) == rows
         state = await target.native.aget_state(config_for(fork.handle["thread_id"]))
         assert f"mc:opening:{fixture.unit.attempt}:{target.session}" in [
             message.id for message in state.values["messages"]
         ]
+        retry = fixture.context(cfg, target.session)
+        retry.delivery, retry.driver = context.delivery, (1, 2)
+        with patch.object(target.native, "astream", side_effect=AssertionError("fork restarted")):
+            finished = await fixture.adapter.drive(fork, target, retry)
+        assert finished.kind == "ended" and finished.point == result.point
+        (opening,) = [
+            r
+            for r in await fixture.entries(target.session)
+            if r.facts.get("message_id") == f"mc:opening:{fixture.unit.attempt}:{target.session}"
+        ]
+        assert opening.state == "closed" and opening.reopened == 0
+
+        in_place = await fixture.adapter.resume_at(spec, result.point, fork=False)
+        assert in_place.session == target.session and in_place.session != spec.session
+        repair = fixture.context(cfg, target.session)
+        repair.delivery, repair.driver = context.delivery, (2, 1)
+        repair.repair, repair.repair_number = ("result",), 1
+        advanced = await fixture.adapter.drive(in_place, spec, repair)
+        assert advanced.kind == "ended" and advanced.point != result.point
+        handle = advanced.point.handle
+        (owned,) = await reads.provider_checkpoint_get(
+            fixture.pool,
+            fixture.scope,
+            handle["thread_id"],
+            handle["checkpoint_ns"],
+            handle["checkpoint_id"],
+        )
+        assert (owned.thread_id, owned.session) == (in_place.handle["thread_id"], in_place.session)
+        return {"model": model, "output": output, "drivers": (one.driver, two.driver)}

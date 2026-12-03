@@ -11,7 +11,7 @@ from deepagents.middleware.filesystem import _file_data_delta_reducer
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.channels.delta import DeltaChannel
-from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.base import BaseCheckpointSaver, CheckpointTuple
 from langgraph.graph.message import _messages_delta_reducer
 from langgraph.types import StateSnapshot
 
@@ -113,12 +113,67 @@ async def gaps(messages: Sequence[BaseMessage], record: RecordSink) -> list[Reco
     ]
 
 
-async def missing_point(config: RunnableConfig, record: RecordSink) -> EntryKey | None:
-    # The last package checkpoint can commit before its mapper part reaches the record.
-    handle = config["configurable"]
-    key = (handle["checkpoint_ns"], handle["checkpoint_id"])
-    row = (await record.entries("point", [key])).get(key_text("point", key))
-    return key if row is None or row.state != "closed" else None
+async def checkpoint_ancestors(
+    saver: BaseCheckpointSaver[int], head: RunnableConfig
+) -> list[CheckpointTuple]:
+    # Several checkpoints can commit before their stream parts reach the record. Follow the
+    # selected point's ancestry, so an in-place resume never fills a later sibling branch.
+    handle = head["configurable"]
+    config: RunnableConfig = {
+        "configurable": {k: handle[k] for k in ("thread_id", "checkpoint_ns")}
+    }
+    saved = {item.checkpoint["id"]: item async for item in saver.alist(config)}
+    lineage = []
+    cursor = handle["checkpoint_id"]
+    while cursor in saved:
+        item = saved[cursor]
+        lineage.append(item)
+        if item.parent_config is None:
+            break
+        cursor = item.parent_config["configurable"]["checkpoint_id"]
+    return list(reversed(lineage))
+
+
+async def missing_points(
+    ancestors: Sequence[CheckpointTuple], record: RecordSink
+) -> list[tuple[EntryKey, PointHandle, datetime, int]]:
+    keys = [
+        (item.config["configurable"]["checkpoint_ns"], item.checkpoint["id"]) for item in ancestors
+    ]
+    existing = await record.entries("point", keys) if keys else {}
+    missing: list[tuple[EntryKey, PointHandle, datetime, int]] = []
+    for key, item in zip(keys, ancestors, strict=True):
+        row = existing.get(key_text("point", key))
+        if row is None or row.state != "closed":
+            point = PointHandle("provider_checkpoint", dict(item.config["configurable"]), None)
+            missing.append(
+                (
+                    key,
+                    point,
+                    datetime.fromisoformat(item.checkpoint["ts"]),
+                    item.metadata.get("step", -1),
+                )
+            )
+    return missing
+
+
+async def unclosed_model_receipts(
+    ancestors: Sequence[CheckpointTuple], session: int, record: RecordSink
+) -> list[str]:
+    # Before model receipts were committed inside the hook, task writes could outlive the
+    # row's close. Its monotonic duration is absent from provider history.
+    keys = []
+    for item in ancestors:
+        if any(
+            channel == "messages"
+            and isinstance(messages, (list, tuple))
+            and any(isinstance(message, AIMessage) for message in messages)
+            for _, channel, messages in item.pending_writes or ()
+        ):
+            namespace = item.config["configurable"]["checkpoint_ns"]
+            keys.append((session, namespace, item.metadata.get("step", -1) + 1, 0))
+    rows = await record.entries("model_call", keys) if keys else {}
+    return [row.key for row in rows.values() if row.state != "closed"]
 
 
 def _pending(messages: Sequence[BaseMessage]) -> list[ToolCall]:
@@ -219,6 +274,8 @@ async def classify(
         for item in spec.placements
     )
     klass = _class_of(state, pending, state_backend)
+    if klass == "waiting" and mapper is not None:
+        mapper.wait_id = str(state.interrupts[0].value)
     if klass == "uncertain":
         return klass, point
     resume_calls = (
@@ -235,22 +292,21 @@ async def classify(
             await writer.pending_call(call)
     missing = await gaps(messages, ctx.record)
     await _fill(graph.aget_state_history(config), ctx.record, missing, state)
-    point_gap = await missing_point(state.config, ctx.record)
-    if point_gap:
-        if state.created_at is None:
-            raise ValueError("A saved provider checkpoint requires its creation time")
+    ancestors = await checkpoint_ancestors(graph.checkpointer, state.config)
+    point_gaps = await missing_points(ancestors, ctx.record)
+    for key, handle_point, when, step in point_gaps:
         await ctx.record.open_and_close(
             "point",
-            point_gap,
+            key,
             filled_in=True,
-            time=datetime.fromisoformat(state.created_at),
+            time=when,
             facts={
-                "kind": point.kind,
-                "handle": dict(point.handle),
-                "step": (state.metadata or {}).get("step", -1),
+                "kind": handle_point.kind,
+                "handle": dict(handle_point.handle),
+                "step": step,
                 "snapshot": None,
             },
         )
-    if klass == "ended" and (missing or point_gap):
+    if klass == "ended" and (missing or point_gaps):
         klass = "ended_unobserved"
     return klass, point

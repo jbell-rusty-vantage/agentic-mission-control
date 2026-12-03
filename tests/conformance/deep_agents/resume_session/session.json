@@ -8,8 +8,8 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-4246-6791-bfff-83a5fad51376"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-ed5d-68d9-bfff-f689ec167931"
           }
         },
         "parent_config": null,
@@ -37,7 +37,7 @@
         ],
         "tasks": [
           {
-            "id": "c568b2b9-4aaa-4dee-dcb0-10626570ef26",
+            "id": "693e1d67-c8e3-6d0f-007f-52f91c72f844",
             "name": "__start__",
             "interrupts": [],
             "state": null
@@ -51,7 +51,7 @@
       "data": {
         "messages": [
           {
-            "content": "Input topic:\nagent SDKs",
+            "content": "File topic: /inputs/topic/topic",
             "additional_kwargs": {},
             "response_metadata": {},
             "type": "human",
@@ -59,7 +59,12 @@
             "id": "mc:opening:1:1"
           }
         ],
-        "files": {}
+        "files": {
+          "/inputs/topic/topic": {
+            "content": "agent SDKs",
+            "encoding": "utf-8"
+          }
+        }
       },
       "interrupts": []
     },
@@ -70,21 +75,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-42db-6fc9-8000-892488e36bbb"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-edf6-65f1-8000-3e97bdfa8572"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-4246-6791-bfff-83a5fad51376"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-ed5d-68d9-bfff-f689ec167931"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -92,7 +97,12 @@
               "id": "mc:opening:1:1"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -114,7 +124,7 @@
         ],
         "tasks": [
           {
-            "id": "245aa456-ca1b-a955-8c9b-a0fc114f6b9d",
+            "id": "cd7b6f20-f8ff-26a2-f237-fa072f33fcd7",
             "name": "PatchToolCallsMiddleware.before_agent",
             "interrupts": [],
             "state": null
@@ -136,21 +146,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-4322-6c72-8001-813a2a6148a6"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-ee3c-6334-8001-71fa0bd40e0c"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-42db-6fc9-8000-892488e36bbb"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-edf6-65f1-8000-3e97bdfa8572"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -158,7 +168,12 @@
               "id": "mc:opening:1:1"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -180,7 +195,7 @@
         ],
         "tasks": [
           {
-            "id": "d5be1952-5cbd-8086-81bd-64a171e0582e",
+            "id": "f851509f-8bcd-a09c-e668-a657f2911d6e",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -202,21 +217,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-4357-6481-8002-e407c9afff5d"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-ee73-6dc5-8002-0f731ad86c46"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-4322-6c72-8001-813a2a6148a6"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-ee3c-6334-8001-71fa0bd40e0c"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -224,7 +239,12 @@
               "id": "mc:opening:1:1"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -246,7 +266,7 @@
         ],
         "tasks": [
           {
-            "id": "789669be-72cc-5e29-18ae-e229ee5ceb08",
+            "id": "27537ae3-a7b1-b79a-daf4-c7e2daa36f8b",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -268,21 +288,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-437d-6fb1-8003-928a1e169e74"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-eea0-6aaf-8003-989c57c900c3"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-4357-6481-8002-e407c9afff5d"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-ee73-6dc5-8002-0f731ad86c46"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -290,7 +310,12 @@
               "id": "mc:opening:1:1"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -312,7 +337,7 @@
         ],
         "tasks": [
           {
-            "id": "497b6379-a6ac-6c42-d68d-4b5e85573631",
+            "id": "50b7f013-8b95-05b5-6f25-f6734bf673da",
             "name": "model",
             "interrupts": [],
             "state": null
@@ -330,7 +355,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -372,7 +397,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
+          "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -382,8 +407,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
-          "checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
+          "langgraph_checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
+          "checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -402,7 +427,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -421,7 +446,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
+          "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -431,8 +456,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
-          "checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
+          "langgraph_checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
+          "checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -445,7 +470,7 @@
       "data": {
         "messages": [
           {
-            "content": "Input topic:\nagent SDKs",
+            "content": "File topic: /inputs/topic/topic",
             "additional_kwargs": {},
             "response_metadata": {},
             "type": "human",
@@ -453,7 +478,12 @@
             "id": "mc:opening:1:1"
           }
         ],
-        "files": {}
+        "files": {
+          "/inputs/topic/topic": {
+            "content": "agent SDKs",
+            "encoding": "utf-8"
+          }
+        }
       },
       "interrupts": []
     },
@@ -464,21 +494,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-437d-6fb1-8003-928a1e169e74"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-eea0-6aaf-8003-989c57c900c3"
           }
         },
         "parent_config": {
           "configurable": {
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
             "checkpoint_ns": "",
-            "checkpoint_id": "1f1eed70-4357-6481-8002-e407c9afff5d"
+            "checkpoint_id": "1f1eee16-ee73-6dc5-8002-0f731ad86c46"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -486,7 +516,12 @@
               "id": "mc:opening:1:1"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "step": 3,
@@ -508,7 +543,7 @@
         ],
         "tasks": [
           {
-            "id": "497b6379-a6ac-6c42-d68d-4b5e85573631",
+            "id": "50b7f013-8b95-05b5-6f25-f6734bf673da",
             "name": "model",
             "interrupts": [],
             "state": null
@@ -526,7 +561,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -568,7 +603,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
+          "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -578,8 +613,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
-          "checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
+          "langgraph_checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
+          "checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -598,7 +633,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -617,7 +652,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
+          "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -627,8 +662,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
-          "checkpoint_ns": "model:497b6379-a6ac-6c42-d68d-4b5e85573631",
+          "langgraph_checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
+          "checkpoint_ns": "model:50b7f013-8b95-05b5-6f25-f6734bf673da",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -649,7 +684,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -687,7 +722,7 @@
       "data": {
         "messages": [
           {
-            "content": "Input topic:\nagent SDKs",
+            "content": "File topic: /inputs/topic/topic",
             "additional_kwargs": {},
             "response_metadata": {},
             "type": "human",
@@ -702,7 +737,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+            "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -731,7 +766,12 @@
             }
           }
         ],
-        "files": {}
+        "files": {
+          "/inputs/topic/topic": {
+            "content": "agent SDKs",
+            "encoding": "utf-8"
+          }
+        }
       },
       "interrupts": []
     },
@@ -742,21 +782,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6aee-6db0-8004-7f32baf1fef2"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1698-6724-8004-7d3df0b0874e"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed70-437d-6fb1-8003-928a1e169e74"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee16-eea0-6aaf-8003-989c57c900c3"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -771,7 +811,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -800,7 +840,12 @@
               }
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -822,7 +867,7 @@
         ],
         "tasks": [
           {
-            "id": "8b4b65d0-c9ac-a715-c36f-030cb13a7dad",
+            "id": "0606b9a5-9d96-9e2b-0488-e823a8f10412",
             "name": "RecorderMiddleware.after_model",
             "interrupts": [],
             "state": null
@@ -844,21 +889,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6b34-6b57-8005-0db35e1eb7c6"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-16e0-6095-8005-81ce38fae54a"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6aee-6db0-8004-7f32baf1fef2"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1698-6724-8004-7d3df0b0874e"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -873,7 +918,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -902,7 +947,12 @@
               }
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -924,7 +974,7 @@
         ],
         "tasks": [
           {
-            "id": "c8ea0e89-ae38-ecfe-2487-50219221615d",
+            "id": "6421c81a-277a-bee6-3817-96b44a176834",
             "name": "tools",
             "interrupts": [],
             "state": null
@@ -942,7 +992,7 @@
           "response_metadata": {},
           "type": "tool",
           "name": "submit_output",
-          "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+          "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
           "tool_call_id": "call_1_0",
           "artifact": null,
           "status": "success"
@@ -953,7 +1003,7 @@
           "lc_versions": {
             "deepagents": "0.7.43"
           },
-          "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
+          "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
           "langgraph_step": 6,
           "langgraph_node": "tools",
           "langgraph_triggers": [
@@ -964,7 +1014,7 @@
             0,
             false
           ],
-          "langgraph_checkpoint_ns": "tools:c8ea0e89-ae38-ecfe-2487-50219221615d"
+          "langgraph_checkpoint_ns": "tools:6421c81a-277a-bee6-3817-96b44a176834"
         }
       ]
     },
@@ -980,7 +1030,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+              "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
@@ -995,7 +1045,7 @@
       "data": {
         "messages": [
           {
-            "content": "Input topic:\nagent SDKs",
+            "content": "File topic: /inputs/topic/topic",
             "additional_kwargs": {},
             "response_metadata": {},
             "type": "human",
@@ -1010,7 +1060,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+            "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -1044,13 +1094,18 @@
             "response_metadata": {},
             "type": "tool",
             "name": "submit_output",
-            "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+            "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
             "tool_call_id": "call_1_0",
             "artifact": null,
             "status": "success"
           }
         ],
-        "files": {}
+        "files": {
+          "/inputs/topic/topic": {
+            "content": "agent SDKs",
+            "encoding": "utf-8"
+          }
+        }
       },
       "interrupts": []
     },
@@ -1061,21 +1116,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6bfe-628e-8006-809a1eac8399"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-17bb-624b-8006-5c9a1cd233ec"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6b34-6b57-8005-0db35e1eb7c6"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-16e0-6095-8005-81ce38fae54a"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -1090,7 +1145,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1124,13 +1179,18 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+              "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -1152,7 +1212,7 @@
         ],
         "tasks": [
           {
-            "id": "5270fa97-ea65-0da0-b820-33ade1f97a7a",
+            "id": "bdd47ad1-5a22-a9e9-2c3c-ffc2465b14ce",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -1174,21 +1234,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6c46-6604-8007-c822dbd0f75d"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1805-6d1d-8007-a9034e5c016d"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6bfe-628e-8006-809a1eac8399"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-17bb-624b-8006-5c9a1cd233ec"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -1203,7 +1263,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1237,13 +1297,18 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+              "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -1265,7 +1330,7 @@
         ],
         "tasks": [
           {
-            "id": "3014bb2c-b710-a51d-c3cc-204b66d71440",
+            "id": "ebcbc5af-3da7-afd4-4be3-5e664e70c0b8",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -1288,7 +1353,7 @@
       "data": {
         "messages": [
           {
-            "content": "Input topic:\nagent SDKs",
+            "content": "File topic: /inputs/topic/topic",
             "additional_kwargs": {},
             "response_metadata": {},
             "type": "human",
@@ -1303,7 +1368,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+            "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -1337,14 +1402,19 @@
             "response_metadata": {},
             "type": "tool",
             "name": "submit_output",
-            "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+            "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
             "tool_call_id": "call_1_0",
             "artifact": null,
             "status": "success"
           }
         ],
         "jump_to": "end",
-        "files": {}
+        "files": {
+          "/inputs/topic/topic": {
+            "content": "agent SDKs",
+            "encoding": "utf-8"
+          }
+        }
       },
       "interrupts": []
     },
@@ -1355,21 +1425,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6c6d-6759-8008-94f0acc17e95"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1831-6ce6-8008-e3d4a7cd91cf"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6c46-6604-8007-c822dbd0f75d"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1805-6d1d-8007-a9034e5c016d"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -1384,7 +1454,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1418,14 +1488,19 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+              "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
             }
           ],
           "jump_to": "end",
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -1447,7 +1522,7 @@
         ],
         "tasks": [
           {
-            "id": "70810956-f75c-b118-0f50-904bfbdc67ef",
+            "id": "a4739cfa-5d3a-2344-9383-9506420699f7",
             "name": "_ParentNotifierMiddleware.after_agent",
             "interrupts": [],
             "state": null
@@ -1469,21 +1544,21 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6c93-65e1-8009-9aa574ad8175"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1860-6c1a-8009-d036990a06a1"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "7a69458d-cb17-5eca-b928-6ab72e6d1bd2",
-            "checkpoint_id": "1f1eed71-6c6d-6759-8008-94f0acc17e95"
+            "thread_id": "c77622f5-108c-598b-8a72-0f31ddec440c",
+            "checkpoint_id": "1f1eee18-1831-6ce6-8008-e3d4a7cd91cf"
           }
         },
         "values": {
           "messages": [
             {
-              "content": "Input topic:\nagent SDKs",
+              "content": "File topic: /inputs/topic/topic",
               "additional_kwargs": {},
               "response_metadata": {},
               "type": "human",
@@ -1498,7 +1573,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+              "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1532,13 +1607,18 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "ab5f7b7e-0694-49db-a14c-9135c8c07230",
+              "id": "bdcd0904-dbf9-4ee2-ab44-48ea1d14de14",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
             }
           ],
-          "files": {}
+          "files": {
+            "/inputs/topic/topic": {
+              "content": "agent SDKs",
+              "encoding": "utf-8"
+            }
+          }
         },
         "metadata": {
           "source": "loop",
@@ -1571,7 +1651,7 @@
         "id": null
       },
       {
-        "content": "Input topic:\nagent SDKs",
+        "content": "File topic: /inputs/topic/topic",
         "additional_kwargs": {},
         "response_metadata": {},
         "type": "human",
@@ -1589,7 +1669,7 @@
         "id": null
       },
       {
-        "content": "Input topic:\nagent SDKs",
+        "content": "File topic: /inputs/topic/topic",
         "additional_kwargs": {},
         "response_metadata": {},
         "type": "human",
@@ -1607,7 +1687,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -1649,7 +1729,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -1670,7 +1750,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -1712,7 +1792,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:7a69458d-cb17-5eca-b928-6ab72e6d1bd2:1",
+          "id": "mc:reply:c77622f5-108c-598b-8a72-0f31ddec440c:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -1743,7 +1823,7 @@
         "model": "model:ac-2@1",
         "provider": "provider:deep_agents",
         "tools_hash": "sha256:53c06eece84858fd4b9e81cdad67227ef19fe26d21ede1c918bed21f3eb7cf2b",
-        "composition_hash": "sha256:d3bb86914f5b4ba91e7288ce94ba35b6d0f4c8a9e7ae1aaaf2c7a770e6cd532e",
+        "composition_hash": "sha256:b47e882b22be4e1b086c6e64e382473ce984caa38d50941b5d08cb0e84a87856",
         "instruction_hash": "sha256:c2aa1e01e715acee39b70c1552fa903de699d3348c2046ffb4a6cab85229797b",
         "configuration_hash": "sha256:6d82a1aeb0cf01d29d597dd2a16e92f4ed3d0f8549fe72c3158e91d17b18f8d9"
       },
@@ -1768,7 +1848,7 @@
       "abandoned_reason": null
     },
     {
-      "key": "plan_delivered:1/1/sha256:d1b2d85aadc4fd7a4ef45bd3e99f4b8a39f9ec13e0a6c846ab9f5240417bbc57",
+      "key": "plan_delivered:1/1/sha256:a12cecfcd1cd1b852cdcf53c9f5ea5e41f3a6a5bcddd85bbad5dd534f99c0c8d",
       "kind": "plan_delivered",
       "kind_version": 1,
       "address": "scan/attempt:1/session:1",
@@ -1782,8 +1862,8 @@
         "items": 1
       },
       "body": {
-        "hash": "sha256:d1b2d85aadc4fd7a4ef45bd3e99f4b8a39f9ec13e0a6c846ab9f5240417bbc57",
-        "size": 283,
+        "hash": "sha256:a12cecfcd1cd1b852cdcf53c9f5ea5e41f3a6a5bcddd85bbad5dd534f99c0c8d",
+        "size": 298,
         "media_type": "application/json",
         "state": "present"
       },
@@ -1814,12 +1894,12 @@
       },
       "facts": {
         "role": "system",
-        "chars": 23,
+        "chars": 31,
         "message_id": "mc:opening:1:1"
       },
       "body": {
-        "hash": "sha256:c8aded094bc8ed981cfcbeb7c373b4f1ce25183a4c041bb63739fb5e62f391fc",
-        "size": 23,
+        "hash": "sha256:6391db4c70f43a37c7b997f8e6ba3550becc49ce95ccaaddf34d4fe024163f4b",
+        "size": 31,
         "media_type": "text/plain",
         "state": "present"
       },
@@ -2132,7 +2212,7 @@
       "level_note": null,
       "terms": null,
       "filled_in": false,
-      "reopened": 0,
+      "reopened": 1,
       "abandoned_reason": null
     },
     {

@@ -15,7 +15,7 @@ async def verify_selected_delivery(
     adapter: ProviderPort, custody: BlobCustody, spec: SessionSpec
 ) -> tuple[PlanEntry, ...]:
     tenant = TenantId(spec.unit.tenant)
-    raw = b'{"items" : [{"b": 2, "a": 1}]}'
+    raw = b'{"vendors" : {"b": 2, "a": 1}}'
     source_hash = await custody.put(tenant, raw, "application/json")
     source = PlanSource(
         "scan.report",
@@ -28,8 +28,8 @@ async def verify_selected_delivery(
         "file",
     )
     entries = (
-        PlanEntry("chosen", "from", JsonPointer("/items/0"), (source,)),
-        PlanEntry("missing", "from", JsonPointer("/items/1"), (source,)),
+        PlanEntry("chosen", "from", JsonPointer("/vendors"), (source,)),
+        PlanEntry("missing", "from", JsonPointer("/missing"), (source,)),
     )
     parts = {"address": spec.unit.address, "attempt": spec.unit.attempt, "entries": entries}
     plan = SealedPlan(Address(spec.unit.address), spec.unit.attempt, entries, hash_canonical(parts))
@@ -54,7 +54,7 @@ async def verify_selected_delivery(
         absent["size"],
         absent["path"],
     ) == (
-        "/items/1",
+        "/missing",
         "absent",
         None,
         None,

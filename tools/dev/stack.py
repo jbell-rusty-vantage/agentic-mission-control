@@ -527,7 +527,9 @@ def find_process_ids(process: str) -> list[int]:
             executable = Path(args.split(" -X utf8 ", 1)[0].strip().strip('"'))
             if not executable.name.lower().startswith("python"):
                 continue
-            if executable.is_relative_to(tree) or (Path("/proc") / pid / "cwd").resolve() == tree:
+            venv_bin = tree / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+            same_cwd = os.name != "nt" and (Path("/proc") / pid / "cwd").resolve() == tree
+            if executable.parent == venv_bin or same_cwd:
                 found.add(int(pid))
             # A Windows venv launcher starts the shared interpreter as its child.
             children[int(pid)] = int(parent)

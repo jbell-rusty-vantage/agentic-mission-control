@@ -7,9 +7,9 @@
   "cases": [
     {
       "name": "write_submit_and_collect",
-      "input_hash": "sha256:8b95bc4ca9f7afa6ffd680697b1ad8f20a8fce90219daa5054fdac7f59ab2f58",
+      "input_hash": "sha256:64fb9e89084deee81997c2b874316923ec294b797530aaa4cf7fe0e1a1263d69",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T05:29:54.304789+00:00"
+  "ran_at": "2026-12-03T06:07:02.477839+00:00"
 }

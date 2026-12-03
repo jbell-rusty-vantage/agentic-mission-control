@@ -9,7 +9,7 @@ from uuid import UUID
 
 import yaml
 from pydantic_core import to_jsonable_python
-from tests.conformance.deep_agents.cell_evidence import comparable_entries, verify_cell
+from tests.conformance.deep_agents.cell_evidence import comparable_entries
 from tests.conformance.deep_agents.record_fixture import real_provider
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for, thread_id
@@ -71,6 +71,11 @@ def verify_crash(case, folder, before, after):
             if row.kind == "point" and row.facts["handle"] == before["checkpoint"]
         )
         assert final.filled_in and final.time == datetime.fromisoformat(before["checkpoint_time"])
+        if (folder / "delay-tool-close").exists():
+            (tool,) = [r for r in after["rows"] if r.kind == "tool_call"]
+            assert old["buffered_tool_closes"] == [tool.key]
+            assert tool.key in before["gap"]
+            assert tool.filled_in and tool.state == "closed" and tool.reopened == 1
         assert before["gap"] and set(before["gap"]) <= {
             row.key for row in after["rows"] if row.filled_in
         }
@@ -84,16 +89,12 @@ def verify_crash(case, folder, before, after):
 def crash_inputs(cases):
     from tests.acceptance.provider_resume_walks import crash_input
 
-    return {case: crash_input(case) for case in cases}
+    return {case: crash_input(case, conformance=True) for case in cases}
 
 
 def verify_crash_cells(*, record=False):
-    from tests.acceptance.provider_resume_walks import HOLDS, crash_walk
+    from tests.conformance.deep_agents.log_completeness.suite import verify as complete_log
+    from tests.conformance.deep_agents.resume_session.suite import verify as resume_session
 
-    proofs = {}
-    for case in HOLDS:
-        crash_walk(case, proofs=proofs)
-    cases = {case: hold for case, hold in HOLDS.items() if case != "log-completeness"}
-    verify_cell("resume_session", crash_inputs(cases), proofs["ac-2"], record=record)
-    case = "log-completeness"
-    verify_cell("log_completeness", crash_inputs([case]), proofs[case], record=record)
+    resume_session(record=record)
+    complete_log(record=record)

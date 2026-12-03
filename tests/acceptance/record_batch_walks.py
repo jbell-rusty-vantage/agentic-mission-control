@@ -16,6 +16,9 @@ from mission_control.adapters.postgres.postgres_session_recorder import Postgres
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.ports.blob_custody_port import BlobScope
+from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.bootstrap.api_process import ApiProcess
+from mission_control.bootstrap.process_settings import read_settings
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.state import RunId
@@ -23,6 +26,7 @@ from mission_control.domain.record.entry_types import RecordError
 
 BINARY = bytes(range(64))
 UNICODE = "a" * 1999 + "\U0001f600" + "end"
+MESSAGE_IDS = tuple("sk-" + char * 40 for char in "xy")
 
 
 def body(name):
@@ -145,6 +149,13 @@ async def run_case(case, recorder, reader, scope, run_id):
 
 async def database_cases(env, run_id, cases):
     async with AsyncExitStack() as stack:
+        process = ApiProcess(read_settings("api", env))
+        stack.push_async_callback(process.pool.close)
+        stack.push_async_callback(process.close_storage)
+        for name in ("list_entries", "open"):
+            recorder = process.dispatcher._registry.get(name).handler.__self__
+            assert isinstance(recorder, SessionRecorder)
+            assert recorder.port.pool is process.pool and process.pool.login == "mc_api"
         custody, db_scope, api = await stack.enter_async_context(storage(env))
         scope = BlobScope(db_scope.tenant, db_scope.application)
         unit = AsyncpgLoginPool("mc_unit", env["MC_DATABASE_URL_UNIT"])
@@ -182,6 +193,30 @@ async def database_cases(env, run_id, cases):
                 scope, run_id, Address("scan"), 1, 112, None, uuid4(), [operation("open")]
             )
         assert wrong.value.sqlstate == "42501"
+        messages = []
+        for message_id in MESSAGE_IDS:
+            # Simulate a record written before this free-text redaction rule existed.
+            raw = message_id.encode()
+            messages.append(
+                operation(
+                    {
+                        "op": "open",
+                        "key": f"message:{message_id}",
+                        "facts": {"message_id": message_id, "role": "agent"},
+                        "cause": {"kind": "entry", "id": messages[0]["key"]} if messages else None,
+                        "body": {
+                            **body("inline"),
+                            "size": len(raw),
+                            "hash": hash_bytes(raw),
+                            "inline": base64.b64encode(raw).decode(),
+                            "excerpt": message_id,
+                        },
+                    }
+                )
+            )
+        await recorder.append_entries(
+            scope, run_id, Address("scan"), 1, 227, None, uuid4(), messages
+        )
         for session in range(200, 226):
             await recorder.append_entries(
                 scope, run_id, Address("scan"), 1, session, None, uuid4(), [operation("open")]
@@ -194,6 +229,15 @@ def append_entries_walk(walk, run):
         (Path(__file__).parent / "data/07_record_append_entries.yaml").read_bytes()
     )["cases"]
     sessions = asyncio.run(database_cases(walk.env, RunId(UUID(run)), cases))
+    fields = {"run_id": run, "address": "scan/attempt:1/session:227"}
+    messages = walk.reply(walk.request("list_entries", fields))["entries"]
+    assert [row["facts"]["message_id"] for row in messages] == list(MESSAGE_IDS)
+    assert [row["key"] for row in messages] == ["message:" + value for value in MESSAGE_IDS]
+    assert messages[1]["cause"] == {"kind": "entry", "id": messages[0]["key"]}
+    for row in messages:
+        assert row["excerpt"] == "[redacted:api_key_sk]"
+        opened = walk.reply(walk.request("open", {**fields, "address": row["address"]}))
+        assert opened["redacted"] and opened["text"] == row["excerpt"]
     for prefix in ("", "scan", "scan/attempt:1", "summarize", "scan/attempt:1/session:20"):
         expected = sorted(
             s for s in sessions if not prefix or s == prefix or s.startswith(prefix + "/")

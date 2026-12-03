@@ -180,6 +180,25 @@ async def _transact[T](
     raise AssertionError("unreachable")  # the loop returns or raises
 
 
+class _TransactionLogin:
+    def __init__(self, login: str, connection: asyncpg.Connection) -> None:
+        self.login = login
+        self.connection = connection
+
+    @asynccontextmanager
+    async def acquire(self) -> AsyncIterator[asyncpg.Connection]:
+        yield self.connection
+
+
+async def in_transaction[T](pool: LoginPool, work: Callable[[LoginPool], Awaitable[T]]) -> T:
+    """Run generated wrappers under one commit, retaining their row locks across calls."""
+
+    async def apply(connection: asyncpg.Connection) -> T:
+        return await work(_TransactionLogin(pool.login, connection))
+
+    return await _transact(pool, apply, readonly=False)
+
+
 async def _bind(connection: asyncpg.Connection, scope: Scope) -> None:
     await connection.execute("SELECT set_config('mc.tenant_id', $1, true)", str(scope.tenant))
 

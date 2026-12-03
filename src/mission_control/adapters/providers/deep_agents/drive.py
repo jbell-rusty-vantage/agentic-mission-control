@@ -8,13 +8,14 @@ from time import monotonic
 from typing import Any, cast
 
 from langchain_core.exceptions import ModelRefusalError
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.errors import GraphDrained
 from langgraph.runtime import RunControl
 from langgraph.types import Command, StateSnapshot
 from langsmith import tracing_context
 
+from mission_control.adapters.postgres.postgres_session_recorder import record_driver
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.provider_port import (
     DriveContext,
@@ -73,11 +74,11 @@ async def _input(
         }
     if klass in {"at_point", "mid_turn"}:
         return None
-    state: StateSnapshot = await cast(Any, run.spec.native).aget_state(config)
     if klass == "waiting":
         if ctx.release is None:
-            return DriveResult("waiting", None, mapper.point, str(state.interrupts[0].value))
+            return DriveResult("waiting", None, mapper.point, mapper.wait_id)
         return Command(resume=ctx.release)
+    state: StateSnapshot = await cast(Any, run.spec.native).aget_state(config)
     messages = state.values.get("messages", [])
     repair = f"mc:repair:{unit.attempt}:{ctx.repair_number}"
     latest_human = next((m.id for m in reversed(messages) if isinstance(m, HumanMessage)), None)
@@ -88,9 +89,13 @@ async def _input(
             + ". Submit each with submit_output."
         )
         return {"messages": [await _record_input(ctx, run.custody, unit, repair, text)]}
-    return DriveResult(
-        "ended", await ctx.record.newest_fault(session.session) or "complete", mapper.point, None
-    )
+    fault = await ctx.record.newest_fault(session.session)
+    if fault:
+        return DriveResult("ended", fault, mapper.point, None)
+    if messages and isinstance(messages[-1], AIMessage):
+        if messages[-1].response_metadata.get("normalized_finish_reason") == "length":
+            run.end = "cut_short"
+    return await _finish(run, session, mapper)
 
 
 async def _heartbeat(run: RunContext, mapper: StreamMapper) -> None:
@@ -146,8 +151,15 @@ async def _consume(
         return DriveResult(cast(DriveKind, error.reason), None, mapper.point, None)
     except DriverSuperseded:
         return DriveResult("interrupted", None, mapper.point, None)
-    except ModelRefusalError:
+    except ModelRefusalError as error:
+        # The refusal middleware returns the assembled reply on its error instead of a node update.
+        if isinstance(error.raw_message, AIMessage):
+            await mapper.close_message(error.raw_message)
         run.end = "declined"
+    return await _finish(run, session, mapper)
+
+
+async def _finish(run: RunContext, session: SessionRef, mapper: StreamMapper) -> DriveResult:
     if run.end != "complete":
         await run.ctx.record.open_and_close(
             "fault",
@@ -213,14 +225,20 @@ async def drive(
 ) -> DriveResult:
     graph = cast(Any, spec.native)
     thread = cast(str, session.handle["thread_id"])
-    config = config_for(thread, checkpoint=cast(str | None, session.handle.get("checkpoint_id")))
+    # A named point selects where a new drive starts. A retry must continue from the
+    # newest durable checkpoint created on that thread after the first execution.
+    checkpoint = session.handle.get("checkpoint_id") if ctx.driver == (1, 1) else None
+    config = config_for(thread, checkpoint=cast(str | None, checkpoint))
     config["recursion_limit"] = 1_000_000_000
     if session != spec.ref:
         spec = replace(spec, ref=session, session=session.session, unit=session.unit)
     run = RunContext(ctx, spec, custody, RunControl(), graph.mc_config)
     mapper = StreamMapper(ctx.record)
-    with tracing_context(enabled=False):
+    with tracing_context(enabled=False), record_driver(thread, ctx.driver):
         # Recovery may need to traverse many durable checkpoints before the stream starts.
         heartbeat = asyncio.create_task(_heartbeat(run, mapper))
         execution = asyncio.create_task(_execute(run, session, config, mapper))
-        return await _with_background(execution, heartbeat)
+        try:
+            return await _with_background(execution, heartbeat)
+        except DriverSuperseded:
+            return DriveResult("interrupted", None, mapper.point, None)

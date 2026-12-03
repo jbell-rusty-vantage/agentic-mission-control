@@ -1,7 +1,7 @@
 {
   "key": "07-record",
-  "commit": "dad444b2f588c5a5b39050d0d5837901ef486976",
-  "at": "2026-12-02T23:13:20Z",
+  "commit": "1737af051f08c3518e09befc6375c88e730c2696",
+  "at": "2026-12-03T05:50:40Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
@@ -9,64 +9,68 @@
     "temporal_server": "1.31.0",
     "contract": "1.0.0",
     "providers": {
-      "deepagents": "0.7.43"
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.5",
+      "langchain-openai": "1.8.5",
+      "langgraph": "1.2.24"
     }
   },
   "criteria": [
     {
       "id": "AC-1",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 47.393
     },
     {
       "id": "AC-2",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 95.743
     },
     {
       "id": "AC-3",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 93.035
     },
     {
       "id": "AC-4",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 60.143
     },
     {
       "id": "AC-5",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 59.552
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 112.919
+      "seconds": 124.546
     },
     {
       "id": "AC-7",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 98.686
     },
     {
       "id": "AC-8",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 0.32
     },
     {
       "id": "AC-9",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 1.764
     },
     {
       "id": "AC-10",
       "outcome": "pass",
-      "seconds": 22.928
+      "seconds": 26.429
     },
     {
       "id": "AC-11",
       "outcome": "pass",
-      "seconds": 15.219
+      "seconds": 19.107
     }
   ]
 }

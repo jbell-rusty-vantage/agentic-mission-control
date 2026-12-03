@@ -189,6 +189,11 @@ def read_f0(walk, run_id):
         assert [r["kind"] for r in group[:2]] == ["session_started", "plan_delivered"]
         assert group[-1]["kind"] == "session_ended"
     scan = by_session[sessions[0]]
+    point = next(row for row in scan if row["kind"] == "point" and row["body"] is None)
+    (refusal,) = walk.request("open", {"run_id": run_id, "address": point["address"]}).json()[
+        "refusals"
+    ]
+    assert (refusal["code"], refusal["reason"]) == ("ENTRY_NOT_FOUND", "no_body")
     assert entries(walk, run_id, sessions[0]) == scan
     config = json.loads(open_text(walk, run_id, scan[0]))
     assert {"pins", "model", "placements"} <= config.keys()

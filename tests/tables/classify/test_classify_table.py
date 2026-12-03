@@ -11,8 +11,9 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import StateSnapshot
 
 from mission_control.adapters.providers.deep_agents.classify import classify
+from mission_control.adapters.providers.deep_agents.drive import drive
 from mission_control.adapters.providers.deep_agents.mapper import StreamMapper
-from mission_control.application.ports.provider_port import PlacedItem
+from mission_control.application.ports.provider_port import PlacedItem, TurnUncertain
 from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.record.entry_kinds import key_text
 
@@ -45,7 +46,7 @@ async def test_classify(case):
         created_at=when.isoformat(),
         parent_config=None,
         tasks=(),
-        interrupts=(object(),) if case.get("interrupt") else (),
+        interrupts=(SimpleNamespace(value="review"),) if case.get("interrupt") else (),
     )
 
     async def history(_):
@@ -63,6 +64,16 @@ async def test_classify(case):
         aget_state=AsyncMock(return_value=state),
         aget_state_history=history,
     )
+
+    async def checkpoints(_):
+        yield SimpleNamespace(
+            checkpoint={"id": "checkpoint", "ts": when.isoformat()},
+            metadata={"step": 1},
+            config=config,
+            parent_config=None,
+        )
+
+    graph.checkpointer.alist = checkpoints
     record = AsyncMock()
     record.entries.side_effect = entries
     events = Mock()
@@ -130,3 +141,10 @@ async def test_classify(case):
         assert record.close.await_args.args == ("tool_call", ("0",))
     if klass == "uncertain":
         record.entries.assert_not_awaited()
+        spec.native = graph
+        graph.mc_config = SimpleNamespace()
+        context = SimpleNamespace(driver=driver, record=record, release=None, beat=Mock())
+        with pytest.raises(TurnUncertain) as uncertain:
+            await drive(AsyncMock(), spec.ref, spec, context)
+        assert uncertain.value.point == point
+        context.beat.assert_called_once_with(point)

@@ -66,6 +66,7 @@ class ObserveSDK(Interceptor):
         self.reached, self.release = asyncio.Event(), asyncio.Event()
         self.received_cancel = asyncio.Event()
         self.activity_errors, self.signal_errors, self.drives = [], [], []
+        self.drive_inputs = []
         self.points, self.resumes = {}, {}
         self.retry_started = None
 
@@ -80,6 +81,7 @@ class ObserveSDK(Interceptor):
                     await probe.release.wait()
                 if name == "drive_session":
                     probe.drives.append((inputs.args[2], activity.info().attempt))
+                    probe.drive_inputs.append(inputs.args)
                     if len(probe.drives) == 2:
                         probe.retry_started = monotonic()
                 result = await self.next.execute_activity(inputs)
@@ -296,6 +298,14 @@ async def verify_sdk_cases(walk, fixture):
             (end,) = [r for r in rows if r.kind == "session_ended"]
             assert end.facts["settlement"] == "complete" and end.facts["complete"], (case, end)
             assert (await units.read_gate(start.unit)).settled
+            if case == "closing":
+                view = walk.reply(
+                    await asyncio.to_thread(
+                        walk.request, "list_units", {"run_id": str(start.unit.run_id)}
+                    )
+                )
+                (scan,) = [unit for unit in view["units"] if unit["address"] == start.unit.address]
+                assert (scan["attempt"], scan["settlement"]) == (start.unit.attempt, "complete")
             if case == "closed_scope":
                 assert observer.signal_errors == ["ApplicationError"]
                 assert any(
@@ -327,6 +337,7 @@ async def verify_sdk_cases(walk, fixture):
                 assert observer.drives == [(1, 1)] and not observer.activity_errors
             if case == "shutdown":
                 assert observer.drives == [(1, 1), (1, 2)], observer.drives
+                assert observer.drive_inputs[0] == observer.drive_inputs[1]
                 assert observer.received_cancel.is_set() and not observer.activity_errors
             if case in ("interrupt", "late_hint", "shutdown"):
                 point = observer.resumes[observer.drives[-1]]

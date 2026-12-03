@@ -52,7 +52,8 @@ from mission_control.application.edge.startup import STARTUP_LOG, NamedCheck, sn
 from mission_control.application.engine.run_reads import make_run_reads
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_operations import make_launch_operations
-from mission_control.application.record.entry_reads import EntryReads, entry_read_entries
+from mission_control.application.record.entry_reads import entry_read_entries
+from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import (
     configured_table,
@@ -190,18 +191,19 @@ class ApiProcess:
             self.object_storage,
             PostgresCheckResults(self.pool),
         )
+        clock = SystemClock()
         self.launch = LaunchGate(
             draft,
             catalog,
             self.object_storage,
             PostgresLaunchGate(self.pool, compiler.registries),
             TemporalRunStarter(self.temporal.connect, settings.installation),
-            SystemClock(),
+            clock,
             LaunchSettings(
                 settings.installation, settings.text("MC_API_URL"), RELEASE, "", CURRENT_SCHEDULER
             ),
         )
-        record = EntryReads(
+        record = SessionRecorder(
             PostgresSessionRecorder(self.pool),
             self.object_storage,
             load_redaction_patterns(
@@ -211,6 +213,8 @@ class ApiProcess:
                     )
                 )
             ),
+            clock.now,
+            logging.getLogger("mission_control.record"),
             compiler.registries,
         )
         try:

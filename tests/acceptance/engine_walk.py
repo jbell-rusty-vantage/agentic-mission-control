@@ -41,7 +41,7 @@ def launch(walk: LaunchWalk, start_id: str | None = None) -> dict:
     assert approved["state"] == "approved"
     started = walk.reply(walk.request("start", {"run_id": seal["run_id"]}, request_id=start_id))
     assert started["decision_kind"] == "person"
-    return seal
+    return {**seal, "start_reply": started}
 
 
 def wait_for_end(

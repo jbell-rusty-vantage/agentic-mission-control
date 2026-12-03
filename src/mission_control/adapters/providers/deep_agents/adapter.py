@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import base64
+from copy import copy
+from dataclasses import replace
 from importlib.metadata import entry_points
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid5
 
 from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
@@ -38,7 +40,14 @@ from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import CheckpointStore, ProviderSaver, config_for
-from .classify import gaps, missing_point, saved_files, saved_messages
+from .classify import (
+    checkpoint_ancestors,
+    gaps,
+    missing_points,
+    saved_files,
+    saved_messages,
+    unclosed_model_receipts,
+)
 from .delivery import deliver
 from .drive import drive
 from .graph_surface import DeepAgentGraph
@@ -91,6 +100,12 @@ class DeepAgentsAdapter:
         return await deliver(self.custody, spec, plan)
 
     async def drive(self, session: SessionRef, spec: SessionSpec, ctx: DriveContext) -> DriveResult:
+        if session.session != spec.session or session.unit != spec.unit:
+            # Concurrent drives may share this compiled graph. Bind a per-drive copy to
+            # the owner returned by an in-place resume, leaving the original saver intact.
+            graph = copy(cast(Any, spec.native))
+            graph.checkpointer = self._saver(session)
+            spec = replace(spec, native=graph)
         return await drive(self.custody, session, spec, ctx)
 
     def _saver(self, session: SessionRef) -> ProviderSaver:
@@ -213,6 +228,9 @@ class DeepAgentsAdapter:
             return ()
         messages = await saved_messages(saver, saved.config)
         missing = [key_text(kind, key) for kind, key, _, _ in await gaps(messages, record)]
-        if point := await missing_point(saved.config, record):
-            missing.append(key_text("point", point))
+        ancestors = await checkpoint_ancestors(saver, saved.config)
+        missing.extend(
+            key_text("point", key) for key, _, _, _ in await missing_points(ancestors, record)
+        )
+        missing.extend(await unclosed_model_receipts(ancestors, session.session, record))
         return tuple(missing)

@@ -73,7 +73,7 @@ class EntryLine:
 def _line(row: EntryRow, patterns: RedactionPatterns) -> EntryLine:
     return EntryLine(
         f"{row.address}/entry:{row.seq}",
-        redact(row.key, patterns),
+        row.key,
         row.position,
         row.seq,
         row.kind,

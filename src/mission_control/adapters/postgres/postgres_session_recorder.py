@@ -1,11 +1,13 @@
 """Map the generated record wrappers on the calling process's login (07 section 8)."""
 
-from collections.abc import Mapping, Sequence
-from typing import cast
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, cast
 from uuid import UUID
 
 from mission_control.adapters.postgres.contract_errors import record_refusals
-from mission_control.adapters.postgres.scope import LoginPool
+from mission_control.adapters.postgres.scope import LoginPool, in_transaction
 from mission_control.adapters.postgres.scope import Scope as DatabaseScope
 from mission_control.adapters.postgres.wrappers import functions, reads, row_types
 from mission_control.application.ports.blob_custody_port import BlobScope as Scope
@@ -80,6 +82,23 @@ def _entry(row: Row) -> EntryRow:
     )
 
 
+class DriverSuperseded(Exception):
+    """A later drive owns this provider session."""
+
+
+# Graph tasks inherit this claim. Ledger writes outside the provider drive stay independent.
+_driver: ContextVar[tuple[str, tuple[int, int]] | None] = ContextVar("record_driver", default=None)
+
+
+@contextmanager
+def record_driver(thread: str, driver: tuple[int, int]) -> Iterator[None]:
+    token = _driver.set((thread, driver))
+    try:
+        yield
+    finally:
+        _driver.reset(token)
+
+
 class PostgresSessionRecorder:
     def __init__(self, pool: LoginPool) -> None:
         self.pool = pool
@@ -95,18 +114,24 @@ class PostgresSessionRecorder:
         batch_id: UUID,
         batch: Sequence[Mapping[str, JsonValue]],
     ) -> AppendResult:
-        with record_refusals():
-            reply = await functions.append_entries(
-                self.pool,
-                _scope(scope),
-                run_id,
-                unit_address,
-                attempt,
-                session,
-                sub,
-                batch_id,
-                list(batch),
+        owner = _driver.get()
+        db_scope = _scope(scope)
+
+        async def append(pool: LoginPool) -> Any:
+            if owner is not None:
+                thread, driver = owner
+                try:
+                    await functions.claim_provider_session(pool, db_scope, thread, *driver)
+                except Exception as error:
+                    if getattr(error, "message", None) == "checkpoint_driver_superseded":
+                        raise DriverSuperseded from error
+                    raise
+            return await functions.append_entries(
+                pool, db_scope, run_id, unit_address, attempt, session, sub, batch_id, list(batch)
             )
+
+        with record_refusals():
+            reply = await in_transaction(self.pool, append) if owner else await append(self.pool)
         return AppendResult(
             UUID(reply["batch_id"]),
             tuple(OpResult(**op) for op in reply["ops"]),

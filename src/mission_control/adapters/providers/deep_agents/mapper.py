@@ -46,6 +46,7 @@ class StreamMapper:
         self.pending: set[str] = set()
         self.calls: dict[str, PendingCall] = {}
         self.point: PointHandle | None = None
+        self.wait_id: str | None = None
 
     async def _open_call(self, identity: str, tool: str) -> PendingCall:
         if identity not in self.calls:
@@ -59,6 +60,22 @@ class StreamMapper:
             pending = await self._open_call(identity, call["name"])
             pending.arguments = call["args"]
 
+    async def close_message(self, message: AIMessage) -> None:
+        if not message.id or message.id not in self.pending or isinstance(message, AIMessageChunk):
+            return
+        text = "".join(
+            block["text"] if block["type"] == "text" else block.get("refusal", "")
+            for block in message.content_blocks
+            if block["type"] in ("text", "refusal")
+        )
+        await self.sink.close(
+            "message",
+            (message.id,),
+            facts={"chars": len(text)},
+            body=Content(text.encode(), "text/plain"),
+        )
+        self.pending.remove(message.id)
+
     async def _updates(self, updates: Mapping[str, Any]) -> None:
         for node in ("model", "tools"):
             update = updates.get(node)
@@ -66,15 +83,7 @@ class StreamMapper:
                 continue
             for message in update.get("messages", ()):
                 if isinstance(message, AIMessage):
-                    if message.id and message.id in self.pending:
-                        self.pending.remove(message.id)
-                        content = str(message.text)
-                        await self.sink.close(
-                            "message",
-                            (message.id,),
-                            facts={"chars": len(content)},
-                            body=Content(content.encode(), "text/plain"),
-                        )
+                    await self.close_message(message)
                     for call in message.tool_calls:
                         await self.pending_call(call)
                 elif isinstance(message, ToolMessage):

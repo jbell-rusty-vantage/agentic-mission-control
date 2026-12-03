@@ -13,7 +13,8 @@ from tests.acceptance.engine_walk import completed_f0
 from tests.acceptance.provider_resume_walks import crash_walk
 from tests.acceptance.test_01_architecture import ROOT, read_env, run_dev, stack_module
 from tests.acceptance.test_03_manifest_and_compiler import FIXTURES
-from tests.conformance.deep_agents.case_sets import run_case, run_case_sets
+from tests.conformance.deep_agents.adapter.two_drivers_evidence import run_two_drivers
+from tests.conformance.deep_agents.case_sets import run_case
 from tests.conformance.deep_agents.checkpoint_cases import checkpoint_groups
 from tests.conformance.deep_agents.crash_cells import verify_crash_cells
 from tests.conformance.deep_agents.drive_kinds import verify_drive_kinds
@@ -22,8 +23,8 @@ from tests.conformance.deep_agents.package_cases import verify_package
 from tests.conformance.deep_agents.record_fixture import real_provider
 from tests.conformance.deep_agents.sdk_cases import verify_sdk_cases
 from tests.conformance.deep_agents.session_refusals import verify_session_refusals
-from tests.conformance.deep_agents.two_drivers import verify_two_drivers
 from tests.conformance.deep_agents.upstream_saver import verify_upstream_saver
+from tests.conformance.deep_agents.worker_cells import verify_worker_cells
 
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control_db_contract.disposable import find_generated_folder
@@ -85,9 +86,9 @@ def test_ac_7_provider_and_checkpoint_conformance():
             async with real_provider(walk.env, unit) as fixture:
                 await verify_package(fixture, 12922, run_case)
                 await verify_drive_kinds(fixture)
-                await verify_two_drivers(fixture, 12960)
+                await run_two_drivers(fixture, 12960)
                 await verify_upstream_saver(fixture, 12895)
-                assert await run_case_sets(fixture, 12800) == [
+                assert await verify_worker_cells(walk, fixture) == [
                     "receive_files",
                     "return_structured",
                     "return_files",

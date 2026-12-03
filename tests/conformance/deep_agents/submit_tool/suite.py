@@ -1,0 +1,49 @@
+"""Qualification cases for submit_tool at the installed provider pin."""
+
+from unittest.mock import patch
+
+from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
+from tests.conformance.deep_agents.case_sets import submit
+
+from mission_control.domain.launch.launch_types import StandInOutput
+
+
+async def verify(fixture, first, exercise):
+    name = f"repair_{first}"
+    out = StandInOutput(name, "text", "text/plain", True, False, None, ())
+    patch_calls = []
+    patch_calls_native = PatchToolCallsMiddleware.before_agent
+
+    def patcher(middleware, state, runtime):
+        action = patch_calls_native(middleware, state, runtime)
+        patch_calls.append((state["messages"][-1].id, action))
+        return action
+
+    with patch.object(PatchToolCallsMiddleware, "before_agent", patcher):
+        spec, rows, _, state = await exercise(
+            "submit_tool",
+            "repair_repeat_and_tool_order",
+            fixture,
+            first + 6,
+            outputs=(out,),
+            repair=True,
+            replies=[{"text": "not yet"}, submit(name, "recorded")],
+        )
+    assert patch_calls == [(f"mc:opening:1:{first + 6}", None), ("mc:repair:1:1", None)]
+    assert sum(m.id == "mc:repair:1:1" for m in state.values["messages"]) == 1
+    assert max(r.seq for r in rows if r.kind == "model_call") < next(
+        r.seq for r in rows if r.kind == "output_submitted"
+    )
+    assert [p.part for p in spec.placements if p.where == "tools"] == [
+        "tool:" + n
+        for n in [
+            "ls",
+            "read_file",
+            "write_file",
+            "edit_file",
+            "delete",
+            "glob",
+            "grep",
+            "submit_output",
+        ]
+    ]

@@ -110,16 +110,18 @@ def verify_cell(cell, cases, recording, *, record=False):
     """Publish only after the caller has exercised every case and checked its assertions."""
     suite = SUITES / cell
     session = suite / "session.json"
-    report = EVIDENCE / f"{cell}.json"
     assert recording["pin"] == version("deepagents")
-    if session.exists():
+    if not record:
         expected = json.loads(session.read_bytes())
         assert expected["pin"] == recording["pin"] and expected["stream_parts"]
         assert expected["model_requests"] and expected["model_replies"]
         assert expected["entries"] == recording["entries"], cell
     else:
-        assert record, f"Missing recorded session for {cell}"
         write_document(session, recording)
+    verify_report(suite, cell, cases, recording["pin"], EVIDENCE / f"{cell}.json", record=record)
+
+
+def verify_report(suite, cell, cases, pin, report, *, record=False):
     case_inputs = [
         {"name": name, "input_hash": hash_canonical(inputs), "outcome": "passed"}
         for name, inputs in cases.items()
@@ -127,17 +129,19 @@ def verify_cell(cell, cases, recording, *, record=False):
     evidence = {
         "case_set": suite.relative_to(ROOT).as_posix(),
         "provider": "provider:deep_agents",
-        "pin": recording["pin"],
+        "pin": pin,
         "cell": cell,
         "outcome": "passed",
         "cases": case_inputs,
     }
+    result = {**evidence, "ran_at": datetime.now(UTC).isoformat()}
     if record:
-        write_document(report, {**evidence, "ran_at": datetime.now(UTC).isoformat()})
+        write_document(report, result)
     else:
         published = json.loads(report.read_bytes())
         assert datetime.fromisoformat(published.pop("ran_at")).tzinfo is not None
         assert published == evidence, cell
+    return result
 
 
 def case_source(name):

@@ -175,6 +175,16 @@ def verify_outcomes(directory, names):
             else:
                 unit = walk.reply(walk.request("list_units", {"run_id": run}))["units"][1]
                 assert unit["status"] == "cancelled" and unit["reason"] == "upstream_not_accepted"
+                if name == "ac5a":
+                    (reply,) = [
+                        row
+                        for row in rows
+                        if row["kind"] == "message" and row["facts"]["role"] == "agent"
+                    ]
+                    assert (
+                        reply["state"] == "closed"
+                        and opened(walk, run, reply) == b"I can't help with that."
+                    )
 
 
 def verify_fit():

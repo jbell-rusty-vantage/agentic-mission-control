@@ -34,13 +34,16 @@ HOLDS = {
 }
 
 
-def crash_input(case):
+def crash_input(case, *, conformance=False):
     model = yaml.safe_load((FIXTURES / "seed_f0/model/default@1.yaml").read_bytes())
     model["ref"] = f"model:{case}@1"
     model["body"]["scripts"]["scan"]["replies"][0]["hold"] = HOLDS[case]
     manifest = yaml.safe_load((MANIFESTS / "f0.yaml").read_bytes())
     manifest["workflow"]["environment"]["model"] = model["ref"]
+    if conformance:
+        manifest["workflow"]["stages"][0]["inputs"][0]["placement"] = "file"
     return {
+        "delay_tool_close": conformance and case == "log-completeness",
         "model": model,
         "manifest": manifest,
         "inputs": {"topic": "agent SDKs"},
@@ -128,6 +131,12 @@ def _check_both_sessions(walk, run, model):
             "WHERE run_id=%s ORDER BY position",
             (run,),
         ).fetchall()
+        points = conn.execute(
+            "SELECT unit_address, checkpoint_ns, checkpoint_id "
+            "FROM mission_control.provider_checkpoint "
+            "WHERE run_id=%s AND attempt=1 AND session=1",
+            (run,),
+        ).fetchall()
     assert [(row["address"], row["key"], row["position"]) for row in whole] == stored
     units = _cli("list_units", {"run_id": run})["units"]
     assert [(u["address"], u["status"], u["settlement"]) for u in units] == [
@@ -144,7 +153,12 @@ def _check_both_sessions(walk, run, model):
         address = f"{stage}/attempt:1/session:1"
         rows = _entries(walk, run, address, cli=True)
         assert rows == [row for row in whole if row["address"].startswith(address + "/")]
-        assert rows[0]["kind"] == "session_started" and rows[-1]["kind"] == "session_ended"
+        assert [r["kind"] for r in rows[:2]] == ["session_started", "plan_delivered"]
+        assert rows[-1]["kind"] == "session_ended" and any(r["kind"] == "model_call" for r in rows)
+        seen = [r["facts"]["handle"] for r in rows if r["kind"] == "point"]
+        assert seen and {(p["checkpoint_ns"], p["checkpoint_id"]) for p in seen} == {
+            (ns, checkpoint) for unit, ns, checkpoint in points if unit == stage
+        }
         config = json.loads(_read_body(run, rows[0]))
         assert config["pins"] == pins and config["model"] == model and config["placements"]
         assert all(
@@ -152,20 +166,30 @@ def _check_both_sessions(walk, run, model):
             for p in config["placements"]
         )
         (submitted,) = [r for r in rows if r["kind"] == "output_submitted"]
+        assert submitted["facts"] == {
+            "name": "sdks" if stage == "scan" else "summary",
+            "facts": {"sdk_count": 1} if stage == "scan" else {},
+        }
+        assert submitted["body"]["size"] == len(output)
+        assert submitted["body"]["media_type"] == (
+            "application/json" if stage == "scan" else "text/markdown"
+        )
         assert _read_body(run, submitted) == output
         sessions[stage] = rows
     assert sum(map(len, sessions.values())) == len(whole)
     return sessions["scan"]
 
 
-def crash_walk(case, *, proofs=None):
+def crash_walk(case, *, conformance=False, proofs=None):
     from tests.conformance.deep_agents.crash_cells import snapshot, verify_crash
     from tests.conformance.deep_agents.crash_observation import observe_worker
 
     hold = HOLDS[case]["name"]
     with TemporaryDirectory() as directory:
         folder = Path(directory)
-        inputs = crash_input(case)
+        inputs = crash_input(case, conformance=conformance)
+        if inputs["delay_tool_close"]:
+            (folder / "delay-tool-close").touch()
         seed, manifest = _fixture(folder, case, inputs)
         release, reached = folder / (hold + ".release"), folder / (hold + ".reached")
         with observe_worker(folder), configured(seed, folder):
@@ -242,8 +266,33 @@ def crash_walk(case, *, proofs=None):
                     assert model["facts"]["output_tokens"] == 40
                 after = asyncio.run(snapshot(walk.env, run))
                 observed = verify_crash(case, folder, saved, after)
+                if conformance:
+                    assert set(saved["files"]) == {"/inputs/topic/topic"}
+                    topic = saved["files"]["/inputs/topic/topic"]
+                    assert topic["encoding"] == "utf-8" and topic["content"] == "agent SDKs"
                 if proofs is not None:
                     proofs[case] = observed
+                    print(
+                        "Crash proof",
+                        json.dumps(
+                            {
+                                "case": case,
+                                "run": run,
+                                "checkpoint": saved["checkpoint"],
+                                "before_gaps": saved["gap"],
+                                "after_gaps": after["gap"],
+                                "model": [model["key"], model["reopened"]],
+                                "tool": [tool["key"], tool["reopened"]],
+                                "output": [submitted["key"], submitted["body"]["hash"]],
+                                "replies": [
+                                    [r["key"], r["reopened"]]
+                                    for r in scan
+                                    if r["kind"] == "message" and r["facts"]["role"] == "agent"
+                                ],
+                            }
+                        ),
+                        flush=True,
+                    )
                 return run, scan
             finally:
                 release.touch()

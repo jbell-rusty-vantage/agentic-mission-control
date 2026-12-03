@@ -7,9 +7,9 @@
   "cases": [
     {
       "name": "repair_repeat_and_tool_order",
-      "input_hash": "sha256:b4c663531532be6830dadbb20f66c434b43c3ec630d4d9cc63dcc96d70815d18",
+      "input_hash": "sha256:35e9ee7911d0b78d804f33015a12c50ef81699123728655dbfb097f79b1bb16c",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T05:29:54.307283+00:00"
+  "ran_at": "2026-12-03T06:07:02.481051+00:00"
 }

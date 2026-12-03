@@ -90,3 +90,16 @@ def test_stopping_one_checkout_preserves_another_worker(tmp_path, monkeypatch):
         for tree, _ in workers:
             monkeypatch.setattr(stack, "ROOT", tree)
             stack.stop_process(module)
+
+
+def test_nested_legacy_checkout_does_not_belong_to_parent(tmp_path, monkeypatch):
+    module = "mission_control.bootstrap.work_process"
+    monkeypatch.setattr(stack, "find_tree", lambda: tmp_path)
+    venv = Path(".venv") / ("Scripts/python.exe" if stack.os.name == "nt" else "bin/python")
+    own = tmp_path / venv
+    nested = tmp_path / ".worktrees" / "other" / venv
+    lines = f'7000001 1 "{own}" -X utf8 -m {module}\n7000002 1 "{nested}" -X utf8 -m {module}\n'
+    monkeypatch.setattr(
+        stack.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0, lines, "")
+    )
+    assert stack.find_process_ids("work") == [7000001]

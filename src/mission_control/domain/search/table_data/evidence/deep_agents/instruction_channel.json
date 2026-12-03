@@ -7,27 +7,27 @@
   "cases": [
     {
       "name": "scripted",
-      "input_hash": "sha256:0e717877c41d488752534f93723a5f70cba3507b90bc50fcaa4af0d3fb54e4f9",
+      "input_hash": "sha256:1bebab15a3ab99afc673a577514ed12f0cc515540e34840bf559ee0e5dbfa3f3",
       "outcome": "passed"
     },
     {
       "name": "claude-sonnet-4-6",
-      "input_hash": "sha256:c88b413702b61a8c5f9e0fe0bd0e76e4f40c59bcd8c4415a16be38b6208b558b",
+      "input_hash": "sha256:7572a6a1241ca34b870cc235c19e38aa318a49739970f6c1ffa2ae13be96b848",
       "outcome": "passed"
     },
     {
       "name": "changed_stack",
-      "input_hash": "sha256:d255a0033b3a6cbe88946fcb7e2ed35415a35fe61ac67d25a618cb1c5ca7b2f2",
+      "input_hash": "sha256:11c4a3cfa1ecb03c9f66cbf7a891ff75c999d8eb58af571a3e99d8f4142f514f",
       "outcome": "passed"
     },
     {
       "name": "changed_tools",
-      "input_hash": "sha256:112888ed75d5205896287fc3dc9f7bc27681136906bac89a4adefc8f988f1c4a",
+      "input_hash": "sha256:c5ae2c075dae42b0b006a97b87b6ae4428b90eda4e68a19984390b9d7546b6a6",
       "outcome": "passed"
     },
     {
       "name": "reserved_model_name",
-      "input_hash": "sha256:4ef14fbedaa74511c4682ad5f848e4c4ae85c5f5f6f3921312f144bb1c145301",
+      "input_hash": "sha256:be5cd6293f959ae652fe54263fa5938234112bbb10e87ba703958ee94299f387",
       "outcome": "passed"
     },
     {
@@ -36,5 +36,5 @@
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T05:29:54.310075+00:00"
+  "ran_at": "2026-12-03T06:07:02.484748+00:00"
 }

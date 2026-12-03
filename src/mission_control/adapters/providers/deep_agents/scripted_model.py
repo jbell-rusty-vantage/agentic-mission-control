@@ -10,6 +10,7 @@ from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackMana
 from langchain_core.language_models.base import LangSmithParams, LanguageModelInput
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, message_chunk_to_message
+from langchain_core.messages.ai import UsageMetadata
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
@@ -43,6 +44,21 @@ class Hold(ScriptField):
 class Usage(ScriptField):
     input_tokens: int = Field(ge=0)
     output_tokens: int = Field(ge=0)
+    cache_read_tokens: int = Field(default=0, ge=0)
+    cache_write_tokens: int = Field(default=0, ge=0)
+
+    def metadata(self) -> UsageMetadata:
+        usage: UsageMetadata = {
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "total_tokens": self.input_tokens + self.output_tokens,
+        }
+        if {"cache_read_tokens", "cache_write_tokens"} & self.model_fields_set:
+            usage["input_token_details"] = {
+                "cache_read": self.cache_read_tokens,
+                "cache_creation": self.cache_write_tokens,
+            }
+        return usage
 
 
 class Reply(ScriptField):
@@ -150,10 +166,7 @@ class ScriptedChatModel(BaseChatModel):
             content="",
             chunk_position="last",
             response_metadata={"normalized_finish_reason": reason},
-            usage_metadata={
-                **reply.usage.model_dump(),
-                "total_tokens": reply.usage.input_tokens + reply.usage.output_tokens,
-            },
+            usage_metadata=reply.usage.metadata(),
         )
 
     async def _astream(

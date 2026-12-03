@@ -137,6 +137,9 @@ class RecorderMiddleware(AgentMiddleware):
                     },
                 },
             )
+        # The package can durably publish the reply as a pending task write as soon as this
+        # hook returns. Persist its exact usage and timing before that recovery boundary.
+        await ctx.record.flush()
         return response
 
     @hook_config(can_jump_to=["end"])

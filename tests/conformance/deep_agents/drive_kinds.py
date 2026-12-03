@@ -100,6 +100,31 @@ async def persistent_error(fixture, session, requests):
     assert not any(r.kind == "fault" and r.facts["kind"] == "declined" for r in rows)
 
 
+async def verify_terminal_cut_short(fixture, session):
+    spec, ctx = await prepare(fixture, session, {"text": "cut", "fault": "cut_short"}, True)
+    write = ctx.record.open_and_close
+
+    async def lose_worker(kind, *args, **kwargs):
+        if kind == "fault":
+            raise ConnectionAbortedError("lost before fault was recorded")
+        return await write(kind, *args, **kwargs)
+
+    with patch.object(ctx.record, "open_and_close", lose_worker):
+        with pytest.raises(ConnectionAbortedError, match="lost before fault"):
+            await fixture.adapter.drive(spec.ref, spec, ctx)
+    config = config_for(spec.ref.handle["thread_id"])
+    state = await spec.native.aget_state(config)
+    assert not state.next
+    assert state.values["messages"][-1].response_metadata["normalized_finish_reason"] == "length"
+    assert not any(r.kind == "fault" for r in await fixture.entries(session))
+    ctx.driver = (1, 2)
+    with patch.object(spec.native, "astream", side_effect=AssertionError("model run again")):
+        result = await fixture.adapter.drive(spec.ref, spec, ctx)
+    assert (result.kind, result.end) == ("ended", "cut_short")
+    (fault,) = [r for r in await fixture.entries(session) if r.kind == "fault"]
+    assert fault.facts["kind"] == "cut_short" and fault.state == "closed"
+
+
 async def verify_drive_kinds(fixture):
     base = 100000 + uuid4().int % 1000000000
     requests = []
@@ -147,6 +172,7 @@ async def verify_drive_kinds(fixture):
                 assert not state.next
                 assert any(m.content == "recovered" for m in state.values["messages"])
         await persistent_error(fixture, base + 5, requests)
+        await verify_terminal_cut_short(fixture, base + 6)
     return [
         "complete",
         "cut_short",

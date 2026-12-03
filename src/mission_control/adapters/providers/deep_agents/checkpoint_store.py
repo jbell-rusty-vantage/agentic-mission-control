@@ -19,6 +19,9 @@ from langgraph.checkpoint.base import (
 )
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
+from mission_control.adapters.postgres.postgres_session_recorder import (
+    DriverSuperseded as DriverSuperseded,
+)
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.adapters.postgres.wrappers.row_types import (
@@ -40,10 +43,6 @@ def config_for(thread: str, namespace: str = "", checkpoint: str | None = None) 
 
 def thread_id(run: UUID, address: str, attempt: int, session: int) -> str:
     return str(uuid5(run, f"{address}/attempt:{attempt}/session:{session}"))
-
-
-class DriverSuperseded(Exception):
-    """A later drive owns this session."""
 
 
 async def _guard[T](operation: Awaitable[T]) -> T:

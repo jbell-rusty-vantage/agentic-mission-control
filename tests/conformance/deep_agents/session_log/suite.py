@@ -6,12 +6,11 @@ from dataclasses import replace
 from time import monotonic_ns
 from unittest.mock import patch
 
-from langgraph.config import get_config
+from langchain_core.messages import AIMessageChunk
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
 from mission_control.adapters.providers.deep_agents.classify import saved_messages
 from mission_control.adapters.providers.deep_agents.mapper import StreamMapper
-from mission_control.adapters.providers.deep_agents.scripted_model import ScriptedChatModel
 from mission_control.application.ports.provider_port import Composition
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
@@ -93,8 +92,13 @@ async def verify_session_log_and_usage(fixture, session):
         },
         {"text": texts[1], "fault": "cut_short"},
     ]
-    for reply, (incoming, outgoing, _, _) in zip(replies, usages, strict=True):
-        reply["usage"] = {"input_tokens": incoming, "output_tokens": outgoing}
+    for reply, (incoming, outgoing, read, written) in zip(replies, usages, strict=True):
+        reply["usage"] = {
+            "input_tokens": incoming,
+            "output_tokens": outgoing,
+            "cache_read_tokens": read,
+            "cache_write_tokens": written,
+        }
     model = {"kind": "scripted", "scripts": {"default": {"replies": replies}}}
     cfg = StageStandIn(
         "provider:deep_agents", StandInItem("model:default@1", model), "Test the log.", ()
@@ -106,35 +110,21 @@ async def verify_session_log_and_usage(fixture, session):
     graph = spec.native
     ctx = fixture.context(cfg, session)
     ctx.delivery = (await fixture.adapter.deliver(spec, plan)).document
-    original_chunks = ScriptedChatModel._chunks
     original_stream = graph.astream
     append = fixture.recorder.port.append_entries
     steps, chunks, duplicates, batches = {}, {}, [], []
     recording = RecordedSession()
 
-    def with_cache_usage(scripted, messages):
-        number, _ = scripted.reply(messages)
-        step = get_config()["metadata"]["langgraph_step"]
-        for chunk in original_chunks(scripted, messages):
-            if chunk.text:
-                chunks.setdefault(number, []).append(chunk.text)
-            if chunk.usage_metadata is not None:
-                steps[number] = step
-                _, _, read, written = usages[number - 1]
-                # The sealed script declares its input and output totals. The package's
-                # optional provider cache detail arrives on the model's final chunk.
-                chunk = chunk.model_copy(
-                    update={
-                        "usage_metadata": {
-                            **chunk.usage_metadata,
-                            "input_token_details": {"cache_read": read, "cache_creation": written},
-                        }
-                    }
-                )
-            yield chunk
-
     async def duplicate_one_part(*args, **kwargs):
         async for part in original_stream(*args, **kwargs):
+            if part["type"] == "messages":
+                chunk, metadata = part["data"]
+                if isinstance(chunk, AIMessageChunk) and chunk.id:
+                    number = int(chunk.id.rsplit(":", 1)[1])
+                    if chunk.text:
+                        chunks.setdefault(number, []).append(chunk.text)
+                    if chunk.usage_metadata is not None:
+                        steps[number] = metadata["langgraph_step"]
             yield part
             if not duplicates and part["type"] == "checkpoints":
                 handle = part["data"]["config"]["configurable"]
@@ -147,7 +137,6 @@ async def verify_session_log_and_usage(fixture, session):
         return result
 
     with (
-        patch.object(ScriptedChatModel, "_chunks", with_cache_usage),
         patch.object(graph, "astream", duplicate_one_part),
         patch.object(fixture.recorder.port, "append_entries", observe_append),
         recording.observe(ctx.record),
@@ -169,22 +158,12 @@ async def verify_session_log_and_usage(fixture, session):
     assert max(size for _, size in batches) >= 2
     assert set(steps) == {1, 2} and steps[2] > steps[1]
     calls = [r for r in rows if r.kind == "model_call"]
-    assert len(calls) == len(usages)
-    for n, (row, usage) in enumerate(zip(calls, usages, strict=True), 1):
+    from tests.conformance.deep_agents.usage_reported.suite import verify as verify_usage
+
+    verify_usage(calls, usages)
+    for n, row in enumerate(calls, 1):
         assert row.key == f"model_call:{session}//{steps[n]}/0"
         assert row.facts["step"] == steps[n]
-        assert (
-            tuple(
-                row.facts[k]
-                for k in (
-                    "input_tokens",
-                    "output_tokens",
-                    "cache_read_tokens",
-                    "cache_write_tokens",
-                )
-            )
-            == usage
-        )
         assert len(chunks[n]) > 1 and "".join(chunks[n]) == texts[n - 1]
         text_row = next(
             r
