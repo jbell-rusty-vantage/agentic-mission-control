@@ -10,6 +10,7 @@ from uuid import UUID
 
 import yaml
 from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
+from tests.conformance.deep_agents.cell_evidence import SessionRecording, case_source, verify_cell
 from tests.conformance.deep_agents.record_fixture import real_provider
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
@@ -88,8 +89,20 @@ async def run_case(
     return spec, rows, blobs, await graph.aget_state(graph_config)
 
 
-async def run_case_sets(fixture, first):
-    passed = []
+async def run_case_sets(fixture, first, *, record=False):
+    cases = {}
+    recordings = {}
+
+    async def exercise(cell, name, *args, reference_inputs=None, **kwargs):
+        inputs = {"source": case_source("case_sets.py"), "references": reference_inputs, **kwargs}
+        cases.setdefault(cell, {}).setdefault(name, inputs)
+        if cell in recordings:
+            return await run_case(*args, **kwargs)
+        recording = SessionRecording()
+        with recording.observe():
+            result = await run_case(*args, **kwargs)
+        recordings[cell] = recording.document(result[1])
+        return result
 
     async def input_entry(binding, data, placement):
         digest = await fixture.custody.put(fixture.scope.tenant, data, "text/plain")
@@ -133,8 +146,13 @@ async def run_case_sets(fixture, first):
             yield from original(model, messages)
 
         with patch.object(ScriptedChatModel, "_chunks", capture):
-            _input_spec, rows, document, state = await run_case(
-                fixture, first + i, replies=replies, entries=entries
+            _input_spec, rows, document, state = await exercise(
+                "receive_files",
+                ("file_input", "inline_input", "large_inline_input", "no_inputs")[i],
+                fixture,
+                first + i,
+                replies=replies,
+                entries=entries,
             )
         text = (
             "File topic: /inputs/topic/source"
@@ -157,12 +175,18 @@ async def run_case_sets(fixture, first):
             )
     from tests.conformance.deep_agents.selected_delivery import verify_selected_delivery
 
-    await verify_selected_delivery(fixture.adapter, fixture.custody, _input_spec)
+    selection = await verify_selected_delivery(fixture.adapter, fixture.custody, _input_spec)
+    cases["receive_files"]["selected_and_absent"] = {
+        "source": case_source("selected_delivery.py"),
+        "inputs": selection,
+    }
     sources = []
     for stage in ("left", "right"):
         entry = await input_entry("children", stage.encode(), "file")
         sources.append(replace(entry.sources[0], unit=f"parent/{stage}", output="report"))
-    _, _, collected, state = await run_case(
+    _, _, collected, state = await exercise(
+        "receive_files",
+        "collected_files",
         fixture,
         first + 10,
         replies=[{"text": "ok"}],
@@ -172,7 +196,6 @@ async def run_case_sets(fixture, first):
         path = f"/inputs/children/{stage}/report"
         assert item["path"] == path
         assert state.values["files"][path]["content"] == stage
-    passed.append("receive_files")
     name = f"structured_{first}"
     schema = StandInItem(
         "schema:probe@1",
@@ -198,7 +221,9 @@ async def run_case_sets(fixture, first):
         return answer
 
     with patch.object(SubmitMiddleware, "_submit", repeated):
-        submit_spec, rows, _, _ = await run_case(
+        submit_spec, rows, _, _ = await exercise(
+            "return_structured",
+            "refusals_valid_value_and_repeated_call",
             fixture,
             first + 4,
             outputs=(out,),
@@ -223,10 +248,11 @@ async def run_case_sets(fixture, first):
     assert saved.facts["facts"] == {"count": 3} and saved.body.hash == hash_bytes(
         write_canonical({"count": 3})
     )
-    passed.append("return_structured")
     name = f"file_{first}"
     out = StandInOutput(name, "file", "application/octet-stream", False, False, None, ())
-    spec, rows, _, _ = await run_case(
+    spec, rows, _, _ = await exercise(
+        "return_files",
+        "write_submit_and_collect",
         fixture,
         first + 5,
         outputs=(out,),
@@ -239,7 +265,6 @@ async def run_case_sets(fixture, first):
     assert [(f.path, f.hash) for f in files] == [("/report", hash_bytes(b"artifact"))]
     saved = next(r for r in rows if r.kind == "output_submitted")
     assert await fixture.custody.get(fixture.scope.tenant, saved.body.hash) == b"artifact"
-    passed.append("return_files")
     name = f"repair_{first}"
     out = StandInOutput(name, "text", "text/plain", True, False, None, ())
     patch_calls = []
@@ -251,7 +276,9 @@ async def run_case_sets(fixture, first):
         return action
 
     with patch.object(PatchToolCallsMiddleware, "before_agent", patcher):
-        spec, rows, _, state = await run_case(
+        spec, rows, _, state = await exercise(
+            "submit_tool",
+            "repair_repeat_and_tool_order",
             fixture,
             first + 6,
             outputs=(out,),
@@ -276,17 +303,39 @@ async def run_case_sets(fixture, first):
             "submit_output",
         ]
     ]
-    passed.append("submit_tool")
     from tests.conformance.deep_agents.instruction_channel import verify_instruction
     from tests.conformance.deep_agents.session_log import verify_session_log_and_usage
 
-    await verify_instruction(fixture, first + 7, run_case, tool)
-    await verify_session_log_and_usage(fixture, first + 60)
-    passed.extend(["instruction_channel", "usage_reported", "session_log"])
-    return passed
+    async def instruction_case(name, *args, **kwargs):
+        return await exercise("instruction_channel", name, *args, **kwargs)
+
+    attempts = await verify_instruction(fixture, first + 7, instruction_case, tool)
+    cases["instruction_channel"]["two_attempts"] = {
+        "source": case_source("instruction_channel.py"),
+        "inputs": attempts,
+    }
+    recording = SessionRecording()
+    with recording.observe():
+        rows, script = await verify_session_log_and_usage(fixture, first + 60)
+    for cell, name, replay in (
+        ("usage_reported", "cache_and_token_usage", False),
+        ("session_log", "parts_batches_steps_and_replay", True),
+    ):
+        cases[cell] = {
+            name: {
+                "source": case_source("session_log.py"),
+                **script,
+                "duplicate": "checkpoints",
+                "compare_recorded_entries": replay,
+            }
+        }
+        recordings[cell] = recording.document(rows)
+    for cell, inputs in cases.items():
+        verify_cell(cell, inputs, recordings[cell], record=record)
+    return list(cases)
 
 
-async def run_existing(run_id, first):
+async def run_existing(run_id, first, *, record=False):
     import asyncio
 
     import yaml
@@ -298,11 +347,13 @@ async def run_existing(run_id, first):
     ]
     unit = UnitRef(UUID(tenant["id"]), tenant["application"], UUID(run_id), "scan", 1)
     async with real_provider(env, unit) as fixture:
-        return await run_case_sets(fixture, first)
+        return await run_case_sets(fixture, first, record=record)
 
 
 if __name__ == "__main__":
     import asyncio
     import sys
 
-    print(asyncio.run(run_existing(sys.argv[1], int(sys.argv[2]))))
+    print(
+        asyncio.run(run_existing(sys.argv[1], int(sys.argv[2]), record="--record" in sys.argv[3:]))
+    )

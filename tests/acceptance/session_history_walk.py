@@ -21,6 +21,7 @@ from mission_control.domain.engine.temporal_names import (
 )
 
 HISTORIES = Path(__file__).parents[1] / "checks" / "histories"
+PROVIDER_DATA = Path(__file__).parent / "data/06-provider-port-and-deep-agents-adapter"
 CASES = {
     "ac4": ("complete", "I have read the topic."),
     "ac5a": ("declined", "I can't help with that."),
@@ -29,20 +30,12 @@ CASES = {
 
 
 def fixture_files(directory: Path, seed: Path, name: str) -> Path:
-    outcome, text = CASES[name]
-    manifest = yaml.safe_load((MANIFESTS / "f0.yaml").read_bytes())
-    ref = {"ac4": "ac-4", "ac5a": "ac-5a", "ac5b": "ac-5b"}[name]
+    ref = {"ac4": "ac-4", "ac5a": "ac-5a", "ac5b": "ac-5b", "ac8": "ac-8"}[name]
+    model = f"{ref}@1.yaml"
+    shutil.copyfile(PROVIDER_DATA / "model" / model, seed / "model" / model)
+    source = PROVIDER_DATA / "ac-5.yaml" if name in ("ac5a", "ac5b") else MANIFESTS / "f0.yaml"
+    manifest = yaml.safe_load(source.read_bytes())
     manifest["workflow"]["environment"]["model"] = f"model:{ref}@1"
-    if name != "ac4":
-        manifest["workflow"]["stages"][0]["on_reject"] = "fail"
-    model = yaml.safe_load((seed / "model/default@1.yaml").read_bytes())
-    model["ref"] = f"model:{ref}@1"
-    replies = model["body"]["scripts"]["scan"]["replies"]
-    if name == "ac4":
-        replies.insert(0, {"text": text})
-    else:
-        replies[:] = [{"text": text, "fault": "refusal" if outcome == "declined" else outcome}]
-    (seed / "model" / f"{ref}@1.yaml").write_text(yaml.safe_dump(model), encoding="utf-8")
     path = directory / f"{name}.yaml"
     path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
     return path

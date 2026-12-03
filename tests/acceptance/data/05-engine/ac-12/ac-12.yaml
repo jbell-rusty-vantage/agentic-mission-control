@@ -1,0 +1,19 @@
+manifest_version: 1
+workflow:
+  key: fail-fast-two
+  fail_fast: true
+  inputs: [{name: topic, schema: "schema:text@1"}]
+  environment: {provider: "provider:deep_agents@latest", model: "model:default@latest"}
+  transfer: {profile: "transfer_profile:standard@1"}
+  stages:
+    - key: keeper
+      kind: agent
+      instruction: "Submit the note."
+      inputs: [{name: topic, from: inputs.topic}]
+      outputs: [{name: note, form: text}]
+    - key: refuser
+      kind: agent
+      instruction: "Summarize the topic."
+      on_reject: fail
+      inputs: [{name: topic, from: inputs.topic}]
+      outputs: [{name: note, form: text}]

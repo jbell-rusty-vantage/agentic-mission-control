@@ -290,7 +290,10 @@ def assert_journal_and_audit(walk, seal, start, ids, tenant, owner):
 
 
 def test_recorded_start_recovers_after_temporal_returns(launch):
-    walk = launch
+    heal_recorded_start(launch)
+
+
+def heal_recorded_start(walk):
     seal = walk.submit()
     walk.reply(walk.request("approve", walk.decision(seal), owner=True))
     fields = {"run_id": seal["run_id"]}
@@ -336,3 +339,4 @@ def test_recorded_start_recovers_after_temporal_returns(launch):
         pytest.fail("The healed run is absent from Temporal visibility")
 
     asyncio.run(verify_execution())
+    return seal

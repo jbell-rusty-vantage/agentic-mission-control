@@ -8,8 +8,10 @@ cells:
   receive_files:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/receive_files"
+    run: "evidence/deep_agents/receive_files.json"
     detail: "The adapter puts each file into the first input's files on the state backend, or into the sandbox (10), before the first turn."
   receive_binary:
     level: emulated
@@ -38,15 +40,19 @@ cells:
   return_structured:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/return_structured"
+    run: "evidence/deep_agents/return_structured.json"
     route: "tool"
     detail: "The route tool is the submit tool's input schema; the route provider_schema needs a real model and is proven at step 8."
   return_files:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/return_files"
+    run: "evidence/deep_agents/return_files.json"
     detail: "The submit tool takes a path, and the adapter reads the bytes from the backend."
   return_code_change:
     level: emulated
@@ -57,8 +63,10 @@ cells:
   submit_tool:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/submit_tool"
+    run: "evidence/deep_agents/submit_tool.json"
     route: "in_process"
     detail: "A middleware tool of the kernel, answered in the work process."
   submit_tool_from_subagent:
@@ -71,8 +79,10 @@ cells:
   instruction_channel:
     level: native
     stability: beta
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/instruction_channel"
+    run: "evidence/deep_agents/instruction_channel.json"
     detail: "The system prompt; one harness profile, registered under the provider name mission_control, applies to every model."
   hook_fail_closed:
     level: native
@@ -198,8 +208,10 @@ cells:
   resume_session:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/resume_session"
+    run: "evidence/deep_agents/resume_session.json"
     detail: "From the latest checkpoint, through this specification's checkpoint store, with durability sync."
   fork_session:
     level: emulated
@@ -222,8 +234,10 @@ cells:
   usage_reported:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/usage_reported"
+    run: "evidence/deep_agents/usage_reported.json"
     detail: "For each model call, usage_metadata with cache reads and writes; through a gateway, with stream_usage on."
   summarizer:
     level: emulated
@@ -429,8 +443,10 @@ cells:
   session_log:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/session_log"
+    run: "evidence/deep_agents/session_log.json"
     detail: "Written by the adapter's mapper, never by the agent."
   content_kept_whole:
     level: emulated
@@ -447,8 +463,10 @@ cells:
   log_completeness:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/log_completeness"
+    run: "evidence/deep_agents/log_completeness.json"
     detail: "The gap fill from the session's own history, and session_ended saying complete or naming the gap."
   unit_digest:
     level: emulated

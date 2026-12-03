@@ -3,8 +3,8 @@
     {
       "file": "providers/deep_agents.yaml",
       "replace": [
-        "  receive_files:\n    level: emulated\n    stability: ga\n    proof_state: documented\n    at: \"2026-11-28\"\n    detail: \"The adapter puts each file into the first input's files on the state backend, or into the sandbox (10), before the first turn.\"",
-        "  receive_files:\n    level: emulated\n    stability: ga\n    proof_state: documented\n    at: 2026-11-28\n    detail: \"The adapter puts each file into the first input's files on the state backend, or into the sandbox (10), before the first turn.\""
+        "  receive_files:\n    level: emulated\n    stability: ga\n    proof_state: qualified\n    at: \"2026-12-03\"\n    suite: \"tests/conformance/deep_agents/receive_files\"\n    run: \"evidence/deep_agents/receive_files.json\"\n    detail: \"The adapter puts each file into the first input's files on the state backend, or into the sandbox (10), before the first turn.\"",
+        "  receive_files:\n    level: emulated\n    stability: ga\n    proof_state: qualified\n    at: 2026-12-03\n    suite: \"tests/conformance/deep_agents/receive_files\"\n    run: \"evidence/deep_agents/receive_files.json\"\n    detail: \"The adapter puts each file into the first input's files on the state backend, or into the sandbox (10), before the first turn.\""
       ]
     }
   ],

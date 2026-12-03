@@ -38,7 +38,7 @@ from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import CheckpointStore, ProviderSaver, config_for
-from .classify import gaps, saved_files, saved_messages
+from .classify import gaps, missing_point, saved_files, saved_messages
 from .delivery import deliver
 from .drive import drive
 from .graph_surface import DeepAgentGraph
@@ -207,7 +207,12 @@ class DeepAgentsAdapter:
     async def history_gap(self, session: SessionRef, record: RecordSink) -> tuple[str, ...]:
         from mission_control.domain.record.entry_kinds import key_text
 
-        messages = await saved_messages(
-            self._saver(session), config_for(str(session.handle["thread_id"]))
-        )
-        return tuple(key_text(kind, key) for kind, key, _, _ in await gaps(messages, record))
+        saver = self._saver(session)
+        saved = await saver.aget_tuple(config_for(str(session.handle["thread_id"])))
+        if saved is None:
+            return ()
+        messages = await saved_messages(saver, saved.config)
+        missing = [key_text(kind, key) for kind, key, _, _ in await gaps(messages, record)]
+        if point := await missing_point(saved.config, record):
+            missing.append(key_text("point", point))
+        return tuple(missing)

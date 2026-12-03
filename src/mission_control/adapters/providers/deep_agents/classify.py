@@ -113,6 +113,14 @@ async def gaps(messages: Sequence[BaseMessage], record: RecordSink) -> list[Reco
     ]
 
 
+async def missing_point(config: RunnableConfig, record: RecordSink) -> EntryKey | None:
+    # The last package checkpoint can commit before its mapper part reaches the record.
+    handle = config["configurable"]
+    key = (handle["checkpoint_ns"], handle["checkpoint_id"])
+    row = (await record.entries("point", [key])).get(key_text("point", key))
+    return key if row is None or row.state != "closed" else None
+
+
 def _pending(messages: Sequence[BaseMessage]) -> list[ToolCall]:
     newest = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
     answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
@@ -122,10 +130,12 @@ def _pending(messages: Sequence[BaseMessage]) -> list[ToolCall]:
 def _class_of(
     state: StateSnapshot, pending: Sequence[ToolCall], state_backend: bool
 ) -> ResumeClass:
-    if not state.next:
-        return "ended"
     if state.interrupts:
         return "waiting"
+    if not state.next:
+        # Live package snapshots elide tasks whose writes are durable. They still need a
+        # graph tick to commit their successor; a terminal checkpoint has no tasks.
+        return "at_point" if state.tasks else "ended"
     if "tools" in state.next:
         files = {"ls", "read_file", "write_file", "edit_file", "delete", "glob", "grep"}
         if all(
@@ -143,19 +153,27 @@ def _class_of(
 
 
 async def _fill(
-    history: AsyncIterator[StateSnapshot], record: RecordSink, missing: list[RecoveredEntry]
+    history: AsyncIterator[StateSnapshot],
+    record: RecordSink,
+    missing: list[RecoveredEntry],
+    state: StateSnapshot,
 ) -> None:
     if not missing:
         return
     keys = {(kind, key) for kind, key, _, _ in missing}
-    first_seen: dict[tuple[str, EntryKey], datetime] = {}
+    if state.created_at is None:
+        raise ValueError("A saved provider checkpoint requires its creation time")
+    # Durable pending task writes belong to this checkpoint and can contribute a
+    # message to its live view before the successor appears in checkpoint history.
+    first_seen = dict.fromkeys(keys, datetime.fromisoformat(state.created_at))
     async for checkpoint in history:
         if not checkpoint.created_at or not checkpoint.values:
             continue
         when = datetime.fromisoformat(checkpoint.created_at)
         for kind, key, _, _ in facts_from_history(checkpoint.values.get("messages", [])):
             entry = kind, key
-            if entry in keys and (entry not in first_seen or when < first_seen[entry]):
+            if entry in keys:
+                # The saver yields ancestors from newest to oldest.
                 first_seen[entry] = when
     for kind, key, facts, body in missing:
         await record.open_and_close(
@@ -178,9 +196,10 @@ async def classify(
     mapper: StreamMapper | None = None,
 ) -> tuple[ResumeClass, PointHandle | None]:
     """Claim this drive and reconcile the record with its latest durable checkpoint (06 A3)."""
-    await graph.checkpointer.claim(ctx.driver, thread_id=spec.ref.handle["thread_id"])
+    await graph.checkpointer.claim(ctx.driver, thread_id=config["configurable"]["thread_id"])
     if ctx.driver != (1, 1):
         await ctx.record.abandon_open("worker_lost" if ctx.driver[1] > 1 else "interrupted")
+        await ctx.record.flush()
     state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []
     opening_id = f"mc:opening:{spec.unit.attempt}:{spec.session}"
@@ -192,6 +211,8 @@ async def classify(
         {key: handle[key] for key in ("thread_id", "checkpoint_ns", "checkpoint_id")},
         None,
     )
+    if mapper is not None:
+        mapper.point = point
     pending = _pending(messages)
     state_backend = any(
         item.part == "backend" and item.hash == hash_canonical("StateBackend")
@@ -200,12 +221,36 @@ async def classify(
     klass = _class_of(state, pending, state_backend)
     if klass == "uncertain":
         return klass, point
-    if klass == "mid_turn" or any(node.endswith(".after_model") for node in state.next):
+    resume_calls = (
+        klass == "mid_turn"
+        or (klass == "waiting" and ctx.release is not None)
+        or (
+            klass == "at_point"
+            and (not state.next or any(n.endswith(".after_model") for n in state.next))
+        )
+    )
+    if resume_calls:
         writer = mapper or StreamMapper(ctx.record)
         for call in pending:
             await writer.pending_call(call)
     missing = await gaps(messages, ctx.record)
-    await _fill(graph.aget_state_history(config), ctx.record, missing)
-    if klass == "ended" and missing:
+    await _fill(graph.aget_state_history(config), ctx.record, missing, state)
+    point_gap = await missing_point(state.config, ctx.record)
+    if point_gap:
+        if state.created_at is None:
+            raise ValueError("A saved provider checkpoint requires its creation time")
+        await ctx.record.open_and_close(
+            "point",
+            point_gap,
+            filled_in=True,
+            time=datetime.fromisoformat(state.created_at),
+            facts={
+                "kind": point.kind,
+                "handle": dict(point.handle),
+                "step": (state.metadata or {}).get("step", -1),
+                "snapshot": None,
+            },
+        )
+    if klass == "ended" and (missing or point_gap):
         klass = "ended_unobserved"
     return klass, point

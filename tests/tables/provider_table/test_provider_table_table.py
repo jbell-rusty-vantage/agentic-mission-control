@@ -17,12 +17,16 @@ CASES_IN_ORDER = sorted((*CASES.glob("load/*.json"), *CASES.glob("version/*.json
 
 
 def _files(case: dict) -> dict[str, bytes]:
-    files = {p.relative_to(DATA).as_posix(): p.read_bytes() for p in DATA.rglob("*.yaml")}
+    files = {
+        p.relative_to(DATA).as_posix(): p.read_bytes()
+        for p in DATA.rglob("*")
+        if p.suffix in {".yaml", ".json"} and p.is_file()
+    }
     for edit in case.get("edits", []):
         name = edit["file"]
         if "replace" in edit:
             old, new = edit["replace"]
-            data = files[name].decode()
+            data = files[name].decode().replace("\r\n", "\n")
             assert data.count(old) == 1, (name, old)
             files[name] = data.replace(old, new).encode()
         else:

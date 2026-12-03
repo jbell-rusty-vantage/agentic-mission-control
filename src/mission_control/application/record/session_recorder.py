@@ -1,4 +1,4 @@
-"""The write side of one session log (07 §7.2)."""
+"""The session log writer and the bounded read interface of 07 §7.2 and §7.6."""
 
 import base64
 from collections.abc import Callable, Mapping, Sequence
@@ -11,7 +11,10 @@ from mission_control.application.ports.faults import StoreUnavailable
 from mission_control.application.ports.session_recorder_port import SessionRecorderPort
 from mission_control.application.record.blob_custody import MEDIA_TYPE, BlobCustody, BlobTooLarge
 from mission_control.application.record.entry_batch import EntryBatch, Operation
+from mission_control.application.record.entry_reads import EntryReads
 from mission_control.domain.engine.compiler.compile_types import Address
+from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
+from mission_control.domain.engine.compiler.registry.release_registries import release_registries
 from mission_control.domain.engine.scheduler.state import RunId, SavedOutput
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.json_value import JsonValue
@@ -43,7 +46,9 @@ from mission_control.domain.record.redaction import RedactionPatterns, redact_fa
 from mission_control.domain.surface.edge_types import TenantId
 
 
-class SessionRecorder:
+class SessionRecorder(EntryReads):
+    custody: BlobCustody
+
     def __init__(
         self,
         port: SessionRecorderPort,
@@ -51,10 +56,9 @@ class SessionRecorder:
         patterns: RedactionPatterns,
         clock: Callable[[], datetime],
         log: Logger,
+        registries: CompilerRegistries | None = None,
     ) -> None:
-        self.port = port
-        self.custody = custody
-        self.patterns = patterns
+        super().__init__(port, custody, patterns, registries or release_registries())
         self.clock = clock
         self.log = log
 

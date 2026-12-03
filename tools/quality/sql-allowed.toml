@@ -87,3 +87,13 @@ specification = "02-code-organization-and-build-protocol section 7.3 (SD-173, br
 path = "tests/acceptance/provider_resume_walks.py"
 reason = "Inspect the first post-crash batch and database clock in the fixture tenant."
 specification = "06-provider-port-and-deep-agents-adapter section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/engine_paths.py"
+reason = "Verify F1 decisions, accepted heads and transfer plans in the fixture tenant."
+specification = "05-engine section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/engine_recovery_walks.py"
+reason = "Observe committed tick starts and unit settlement in the fixture tenant."
+specification = "05-engine section 18.3"

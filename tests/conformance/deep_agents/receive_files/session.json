@@ -1,0 +1,2627 @@
+{
+  "pin": "0.7.43",
+  "stream_parts": [
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4da4-62f0-bfff-b0ff1d096508"
+          }
+        },
+        "parent_config": null,
+        "values": {
+          "messages": [],
+          "files": {}
+        },
+        "metadata": {
+          "source": "input",
+          "step": -1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              0,
+              1
+            ],
+            "files": [
+              0,
+              1
+            ]
+          }
+        },
+        "next": [
+          "__start__"
+        ],
+        "tasks": [
+          {
+            "id": "fe74f2c3-b79d-7f31-4545-35f3d402eb14",
+            "name": "__start__",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "File topic: /inputs/topic/source",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12800"
+          }
+        ],
+        "files": {
+          "/inputs/topic/source": {
+            "content": "file content",
+            "encoding": "utf-8"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4e2f-6479-8000-da9023fa0e0d"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4da4-62f0-bfff-b0ff1d096508"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 0,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              2
+            ],
+            "files": [
+              1,
+              2
+            ]
+          }
+        },
+        "next": [
+          "PatchToolCallsMiddleware.before_agent"
+        ],
+        "tasks": [
+          {
+            "id": "8d4a7ff4-ca9f-f2d0-1a15-d552b487a756",
+            "name": "PatchToolCallsMiddleware.before_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "PatchToolCallsMiddleware.before_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4e69-6659-8001-bab1f47ea070"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4e2f-6479-8000-da9023fa0e0d"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              3
+            ],
+            "files": [
+              1,
+              3
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "13944e5f-4c3b-6c49-8326-fe8a3bc3638b",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4ea1-6a41-8002-429038924a60"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4e69-6659-8001-bab1f47ea070"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 2,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              4
+            ],
+            "files": [
+              1,
+              4
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "a8dbf904-289d-ec9a-187c-de732839a149",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4ec3-6bd7-8003-8dfcb37cb15e"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4ea1-6a41-8002-429038924a60"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 3,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              5
+            ],
+            "files": [
+              1,
+              5
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "b93a4e31-4d09-f4fe-01fd-7bfc626fd857",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "args": {
+                "file_path": "/inputs/topic/source"
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "read_file",
+              "args": "{\"file_path\": \"/inputs/topic/source\"}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:b93a4e31-4d09-f4fe-01fd-7bfc626fd857",
+          "checkpoint_ns": "model:b93a4e31-4d09-f4fe-01fd-7bfc626fd857",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:b93a4e31-4d09-f4fe-01fd-7bfc626fd857",
+          "checkpoint_ns": "model:b93a4e31-4d09-f4fe-01fd-7bfc626fd857",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "File topic: /inputs/topic/source",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12800"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+            "tool_calls": [
+              {
+                "name": "read_file",
+                "args": {
+                  "file_path": "/inputs/topic/source"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {
+          "/inputs/topic/source": {
+            "content": "file content",
+            "encoding": "utf-8"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f01-669e-8004-f892c0abd0a7"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4ec3-6bd7-8003-8dfcb37cb15e"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 4,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              6
+            ],
+            "files": [
+              1,
+              6
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "9c61c3a5-9ff6-f228-0f02-589a2ca15db1",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f40-6b54-8005-bc2172bf9a13"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f01-669e-8004-f892c0abd0a7"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 5,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              7
+            ],
+            "files": [
+              1,
+              7
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "fffe5418-6261-2f91-ad41-92019080f1f4",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "@@ lines 1-1 of 1 @@\nfile content",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "read_file",
+          "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+          "tool_call_id": "call_1_0",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+          "langgraph_step": 6,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:fffe5418-6261-2f91-ad41-92019080f1f4"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "File topic: /inputs/topic/source",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12800"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+            "tool_calls": [
+              {
+                "name": "read_file",
+                "args": {
+                  "file_path": "/inputs/topic/source"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "@@ lines 1-1 of 1 @@\nfile content",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "read_file",
+            "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "files": {
+          "/inputs/topic/source": {
+            "content": "file content",
+            "encoding": "utf-8"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f6a-6e7c-8006-ef06b6c62b1f"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f40-6b54-8005-bc2172bf9a13"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 6,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              8
+            ],
+            "files": [
+              1,
+              8
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "19f5e04c-09c4-37e2-2638-238147440879",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f9f-69d4-8007-e23e9bdc0a94"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f6a-6e7c-8006-ef06b6c62b1f"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 7,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              9
+            ],
+            "files": [
+              1,
+              9
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "0c4d535b-ac26-ae2b-a52c-7c5ef7109cca",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4fc1-6e9a-8008-273b1b1696fb"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4f9f-69d4-8007-e23e9bdc0a94"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 8,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              10
+            ],
+            "files": [
+              1,
+              10
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "8a5c07c7-6d3d-104a-785b-25b57cfa1c2c",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "read",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+          "langgraph_step": 9,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:8a5c07c7-6d3d-104a-785b-25b57cfa1c2c",
+          "checkpoint_ns": "model:8a5c07c7-6d3d-104a-785b-25b57cfa1c2c",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "stop"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+          "langgraph_step": 9,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:8a5c07c7-6d3d-104a-785b-25b57cfa1c2c",
+          "checkpoint_ns": "model:8a5c07c7-6d3d-104a-785b-25b57cfa1c2c",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "File topic: /inputs/topic/source",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12800"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+            "tool_calls": [
+              {
+                "name": "read_file",
+                "args": {
+                  "file_path": "/inputs/topic/source"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "@@ lines 1-1 of 1 @@\nfile content",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "read_file",
+            "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "read",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "stop"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {
+          "/inputs/topic/source": {
+            "content": "file content",
+            "encoding": "utf-8"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4ff1-618e-8009-d30d74167fad"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4fc1-6e9a-8008-273b1b1696fb"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 9,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              11
+            ],
+            "files": [
+              1,
+              11
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "a8bc91a2-58ae-7392-1caa-ec01fc919368",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-5025-63d1-800a-cd8795b48539"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-4ff1-618e-8009-d30d74167fad"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 10,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              12
+            ],
+            "files": [
+              1,
+              12
+            ]
+          }
+        },
+        "next": [
+          "_ParentNotifierMiddleware.after_agent"
+        ],
+        "tasks": [
+          {
+            "id": "73c57755-a2c4-6c01-3124-5b3bb640e7f2",
+            "name": "_ParentNotifierMiddleware.after_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "_ParentNotifierMiddleware.after_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-5046-643a-800b-963aac7c07cf"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "afe066eb-3761-5704-b978-9e1a3392ab13",
+            "checkpoint_id": "1f1eed6a-5025-63d1-800a-cd8795b48539"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "File topic: /inputs/topic/source",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12800"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/inputs/topic/source"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "@@ lines 1-1 of 1 @@\nfile content",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/inputs/topic/source": {
+              "content": "file content",
+              "encoding": "utf-8"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 11,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              13
+            ],
+            "files": [
+              1,
+              13
+            ]
+          }
+        },
+        "next": [],
+        "tasks": []
+      }
+    }
+  ],
+  "model_requests": [
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "File topic: /inputs/topic/source",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12800"
+      }
+    ],
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "File topic: /inputs/topic/source",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12800"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+        "tool_calls": [
+          {
+            "name": "read_file",
+            "args": {
+              "file_path": "/inputs/topic/source"
+            },
+            "id": "call_1_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "@@ lines 1-1 of 1 @@\nfile content",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "read_file",
+        "id": "11ed5941-83ba-4c9e-b447-2d77dda4cdea",
+        "tool_call_id": "call_1_0",
+        "artifact": null,
+        "status": "success"
+      }
+    ]
+  ],
+  "model_replies": [
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "args": {
+                "file_path": "/inputs/topic/source"
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "read_file",
+              "args": "{\"file_path\": \"/inputs/topic/source\"}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    },
+    {
+      "chunks": [
+        {
+          "content": "read",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "stop"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:afe066eb-3761-5704-b978-9e1a3392ab13:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "key": "message:mc:opening:1:12800",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 1,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "role": "system",
+        "chars": 32,
+        "message_id": "mc:opening:1:12800"
+      },
+      "body": {
+        "hash": "sha256:4aad65481722c38849fa9674d1ff3a1c51444c3e9116dedc7782f4b197317fa5",
+        "size": 32,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-0>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 2,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": -1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-0>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-1>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 3,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 0,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-1>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-2>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 4,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-2>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-3>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 5,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 2,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-3>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-4>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 6,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 3,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-4>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12800//4/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 7,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 4,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:9ff3eb228661232e0651b003c5a750612f09eaff9b7d86e4e955e4c6e7d5de9d",
+        "duration_ms": "<elapsed>",
+        "history_last": "mc:opening:1:12800",
+        "input_tokens": 0,
+        "finish_reason": "tool_calls",
+        "history_count": 1,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_1_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 8,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "read_file",
+        "status": "ok",
+        "call_id": "call_1_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:90ff4caaeead33538d843364d157bcfb8dc7019941b484231458c34606d7112c",
+        "size": 96,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsiZmlsZV9wYXRoIjoiL2lucHV0cy90b3BpYy9zb3VyY2UifSwicmVzdWx0IjoiQEAgbGluZXMgMS0xIG9mIDEgQEBcbmZpbGUgY29udGVudCJ9",
+      "excerpt": "{\"arguments\":{\"file_path\":\"/inputs/topic/source\"},\"result\":\"@@ lines 1-1 of 1 @@\\nfile content\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:1",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 9,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:1"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-5>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 10,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 4,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-5>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-6>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 11,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 5,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-6>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-7>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 12,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 6,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-7>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-8>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 13,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 7,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-8>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-9>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 14,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 8,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-9>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12800//9/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 15,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 9,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:9ff3eb228661232e0651b003c5a750612f09eaff9b7d86e4e955e4c6e7d5de9d",
+        "duration_ms": "<elapsed>",
+        "history_last": "<id-10>",
+        "input_tokens": 0,
+        "finish_reason": "stop",
+        "history_count": 3,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:2",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 16,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 4,
+        "message_id": "mc:reply:<thread>:2"
+      },
+      "body": {
+        "hash": "sha256:3316348dbadfb7b11c7c2ea235949419e23f9fa898ad2c198f999617912a9925",
+        "size": 4,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "cmVhZA==",
+      "excerpt": "read",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "turn_ended:12800//9",
+      "kind": "turn_ended",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 17,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 9,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0
+        },
+        "namespace": ""
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-11>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 18,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 9,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-11>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-12>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 19,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 10,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-12>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-13>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12800",
+      "seq": 20,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 11,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-13>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    }
+  ]
+}

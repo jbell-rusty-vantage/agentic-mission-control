@@ -22,14 +22,14 @@ from mission_control.domain.search.provider_table import ProviderTableReader
 
 TESTS = Path(__file__).parents[1]
 FILES = TESTS / "tables/compiler/fixtures"
-TEST_TABLE = TESTS / "fixtures/authoring/provider_table"
+PROVIDERS = TESTS.parent / "src/mission_control/domain/search/table_data"
 
 
 @pytest.mark.asyncio
 async def test_world_for_lock_reads_current_names_and_exact_bodies(tmp_path):
     seed = copytree(FILES / "seed_f0", tmp_path / "seed")
     compiler = Compiler(release_registries(), CelExpressionEvaluator())
-    providers = ProviderTableReader(read_provider_table(TEST_TABLE))
+    providers = ProviderTableReader(read_provider_table(PROVIDERS))
     absent = await providers.read_cells(["provider:unknown"])
     assert absent.cells == {"provider:unknown": None} and not absent.subsets
     reader = WorldReader(compiler, SeedCatalog(seed), providers)

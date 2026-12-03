@@ -58,15 +58,11 @@ CRITERIA = (
 )
 FIXTURES = ROOT / "tests/tables/compiler/fixtures"
 F0 = FIXTURES / "manifests/f0.yaml"
-PROVIDERS = ROOT / "tests/fixtures/authoring/provider_table"
+PROVIDERS = ROOT / "src/mission_control/domain/search/table_data"
 
 
 def restart(seed: Path | None = None) -> None:
-    options = (
-        ("--set", f"MC_SEED_DIR={seed}", "--set", f"MC_PROVIDER_TABLE_DIR={PROVIDERS}")
-        if seed
-        else ()
-    )
+    options = ("--set", f"MC_SEED_DIR={seed}") if seed else ()
     result = run_dev("restart", "api", *options)
     assert result.returncode == 0, result.stderr
 

@@ -1,0 +1,33 @@
+ref: model:ac-4@1
+body:
+  kind: scripted
+  scripts:
+    scan:
+      replies:
+      - text: I have read the topic.
+      - tool_calls:
+        - name: submit_output
+          args:
+            output: sdks
+            value:
+              sdk_count: 1
+              sdks:
+              - name: x
+                version: '1'
+            stated: {}
+        usage:
+          input_tokens: 120
+          output_tokens: 40
+      when_exhausted: stop
+    summarize:
+      replies:
+      - tool_calls:
+        - name: submit_output
+          args:
+            output: summary
+            value: 'One SDK: x, version 1.'
+            stated: {}
+        usage:
+          input_tokens: 90
+          output_tokens: 20
+      when_exhausted: stop

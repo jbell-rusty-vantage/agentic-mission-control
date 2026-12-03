@@ -10,12 +10,12 @@ from uuid import uuid4
 
 from tests.acceptance.launch_walk import MANIFESTS, LaunchWalk, install
 from tests.acceptance.test_01_architecture import run_dev
-from tests.acceptance.test_03_manifest_and_compiler import FIXTURES, PROVIDERS
+from tests.acceptance.test_03_manifest_and_compiler import FIXTURES
 
 
 @contextmanager
 def configured(seed: Path, holds: Path | None = None) -> Iterator[None]:
-    options = ["--set", f"MC_PROVIDER_TABLE_DIR={PROVIDERS}", "--set", f"MC_SEED_DIR={seed}"]
+    options = ["--set", f"MC_SEED_DIR={seed}"]
     try:
         for process in ("api", "work"):
             extra = ["--set", f"MC_HOLD_DIR={holds}"] if process == "work" and holds else []
@@ -35,21 +35,23 @@ def fixture_agent() -> str:
     return name
 
 
-def launch(walk: LaunchWalk) -> dict:
+def launch(walk: LaunchWalk, start_id: str | None = None) -> dict:
     seal = walk.submit()
     approved = walk.reply(walk.request("approve", walk.decision(seal), owner=True))
     assert approved["state"] == "approved"
-    started = walk.reply(walk.request("start", {"run_id": seal["run_id"]}))
+    started = walk.reply(walk.request("start", {"run_id": seal["run_id"]}, request_id=start_id))
     assert started["decision_kind"] == "person"
     return seal
 
 
-def wait_for_end(walk: LaunchWalk, seal: dict) -> dict:
+def wait_for_end(
+    walk: LaunchWalk, seal: dict, *, result: str = "completed", accepted: bool = True
+) -> dict:
     until = time.monotonic() + 120
     while True:
         view = walk.reply(walk.request("show_run", {"run_id": seal["run_id"]}))
         if view["status"] == "ended":
-            assert view["result"] == "completed" and view["accepted"] is True, view
+            assert view["result"] == result and view["accepted"] is accepted, view
             return view
         if view["waiting"].get("person"):
             units = walk.reply(walk.request("list_units", {"run_id": seal["run_id"]}))
@@ -69,7 +71,9 @@ def completed_f0() -> Iterator[tuple[LaunchWalk, dict]]:
 
 
 @contextmanager
-def held_run(ceiling: bool = False) -> Iterator[tuple[LaunchWalk, dict, Path]]:
+def held_run(
+    ceiling: bool = False, *, hold_name: str | None = None, start_id: str | None = None
+) -> Iterator[tuple[LaunchWalk, dict, Path]]:
     with TemporaryDirectory() as folder:
         directory = Path(folder)
         seed = directory / "seed"
@@ -77,11 +81,15 @@ def held_run(ceiling: bool = False) -> Iterator[tuple[LaunchWalk, dict, Path]]:
         data = Path(__file__).parent / "data/05-engine" / ("ac-4" if ceiling else "ac-1")
         shutil.copyfile(data / "model/default@1.yaml", seed / "model/default@1.yaml")
         hold = "right_running" if ceiling else "scan_seen"
+        if hold_name:
+            model = seed / "model/default@1.yaml"
+            model.write_text(model.read_text().replace(f"name: {hold}", f"name: {hold_name}"))
+            hold = hold_name
         manifest_path = data / "ac-4.yaml" if ceiling else MANIFESTS / "f0.yaml"
         release = directory / f"{hold}.release"
         with configured(seed, directory):
             walk = LaunchWalk(manifest_path, {"topic": "agent SDKs"}, fixture_agent())
-            seal = launch(walk)
+            seal = launch(walk, start_id)
             try:
                 until = time.monotonic() + 120
                 while not (directory / f"{hold}.reached").exists():

@@ -13,7 +13,7 @@ from mission_control.domain.surface.edge_types import TenantId
 
 async def verify_selected_delivery(
     adapter: ProviderPort, custody: BlobCustody, spec: SessionSpec
-) -> None:
+) -> tuple[PlanEntry, ...]:
     tenant = TenantId(spec.unit.tenant)
     raw = b'{"items" : [{"b": 2, "a": 1}]}'
     source_hash = await custody.put(tenant, raw, "application/json")
@@ -60,6 +60,7 @@ async def verify_selected_delivery(
         None,
         None,
     )
+    return plan.entries
 
 
 async def test_selected_delivery() -> None:

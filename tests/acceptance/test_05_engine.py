@@ -1,17 +1,34 @@
 """Step 2 engine acceptance walks over the API, installed PostgreSQL and Temporal."""
 
 import asyncio
+import shutil
+import time
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
 import yaml
+from tests.acceptance.engine_paths import f1_path
+from tests.acceptance.engine_recovery_walks import (
+    attempt_row,
+    await_start,
+    connect_run,
+    executions,
+    history,
+    restart_worker,
+    starts,
+    verify_projections,
+)
 from tests.acceptance.engine_walk import (
     configured,
     fixture_agent,
     held_run,
+    launch,
     wait_for_end,
 )
 from tests.acceptance.launch_walk import MANIFESTS, LaunchWalk
+from tests.acceptance.process_crash import kill_worker
+from tests.acceptance.test_01_architecture import ROOT, read_env, stack_module
 from tests.acceptance.test_03_manifest_and_compiler import FIXTURES
 from tests.acceptance.test_04_launch import database
 
@@ -21,6 +38,7 @@ from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.application.ports.run_ledger_port import LedgerRefusal
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
+from mission_control_db_contract.disposable import find_generated_folder
 
 CRITERIA = (
     "AC-1",
@@ -33,14 +51,20 @@ CRITERIA = (
     "AC-8",
     "AC-9",
     "AC-10",
-    "AC-11",
     "AC-12",
+    "AC-11",
 )
 
 
 @pytest.fixture(scope="module")
-def watched_f0():
+def engine_run_ids():
+    return set()
+
+
+@pytest.fixture(scope="module")
+def watched_f0(engine_run_ids):
     with held_run() as (walk, seal, release):
+        engine_run_ids.add(UUID(seal["run_id"]))
         fields = {"run_id": seal["run_id"]}
         active = walk.reply(walk.request("show_run", fields))
         scan, summary = walk.reply(walk.request("list_units", fields))["units"]
@@ -110,6 +134,15 @@ def test_ac_1_f0_from_start_to_end(watched_f0):
     from tests.acceptance.engine_histories import assert_histories
 
     asyncio.run(assert_histories(walk.env, seal["run_id"]))
+    asyncio.run(history(walk, seal["run_id"], "ac1"))
+
+
+def test_ac_2_accepted_f1(tmp_path, engine_run_ids):
+    engine_run_ids.add(UUID(f1_path(tmp_path, True)))
+
+
+def test_ac_3_rejected_f1(tmp_path, engine_run_ids):
+    engine_run_ids.add(UUID(f1_path(tmp_path, False)))
 
 
 def assert_run_rows(env, seal):
@@ -179,8 +212,9 @@ def assert_run_rows(env, seal):
         ).fetchone() == (True,)
 
 
-def test_ac_4_declared_ceiling():
+def test_ac_4_declared_ceiling(engine_run_ids):
     with held_run(ceiling=True) as (walk, seal, release):
+        engine_run_ids.add(UUID(seal["run_id"]))
         fields = {"run_id": seal["run_id"]}
         left, right = walk.reply(walk.request("list_units", fields))["units"]
         assert (right["address"], right["status"]) == ("right", "running")
@@ -197,6 +231,165 @@ def test_ac_4_declared_ceiling():
         left, right = walk.reply(walk.request("list_units", fields))["units"]
         assert left["status"] == right["status"] == "accepted"
         assert left["admitted_at"] >= right["decided_at"]
+
+
+def test_ac_5_recovery_within_and_after_the_silence_bound(engine_run_ids):
+    for prolonged, hold in [(False, "scan_running"), (True, "scan_down")]:
+        with held_run(hold_name=hold) as (walk, seal, release):
+            engine_run_ids.add(UUID(seal["run_id"]))
+            run = seal["run_id"]
+            kill_worker("work", walk.env)
+            if prolonged:
+                with database(walk.env) as conn:
+                    first, second = await_start(conn, run, "scan", 2, 480, 1)
+                assert (second[0] - first[0]).total_seconds() >= 180
+                assert second[1] == ["reconcile"]
+            release.touch()
+            restart_worker(
+                "work",
+                "--set",
+                f"MC_HOLD_DIR={release.parent}",
+                "--set",
+                f"MC_SEED_DIR={release.parent / 'seed'}",
+            )
+            wait_for_end(walk, seal)
+            with database(walk.env) as conn:
+                assert len(starts(conn, run, "scan")) == (2 if prolonged else 1)
+            (row,) = attempt_row(walk, run, "scan")
+            assert row[:2] == (1, "complete")
+
+            async def verify(walk, run, prolonged):
+                client, identity = await connect_run(walk, run)
+                await executions(client, identity + "/scan/attempt:1", ["COMPLETED"])
+                await history(walk, run, None if prolonged else "ac5")
+
+            asyncio.run(verify(walk, run, prolonged))
+            log = (find_generated_folder(ROOT) / "logs/scheduler.log").read_text(errors="replace")
+            assert not any(
+                run in line and "/scan/" in line and "Could not start unit" in line
+                for line in log.splitlines()
+            )
+
+
+def test_ac_6_scheduler_lost_after_the_tick_commit(engine_run_ids):
+    with configured(FIXTURES / "seed_f0"):
+        walk = LaunchWalk(MANIFESTS / "f0.yaml", {"topic": "agent SDKs"}, fixture_agent())
+        seal = launch(walk)
+        engine_run_ids.add(UUID(seal["run_id"]))
+        run = seal["run_id"]
+        with database(walk.env) as conn:
+            (row,) = await_start(conn, run, "summarize", 1, 120, 0.01)
+        kill_worker("scheduler", walk.env)
+        restart_worker("scheduler")
+        wait_for_end(walk, seal)
+        with database(walk.env) as conn:
+            assert starts(conn, run, "summarize") == [row]
+
+        async def verify():
+            client, identity = await connect_run(walk, run)
+            await executions(client, identity + "/summarize/attempt:1", ["COMPLETED"])
+            recorded = await history(walk, run)
+            scheduled_ids = set()
+            for event in recorded.events:
+                if event.HasField("activity_task_scheduled_event_attributes"):
+                    task = event.activity_task_scheduled_event_attributes
+                    (inp,) = await client.data_converter.decode(task.input.payloads)
+                    if inp["tick_id"] == str(row[2]):
+                        scheduled_ids.add(event.event_id)
+            (scheduled_id,) = scheduled_ids
+            for event in recorded.events:
+                if event.HasField("activity_task_completed_event_attributes"):
+                    completed = event.activity_task_completed_event_attributes
+                    if completed.scheduled_event_id == scheduled_id:
+                        started = next(
+                            e for e in recorded.events if e.event_id == completed.started_event_id
+                        )
+                        attempt = started.activity_task_started_event_attributes.attempt
+                        (result,) = await client.data_converter.decode(completed.result.payloads)
+                        assert [
+                            (
+                                s["unit"]["address"],
+                                s["unit"]["attempt"],
+                                s["kind"],
+                                s["plan_hash"],
+                                s["configuration_hash"],
+                                s["repair_turns"],
+                            )
+                            for s in result["start"]
+                        ] == [tuple(s) for s in row[3]["start"]]
+                        assert (
+                            result["cancel"] == row[3]["cancel"]
+                            and result["ended"] == row[3]["ended"]
+                        )
+                        print(f"Committed tick {row[2]} completed on activity attempt {attempt}")
+                        return
+            pytest.fail("The committed tick has no recorded activity completion")
+
+        asyncio.run(verify())
+
+
+def test_ac_7_terminated_run_restarts_under_the_same_id(engine_run_ids):
+    start_id = uuid4().hex
+    with held_run(hold_name="scan_held", start_id=start_id) as (walk, seal, release):
+        engine_run_ids.add(UUID(seal["run_id"]))
+        fields = {"run_id": seal["run_id"]}
+        original = walk.reply(walk.request("start", fields, request_id=start_id))
+
+        async def terminate():
+            client, identity = await connect_run(walk, seal["run_id"])
+            await client.get_workflow_handle(identity).terminate(reason="05 AC-7")
+
+        asyncio.run(terminate())
+        assert walk.reply(walk.request("show_run", fields))["status"] == "active"
+        healed = walk.reply(walk.request("start", fields, request_id=start_id))
+        assert (
+            healed["decision_id"] == original["decision_id"]
+            and healed["run_id"] == fields["run_id"]
+        )
+        assert healed["already_active"] and healed["workflow"] == "started"
+        release.touch()
+        wait_for_end(walk, seal)
+
+        async def verify():
+            client, identity = await connect_run(walk, seal["run_id"])
+            await executions(client, identity, ["TERMINATED", "COMPLETED"])
+            await executions(client, identity + "/scan/attempt:1", ["COMPLETED"])
+            recorded = await history(walk, seal["run_id"], "ac7")
+            children = [
+                e.start_child_workflow_execution_initiated_event_attributes.workflow_id
+                for e in recorded.events
+                if e.HasField("start_child_workflow_execution_initiated_event_attributes")
+            ]
+            assert identity + "/summarize/attempt:1" in children
+
+        asyncio.run(verify())
+
+
+def test_ac_8_run_and_units_when_temporal_is_offline(watched_f0):
+    walk, seal, *_ = watched_f0
+    fields = {"run_id": seal["run_id"]}
+
+    def both():
+        return [walk.reply(walk.request(name, fields)) for name in ("show_run", "list_units")]
+
+    before = both()
+    stack = stack_module()
+    try:
+        stack.compose("stop", "temporal")
+        assert both() == before
+    finally:
+        stack.compose("start", "temporal")
+        stack.make_temporal_ready(walk.env)
+        until = time.monotonic() + 60
+        while not walk.reply(walk.request("show_status", {}))["reachable"]["temporal"]:
+            assert time.monotonic() < until
+            time.sleep(0.5)
+
+
+def test_ac_7_engine_sdk_recovery_contract():
+    from tests.conformance.deep_agents.engine_sdk_cases import verify_engine_sdk
+
+    asyncio.run(verify_engine_sdk())
 
 
 def test_ac_9_unreachable_join():
@@ -315,3 +508,102 @@ async def probe_ledger(env, run, last, position, saved, digest):
     finally:
         await unit.close()
         await decider.close()
+
+
+def test_ac_12_fail_fast_stops_the_running_unit(tmp_path, engine_run_ids):
+    data = Path(__file__).parent / "data/05-engine/ac-12"
+    seed = tmp_path / "seed"
+    shutil.copytree(FIXTURES / "seed_f0", seed)
+    shutil.copyfile(data / "model/default@1.yaml", seed / "model/default@1.yaml")
+    with configured(seed, tmp_path):
+        walk = LaunchWalk(data / "ac-12.yaml", {"topic": "agent SDKs"}, fixture_agent())
+        seal = launch(walk)
+        engine_run_ids.add(UUID(seal["run_id"]))
+        run = seal["run_id"]
+        fields = {"run_id": run}
+        release = tmp_path / "keeper_running.release"
+        try:
+            until = time.monotonic() + 120
+            while not (tmp_path / "keeper_running.reached").exists():
+                assert time.monotonic() < until
+                time.sleep(0.2)
+            wait_for_end(walk, seal, result="failed", accepted=False)
+            keeper, refuser = walk.reply(walk.request("list_units", fields))["units"]
+            assert (refuser["status"], refuser["held"], refuser["settlement"]) == (
+                "rejected",
+                False,
+                "declined",
+            )
+            assert (
+                keeper["status"],
+                keeper["reason"],
+                keeper["wait_reason"],
+                keeper["settlement"],
+            ) == ("cancelled", "fail_fast", None, None)
+            assert attempt_row(walk, run, "keeper")[0][1] is None
+            with database(walk.env) as conn:
+                ticks = conn.execute(
+                    "SELECT tick_id,work FROM mission_control.tick_record WHERE run_id=%s "
+                    "ORDER BY started_at",
+                    (run,),
+                ).fetchall()
+            assert ["keeper", 1] in ticks[-1][1]["cancel"]
+        finally:
+            release.touch()
+        until = time.monotonic() + 120
+        while True:
+            keeper = walk.reply(walk.request("list_units", fields))["units"][0]
+            assert (keeper["status"], keeper["reason"], keeper["wait_reason"]) == (
+                "cancelled",
+                "fail_fast",
+                None,
+            )
+            if keeper["settlement"]:
+                break
+            assert time.monotonic() < until
+            time.sleep(1)
+        assert (
+            keeper["status"],
+            keeper["reason"],
+            keeper["wait_reason"],
+            keeper["settlement"],
+        ) == ("cancelled", "fail_fast", None, "stopped")
+        (row,) = attempt_row(walk, run, "keeper")
+        assert row[2] == "unit" and row[3] and row[3] == row[4]
+        final = walk.reply(walk.request("show_run", fields))
+        assert (final["status"], final["result"], final["accepted"], final["waiting"]) == (
+            "ended",
+            "failed",
+            False,
+            {},
+        )
+        with database(walk.env) as conn:
+            assert (
+                conn.execute(
+                    "SELECT tick_id,work FROM mission_control.tick_record WHERE run_id=%s "
+                    "ORDER BY started_at",
+                    (run,),
+                ).fetchall()
+                == ticks
+            )
+
+        async def verify():
+            client, identity = await connect_run(walk, run)
+            (root,) = await executions(client, identity, ["COMPLETED"])
+            child_id = identity + "/keeper/attempt:1"
+            (child,) = await executions(client, child_id, ["COMPLETED"])
+            assert child.close_time > root.close_time
+            recorded = await history(walk, run)
+            cancel = "request_cancel_external_workflow_execution_initiated_event_attributes"
+            assert child_id in [
+                getattr(e, cancel).workflow_execution.workflow_id
+                for e in recorded.events
+                if e.HasField(cancel)
+            ]
+
+        asyncio.run(verify())
+
+
+def test_ac_11_journal_rebuilds_every_run(engine_run_ids):
+    assert len(engine_run_ids) == 9
+    asyncio.run(verify_projections(read_env(), engine_run_ids))

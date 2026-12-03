@@ -3,6 +3,8 @@
 - {name: complete, next: [], expected: ended}
 - {name: gap, next: [], missing: message, expected: ended_unobserved}
 - {name: interrupt, next: [tools], interrupt: true, expected: waiting}
+- {name: waiting_without_release, next: [Hook.after_model], interrupt: true, pending: [submit_output], expected: waiting}
+- {name: waiting_with_release, next: [tools], interrupt: true, release: allowed, pending: [submit_output], reopen: true, expected: waiting}
 - {name: start, next: [__start__], expected: at_point}
 - {name: model, next: [model], expected: at_point}
 - {name: before_agent, next: [Hook.before_agent], expected: at_point}
@@ -18,3 +20,4 @@
 - {name: missed_tool, next: [], answered: true, pending: [submit_output], missing: tool_call, expected: ended_unobserved}
 - {name: first_drive, opening: false, next: [], driver: [1, 1], expected: not_started}
 - {name: interrupted_drive, next: [model], driver: [2, 1], expected: at_point}
+- {name: missed_final_point, next: [], missing: point, expected: ended_unobserved}

@@ -237,3 +237,4 @@ async def verify_session_log_and_usage(fixture, session):
     assert (replayed.kind, replayed.end) == (finished.kind, finished.end)
     assert await fixture.entries(session) == rows
     assert await fixture.adapter.history_gap(spec.ref, ctx.record) == ()
+    return rows, {"model": model, "provider_usage": usages}

@@ -50,6 +50,7 @@ import argparse
 import asyncio
 import datetime as dt
 import functools
+import hashlib
 import json
 import os
 import secrets
@@ -486,27 +487,51 @@ def is_process_built(process: str) -> bool:
     return (find_tree() / "src" / Path(*module.split("."))).with_suffix(".py").is_file()
 
 
+def process_marker(tree: Path) -> str:
+    path = os.path.normcase(str(tree.resolve()))
+    return "mc_stack=" + hashlib.sha256(os.fsencode(path)).hexdigest()
+
+
 def find_process_ids(process: str) -> list[int]:
-    """The processes whose command line ends `-m <the process's module>`: those `start_process`
-    started, found without a file."""
+    """Find this checkout's workers, including older launches without its Python -X marker."""
     module = PROCESSES[process][0]
+    tree = find_tree()
+    marker = process_marker(tree)
     if os.name == "nt":
         shell = shutil.which("pwsh") or shutil.which("powershell") or "powershell"
-        listing = "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }"  # noqa: E501
+        listing = (
+            "Get-CimInstance Win32_Process | ForEach-Object { "
+            "'{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.CommandLine }"
+        )
         command = [shell, "-NoProfile", "-NonInteractive", "-Command", listing]
     else:
-        command = ["ps", "-ww", "-eo", "pid=,args="]
+        command = ["ps", "-ww", "-eo", "pid=,ppid=,args="]
     done = subprocess.run(
         command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
     )
     if done.returncode != 0:
         raise StackError(f"could not list the processes: {done.stderr.strip()}")
-    found = []
+    found: set[int] = set()
+    children: dict[int, int] = {}
     for line in done.stdout.splitlines():
-        pid, _, args = line.strip().partition(" ")
-        if pid.isdigit() and args.split()[-2:] == ["-m", module]:
-            found.append(int(pid))
-    return found
+        fields = line.split(maxsplit=2)
+        if len(fields) != 3:
+            continue
+        pid, parent, args = fields
+        if not pid.isdigit() or not parent.isdigit() or args.split()[-2:] != ["-m", module]:
+            continue
+        if marker in args.split():
+            found.add(int(pid))
+        elif "mc_stack=" not in args and args.endswith(f" -X utf8 -m {module}"):
+            # Before the marker, start_process used the checkout's interpreter and cwd.
+            executable = Path(args.split(" -X utf8 ", 1)[0].strip().strip('"'))
+            if not executable.name.lower().startswith("python"):
+                continue
+            if executable.is_relative_to(tree) or (Path("/proc") / pid / "cwd").resolve() == tree:
+                found.add(int(pid))
+            # A Windows venv launcher starts the shared interpreter as its child.
+            children[int(pid)] = int(parent)
+    return sorted(found | {pid for pid, parent in children.items() if parent in found})
 
 
 def stop_process(process: str) -> None:
@@ -565,7 +590,8 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
     logs.mkdir(parents=True, exist_ok=True)
     with (logs / f"{process}.log").open("ab") as log:
         child = subprocess.Popen(
-            [sys.executable, "-X", "utf8", "-m", module], cwd=find_tree(), env=environment,
+            [sys.executable, "-X", "utf8", "-X", process_marker(find_tree()), "-m", module],
+            cwd=find_tree(), env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             creationflags=new_group if os.name == "nt" else 0,
         )  # fmt: skip

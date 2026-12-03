@@ -17,6 +17,7 @@ from mission_control.domain.engine.canonical_json import hash_bytes
 async def verify_instruction(fixture, first, run_case, tool):
     standing = b"Use only the delivered sources."
     boundary_messages = []
+    repeated = []
     original = ScriptedChatModel._chunks
 
     def observe(self, messages):
@@ -28,6 +29,7 @@ async def verify_instruction(fixture, first, run_case, tool):
     with patch.object(ScriptedChatModel, "_chunks", observe):
         for index, model_name in enumerate(("scripted", "claude-sonnet-4-6")):
             spec, _, _, state = await run_case(
+                model_name,
                 fixture,
                 first + index,
                 model_name=model_name,
@@ -45,6 +47,13 @@ async def verify_instruction(fixture, first, run_case, tool):
                 replace(fixture.unit, attempt=fixture.unit.attempt + 1),
                 spec.session,
             )
+            repeated.append(
+                {
+                    "model": cfg.model.body,
+                    "instruction": cfg.instruction,
+                    "attempts": [fixture.unit.attempt, next_attempt.unit.attempt],
+                }
+            )
             assert (next_attempt.instruction_hash, next_attempt.tools_hash) == (
                 spec.instruction_hash,
                 spec.tools_hash,
@@ -57,19 +66,32 @@ async def verify_instruction(fixture, first, run_case, tool):
     for filename, reason in (("middleware.json", "stack"), ("tools.json", "tools")):
         with TemporaryDirectory() as temporary:
             directory = Path(temporary)
+            references = {}
             for name in ("middleware.json", "tools.json"):
                 entries = json.loads((materializer.REFERENCE / name).read_text())
                 if name == filename:
                     entries[0] = "unexpected"
+                references[name] = entries
                 (directory / name).write_text(json.dumps(entries))
             with (
                 patch.object(materializer, "REFERENCE", directory),
                 pytest.raises(ProviderRefused) as failure,
             ):
-                await run_case(fixture, first + 2, replies=[{"text": "unreachable"}])
+                await run_case(
+                    f"changed_{reason}",
+                    fixture,
+                    first + 2,
+                    reference_inputs=references,
+                    replies=[{"text": "unreachable"}],
+                )
             assert (failure.value.code, failure.value.reason) == ("PROVIDER_DRIFT", reason)
     with pytest.raises(ProviderRefused) as failure:
         await run_case(
-            fixture, first + 2, model_name="closed:route", replies=[{"text": "unreachable"}]
+            "reserved_model_name",
+            fixture,
+            first + 2,
+            model_name="closed:route",
+            replies=[{"text": "unreachable"}],
         )
     assert (failure.value.code, failure.value.reason) == ("PROVIDER_DRIFT", "model_name")
+    return repeated

@@ -352,6 +352,13 @@ def test_ac_7_repeat_submit(walk):
     assert_submitted_rows(walk, first, second)
 
 
+def test_ac_8_a_recorded_start_is_healed(walk):
+    from tests.acceptance.engine_walk import wait_for_end
+    from tests.acceptance.launch_start_walks import heal_recorded_start
+
+    wait_for_end(walk, heal_recorded_start(walk))
+
+
 def test_ac_9_invalid_inputs(walk):
     for inputs, expected in [
         ({}, ["missing"]),

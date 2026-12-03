@@ -12,7 +12,6 @@ import pytest
 import yaml
 from temporalio.client import Client
 from tests.acceptance.launch_walk import LaunchWalk
-from tests.acceptance.test_03_manifest_and_compiler import PROVIDERS
 from tests.conformance.deep_agents.record_fixture import RealProvider
 
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
@@ -82,7 +81,7 @@ async def verify_session_refusals(walk: LaunchWalk, fixture: RealProvider) -> No
     api = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
     decider = AsyncpgLoginPool("mc_decider", env["MC_DATABASE_URL_DECIDER"])
     units = UnitServices(PostgresRunLedger(fixture.pool), fixture.recorder)
-    table = read_provider_table(PROVIDERS)
+    table = read_provider_table(Path(env["MC_PROVIDER_TABLE_DIR"]))
     adapter = fixture.adapter
     package = files("mission_control.adapters.providers.deep_agents")
     pins = tomllib.loads((package / "pins.toml").read_text())["pins"]

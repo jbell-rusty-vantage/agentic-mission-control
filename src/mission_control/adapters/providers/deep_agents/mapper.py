@@ -43,7 +43,7 @@ class PendingCall:
 class StreamMapper:
     def __init__(self, sink: RecordSink) -> None:
         self.sink = sink
-        self.pending: dict[str, str] = {}
+        self.pending: set[str] = set()
         self.calls: dict[str, PendingCall] = {}
         self.point: PointHandle | None = None
 
@@ -66,6 +66,15 @@ class StreamMapper:
                 continue
             for message in update.get("messages", ()):
                 if isinstance(message, AIMessage):
+                    if message.id and message.id in self.pending:
+                        self.pending.remove(message.id)
+                        content = str(message.text)
+                        await self.sink.close(
+                            "message",
+                            (message.id,),
+                            facts={"chars": len(content)},
+                            body=Content(content.encode(), "text/plain"),
+                        )
                     for call in message.tool_calls:
                         await self.pending_call(call)
                 elif isinstance(message, ToolMessage):
@@ -113,13 +122,4 @@ class StreamMapper:
                 await self.sink.open(
                     "message", (chunk.id,), facts={"message_id": chunk.id, "role": "agent"}
                 )
-                self.pending[chunk.id] = ""
-            self.pending[chunk.id] += str(chunk.text)
-            if chunk.chunk_position == "last":
-                content = self.pending.pop(chunk.id)
-                await self.sink.close(
-                    "message",
-                    (chunk.id,),
-                    facts={"chars": len(content)},
-                    body=Content(content.encode(), "text/plain"),
-                )
+                self.pending.add(chunk.id)

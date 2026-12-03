@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/deep_agents/log_completeness",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "log_completeness",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "log-completeness",
+      "input_hash": "sha256:4139e55319fd0369ad8ac1a81106bb19034a84005f41986e389b56ecc74e7e3b",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T05:16:25.653243+00:00"
+}

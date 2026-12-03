@@ -11,6 +11,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import StateSnapshot
 
 from mission_control.adapters.providers.deep_agents.classify import classify
+from mission_control.adapters.providers.deep_agents.mapper import StreamMapper
 from mission_control.application.ports.provider_port import PlacedItem
 from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.record.entry_kinds import key_text
@@ -54,7 +55,7 @@ async def test_classify(case):
         return {
             key_text(kind, key): SimpleNamespace(state="closed")
             for key in keys
-            if not (kind == case.get("missing") and key in {("reply",), ("0",)})
+            if not (kind == case.get("missing") and key in {("reply",), ("0",), ("", "checkpoint")})
         }
 
     graph = SimpleNamespace(
@@ -68,8 +69,9 @@ async def test_classify(case):
     events.attach_mock(graph.checkpointer.claim, "claim")
     events.attach_mock(record.abandon_open, "abandon")
     events.attach_mock(graph.aget_state, "state")
+    events.attach_mock(record.flush, "flush")
     spec = SimpleNamespace(
-        ref=SimpleNamespace(handle=config["configurable"]),
+        ref=SimpleNamespace(handle={"thread_id": "original"}),
         unit=SimpleNamespace(attempt=1),
         session=1,
         placements=[
@@ -77,16 +79,22 @@ async def test_classify(case):
         ],
     )
     driver = tuple(case.get("driver", [1, 2]))
+    mapper = StreamMapper(record)
     klass, point = await classify(
-        graph, config, spec, SimpleNamespace(driver=driver, record=record)
+        graph,
+        config,
+        spec,
+        SimpleNamespace(driver=driver, record=record, release=case.get("release")),
+        mapper=mapper,
     )
     if driver == (1, 1):
         assert [call[0] for call in events.mock_calls] == ["claim", "state"]
     else:
-        assert [call[0] for call in events.mock_calls] == ["claim", "abandon", "state"]
+        assert [call[0] for call in events.mock_calls] == ["claim", "abandon", "flush", "state"]
         record.abandon_open.assert_awaited_once_with(
             "worker_lost" if driver[1] > 1 else "interrupted"
         )
+    graph.checkpointer.claim.assert_awaited_once_with(driver, thread_id="thread")
     assert klass == case["expected"]
     if klass == "not_started":
         assert point is None
@@ -106,5 +114,19 @@ async def test_classify(case):
         assert fill.kwargs["time"] == when
     else:
         record.open_and_close.assert_not_awaited()
+    if case.get("release"):
+        await mapper.part(
+            {
+                "type": "updates",
+                "data": {
+                    "tools": {
+                        "messages": [
+                            ToolMessage(content="accepted", tool_call_id=calls[0]["id"]),
+                        ]
+                    }
+                },
+            }
+        )
+        assert record.close.await_args.args == ("tool_call", ("0",))
     if klass == "uncertain":
         record.entries.assert_not_awaited()

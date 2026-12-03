@@ -54,7 +54,8 @@ cases:
     session: 107
     batches:
       - {ops: [{op: open, body_fixture: binary}], outcomes: [inserted]}
-    rows: [{state: open}]
+      - {ops: [{op: open, key: "message:unicode", body_fixture: unicode}], outcomes: [inserted]}
+    rows: [{state: open}, {state: open}]
   - name: body_forms
     session: 108
     batches:

@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/deep_agents/usage_reported",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "usage_reported",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "cache_and_token_usage",
+      "input_hash": "sha256:6010ea1b669cf58caa9271ea245b2a60d914f58f5522273281a63d166dc810a1",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T05:29:54.313097+00:00"
+}

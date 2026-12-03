@@ -60,3 +60,33 @@ def test_restart_waits_for_the_old_listener(
             stack.start_process(module, env, {})
     finally:
         stack.stop_process(module)
+
+
+def test_stopping_one_checkout_preserves_another_worker(tmp_path, monkeypatch):
+    module = "isolation_fixture_" + uuid4().hex
+    monkeypatch.setitem(stack.PROCESSES, module, (module, "TEST_BIND"))
+    workers = []
+    try:
+        for name in ("first", "second"):
+            tree = tmp_path / name
+            subprocess.run(["git", "init", "-q", str(tree)], check=True)
+            source = tree / "src"
+            source.mkdir()
+            (source / f"{module}.py").write_text(SERVER, encoding="utf-8")
+            with socket.socket() as free:
+                free.bind(("127.0.0.1", 0))
+                bind = f"127.0.0.1:{free.getsockname()[1]}"
+            monkeypatch.setattr(stack, "ROOT", tree)
+            workers.append((tree, bind))
+            stack.start_process(
+                module, {"TEST_BIND": bind, "PYTHONPATH": str(source), "GENERATION": name}, {}
+            )
+        first, second = workers
+        monkeypatch.setattr(stack, "ROOT", first[0])
+        stack.stop_process(module)
+        assert not stack.is_health_answering(first[1])
+        assert stack.is_health_answering(second[1])
+    finally:
+        for tree, _ in workers:
+            monkeypatch.setattr(stack, "ROOT", tree)
+            stack.stop_process(module)

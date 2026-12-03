@@ -22,11 +22,13 @@ from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.record.entry_types import RecordError
 
 BINARY = bytes(range(64))
+UNICODE = "a" * 1999 + "\U0001f600" + "end"
 
 
 def body(name):
     content = {
         "binary": BINARY,
+        "unicode": UNICODE.encode(),
         "other": b"b",
         "too_large": bytes(65537),
         "blob": b"07 AC-9 stored blob",
@@ -180,13 +182,32 @@ async def database_cases(env, run_id, cases):
                 scope, run_id, Address("scan"), 1, 112, None, uuid4(), [operation("open")]
             )
         assert wrong.value.sqlstate == "42501"
+        for session in range(200, 226):
+            await recorder.append_entries(
+                scope, run_id, Address("scan"), 1, session, None, uuid4(), [operation("open")]
+            )
+        return await reader.run_sessions(scope, run_id)
 
 
 def append_entries_walk(walk, run):
     cases = yaml.safe_load(
         (Path(__file__).parent / "data/07_record_append_entries.yaml").read_bytes()
     )["cases"]
-    asyncio.run(database_cases(walk.env, RunId(UUID(run)), cases))
+    sessions = asyncio.run(database_cases(walk.env, RunId(UUID(run)), cases))
+    for prefix in ("", "scan", "scan/attempt:1", "summarize", "scan/attempt:1/session:20"):
+        expected = sorted(
+            s for s in sessions if not prefix or s == prefix or s.startswith(prefix + "/")
+        )
+        if prefix in ("", "scan", "scan/attempt:1"):
+            assert len(expected) > 25
+        params = {"run_id": run, "address": prefix, "limit": 10}
+        first = walk.reply(walk.request("list_entries", params))
+        assert first["sessions"] == expected[:25] and first["sessions_more"] == max(
+            0, len(expected) - 25
+        )
+        if first["next"] is not None:
+            following = walk.reply(walk.request("list_entries", {**params, "after": first["next"]}))
+            assert (following["sessions"], following["sessions_more"]) == ([], 0)
     binary = next(case for case in cases if case["name"] == "binary_inline")
     opened = walk.reply(
         walk.request(
@@ -195,3 +216,16 @@ def append_entries_walk(walk, run):
         )
     )
     assert opened["text"] is None and base64.b64decode(opened["base64"], validate=True) == BINARY
+    params = {
+        "run_id": run,
+        "address": f"scan/attempt:1/session:{binary['session']}/entry:2",
+        "limit": 2000,
+    }
+    first = walk.reply(walk.request("open", params))
+    following = walk.reply(walk.request("open", {**params, "offset": first["next"]}))
+    assert first["next"] == 1999 and first["text"] + following["text"] == UNICODE
+    inside = walk.reply(walk.request("open", {**params, "offset": 2000}))
+    assert (inside["offset"], inside["text"], inside["next"]) == (2003, "end", None)
+    for offset in (-1, len(UNICODE.encode()) + 1):
+        (refusal,) = walk.request("open", {**params, "offset": offset}).json()["refusals"]
+        assert refusal["code"] == "SLICE_OUT_OF_RANGE"

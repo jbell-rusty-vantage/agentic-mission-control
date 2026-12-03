@@ -1,0 +1,2148 @@
+{
+  "pin": "0.7.43",
+  "stream_parts": [
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c899-6a1c-bfff-a6bb8b3f6b8a"
+          }
+        },
+        "parent_config": null,
+        "values": {
+          "messages": [],
+          "files": {}
+        },
+        "metadata": {
+          "source": "input",
+          "step": -1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              0,
+              1
+            ],
+            "files": [
+              0,
+              1
+            ]
+          }
+        },
+        "next": [
+          "__start__"
+        ],
+        "tasks": [
+          {
+            "id": "861d16e7-cf14-8d22-913d-268538a3a3f3",
+            "name": "__start__",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Input topic:\nagent SDKs",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:1"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c938-6a8b-8000-5a97ec252d5e"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c899-6a1c-bfff-a6bb8b3f6b8a"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 0,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              2
+            ],
+            "files": [
+              1,
+              2
+            ]
+          }
+        },
+        "next": [
+          "PatchToolCallsMiddleware.before_agent"
+        ],
+        "tasks": [
+          {
+            "id": "8b134e42-f8a0-913f-3363-8dbe4c4bc1fc",
+            "name": "PatchToolCallsMiddleware.before_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "PatchToolCallsMiddleware.before_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c97a-6fb9-8001-c448ad4eb7e6"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c938-6a8b-8000-5a97ec252d5e"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              3
+            ],
+            "files": [
+              1,
+              3
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "983585b6-9001-f6b7-186e-63ea873797f7",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c9b1-6e63-8002-e1e9d2ae3e98"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c97a-6fb9-8001-c448ad4eb7e6"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 2,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              4
+            ],
+            "files": [
+              1,
+              4
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "ff7c4765-a2ab-6994-5fca-05fd70614eaf",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c9da-6fec-8003-b7e24b5abc18"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c9b1-6e63-8002-e1e9d2ae3e98"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 3,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              5
+            ],
+            "files": [
+              1,
+              5
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "70c53301-6e50-119e-6a1b-0149fce17bdc",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+          "tool_calls": [
+            {
+              "name": "submit_output",
+              "args": {
+                "output": "sdks",
+                "stated": {},
+                "value": {
+                  "sdk_count": 1,
+                  "sdks": [
+                    {
+                      "name": "x",
+                      "version": "1"
+                    }
+                  ]
+                }
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "submit_output",
+              "args": "{\"output\": \"sdks\", \"stated\": {}, \"value\": {\"sdk_count\": 1, \"sdks\": [{\"name\": \"x\", \"version\": \"1\"}]}}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:70c53301-6e50-119e-6a1b-0149fce17bdc",
+          "checkpoint_ns": "model:70c53301-6e50-119e-6a1b-0149fce17bdc",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 40,
+            "total_tokens": 160
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:70c53301-6e50-119e-6a1b-0149fce17bdc",
+          "checkpoint_ns": "model:70c53301-6e50-119e-6a1b-0149fce17bdc",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Input topic:\nagent SDKs",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:1"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+            "tool_calls": [
+              {
+                "name": "submit_output",
+                "args": {
+                  "output": "sdks",
+                  "stated": {},
+                  "value": {
+                    "sdk_count": 1,
+                    "sdks": [
+                      {
+                        "name": "x",
+                        "version": "1"
+                      }
+                    ]
+                  }
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 40,
+              "total_tokens": 160
+            }
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-ca17-6bb3-8004-1c5f5e00ccc0"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-c9da-6fec-8003-b7e24b5abc18"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 4,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              6
+            ],
+            "files": [
+              1,
+              6
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "4d8cd600-7594-a43b-0516-11de8b0b9df3",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-ca53-6f39-8005-f92d5cefbe59"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-ca17-6bb3-8004-1c5f5e00ccc0"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 5,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              7
+            ],
+            "files": [
+              1,
+              7
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "607a9d63-ae99-62a1-e87e-9ce5dd25bd32",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "recorded",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "submit_output",
+          "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+          "tool_call_id": "call_1_0",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+          "langgraph_step": 6,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:607a9d63-ae99-62a1-e87e-9ce5dd25bd32"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Input topic:\nagent SDKs",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:1"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+            "tool_calls": [
+              {
+                "name": "submit_output",
+                "args": {
+                  "output": "sdks",
+                  "stated": {},
+                  "value": {
+                    "sdk_count": 1,
+                    "sdks": [
+                      {
+                        "name": "x",
+                        "version": "1"
+                      }
+                    ]
+                  }
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 40,
+              "total_tokens": 160
+            }
+          },
+          {
+            "content": "recorded",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "submit_output",
+            "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-caba-686b-8006-a76015821d38"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-ca53-6f39-8005-f92d5cefbe59"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 6,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              8
+            ],
+            "files": [
+              1,
+              8
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "9c4935bf-c745-4bef-7add-1fc1c6b1b5a8",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-cafd-6f1f-8007-20c9f5d5583b"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-caba-686b-8006-a76015821d38"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 7,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              9
+            ],
+            "files": [
+              1,
+              9
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "02fcaa9f-d699-8800-0128-4b134145d474",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": {
+          "jump_to": "end"
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Input topic:\nagent SDKs",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:1"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+            "tool_calls": [
+              {
+                "name": "submit_output",
+                "args": {
+                  "output": "sdks",
+                  "stated": {},
+                  "value": {
+                    "sdk_count": 1,
+                    "sdks": [
+                      {
+                        "name": "x",
+                        "version": "1"
+                      }
+                    ]
+                  }
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 40,
+              "total_tokens": 160
+            }
+          },
+          {
+            "content": "recorded",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "submit_output",
+            "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "jump_to": "end",
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-cb25-6e71-8008-82e6ab8ebdd7"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-cafd-6f1f-8007-20c9f5d5583b"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "jump_to": "end",
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 8,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              10
+            ],
+            "files": [
+              1,
+              10
+            ]
+          }
+        },
+        "next": [
+          "_ParentNotifierMiddleware.after_agent"
+        ],
+        "tasks": [
+          {
+            "id": "0eaddf2b-5f89-806b-1fac-1f1aacf1a8a7",
+            "name": "_ParentNotifierMiddleware.after_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "_ParentNotifierMiddleware.after_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-cb4b-6ff8-8009-691297cfe5b6"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "5bacd91b-32ff-57ba-a261-84c9c227f17d",
+            "checkpoint_id": "1f1eed88-cb25-6e71-8008-82e6ab8ebdd7"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Input topic:\nagent SDKs",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "sdks",
+                    "stated": {},
+                    "value": {
+                      "sdk_count": 1,
+                      "sdks": [
+                        {
+                          "name": "x",
+                          "version": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 40,
+                "total_tokens": 160
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "bcdc58ac-874e-4448-ba78-c941b9f4a942",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 9,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              11
+            ],
+            "files": [
+              1,
+              11
+            ]
+          }
+        },
+        "next": [],
+        "tasks": []
+      }
+    }
+  ],
+  "model_requests": [
+    [
+      {
+        "content": "List the agent SDKs released for the topic, with their versions.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "Input topic:\nagent SDKs",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:1"
+      }
+    ]
+  ],
+  "model_replies": [
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+          "tool_calls": [
+            {
+              "name": "submit_output",
+              "args": {
+                "output": "sdks",
+                "stated": {},
+                "value": {
+                  "sdk_count": 1,
+                  "sdks": [
+                    {
+                      "name": "x",
+                      "version": "1"
+                    }
+                  ]
+                }
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "submit_output",
+              "args": "{\"output\": \"sdks\", \"stated\": {}, \"value\": {\"sdk_count\": 1, \"sdks\": [{\"name\": \"x\", \"version\": \"1\"}]}}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:5bacd91b-32ff-57ba-a261-84c9c227f17d:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 40,
+            "total_tokens": 160
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "key": "session_started:1/1",
+      "kind": "session_started",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 1,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "pin": "0.7.43",
+        "model": "model:log-completeness@1",
+        "provider": "provider:deep_agents",
+        "tools_hash": "sha256:53c06eece84858fd4b9e81cdad67227ef19fe26d21ede1c918bed21f3eb7cf2b",
+        "composition_hash": "sha256:d3bb86914f5b4ba91e7288ce94ba35b6d0f4c8a9e7ae1aaaf2c7a770e6cd532e",
+        "instruction_hash": "sha256:c2aa1e01e715acee39b70c1552fa903de699d3348c2046ffb4a6cab85229797b",
+        "configuration_hash": "sha256:7efefb792e25699adcd68e446735533a05bbcb15a1e4f6e9700b41ac6a0e5312"
+      },
+      "body": {
+        "hash": "sha256:c38f6d2b72545bb2d3d474db29d482e78981c0f5fdd09f6c4762c791205c8e87",
+        "size": 3764,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJtb2RlbCI6Im1vZGVsOmxvZy1jb21wbGV0ZW5lc3NAMSIsInBpbnMiOnsiZGVlcGFnZW50cyI6IjAuNy40MyIsImxhbmdjaGFpbiI6IjEuNS4yIiwibGFuZ2NoYWluLWNvcmUiOiIxLjguNSIsImxhbmdjaGFpbi1vcGVuYWkiOiIxLjguNSIsImxhbmdncmFwaCI6IjEuMi4yNCIsImxhbmdncmFwaC1jaGVja3BvaW50IjoiNC4zLjIiLCJsYW5nZ3JhcGgtcHJlYnVpbHQiOiIxLjEuMyJ9LCJwbGFjZW1lbnRzIjpbeyJoYXNoIjoic2hhMjU2OmMyYWExZTAxZTcxNWFjZWUzOWI3MGMxNTUyZmE5MDNkZTY5OWQzMzQ4YzIwNDZmZmI0YTZjYWI4NTIyOTc5N2IiLCJwYXJ0IjoiaW5zdHJ1Y3Rpb24iLCJ3aGVyZSI6InN5c3RlbV9wcm9tcHQifSx7Imhhc2giOiJzaGEyNTY6NDkwOTA4YjRmNjhkOWU2ZjljMDI2NTQ1ODk4OTJiMTU5MGIyMTI3NmQ1YjEyNTJlNmViM2E5MDNiNDFmNGNlYSIsInBhcnQiOiJ0b29sOmxzIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo0ZmI2ZGM1ZWI2MWVjYWM1ODJjOTUyNTNiZjRiOGM2ZjdhMGUxYWNlMmU3ZTA1MmRlYTNkYmNmMWNiNzJjMWE1IiwicGFydCI6InRvb2w6cmVhZF9maWxlIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo2MzUwN2FiMjJkMmY0N2E4YTZjMmYwOTNhMThiY2RhOWI0MDE4OTc4NjIyOWEyYzdkZDMyNjZjMDExYmZlMGNkIiwicGFydCI6InRvb2w6d3JpdGVfZmlsZSIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6OWVlNDM4M2Q0MDZjMzEyMDY5M2Y0NzUwYmFmYmJhOWY4ZTZjYTVlMjA1ZDMwODc4ZTk4MDQ2NWYxYTUyZTlhZiIsInBhcnQiOiJ0b29sOmVkaXRfZmlsZSIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6ZTlkMzE1MWUwMGI3YmMyMTIxOWFmNTdjMjgzMDE3MjU0MDdjNWE1NzMyYzhjODdkZDdmYTc3YzQ0NjdiNDAwZSIsInBhcnQiOiJ0b29sOmRlbGV0ZSIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6NDdjZGRkZDlkMzUxMjg4N2ZmZGQ4MmI2YjQ2Nzc0OGY1ZDhmYmQyN2U4ZTdkNzM0MjhkNjU2M2YzNDhiNTdmNCIsInBhcnQiOiJ0b29sOmdsb2IiLCJ3aGVyZSI6InRvb2xzIn0seyJoYXNoIjoic2hhMjU2OmEwOWY5Y2U0MDQ4NTI4YjhkNmIwNThiMjViMzhhZmNmYjI5NjE0YTZkZGMwZTdkZGM1ZGI2ODVjNGIwYmJmYjciLCJwYXJ0IjoidG9vbDpncmVwIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo3MGVjMWE1MzViZjIwY2Q5M2YzMjY4NjBkZmNkZjA5Mzk3ZTFhYWYwYTJmYmViYjY0MzQyYzE1ZjhiY2M2Nzg4IiwicGFydCI6InRvb2w6c3VibWl0X291dHB1dCIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6NzUxNGFhNWU5YWU1NjJjN2QyNmMwYjcwMTViYzU1ZmU4ZDI1ODlhZjVmZTE5MmQ4ZTMzZGU4NGI1NDQ3MzBiMyIsInBhcnQiOiJtaWRkbGV3YXJlOkZpbGVzeXN0ZW1NaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmZmZmRmN2I5ZWQ1YjZhYzk3MDg5ZjUyZTg5ZjcyZDlkY2EyYWYwMzJlNDkxOGVlOWMzY2UwNzg0NTI4OTYyMzQiLCJwYXJ0IjoibWlkZGxld2FyZTpfUGFyZW50Tm90aWZpZXJNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OjU3ZDYwM2JhYTZkOGU1YmI4ZjJiOWJhNjNlMzE1M2NkMzMwZmZlOTg4Yjk1YTJhNjFhZDk3YjU4ZWJmNzZiZjMiLCJwYXJ0IjoibWlkZGxld2FyZTpTdW1tYXJpemF0aW9uTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjphMzczNTZhNjljODc1NzU2MDFjZWYyZTNjMzcwMTZmMWU2ZTZiN2QxZjgwNTM5ZTIyOGU4YjJjNzM5Njg4MWI2IiwicGFydCI6Im1pZGRsZXdhcmU6UGF0Y2hUb29sQ2FsbHNNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmVjM2VlZTg3N2Q5Nzc1NGE5YTM0MGE5NWM5ZjJkNWE1NWE5YWJlM2U4MmM5ZDgzNTU4OWU4MWY0NGFiMGIxOGUiLCJwYXJ0IjoibWlkZGxld2FyZTpDb21tYW5kQm91bmRhcnlNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OjVlODBhNThkNTU4NzgxMTljNTFjMjhiYWZmMjVjZDVmYzQwZGYzN2VhYWMxYjk1M2U2OTI5ZWEyM2JjNjdkYjQiLCJwYXJ0IjoibWlkZGxld2FyZTpSZWNvcmRlck1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6YTA2YjAzZmYwZmYxZGY2OTg0MWRjNGY2OGQwZTEzYTg5ODMxMDJjMDVjYWNjMGZlNTk0MjVkY2QzNDJhNjVlYSIsInBhcnQiOiJtaWRkbGV3YXJlOkJ1ZGdldE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6M2I1YmU5YTY1ZDk5MmVkOTg3MTFiMmUyZjkzNjBmYjFkZjE4MGE0NTgxMWFjMzE5ODA4MDYzMzEwNTU4OTkwOCIsInBhcnQiOiJtaWRkbGV3YXJlOlRvb2xBcHByb3ZhbE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6NWY1MWZjMjIwYTUxYjdkODAzMDEyY2I1ZmNhZWMwMmEwNDRlMmU3YWI3Y2JlYTI5MWUwMmY0NGIxZjE0MDVhZSIsInBhcnQiOiJtaWRkbGV3YXJlOlN1YmFnZW50Q2VpbGluZ01pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6ODg5MGZmZDUxMTY2YWUxN2IwZmU5OWIwODU1MDVjNmFlMGE0NzAzM2E5MTMwNmZkMWY5Yzg2NTFmNGMwY2Q0YyIsInBhcnQiOiJtaWRkbGV3YXJlOlN1Ym1pdE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6N2E2N2U0YzY4YzA5MTZmNzkwODRhZWM1MTJmOGYyNzgyOTZmZDMxMzQwY2Y5M2QxYzgyODZkZWMxNjM4ZjYxYSIsInBhcnQiOiJtaWRkbGV3YXJlOlNjcmlwdEhvbGRNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmE2ZjM4ZTNjZTEzYTVhOTY4MTMzNTZiODk1NWMyNGQzMjk4MDI1Y2VmOTBhYmM4NjllMGY5ODRhNjgxOWM5YWEiLCJwYXJ0IjoibWlkZGxld2FyZTpBbnRocm9waWNQcm9tcHRDYWNoaW5nTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjpiOWQ2ZGU5OWMzNDM2NjNlMTE1ODEyMmJhZTE3NTM2NGQyNmVhM2FiNzZmMjAyMzZjNTE5ZTMxYzI0OGFlN2ZjIiwicGFydCI6Im1pZGRsZXdhcmU6VW5zdXBwb3J0ZWRDb250ZW50TWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1Njo4Yzk1ZTIzYTc4YTNhZTA2OGQ4MGE0NmE2NDhkZmYxYzg3YjFkOGM3YTVhMWZiNDIwNjQ1YjVlM2Y2NWIwOTFkIiwicGFydCI6Im1pZGRsZXdhcmU6TW9kZWxSZWZ1c2FsTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjplNzgxNWVlYzlhZGFiMjA5NDA2YTVhNTFjNzBlZDQ4NDE5ZmM3NzZhM2FhYmM5OGY5YzUxYjc4NDM4MGE5ZDA5IiwicGFydCI6Im1vZGVsIiwid2hlcmUiOiJtb2RlbCJ9LHsiaGFzaCI6InNoYTI1Njo4Y2M4YjAyZDM5MjU2ZmE2YzRjM2NiZTVhYjQ1ODJkNjU4MGU2NjQ2ZDIzYjllNzYyYTQwOWIwYTYyMjIyZWVkIiwicGFydCI6Imhhcm5lc3NfcHJvZmlsZSIsIndoZXJlIjoiaGFybmVzc19wcm9maWxlIn0seyJoYXNoIjoic2hhMjU2OmJjY2M0YjI2N2ZjNzQ3M2FlY2MzMzgyMWJlMDFmZjNjZWJkZDNlY2U0YjM0ODI5ODIzMjZjYjBiYTQ3YjE3ZjIiLCJwYXJ0IjoiYmFja2VuZCIsIndoZXJlIjoiYmFja2VuZCJ9XX0=",
+      "excerpt": "{\"model\":\"model:log-completeness@1\",\"pins\":{\"deepagents\":\"0.7.43\",\"langchain\":\"1.5.2\",\"langchain-core\":\"1.8.5\",\"langchain-openai\":\"1.8.5\",\"langgraph\":\"1.2.24\",\"langgraph-checkpoint\":\"4.3.2\",\"langgraph-prebuilt\":\"1.1.3\"},\"placements\":[{\"hash\":\"sha256:c2aa1e01e715acee39b70c1552fa903de699d3348c2046ffb4a6cab85229797b\",\"part\":\"instruction\",\"where\":\"system_prompt\"},{\"hash\":\"sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea\",\"part\":\"tool:ls\",\"where\":\"tools\"},{\"hash\":\"sha256:4fb6dc",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "plan_delivered:1/1/sha256:d1b2d85aadc4fd7a4ef45bd3e99f4b8a39f9ec13e0a6c846ab9f5240417bbc57",
+      "kind": "plan_delivered",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 2,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "items": 1
+      },
+      "body": {
+        "hash": "sha256:d1b2d85aadc4fd7a4ef45bd3e99f4b8a39f9ec13e0a6c846ab9f5240417bbc57",
+        "size": 283,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:opening:1:1",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 3,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "role": "system",
+        "chars": 23,
+        "message_id": "mc:opening:1:1"
+      },
+      "body": {
+        "hash": "sha256:c8aded094bc8ed981cfcbeb7c373b4f1ce25183a4c041bb63739fb5e62f391fc",
+        "size": 23,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-0>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 4,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": -1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-0>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-1>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 5,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 0,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-1>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-2>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 6,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-2>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-3>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 7,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 2,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-3>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-4>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 8,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 3,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-4>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:1//4/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 9,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 4,
+        "model": "model:log-completeness@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:53c06eece84858fd4b9e81cdad67227ef19fe26d21ede1c918bed21f3eb7cf2b",
+        "duration_ms": "<elapsed>",
+        "history_last": "mc:opening:1:1",
+        "input_tokens": 120,
+        "finish_reason": "tool_calls",
+        "history_count": 1,
+        "output_tokens": 40,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 120
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_1_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 10,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "submit_output",
+        "status": "ok",
+        "call_id": "call_1_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:3e85f5dc9cff9258b503c6f6dbdae45b5788071baaf27dd5c35e91c603ededa2",
+        "size": 123,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsib3V0cHV0Ijoic2RrcyIsInN0YXRlZCI6e30sInZhbHVlIjp7InNka19jb3VudCI6MSwic2RrcyI6W3sibmFtZSI6IngiLCJ2ZXJzaW9uIjoiMSJ9XX19LCJyZXN1bHQiOiJyZWNvcmRlZCJ9",
+      "excerpt": "{\"arguments\":{\"output\":\"sdks\",\"stated\":{},\"value\":{\"sdk_count\":1,\"sdks\":[{\"name\":\"x\",\"version\":\"1\"}]}},\"result\":\"recorded\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:1",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 11,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:1"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-5>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 12,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 4,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-5>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-6>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 13,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 5,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-6>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "submission:call_1_0",
+      "kind": "output_submitted",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 14,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "name": "sdks",
+        "facts": {
+          "sdk_count": 1
+        }
+      },
+      "body": {
+        "hash": "sha256:66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc",
+        "size": 51,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-7>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 15,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 6,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-7>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-8>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 16,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 7,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-8>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-9>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 17,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 8,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-9>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-10>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 18,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 9,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-10>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": true,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "session_ended:1/1",
+      "kind": "session_ended",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:1",
+      "seq": 19,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "gap": [],
+        "owed": [],
+        "complete": true,
+        "gap_count": 0,
+        "settlement": "complete"
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    }
+  ]
+}

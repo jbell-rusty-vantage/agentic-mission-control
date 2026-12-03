@@ -10,6 +10,30 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-13 · Recover interrupted work and read its record
+
+The first recovery proof killed the work process after scan's first model reply in F0 run
+`8408140b-f104-57d6-af5f-6ad2bb4fa88d`. The run completed and was accepted. A paged
+`missionctl list_entries` read found one row for each key and the original model call reopened once.
+The bytes returned by `missionctl open` matched the submitted SDK report's SHA-256,
+`66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc`.
+
+The release table qualifies nine Deep Agents 0.7.43 cells. Each has a
+[recorded session](../tests/conformance/deep_agents/) and
+[release evidence](../src/mission_control/domain/search/table_data/evidence/deep_agents/).
+The compiler and launch walks use that table directly. Its version is
+`sha256:838c85579e952aa630fbdd07a193385c5fdd02264c42e13cb042f88413c8daf0`.
+The change produces new plan seals. F1's accepted plan was
+`sha256:1cd68d558d13e2afd81fe5c3e2365842d921347a8100a1a3c80235f5c94ac007`.
+Its rejected-path plan was
+`sha256:1ecdb73badf0d5b57b51069292c1e38777fad2d35802761d23458d597173bff5`.
+Both ran to completion with the scripted model. Reference placement is unworkable on this release
+because `open_reference` and `inline_ceiling` have documented proof only.
+
+The step-1 gate belongs to MCB-7. MCB-14 requires that gate and MCB-13, and owns the first
+paid run. The MCB-13 walks used a disposable installation and made zero paid model calls.
+[Source issue](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/blob/main/interviews/specs/issues/06-provider-port-and-deep-agents-adapter/MCB-13-the-walks-and-the-cells-qualified.md) · [OVE-256](https://linear.app/overtonbell/issue/OVE-256)
+
 ## MCB-6 landed, and the old code deleted · 2026-12-02
 
 **MCB-6** (OVE-249), the build protocol's enforcers and commands, sat uncommitted on `c91b7c2` since 2026-12-01. At

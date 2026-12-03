@@ -168,7 +168,13 @@ class AgentUnitWorkflow:
         return s
 
     async def closing(self, u: UnitStart, s: SessionState, settle: SettlementClass) -> None:
-        task = asyncio.create_task(self.close(u, s, settle))
+        closing = self.close(u, s, settle)
+        try:
+            task = asyncio.create_task(closing)
+        except BaseException:
+            # Temporal can evict a cached workflow before its loop accepts a new task.
+            closing.close()
+            raise
         while not task.done():
             try:
                 await asyncio.shield(task)

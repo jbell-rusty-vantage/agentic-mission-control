@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import time
 from collections import defaultdict
@@ -15,7 +16,6 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 import httpx
@@ -136,6 +136,15 @@ def open_text(walk, run_id, line, limit=8000, redacted=False):
 
 
 def read_f0(walk, run_id):
+    for operation, address, reason in (
+        ("open", "not//an/address", "not_entry"),
+        ("open", "scan/attempt:1/session:1", "not_entry"),
+        ("list_entries", "not//an/address", "grammar"),
+        ("list_entries", "scan/attempt:1/session:1/entry:1", "entry_address"),
+    ):
+        response = walk.request(operation, {"run_id": run_id, "address": address})
+        (refusal,) = response.json()["refusals"]
+        assert (refusal["code"], refusal["reason"]) == ("ADDRESS_INVALID", reason)
     result = list(pages(walk, run_id))
     sessions = ["scan/attempt:1/session:1", "summarize/attempt:1/session:1"]
     assert result[0]["sessions"] == sessions and result[0]["sessions_more"] == 0
@@ -158,9 +167,23 @@ def read_f0(walk, run_id):
         assert all(line[field] is None for field in ("data_class", "level", "terms"))
         facts = set(line["facts"])
         assert {f.name for f in spec.facts if f.required} <= facts <= {f.name for f in spec.facts}
-        parts = tuple(unquote(p) for p in line["key"].split(":", 1)[1].split("/"))
-        assert key_text(line["kind"], parts) == line["key"]
     for group in by_session.values():
+        (submission,) = [
+            r["facts"]["call_id"]
+            for r in group
+            if r["kind"] == "tool_call" and r["facts"]["tool"] == "submit_output"
+        ]
+        for line in group:
+            (names,) = ENTRY_KINDS[line["kind"]].key_parts
+            fields = {"attempt": 1, "session": 1, "call_id": submission, **line["facts"]}
+            if line["kind"] == "point":
+                handle = fields["handle"]
+                fields.update(
+                    namespace=handle["checkpoint_ns"], checkpoint_id=handle["checkpoint_id"]
+                )
+            if line["kind"] == "plan_delivered":
+                fields["delivery_hash"] = line["body"]["hash"]
+            assert key_text(line["kind"], tuple(fields[name] for name in names)) == line["key"]
         assert [row["seq"] for row in group] == list(range(1, len(group) + 1))
         assert len({row["key"] for row in group}) == len(group)
         assert [r["kind"] for r in group[:2]] == ["session_started", "plan_delivered"]
@@ -350,8 +373,15 @@ def interrupted_storage(walk, folder):
     with log.open("rb") as file:
         file.seek(before)
         text = file.read().decode(errors="replace")
-    assert f"session body not kept key={tool['key']} hash={tool['body']['hash']}" in text
-    assert all(f"S3 PutObject try={n} fault=" in text for n in (1, 2, 3))
+    diagnostic = (
+        f"session body not kept key={tool['key']} hash={tool['body']['hash']} "
+        f"size={tool['body']['size']} error=StoreUnavailable"
+    )
+    assert text.count(diagnostic) == 1
+    retries = re.findall(
+        r"S3 PutObject try=([123]) fault=\w+ response=\S+ ms=\d+", text[: text.index(diagnostic)]
+    )
+    assert retries[-3:] == ["1", "2", "3"]
 
 
 def long_log(walk, run_id):

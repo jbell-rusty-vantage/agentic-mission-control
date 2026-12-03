@@ -1,0 +1,3581 @@
+{
+  "pin": "0.7.43",
+  "stream_parts": [
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-73af-6912-bfff-094ddb78484c"
+          }
+        },
+        "parent_config": null,
+        "values": {
+          "messages": [],
+          "files": {}
+        },
+        "metadata": {
+          "source": "input",
+          "step": -1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              0,
+              1
+            ],
+            "files": [
+              0,
+              1
+            ]
+          }
+        },
+        "next": [
+          "__start__"
+        ],
+        "tasks": [
+          {
+            "id": "b834acde-c545-74f4-8661-a1f1ff561470",
+            "name": "__start__",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12805"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-73c7-6b4b-8000-e980a3746f86"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-73af-6912-bfff-094ddb78484c"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 0,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              2
+            ],
+            "files": [
+              1,
+              2
+            ]
+          }
+        },
+        "next": [
+          "PatchToolCallsMiddleware.before_agent"
+        ],
+        "tasks": [
+          {
+            "id": "3e5ee07c-2332-5648-7aee-655839e79b8a",
+            "name": "PatchToolCallsMiddleware.before_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "PatchToolCallsMiddleware.before_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7401-60fd-8001-7c79ce823f66"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-73c7-6b4b-8000-e980a3746f86"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              3
+            ],
+            "files": [
+              1,
+              3
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "b22052de-f0d5-9eb2-fbde-0770761a6b96",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7424-627f-8002-72c5a3027395"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7401-60fd-8001-7c79ce823f66"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 2,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              4
+            ],
+            "files": [
+              1,
+              4
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "b9ba053d-9ede-78a5-d505-12a08a237c5e",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7442-6dba-8003-34ba693cf4d5"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7424-627f-8002-72c5a3027395"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 3,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              5
+            ],
+            "files": [
+              1,
+              5
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "143ae040-86a4-c70d-1537-e2a2bb98ddce",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "args": {
+                "file_path": "/report",
+                "content": "artifact"
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "write_file",
+              "args": "{\"file_path\": \"/report\", \"content\": \"artifact\"}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:143ae040-86a4-c70d-1537-e2a2bb98ddce",
+          "checkpoint_ns": "model:143ae040-86a4-c70d-1537-e2a2bb98ddce",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:143ae040-86a4-c70d-1537-e2a2bb98ddce",
+          "checkpoint_ns": "model:143ae040-86a4-c70d-1537-e2a2bb98ddce",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12805"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+            "tool_calls": [
+              {
+                "name": "write_file",
+                "args": {
+                  "file_path": "/report",
+                  "content": "artifact"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7471-6887-8004-5ed7b37662a1"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7442-6dba-8003-34ba693cf4d5"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 4,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              6
+            ],
+            "files": [
+              1,
+              6
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "c9fa6e9b-2c74-cd05-d5e9-09deebd95fa4",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-74ab-6494-8005-105f6056e0e4"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7471-6887-8004-5ed7b37662a1"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 5,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              7
+            ],
+            "files": [
+              1,
+              7
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "76cfbd15-1567-04b0-1104-e56ad76db28f",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "Updated file /report",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "write_file",
+          "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+          "tool_call_id": "call_1_0",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+          "langgraph_step": 6,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:76cfbd15-1567-04b0-1104-e56ad76db28f"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          },
+          "messages": [
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12805"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+            "tool_calls": [
+              {
+                "name": "write_file",
+                "args": {
+                  "file_path": "/report",
+                  "content": "artifact"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Updated file /report",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "write_file",
+            "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "files": {
+          "/report": {
+            "content": "artifact",
+            "encoding": "utf-8",
+            "created_at": "2026-12-03T05:01:52.243981+00:00",
+            "modified_at": "2026-12-03T05:01:52.243981+00:00"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-74d1-6df4-8006-044bdd7c4f1d"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-74ab-6494-8005-105f6056e0e4"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 6,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              8
+            ],
+            "files": [
+              2,
+              8
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "ffdb4749-f596-2f69-beba-de62a97189c9",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-74ff-607d-8007-bdcd2f758b61"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-74d1-6df4-8006-044bdd7c4f1d"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 7,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              9
+            ],
+            "files": [
+              2,
+              9
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "17d92a45-c43f-07a8-bd3a-5d8585707613",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-751e-6a18-8008-070ae2a33e84"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-74ff-607d-8007-bdcd2f758b61"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 8,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              10
+            ],
+            "files": [
+              2,
+              10
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "74dddc7c-2d77-a59d-9378-948071f4d421",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+          "tool_calls": [
+            {
+              "name": "submit_output",
+              "args": {
+                "output": "file_12800",
+                "value": "/report",
+                "stated": {}
+              },
+              "id": "call_2_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "submit_output",
+              "args": "{\"output\": \"file_12800\", \"value\": \"/report\", \"stated\": {}}",
+              "id": "call_2_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+          "langgraph_step": 9,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:74dddc7c-2d77-a59d-9378-948071f4d421",
+          "checkpoint_ns": "model:74dddc7c-2d77-a59d-9378-948071f4d421",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+          "langgraph_step": 9,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:74dddc7c-2d77-a59d-9378-948071f4d421",
+          "checkpoint_ns": "model:74dddc7c-2d77-a59d-9378-948071f4d421",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12805"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+            "tool_calls": [
+              {
+                "name": "write_file",
+                "args": {
+                  "file_path": "/report",
+                  "content": "artifact"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Updated file /report",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "write_file",
+            "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+            "tool_calls": [
+              {
+                "name": "submit_output",
+                "args": {
+                  "output": "file_12800",
+                  "value": "/report",
+                  "stated": {}
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {
+          "/report": {
+            "content": "artifact",
+            "encoding": "utf-8",
+            "created_at": "2026-12-03T05:01:52.243981+00:00",
+            "modified_at": "2026-12-03T05:01:52.243981+00:00"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7549-63d3-8009-9d55c280df9b"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-751e-6a18-8008-070ae2a33e84"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 9,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              11
+            ],
+            "files": [
+              2,
+              11
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "57fc9ba0-e4d0-0923-c5bd-49e18cc56423",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-757c-606b-800a-954631cae898"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7549-63d3-8009-9d55c280df9b"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 10,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              12
+            ],
+            "files": [
+              2,
+              12
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "c7e91abf-d64f-e140-7c3c-8bf45d1f6aad",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "recorded",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "submit_output",
+          "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+          "tool_call_id": "call_2_0",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+          "langgraph_step": 11,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:c7e91abf-d64f-e140-7c3c-8bf45d1f6aad"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12805"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+            "tool_calls": [
+              {
+                "name": "write_file",
+                "args": {
+                  "file_path": "/report",
+                  "content": "artifact"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Updated file /report",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "write_file",
+            "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+            "tool_calls": [
+              {
+                "name": "submit_output",
+                "args": {
+                  "output": "file_12800",
+                  "value": "/report",
+                  "stated": {}
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "recorded",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "submit_output",
+            "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+            "tool_call_id": "call_2_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "files": {
+          "/report": {
+            "content": "artifact",
+            "encoding": "utf-8",
+            "created_at": "2026-12-03T05:01:52.243981+00:00",
+            "modified_at": "2026-12-03T05:01:52.243981+00:00"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-75f5-61df-800b-d3b7e2abb595"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-757c-606b-800a-954631cae898"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 11,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              13
+            ],
+            "files": [
+              2,
+              13
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "b5f0302b-c853-4d7c-3bf4-8fcf53716d58",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7621-626c-800c-c251120435d2"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-75f5-61df-800b-d3b7e2abb595"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 12,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              14
+            ],
+            "files": [
+              2,
+              14
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "163b8800-12ad-c868-18dd-c5650c251f88",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": {
+          "jump_to": "end"
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12805"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+            "tool_calls": [
+              {
+                "name": "write_file",
+                "args": {
+                  "file_path": "/report",
+                  "content": "artifact"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Updated file /report",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "write_file",
+            "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+            "tool_calls": [
+              {
+                "name": "submit_output",
+                "args": {
+                  "output": "file_12800",
+                  "value": "/report",
+                  "stated": {}
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "recorded",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "submit_output",
+            "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+            "tool_call_id": "call_2_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "jump_to": "end",
+        "files": {
+          "/report": {
+            "content": "artifact",
+            "encoding": "utf-8",
+            "created_at": "2026-12-03T05:01:52.243981+00:00",
+            "modified_at": "2026-12-03T05:01:52.243981+00:00"
+          }
+        }
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7648-6aad-800d-0131770d5dc1"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7621-626c-800c-c251120435d2"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "jump_to": "end",
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 13,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              15
+            ],
+            "files": [
+              2,
+              15
+            ]
+          }
+        },
+        "next": [
+          "_ParentNotifierMiddleware.after_agent"
+        ],
+        "tasks": [
+          {
+            "id": "4798c8e0-9a6c-de8a-28bb-2521949069bf",
+            "name": "_ParentNotifierMiddleware.after_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "_ParentNotifierMiddleware.after_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7670-67a5-800e-f27cf6525d14"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "028f47d1-e5fc-5448-a03c-e014e52b43fb",
+            "checkpoint_id": "1f1eed6a-7648-6aad-800d-0131770d5dc1"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "No inputs.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12805"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/report",
+                    "content": "artifact"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Updated file /report",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "file_12800",
+                    "value": "/report",
+                    "stated": {}
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "submit_output",
+              "id": "75e7156d-27a5-41ad-9147-c4d8e5bcbb66",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {
+            "/report": {
+              "content": "artifact",
+              "encoding": "utf-8",
+              "created_at": "2026-12-03T05:01:52.243981+00:00",
+              "modified_at": "2026-12-03T05:01:52.243981+00:00"
+            }
+          }
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 14,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              16
+            ],
+            "files": [
+              2,
+              16
+            ]
+          }
+        },
+        "next": [],
+        "tasks": []
+      }
+    }
+  ],
+  "model_requests": [
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "No inputs.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12805"
+      }
+    ],
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "No inputs.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12805"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+        "tool_calls": [
+          {
+            "name": "write_file",
+            "args": {
+              "file_path": "/report",
+              "content": "artifact"
+            },
+            "id": "call_1_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "Updated file /report",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "write_file",
+        "id": "0f5e29ea-b8d2-4a42-b384-ae4504f5f18d",
+        "tool_call_id": "call_1_0",
+        "artifact": null,
+        "status": "success"
+      }
+    ]
+  ],
+  "model_replies": [
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+          "tool_calls": [
+            {
+              "name": "write_file",
+              "args": {
+                "file_path": "/report",
+                "content": "artifact"
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "write_file",
+              "args": "{\"file_path\": \"/report\", \"content\": \"artifact\"}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    },
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+          "tool_calls": [
+            {
+              "name": "submit_output",
+              "args": {
+                "output": "file_12800",
+                "value": "/report",
+                "stated": {}
+              },
+              "id": "call_2_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "submit_output",
+              "args": "{\"output\": \"file_12800\", \"value\": \"/report\", \"stated\": {}}",
+              "id": "call_2_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:028f47d1-e5fc-5448-a03c-e014e52b43fb:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "key": "message:mc:opening:1:12805",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 1,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "role": "system",
+        "chars": 10,
+        "message_id": "mc:opening:1:12805"
+      },
+      "body": {
+        "hash": "sha256:d4c7a8cde10bf6f2f8f87d29fef63591c7d074d71e005c37152afa80b671e226",
+        "size": 10,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-0>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 2,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": -1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-0>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-1>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 3,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 0,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-1>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-2>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 4,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-2>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-3>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 5,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 2,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-3>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-4>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 6,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 3,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-4>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12805//4/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 7,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 4,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:d706eecde32542c89d1b4c3a7915cd5ba8082bb1b65ebc170dd6a337f5361df8",
+        "duration_ms": "<elapsed>",
+        "history_last": "mc:opening:1:12805",
+        "input_tokens": 0,
+        "finish_reason": "tool_calls",
+        "history_count": 1,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_1_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 8,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "write_file",
+        "status": "ok",
+        "call_id": "call_1_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:05eaf435f9b4c4051cc0d984f250f1e257740c784013d18974a5467faa69d093",
+        "size": 90,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsiY29udGVudCI6ImFydGlmYWN0IiwiZmlsZV9wYXRoIjoiL3JlcG9ydCJ9LCJyZXN1bHQiOiJVcGRhdGVkIGZpbGUgL3JlcG9ydCJ9",
+      "excerpt": "{\"arguments\":{\"content\":\"artifact\",\"file_path\":\"/report\"},\"result\":\"Updated file /report\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:1",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 9,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:1"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-5>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 10,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 4,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-5>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-6>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 11,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 5,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-6>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-7>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 12,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 6,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-7>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-8>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 13,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 7,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-8>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-9>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 14,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 8,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-9>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12805//9/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 15,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 9,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:d706eecde32542c89d1b4c3a7915cd5ba8082bb1b65ebc170dd6a337f5361df8",
+        "duration_ms": "<elapsed>",
+        "history_last": "<id-10>",
+        "input_tokens": 0,
+        "finish_reason": "tool_calls",
+        "history_count": 3,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_2_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 16,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "submit_output",
+        "status": "ok",
+        "call_id": "call_2_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:15201b331418474b0f2bc6d1f0b23ab364469487dd0e69a1258ac9d1fd655331",
+        "size": 87,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsib3V0cHV0IjoiZmlsZV8xMjgwMCIsInN0YXRlZCI6e30sInZhbHVlIjoiL3JlcG9ydCJ9LCJyZXN1bHQiOiJyZWNvcmRlZCJ9",
+      "excerpt": "{\"arguments\":{\"output\":\"file_12800\",\"stated\":{},\"value\":\"/report\"},\"result\":\"recorded\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:2",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 17,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:2"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-11>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 18,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 9,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-11>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-12>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 19,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 10,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-12>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "submission:call_2_0",
+      "kind": "output_submitted",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 20,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "name": "file_12800",
+        "facts": {}
+      },
+      "body": {
+        "hash": "sha256:c7c5c1d70c5dec4416ab6158afd0b223ef40c29b1dc1f97ed9428b94d4cadb1c",
+        "size": 8,
+        "media_type": "application/octet-stream",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-13>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 21,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 11,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-13>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-14>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 22,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 12,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-14>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-15>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 23,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 13,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-15>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-16>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12805",
+      "seq": 24,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 14,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-16>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    }
+  ]
+}

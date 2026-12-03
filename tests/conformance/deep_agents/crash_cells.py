@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 from uuid import UUID
@@ -31,7 +32,8 @@ async def snapshot(env, run):
         assert latest is not None
         sink = fixture.recorder.sink(unit, 1, provider="provider:deep_agents")
         return {
-            "checkpoint": latest.checkpoint["id"],
+            "checkpoint": latest.config["configurable"],
+            "checkpoint_time": latest.checkpoint["ts"],
             "messages": to_jsonable_python(await saved_messages(saver, config)),
             "files": await saved_files(saver, config),
             "gap": await fixture.adapter.history_gap(ref, sink),
@@ -43,7 +45,7 @@ def verify_crash(case, folder, before, after):
     old = json.loads((folder / "execution-1-1.json").read_bytes())
     new = json.loads((folder / "execution-1-2.json").read_bytes())
     assert old["class"] == "not_started"
-    assert new["point"]["checkpoint_id"] == before["checkpoint"]
+    assert new["point"] == before["checkpoint"]
     allowed = {
         "ac-2": {"at_point", "mid_turn"},
         "ac-3": {"mid_turn", "at_point", "ended_unobserved", "ended"},
@@ -51,13 +53,24 @@ def verify_crash(case, folder, before, after):
         "log-completeness": {"ended_unobserved"},
     }
     assert new["class"] in allowed[case], new["class"]
-    messages = {message["id"]: message for message in after["messages"]}
-    assert all(messages[m["id"]] == m for m in before["messages"])
+    assert after["messages"][: len(before["messages"])] == before["messages"]
+    assert len({m["id"] for m in after["messages"]}) == len(after["messages"])
+    if case == "ac-2":
+        assert len(old["model_requests"]) == len(new["model_requests"]) == 1
+        assert old["model_replies"] == new["model_replies"]
+    else:
+        assert len(old["model_requests"]) == 1 and not new["model_requests"]
     assert after["files"] == before["files"]
     assert not after["gap"]
     (end,) = [row for row in after["rows"] if row.kind == "session_ended"]
     assert end.facts["complete"] is True and end.facts["gap_count"] == 0
     if case == "log-completeness":
+        final = next(
+            row
+            for row in after["rows"]
+            if row.kind == "point" and row.facts["handle"] == before["checkpoint"]
+        )
+        assert final.filled_in and final.time == datetime.fromisoformat(before["checkpoint_time"])
         assert before["gap"] and set(before["gap"]) <= {
             row.key for row in after["rows"] if row.filled_in
         }
@@ -68,6 +81,12 @@ def verify_crash(case, folder, before, after):
     }
 
 
+def crash_inputs(cases):
+    from tests.acceptance.provider_resume_walks import crash_input
+
+    return {case: crash_input(case) for case in cases}
+
+
 def verify_crash_cells(*, record=False):
     from tests.acceptance.provider_resume_walks import HOLDS, crash_walk
 
@@ -75,6 +94,6 @@ def verify_crash_cells(*, record=False):
     for case in HOLDS:
         crash_walk(case, proofs=proofs)
     cases = {case: hold for case, hold in HOLDS.items() if case != "log-completeness"}
-    verify_cell("resume_session", cases, proofs["ac-2"], record=record)
+    verify_cell("resume_session", crash_inputs(cases), proofs["ac-2"], record=record)
     case = "log-completeness"
-    verify_cell("log_completeness", {case: HOLDS[case]}, proofs[case], record=record)
+    verify_cell("log_completeness", crash_inputs([case]), proofs[case], record=record)

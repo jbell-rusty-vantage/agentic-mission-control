@@ -1,0 +1,124 @@
+"""Exercise two concurrent executions of the same compiled, session-scoped graph."""
+
+import asyncio
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from tests.conformance.deep_agents.case_sets import submit
+
+from mission_control.adapters.providers.deep_agents import model_factory, script_hold
+from mission_control.adapters.providers.deep_agents.checkpoint_store import (
+    DriverSuperseded,
+    config_for,
+)
+from mission_control.adapters.providers.deep_agents.model_factory import ModelSettings
+from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN
+from mission_control.application.ports.provider_port import Composition, PointHandle
+from mission_control.domain.engine.canonical_json import hash_bytes
+from mission_control.domain.engine.sealed_plan import SealedPlan
+from mission_control.domain.launch.launch_types import StageStandIn, StandInItem, StandInOutput
+
+
+async def verify_two_drivers(fixture, session):
+    with TemporaryDirectory() as directory:
+        reply = submit("result", "finished")
+        reply["hold"] = {"name": "replied", "at": "after_model"}
+        model = {
+            "kind": "scripted",
+            "scripts": {"default": {"replies": [reply], "when_exhausted": "stop"}},
+        }
+        output = StandInOutput("result", "text", "text/plain", True, False, None, ())
+        cfg = StageStandIn(
+            "provider:deep_agents",
+            StandInItem("model:two-drivers@1", model),
+            "Return the requested result.",
+            (output,),
+        )
+        plan = SealedPlan(
+            fixture.unit.address, fixture.unit.attempt, (), hash_bytes(b"two drivers")
+        )
+        composition = Composition(cfg.instruction, (), None, 20000, plan.hash)
+        with patch.object(model_factory, "SETTINGS", ModelSettings(hold_dir=directory)):
+            spec = await fixture.adapter.materialize(
+                cfg,
+                composition,
+                None,
+                fixture.unit,
+                session,
+            )
+        one, two = fixture.context(cfg, session), fixture.context(cfg, session)
+        one.delivery = two.delivery = (await fixture.adapter.deliver(spec, plan)).document
+        two.driver = (1, 2)
+        saver = spec.native.checkpointer
+        checkpoints, refusals = [], []
+        held = {(1, 1): asyncio.Event(), (1, 2): asyncio.Event()}
+        wait = script_hold.wait_for_hold
+        put, writes = saver.aput, saver.aput_writes
+
+        async def observe_hold(directory, hold, at, tool=None):
+            if hold and hold.at == at:
+                held[CURRENT_RUN.get().ctx.driver].set()
+            await wait(directory, hold, at, tool)
+
+        async def observe_put(config, checkpoint, metadata, versions):
+            driver = saver._driver(config["configurable"])
+            try:
+                result = await put(config, checkpoint, metadata, versions)
+            except DriverSuperseded as exc:
+                refusals.append((driver, exc.__cause__.message))
+                raise
+            checkpoints.append((driver, checkpoint["id"]))
+            return result
+
+        async def observe_writes(config, values, task_id, task_path=""):
+            driver = saver._driver(config["configurable"])
+            try:
+                await writes(config, values, task_id, task_path)
+            except DriverSuperseded as exc:
+                refusals.append((driver, exc.__cause__.message))
+                raise
+
+        with (
+            patch.object(script_hold, "wait_for_hold", observe_hold),
+            patch.object(saver, "aput", observe_put),
+            patch.object(saver, "aput_writes", observe_writes),
+        ):
+            async with asyncio.timeout(90), asyncio.TaskGroup() as tasks:
+                old = tasks.create_task(fixture.adapter.drive(spec.ref, spec, one))
+                await held[one.driver].wait()
+                frontier = len(checkpoints)
+                new = tasks.create_task(fixture.adapter.drive(spec.ref, spec, two))
+                try:
+                    await held[two.driver].wait()
+                finally:
+                    await asyncio.to_thread(Path(directory, "replied.release").touch)
+        assert old.result().kind == "interrupted"
+        assert (new.result().kind, new.result().end) == ("ended", "complete")
+        assert refusals and set(refusals) == {(one.driver, "checkpoint_driver_superseded")}
+        assert {driver for driver, _ in checkpoints[frontier:]} == {two.driver}
+        rows = await fixture.entries(session)
+        assert len({row.key for row in rows}) == len(rows)
+        assert sum(row.kind == "output_submitted" for row in rows) == 1
+
+        # Use a returned fork ref against the real saver. Its claimed thread, recorded opening,
+        # and checkpoint writes must all belong to the new session.
+        source = new.result().point
+        assert isinstance(source, PointHandle)
+        with patch.object(model_factory, "SETTINGS", ModelSettings(hold_dir=directory)):
+            target = await fixture.adapter.materialize(
+                cfg, composition, None, fixture.unit, session + 1
+            )
+        fork = await fixture.adapter.resume_at(target, source, fork=True)
+        assert fork.handle["thread_id"] != target.ref.handle["thread_id"]
+        context = fixture.context(cfg, target.session)
+        context.delivery = (await fixture.adapter.deliver(target, plan)).document
+        result = await fixture.adapter.drive(fork, target, context)
+        assert (
+            result.kind == "ended" and result.point.handle["thread_id"] == fork.handle["thread_id"]
+        )
+        assert result.point.handle["checkpoint_id"] != source.handle["checkpoint_id"]
+        state = await target.native.aget_state(config_for(fork.handle["thread_id"]))
+        assert f"mc:opening:{fixture.unit.attempt}:{target.session}" in [
+            message.id for message in state.values["messages"]
+        ]

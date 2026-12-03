@@ -4,19 +4,26 @@ import asyncio
 import base64
 import hashlib
 import json
+import re
 import shutil
 import time
-from contextlib import nullcontext
+import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import UUID
 
 import yaml
 from tests.acceptance.engine_walk import configured, fixture_agent, launch, wait_for_end
 from tests.acceptance.launch_walk import MANIFESTS, LaunchWalk
 from tests.acceptance.process_crash import kill_worker
+from tests.acceptance.provider_walks import PACKAGE
 from tests.acceptance.test_01_architecture import missionctl, run_dev
 from tests.acceptance.test_03_manifest_and_compiler import FIXTURES, PROVIDERS
 from tests.acceptance.test_04_launch import database
+
+from mission_control.adapters.providers.deep_agents.checkpoint_store import thread_id
+from mission_control.application.authoring.provider_source import read_provider_table
+from mission_control.domain.engine.canonical_json import write_canonical
 
 SCAN = "scan/attempt:1/session:1"
 HOLDS = {
@@ -27,16 +34,26 @@ HOLDS = {
 }
 
 
-def _fixture(folder, case):
+def crash_input(case):
+    model = yaml.safe_load((FIXTURES / "seed_f0/model/default@1.yaml").read_bytes())
+    model["ref"] = f"model:{case}@1"
+    model["body"]["scripts"]["scan"]["replies"][0]["hold"] = HOLDS[case]
+    manifest = yaml.safe_load((MANIFESTS / "f0.yaml").read_bytes())
+    manifest["workflow"]["environment"]["model"] = model["ref"]
+    return {
+        "model": model,
+        "manifest": manifest,
+        "inputs": {"topic": "agent SDKs"},
+        "table_version": read_provider_table(PROVIDERS).version,
+    }
+
+
+def _fixture(folder, case, inputs):
     seed = folder / "seed"
     shutil.copytree(FIXTURES / "seed_f0", seed)
     path = seed / "model" / f"{case}@1.yaml"
-    item = yaml.safe_load((seed / "model/default@1.yaml").read_bytes())
-    item["ref"] = f"model:{case}@1"
-    item["body"]["scripts"]["scan"]["replies"][0]["hold"] = HOLDS[case]
-    path.write_text(yaml.safe_dump(item), encoding="utf-8")
-    manifest = yaml.safe_load((MANIFESTS / "f0.yaml").read_bytes())
-    manifest["workflow"]["environment"]["model"] = item["ref"]
+    path.write_text(yaml.safe_dump(inputs["model"]), encoding="utf-8")
+    manifest = inputs["manifest"]
     manifest_path = folder / "f0.yaml"
     manifest_path.write_text(yaml.safe_dump(manifest), encoding="utf-8")
     return seed, manifest_path
@@ -88,7 +105,7 @@ def _wait_open(walk, run, kind):
         time.sleep(0.25)
 
 
-def _read_output(run, row):
+def _read_body(run, row):
     fields = {"run_id": run, "address": row["address"]}
     output = bytearray()
     while True:
@@ -100,7 +117,45 @@ def _read_output(run, row):
             break
         fields["offset"] = page["next"]
     assert "sha256:" + hashlib.sha256(output).hexdigest() == row["body"]["hash"] == page["hash"]
-    assert json.loads(output) == {"sdks": [{"name": "x", "version": "1"}], "sdk_count": 1}
+    return bytes(output)
+
+
+def _check_both_sessions(walk, run, model):
+    whole = _entries(walk, run, "", cli=True)
+    with database(walk.env) as conn:
+        stored = conn.execute(
+            "SELECT address || '/entry:' || seq, key, position FROM mission_control.entry "
+            "WHERE run_id=%s ORDER BY position",
+            (run,),
+        ).fetchall()
+    assert [(row["address"], row["key"], row["position"]) for row in whole] == stored
+    units = _cli("list_units", {"run_id": run})["units"]
+    assert [(u["address"], u["status"], u["settlement"]) for u in units] == [
+        ("scan", "accepted", "complete"),
+        ("summarize", "accepted", "complete"),
+    ]
+    pins = tomllib.loads((PACKAGE / "pins.toml").read_text())["pins"]
+    outputs = {
+        "scan": write_canonical({"sdks": [{"name": "x", "version": "1"}], "sdk_count": 1}),
+        "summarize": b"One SDK: x, version 1.",
+    }
+    sessions = {}
+    for stage, output in outputs.items():
+        address = f"{stage}/attempt:1/session:1"
+        rows = _entries(walk, run, address, cli=True)
+        assert rows == [row for row in whole if row["address"].startswith(address + "/")]
+        assert rows[0]["kind"] == "session_started" and rows[-1]["kind"] == "session_ended"
+        config = json.loads(_read_body(run, rows[0]))
+        assert config["pins"] == pins and config["model"] == model and config["placements"]
+        assert all(
+            p["part"] and p["where"] and re.fullmatch(r"sha256:[0-9a-f]{64}", p["hash"])
+            for p in config["placements"]
+        )
+        (submitted,) = [r for r in rows if r["kind"] == "output_submitted"]
+        assert _read_body(run, submitted) == output
+        sessions[stage] = rows
+    assert sum(map(len, sessions.values())) == len(whole)
+    return sessions["scan"]
 
 
 def crash_walk(case, *, proofs=None):
@@ -110,13 +165,11 @@ def crash_walk(case, *, proofs=None):
     hold = HOLDS[case]["name"]
     with TemporaryDirectory() as directory:
         folder = Path(directory)
-        seed, manifest = _fixture(folder, case)
+        inputs = crash_input(case)
+        seed, manifest = _fixture(folder, case, inputs)
         release, reached = folder / (hold + ".release"), folder / (hold + ".reached")
-        with (
-            observe_worker(folder) if proofs is not None else nullcontext(),
-            configured(seed, folder),
-        ):
-            walk = LaunchWalk(manifest, {"topic": "agent SDKs"}, fixture_agent())
+        with observe_worker(folder), configured(seed, folder):
+            walk = LaunchWalk(manifest, inputs["inputs"], fixture_agent())
             seal = launch(walk)
             run = seal["run_id"]
             try:
@@ -128,7 +181,8 @@ def crash_walk(case, *, proofs=None):
                     assert (
                         sum(r["kind"] == "output_submitted" for r in _entries(walk, run, SCAN)) == 1
                     )
-                saved = asyncio.run(snapshot(walk.env, run)) if proofs is not None else None
+                reply_before = _wait_open(walk, run, "message") if case == "ac-2" else None
+                saved = asyncio.run(snapshot(walk.env, run))
                 kill_worker("work", walk.env)
                 with database(walk.env) as conn:
                     (at_kill,) = conn.execute("SELECT clock_timestamp()").fetchone()
@@ -142,8 +196,6 @@ def crash_walk(case, *, proofs=None):
                     "--set",
                     f"MC_SEED_DIR={seed}",
                     "--set",
-                    f"MC_PROVIDER_TABLE_DIR={PROVIDERS}",
-                    "--set",
                     f"MC_HOLD_DIR={folder}",
                 )
                 assert restarted.returncode == 0, restarted.stderr
@@ -151,11 +203,14 @@ def crash_walk(case, *, proofs=None):
                     _wait_reached(reached)
                     release.touch()
                 wait_for_end(walk, seal)
-                whole = _entries(walk, run, "", cli=True)
-                scan = _entries(walk, run, SCAN, cli=True)
-                assert scan == [row for row in whole if row["address"].startswith(SCAN + "/")]
+                scan = _check_both_sessions(walk, run, inputs["model"]["ref"])
                 (submitted,) = [r for r in scan if r["kind"] == "output_submitted"]
-                _read_output(run, submitted)
+                with database(walk.env) as conn:
+                    assert conn.execute(
+                        "SELECT count(*) FROM mission_control.blob "
+                        "WHERE hash=%s AND state='present'",
+                        (submitted["body"]["hash"],),
+                    ).fetchone() == (1,)
                 (model,) = [r for r in scan if r["kind"] == "model_call"]
                 (tool,) = [r for r in scan if r["kind"] == "tool_call"]
                 assert model["state"] == tool["state"] == "closed"
@@ -170,13 +225,25 @@ def crash_walk(case, *, proofs=None):
                             "ORDER BY created_at LIMIT 1",
                             (run, SCAN, at_kill),
                         ).fetchone()
+                        (operation,) = batch["ops"]
+                        assert operation["outcome"] == "abandoned" and operation["key"] is None
                         assert batch["abandoned"] >= 1
+                assert submitted["facts"]["name"] == "sdks"
                 if case == "ac-2":
+                    identity = f"mc:reply:{thread_id(UUID(run), 'scan', 1, 1)}:1"
+                    (reply,) = [r for r in scan if r["facts"].get("message_id") == identity]
+                    assert reply["state"] == "closed" and reply["reopened"] == 1
+                    assert reply_before["facts"]["message_id"] == identity
+                    assert (reply["seq"], reply["position"]) == (
+                        reply_before["seq"],
+                        reply_before["position"],
+                    )
                     assert model["facts"]["input_tokens"] == 120
                     assert model["facts"]["output_tokens"] == 40
+                after = asyncio.run(snapshot(walk.env, run))
+                observed = verify_crash(case, folder, saved, after)
                 if proofs is not None:
-                    after = asyncio.run(snapshot(walk.env, run))
-                    proofs[case] = verify_crash(case, folder, saved, after)
+                    proofs[case] = observed
                 return run, scan
             finally:
                 release.touch()

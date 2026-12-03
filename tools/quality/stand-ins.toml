@@ -152,13 +152,6 @@ specification = "06-provider-port-and-deep-agents-adapter"
 ends_at_step = 3
 
 [[standin]]
-name = "MCB-10 provider table fixture"
-path = "tests/fixtures/authoring/provider_table/"
-stands_in_for = "Test evidence for the cells of F0 and F1 until release qualification in MCB-13"
-specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 2
-
-[[standin]]
 name = "compose_step_two"
 path = "src/mission_control/domain/context/composition_stand_in.py"
 stands_in_for = "11's context composition"

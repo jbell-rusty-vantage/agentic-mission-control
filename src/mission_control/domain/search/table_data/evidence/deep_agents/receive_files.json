@@ -1,0 +1,40 @@
+{
+  "case_set": "tests/conformance/deep_agents/receive_files",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "receive_files",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "file_input",
+      "input_hash": "sha256:89c375a7c632bf34e7efc8b8e5d0ad016900f13eaef305775d10e59fa44420d7",
+      "outcome": "passed"
+    },
+    {
+      "name": "inline_input",
+      "input_hash": "sha256:0e73be4a1171f24d915f08162be2439ee122d9524d6963175ce73e570df9315d",
+      "outcome": "passed"
+    },
+    {
+      "name": "large_inline_input",
+      "input_hash": "sha256:117816b4afe6d7d44a23fbbb3ce77594bf47c6ce9778b780e2d34b36908fc455",
+      "outcome": "passed"
+    },
+    {
+      "name": "no_inputs",
+      "input_hash": "sha256:48775c350da4d0657aa4e200d11fea4e40f9aa9ae1debe4fc6cf94cc98321ff8",
+      "outcome": "passed"
+    },
+    {
+      "name": "selected_and_absent",
+      "input_hash": "sha256:354a85d5e98adb69a1229453f512505ee75837d3ed21bfd63a993f3df1c03aad",
+      "outcome": "passed"
+    },
+    {
+      "name": "collected_files",
+      "input_hash": "sha256:f3284db383f531c0344b430db07ca06182debc4d590036f4d5dce340713a2188",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T05:29:54.299081+00:00"
+}

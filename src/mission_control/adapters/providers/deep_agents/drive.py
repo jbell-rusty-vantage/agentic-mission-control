@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Mapping
 from contextlib import suppress
+from dataclasses import replace
 from time import monotonic
 from typing import Any, cast
 
@@ -162,30 +163,46 @@ async def _consume(
     return DriveResult("ended", run.end, mapper.point, None)
 
 
-async def _stream(
+async def _with_background(
+    operation: asyncio.Task[DriveResult], background: asyncio.Task[None]
+) -> DriveResult:
+    try:
+        done, _ = await asyncio.wait((operation, background), return_when=asyncio.FIRST_COMPLETED)
+        if background in done and not background.cancelled():
+            background.result()
+        return await operation
+    finally:
+        operation.cancel()
+        background.cancel()
+        await asyncio.gather(operation, background, return_exceptions=True)
+
+
+async def _execute(
     run: RunContext,
     session: SessionRef,
-    inputs: Mapping[str, Any] | Command[str] | None,
     config: RunnableConfig,
     mapper: StreamMapper,
 ) -> DriveResult:
-    flush = asyncio.create_task(_flush_each_second(run.ctx))
-    beat = asyncio.create_task(_heartbeat(run, mapper))
-    stream = asyncio.create_task(_consume(run, session, inputs, config, mapper, flush))
-    tasks: set[asyncio.Task[Any]] = {stream, beat, flush}
-    pending = tasks.copy()
+    graph = cast(Any, run.spec.native)
+    ctx = run.ctx
     try:
-        # A background failure ends the drive even when the model stream is blocked.
-        while stream in pending:
-            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
-            for task in done:
-                if not task.cancelled():
-                    task.result()
-        return stream.result()
+        klass, mapper.point = await classify(graph, config, run.spec, ctx, mapper=mapper)
+    except DriverSuperseded:
+        return DriveResult("interrupted", None, None, None)
+    token = CURRENT_RUN.set(run)
+    try:
+        if klass == "uncertain":
+            raise TurnUncertain(mapper.point)
+        inputs = await _input(session, run, klass, config, mapper)
+        if isinstance(inputs, DriveResult):
+            return inputs
+        flush = asyncio.create_task(_flush_each_second(ctx))
+        stream = asyncio.create_task(_consume(run, session, inputs, config, mapper, flush))
+        return await _with_background(stream, flush)
     finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        CURRENT_RUN.reset(token)
+        ctx.beat(mapper.point)
+        await ctx.record.flush()
 
 
 async def drive(
@@ -198,23 +215,12 @@ async def drive(
     thread = cast(str, session.handle["thread_id"])
     config = config_for(thread, checkpoint=cast(str | None, session.handle.get("checkpoint_id")))
     config["recursion_limit"] = 1_000_000_000
+    if session != spec.ref:
+        spec = replace(spec, ref=session, session=session.session, unit=session.unit)
     run = RunContext(ctx, spec, custody, RunControl(), graph.mc_config)
     mapper = StreamMapper(ctx.record)
     with tracing_context(enabled=False):
-        try:
-            klass, mapper.point = await classify(graph, config, spec, ctx, mapper=mapper)
-        except DriverSuperseded:
-            return DriveResult("interrupted", None, None, None)
-        token = CURRENT_RUN.set(run)
-        try:
-            if klass == "uncertain":
-                await ctx.record.flush()
-                raise TurnUncertain(mapper.point)
-            inputs = await _input(session, run, klass, config, mapper)
-            if isinstance(inputs, DriveResult):
-                return inputs
-            return await _stream(run, session, inputs, config, mapper)
-        finally:
-            CURRENT_RUN.reset(token)
-            ctx.beat(mapper.point)
-            await ctx.record.flush()
+        # Recovery may need to traverse many durable checkpoints before the stream starts.
+        heartbeat = asyncio.create_task(_heartbeat(run, mapper))
+        execution = asyncio.create_task(_execute(run, session, config, mapper))
+        return await _with_background(execution, heartbeat)

@@ -79,6 +79,7 @@ async def serve(settings: ProcessSettings) -> int:
         patterns,
         lambda: datetime.now(UTC),
         logging.getLogger("mission_control.record"),
+        registries,
     )
     adapter = DeepAgentsAdapter(custody, CheckpointStore(pool, custody), settings.production)
     pins = tomllib.loads(

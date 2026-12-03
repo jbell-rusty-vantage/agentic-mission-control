@@ -2,6 +2,7 @@
   parts:
     - {chunk: {id: msg, content: ab}}
     - {chunk: {id: msg, content: cd, chunk_position: last}}
+    - {model: {id: msg, content: abcd}}
   events: [[open, message, [msg]], [close, message, [msg]]]
   body: abcd
 

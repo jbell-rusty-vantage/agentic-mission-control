@@ -1,0 +1,1148 @@
+{
+  "workflow_id": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d",
+  "history": {
+    "events": [
+      {
+        "eventId": "1",
+        "eventTime": "2026-12-03T05:29:30.878565137Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_STARTED",
+        "taskId": "1052593",
+        "workflowExecutionStartedEventAttributes": {
+          "workflowType": {
+            "name": "mc.run.v2"
+          },
+          "taskQueue": {
+            "name": "mc.belllabs-local.scheduler",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJhcHBsaWNhdGlvbiI6ImFpLWVuZ2luZWVyIiwicHJlZml4IjoiIiwicnVuX2lkIjoiY2MwZDJiMzEtMTJiOS01NzhkLTk5MmItZmY2M2VmZjZhNDNkIiwidGVuYW50IjoiMjdjMGRhNjctMzIyOC00NzUxLThlYzQtZWI5ZWFjNzU5M2I1In0="
+              }
+            ]
+          },
+          "workflowTaskTimeout": "10s",
+          "originalExecutionRunId": "01a23a61-15fe-789c-a02c-b6f113369656",
+          "identity": "8824@Abelon",
+          "firstExecutionRunId": "01a23a61-15fe-789c-a02c-b6f113369656",
+          "attempt": 1,
+          "firstWorkflowTaskBackoff": "0s",
+          "searchAttributes": {
+            "indexedFields": {
+              "McRun": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCI="
+              },
+              "McKind": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "InJ1biI="
+              },
+              "McAddress": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "IiI="
+              }
+            }
+          },
+          "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d",
+          "priority": {}
+        },
+        "userMetadata": {
+          "summary": {
+            "metadata": {
+              "encoding": "anNvbi9wbGFpbg=="
+            },
+            "data": "InJ1biI="
+          }
+        }
+      },
+      {
+        "eventId": "2",
+        "eventTime": "2026-12-03T05:29:30.878639037Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052594",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "mc.belllabs-local.scheduler",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "3",
+        "eventTime": "2026-12-03T05:29:30.891433765Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052599",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "2",
+          "identity": "24104@Abelon",
+          "requestId": "69cba256-e4b3-4988-82b0-34150b381e0d",
+          "historySizeBytes": "744"
+        }
+      },
+      {
+        "eventId": "4",
+        "eventTime": "2026-12-03T05:29:30.913492763Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052603",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "2",
+          "startedEventId": "3",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {
+            "coreUsedFlags": [
+              1,
+              3,
+              2
+            ],
+            "sdkName": "temporal-python",
+            "sdkVersion": "1.34.0"
+          },
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "5",
+        "eventTime": "2026-12-03T05:29:30.913576852Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+        "taskId": "1052604",
+        "activityTaskScheduledEventAttributes": {
+          "activityId": "1",
+          "activityType": {
+            "name": "tick"
+          },
+          "taskQueue": {
+            "name": "mc.belllabs-local.scheduler",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "header": {},
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJydW4iOnsiYXBwbGljYXRpb24iOiJhaS1lbmdpbmVlciIsInByZWZpeCI6IiIsInJ1bl9pZCI6ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCIsInRlbmFudCI6IjI3YzBkYTY3LTMyMjgtNDc1MS04ZWM0LWViOWVhYzc1OTNiNSJ9LCJ0aWNrX2lkIjoiZjYyZmZlMDMtODU2NC00OTljLTlkMGItMjYxOWQxZGU3NzhjIiwid29rZSI6WyJzdGFydCJdfQ=="
+              }
+            ]
+          },
+          "scheduleToCloseTimeout": "0s",
+          "scheduleToStartTimeout": "0s",
+          "startToCloseTimeout": "60s",
+          "heartbeatTimeout": "0s",
+          "workflowTaskCompletedEventId": "4",
+          "retryPolicy": {
+            "initialInterval": "1s",
+            "backoffCoefficient": 2.0,
+            "maximumInterval": "30s"
+          },
+          "useWorkflowBuildId": true,
+          "priority": {}
+        }
+      },
+      {
+        "eventId": "6",
+        "eventTime": "2026-12-03T05:29:30.922575104Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+        "taskId": "1052610",
+        "activityTaskStartedEventAttributes": {
+          "scheduledEventId": "5",
+          "identity": "24104@Abelon",
+          "requestId": "1f70fef6-761b-4b54-a257-20e6ceb88dc1",
+          "attempt": 1,
+          "workerVersion": {
+            "buildId": "dev"
+          }
+        }
+      },
+      {
+        "eventId": "7",
+        "eventTime": "2026-12-03T05:29:30.978525630Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+        "taskId": "1052611",
+        "activityTaskCompletedEventAttributes": {
+          "result": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJjYW5jZWwiOltdLCJlbmRlZCI6bnVsbCwibW9yZSI6ZmFsc2UsIm5leHRfd2FrZSI6IjIwMjYtMTItMDNUMDU6MzQ6MzAuOTM1Mzg0KzAwOjAwIiwib3BlcmF0b3JzIjpbXSwicmVzb2x2ZSI6W10sInN0YXJ0IjpbeyJjb25maWd1cmF0aW9uX2hhc2giOiJzaGEyNTY6YWQ4MTJkMjkzYjBjMzNlNzY3ZWVmNDg1NzJkNWVkNGQ5MDVkZTRiZWUxNWYxYTk2ZGI1OTEyNDRiM2MzM2U4MSIsImtpbmQiOiJhZ2VudCIsInBsYW5faGFzaCI6InNoYTI1NjpkM2JiODY5MTRmNWI0YmE5MWU3Mjg4Y2U5NGJhMzViNmQwZjRjOGE5ZTdhZTFhYWFmMmM3YTc3MGU2Y2Q1MzJlIiwicmVwYWlyX3R1cm5zIjoxLCJzY29wZV93b3JrZmxvd19pZCI6Im1jL2JlbGxsYWJzLWxvY2FsL2FpLWVuZ2luZWVyL3J1bi9jYzBkMmIzMS0xMmI5LTU3OGQtOTkyYi1mZjYzZWZmNmE0M2QiLCJ1bml0Ijp7ImFkZHJlc3MiOiJzY2FuIiwiYXBwbGljYXRpb24iOiJhaS1lbmdpbmVlciIsImF0dGVtcHQiOjEsInJ1bl9pZCI6ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCIsInRlbmFudCI6IjI3YzBkYTY3LTMyMjgtNDc1MS04ZWM0LWViOWVhYzc1OTNiNSJ9fV19"
+              }
+            ]
+          },
+          "scheduledEventId": "5",
+          "startedEventId": "6",
+          "identity": "24104@Abelon"
+        }
+      },
+      {
+        "eventId": "8",
+        "eventTime": "2026-12-03T05:29:30.978535569Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052612",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "9",
+        "eventTime": "2026-12-03T05:29:30.987345902Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052616",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "8",
+          "identity": "24104@Abelon",
+          "requestId": "ae894f7c-2375-4f75-8c7a-83b9c5e43c0d",
+          "historySizeBytes": "2189"
+        }
+      },
+      {
+        "eventId": "10",
+        "eventTime": "2026-12-03T05:29:31.002134107Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052620",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "8",
+          "startedEventId": "9",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "11",
+        "eventTime": "2026-12-03T05:29:31.004383442Z",
+        "eventType": "EVENT_TYPE_START_CHILD_WORKFLOW_EXECUTION_INITIATED",
+        "taskId": "1052621",
+        "startChildWorkflowExecutionInitiatedEventAttributes": {
+          "namespace": "mission-control",
+          "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/scan/attempt:1",
+          "workflowType": {
+            "name": "mc.unit.agent.v2"
+          },
+          "taskQueue": {
+            "name": "mc.belllabs-local.agent",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJjb25maWd1cmF0aW9uX2hhc2giOiJzaGEyNTY6YWQ4MTJkMjkzYjBjMzNlNzY3ZWVmNDg1NzJkNWVkNGQ5MDVkZTRiZWUxNWYxYTk2ZGI1OTEyNDRiM2MzM2U4MSIsImtpbmQiOiJhZ2VudCIsInBsYW5faGFzaCI6InNoYTI1NjpkM2JiODY5MTRmNWI0YmE5MWU3Mjg4Y2U5NGJhMzViNmQwZjRjOGE5ZTdhZTFhYWFmMmM3YTc3MGU2Y2Q1MzJlIiwicmVwYWlyX3R1cm5zIjoxLCJzY29wZV93b3JrZmxvd19pZCI6Im1jL2JlbGxsYWJzLWxvY2FsL2FpLWVuZ2luZWVyL3J1bi9jYzBkMmIzMS0xMmI5LTU3OGQtOTkyYi1mZjYzZWZmNmE0M2QiLCJ1bml0Ijp7ImFkZHJlc3MiOiJzY2FuIiwiYXBwbGljYXRpb24iOiJhaS1lbmdpbmVlciIsImF0dGVtcHQiOjEsInJ1bl9pZCI6ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCIsInRlbmFudCI6IjI3YzBkYTY3LTMyMjgtNDc1MS04ZWM0LWViOWVhYzc1OTNiNSJ9fQ=="
+              },
+              {
+                "metadata": {
+                  "encoding": "YmluYXJ5L251bGw="
+                }
+              }
+            ]
+          },
+          "workflowRunTimeout": "0s",
+          "workflowTaskTimeout": "10s",
+          "parentClosePolicy": "PARENT_CLOSE_POLICY_ABANDON",
+          "workflowTaskCompletedEventId": "10",
+          "workflowIdReusePolicy": "WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE_FAILED_ONLY",
+          "header": {},
+          "searchAttributes": {
+            "indexedFields": {
+              "McRun": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCI="
+              },
+              "McKind": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "ImFnZW50Ig=="
+              },
+              "McAddress": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "InNjYW4i"
+              }
+            }
+          },
+          "namespaceId": "3094755e-ce89-4b91-818e-94d907dfe21e",
+          "priority": {}
+        },
+        "userMetadata": {
+          "summary": {
+            "metadata": {
+              "encoding": "anNvbi9wbGFpbg=="
+            },
+            "data": "InNjYW4gXHUwMGI3IGF0dGVtcHQgMSI="
+          }
+        }
+      },
+      {
+        "eventId": "12",
+        "eventTime": "2026-12-03T05:29:31.018709493Z",
+        "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_STARTED",
+        "taskId": "1052624",
+        "childWorkflowExecutionStartedEventAttributes": {
+          "namespace": "mission-control",
+          "initiatedEventId": "11",
+          "workflowExecution": {
+            "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/scan/attempt:1",
+            "runId": "01a23a61-1684-7995-a362-858af11b858b"
+          },
+          "workflowType": {
+            "name": "mc.unit.agent.v2"
+          },
+          "header": {},
+          "namespaceId": "3094755e-ce89-4b91-818e-94d907dfe21e"
+        }
+      },
+      {
+        "eventId": "13",
+        "eventTime": "2026-12-03T05:29:31.018718470Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052625",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "14",
+        "eventTime": "2026-12-03T05:29:31.026518671Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052630",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "13",
+          "identity": "24104@Abelon",
+          "requestId": "aa17c447-e9b9-4e0f-9d0e-90e54cafbf00",
+          "historySizeBytes": "3767"
+        }
+      },
+      {
+        "eventId": "15",
+        "eventTime": "2026-12-03T05:29:31.038221719Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052634",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "13",
+          "startedEventId": "14",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "16",
+        "eventTime": "2026-12-03T05:29:31.038259501Z",
+        "eventType": "EVENT_TYPE_TIMER_STARTED",
+        "taskId": "1052635",
+        "timerStartedEventAttributes": {
+          "timerId": "1",
+          "startToFireTimeout": "299.909s",
+          "workflowTaskCompletedEventId": "15"
+        }
+      },
+      {
+        "eventId": "17",
+        "eventTime": "2026-12-03T05:30:03.585278566Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED",
+        "taskId": "1052638",
+        "workflowExecutionSignaledEventAttributes": {
+          "signalName": "hint",
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJhZGRyZXNzIjoic2NhbiIsImF0dGVtcHQiOjEsImtpbmQiOiJ1bml0X3NldHRsZWQifQ=="
+              }
+            ]
+          },
+          "identity": "history-service",
+          "externalWorkflowExecution": {
+            "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/scan/attempt:1",
+            "runId": "01a23a61-1684-7995-a362-858af11b858b"
+          }
+        }
+      },
+      {
+        "eventId": "18",
+        "eventTime": "2026-12-03T05:30:03.585283956Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052639",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "19",
+        "eventTime": "2026-12-03T05:30:03.594167826Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052643",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "18",
+          "identity": "24104@Abelon",
+          "requestId": "fbed55ad-3b70-454c-a5bf-a3cadef50900",
+          "historySizeBytes": "4365"
+        }
+      },
+      {
+        "eventId": "20",
+        "eventTime": "2026-12-03T05:30:03.607521914Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052647",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "18",
+          "startedEventId": "19",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "21",
+        "eventTime": "2026-12-03T05:30:03.607561780Z",
+        "eventType": "EVENT_TYPE_TIMER_CANCELED",
+        "taskId": "1052648",
+        "timerCanceledEventAttributes": {
+          "timerId": "1",
+          "startedEventId": "16",
+          "workflowTaskCompletedEventId": "20",
+          "identity": "24104@Abelon"
+        }
+      },
+      {
+        "eventId": "22",
+        "eventTime": "2026-12-03T05:30:03.607592158Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+        "taskId": "1052649",
+        "activityTaskScheduledEventAttributes": {
+          "activityId": "2",
+          "activityType": {
+            "name": "tick"
+          },
+          "taskQueue": {
+            "name": "mc.belllabs-local.scheduler",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "header": {},
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJydW4iOnsiYXBwbGljYXRpb24iOiJhaS1lbmdpbmVlciIsInByZWZpeCI6IiIsInJ1bl9pZCI6ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCIsInRlbmFudCI6IjI3YzBkYTY3LTMyMjgtNDc1MS04ZWM0LWViOWVhYzc1OTNiNSJ9LCJ0aWNrX2lkIjoiNTNlNGYyZWQtN2ZmYi00MTdlLWI3ZjgtMzhlYmU2NGNiYTFiIiwid29rZSI6WyJ1bml0X3NldHRsZWQiXX0="
+              }
+            ]
+          },
+          "scheduleToCloseTimeout": "0s",
+          "scheduleToStartTimeout": "0s",
+          "startToCloseTimeout": "60s",
+          "heartbeatTimeout": "0s",
+          "workflowTaskCompletedEventId": "20",
+          "retryPolicy": {
+            "initialInterval": "1s",
+            "backoffCoefficient": 2.0,
+            "maximumInterval": "30s"
+          },
+          "useWorkflowBuildId": true,
+          "priority": {}
+        }
+      },
+      {
+        "eventId": "23",
+        "eventTime": "2026-12-03T05:30:03.622033486Z",
+        "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_COMPLETED",
+        "taskId": "1052654",
+        "childWorkflowExecutionCompletedEventAttributes": {
+          "result": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "YmluYXJ5L251bGw="
+                }
+              }
+            ]
+          },
+          "namespace": "mission-control",
+          "workflowExecution": {
+            "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/scan/attempt:1",
+            "runId": "01a23a61-1684-7995-a362-858af11b858b"
+          },
+          "workflowType": {
+            "name": "mc.unit.agent.v2"
+          },
+          "initiatedEventId": "11",
+          "startedEventId": "12",
+          "namespaceId": "3094755e-ce89-4b91-818e-94d907dfe21e"
+        }
+      },
+      {
+        "eventId": "24",
+        "eventTime": "2026-12-03T05:30:03.622045018Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052655",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "25",
+        "eventTime": "2026-12-03T05:30:03.630462014Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052659",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "24",
+          "identity": "24104@Abelon",
+          "requestId": "606d3dd6-7111-4e57-bb48-27e55581cc2c",
+          "historySizeBytes": "5334"
+        }
+      },
+      {
+        "eventId": "26",
+        "eventTime": "2026-12-03T05:30:03.641881399Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052663",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "24",
+          "startedEventId": "25",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "27",
+        "eventTime": "2026-12-03T05:30:03.616378181Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+        "taskId": "1052665",
+        "activityTaskStartedEventAttributes": {
+          "scheduledEventId": "22",
+          "identity": "24104@Abelon",
+          "requestId": "fecceb92-e9ae-4cf2-9e91-dcf1c7c05b80",
+          "attempt": 1,
+          "workerVersion": {
+            "buildId": "dev"
+          }
+        }
+      },
+      {
+        "eventId": "28",
+        "eventTime": "2026-12-03T05:30:03.669782575Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+        "taskId": "1052666",
+        "activityTaskCompletedEventAttributes": {
+          "result": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJjYW5jZWwiOltdLCJlbmRlZCI6bnVsbCwibW9yZSI6ZmFsc2UsIm5leHRfd2FrZSI6IjIwMjYtMTItMDNUMDU6MzU6MDMuNjI4NTAwKzAwOjAwIiwib3BlcmF0b3JzIjpbXSwicmVzb2x2ZSI6W10sInN0YXJ0IjpbeyJjb25maWd1cmF0aW9uX2hhc2giOiJzaGEyNTY6ZWVjM2M5MWVhNGMyMThmZDY2ZTVjN2MyOTJlYjVlNWE4ZGNhMGI2YmZlZTVlOThjMWU5ODc3M2ZlMjcxYWMzMiIsImtpbmQiOiJhZ2VudCIsInBsYW5faGFzaCI6InNoYTI1Njo2YjhlMzkxYWIyZDEyNGYzMjY4MzRkNzAwZjlhYzZhMzZjOTVjZDNhYTM4MjZlMDJmODVkYzI0ZjlkMWJmNWNhIiwicmVwYWlyX3R1cm5zIjoxLCJzY29wZV93b3JrZmxvd19pZCI6Im1jL2JlbGxsYWJzLWxvY2FsL2FpLWVuZ2luZWVyL3J1bi9jYzBkMmIzMS0xMmI5LTU3OGQtOTkyYi1mZjYzZWZmNmE0M2QiLCJ1bml0Ijp7ImFkZHJlc3MiOiJzdW1tYXJpemUiLCJhcHBsaWNhdGlvbiI6ImFpLWVuZ2luZWVyIiwiYXR0ZW1wdCI6MSwicnVuX2lkIjoiY2MwZDJiMzEtMTJiOS01NzhkLTk5MmItZmY2M2VmZjZhNDNkIiwidGVuYW50IjoiMjdjMGRhNjctMzIyOC00NzUxLThlYzQtZWI5ZWFjNzU5M2I1In19XX0="
+              }
+            ]
+          },
+          "scheduledEventId": "22",
+          "startedEventId": "27",
+          "identity": "24104@Abelon"
+        }
+      },
+      {
+        "eventId": "29",
+        "eventTime": "2026-12-03T05:30:03.669791612Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052667",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "30",
+        "eventTime": "2026-12-03T05:30:03.677954696Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052671",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "29",
+          "identity": "24104@Abelon",
+          "requestId": "c8eb073b-ba39-484d-8fc2-31f355b5cbe0",
+          "historySizeBytes": "6400"
+        }
+      },
+      {
+        "eventId": "31",
+        "eventTime": "2026-12-03T05:30:03.691608034Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052675",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "29",
+          "startedEventId": "30",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "32",
+        "eventTime": "2026-12-03T05:30:03.693839738Z",
+        "eventType": "EVENT_TYPE_START_CHILD_WORKFLOW_EXECUTION_INITIATED",
+        "taskId": "1052676",
+        "startChildWorkflowExecutionInitiatedEventAttributes": {
+          "namespace": "mission-control",
+          "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/summarize/attempt:1",
+          "workflowType": {
+            "name": "mc.unit.agent.v2"
+          },
+          "taskQueue": {
+            "name": "mc.belllabs-local.agent",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJjb25maWd1cmF0aW9uX2hhc2giOiJzaGEyNTY6ZWVjM2M5MWVhNGMyMThmZDY2ZTVjN2MyOTJlYjVlNWE4ZGNhMGI2YmZlZTVlOThjMWU5ODc3M2ZlMjcxYWMzMiIsImtpbmQiOiJhZ2VudCIsInBsYW5faGFzaCI6InNoYTI1Njo2YjhlMzkxYWIyZDEyNGYzMjY4MzRkNzAwZjlhYzZhMzZjOTVjZDNhYTM4MjZlMDJmODVkYzI0ZjlkMWJmNWNhIiwicmVwYWlyX3R1cm5zIjoxLCJzY29wZV93b3JrZmxvd19pZCI6Im1jL2JlbGxsYWJzLWxvY2FsL2FpLWVuZ2luZWVyL3J1bi9jYzBkMmIzMS0xMmI5LTU3OGQtOTkyYi1mZjYzZWZmNmE0M2QiLCJ1bml0Ijp7ImFkZHJlc3MiOiJzdW1tYXJpemUiLCJhcHBsaWNhdGlvbiI6ImFpLWVuZ2luZWVyIiwiYXR0ZW1wdCI6MSwicnVuX2lkIjoiY2MwZDJiMzEtMTJiOS01NzhkLTk5MmItZmY2M2VmZjZhNDNkIiwidGVuYW50IjoiMjdjMGRhNjctMzIyOC00NzUxLThlYzQtZWI5ZWFjNzU5M2I1In19"
+              },
+              {
+                "metadata": {
+                  "encoding": "YmluYXJ5L251bGw="
+                }
+              }
+            ]
+          },
+          "workflowRunTimeout": "0s",
+          "workflowTaskTimeout": "10s",
+          "parentClosePolicy": "PARENT_CLOSE_POLICY_ABANDON",
+          "workflowTaskCompletedEventId": "31",
+          "workflowIdReusePolicy": "WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE_FAILED_ONLY",
+          "header": {},
+          "searchAttributes": {
+            "indexedFields": {
+              "McRun": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCI="
+              },
+              "McKind": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "ImFnZW50Ig=="
+              },
+              "McAddress": {
+                "metadata": {
+                  "type": "S2V5d29yZA==",
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "InN1bW1hcml6ZSI="
+              }
+            }
+          },
+          "namespaceId": "3094755e-ce89-4b91-818e-94d907dfe21e",
+          "priority": {}
+        },
+        "userMetadata": {
+          "summary": {
+            "metadata": {
+              "encoding": "anNvbi9wbGFpbg=="
+            },
+            "data": "InN1bW1hcml6ZSBcdTAwYjcgYXR0ZW1wdCAxIg=="
+          }
+        }
+      },
+      {
+        "eventId": "33",
+        "eventTime": "2026-12-03T05:30:03.707917505Z",
+        "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_STARTED",
+        "taskId": "1052679",
+        "childWorkflowExecutionStartedEventAttributes": {
+          "namespace": "mission-control",
+          "initiatedEventId": "32",
+          "workflowExecution": {
+            "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/summarize/attempt:1",
+            "runId": "01a23a61-9635-79a8-bbbe-25c73907f35e"
+          },
+          "workflowType": {
+            "name": "mc.unit.agent.v2"
+          },
+          "header": {},
+          "namespaceId": "3094755e-ce89-4b91-818e-94d907dfe21e"
+        }
+      },
+      {
+        "eventId": "34",
+        "eventTime": "2026-12-03T05:30:03.707929718Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052680",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "35",
+        "eventTime": "2026-12-03T05:30:03.715787183Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052685",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "34",
+          "identity": "24104@Abelon",
+          "requestId": "b02dd6d7-3afe-4286-aa0d-43514e0747e8",
+          "historySizeBytes": "8008"
+        }
+      },
+      {
+        "eventId": "36",
+        "eventTime": "2026-12-03T05:30:03.728783342Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052689",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "34",
+          "startedEventId": "35",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "37",
+        "eventTime": "2026-12-03T05:30:03.728827205Z",
+        "eventType": "EVENT_TYPE_TIMER_STARTED",
+        "taskId": "1052690",
+        "timerStartedEventAttributes": {
+          "timerId": "2",
+          "startToFireTimeout": "299.913s",
+          "workflowTaskCompletedEventId": "36"
+        }
+      },
+      {
+        "eventId": "38",
+        "eventTime": "2026-12-03T05:30:05.133749049Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED",
+        "taskId": "1052693",
+        "workflowExecutionSignaledEventAttributes": {
+          "signalName": "hint",
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJhZGRyZXNzIjoic3VtbWFyaXplIiwiYXR0ZW1wdCI6MSwia2luZCI6InVuaXRfc2V0dGxlZCJ9"
+              }
+            ]
+          },
+          "identity": "history-service",
+          "externalWorkflowExecution": {
+            "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/summarize/attempt:1",
+            "runId": "01a23a61-9635-79a8-bbbe-25c73907f35e"
+          }
+        }
+      },
+      {
+        "eventId": "39",
+        "eventTime": "2026-12-03T05:30:05.133754249Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052694",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "40",
+        "eventTime": "2026-12-03T05:30:05.141604342Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052698",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "39",
+          "identity": "24104@Abelon",
+          "requestId": "5e46793d-f89c-40ee-b69b-0eb1cdc51bba",
+          "historySizeBytes": "8618"
+        }
+      },
+      {
+        "eventId": "41",
+        "eventTime": "2026-12-03T05:30:05.154191153Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052702",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "39",
+          "startedEventId": "40",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "42",
+        "eventTime": "2026-12-03T05:30:05.154252028Z",
+        "eventType": "EVENT_TYPE_TIMER_CANCELED",
+        "taskId": "1052703",
+        "timerCanceledEventAttributes": {
+          "timerId": "2",
+          "startedEventId": "37",
+          "workflowTaskCompletedEventId": "41",
+          "identity": "24104@Abelon"
+        }
+      },
+      {
+        "eventId": "43",
+        "eventTime": "2026-12-03T05:30:05.154291002Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+        "taskId": "1052704",
+        "activityTaskScheduledEventAttributes": {
+          "activityId": "3",
+          "activityType": {
+            "name": "tick"
+          },
+          "taskQueue": {
+            "name": "mc.belllabs-local.scheduler",
+            "kind": "TASK_QUEUE_KIND_NORMAL"
+          },
+          "header": {},
+          "input": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJydW4iOnsiYXBwbGljYXRpb24iOiJhaS1lbmdpbmVlciIsInByZWZpeCI6IiIsInJ1bl9pZCI6ImNjMGQyYjMxLTEyYjktNTc4ZC05OTJiLWZmNjNlZmY2YTQzZCIsInRlbmFudCI6IjI3YzBkYTY3LTMyMjgtNDc1MS04ZWM0LWViOWVhYzc1OTNiNSJ9LCJ0aWNrX2lkIjoiY2JhYjVjYzItOTNkNC00YzY4LWE1ODktY2NmNzE0YjBlYzM3Iiwid29rZSI6WyJ1bml0X3NldHRsZWQiXX0="
+              }
+            ]
+          },
+          "scheduleToCloseTimeout": "0s",
+          "scheduleToStartTimeout": "0s",
+          "startToCloseTimeout": "60s",
+          "heartbeatTimeout": "0s",
+          "workflowTaskCompletedEventId": "41",
+          "retryPolicy": {
+            "initialInterval": "1s",
+            "backoffCoefficient": 2.0,
+            "maximumInterval": "30s"
+          },
+          "useWorkflowBuildId": true,
+          "priority": {}
+        }
+      },
+      {
+        "eventId": "44",
+        "eventTime": "2026-12-03T05:30:05.169143279Z",
+        "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_COMPLETED",
+        "taskId": "1052709",
+        "childWorkflowExecutionCompletedEventAttributes": {
+          "result": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "YmluYXJ5L251bGw="
+                }
+              }
+            ]
+          },
+          "namespace": "mission-control",
+          "workflowExecution": {
+            "workflowId": "mc/belllabs-local/ai-engineer/run/cc0d2b31-12b9-578d-992b-ff63eff6a43d/summarize/attempt:1",
+            "runId": "01a23a61-9635-79a8-bbbe-25c73907f35e"
+          },
+          "workflowType": {
+            "name": "mc.unit.agent.v2"
+          },
+          "initiatedEventId": "32",
+          "startedEventId": "33",
+          "namespaceId": "3094755e-ce89-4b91-818e-94d907dfe21e"
+        }
+      },
+      {
+        "eventId": "45",
+        "eventTime": "2026-12-03T05:30:05.169158268Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052710",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "46",
+        "eventTime": "2026-12-03T05:30:05.179547835Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052714",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "45",
+          "identity": "24104@Abelon",
+          "requestId": "a8cb2b79-0b29-43b6-83c6-ad5fa3bbae05",
+          "historySizeBytes": "9587"
+        }
+      },
+      {
+        "eventId": "47",
+        "eventTime": "2026-12-03T05:30:05.194438337Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052718",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "45",
+          "startedEventId": "46",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "48",
+        "eventTime": "2026-12-03T05:30:05.163202799Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+        "taskId": "1052720",
+        "activityTaskStartedEventAttributes": {
+          "scheduledEventId": "43",
+          "identity": "24104@Abelon",
+          "requestId": "deb9b8d8-3225-45b5-818d-194973c439ca",
+          "attempt": 1,
+          "workerVersion": {
+            "buildId": "dev"
+          }
+        }
+      },
+      {
+        "eventId": "49",
+        "eventTime": "2026-12-03T05:30:05.220163541Z",
+        "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+        "taskId": "1052721",
+        "activityTaskCompletedEventAttributes": {
+          "result": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJjYW5jZWwiOltdLCJlbmRlZCI6ImNvbXBsZXRlZCIsIm1vcmUiOmZhbHNlLCJuZXh0X3dha2UiOiIyMDI2LTEyLTAzVDA1OjM1OjA1LjE3NjQxNyswMDowMCIsIm9wZXJhdG9ycyI6W10sInJlc29sdmUiOltdLCJzdGFydCI6W119"
+              }
+            ]
+          },
+          "scheduledEventId": "43",
+          "startedEventId": "48",
+          "identity": "24104@Abelon"
+        }
+      },
+      {
+        "eventId": "50",
+        "eventTime": "2026-12-03T05:30:05.220175424Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+        "taskId": "1052722",
+        "workflowTaskScheduledEventAttributes": {
+          "taskQueue": {
+            "name": "24104@Abelon-960142524ad84450a2de790748181579",
+            "kind": "TASK_QUEUE_KIND_STICKY",
+            "normalName": "mc.belllabs-local.scheduler"
+          },
+          "startToCloseTimeout": "10s",
+          "attempt": 1
+        }
+      },
+      {
+        "eventId": "51",
+        "eventTime": "2026-12-03T05:30:05.228956845Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+        "taskId": "1052726",
+        "workflowTaskStartedEventAttributes": {
+          "scheduledEventId": "50",
+          "identity": "24104@Abelon",
+          "requestId": "b9466167-993e-4395-9771-3818892f22ce",
+          "historySizeBytes": "10181"
+        }
+      },
+      {
+        "eventId": "52",
+        "eventTime": "2026-12-03T05:30:05.242626823Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+        "taskId": "1052730",
+        "workflowTaskCompletedEventAttributes": {
+          "scheduledEventId": "50",
+          "startedEventId": "51",
+          "identity": "24104@Abelon",
+          "workerVersion": {
+            "buildId": "dev"
+          },
+          "sdkMetadata": {},
+          "versioningBehavior": "VERSIONING_BEHAVIOR_PINNED",
+          "workerDeploymentName": "mc-belllabs-local",
+          "deploymentVersion": {
+            "buildId": "dev",
+            "deploymentName": "mc-belllabs-local"
+          },
+          "meteringMetadata": {}
+        }
+      },
+      {
+        "eventId": "53",
+        "eventTime": "2026-12-03T05:30:05.242706133Z",
+        "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED",
+        "taskId": "1052731",
+        "workflowExecutionCompletedEventAttributes": {
+          "result": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "eyJyZXN1bHQiOiJjb21wbGV0ZWQiLCJydW5faWQiOiJjYzBkMmIzMS0xMmI5LTU3OGQtOTkyYi1mZjYzZWZmNmE0M2QifQ=="
+              }
+            ]
+          },
+          "workflowTaskCompletedEventId": "52"
+        }
+      }
+    ]
+  }
+}

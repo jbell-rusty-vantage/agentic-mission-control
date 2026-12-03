@@ -30,7 +30,6 @@ from mission_control.domain.surface.edge_types import Actor, CallContext, Princi
 
 CASES = Path(__file__).parent / "cases"
 FIXTURES = Path(__file__).parents[1] / "compiler/fixtures"
-QUALIFIED = Path(__file__).parents[2] / "fixtures/authoring/provider_table"
 
 
 def cases(group):
@@ -98,7 +97,7 @@ async def test_projection(case):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case", cases("checks"))
 async def test_registered_cell_checks(case, tmp_path):
-    folder = copytree(QUALIFIED, tmp_path / "table")
+    folder = copytree(SHIPPED_PROVIDER_TABLE_DIR, tmp_path / "table")
     file = folder / "providers/deep_agents.yaml"
     row = yaml.safe_load(file.read_bytes())
     row["cells"][case["cell"]].update(proof_state=case["proof"], level=case["level"])
@@ -146,7 +145,7 @@ def test_provider_runnable(case, tmp_path):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case", cases("fit"))
 async def test_fit_non_runnable(case, tmp_path):
-    folder = copytree(QUALIFIED, tmp_path / "table")
+    folder = copytree(SHIPPED_PROVIDER_TABLE_DIR, tmp_path / "table")
     seed = copytree(FIXTURES / "seed_f0", tmp_path / "seed")
     row = yaml.safe_load((folder / "providers/deep_agents.yaml").read_bytes())
     row.update(provider=case["add"], runnable=case["runnable"])

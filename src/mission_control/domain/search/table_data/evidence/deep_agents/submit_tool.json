@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/deep_agents/submit_tool",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "submit_tool",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "repair_repeat_and_tool_order",
+      "input_hash": "sha256:b4c663531532be6830dadbb20f66c434b43c3ec630d4d9cc63dcc96d70815d18",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T05:29:54.307283+00:00"
+}

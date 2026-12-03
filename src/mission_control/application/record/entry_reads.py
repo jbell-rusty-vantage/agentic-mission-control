@@ -73,7 +73,7 @@ class EntryLine:
 def _line(row: EntryRow, patterns: RedactionPatterns) -> EntryLine:
     return EntryLine(
         f"{row.address}/entry:{row.seq}",
-        row.key,
+        redact(row.key, patterns),
         row.position,
         row.seq,
         row.kind,
@@ -204,7 +204,7 @@ class EntryReads:
         patterns: RedactionPatterns,
         registries: CompilerRegistries,
     ) -> None:
-        self.rows = rows
+        self.port = rows
         self.custody = custody
         self.patterns = patterns
         self.registries = registries
@@ -221,12 +221,12 @@ class EntryReads:
         after = request.after
         if after is not None:
             after = max(0, min(after, 2**63 - 1))
-        rows = await self.rows.unit_entries(scope, run_id, address.address, after, request.limit)
+        rows = await self.port.unit_entries(scope, run_id, address.address, after, request.limit)
         sessions: tuple[str, ...] = ()
         if request.after is None:
             sessions = tuple(
                 s
-                for s in await self.rows.run_sessions(scope, run_id)
+                for s in await self.port.run_sessions(scope, run_id)
                 if not address.address
                 or s == address.address
                 or s.startswith(address.address + "/")
@@ -254,15 +254,14 @@ class EntryReads:
     async def open_body(self, call: CallContext, request: OpenRequest) -> OpenReply | Refusal:
         address = parse_read_address(request.address)
         if address is None or address.entry is None:
-            reason = "grammar" if address is None else "not_entry"
-            return operation_refusal(self.registries, "ADDRESS_INVALID", reason)
+            return operation_refusal(self.registries, "ADDRESS_INVALID", "not_entry")
         if request.offset < 0:
             return operation_refusal(self.registries, "SLICE_OUT_OF_RANGE")
         # The SQL seq parameter is an integer. A larger number cannot name an entry.
         rows = (
             ()
             if address.entry > 2**31 - 1
-            else await self.rows.session_entries(
+            else await self.port.session_entries(
                 BlobScope(call.tenant, call.application),
                 RunId(request.run_id),
                 address.address,

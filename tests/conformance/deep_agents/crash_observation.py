@@ -24,14 +24,22 @@ def observe_worker(folder):
         encoding="utf-8",
     )
     paths = [str(startup), str(Path(__file__).resolve().parents[3])]
-    if inherited := os.environ.get("PYTHONPATH"):
+    inherited = os.environ.get("PYTHONPATH")
+    if inherited:
         paths.append(inherited)
-    with patch.dict(os.environ, {"PYTHONPATH": os.pathsep.join(paths)}):
+    os.environ["PYTHONPATH"] = os.pathsep.join(paths)
+    try:
         yield
+    finally:
+        if inherited is None:
+            del os.environ["PYTHONPATH"]
+        else:
+            os.environ["PYTHONPATH"] = inherited
 
 
 def install():
     from mission_control.adapters.providers.deep_agents import adapter, drive, script_hold
+    from mission_control.adapters.providers.deep_agents.kernel import submit
 
     folder = Path(os.environ["MC_HOLD_DIR"])
     original_drive, original_classify = adapter.drive, drive.classify
@@ -67,6 +75,7 @@ def install():
             patch.object(drive, "classify", classify),
             patch.object(drive, "wait_for_hold", at_hold),
             patch.object(script_hold, "wait_for_hold", at_hold),
+            patch.object(submit, "wait_for_hold", at_hold),
         ):
             result = await original_drive(custody, ref, spec, ctx)
             await asyncio.to_thread(write)

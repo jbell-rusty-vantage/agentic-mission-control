@@ -1,0 +1,14 @@
+ref: "model:default@1"
+body:
+  kind: scripted
+  scripts:
+    keeper:
+      when_exhausted: stop
+      replies:
+        - tool_calls: [{name: submit_output, args: {output: note, value: keeper, stated: {}}}]
+          usage: {input_tokens: 12, output_tokens: 4}
+          hold: {at: after_model, name: keeper_running}
+    refuser:
+      when_exhausted: stop
+      replies:
+        - {text: "I can't help with that.", fault: refusal}

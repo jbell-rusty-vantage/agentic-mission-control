@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/deep_agents/return_structured",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "return_structured",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "refusals_valid_value_and_repeated_call",
+      "input_hash": "sha256:c03e8ee6739e44f9b120e7abe5d053f07add105006c1374e1264cd851d7e377b",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T05:29:54.302322+00:00"
+}

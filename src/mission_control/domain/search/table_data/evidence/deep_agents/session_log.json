@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/deep_agents/session_log",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "session_log",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "parts_batches_steps_and_replay",
+      "input_hash": "sha256:a9e91bccd130a5cf0ee7aa3eac962a336aba816e0a4a9e79ac249a453e7e7b9f",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T05:29:54.316732+00:00"
+}

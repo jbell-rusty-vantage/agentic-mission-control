@@ -1,6 +1,7 @@
 """Defect: `fit` and a comparison draft disagree for a provider of the same table (03 §18.5)."""
 
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 from shutil import copytree
 from uuid import UUID
@@ -26,7 +27,7 @@ from mission_control.domain.surface.edge_types import Actor, CallContext, Princi
 from mission_control.domain.surface.operation_registry import canonical_json
 from mission_control.domain.surface.surface_generator import to_json
 
-FIXTURES = Path(__file__).parents[1] / "fixtures/authoring/provider_table"
+PROVIDERS = Path(__file__).parents[2] / "src/mission_control/domain/search/table_data"
 SEED = Path(__file__).parents[1] / "tables/compiler/fixtures/seed_f0"
 TENANT, OWNER = TenantId(UUID(int=1)), PrincipalId(UUID(int=2))
 CALL = CallContext(
@@ -59,7 +60,7 @@ def test_fit_keeps_the_longest_prefix_of_an_oversized_provider_table():
 )
 async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, stability, named):
     seed = copytree(SEED, tmp_path / "seed")
-    table_dir = copytree(FIXTURES, tmp_path / "table")
+    table_dir = copytree(PROVIDERS, tmp_path / "table")
     source = table_dir / "providers/deep_agents.yaml"
     row = yaml.safe_load(source.read_bytes())
     # A file input with no promised media type can contain binary bytes. Both
@@ -106,25 +107,41 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
     data = yaml.safe_dump(manifest).encode()
     reply = await make_fit(reader, compiler, table)(CALL, FitRequest(data, POINTER))
     assert isinstance(reply, FitReply)
-    assert reply.trimmed == 0
     assert tuple(line.provider for line in reply.lines) == (
         "provider:alternative@0.7.43",
         "provider:deep_agents@0.7.43",
     )
     world = await reader.for_draft(data, str(TENANT), str(OWNER), providers="all")
     original = compiler.compile(data, world, "draft").resolved.stages["scan"]
+    complete = []
+    trimmed = 0
     for line in reply.lines:
         stage["environment"] = {"provider": line.provider}
         comparison = yaml.safe_dump(manifest).encode()
         changed = await reader.for_draft(comparison, str(TENANT), str(OWNER))
         result = compiler.compile(comparison, changed, "draft")
         assert line.outcome == ("refused" if result.refusals else "fits")
+        judged = compiler.check_stage_cells(original, line.provider, world)
+        assert judged.placements == result.resolved.stages["scan"].placements
+        if placement == "reference":
+            assert any(
+                f.code == "CELL_NOT_QUALIFIED" and "open_reference" in f.why
+                for f in result.refusals
+            )
         for actual, expected in (
-            (line.refusals, result.refusals),
-            (line.warnings, result.warnings),
+            (judged.refusals, result.refusals),
+            (judged.warnings, result.warnings),
         ):
             assert [(f.code, f.reason, f.where) for f in actual] == [
                 (f.code, f.reason, f.where) for f in expected
             ]
-        judged = compiler.check_stage_cells(original, line.provider, world)
-        assert judged.placements == result.resolved.stages["scan"].placements
+        full = replace(line, refusals=tuple(judged.refusals), warnings=tuple(judged.warnings))
+        complete.append(full)
+        if full != line:
+            assert line.refusals == line.warnings == ()
+            trimmed += 1
+    # The two refused reference placements can exceed the API's presentation budget.
+    assert reply.trimmed == trimmed
+    assert len(canonical_json(to_json(reply)).decode()) <= 2000
+    uncut = replace(reply, lines=tuple(complete), trimmed=0)
+    assert (len(canonical_json(to_json(uncut)).decode()) > 2000) == bool(trimmed)

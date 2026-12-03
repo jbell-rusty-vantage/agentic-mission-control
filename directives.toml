@@ -323,7 +323,6 @@ paths = [
     "src/mission_control/application/ports/run_ledger_port.py",
     "src/mission_control/application/ports/session_recorder_port.py",
     "src/mission_control/application/record/entry_batch.py",
-    "src/mission_control/application/record/session_recorder.py",
 ]
 enforcer_kind = "test"
 enforcer = ""
@@ -335,7 +334,10 @@ waiver = ""
 [[directive]]
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
-paths = ["src/mission_control/application/record/entry_reads.py"]
+paths = [
+    "src/mission_control/application/record/entry_reads.py",
+    "src/mission_control/application/record/session_recorder.py",
+]
 enforcer_kind = "test"
 enforcer = "./dev accept 07-record"
 test = "tests/acceptance/test_07_record.py"
