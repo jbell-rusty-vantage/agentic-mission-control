@@ -29,6 +29,7 @@ from mission_control.domain.engine.scheduler.state import (
 )
 
 name = "scheduler@1"
+MAX_ARGUMENT_BYTES = 262_144
 
 
 def _unchanged(u: UnitView, cause: DecideCause) -> Decide:
@@ -205,6 +206,7 @@ def step(ir: GraphIR, s: RunState, inp: TickInputs, evaluator: ExpressionEvaluat
                 ir,
                 inp,
                 size,
+                max_argument_bytes=MAX_ARGUMENT_BYTES,
                 has_decisions=bool(p.decisions),
             )
             for grant in grants:

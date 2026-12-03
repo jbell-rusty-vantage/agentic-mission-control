@@ -25,6 +25,7 @@ whole only when `keys` passes for it; the other rules skip a row it refused.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -243,13 +244,74 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
     return re.compile("^" + "".join(out) + "$")
 
 
+HISTORICAL_BASE = "ca804aaaea64eff1c132b61b862c57a851046e16"
+HISTORICAL_HEAD = "abd48061b97913b59b22261ab30def313c4d694d"
+HISTORICAL_TABLE = "tools/quality/step-1-historical-directives.tsv"
+HISTORICAL_DIGEST = "eeb54b3f5410c4fb8e574f9018118e37e1f70ebdeb5bd2c5d8c8b8d614ab8d2b"
+
+
+def historical_step_one_matches(tree: Tree) -> set[tuple[str, str, str]]:
+    """OVE-264: the owner's Step 1 disposition of 154 pre-enforcer matches.
+
+    The ordinary hook, CI, and every later gate still enforce the original rule.
+    A subsequent edit, including a committed edit later reverted, ends the
+    historical disposition for that file.
+    """
+    ctx = tree.context
+    if ctx.step != 1 or ctx.base is not None or not tree.exists(HISTORICAL_TABLE):
+        return set()
+    text = tree.read_text(HISTORICAL_TABLE)
+    if hashlib.sha256(text.encode()).hexdigest() != HISTORICAL_DIGEST:
+        raise EnforcerError(f"{HISTORICAL_TABLE}: differs from the owner's 154 approved matches")
+    if ctx.run_git("rev-parse", "step-0^{commit}").strip() != HISTORICAL_BASE:
+        return set()
+    if ctx.run_git("merge-base", HISTORICAL_HEAD, "HEAD").strip() != HISTORICAL_HEAD:
+        return set()
+    changed = set(
+        ctx.run_git(
+            "log",
+            "--format=",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            "--diff-merges=first-parent",
+            f"{HISTORICAL_HEAD}..HEAD",
+        ).split("\0")
+    )
+    changed.update(
+        ctx.run_git("diff", "--cached", "--no-renames", "--name-only", HISTORICAL_HEAD).splitlines()
+    )
+    changed.update(ctx.run_git("diff", "--no-renames", "--name-only", HISTORICAL_HEAD).splitlines())
+    original = ctx.read_at(HISTORICAL_HEAD, TABLE)
+    if not original:
+        return set()
+    rules = {
+        row["id"]: row["rule"]
+        for row in parse_rows(original, TABLE)
+        if row["state"] == "unenforced"
+    }
+    entries = [line.split("\t") for line in text.splitlines()[1:]]
+    paths = sorted({p for _, p, _ in entries if p not in changed and (ctx.root / p).is_file()})
+    if not paths:
+        return set()
+    # Read the actual worktree, including a path with an assume-unchanged index flag.
+    # Git applies the same path-specific clean filters it used for the recorded blobs.
+    blobs = dict(zip(paths, ctx.run_git("hash-object", "--", *paths).splitlines(), strict=True))
+    qualified = set()
+    for directive, path, blob in entries:
+        if blobs.get(path) == blob:
+            qualified.add((directive, rules[directive], path))
+    return qualified
+
+
 def check_touched(tree: Tree, rows: list[Row], changed: list[str]) -> Iterator[Violation]:
+    qualified = historical_step_one_matches(tree)
     for row in rows:
         if row.state != "unenforced":
             continue
         patterns = [glob_to_regex(p) for p in row.paths]
         for path in changed:
-            if any(p.match(path) for p in patterns):
+            if any(p.match(path) for p in patterns) and (row.id, row.rule, path) not in qualified:
                 yield Violation(
                     "touched", path, f"{row.id} is unenforced and governs this path; enforce or "
                     "waive it in this change",

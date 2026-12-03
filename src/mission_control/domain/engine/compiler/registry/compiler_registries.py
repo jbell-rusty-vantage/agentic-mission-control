@@ -47,6 +47,8 @@ from mission_control.domain.engine.compiler.registry.registered_check import (
 from mission_control.domain.engine.compiler.registry.standard_outputs import (
     AGENT_STANDARD_OUTPUTS,
 )
+from mission_control.domain.engine.compiler.supply_links import LINKS
+from mission_control.domain.engine.compiler.template_slots import SLOTS
 
 # The two codes whose reasons grow by the registered authority settings (5.9).
 WIDENING_CODES = ("ENVIRONMENT_WIDENED", "PLANNER_GRAPH_TOO_WIDE")
@@ -331,5 +333,7 @@ def registries_of_03(registries: CompilerRegistries | None = None) -> CompilerRe
     for kind in KINDS:
         registries.register_kind_of_03(KindEntry(kind, KIND_OWNERS[kind], kind == "agent"))
     registries.register_fragment(AGENT_FRAGMENT)
+    registries.register_fragment(SLOTS)
+    registries.register_fragment(LINKS)
     registries.register_standard_outputs("agent", OWNER, AGENT_STANDARD_OUTPUTS)
     return registries

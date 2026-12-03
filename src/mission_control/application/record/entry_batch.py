@@ -21,13 +21,18 @@ from mission_control.domain.record.entry_types import AppendResult, RecordError
 from mission_control.domain.surface.edge_types import TenantId
 
 Operation = dict[str, JsonValue]
-MAX_OPS = 500
-MAX_BYTES = 2097152
 
 
 class EntryBatch:
     def __init__(
-        self, port: SessionRecorderPort, unit: UnitRef, session: int, sub: str | None, log: Logger
+        self,
+        port: SessionRecorderPort,
+        unit: UnitRef,
+        session: int,
+        sub: str | None,
+        log: Logger,
+        max_ops: int,
+        max_bytes: int,
     ) -> None:
         self.port = port
         self.unit = unit
@@ -35,6 +40,8 @@ class EntryBatch:
         self.session = session
         self.sub = sub
         self.log = log
+        self.max_ops = max_ops
+        self.max_bytes = max_bytes
         self.pending: list[Operation] = []
         self.size = 2
         self.owner: DriverClaim | None = None
@@ -63,7 +70,7 @@ class EntryBatch:
             # Allow space for the reopened count that is resolved after the previous commit.
             size = sum(len(json.dumps(op, ensure_ascii=False).encode("utf-8")) + 24 for op in ops)
             while self.pending and (
-                len(self.pending) + len(ops) > MAX_OPS or self.size + size > MAX_BYTES
+                len(self.pending) + len(ops) > self.max_ops or self.size + size > self.max_bytes
             ):
                 await self.flush()
             self.pending.extend(ops)

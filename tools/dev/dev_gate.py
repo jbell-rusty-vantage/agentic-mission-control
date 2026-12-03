@@ -32,6 +32,7 @@ failed, 3 while the review is missing and nothing failed, 2 when the gate could 
 
 from __future__ import annotations
 
+import ast
 import datetime as dt
 import json
 import re
@@ -46,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / "tools" / "quality"))  # after the standard library (_launch.py)
 
 from _enforcer import EnforcerError  # noqa: E402 (the enforcers' folder is not a package)
+from dev_accept import read_declared_criteria  # noqa: E402
 from dev_review import ISSUE_ID, SECTION_LINK, ReviewError, read_settings  # noqa: E402
 from release_file import write_release  # noqa: E402
 
@@ -53,6 +55,11 @@ RULINGS = "tools/quality/sweep-rulings.toml"
 RELEASE_FILE = "src/mission_control/release.py"
 SHIPPED = "src/mission_control/shipped"
 CI_JOBS = ("check", "accept", "commits")
+STEP_ONE_CRITERIA = {
+    "00-canon-and-provenance": 4,
+    "01-architecture": 14,
+    "02-code-organization-and-build-protocol": 13,
+}
 
 
 @dataclass
@@ -90,8 +97,34 @@ def tail(done: subprocess.CompletedProcess[str], most: int = 40) -> list[str]:
     return (done.stdout + done.stderr).splitlines()[-most:]
 
 
+def candidate_changes(gate: Gate) -> list[str]:
+    """Only gate-generated proof and the review's rulings may differ from H."""
+    if git("rev-parse", "HEAD") != gate.head:
+        return ["HEAD changed during the gate"]
+    allowed = {RULINGS, f"evidence/step-{gate.step}/gate.json"}
+    for suite in (ROOT / "tests/acceptance").glob("test_*.py"):
+        key = suite.stem.removeprefix("test_").replace("_", "-")
+        allowed.add(f"evidence/acceptance/{key}.json")
+    status = run(
+        "git",
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--no-renames",
+        "--untracked-files=all",
+        check=True,
+    )
+    return [
+        f"changed outside gate evidence: {row[3:]}"
+        for row in status.stdout.split("\0")
+        if row and row[3:] not in allowed
+    ]
+
+
 def line_1(gate: Gate) -> tuple[str, list[str]]:
     gate.head = git("rev-parse", "HEAD")
+    if changes := candidate_changes(gate):
+        return "fail", changes
     checked = dev("check", "--step", str(gate.step))
     if checked.returncode != 0:
         return "fail", [
@@ -100,15 +133,35 @@ def line_1(gate: Gate) -> tuple[str, list[str]]:
         ]
     if shutil.which("gh") is None:
         return "fail", ["CI's jobs on H cannot be read: the GitHub CLI `gh` is not on PATH"]
-    runs = run("gh", "run", "list", "--commit", gate.head, "--json", "name,conclusion,status")
+    runs = run(
+        "gh",
+        "run",
+        "list",
+        "--workflow",
+        "ci.yml",
+        "--commit",
+        gate.head,
+        "--limit",
+        "1",
+        "--json",
+        "databaseId",
+    )
     if runs.returncode != 0:
         return "fail", ["gh run list failed", *tail(runs)]
-    jobs = run("gh", "run", "view", "--json", "jobs", *_latest_run(runs.stdout))
+    run_ids = _latest_run(runs.stdout)
+    if not run_ids:
+        return "fail", [f"no CI run found for {gate.head}"]
+    jobs = run("gh", "run", "view", *run_ids, "--json", "jobs")
+    if jobs.returncode != 0:
+        return "fail", ["gh run view failed", *tail(jobs)]
     names = {j["name"].split(" ")[0]: j.get("conclusion") for j in _jobs(jobs.stdout)}
     red = [job for job in CI_JOBS if names.get(job) != "success"]
     if red:
         return "fail", [f"CI on {gate.head[:12]}: not green: {', '.join(red)}"]
-    return "pass", [f"H = {gate.head}; ./dev check --step {gate.step} passed; CI green"]
+    return "pass", [
+        f"H = {gate.head}; ./dev check --step {gate.step} passed; "
+        f"CI run {run_ids[0]} passed check, accept and commits"
+    ]
 
 
 def _latest_run(text: str) -> list[str]:
@@ -141,7 +194,10 @@ def line_3(gate: Gate) -> tuple[str, list[str]]:
     accepted = dev("accept", "all")
     if accepted.returncode != 0:
         return "fail", ["./dev accept all did not pass", *tail(accepted)]
-    evidence = sorted((ROOT / "evidence" / "acceptance").glob("*.json"))
+    folder = ROOT / "evidence" / "acceptance"
+    if gate.step == 1:
+        return step_one_proof(folder, gate.head)
+    evidence = sorted(folder.glob("*.json"))
     open_ones = [
         f"{e.stem}: {c['id']} {c['outcome']}"
         for e in evidence
@@ -151,6 +207,48 @@ def line_3(gate: Gate) -> tuple[str, list[str]]:
     if open_ones:
         return "fail", ["a gate needs every criterion pass", *open_ones]
     return "pass", ["every criterion pass; build step 1 runs no workflow (9.1)"]
+
+
+def step_one_proof(folder: Path, head: str, *, all_suites: bool = True) -> tuple[str, list[str]]:
+    problems = []
+    expected_ids = {
+        key: {f"AC-{i}" for i in range(1, count + 1)} for key, count in STEP_ONE_CRITERIA.items()
+    }
+    if all_suites:
+        for suite in (ROOT / "tests/acceptance").glob("test_*.py"):
+            key = suite.stem.removeprefix("test_").replace("_", "-")
+            declared = read_declared_criteria(
+                ast.parse(suite.read_text(encoding="utf-8")), suite.name
+            )
+            expected_ids.setdefault(key, set()).update(declared)
+    for key, expected in expected_ids.items():
+        path = folder / f"{key}.json"
+        if not path.exists():
+            problems.append(f"missing Step 1 acceptance report for {key}")
+            continue
+        report = json.loads(path.read_text(encoding="utf-8"))
+        if report["commit"] != head or report["key"] != key:
+            problems.append(f"{key}: expected acceptance evidence for {head}")
+            continue
+        criteria = report["criteria"]
+        if not all_suites:
+            criteria = [c for c in criteria if c["id"] in expected]
+        actual = {c["id"] for c in criteria}
+        if actual != expected or len(criteria) != len(expected):
+            problems.append(f"{key}: expected one result for each declared acceptance criterion")
+        for row in criteria:
+            # 03 §18.3 assigns AC-16 to Step 4. Its report is still required.
+            if (key, row["id"], row["outcome"]) == (
+                "03-manifest-and-compiler",
+                "AC-16",
+                "not_built",
+            ):
+                continue
+            if row["outcome"] != "pass":
+                problems.append(f"{key}: {row['id']} {row['outcome']}")
+    if problems:
+        return "fail", problems
+    return "pass", ["./dev accept all passed; all 31 Step 1 criteria passed on H"]
 
 
 STEP_LINE = re.compile(r"^Step: (?P<step>[0-9]+)\b", re.MULTILINE)
@@ -215,6 +313,8 @@ def line_4(gate: Gate, candidates: list[str]) -> tuple[str, list[str]]:
 
 
 def line_5(gate: Gate) -> tuple[str, list[str]]:
+    if changes := candidate_changes(gate):
+        return "fail", changes
     tagged = [t for t in git("tag", "--list", f"step-{gate.step}").splitlines() if t]
     release = f"0.{gate.step}.{len(tagged)}"
     cut = dev("cut", "release", release, "--commit", gate.head)
@@ -227,6 +327,11 @@ def line_5(gate: Gate) -> tuple[str, list[str]]:
     # Only the paths that exist: a gate whose sweep gave no candidate writes no rulings, and Git
     # refuses a pathspec that matches nothing.
     staged = ["releases", SHIPPED, RELEASE_FILE, RULINGS, f"evidence/step-{gate.step}"]
+    if gate.step == 1:
+        staged.extend(
+            f"evidence/acceptance/{suite.stem.removeprefix('test_').replace('_', '-')}.json"
+            for suite in (ROOT / "tests/acceptance").glob("test_*.py")
+        )
     git("add", "--all", "--", *[p for p in staged if (ROOT / p).exists()])
     message = (
         f"gate: step {gate.step}, release {release}\n\n"
@@ -247,7 +352,10 @@ def line_6(gate: Gate) -> tuple[str, list[str]]:
     gate.lines[5].outcome, gate.lines[5].detail = "pass", [done]
     write_evidence(gate)  # line 6's outcome, in the commit that writes `dev` back
     git("add", "--all", "--", RELEASE_FILE, SHIPPED, f"evidence/step-{gate.step}")
-    message = f"gate: the release dev again after step {gate.step}\n\nRefs: {gate.issue}\n"
+    message = (
+        f"gate: the release dev again after step {gate.step}\n\n"
+        f"Refs: {gate.issue}\nDecisions: FV-D175\n"
+    )
     committed = run("git", "commit", "--message", message)
     if committed.returncode != 0:
         return "fail", ["the commit back to dev was refused", *tail(committed)]

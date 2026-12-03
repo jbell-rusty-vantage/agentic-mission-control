@@ -4,9 +4,9 @@
 
 "00-canon-and-provenance" = ["AC-1", "AC-2", "AC-3", "AC-4"]  # MCB-4; AC-1 and AC-4: MCB-6
 # MCB-6 supplied AC-1, AC-2, AC-3, AC-7, AC-9, AC-10, AC-11 and AC-13 (AC-1 since blr is pinned from
-# its public repository, O-02-11). AC-12 finds MCB-8's pending compiler cases in the step-0 sweep.
+# its public repository, O-02-11). MCB-7 supplies AC-12's sweep against step-0.
 "02-code-organization-and-build-protocol" = [
-    "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11", "AC-13",
+    "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11", "AC-12", "AC-13",
 ]
 # 01's AC-9 walks its build-step-2 form: with the database stopped, the call is refused
 # STORE_UNAVAILABLE (18.3; 01's build questions, entry 47).

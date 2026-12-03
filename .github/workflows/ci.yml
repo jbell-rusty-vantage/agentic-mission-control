@@ -96,6 +96,20 @@ jobs:
         run: ./dev up
       - name: ./dev accept all
         run: ./dev accept all
+      - name: Verify the 31 Step 1 criteria at this commit
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "tools/dev")
+          from dev_gate import step_one_proof
+          outcome, details = step_one_proof(
+              Path("evidence/acceptance"), os.environ["GITHUB_SHA"], all_suites=False
+          )
+          print(*details, sep="\n")
+          sys.exit(outcome != "pass")
+          PY
       - name: Record the launch, engine, provider and record qualification
         run: |
           for report in evidence/acceptance/{04-launch,05-engine,06-provider-port-and-deep-agents-adapter,07-record}.json; do

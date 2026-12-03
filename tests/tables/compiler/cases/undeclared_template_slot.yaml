@@ -1,0 +1,17 @@
+# 18.3: SLOT_UNFILLED: one template slot left unfilled, in the form 21 gives a slot.
+expect:
+  outcome: refused
+  open_items: []
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/summarize/instruction
+    edit: null
+  warnings: []
+mode: draft
+base: f0.yaml
+patch:
+- op: replace
+  path: /workflow/stages/summarize/instruction
+  value: 'Use {{summary_style}} prose.'
+seed: f0

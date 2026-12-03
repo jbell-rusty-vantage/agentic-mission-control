@@ -10,6 +10,30 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-7 · Step 1 gate in progress
+
+The diagnostic gate started at `abd48061` in a disposable installation. All four
+canon criteria and all fourteen architecture criteria passed. The step-0 comparison
+reported 154 path/directive matches across eight directives. The owner adopted the
+named slot and field-coverage contracts. The compiler table now exercises the draft
+and locked slot outcomes and the published export binding. The release still needs
+a passing gate on a clean, published commit.
+[Gate issue](https://linear.app/overtonbell/issue/OVE-250) ·
+[Compiler decisions](https://linear.app/overtonbell/issue/OVE-263) ·
+[Directive findings](https://linear.app/overtonbell/issue/OVE-264)
+
+On December 3 the owner authorized a Step 1 amendment for the 154 historical
+directive/path matches on 141 files at `abd48061`. The enforcer checks the
+[reviewed Git blobs](../tools/quality/step-1-historical-directives.tsv), the directive
+text and subsequent history. The amendment applies only to the Step 1 comparison.
+Every subsequent edit remains subject to the ordinary rule. OVE-264 retains the open
+feature obligations under the steps assigned by each specification.
+
+The Step 1 waiting list is clear in the candidate. Two database installers consume
+the remote target manifests, and the plane registry cites both manifests and the
+Biotech graph identity. A local test compares those identities without contacting the
+deployments. [Identity check](../tests/checks/test_remote_plane_identities.py)
+
 ## MCB-13 · Recover interrupted work and read its record
 
 The first recovery proof killed the work process after scan's first model reply in F0 run

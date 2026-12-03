@@ -45,6 +45,9 @@ from mission_control.domain.record.entry_types import (
 from mission_control.domain.record.redaction import RedactionPatterns, redact_facts
 from mission_control.domain.surface.edge_types import TenantId
 
+MAX_OPS = 500
+MAX_BYTES = 2_097_152
+
 
 class SessionRecorder(EntryReads):
     custody: BlobCustody
@@ -94,7 +97,7 @@ class RecordSink:
         provider: str | None,
     ) -> None:
         self.recorder = recorder
-        self.batch = EntryBatch(recorder.port, unit, session, sub, recorder.log)
+        self.batch = EntryBatch(recorder.port, unit, session, sub, recorder.log, MAX_OPS, MAX_BYTES)
         self.provider = provider
         self.open_data: dict[str, tuple[bool, Mapping[str, JsonValue], Trust]] = {}
 

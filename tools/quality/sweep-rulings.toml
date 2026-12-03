@@ -1,0 +1,265 @@
+# MCB-7, independent gate review of step-0..abd48061.
+
+[[ruling]]
+search = 2
+path = "src/mission_control/bootstrap/serving.py"
+text = "class Serving:"
+ruling = "allowed"
+reason = "01 §7.8. Serving starts uvicorn and waits for its serve task at shutdown. The word 'until' describes the process lifetime."
+step = 1
+
+[[ruling]]
+search = 2
+path = "src/mission_control/domain/engine/compiler/findings.py"
+text = "class KeptFinding:"
+ruling = "allowed"
+reason = "03 A1. This immutable intermediate stores the finding, compiler pass and ordering until findings are merged and rendered."
+step = 1
+
+[[ruling]]
+search = 2
+path = "src/mission_control/domain/engine/expressions/expression_evaluator.py"
+text = "class ExpressionEvaluator(Protocol):"
+ruling = "allowed"
+reason = "03 §7.1. This Protocol declares the CEL evaluator. The word 'until' names a manifest field."
+step = 1
+
+[[ruling]]
+search = 4
+path = "src/mission_control/bootstrap/api_process.py"
+text = "if RELEASE == \"dev\":"
+ruling = "allowed"
+reason = "01 A2. The API reads the packaged registry snapshot for a cut release. Development uses the registry built in this checkout."
+step = 1
+
+[[ruling]]
+search = 4
+path = "src/mission_control/interfaces/cli/missionctl.py"
+text = "source = snapshot_path() if RELEASE == \"dev\" else shipped"
+ruling = "allowed"
+reason = "01 §7.4 and A2. The generated client reads the cut release's packaged snapshot and the development checkout's generated snapshot."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/adapters/postgres/scope.py"
+text = "TRIES = 3"
+ruling = "allowed"
+reason = "01 §15.3 and A7 prescribe three transaction attempts on deadlock or serialization failure."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/adapters/postgres/scope.py"
+text = "CONNECT_SECONDS = 5.0"
+ruling = "allowed"
+reason = "01 §7.7 and A7. The login adapter bounds asyncpg connection setup. This measures driver connection establishment independently of the specified transaction retry count."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/adapters/postgres/scope.py"
+text = "ACQUIRE_SECONDS = 10.0"
+ruling = "allowed"
+reason = "01 §7.7 and A7. The adapter bounds the time to borrow a pooled connection before mapping database unavailability. This is distinct from the A7 transaction retry count."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/adapters/postgres/scope.py"
+text = "POOL_SIZE = 10"
+ruling = "allowed"
+reason = "01 §7.7. Each login owns its connection pool. Ten caps the adapter's connections across requests and imposes no workflow concurrency limit."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/adapters/providers/deep_agents/checkpoint_store.py"
+text = "MAX_INLINE = 262_144"
+ruling = "allowed"
+reason = "06 §15.3 and R-06-87 put checkpoint bytes exceeding 262,144 into blob custody."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/adapters/temporal/temporal_client.py"
+text = "RECONNECT_SECONDS = 2.0"
+ruling = "allowed"
+reason = "01 §7.8. This interval spaces attempts to reconnect the worker to Temporal. It applies only after a failed connection and does not change a run's retry policy."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/edge/repeat_passing.py"
+text = "TRIES = 3"
+ruling = "allowed"
+reason = "01 §15.3 and A6 prescribe three attempts for a passing fault under one request ID."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/edge/request_parse.py"
+text = "MAX_REQUEST_BYTES = 8_388_608"
+ruling = "allowed"
+reason = "01 §15.3 and A3 prescribe a whole-request limit of 8,388,608 bytes."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/edge/show_status.py"
+text = "PROBE_SECONDS = 2.0"
+ruling = "allowed"
+reason = "01 §15.3 assigns the two-second show_status probe deadline to application/edge/show_status.py."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/record/entry_batch.py"
+text = "MAX_OPS = 500"
+ruling = "defect"
+reason = "07 §15.3 assigns the 500-operation flush threshold to application/record/session_recorder.py. Its batch helper currently owns the constant."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/record/entry_batch.py"
+text = "MAX_BYTES = 2097152"
+ruling = "defect"
+reason = "07 §15.3 assigns the 2,097,152-byte flush threshold to application/record/session_recorder.py. Its batch helper currently owns the constant."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/compiler/edit_distance.py"
+text = "MAX_EDIT_DISTANCE = 2  # a starting value"
+ruling = "allowed"
+reason = "03 §15.3 specifies edit distance two when offering a single replacement in a remedy."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/compiler/registered_checks.py"
+text = "FORECAST_STEP = 13  # after the compile's passes, in the order of A9"
+ruling = "allowed"
+reason = "03 A1 and A9 order the forecast after the preceding compiler passes. The integer orders findings produced there."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/compiler/yaml_document.py"
+text = "MAX_MANIFEST_BYTES = 1_048_576  # a starting value (R-03-9)"
+ruling = "allowed"
+reason = "03 §15.3 and R-03-9 bound a manifest at 1,048,576 bytes before parsing."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/expressions/expression_evaluator.py"
+text = "MAX_EXPRESSION_CHARS: Final = 2048"
+ruling = "allowed"
+reason = "03 §15.3 and R-03-34 bound expression length at 2,048 characters."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/expressions/expression_evaluator.py"
+text = "MAX_EXPRESSION_NODES: Final = 64"
+ruling = "allowed"
+reason = "03 §15.3 and R-03-34 bound a parsed expression to 64 nodes."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/expressions/expression_evaluator.py"
+text = "MAX_EXPRESSION_DEPTH: Final = 12"
+ruling = "allowed"
+reason = "03 §15.3 and R-03-34 bound a parsed expression to depth 12."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/scheduler/slots.py"
+text = "MAX_ARGUMENT_BYTES = 262_144"
+ruling = "defect"
+reason = "05 §15.3 assigns the whole-argument admission bound to scheduler/versions/v1.py. Keeping it in the shared slots helper would couple future scheduler versions to the v1 ceiling."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/launch/audit_masking.py"
+text = "MAX_AUDIT_FIELD_BYTES = 4096"
+ruling = "allowed"
+reason = "04 §15.3 and R-04-69 reduce an audit field above 4,096 JSON bytes to its length and digest."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/launch/launch_types.py"
+text = "RENDERER_VERSION = 1"
+ruling = "allowed"
+reason = "04 §7.1 defines the renderer version in launch_types.py. This number identifies the launch plan format in its seal."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/record/entry_kinds.py"
+text = "KEY_LIMIT = 1_000"
+ruling = "allowed"
+reason = "07 §15.3 gives KEY_LIMIT and the 1,000-character maximum for an entry key."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/surface/surface_generator.py"
+text = "MOST_TOOLS = 30"
+ruling = "allowed"
+reason = "01 §15.3 and R-01-45 cap the agent's MCP list at 30 tools."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/surface/surface_generator.py"
+text = "MOST_LIST_TOKENS = 6000"
+ruling = "allowed"
+reason = "01 §15.3 and R-01-45 cap the agent's MCP tool list at 6,000 tokens."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/surface/surface_generator.py"
+text = "MOST_FIND_AND_AUTHOR_TOKENS = 2500"
+ruling = "allowed"
+reason = "01 §15.3 and R-01-45 assign 2,500 tokens within that list to find_and_author."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/interfaces/cli/missionctl_client.py"
+text = "TRY_SECONDS = 30.0"
+ruling = "allowed"
+reason = "01 §7.4 and A6. This HTTP client timeout bounds one transport attempt and allows the server to return its own probe result. The retry count and delays are owned by repeat_passing."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/domain/engine/scheduler/versions/v1.py"
+text = "MAX_ARGUMENT_BYTES = 262_144"
+ruling = "allowed"
+reason = "05 §15.3 names versions/v1.py as owner of the whole tick argument's 262,144-byte bound. This scheduler supplies that bound to the admission helper."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/record/session_recorder.py"
+text = "MAX_OPS = 500"
+ruling = "allowed"
+reason = "07 §15.3 locates the sink's 500-operation flush threshold in session_recorder.py. The recorder supplies it to each EntryBatch."
+step = 1
+
+[[ruling]]
+search = 5
+path = "src/mission_control/application/record/session_recorder.py"
+text = "MAX_BYTES = 2_097_152"
+ruling = "allowed"
+reason = "07 §15.3 locates the sink's 2,097,152-byte flush threshold in session_recorder.py. The recorder supplies it to each EntryBatch."
+step = 1

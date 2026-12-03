@@ -11,8 +11,11 @@ expect:
 mode: draft
 base: f0.yaml
 patch:
+- op: add
+  path: /slots
+  value:
+    summary_style: {description: Summary style, example: concise}
 - op: replace
   path: /workflow/stages/summarize/instruction
-  value: '{{slot: summary_style}}'
+  value: 'Use {{summary_style}} prose.'
 seed: f0
-pending: '21 gives the form of a template slot; `{{slot: <name>}}` is a placeholder for it'

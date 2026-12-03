@@ -150,7 +150,9 @@ def is_constant(statement: ast.stmt, kind: type | None = None, value: object = N
     return isinstance(held, kind) if kind is not None else held is value
 
 
-def is_empty_body(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+def is_empty_body(
+    function: ast.FunctionDef | ast.AsyncFunctionDef, path: str, owner: ast.AST | None
+) -> bool:
     body = [s for s in function.body if not is_constant(s, kind=str)]  # a docstring is no body
     if len(body) != 1:
         return False
@@ -158,6 +160,25 @@ def is_empty_body(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     if isinstance(only, ast.Pass) or is_constant(only, value=Ellipsis):
         return True
     if isinstance(only, ast.Raise) and only.exc is not None:
+        # 06 §8 requires these two explicit refusals on the async checkpoint saver.
+        # A different exception, method or message is outside that contract.
+        if (
+            path == f"{SOURCE}/adapters/providers/deep_agents/checkpoint_store.py"
+            and isinstance(owner, ast.ClassDef)
+            and owner.name == "ProviderSaver"
+            and isinstance(only.exc, ast.Call)
+            and isinstance(only.exc.func, ast.Name)
+            and only.exc.func.id == "NotImplementedError"
+            and len(only.exc.args) == 1
+            and not only.exc.keywords
+            and isinstance(only.exc.args[0], ast.Constant)
+            and (type(function), function.name, only.exc.args[0].value)
+            in (
+                (ast.FunctionDef, "get_tuple", "async only"),
+                (ast.AsyncFunctionDef, "adelete_thread", "removal is by retention"),
+            )
+        ):
+            return False
         raised = only.exc.func if isinstance(only.exc, ast.Call) else only.exc
         return isinstance(raised, ast.Name) and raised.id == "NotImplementedError"
     return False
@@ -188,7 +209,9 @@ def search_unfinished(tree: Tree, paths: list[str]) -> Iterator[Found]:
                 parents = map_parents(module)
                 for node in ast.walk(module):
                     if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-                        if is_empty_body(node) and not is_protocol_member(node, parents):
+                        if is_empty_body(node, path, parents.get(node)) and not is_protocol_member(
+                            node, parents
+                        ):
                             yield Found(3, path, node.lineno, f"{node.name} has no body", False)
         elif path.startswith("tests/") and path.endswith(".py"):
             yield from find_skipped(tree, path)

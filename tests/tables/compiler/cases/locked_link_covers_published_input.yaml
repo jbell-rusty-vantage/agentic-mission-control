@@ -1,0 +1,43 @@
+# The supplier schema is reached only through its export and must be in the lock.
+expect: {outcome: passed, refusals: [], open_items: [], warnings: []}
+mode: locked
+base: f0.yaml
+patch:
+- op: add
+  path: /links
+  value:
+  - from: sdk-report
+    to: review
+    kind: supplies
+    outputs: [{export: sdks, to: report}]
+    on: accepted
+lock_of: f0.yaml
+lock_of_patch:
+- op: add
+  path: /links
+  value:
+  - from: sdk-report
+    to: review
+    kind: supplies
+    outputs: [{export: sdks, to: report}]
+    on: accepted
+seed: f0
+seed_files:
+  workflow/sdk-report@1.yaml: |
+    ref: workflow:sdk-report@1
+    body:
+      exports: [{name: sdks, form: structured, schema: "schema:linked-export@1"}]
+  workflow/review@1.yaml: |
+    ref: workflow:review@1
+    body:
+      inputs: [{name: report, form: structured}]
+      stages:
+        - key: audit
+          inputs: [{name: source, from: inputs.report, needs: {fields: [sdks]}}]
+  schema/linked-export@1.yaml: |
+    ref: schema:linked-export@1
+    body:
+      document:
+        type: object
+        additionalProperties: false
+        properties: {sdks: {type: array}}

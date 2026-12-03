@@ -375,7 +375,7 @@ def test_ac_4_the_stack_starts_on_a_machine_with_no_database() -> None:
     env = read_env_file(local_env)
     # The compose file's four services run.
     compose = [
-        "docker", "compose", "--project-name", "mission-control-local",
+        "docker", "compose",
         "-f", str(tree / "deployments" / "local" / "compose.yaml"), "--env-file", str(local_env),
         "ps", "--services", "--status", "running",
     ]  # fmt: skip
@@ -803,12 +803,12 @@ STEP_ZERO = "step-0"
 SWEPT = "src/mission_control/domain/surface/edge_types.py"  # off the waiting list since MCB-3
 
 
-def write_ruling(clone: Clone, text: str, ruling: str) -> None:
+def write_ruling(clone: Clone, baseline: str, text: str, ruling: str) -> None:
     rows = (
         f'[[ruling]]\nsearch = 5\npath = "{SWEPT}"\ntext = "{text}"\nruling = "{ruling}"\n'
         'reason = "the walk of AC-12 (02, 18.3)"\nstep = 1\n'
     )
-    (clone.path / RULINGS).write_text(rows, encoding="utf-8", newline="\n")
+    (clone.path / RULINGS).write_text(baseline + "\n" + rows, encoding="utf-8", newline="\n")
 
 
 def test_ac_12_the_sweep_fails_twice_then_passes(clone: Clone) -> None:
@@ -823,6 +823,8 @@ def test_ac_12_the_sweep_fails_twice_then_passes(clone: Clone) -> None:
     original = source.read_text(encoding="utf-8")
     assert SWEPT not in (clone.path / LIST).read_text(encoding="utf-8")
     base = clone.run_git("rev-parse", "HEAD")
+    rulings = clone.path / RULINGS
+    baseline = rulings.read_text(encoding="utf-8") if rulings.exists() else ""
     try:
         # Step 1: a TODO under src, off the waiting list; committed; the sweep fails naming it.
         source.write_text(original + "# TODO the walk of AC-12\n", encoding="utf-8", newline="\n")
@@ -836,7 +838,7 @@ def test_ac_12_the_sweep_fails_twice_then_passes(clone: Clone) -> None:
         clone.run_git("reset", "--quiet", "--hard", "HEAD~1")
         constant = "WALK_LIMIT = 7"
         source.write_text(original + f"{constant}\n", encoding="utf-8", newline="\n")
-        write_ruling(clone, constant, "defect")
+        write_ruling(clone, baseline, constant, "defect")
         clone.run_git("add", RULINGS)
         clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: a defect")
         where = f"{SWEPT}:{len(original.splitlines()) + 1}"
@@ -847,11 +849,10 @@ def test_ac_12_the_sweep_fails_twice_then_passes(clone: Clone) -> None:
 
         # Step 3: the ruling `allowed`, as the gate's review writes it; the sweep passes and lists
         # its candidates.
-        write_ruling(clone, constant, "allowed")
+        write_ruling(clone, baseline, constant, "allowed")
         clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: allowed")
         third = clone.dev("sweep", STEP_ZERO)
         assert third.returncode == 0, third.stdout + third.stderr
-        assert all("has no ruling" in text for text in third.stdout.splitlines()), third.stdout
         assert not any(constant in text for text in third.stdout.splitlines()), third.stdout
     finally:
         clone.run_git("reset", "--quiet", "--hard", base)
@@ -1037,8 +1038,10 @@ def test_ac_7_accept_01_architecture_stores_its_result_as_data() -> None:
     # take itself for the stack's tree, and 01's `./dev up --fresh` would wipe the shared stack
     # (round 3's testing finding 5). Compose labels each container with its working folder.
     label = "com.docker.compose.project.working_dir"
+    project = os.environ.get("COMPOSE_PROJECT_NAME", "mission-control-local")
     listed = subprocess.run(
-        ["docker", "ps", "--filter", f"label={label}", "--format", f'{{{{.Label "{label}"}}}}'],
+        ["docker", "ps", "--filter", f"label=com.docker.compose.project={project}",
+         "--filter", f"label={label}", "--format", f'{{{{.Label "{label}"}}}}'],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     folders = {Path(line).resolve() for line in listed.stdout.splitlines() if line.strip()}

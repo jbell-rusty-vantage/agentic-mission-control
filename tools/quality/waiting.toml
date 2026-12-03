@@ -68,21 +68,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "deployments/ai-engineer/target.toml"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "deployments/biotech/graph.toml"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "deployments/biotech/target.toml"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "docs/REPOSITORY-HISTORY.md"
 step = 2
 owner = "none"

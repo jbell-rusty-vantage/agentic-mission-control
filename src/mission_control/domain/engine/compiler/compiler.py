@@ -73,6 +73,8 @@ from mission_control.domain.engine.compiler.stage_cells import (
     judge_stage,
 )
 from mission_control.domain.engine.compiler.stage_expressions import compile_expressions
+from mission_control.domain.engine.compiler.supply_links import check_supply_links
+from mission_control.domain.engine.compiler.template_slots import check_slots
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
 from mission_control.domain.engine.expressions import ExpressionEvaluator, ExpressionFunction
 
@@ -168,6 +170,7 @@ class Compiler:
             document_hash=document_hash,
             host=host,
         )
+        check_slots(state)
         schema = self._schema(fragment=host is not None)
         for draft in check_schema(parsed.value, schema, self._kind_keys):  # 1.3
             state.add(draft, step=1)
@@ -187,6 +190,7 @@ class Compiler:
         state.mark_from_findings()
         combine_layers(state)  # 8
         resolve_contracts(state)  # 9
+        check_supply_links(state)
         state.mark_from_findings()
         check_edges_and_cells(state)  # 10
         compile_expressions(state)  # 11

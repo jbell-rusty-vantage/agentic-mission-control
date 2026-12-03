@@ -264,6 +264,8 @@
       "src/mission_control/domain/engine/compiler/resolve_contracts.py",
       "src/mission_control/domain/engine/compiler/stage_cells.py",
       "src/mission_control/domain/engine/compiler/stage_expressions.py",
+      "src/mission_control/domain/engine/compiler/supply_links.py",
+      "src/mission_control/domain/engine/compiler/template_slots.py",
       "src/mission_control/domain/engine/compiler/typed_views.py",
       "src/mission_control/domain/engine/compiler/yaml_document.py",
       "src/mission_control/domain/engine/canonical_json.py"

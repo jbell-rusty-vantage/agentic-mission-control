@@ -9,8 +9,6 @@ from mission_control.domain.engine.compiler.compile_types import GraphIR
 from .decisions import Admit, Decide, DecidedView, Decision
 from .state import SealedValues, TickInputs, UnitView, WaitReason
 
-MAX_ARGUMENT_BYTES = 262_144
-
 
 def decision_argument(
     decisions: Sequence[Decision], next_wake: datetime | None, more: bool, sealed: SealedValues
@@ -37,9 +35,10 @@ def grant_slots(
     inp: TickInputs,
     size: int,
     *,
+    max_argument_bytes: int,
     has_decisions: bool = True,
 ) -> tuple[tuple[Admit | Decide, ...], bool]:
-    if size > MAX_ARGUMENT_BYTES:
+    if size > max_argument_bytes:
         return (), True
     capacity_waits = sum(u.wait_reason == "worker_capacity" for u in view.units.values())
     # The UTC rendering has a fixed width, including its two JSON quotes.
@@ -98,7 +97,7 @@ def grant_slots(
             + int(reason == "worker_capacity")
         )
         extra += wake_bytes * (int(bool(next_waits)) - int(bool(capacity_waits)))
-        if size + extra > MAX_ARGUMENT_BYTES:
+        if size + extra > max_argument_bytes:
             return tuple(decisions), True
         decisions.append(decision)
         size += extra
@@ -108,7 +107,7 @@ def grant_slots(
             slots += 1
             pending += 1
             free -= 1
-    if size == MAX_ARGUMENT_BYTES:
+    if size == max_argument_bytes:
         # This is the final batch. Serializing false costs one more byte than true.
         # Defer its last decision, or just tick again if the observations filled it.
         return tuple(decisions[:-1]), True

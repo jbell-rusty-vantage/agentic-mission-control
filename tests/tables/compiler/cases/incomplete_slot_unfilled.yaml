@@ -12,10 +12,12 @@ expect:
 mode: locked
 base: f0.yaml
 patch:
+- op: add
+  path: /slots
+  value:
+    summary_style: {description: Summary style, example: concise}
 - op: replace
   path: /workflow/stages/summarize/instruction
-  value: '{{slot: summary_style}}'
+  value: '{{summary_style}}'
 seed: f0
 lock_of: f0.yaml
-pending: '21 gives the form of a template slot; `{{slot: <name>}}` is a placeholder for it, and no test
-  registration can say what a slot is until 21''s fragment or 03''s text does'

@@ -70,3 +70,21 @@ def test_a_listed_double_is_printed_and_an_unlisted_one_is_a_hit(tmp_path: Path)
     # Its step reached (ends_at_step 2, a gate of step 2): the listed double fails too.
     late = list(dev_sweep.search_doubles(reading, paths, 2))
     assert any(f.path == LISTED and not f.candidate and not f.listed for f in late), late
+
+
+def test_checkpoint_refusals_are_distinct_from_missing_work(tmp_path: Path) -> None:
+    path = "src/mission_control/adapters/providers/deep_agents/checkpoint_store.py"
+    write(
+        tmp_path,
+        path,
+        """class ProviderSaver:
+    def get_tuple(self):
+        raise NotImplementedError("async only")
+    async def adelete_thread(self):
+        raise NotImplementedError("removal is by retention")
+    async def aput(self):
+        raise NotImplementedError("async only")
+""",
+    )
+    tree = Tree(Context(root=tmp_path, base=None, step=None))
+    assert [hit.text for hit in dev_sweep.search_unfinished(tree, [path])] == ["aput has no body"]

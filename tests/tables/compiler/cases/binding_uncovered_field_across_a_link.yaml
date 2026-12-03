@@ -1,12 +1,12 @@
 # 18.3: BINDING_UNCOVERED, field: a link to another workflow whose pinned exports give `sdks` the
-# schema `schema:sdk-list@1`, and a consumer across the link whose need holds `fields: [sdks,
+# schema `schema:linked-export@1`, and a consumer across the link whose need holds `fields: [sdks,
 # licence]` (fragment: 17).
 expect:
   outcome: refused
   refusals:
   - code: BINDING_UNCOVERED
     reason: field
-    where: /links/0/consumer/inputs/sdks
+    where: /links/0/outputs/0
     edit: null
   open_items: []
   warnings: []
@@ -16,19 +16,28 @@ patch:
 - op: add
   path: /links
   value:
-  - to: workflow:sdk-report@1
-    consumer:
-      inputs:
-      - name: sdks
-        from: sdk-report.sdks
-        needs:
-          fields:
-          - sdks
-          - licence
+  - from: sdk-report
+    to: review
+    kind: supplies
+    outputs: [{export: sdks, to: report}]
+    on: accepted
 seed: f0
 seed_files:
-  workflow/sdk-report@1.yaml: "ref: \"workflow:sdk-report@1\"\nbody:\n  exports:\n    - {name: sdks, form:\
-    \ structured, schema: \"schema:sdk-list@1\"}\n"
-pending: 17's fragment of `links` (its keys, and how a consumer across the link is judged) is not given
-  anywhere a test registration can copy; the link's shape here and the pointer are placeholders until
-  17 registers it
+  workflow/sdk-report@1.yaml: |
+    ref: workflow:sdk-report@1
+    body:
+      exports: [{name: sdks, form: structured, schema: "schema:linked-export@1"}]
+  workflow/review@1.yaml: |
+    ref: workflow:review@1
+    body:
+      inputs: [{name: report, form: structured}]
+      stages:
+        - key: audit
+          inputs: [{name: source, from_any: [inputs.report, inputs.other], needs: {fields: [sdks, licence]}}]
+  schema/linked-export@1.yaml: |
+    ref: schema:linked-export@1
+    body:
+      document:
+        type: object
+        additionalProperties: false
+        properties: {sdks: {type: array}}

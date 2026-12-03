@@ -815,8 +815,6 @@ def outcome_of(result: Any) -> str:
 def test_case(path: Path, tmp_path: Path) -> None:
     case = read_yaml(path.read_bytes())
     expect = case["expect"]
-    if "pending" in case:
-        pytest.skip(f"pending: {case['pending']}")
     if "raises" in expect:
         check_raises(case, expect, tmp_path)
         return

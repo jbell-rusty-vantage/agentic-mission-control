@@ -1,7 +1,7 @@
 # Authoritative Mission Control installation target for app `biotech`.
-# Facts below were observed read-only on 2026-10-03 through the Supabase management
-# connector (project list + catalog queries); see README.md. A project name is not
-# identity proof: values below were approved by the project owner on 2026-10-03.
+# The database contract installer reads this path via --target. tools/dev/planes.toml
+# cites it as the identity source for biotech-db. The owner approved the project and
+# installation IDs from the Supabase project list and catalog on 2026-10-03.
 format_version = 1
 
 [target]
