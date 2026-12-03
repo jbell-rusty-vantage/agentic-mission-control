@@ -1,0 +1,66 @@
+name: Push checks
+
+"on":
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.12.23"
+  # A plain log: no colour codes, and uv never prompts.
+  NO_COLOR: "1"
+  UV_NO_PROGRESS: "1"
+  # `./dev check` refuses a clone without its hooks, except in CI (7.4).
+  CI: "true"
+
+jobs:
+  check:
+    name: Verify push
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0 # the tag step-0, which waiting.grown reads, and HEAD~1 for directives
+      - name: Install uv
+        run: pipx install "uv==${UV_VERSION}"
+      - name: ./dev setup
+        run: ./dev setup
+      - name: The record's registry for blr (BLR_HOME), at the commit uv.lock pins
+        run: |
+          home="$RUNNER_TEMP/belllabs-record"
+          git init --quiet "$home"
+          git -C "$home" fetch --quiet --depth 1 https://github.com/jbell-rusty-vantage/belllabs-records 7207e366b2ff1bc8d0d4b4c63e23373e64cf0566
+          git -C "$home" checkout --quiet FETCH_HEAD
+          echo "BLR_HOME=$home" >> "$GITHUB_ENV"
+      - name: ./dev docs --snapshot
+        run: ./dev docs --snapshot
+      - name: ./dev check
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$EVENT_BEFORE" ] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
+            ./dev check --base "$EVENT_BEFORE"
+          else
+            ./dev check --base HEAD~1
+          fi
+      - name: Verify commit trailers for this push
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          base="${EVENT_BEFORE:-HEAD~1}"
+          git cat-file -e "$base^{commit}" 2>/dev/null || base=HEAD~1
+          ./dev check commits "$base..HEAD"
+      - name: Smoke-test one scripted F0 mission on the local stack
+        run: |
+          ./dev up
+          uv run --no-sync pytest -q tests/acceptance/test_05_engine.py::test_ac_1_f0_from_start_to_end
+      - name: Stop the local stack
+        if: always()
+        run: ./dev down

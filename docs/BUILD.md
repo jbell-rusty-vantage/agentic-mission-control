@@ -28,6 +28,13 @@ Paths are from the BellLabs workspace root, `D:\dev\BellLabs` on the owner's mac
 `DEV_AGENT` is `claude` or `codex`. Claude Code reads the four variables from `.claude/settings.local.json`,
 which Git ignores on this machine. A Codex shell sets them itself; the values are in `.ledger/codex/README.md`.
 
+<a id="ci"></a>
+## Push and release checks
+
+Every push to main has one required workflow with a five-minute runner timeout. It runs the repository checks, verifies the pushed commit range, and starts and completes one scripted F0 mission on a local stack. A timeout fails the push check. Treat a budget overrun as a build defect. GitHub controls time spent waiting for a runner.
+
+Full acceptance runs nightly and on release candidates. Before a step gate, push the candidate and run `gh workflow run ci.yml --ref main`. Verify that the dispatched run passes on the candidate commit, then run `./dev gate <step> --issue MCB-<n>`. The gate reads the full workflow by commit. A green push check alone cannot qualify a release.
+
 ## How a session works
 
 1. **Refactor in place, on `main`.** Today's code is reshaped where it stands into what the specification
