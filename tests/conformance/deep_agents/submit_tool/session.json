@@ -8,8 +8,8 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d0d1-679b-bfff-096a011d6e15"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f074-6989-bfff-0053bce033de"
           }
         },
         "parent_config": null,
@@ -37,7 +37,7 @@
         ],
         "tasks": [
           {
-            "id": "044468a8-220d-d20e-eb9b-c4534d7dd8a5",
+            "id": "d1abeab8-7036-73cf-5961-68714a2ef4d6",
             "name": "__start__",
             "interrupts": [],
             "state": null
@@ -70,15 +70,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d100-6194-8000-3ae4db18e336"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f093-6815-8000-cbe791065a92"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d0d1-679b-bfff-096a011d6e15"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f074-6989-bfff-0053bce033de"
           }
         },
         "values": {
@@ -114,7 +114,7 @@
         ],
         "tasks": [
           {
-            "id": "e7cc6950-ff21-f4a8-ebe1-f002b730228a",
+            "id": "3db64146-2f1c-a3fa-839c-b672624cee84",
             "name": "PatchToolCallsMiddleware.before_agent",
             "interrupts": [],
             "state": null
@@ -136,15 +136,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d142-6031-8001-af10a4d42785"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f0cc-6051-8001-fd0c64b7fbb8"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d100-6194-8000-3ae4db18e336"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f093-6815-8000-cbe791065a92"
           }
         },
         "values": {
@@ -180,7 +180,7 @@
         ],
         "tasks": [
           {
-            "id": "fea365c4-0f94-e7cd-517c-5b3dd6f7a0f9",
+            "id": "c05fd180-f62d-f269-85b1-e0af6aa55e28",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -202,15 +202,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d189-67ac-8002-4e302a39b42c"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f102-63e0-8002-9fe2337010bc"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d142-6031-8001-af10a4d42785"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f0cc-6051-8001-fd0c64b7fbb8"
           }
         },
         "values": {
@@ -246,7 +246,7 @@
         ],
         "tasks": [
           {
-            "id": "735c3692-1673-0019-2790-15013758a876",
+            "id": "002b0fdd-9e8c-71de-df25-55efdb87a139",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -268,15 +268,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d1c6-6926-8003-31364ff2973d"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f129-683a-8003-3795e25bfe03"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d189-67ac-8002-4e302a39b42c"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f102-63e0-8002-9fe2337010bc"
           }
         },
         "values": {
@@ -312,7 +312,7 @@
         ],
         "tasks": [
           {
-            "id": "e5013297-9679-f75e-cc0e-4de5db757467",
+            "id": "c229b5ea-b50a-2b0f-0681-873bf9d2a07d",
             "name": "model",
             "interrupts": [],
             "state": null
@@ -330,7 +330,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": null,
@@ -345,7 +345,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
+          "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -355,8 +355,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:e5013297-9679-f75e-cc0e-4de5db757467",
-          "checkpoint_ns": "model:e5013297-9679-f75e-cc0e-4de5db757467",
+          "langgraph_checkpoint_ns": "model:c229b5ea-b50a-2b0f-0681-873bf9d2a07d",
+          "checkpoint_ns": "model:c229b5ea-b50a-2b0f-0681-873bf9d2a07d",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -375,7 +375,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -394,7 +394,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
+          "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -404,8 +404,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:e5013297-9679-f75e-cc0e-4de5db757467",
-          "checkpoint_ns": "model:e5013297-9679-f75e-cc0e-4de5db757467",
+          "langgraph_checkpoint_ns": "model:c229b5ea-b50a-2b0f-0681-873bf9d2a07d",
+          "checkpoint_ns": "model:c229b5ea-b50a-2b0f-0681-873bf9d2a07d",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -426,7 +426,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -460,7 +460,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
             "tool_calls": [],
             "invalid_tool_calls": [],
             "usage_metadata": {
@@ -481,15 +481,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d248-6e5b-8004-9bbc6009cd8a"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f17b-6393-8004-5eae4ef05452"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d1c6-6926-8003-31364ff2973d"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f129-683a-8003-3795e25bfe03"
           }
         },
         "values": {
@@ -510,7 +510,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -542,7 +542,7 @@
         ],
         "tasks": [
           {
-            "id": "b62c6a5c-e9b6-bd62-5e36-fc87578f481a",
+            "id": "36c7fe9f-40d6-823a-acbc-8719fe8c07ba",
             "name": "RecorderMiddleware.after_model",
             "interrupts": [],
             "state": null
@@ -564,15 +564,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d290-6174-8005-ef4ae3cddb87"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f1b1-6828-8005-84e0d86a5848"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d248-6e5b-8004-9bbc6009cd8a"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f17b-6393-8004-5eae4ef05452"
           }
         },
         "values": {
@@ -593,7 +593,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -625,7 +625,7 @@
         ],
         "tasks": [
           {
-            "id": "d25c3996-997e-05fa-b27f-1321258ca1ce",
+            "id": "024f7ff5-0044-e5d5-1707-ca1c7677bb81",
             "name": "_ParentNotifierMiddleware.after_agent",
             "interrupts": [],
             "state": null
@@ -647,15 +647,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d2c7-6571-8006-5fde266f1136"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f1d7-69b9-8006-a9c04fef19c0"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d290-6174-8005-ef4ae3cddb87"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f1b1-6828-8005-84e0d86a5848"
           }
         },
         "values": {
@@ -676,7 +676,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -714,15 +714,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d76c-68bb-8007-01610a89aaa4"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f5a7-6bf5-8007-a8d823e6b611"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d2c7-6571-8006-5fde266f1136"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f1d7-69b9-8006-a9c04fef19c0"
           }
         },
         "values": {
@@ -743,7 +743,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -775,7 +775,7 @@
         ],
         "tasks": [
           {
-            "id": "82886079-9592-969a-453f-4539d952a054",
+            "id": "95265b67-82ad-a5da-3c3b-52b199415a31",
             "name": "__start__",
             "interrupts": [],
             "state": null
@@ -804,7 +804,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
             "tool_calls": [],
             "invalid_tool_calls": [],
             "usage_metadata": {
@@ -833,15 +833,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d7a5-6a8c-8008-766fbbe34494"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f5cd-6188-8008-f75f351545f4"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d76c-68bb-8007-01610a89aaa4"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f5a7-6bf5-8007-a8d823e6b611"
           }
         },
         "values": {
@@ -862,7 +862,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -902,7 +902,7 @@
         ],
         "tasks": [
           {
-            "id": "031b234c-aefd-c3a2-cadc-302936351408",
+            "id": "45892a86-8ca7-5eb9-2348-ed1f99b285e0",
             "name": "PatchToolCallsMiddleware.before_agent",
             "interrupts": [],
             "state": null
@@ -924,15 +924,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d7ec-672f-8009-d58e43b04e72"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f604-62b1-8009-19d8a1a5fe5e"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d7a5-6a8c-8008-766fbbe34494"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f5cd-6188-8008-f75f351545f4"
           }
         },
         "values": {
@@ -953,7 +953,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -993,7 +993,7 @@
         ],
         "tasks": [
           {
-            "id": "89ac9ff7-1c58-559b-b16a-4ed03a449dc3",
+            "id": "c5ba3ab9-3513-7bb7-7054-dad43af3c8a3",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -1015,15 +1015,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d82e-6826-800a-eb540e15116c"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f644-6110-800a-2351540dd5ca"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d7ec-672f-8009-d58e43b04e72"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f604-62b1-8009-19d8a1a5fe5e"
           }
         },
         "values": {
@@ -1044,7 +1044,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -1084,7 +1084,7 @@
         ],
         "tasks": [
           {
-            "id": "07752df5-9b46-df74-de4a-54b84092c411",
+            "id": "7530b853-5aad-ca13-9aa6-aae616eec200",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -1106,15 +1106,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d863-64ed-800b-904377091c44"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f66f-64ae-800b-ce24b0545010"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d82e-6826-800a-eb540e15116c"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f644-6110-800a-2351540dd5ca"
           }
         },
         "values": {
@@ -1135,7 +1135,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -1175,7 +1175,7 @@
         ],
         "tasks": [
           {
-            "id": "85688d58-e464-4d26-a224-b57fe7b20fb2",
+            "id": "c15b9b68-fd73-9e3c-c154-31e02e082ec3",
             "name": "model",
             "interrupts": [],
             "state": null
@@ -1211,7 +1211,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
             "tool_calls": [],
             "invalid_tool_calls": [],
             "usage_metadata": {
@@ -1240,15 +1240,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d863-64ed-800b-904377091c44"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f66f-64ae-800b-ce24b0545010"
           }
         },
         "parent_config": {
           "configurable": {
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
             "checkpoint_ns": "",
-            "checkpoint_id": "1f1eedfb-d82e-6826-800a-eb540e15116c"
+            "checkpoint_id": "1f1eeeb9-f644-6110-800a-2351540dd5ca"
           }
         },
         "values": {
@@ -1269,7 +1269,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -1309,7 +1309,7 @@
         ],
         "tasks": [
           {
-            "id": "85688d58-e464-4d26-a224-b57fe7b20fb2",
+            "id": "c15b9b68-fd73-9e3c-c154-31e02e082ec3",
             "name": "model",
             "interrupts": [],
             "state": null
@@ -1327,7 +1327,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -1361,7 +1361,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
+          "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
           "langgraph_step": 12,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -1371,8 +1371,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:85688d58-e464-4d26-a224-b57fe7b20fb2",
-          "checkpoint_ns": "model:85688d58-e464-4d26-a224-b57fe7b20fb2",
+          "langgraph_checkpoint_ns": "model:c15b9b68-fd73-9e3c-c154-31e02e082ec3",
+          "checkpoint_ns": "model:c15b9b68-fd73-9e3c-c154-31e02e082ec3",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -1391,7 +1391,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -1410,7 +1410,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
+          "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
           "langgraph_step": 12,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -1420,8 +1420,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:85688d58-e464-4d26-a224-b57fe7b20fb2",
-          "checkpoint_ns": "model:85688d58-e464-4d26-a224-b57fe7b20fb2",
+          "langgraph_checkpoint_ns": "model:c15b9b68-fd73-9e3c-c154-31e02e082ec3",
+          "checkpoint_ns": "model:c15b9b68-fd73-9e3c-c154-31e02e082ec3",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -1442,7 +1442,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1487,7 +1487,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
             "tool_calls": [],
             "invalid_tool_calls": [],
             "usage_metadata": {
@@ -1512,7 +1512,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -1544,15 +1544,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-df64-64a8-800c-28513fb0ffbb"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fc12-6491-800c-2576643ec09a"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-d863-64ed-800b-904377091c44"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-f66f-64ae-800b-ce24b0545010"
           }
         },
         "values": {
@@ -1573,7 +1573,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -1598,7 +1598,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1641,7 +1641,7 @@
         ],
         "tasks": [
           {
-            "id": "b77288c3-0cad-8c82-abcb-d0cb275f6b6f",
+            "id": "b7b9c925-bd4c-326c-5c79-c0a2755d56da",
             "name": "RecorderMiddleware.after_model",
             "interrupts": [],
             "state": null
@@ -1663,15 +1663,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-dfaf-6aa9-800d-fd491a3f78a8"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fc44-6e4d-800d-0c6e54f16213"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-df64-64a8-800c-28513fb0ffbb"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fc12-6491-800c-2576643ec09a"
           }
         },
         "values": {
@@ -1692,7 +1692,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -1717,7 +1717,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1760,7 +1760,7 @@
         ],
         "tasks": [
           {
-            "id": "d3d48894-1bfe-c0b1-9f53-88a3efc6caef",
+            "id": "6ff9017e-8d12-bea8-7407-97aa17b4b507",
             "name": "tools",
             "interrupts": [],
             "state": null
@@ -1778,7 +1778,7 @@
           "response_metadata": {},
           "type": "tool",
           "name": "submit_output",
-          "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+          "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
           "tool_call_id": "call_2_0",
           "artifact": null,
           "status": "success"
@@ -1789,7 +1789,7 @@
           "lc_versions": {
             "deepagents": "0.7.43"
           },
-          "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
+          "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
           "langgraph_step": 14,
           "langgraph_node": "tools",
           "langgraph_triggers": [
@@ -1800,7 +1800,7 @@
             0,
             false
           ],
-          "langgraph_checkpoint_ns": "tools:d3d48894-1bfe-c0b1-9f53-88a3efc6caef"
+          "langgraph_checkpoint_ns": "tools:6ff9017e-8d12-bea8-7407-97aa17b4b507"
         }
       ]
     },
@@ -1816,7 +1816,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+              "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
               "tool_call_id": "call_2_0",
               "artifact": null,
               "status": "success"
@@ -1846,7 +1846,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
             "tool_calls": [],
             "invalid_tool_calls": [],
             "usage_metadata": {
@@ -1871,7 +1871,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -1897,7 +1897,7 @@
             "response_metadata": {},
             "type": "tool",
             "name": "submit_output",
-            "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+            "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
             "tool_call_id": "call_2_0",
             "artifact": null,
             "status": "success"
@@ -1914,15 +1914,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e028-6b03-800e-986eee862b6f"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fc9d-6ef3-800e-9303ec26edf0"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-dfaf-6aa9-800d-fd491a3f78a8"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fc44-6e4d-800d-0c6e54f16213"
           }
         },
         "values": {
@@ -1943,7 +1943,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -1968,7 +1968,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1994,7 +1994,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+              "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
               "tool_call_id": "call_2_0",
               "artifact": null,
               "status": "success"
@@ -2022,7 +2022,7 @@
         ],
         "tasks": [
           {
-            "id": "53a26192-42ba-b079-9963-ac968f06223e",
+            "id": "2902e10d-f8de-6072-1f39-39444ab31e00",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -2044,15 +2044,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e07a-6a04-800f-aab6aaac9ecc"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fce8-6983-800f-d21bc69f4e55"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e028-6b03-800e-986eee862b6f"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fc9d-6ef3-800e-9303ec26edf0"
           }
         },
         "values": {
@@ -2073,7 +2073,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -2098,7 +2098,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -2124,7 +2124,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+              "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
               "tool_call_id": "call_2_0",
               "artifact": null,
               "status": "success"
@@ -2152,7 +2152,7 @@
         ],
         "tasks": [
           {
-            "id": "a23f8cf4-0379-7386-5f09-d9041bec8424",
+            "id": "62b9f2dc-bc5d-6013-8a10-512ca8061049",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -2190,7 +2190,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
             "tool_calls": [],
             "invalid_tool_calls": [],
             "usage_metadata": {
@@ -2215,7 +2215,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+            "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -2241,7 +2241,7 @@
             "response_metadata": {},
             "type": "tool",
             "name": "submit_output",
-            "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+            "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
             "tool_call_id": "call_2_0",
             "artifact": null,
             "status": "success"
@@ -2259,15 +2259,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e0b3-626c-8010-caf183090d55"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fd12-60ac-8010-885cf84f5374"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e07a-6a04-800f-aab6aaac9ecc"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fce8-6983-800f-d21bc69f4e55"
           }
         },
         "values": {
@@ -2288,7 +2288,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -2313,7 +2313,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -2339,7 +2339,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+              "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
               "tool_call_id": "call_2_0",
               "artifact": null,
               "status": "success"
@@ -2368,7 +2368,7 @@
         ],
         "tasks": [
           {
-            "id": "a76ebbe5-2df1-2234-c521-cf7a7fb27a02",
+            "id": "708b06d3-bc26-e6dc-de7f-37a7e2864c56",
             "name": "_ParentNotifierMiddleware.after_agent",
             "interrupts": [],
             "state": null
@@ -2390,15 +2390,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e0e9-678d-8011-38c79c3259b4"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fd3d-609b-8011-4ad0c4c6432a"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "9ecc20dc-f1fd-507b-b1d9-8e59a443ae01",
-            "checkpoint_id": "1f1eedfb-e0b3-626c-8010-caf183090d55"
+            "thread_id": "d854fbec-9a02-5577-bc30-2994f7e4d481",
+            "checkpoint_id": "1f1eeeb9-fd12-60ac-8010-885cf84f5374"
           }
         },
         "values": {
@@ -2419,7 +2419,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
               "tool_calls": [],
               "invalid_tool_calls": [],
               "usage_metadata": {
@@ -2444,7 +2444,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+              "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -2470,7 +2470,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "64b9078e-6443-47a2-aec9-a3bca1311da7",
+              "id": "40a58eeb-305a-4710-ae96-44e4400d675e",
               "tool_call_id": "call_2_0",
               "artifact": null,
               "status": "success"
@@ -2542,7 +2542,7 @@
         },
         "type": "ai",
         "name": "scan",
-        "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+        "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
         "tool_calls": [],
         "invalid_tool_calls": [],
         "usage_metadata": {
@@ -2570,7 +2570,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": null,
@@ -2585,7 +2585,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:1",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -2606,7 +2606,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -2640,7 +2640,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:9ecc20dc-f1fd-507b-b1d9-8e59a443ae01:2",
+          "id": "mc:reply:d854fbec-9a02-5577-bc30-2994f7e4d481:2",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {

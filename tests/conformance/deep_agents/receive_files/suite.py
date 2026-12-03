@@ -3,35 +3,16 @@
 from dataclasses import replace
 from unittest.mock import patch
 
-from tests.conformance.deep_agents.case_sets import tool
+from tests.conformance.deep_agents.case_sets import input_entry, tool
 from tests.conformance.deep_agents.cell_evidence import case_source
 
 from mission_control.adapters.providers.deep_agents.scripted_model import ScriptedChatModel
 from mission_control.domain.engine.canonical_json import hash_bytes
-from mission_control.domain.engine.sealed_plan import PlanEntry, PlanSource
+from mission_control.domain.engine.sealed_plan import PlanEntry
 
 
 async def verify(fixture, first, exercise):
-    async def input_entry(binding, data, placement):
-        digest = await fixture.custody.put(fixture.scope.tenant, data, "text/plain")
-        return PlanEntry(
-            binding,
-            "from",
-            None,
-            (
-                PlanSource(
-                    "inputs.source",
-                    None,
-                    None,
-                    "source",
-                    digest,
-                    len(data),
-                    "text/plain",
-                    placement,
-                ),
-            ),
-        )
-
+    large_inline_requests = []
     for i, (placement, data) in enumerate(
         (
             ("file", b"file content"),
@@ -40,13 +21,17 @@ async def verify(fixture, first, exercise):
             (None, b""),
         )
     ):
-        entries = () if placement is None else (await input_entry("topic", data, placement),)
+        entries = (
+            () if placement is None else (await input_entry(fixture, "topic", data, placement),)
+        )
         replies = (
             [tool("read_file", file_path="/inputs/topic/source"), {"text": "read"}]
             if placement == "file"
             else [{"text": "read"}]
         )
         requests = []
+        if i == 2:
+            replies = [tool("ls", path="/"), {"text": "read"}]
         original = ScriptedChatModel._chunks
 
         def capture(model, messages, requests=requests, original=original):
@@ -71,6 +56,12 @@ async def verify(fixture, first, exercise):
         )
         assert state.values["messages"][0].content == text
         assert requests == [text] * len(replies)
+        if i == 2:
+            assert len(requests) >= 2
+            large_inline_requests = [
+                {"bytes": len(message.encode()), "hash": hash_bytes(message.encode())}
+                for message in requests
+            ]
         opening = next(r for r in rows if r.key.startswith("message:mc:opening"))
         assert opening.body.hash == hash_bytes(text.encode())
         if placement is not None:
@@ -99,7 +90,7 @@ async def verify(fixture, first, exercise):
     assert absent["placement"] == "absent" and "/inputs/missing/report" not in state.values["files"]
     sources = []
     for stage in ("left", "right"):
-        entry = await input_entry("children", stage.encode(), "file")
+        entry = await input_entry(fixture, "children", stage.encode(), "file")
         sources.append(replace(entry.sources[0], unit=f"parent/{stage}", output="report"))
     _, _, collected, state = await exercise(
         "receive_files",
@@ -113,3 +104,4 @@ async def verify(fixture, first, exercise):
         path = f"/inputs/children/{stage}/report"
         assert item["path"] == path
         assert state.values["files"][path]["content"] == stage
+    return {"large_inline_requests": large_inline_requests}

@@ -6,7 +6,10 @@ from importlib.resources import files as package_files
 from unittest.mock import patch
 
 import yaml
+from tests.acceptance.launch_walk import MANIFESTS
+from tests.acceptance.test_03_manifest_and_compiler import FIXTURES
 from tests.conformance.deep_agents.case_sets import check_schema, submit
+from tests.conformance.deep_agents.cell_evidence import case_source
 
 from mission_control.adapters.providers.deep_agents.kernel.submit import SubmitMiddleware
 from mission_control.domain.engine.canonical_json import hash_bytes, write_canonical
@@ -32,20 +35,24 @@ async def verify(fixture, first, exercise):
     native_submit = SubmitMiddleware._submit
     answers = []
 
-    async def repeated(middleware, request, handler):
+    async def observe(middleware, request, handler):
         answer = await native_submit(middleware, request, handler)
-        replay = await native_submit(middleware, request, handler)
-        assert answer == replay
         answers.append(answer.content)
         return answer
 
-    with patch.object(SubmitMiddleware, "_submit", repeated):
+    with patch.object(SubmitMiddleware, "_submit", observe):
         submit_spec, rows, _, _ = await exercise(
             "return_structured",
             "refusals_valid_value_and_repeated_call",
             fixture,
             first + 4,
             outputs=(out,),
+            reference_inputs={
+                "repeat": case_source("return_structured/repeated_activity.py"),
+                "manifest": yaml.safe_load((MANIFESTS / "f0.yaml").read_bytes()),
+                "model": yaml.safe_load((FIXTURES / "seed_f0/model/default@1.yaml").read_bytes()),
+                "inputs": {"topic": "agent SDKs"},
+            },
             replies=[
                 submit("undeclared", {}),
                 submit(name, {"count": "wrong"}),
@@ -67,3 +74,4 @@ async def verify(fixture, first, exercise):
     assert saved.facts["facts"] == {"count": 3} and saved.body.hash == hash_bytes(
         write_canonical({"count": 3})
     )
+    return {"repeated_activity": fixture.repeated_submission}

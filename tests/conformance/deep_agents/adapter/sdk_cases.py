@@ -23,6 +23,7 @@ from temporalio.worker import (
     WorkflowInboundInterceptor,
     WorkflowOutboundInterceptor,
 )
+from tests.conformance.deep_agents.adapter.sdk_evidence import SDK_CASES, verify_sdk_reports
 from tests.conformance.deep_agents.session_refusals import _admit
 
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
@@ -67,6 +68,7 @@ class ObserveSDK(Interceptor):
         self.received_cancel = asyncio.Event()
         self.activity_errors, self.signal_errors, self.drives = [], [], []
         self.drive_inputs = []
+        self.first_retry_batch = None
         self.points, self.resumes = {}, {}
         self.retry_started = None
 
@@ -183,6 +185,22 @@ class ObserveSDK(Interceptor):
 
         return patch.object(drive, "classify", measured)
 
+    def observe_batches(self, port):
+        append = port.append_entries
+
+        async def measured(*args, **kwargs):
+            result = await append(*args, **kwargs)
+            if (
+                self.case in ("interrupt", "late_hint")
+                and self.drives == [(1, 1), (2, 1)]
+                and self.first_retry_batch is None
+                and activity.info().activity_type == "drive_session"
+            ):
+                self.first_retry_batch = {"ops": list(args[-1]), "abandoned": result.abandoned}
+            return result
+
+        return patch.object(port, "append_entries", measured)
+
 
 def _outcomes(history):
     names = {}
@@ -197,7 +215,7 @@ def _outcomes(history):
     return completed
 
 
-async def verify_sdk_cases(walk, fixture):
+async def verify_sdk_cases(walk, fixture, *, record=False):
     assert version("temporalio") == "1.34.0"
     env = walk.env
     client = await Client.connect(
@@ -247,14 +265,8 @@ async def verify_sdk_cases(walk, fixture):
         stack.enter_context(observer.observe_model())
         stack.enter_context(observer.observe_points())
         stack.enter_context(observer.observe_resume())
-        for case in (
-            "closed_scope",
-            "closing",
-            "interrupt",
-            "late_hint",
-            "normal_return",
-            "shutdown",
-        ):
+        stack.enter_context(observer.observe_batches(fixture.recorder.port))
+        for case in SDK_CASES:
             observer.reset(case)
             start = await _admit(walk, fixture, api, tick)
             # Close an existing scope, so a signal to a nonexistent id cannot pass the case.
@@ -331,6 +343,11 @@ async def verify_sdk_cases(walk, fixture):
                 )
             if case in ("interrupt", "late_hint"):
                 assert observer.drives == [(1, 1), (2, 1)]
+                assert observer.first_retry_batch["ops"] == [
+                    {"op": "abandon_open", "reason": "interrupted"}
+                ]
+                if case == "late_hint":
+                    assert observer.first_retry_batch["abandoned"] == 0
                 assert observer.retry_started - at < 40
                 assert observer.activity_errors == [("ActivityError", "CancelledError")]
             if case == "normal_return":
@@ -356,6 +373,30 @@ async def verify_sdk_cases(walk, fixture):
                 "signal_errors": observer.signal_errors,
                 "activity_cancel_seen": observer.received_cancel.is_set(),
                 "closing_activity": "end_session" if case == "closing" else None,
+                **(
+                    {"first_retry_batch": observer.first_retry_batch}
+                    if observer.first_retry_batch
+                    else {}
+                ),
+                "closing_activity_completions": {
+                    name: completed[name]
+                    for name in (
+                        "end_session",
+                        "unit.settle_attempt",
+                        "teardown",
+                        "unit.claim_hint",
+                    )
+                },
+                "settlement": end.facts["settlement"],
+                "resume_delay_seconds": (
+                    observer.retry_started - at if case in ("interrupt", "late_hint") else None
+                ),
+                "resumed_from_last_point": (
+                    observer.resumes[observer.drives[-1]] == observer.points[(1, 1)]
+                    if case in ("interrupt", "late_hint", "shutdown")
+                    else None
+                ),
             }
             print("SDK observation", case, reports[case], flush=True)
+    verify_sdk_reports(walk, reports, record=record)
     return reports

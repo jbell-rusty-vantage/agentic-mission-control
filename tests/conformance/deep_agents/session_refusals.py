@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 import yaml
 from temporalio.client import Client
+from tests.acceptance.engine_recovery_walks import attempt_row
 from tests.acceptance.launch_walk import LaunchWalk
 from tests.conformance.deep_agents.record_fixture import RealProvider
 
@@ -159,7 +160,8 @@ async def verify_session_refusals(walk: LaunchWalk, fixture: RealProvider) -> No
             if reason != "pin":
                 assert fault.facts["reason"] == reason
             assert rows[-1].kind == "session_ended" and rows[-1].facts["settlement"] == "refused"
-            assert (await units.read_gate(start.unit)).settled
+            (attempt,) = await asyncio.to_thread(attempt_row, walk, start.unit.run_id, "scan")
+            assert attempt[:2] == (start.unit.attempt, "refused")
     finally:
         await api.close()
         await decider.close()

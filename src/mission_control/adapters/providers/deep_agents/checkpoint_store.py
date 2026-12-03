@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import base64
-from collections.abc import AsyncIterator, Awaitable, Mapping, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Any, Never, cast
 from uuid import UUID, uuid5
 
@@ -26,6 +27,7 @@ from mission_control.adapters.postgres.wrappers.row_types import (
     ProviderCheckpointListRow,
 )
 from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.application.ports.provider_port import SessionRef
 from mission_control.application.ports.session_recorder_port import (
     DriverSuperseded as DriverSuperseded,
 )
@@ -41,6 +43,17 @@ def config_for(thread: str, namespace: str = "", checkpoint: str | None = None) 
     return {"configurable": fields}
 
 
+def session_config(session: SessionRef) -> RunnableConfig:
+    thread = str(session.handle["thread_id"])
+    namespace = str(session.handle.get("checkpoint_ns", ""))
+    origin = cast(str | None, session.handle.get("checkpoint_id"))
+    config = config_for(thread, namespace, origin)
+    if origin is not None:
+        identity = session.handle.get("selection_id", thread)
+        config["metadata"] = {"mc_resume_selection": f"{identity}:{thread}:{namespace}:{origin}"}
+    return config
+
+
 def thread_id(run: UUID, address: str, attempt: int, session: int) -> str:
     return str(uuid5(run, f"{address}/attempt:{attempt}/session:{session}"))
 
@@ -52,6 +65,44 @@ async def _guard[T](operation: Awaitable[T]) -> T:
         if getattr(exc, "message", str(exc)) == "checkpoint_driver_superseded":
             raise DriverSuperseded from exc
         raise
+
+
+@dataclass(frozen=True)
+class SelectedBranch:
+    thread: str
+    namespace: str
+    marker: str
+    origin: str
+
+
+class SelectionScope:
+    """Resolve live reads against the branch this drive selected, including pending writes."""
+
+    def __init__(self, latest: Callable[[str, str, str], Awaitable[str | None]]) -> None:
+        self.latest = latest
+        self.active: ContextVar[SelectedBranch | None] = ContextVar("selected_branch", default=None)
+
+    async def begin(
+        self, thread: str, namespace: str, marker: str, origin: str, legacy: str | None
+    ) -> bool:
+        head = await self.latest(thread, namespace, marker)
+        if head is None and legacy is not None:
+            head = await self.latest(thread, namespace, legacy)
+        self.active.set(SelectedBranch(thread, namespace, marker, head or origin))
+        return head is not None
+
+    async def point(self, cfg: Mapping[str, Any]) -> str | None:
+        if (point := cfg.get("checkpoint_id")) is not None:
+            return cast(str, point)
+        branch = self.active.get()
+        if branch and (cfg["thread_id"], cfg.get("checkpoint_ns", "")) == (
+            branch.thread,
+            branch.namespace,
+        ):
+            return (
+                await self.latest(branch.thread, branch.namespace, branch.marker) or branch.origin
+            )
+        return None
 
 
 class CheckpointStore:
@@ -82,6 +133,7 @@ class ProviderSaver(BaseCheckpointSaver[int]):
         self.unit = run, address, attempt, session
         self.thread = thread_id(*self.unit)
         self._claim: ContextVar[tuple[str, tuple[int, int]]] = ContextVar("provider_session_driver")
+        self.selection = SelectionScope(self._selection_head)
 
     async def claim(self, driver: tuple[int, int], *, thread_id: str | None = None) -> None:
         thread = self.thread if thread_id is None else thread_id
@@ -138,16 +190,15 @@ class ProviderSaver(BaseCheckpointSaver[int]):
             self.scope,
             cfg["thread_id"],
             cfg.get("checkpoint_ns", ""),
-            cfg.get("checkpoint_id"),
+            await self.selection.point(cfg),
         )
         return await self._tuple(rows[0]) if rows else None
 
-    async def resume_selection(self, thread: str, namespace: str) -> JsonValue:
-        """Read the head's selection marker without opening its body or its task writes."""
-        rows = await reads.provider_checkpoint_get(self.pool, self.scope, thread, namespace, None)
-        if rows and isinstance(rows[0].metadata, dict):
-            return rows[0].metadata.get("mc_resume_selection")
-        return None
+    async def _selection_head(self, thread: str, namespace: str, marker: str) -> str | None:
+        rows = await reads.provider_checkpoint_list(
+            self.pool, self.scope, thread, namespace, None, {"mc_resume_selection": marker}, 1
+        )
+        return rows[0].checkpoint_id if rows else None
 
     async def alist(
         self,

@@ -16,6 +16,7 @@ from mission_control.adapters.providers.conformance.session import (
 )
 from mission_control.adapters.providers.deep_agents import model_factory as model_factory_module
 from mission_control.adapters.providers.deep_agents.adapter import DeepAgentsAdapter
+from mission_control.adapters.providers.deep_agents.checkpoint_store import SelectionScope
 from mission_control.adapters.providers.deep_agents.model_factory import ModelSettings
 from mission_control.application.engine.session_collaborators import (
     EntrySubmitDesk,
@@ -33,6 +34,24 @@ from mission_control.domain.record.redaction import RedactionPatterns
 
 
 class Saver(InMemorySaver):
+    def __init__(self):
+        super().__init__()
+        self.selection = SelectionScope(self.selection_head)
+
+    async def selection_head(self, thread, namespace, marker):
+        for point, (_, metadata, _) in sorted(
+            self.storage[thread][namespace].items(), reverse=True
+        ):
+            if self.serde.loads_typed(metadata).get("mc_resume_selection") == marker:
+                return point
+        return None
+
+    async def aget_tuple(self, config):
+        cfg = config["configurable"]
+        if (point := await self.selection.point(cfg)) is not None:
+            config = {**config, "configurable": {**cfg, "checkpoint_id": point}}
+        return await super().aget_tuple(config)
+
     async def claim(self, driver, *, thread_id=None):
         self.driver = driver
 

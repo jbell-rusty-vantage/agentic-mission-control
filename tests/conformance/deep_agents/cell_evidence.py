@@ -106,11 +106,19 @@ def write_document(path, document):
     path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def verify_cell(cell, cases, recording, *, record=False):
+def verify_cell(cell, cases, recording, *, record=False, observations=None):
     """Publish only after the caller has exercised every case and checked its assertions."""
     suite = SUITES / cell
     verify_recording(suite, recording, record=record)
-    verify_report(suite, cell, cases, recording["pin"], EVIDENCE / f"{cell}.json", record=record)
+    verify_report(
+        suite,
+        cell,
+        cases,
+        recording["pin"],
+        EVIDENCE / f"{cell}.json",
+        record=record,
+        observations=observations,
+    )
 
 
 def verify_recording(suite, recording, *, record=False):
@@ -126,7 +134,7 @@ def verify_recording(suite, recording, *, record=False):
         write_document(session, recording)
 
 
-def verify_report(suite, cell, cases, pin, report, *, record=False):
+def verify_report(suite, cell, cases, pin, report, *, record=False, observations=None):
     case_inputs = [
         {"name": name, "input_hash": hash_canonical(inputs), "outcome": "passed"}
         for name, inputs in cases.items()
@@ -139,6 +147,8 @@ def verify_report(suite, cell, cases, pin, report, *, record=False):
         "outcome": "passed",
         "cases": case_inputs,
     }
+    if observations is not None:
+        evidence["observations"] = observations
     result = {**evidence, "ran_at": datetime.now(UTC).isoformat()}
     if record:
         write_document(report, result)

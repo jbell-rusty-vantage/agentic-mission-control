@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
-from tests.conformance.providers.test_scripted_submission import Saver, case, submit
+from tests.conformance.providers.test_scripted_submission import case, submit
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
 from mission_control.adapters.providers.deep_agents.classify import classify
@@ -16,7 +16,8 @@ from mission_control.domain.record.entry_kinds import key_text
 
 
 async def test_resume_pending_task_write_before_successor_commit(monkeypatch):
-    saver = Saver()
+    sample = case([])
+    saver = sample.store.saver
     native_put = saver.aput
     calls = []
 
@@ -45,7 +46,8 @@ async def test_resume_pending_task_write_before_successor_commit(monkeypatch):
     graph.add_edge("model", "tools")
     graph.add_edge("tools", END)
     graph = graph.compile(checkpointer=saver)
-    config = config_for("recover-session")
+    actual_spec = await sample.adapter.materialize(sample.cfg, sample.comp, None, sample.unit, 1)
+    config = config_for(actual_spec.ref.handle["thread_id"])
     with monkeypatch.context() as patch:
         patch.setattr(saver, "aput", drop_successor)
         with pytest.raises(RuntimeError, match="lost successor"):
@@ -77,6 +79,7 @@ async def test_resume_pending_task_write_before_successor_commit(monkeypatch):
     mapper = StreamMapper(record)
     context = SimpleNamespace(driver=(1, 2), record=record, release=None)
     spec = SimpleNamespace(unit=SimpleNamespace(attempt=1), session=1, placements=())
+    assert await sample.adapter.history_gap(actual_spec.ref, record) == ("message:reply",)
     klass, _ = await classify(graph, config, spec, context, mapper=mapper)
     assert klass == "at_point"
     fill = record.open_and_close.await_args

@@ -7,9 +7,46 @@
   "cases": [
     {
       "name": "repair_repeat_and_tool_order",
-      "input_hash": "sha256:35e9ee7911d0b78d804f33015a12c50ef81699123728655dbfb097f79b1bb16c",
+      "input_hash": "sha256:c2434b8cd94a0dfe595d113bbbc66e353e250c94d5b7cb3e1e797fbefdf42ba8",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T06:07:02.481051+00:00"
+  "observations": {
+    "ordered_tool_digests": [
+      [
+        "ls",
+        "sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea"
+      ],
+      [
+        "read_file",
+        "sha256:4fb6dc5eb61ecac582c95253bf4b8c6f7a0e1ace2e7e052dea3dbcf1cb72c1a5"
+      ],
+      [
+        "write_file",
+        "sha256:63507ab22d2f47a8a6c2f093a18bcda9b40189786229a2c7dd3266c011bfe0cd"
+      ],
+      [
+        "edit_file",
+        "sha256:9ee4383d406c3120693f4750bafbba9f8e6ca5e205d30878e980465f1a52e9af"
+      ],
+      [
+        "delete",
+        "sha256:e9d3151e00b7bc21219af57c28301725407c5a5732c8c87dd7fa77c4467b400e"
+      ],
+      [
+        "glob",
+        "sha256:47cdddd9d3512887ffdd82b6b467748f5d8fbd27e8e7d73428d6563f348b57f4"
+      ],
+      [
+        "grep",
+        "sha256:a09f9ce4048528b8d6b058b25b38afcfb29614a6ddc0e7ddc5db685c4b0bbfb7"
+      ],
+      [
+        "submit_output",
+        "sha256:d3b8372959d8c770f81213ee65eca0f4acd34714c5793c983b88d57fc5d978c2"
+      ]
+    ],
+    "tools_hash": "sha256:b9419b7ebcba12a8e60523c038d13fed75f746463ea47499ab9c32e5f68a7995"
+  },
+  "ran_at": "2026-12-03T07:32:04.123093+00:00"
 }

@@ -13,8 +13,9 @@ import yaml
 from tests.acceptance.record_read_walks import storage
 
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
-from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
+from mission_control.adapters.providers.deep_agents.checkpoint_store import thread_id
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.api_process import ApiProcess
@@ -112,8 +113,25 @@ async def run_case(case, recorder, reader, scope, run_id):
     for number, batch in enumerate(case["batches"]):
         identity = uuid5(run_id, f"{session}-{batch.get('id', number)}")
         ops = [operation(spec) for spec in batch["ops"]] * batch.get("times", 1)
+        owner = None
+        if "driver" in batch:
+            thread = thread_id(run_id, "scan", 1, session)
+            driver = tuple(batch["driver"])
+            owner = thread, driver
+            if batch.get("claim"):
+                await functions.claim_provider_session(
+                    recorder.pool, Scope(scope.tenant, scope.application), thread, *driver
+                )
         send = recorder.append_entries(
-            scope, run_id, Address("scan"), batch.get("attempt", 1), session, None, identity, ops
+            scope,
+            run_id,
+            Address("scan"),
+            batch.get("attempt", 1),
+            session,
+            None,
+            identity,
+            ops,
+            owner=owner,
         )
         if "error" in batch:
             with pytest.raises(RecordError) as refused:

@@ -8,7 +8,7 @@ from tests.conformance.deep_agents.cell_evidence import SessionRecording, case_s
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
 from mission_control.application.ports.provider_port import Composition
 from mission_control.domain.engine.canonical_json import hash_bytes
-from mission_control.domain.engine.sealed_plan import SealedPlan
+from mission_control.domain.engine.sealed_plan import PlanEntry, PlanSource, SealedPlan
 from mission_control.domain.launch.launch_types import StageStandIn, StandInItem
 
 
@@ -18,6 +18,14 @@ def tool(name, **args):
 
 def submit(output, value):
     return tool("submit_output", output=output, value=value, stated={})
+
+
+async def input_entry(fixture, binding, data, placement):
+    digest = await fixture.custody.put(fixture.scope.tenant, data, "text/plain")
+    source = PlanSource(
+        "inputs.source", None, None, "source", digest, len(data), "text/plain", placement
+    )
+    return PlanEntry(binding, "from", None, (source,))
 
 
 def check_schema(schema, allowed):
@@ -119,10 +127,10 @@ async def run_case_sets(fixture, first, *, record=False):
     from tests.conformance.deep_agents.return_structured.suite import verify as return_structured
     from tests.conformance.deep_agents.submit_tool.suite import verify as submit_tool
 
-    await receive_files(fixture, first, exercise)
-    await return_structured(fixture, first, exercise)
-    await return_files(fixture, first, exercise)
-    await submit_tool(fixture, first, exercise)
+    observations = {"receive_files": await receive_files(fixture, first, exercise)}
+    observations["return_structured"] = await return_structured(fixture, first, exercise)
+    observations["return_files"] = await return_files(fixture, first, exercise)
+    observations["submit_tool"] = await submit_tool(fixture, first, exercise)
     from tests.conformance.deep_agents.instruction_channel.suite import verify_instruction
     from tests.conformance.deep_agents.session_log.suite import verify_session_log_and_usage
 
@@ -152,5 +160,11 @@ async def run_case_sets(fixture, first, *, record=False):
         }
         recordings[cell] = recording.document(rows)
     for cell, inputs in cases.items():
-        verify_cell(cell, inputs, recordings[cell], record=record)
+        verify_cell(
+            cell,
+            inputs,
+            recordings[cell],
+            record=record is True or bool(record and cell in record),
+            observations=observations.get(cell),
+        )
     return list(cases)

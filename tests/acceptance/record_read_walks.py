@@ -200,19 +200,47 @@ def read_f0(walk, run_id):
     (output,) = (r for r in scan if r["kind"] == "output_submitted")
     content = open_text(walk, run_id, output)
     assert hash_bytes(content) == output["body"]["hash"] and json.loads(content)["sdk_count"] == 1
+    token = owner_token(walk.env)
+
+    def mcp_read(name, fields):
+        response = mcp(
+            walk.env,
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": fields},
+            },
+            token,
+        )
+        result = response.json()["result"]["structuredContent"]
+        assert "reply" in result, result
+        return result["reply"]
+
+    fields = {"run_id": run_id, "address": "", "limit": 10, "budget": 32000}
+    mcp_entries = []
+    for expected in pages(walk, run_id, limit=10):
+        page = mcp_read("list_entries", fields)
+        assert page == expected
+        mcp_entries.extend(page["entries"])
+        fields["after"] = page["next"]
+    assert len(mcp_entries) > 10 and fields["after"] is None
+    assert mcp_entries == lines
+    for group in by_session.values():
+        (submitted,) = [row for row in group if row["kind"] == "output_submitted"]
+        pieces = []
+        fields = {"run_id": run_id, "address": submitted["address"], "limit": 2000, "offset": 0}
+        while True:
+            opened = mcp_read("open", fields)
+            assert opened == walk.reply(walk.request("open", fields))
+            pieces.append(opened["text"])
+            if opened["next"] is None:
+                break
+            assert opened["next"] > fields["offset"]
+            fields["offset"] = opened["next"]
+        assert hash_bytes("".join(pieces).encode()) == submitted["body"]["hash"]
     fields = {"run_id": run_id, "address": sessions[0]}
     expected = walk.reply(walk.request("list_entries", fields))
-    response = mcp(
-        walk.env,
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {"name": "list_entries", "arguments": fields},
-        },
-        owner_token(walk.env),
-    )
-    assert response.json()["result"]["structuredContent"]["reply"] == expected
     cli = missionctl("list_entries", "--run-id", run_id, "--address", sessions[0], "--json")
     assert cli.returncode == 0, cli.stderr
     assert json.loads(cli.stdout)["reply"] == expected

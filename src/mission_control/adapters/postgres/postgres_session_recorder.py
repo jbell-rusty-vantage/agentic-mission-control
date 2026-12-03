@@ -99,10 +99,13 @@ class PostgresSessionRecorder:
         owner: DriverClaim | None = None,
     ) -> AppendResult:
         db_scope = _scope(scope)
+        # Keyed operations from a late worker are still numbered (07 §9.7). Their
+        # reopen counts protect the successor. Only abandon_open acts on unkeyed rows.
+        fence = owner if any(op.get("op") == "abandon_open" for op in batch) else None
 
         async def append(pool: LoginPool) -> Any:
-            if owner is not None:
-                thread, driver = owner
+            if fence is not None:
+                thread, driver = fence
                 try:
                     await functions.claim_provider_session(pool, db_scope, thread, *driver)
                 except Exception as error:
@@ -114,7 +117,7 @@ class PostgresSessionRecorder:
             )
 
         with record_refusals():
-            reply = await in_transaction(self.pool, append) if owner else await append(self.pool)
+            reply = await in_transaction(self.pool, append) if fence else await append(self.pool)
         return AppendResult(
             UUID(reply["batch_id"]),
             tuple(OpResult(**op) for op in reply["ops"]),

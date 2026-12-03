@@ -152,19 +152,19 @@ def f1_path(folder: Path, accepted: bool):
                 )
             }
             assert plans["scan_deep"][0] == 2
-            for _, bindings in plans.values():
-                for binding in bindings.values():
-                    for source in binding["sources"]:
-                        if source["unit"] and source["hash"]:
-                            assert heads[source["unit"], source["output"]] == (
-                                source["hash"],
-                                source["size"],
-                            )
+            check_sources(plans, heads)
             if accepted:
                 assert units["triage"]["reason"] == "route_not_taken"
                 audit_selection(walk, run, *heads["merge", "stats"])
                 assert "deep_notes" not in plans["merge"][1]
-                assert [s["unit"] for s in plans["merge"][1]["sdks"]["sources"]] == ["scan_deep"]
+                (sdks,) = plans["merge"][1]["sdks"]["sources"]
+                assert (
+                    sdks["unit"],
+                    sdks["output"],
+                    sdks["status"],
+                    sdks["hash"],
+                    sdks["size"],
+                ) == ("scan_deep", "sdks", "accepted", *heads["scan_deep", "sdks"])
                 assert [
                     (s["unit"], s["status"], s["hash"])
                     for s in plans["audit"][1]["scan_notes"]["sources"]
@@ -185,3 +185,20 @@ def f1_path(folder: Path, accepted: bool):
                     assert name not in plans
         asyncio.run(history(walk, run, "ac2" if accepted else "ac3"))
         return run
+
+
+def check_sources(plans, heads):
+    for _, bindings in plans.values():
+        for binding in bindings.values():
+            for source in binding["sources"]:
+                if not source["unit"]:
+                    continue
+                identity = (source["unit"], source["output"])
+                if identity in heads:
+                    assert (source["status"], source["hash"], source["size"]) == (
+                        "accepted",
+                        *heads[identity],
+                    )
+                else:
+                    assert source["status"] in {"absent", "skipped", "rejected", "cancelled"}
+                    assert (source["hash"], source["size"]) == (None, None)

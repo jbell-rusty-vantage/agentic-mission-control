@@ -41,8 +41,9 @@ class PendingCall:
 
 
 class StreamMapper:
-    def __init__(self, sink: RecordSink) -> None:
+    def __init__(self, sink: RecordSink, namespace: str = "") -> None:
         self.sink = sink
+        self.namespace = namespace
         self.pending: set[str] = set()
         self.calls: dict[str, PendingCall] = {}
         self.point: PointHandle | None = None
@@ -112,11 +113,13 @@ class StreamMapper:
             handle = {k: handle[k] for k in ("thread_id", "checkpoint_ns", "checkpoint_id")}
             namespace, checkpoint = handle["checkpoint_ns"], handle["checkpoint_id"]
             step = data.get("metadata", {}).get("step", -1)
-            self.point = PointHandle("provider_checkpoint", handle, None)
+            point = PointHandle("provider_checkpoint", handle, None)
+            if namespace == self.namespace:
+                self.point = point
             await self.sink.open_and_close(
                 "point",
                 (namespace, checkpoint),
-                facts={"kind": self.point.kind, "handle": handle, "step": step, "snapshot": None},
+                facts={"kind": point.kind, "handle": handle, "step": step, "snapshot": None},
             )
             await self.sink.flush()
         elif part["type"] == "messages":

@@ -14,6 +14,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.channels.delta import DeltaChannel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.message import _messages_delta_reducer
+from langgraph.pregel._checkpoint import achannels_from_checkpoint
 from langgraph.types import StateSnapshot
 
 from mission_control.application.ports.provider_port import (
@@ -37,15 +38,15 @@ type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
 
 
 async def saved_messages(
-    saver: BaseCheckpointSaver[int], config: RunnableConfig
+    saver: BaseCheckpointSaver[int], config: RunnableConfig, *, live: bool = False
 ) -> list[BaseMessage]:
-    return await _saved_channel(saver, config, "messages", list, _messages_delta_reducer)
+    return await _saved_channel(saver, config, "messages", list, _messages_delta_reducer, live)
 
 
 async def saved_files(
-    saver: BaseCheckpointSaver[int], config: RunnableConfig
+    saver: BaseCheckpointSaver[int], config: RunnableConfig, *, live: bool = False
 ) -> dict[str, FileData]:
-    return await _saved_channel(saver, config, "files", dict, _file_data_delta_reducer)
+    return await _saved_channel(saver, config, "files", dict, _file_data_delta_reducer, live)
 
 
 async def _saved_channel[T](
@@ -54,16 +55,18 @@ async def _saved_channel[T](
     name: str,
     kind: type[T],
     reducer: Callable[[T, Any], T],
+    live: bool,
 ) -> T:
     saved = await saver.aget_tuple(config)
     if saved is None:
         return kind()
-    history = await saver.aget_delta_channel_history(config=saved.config, channels=[name])
-    info = history.get(name)
-    if info is None:
-        return kind()
-    channel = DeltaChannel(reducer, kind).from_checkpoint(info.get("seed"))
-    channel.replay_writes(info.get("writes", []))
+    channels, _ = await achannels_from_checkpoint(
+        {name: DeltaChannel(reducer, kind)}, saved.checkpoint, saver=saver, config=saved.config
+    )
+    channel = channels[name]
+    if live:
+        # A task's writes can be durable before the graph saves its successor checkpoint.
+        channel.update([value for _, key, value in saved.pending_writes or () if key == name])
     return cast(T, channel.get())
 
 
@@ -279,13 +282,16 @@ async def classify(
         await ctx.record.flush()
     selection = config.get("metadata", {}).get("mc_resume_selection")
     if selection is not None:
-        # Continue a previously driven selection across both activity retries and later
-        # logical drives. A fresh resume_at request at the same point has a distinct identity.
         handle = config["configurable"]
-        marker = await graph.checkpointer.resume_selection(
-            handle["thread_id"], handle["checkpoint_ns"]
+        thread, namespace, origin = (
+            handle[k] for k in ("thread_id", "checkpoint_ns", "checkpoint_id")
         )
-        if marker == selection:
+        # A serialized ref from before selection IDs used the logical drive number in
+        # its marker. Its retry continues there until the first new-format checkpoint.
+        legacy = None
+        if "selection_id" not in spec.ref.handle and ctx.driver[1] > 1:
+            legacy = f"{ctx.driver[0]}:{thread}:{namespace}:{origin}"
+        if await graph.checkpointer.selection.begin(thread, namespace, selection, origin, legacy):
             handle.pop("checkpoint_id", None)
     state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []

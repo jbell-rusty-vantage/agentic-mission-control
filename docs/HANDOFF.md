@@ -30,6 +30,13 @@ Its rejected-path plan was
 Both ran to completion with the scripted model. Reference placement is unworkable on this release
 because `open_reference` and `inline_ceiling` have documented proof only.
 
+The four acceptance suites cover 44 criteria: 12 launch, 12 engine, nine provider and 11 record.
+The CI acceptance log records the results and source commit for each criterion. The
+[adapter reports](../src/mission_control/domain/search/table_data/evidence/deep_agents/adapter/)
+retain the Temporal SDK, concurrent driver, drive outcome and injected record-loss cases.
+HTTP and MCP returned the same ordered entries across both stages. Opening each stage's
+submitted output through MCP reproduced its recorded digest.
+
 The step-1 gate belongs to MCB-7. MCB-14 requires that gate and MCB-13, and owns the first
 paid run. The MCB-13 walks used a disposable installation and made zero paid model calls.
 [Source issue](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/blob/main/interviews/specs/issues/06-provider-port-and-deep-agents-adapter/MCB-13-the-walks-and-the-cells-qualified.md) · [OVE-256](https://linear.app/overtonbell/issue/OVE-256)

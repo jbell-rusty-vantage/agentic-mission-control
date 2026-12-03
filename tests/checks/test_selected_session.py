@@ -79,6 +79,24 @@ async def exercise_selection(adapter, spec, ctx):
     replay = await adapter.drive(fresh, spec, ctx)
     assert (replay.kind, replay.wait_id) == ("waiting", "please approve")
     assert replay.point.handle not in (waiting.point.handle, ended.point.handle)
+    ctx.driver = (6, 1)
+    assert await adapter.drive(selected, spec, ctx) == ended
+    ctx.driver = (7, 1)
+    assert await adapter.drive(fresh, spec, ctx) == replay
+    # An activity that started on the older adapter persisted a drive-number marker.
+    # Its serialized ref contains only the original point.
+    legacy = replace(selected, handle=dict(point.handle))
+    origin = point.handle["checkpoint_id"]
+    old_config = config_for(thread, checkpoint=origin)
+    old_config["metadata"] = {"mc_resume_selection": f"8:{thread}::{origin}"}
+    await saver.claim((8, 1), thread_id=thread)
+    await graph.ainvoke(None, old_config, durability="sync")
+    old_wait = await graph.aget_state(config)
+    assert old_wait.interrupts and old_wait.config["configurable"]["checkpoint_id"] != origin
+    ctx.driver = (8, 2)
+    retried = await adapter.drive(legacy, spec, ctx)
+    assert (retried.kind, retried.wait_id) == ("waiting", "please approve")
+    assert retried.point.handle == old_wait.config["configurable"]
     return [point.handle, waiting.point.handle, ended.point.handle, replay.point.handle]
 
 
@@ -87,11 +105,6 @@ async def test_named_selection_continues_and_a_fresh_selection_restarts(monkeypa
     sample.store.pool = object()
     sample.rows.newest_fault = AsyncMock(return_value=None)
 
-    async def selection_marker(thread, namespace):
-        head = await sample.store.saver.aget_tuple(config_for(thread, namespace))
-        return head.metadata.get("mc_resume_selection") if head else None
-
-    sample.store.saver.resume_selection = selection_marker
     spec = await sample.adapter.materialize(sample.cfg, sample.comp, None, sample.unit, 1)
     owner = SimpleNamespace(
         tenant_id=spec.unit.tenant,

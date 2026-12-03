@@ -7,34 +7,46 @@
   "cases": [
     {
       "name": "file_input",
-      "input_hash": "sha256:d8a677a8605e1cf9a0f974ed136edc227835df30825856d33d194df65d251777",
+      "input_hash": "sha256:b048dc6ee9e7da3725aa49e13d73dbfc488b2384a0bd919b73cf06c7742207a3",
       "outcome": "passed"
     },
     {
       "name": "inline_input",
-      "input_hash": "sha256:2a87bc26bfcdf324f964105e2849c835758c075821733c1c605fd969231450bc",
+      "input_hash": "sha256:d41f3cc81d733dae5711facee6941c9b0ed30a611e4dadf5e49aa170f5f3b753",
       "outcome": "passed"
     },
     {
       "name": "large_inline_input",
-      "input_hash": "sha256:e3eae1f07d110ea9dbcf2dc5d65e39151bf4938b8e75668fae7c94e168cf4f1a",
+      "input_hash": "sha256:2342af7bd5fb7e9288e7522f3bb9da6567e24b1e32bca6b01b065dd30ae60af1",
       "outcome": "passed"
     },
     {
       "name": "no_inputs",
-      "input_hash": "sha256:3bc315e0dc8912966a687f9d4c8a08567fe012d19cae2abeca2624d2dd4d3093",
+      "input_hash": "sha256:5e16cb41264f62663e1e1d6433192a3abbfeab708abf650d02504b3294348bfa",
       "outcome": "passed"
     },
     {
       "name": "selected_and_absent",
-      "input_hash": "sha256:d8d18f966874c3d5d44b54168e35e61201902d1c4e16411b7aa5ce84bae78b7c",
+      "input_hash": "sha256:55b3933977b63770db06715b65087ea43262874a41290c5ab2228e0437846492",
       "outcome": "passed"
     },
     {
       "name": "collected_files",
-      "input_hash": "sha256:b66a6a750ff675cd665c04ad4bffd80319d4f159dc234f885681a73d451e12ea",
+      "input_hash": "sha256:1867e2819d81cae1b1c685d4c57a4bd44fce371b54c499c31904910796567089",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T06:07:02.471337+00:00"
+  "observations": {
+    "large_inline_requests": [
+      {
+        "bytes": 240013,
+        "hash": "sha256:97f12e2201b317e8cdf65cad9cd4ea230adb81add86aa24cb73e7244608a53a3"
+      },
+      {
+        "bytes": 240013,
+        "hash": "sha256:97f12e2201b317e8cdf65cad9cd4ea230adb81add86aa24cb73e7244608a53a3"
+      }
+    ]
+  },
+  "ran_at": "2026-12-03T07:32:04.114058+00:00"
 }

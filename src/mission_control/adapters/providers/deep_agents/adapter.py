@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid4, uuid5
 
 from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
+from langchain_core.runnables import RunnableConfig
 
 from mission_control.adapters.postgres.scope import Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
@@ -39,7 +40,7 @@ from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
 
-from .checkpoint_store import CheckpointStore, ProviderSaver, config_for
+from .checkpoint_store import CheckpointStore, ProviderSaver, config_for, session_config
 from .classify import (
     checkpoint_ancestors,
     gaps,
@@ -118,10 +119,25 @@ class DeepAgentsAdapter:
             session.session,
         )
 
+    async def _read_session(
+        self, session: SessionRef
+    ) -> tuple[ProviderSaver, RunnableConfig, bool]:
+        saver = self._saver(session)
+        config = session_config(session)
+        marker = config.get("metadata", {}).get("mc_resume_selection")
+        if marker is None:
+            return saver, config, True
+        handle = config["configurable"]
+        latest = await saver.selection.latest(handle["thread_id"], handle["checkpoint_ns"], marker)
+        if latest is None:
+            # A fresh selection denotes the snapshot before its former task writes ran.
+            return saver, config, False
+        handle["checkpoint_id"] = latest
+        return saver, config, True
+
     async def collect(self, session: SessionRef) -> tuple[CollectedOutput, ...]:
-        files = await saved_files(
-            self._saver(session), config_for(str(session.handle["thread_id"]))
-        )
+        saver, config, live = await self._read_session(session)
+        files = await saved_files(saver, config, live=live)
         outputs = []
         for path, file in files.items():
             if path.startswith("/inputs/"):
@@ -225,15 +241,16 @@ class DeepAgentsAdapter:
     async def history_gap(self, session: SessionRef, record: RecordSink) -> tuple[str, ...]:
         from mission_control.domain.record.entry_kinds import key_text
 
-        saver = self._saver(session)
-        saved = await saver.aget_tuple(config_for(str(session.handle["thread_id"])))
+        saver, config, live = await self._read_session(session)
+        saved = await saver.aget_tuple(config)
         if saved is None:
             return ()
-        messages = await saved_messages(saver, saved.config)
+        messages = await saved_messages(saver, saved.config, live=live)
         missing = [key_text(kind, key) for kind, key, _, _ in await gaps(messages, record)]
         ancestors = await checkpoint_ancestors(saver, saved.config)
         missing.extend(
             key_text("point", key) for key, _, _, _ in await missing_points(ancestors, record)
         )
-        missing.extend(await unclosed_model_receipts(ancestors, session, record))
+        receipt_history = ancestors if live else ancestors[:-1]
+        missing.extend(await unclosed_model_receipts(receipt_history, session, record))
         return tuple(missing)

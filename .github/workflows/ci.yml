@@ -96,6 +96,12 @@ jobs:
         run: ./dev up
       - name: ./dev accept all
         run: ./dev accept all
+      - name: Record the launch, engine, provider and record qualification
+        run: |
+          for report in evidence/acceptance/{04-launch,05-engine,06-provider-port-and-deep-agents-adapter,07-record}.json; do
+            jq -c . "$report"
+            jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and (.criteria | length > 0 and all(.outcome == "pass"))' "$report" > /dev/null
+          done
       - name: F1 draft through missionctl
         run: uv run --no-sync pytest -q tests/acceptance/test_03_manifest_and_compiler.py::test_f1_check_through_missionctl
       - name: F1 launch, F0 start and Temporal recovery

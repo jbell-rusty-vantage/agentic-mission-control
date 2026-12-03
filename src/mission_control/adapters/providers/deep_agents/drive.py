@@ -11,6 +11,7 @@ from langchain_core.exceptions import ModelRefusalError
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.errors import GraphDrained
+from langgraph.pregel._task_status import read_task_statuses
 from langgraph.runtime import RunControl
 from langgraph.types import Command, StateSnapshot
 from langsmith import tracing_context
@@ -29,8 +30,8 @@ from mission_control.domain.record.entry_kinds import fault_fingerprint
 from mission_control.domain.record.entry_types import EntryActor, StoredBody
 from mission_control.domain.surface.edge_types import TenantId
 
-from .checkpoint_store import DriverSuperseded, config_for
-from .classify import classify
+from .checkpoint_store import DriverSuperseded, session_config
+from .classify import classify, saved_messages
 from .delivery import opening
 from .mapper import StreamMapper
 from .run_context import CURRENT_RUN, RunContext
@@ -88,13 +89,21 @@ async def _input(
             + ". Submit each with submit_output."
         )
         return {"messages": [await _record_input(ctx, run.custody, unit, repair, text)]}
-    fault = await ctx.record.newest_fault(session.session)
-    if fault:
-        return DriveResult("ended", fault, mapper.point, None)
-    if messages and isinstance(messages[-1], AIMessage):
-        if messages[-1].response_metadata.get("normalized_finish_reason") == "length":
-            run.end = "cut_short"
+    # A historical selection can predate a fault on a later repair turn.
+    # Its terminal reply is authoritative for that branch.
+    if "mc_resume_selection" not in config.get("metadata", {}):
+        fault = await ctx.record.newest_fault(session.session)
+        if fault:
+            return DriveResult("ended", fault, mapper.point, None)
+    if messages and _truncated(messages[-1]):
+        run.end = "cut_short"
     return await _finish(run, session, mapper)
+
+
+def _truncated(message: object) -> bool:
+    return isinstance(message, AIMessage) and (
+        message.response_metadata.get("normalized_finish_reason") == "length"
+    )
 
 
 async def _heartbeat(run: RunContext, mapper: StreamMapper) -> None:
@@ -133,7 +142,11 @@ async def _consume(
             control=run.control,
             durability="sync",
         ):
-            if part["type"] == "checkpoints" and not part["data"].get("next"):
+            if (
+                part["type"] == "checkpoints"
+                and part["data"]["config"]["configurable"]["checkpoint_ns"] == mapper.namespace
+                and not part["data"].get("next")
+            ):
                 flush.cancel()
                 with suppress(asyncio.CancelledError):
                     await flush
@@ -143,15 +156,25 @@ async def _consume(
             await mapper.part(part)
             if run.ctx.cancelled():
                 run.control.request_drain("interrupted")
-        reached = mapper.point.handle if mapper.point is not None else {}
-        final_config = config_for(
-            str(reached.get("thread_id", config["configurable"]["thread_id"])),
-            str(reached.get("checkpoint_ns", config["configurable"].get("checkpoint_ns", ""))),
-            cast(str | None, reached.get("checkpoint_id")),
-        )
-        state = await graph.aget_state(final_config)
-        if state.interrupts:
-            return DriveResult("waiting", None, mapper.point, str(state.interrupts[0].value))
+        if mapper.point is not None:
+            # A named StateSnapshot lists historical interrupts. Inspect this exact
+            # checkpoint's live task writes, including answers in the still-open step.
+            saved = await graph.checkpointer.aget_tuple({"configurable": mapper.point.handle})
+            if saved is None:
+                raise ValueError("The driven graph's reported checkpoint is missing")
+            statuses = read_task_statuses(saved.pending_writes or [])
+            for status in statuses.values():
+                if status.pending_interrupts:
+                    wait_id = str(status.pending_interrupts[0].value)
+                    return DriveResult("waiting", None, mapper.point, wait_id)
+            if run.end == "complete" and (
+                run.ctx.driver != (1, 1) or "checkpoint_id" in session.handle
+            ):
+                # A recovered graph can commit cached after-model writes without invoking
+                # that middleware again. Its final reply still carries the finish reason.
+                messages = await saved_messages(graph.checkpointer, saved.config)
+                if messages and _truncated(messages[-1]):
+                    run.end = "cut_short"
     except GraphDrained as error:
         return DriveResult(cast(DriveKind, error.reason), None, mapper.point, None)
     except DriverSuperseded:
@@ -229,17 +252,13 @@ async def drive(
     ctx: DriveContext,
 ) -> DriveResult:
     graph = cast(Any, spec.native)
-    thread = cast(str, session.handle["thread_id"])
-    namespace = cast(str, session.handle.get("checkpoint_ns", ""))
-    config = config_for(thread, namespace, cast(str | None, session.handle.get("checkpoint_id")))
-    if selected := session.handle.get("checkpoint_id"):
-        identity = session.handle.get("selection_id", thread)
-        config["metadata"] = {"mc_resume_selection": f"{identity}:{thread}:{namespace}:{selected}"}
+    config = session_config(session)
+    thread, namespace = (config["configurable"][k] for k in ("thread_id", "checkpoint_ns"))
     config["recursion_limit"] = 1_000_000_000
     if session != spec.ref:
         spec = replace(spec, ref=session, session=session.session, unit=session.unit)
     run = RunContext(ctx, spec, custody, RunControl(), graph.mc_config)
-    mapper = StreamMapper(ctx.record)
+    mapper = StreamMapper(ctx.record, namespace)
     ctx.record.batch.owner = (thread, ctx.driver)
     with tracing_context(enabled=False):
         # Recovery may need to traverse many durable checkpoints before the stream starts.

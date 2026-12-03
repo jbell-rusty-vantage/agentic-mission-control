@@ -51,6 +51,9 @@ async def verify_two_drivers(fixture, session):
                 session,
             )
         one, two = fixture.context(cfg, session), fixture.context(cfg, session)
+        for driver in (one, two):
+            assert driver.beat == fixture.outer.beat
+            assert driver.cancelled == fixture.outer.cancelled
         one.delivery = two.delivery = (await fixture.adapter.deliver(spec, plan)).document
         two.driver = (1, 2)
         saver = spec.native.checkpointer

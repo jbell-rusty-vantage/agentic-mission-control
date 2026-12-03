@@ -41,6 +41,16 @@ cases:
     batches:
       - {ops: [open, abandon, abandon], outcomes: [inserted, abandoned, stale]}
     rows: [{state: abandoned, abandoned_reason: interrupted}]
+  - name: late_claimed_worker
+    session: 113
+    batches:
+      - {driver: [1, 1], claim: true, ops: [open], outcomes: [inserted]}
+      - {driver: [1, 2], claim: true, ops: [abandon_open, open], outcomes: [abandoned, reopened]}
+      - driver: [1, 1]
+        ops: [open, {op: open, key: 'message:b', facts: {message_id: b, role: agent}}, {op: close, reopened: 0}]
+        outcomes: [repeat, inserted, stale]
+      - {driver: [1, 2], ops: [{op: close, reopened: 1}], outcomes: [closed]}
+    rows: [{key: 'message:a', state: closed, reopened: 1}, {key: 'message:b', state: open, reopened: 0}]
   - name: batch_replay
     session: 106
     batches:

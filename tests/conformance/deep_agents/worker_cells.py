@@ -15,8 +15,13 @@ from uuid import uuid4
 
 from temporalio import activity
 from temporalio.client import Client
+from tests.conformance.deep_agents.adapter.two_drivers_evidence import run_two_drivers
 from tests.conformance.deep_agents.case_sets import run_case_sets
 from tests.conformance.deep_agents.record_fixture import RealProvider
+from tests.conformance.deep_agents.return_structured.repeated_activity import (
+    SUBMISSION_COMMITTED,
+    repeated_activity,
+)
 from tests.conformance.deep_agents.session_refusals import _admit
 
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
@@ -37,10 +42,12 @@ from mission_control.domain.engine.temporal_names import derive_unit_workflow_id
 @dataclass
 class WorkerProvider(RealProvider):
     outer: SessionDriveContext
+    repeated_submission: dict
 
     def context(self, cfg, session):
         context = replace(
             self.outer,
+            driver=(1, 1),
             record=self.recorder.sink(self.unit, session, provider=self.adapter.pin.provider),
             outputs=EntrySubmitDesk(cfg, self.outer.outputs.submitted),
             keeper=FixedWindowKeeper(),
@@ -56,6 +63,7 @@ def observe_driver(receipt, record):
     async def qualify(adapter, ref, spec, ctx):
         DeepAgentsAdapter.drive = original
         assert activity.info().activity_type == "drive_session"
+        result, submission = await repeated_activity(original, adapter, ref, spec, ctx, receipt)
         recorder = ctx.record.recorder
         fixture = WorkerProvider(
             ref.unit,
@@ -65,16 +73,34 @@ def observe_driver(receipt, record):
             recorder,
             adapter.custody,
             ctx,
+            submission,
         )
         try:
+            (saved,) = [
+                r for r in await fixture.entries(ref.session) if r.kind == "output_submitted"
+            ]
+            assert (saved.key, saved.body.hash) == (
+                submission["entry_key"],
+                submission["output_hash"],
+            )
+            submission["output_entries"] = 1
             cells = await run_case_sets(fixture, 12800, record=record)
+            await run_two_drivers(
+                fixture, 12960, record=record is True or bool(record and "two_drivers" in record)
+            )
+            cells.append("two_drivers")
             receipt.write_text(
                 json.dumps(
                     {
                         "pid": os.getpid(),
                         "parent": os.getppid(),
+                        "first_worker": json.loads(
+                            receipt.with_suffix(".submitted.json").read_bytes()
+                        )["pid"],
+                        "activity": activity.info().activity_id,
                         "run": str(ref.unit.run_id),
                         "cells": cells,
+                        "repeated_submission": submission,
                     }
                 ),
                 encoding="utf-8",
@@ -82,7 +108,7 @@ def observe_driver(receipt, record):
         except Exception:
             traceback.print_exc()
             raise
-        return await original(adapter, ref, spec, ctx)
+        return result
 
     DeepAgentsAdapter.drive = qualify
 
@@ -113,22 +139,28 @@ async def verify_worker_cells(walk, fixture, *, record=False):
         receipt = Path(directory) / "qualified.json"
         log_path = Path(directory) / "work.log"
         with log_path.open("wb") as log:
-            process = await asyncio.create_subprocess_exec(
-                sys.executable,
-                "-m",
-                __name__,
-                str(receipt),
-                *(["--record"] if record else []),
-                env={
-                    **os.environ,
-                    **env,
-                    "MC_INSTALLATION": installation,
-                    "MC_WORK_HEALTH_BIND": bind,
-                },
-                stdout=log,
-                stderr=log,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
+
+            async def start_worker():
+                return await asyncio.create_subprocess_exec(
+                    sys.executable,
+                    "-m",
+                    __name__,
+                    str(receipt),
+                    *(["--record"] if record else []),
+                    *(record if isinstance(record, tuple) else ()),
+                    env={
+                        **os.environ,
+                        **env,
+                        "MC_INSTALLATION": installation,
+                        "MC_WORK_HEALTH_BIND": bind,
+                    },
+                    stdout=log,
+                    stderr=log,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+
+            process = await start_worker()
+            restarted = False
             try:
                 handle = await client.start_workflow(
                     AgentUnitWorkflow.run,
@@ -143,6 +175,10 @@ async def verify_worker_cells(walk, fixture, *, record=False):
                     try:
                         async with asyncio.timeout(240):
                             while not result.done():
+                                if process.returncode == SUBMISSION_COMMITTED and not restarted:
+                                    assert receipt.with_suffix(".submitted.json").is_file()
+                                    process = await start_worker()
+                                    restarted = True
                                 if process.returncode is not None:
                                     raise AssertionError("Qualification worker exited early")
                                 await asyncio.sleep(0.5)
@@ -150,7 +186,9 @@ async def verify_worker_cells(walk, fixture, *, record=False):
                         await handle.terminate(reason="Qualification worker did not finish")
                         error.add_note(log_path.read_text(encoding="utf-8", errors="replace"))
                         raise
-                assert receipt.is_file(), log_path.read_text(encoding="utf-8", errors="replace")
+                assert restarted and receipt.is_file(), log_path.read_text(
+                    encoding="utf-8", errors="replace"
+                )
                 report = json.loads(receipt.read_bytes())
                 assert process.pid in (report["pid"], report["parent"])
                 assert report["run"] == str(start.unit.run_id)
@@ -177,5 +215,5 @@ async def verify_worker_cells(walk, fixture, *, record=False):
 if __name__ == "__main__":
     from mission_control.bootstrap.work_process import main
 
-    observe_driver(Path(sys.argv[1]), "--record" in sys.argv[2:])
+    observe_driver(Path(sys.argv[1]), tuple(sys.argv[3:]) or "--record" in sys.argv[2:])
     sys.exit(main())

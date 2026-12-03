@@ -5,6 +5,7 @@ from unittest.mock import patch
 from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
 from tests.conformance.deep_agents.case_sets import submit
 
+from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.launch.launch_types import StandInOutput
 
 
@@ -34,16 +35,26 @@ async def verify(fixture, first, exercise):
     assert max(r.seq for r in rows if r.kind == "model_call") < next(
         r.seq for r in rows if r.kind == "output_submitted"
     )
-    assert [p.part for p in spec.placements if p.where == "tools"] == [
-        "tool:" + n
-        for n in [
-            "ls",
-            "read_file",
-            "write_file",
-            "edit_file",
-            "delete",
-            "glob",
-            "grep",
-            "submit_output",
-        ]
+    ordered_names = [
+        "ls",
+        "read_file",
+        "write_file",
+        "edit_file",
+        "delete",
+        "glob",
+        "grep",
+        "submit_output",
     ]
+    definitions = spec.native.builder.nodes["tools"].runnable.tools_by_name
+    ordered = []
+    for name in ordered_names:
+        schema = definitions[name].tool_call_schema
+        if not isinstance(schema, dict):
+            schema = schema.model_json_schema()
+        ordered.append([name, hash_canonical(schema)])
+    assert [(p.part, p.hash) for p in spec.placements if p.where == "tools"] == [
+        ("tool:" + name, digest) for name, digest in ordered
+    ]
+    assert spec.tools_hash == hash_canonical(ordered)
+    assert all(r.facts["tools_hash"] == spec.tools_hash for r in rows if r.kind == "model_call")
+    return {"ordered_tool_digests": ordered, "tools_hash": spec.tools_hash}

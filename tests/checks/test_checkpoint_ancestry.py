@@ -25,11 +25,18 @@ async def test_selected_branch_fills_only_its_own_partial_history(monkeypatch):
     sample.store.pool = object()
     saver = sample.store.saver
     spec = await sample.adapter.materialize(sample.cfg, sample.comp, None, sample.unit, 1)
-    graph = StateGraph(MessagesState)
+
+    class BranchState(MessagesState):
+        files: dict
+
+    graph = StateGraph(BranchState)
 
     def reply(state):
         message = state["messages"][-1]
-        return {"messages": [AIMessage(content="done", id=f"reply-{message.id}")]}
+        return {
+            "messages": [AIMessage(content="done", id=f"reply-{message.id}")],
+            "files": {"/selected.txt": {"content": message.content}},
+        }
 
     graph.add_node("model", reply)
     graph.add_edge(START, "model")
@@ -81,7 +88,7 @@ async def test_selected_branch_fills_only_its_own_partial_history(monkeypatch):
     marker_saver = CheckpointStore(sample.store.pool, sample.custody).for_session(
         scope, unit.run_id, unit.address, unit.attempt, spec.session
     )
-    saver.resume_selection = marker_saver.resume_selection
+    saver.selection = marker_saver.selection
     owner = SimpleNamespace(
         tenant_id=unit.tenant,
         run_id=unit.run_id,
@@ -89,18 +96,25 @@ async def test_selected_branch_fills_only_its_own_partial_history(monkeypatch):
         attempt=unit.attempt,
         session=spec.session,
     )
-    # The latest row's metadata remains readable even with its body unavailable.
-    latest = SimpleNamespace(metadata=saver.serde.loads_typed(metadata))
-    lookup = AsyncMock(side_effect=[[owner], [latest]])
+    lookup = AsyncMock(return_value=[owner])
+    find_selection = AsyncMock(return_value=[])
     monkeypatch.setattr(reads, "provider_checkpoint_get", lookup)
+    monkeypatch.setattr(reads, "provider_checkpoint_list", find_selection)
     point = PointHandle("provider_checkpoint", selected.config["configurable"], None)
     session = await sample.adapter.resume_at(spec, point, fork=False)
     result = await sample.adapter.drive(session, spec, sample.ctx)
     assert result.kind == "ended" and result.end == "complete" and result.point == point
     assert [call.args for call in lookup.await_args_list] == [
         (sample.store.pool, scope, "branch-recovery", "", selected.checkpoint["id"]),
-        (sample.store.pool, scope, "branch-recovery", "", None),
     ]
+    marker = f"{session.handle['selection_id']}:branch-recovery::{selected.checkpoint['id']}"
+    find_selection.assert_awaited_once_with(
+        sample.store.pool, scope, "branch-recovery", "", None, {"mc_resume_selection": marker}, 1
+    )
+    expected = ("message:reply-selected", *(key_text("point", ("", p)) for p in points))
+    assert await sample.adapter.history_gap(session, record) == expected
+    (output,) = await sample.adapter.collect(session)
+    assert output.path == "/selected.txt" and sample.custody.blobs[output.hash] == b"selected"
     fills = record.open_and_close.await_args_list
     assert [call.args for call in fills] == [
         ("message", ("reply-selected",)),
