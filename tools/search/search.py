@@ -5,8 +5,9 @@ Corpus (relative to the repository root, or to --root), as 02's 7.4 lists it and
 feature maps (02's build questions, entry 67): every Markdown file
 of `docs/` (the code map `docs/CODE-MAP.md` and the handoff page `docs/HANDOFF.md` among them),
 every Markdown file of `features/` (the feature maps; MCB-16), every `AGENTS.md` of the tree (the
-root guide among them; fixtures and environments are not read),
-one entry for each row of each of the nine family files of canon/ (00, section 7.3), and, when
+root guide among them; fixtures and environments are not read), the runnable top-level pytest
+nodes of tests/acceptance/test_*.py, one entry for each row of each of the nine family files of
+canon/ (00, section 7.3), and, when
 `DEV_SPECS_DIR` names the specifications' folder `specs`, each specification `mc/<key>.md`, shown
 as `specs/mc/<key>.md`.
 
@@ -36,12 +37,13 @@ Usage:
   python tools/search/search.py --list-types
 
 Its cases of known questions are `tools/search/cases/questions.yaml`, run by the one check
-`tests/checks/test_search_cases.py` when a file of the search changes (R-02-64).
+`tests/checks/test_search_cases.py` when a navigation source changes (R-02-64).
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -149,6 +151,10 @@ def find_sources(root: Path) -> list[Source]:
         Source("specification", f"specs/{SPECIFICATIONS}/{file.name}", file)
         for file in find_specifications()
     ]
+    sources += [
+        Source("acceptance", file.relative_to(root).as_posix(), file)
+        for file in sorted((root / "tests" / "acceptance").glob("test_*.py"))
+    ]
     canon = root / "canon"
     sources += [
         Source("canon", f"canon/{name}", canon / name)
@@ -231,7 +237,10 @@ def stem_token(token: str) -> str:
 
 
 def tokenize(text: str) -> list[str]:
-    tokens = TOKEN_RE.findall(text.lower())
+    lowered = text.lower()
+    tokens = TOKEN_RE.findall(lowered)
+    # Keep issue and decision identifiers distinguishable (MCB-19, FV-D110, SD-89).
+    tokens.extend(re.findall(r"\b[a-z]+-[a-z]?\d+\b", lowered))
     for word in WORD_RE.findall(text):
         parts = CAMEL_SPLIT.split(word)
         if len(parts) > 1:
@@ -346,7 +355,7 @@ def make_docs(path: Path, rel: str, text: str, default_type: str) -> list[Doc]:
                     "aliases": tokenize(" ".join(aliases)),
                     "questions": tokenize(" ".join(questions)),
                     "tags": tokenize(" ".join(tags)),
-                    "description": tokenize(description),
+                    "description": tokenize(summary),
                     "headings": tokenize(passage.heading),
                     "body": tokenize(passage_text),
                 },
@@ -386,6 +395,36 @@ def read_document(file: Path, rel: str) -> list[Doc]:
     return make_docs(file, rel, text, choose_default_type(rel))
 
 
+def read_acceptance(source: Source) -> list[Doc]:
+    """Index top-level test functions by their runnable pytest node IDs without importing them."""
+    tree = ast.parse(source.file.read_text(encoding="utf-8"), filename=source.shown)
+    docs = []
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if not node.name.startswith("test_"):
+            continue
+        node_id = f"{source.shown}::{node.name}"
+        summary = ast.get_docstring(node) or ""
+        docs.append(
+            Doc(
+                path=node_id,
+                doc_type="Acceptance test",
+                title=node.name,
+                description=summary,
+                tags=["acceptance", "test"],
+                fields={
+                    "title": tokenize(node.name.replace("_", " ")),
+                    "description": tokenize(summary),
+                    "tags": ["acceptance", "test"],
+                },
+                lines=[f"def {node.name}"],
+                line_base=node.lineno - 1,
+            )
+        )
+    return docs
+
+
 def load_corpus(root: Path, sources: list[Source] | None = None) -> list[Doc]:
     """Every document of 7.4's list but the canon's rows: `docs/`, the guides, the specifications;
     each as its passages."""
@@ -395,7 +434,11 @@ def load_corpus(root: Path, sources: list[Source] | None = None) -> list[Doc]:
         doc
         for source in sources
         if source.kind != "canon"
-        for doc in read_document(source.file, source.shown)
+        for doc in (
+            read_acceptance(source)
+            if source.kind == "acceptance"
+            else read_document(source.file, source.shown)
+        )
     ]
 
 
@@ -467,7 +510,8 @@ def make_canon_row(file: str, doc_type: str, row: dict[str, Any], line_base: int
             "title": tokenize(name),
             "aliases": tokenize(" ".join(aliases)),
             "description": tokenize(description),
-            "body": tokenize(words),
+            "body": tokenize(" ".join([words, *_list_texts(row.get("fields"))])),
+            "tags": tokenize(doc_type),
         },
         lines=[line.rstrip() for line in words.splitlines()],
         line_base=line_base,

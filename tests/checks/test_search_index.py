@@ -232,6 +232,20 @@ def test_a_new_or_deleted_source_is_not_missed(search: Any, tmp_path: Path) -> N
     assert search.find(tree, "zebra", 3) == []
 
 
+def test_renaming_an_acceptance_node_invalidates_its_selector(search: Any, tmp_path: Path) -> None:
+    tree = make_tree(tmp_path)
+    source = tree / "tests/acceptance/test_walk.py"
+    walk = 'def test_first():\n    """Replay the suspended worker."""\n'
+    write(source, walk)
+    search.write_index(tree)
+    query = "suspended worker"
+    assert search.find(tree, query, 1)[0].path == "tests/acceptance/test_walk.py::test_first"
+
+    write(source, walk.replace("test_first", "test_resumed"))
+    assert search.read_index(tree) is None
+    assert search.find(tree, query, 1)[0].path == "tests/acceptance/test_walk.py::test_resumed"
+
+
 def test_a_changed_canon_row_is_not_missed(search: Any, tmp_path: Path) -> None:
     tree = make_tree(tmp_path)
     search.write_index(tree)

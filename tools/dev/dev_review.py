@@ -269,16 +269,19 @@ def write_brief(
         f"# Brief: the {review} review of {issue.id}, round {round_number}",
         "",
         f"Written by `./dev review {issue.id}` (02, A9 step 2). You did not write this change. "
-        f"Read this brief and nothing else, and write your findings into "
+        "Verify the brief against the cited revisions. Write your findings into "
         f"`{folder / f'findings-{review}-{round_number}.md'}`: one numbered item each, "
-        "`<n>. <path>:<line>: <what is wrong>` (5.10); a finding about the whole change names "
-        "no line."
+        "`<n>. <path>:<line>: <what is wrong>` (5.10)."
         + (
             ' From round 2, a section "Earlier findings" says of each earlier finding '
             "`<finding id>: closed` or `<finding id>: open`."
             if round_number > 1
             else ""
         ),
+        "",
+        (Path(__file__).resolve().parents[1] / "hooks/review_criteria.md")
+        .read_text(encoding="utf-8")
+        .strip(),
         "",
         f"{holds}",
         "",

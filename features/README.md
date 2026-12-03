@@ -56,6 +56,13 @@ the wrong seed is refused at `check` (a name its catalog lacks), or its stage st
 watch` shows `wait_detail: fault`, `./dev record RUN_ID --kind fault` says which. Start again with
 `./dev up --seed` on the manifest's own seed.
 
+A build clone that must not touch that one stack uses `./dev disposable up|status|proof|down`
+instead, from a fresh independent clone: `up` gives the clone its own Compose project, profile and
+ports (`deployments/local/.generated/disposable-project`) and refuses a tree that already has stack
+files; `status` lists its containers; `proof` runs the worker-kill recovery walk
+`tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py::test_ac_2_resume_after_model`
+on the scripted model; `down` stops it and keeps its volumes. Run `down` even after a failed proof.
+
 ## Drive one workflow run at no cost
 
 The scripted model replaces the vendor model (SD-164), so this costs nothing; CI's acceptance job

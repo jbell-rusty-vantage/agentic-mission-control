@@ -58,7 +58,10 @@ ALLOWED_TOOLS = [
     "Bash(git show *)",
     "Bash(git diff *)",
     "Bash(git log *)",
-    "Bash(python docs/tools/agents_docs_index.py)",
+    "Bash(./dev --help)",
+    "Bash(./dev search *)",
+    "Bash(./dev why *)",
+    "Bash(missionctl --help)",
 ]
 
 
@@ -127,7 +130,8 @@ def run_session(repo: Path, owed: dict, backend: str) -> dict:
     cli = shutil.which(backend)
     if not cli:
         return {"state": "failed", "model": model, "error": f"{backend} is not on PATH"}
-    prompt = (Path(__file__).with_name("second_pass_prompt.md")).read_text(encoding="utf-8")
+    prompt = Path(__file__).with_name("review_criteria.md").read_text(encoding="utf-8")
+    prompt += "\n" + Path(__file__).with_name("second_pass_prompt.md").read_text(encoding="utf-8")
     shown = {
         k: v for k, v in owed.items() if k not in ("state", "repository", "created", "dispatch")
     }
@@ -198,10 +202,12 @@ def run_session(repo: Path, owed: dict, backend: str) -> dict:
     if backend == "codex" and done.returncode == 0:
         answer = json.loads(done.stdout)
         codex_review.apply_edits(repo, originals, answer["edits"])
+    regeneration_error = ""
+    if done.returncode == 0 and owed.get("regenerate"):
         try:
-            codex_review.regenerate(repo, owed.get("regenerate", []))
+            codex_review.regenerate(repo, owed["regenerate"])
         except Exception as error:
-            answer["report"] += f"\nCOULD NOT\n- Regenerate documents: {error}"
+            regeneration_error = f"\nCOULD NOT\n- Regenerate documents: {error}"
     after = dirty(repo)
     touched = sorted(p for p, stamp in after.items() if before.get(p) != stamp)
     result = {
@@ -215,14 +221,14 @@ def run_session(repo: Path, owed: dict, backend: str) -> dict:
         if done.returncode or not done.stdout.strip():
             result.update(state="failed", error=done.stderr[-400:].strip() or "empty report")
         else:
-            result["report"] = answer["report"]
+            result["report"] = answer["report"] + regeneration_error
         return result
     try:
         answer = json.loads(done.stdout)
     except json.JSONDecodeError:
         result.update(state="failed", error=(done.stderr or done.stdout)[-400:].strip())
         return result
-    result["report"] = str(answer.get("result", "")).strip()
+    result["report"] = str(answer.get("result", "")).strip() + regeneration_error
     result["cost_usd"] = answer.get("total_cost_usd")
     result["turns"] = answer.get("num_turns")
     if answer.get("is_error") or done.returncode != 0:

@@ -9,7 +9,7 @@
       "src/mission_control/domain/surface/local_operations.py",
       "src/mission_control/domain/surface/feature_keys.py"
     ],
-    "purpose": "One entry for each operation, with its shapes, its principals and its surfaces; the snapshot every surface is made from, and what changed since an earlier one",
+    "purpose": "The operation registry defines shapes and principals. Its versioned snapshot drives every generated surface and records what changed. The registry table and architecture acceptance walk verify those contracts.",
     "tests": ["tests/tables/operation_registry/", "tests/acceptance/test_01_architecture.py"],
     "verify": ["./dev check", "./dev accept 01-architecture"]
   },
@@ -271,7 +271,7 @@
       "src/mission_control/domain/engine/compiler/yaml_document.py",
       "src/mission_control/domain/engine/canonical_json.py"
     ],
-    "purpose": "A manifest's bytes into a GraphIR and a lock, or refusals, open items and warnings in the one refusal shape, with no server, no database and no clock",
+    "purpose": "Compile a YAML manifest into the graph definition (GraphIR) and its immutable lock, or report refusals, open items and warnings. The compiler runs without a server, database or clock.",
     "tests": ["tests/tables/compiler/", "tests/checks/test_compiler_same_bytes.py"],
     "verify": ["./dev check"]
   },

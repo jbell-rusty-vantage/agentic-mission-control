@@ -17,6 +17,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev cut release RELEASE            a release cut (9.6): releases/RELEASE/, shipped/, release.py
   ./dev gate STEP --issue MCB-N        the step gate (A10): six lines; exit 3 while its review waits
   ./dev docs [--check] [--snapshot]    the generated documents, and the registry's snapshot
+  ./dev disposable up|status|proof|down  isolated scripted recovery in a dedicated clone
   ./dev up [--fresh] [--seed DIR] | down
                                        the local stack (deployments/local/compose.yaml), installed;
                                        --seed: api and work on a seed folder (the scripted model)
@@ -441,6 +442,9 @@ def main() -> int:
         "gate", help="the step gate (A10), its six lines; its real run is a step's gate issue",
         add_help=False,
     )  # fmt: skip
+    sub.add_parser(
+        "disposable", help="operate a dedicated stack and verify recovery", add_help=False
+    )
     for name, text in {**STACK_COMMANDS, **RUN_COMMANDS}.items():
         sub.add_parser(name, help=text, add_help=False)
     sub.add_parser(
@@ -449,6 +453,8 @@ def main() -> int:
         add_help=False,
     )
     argv = sys.argv[1:]
+    if argv and argv[0] == "disposable":
+        return run_in_environment([str(STACK.with_name("disposable_stack.py")), *argv[1:]])
     if argv and argv[0] in STACK_COMMANDS:
         return run_in_environment([str(STACK), *argv])
     if argv and argv[0] in RUN_COMMANDS:

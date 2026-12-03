@@ -1,12 +1,9 @@
 """Defect: `./dev search` no longer ranks the entry that answers a known question among its first
 results, after a change to the search (02, 7.4; R-02-64; FV-D172, FV-D175).
 
-The cases are `tools/search/cases/questions.yaml`. 7.4: the check "runs inside `./dev check` only
-when a file of the search itself changes against the base of 7.3". `./dev check` holds that by
-leaving this file out of its run while no file of `tools/search/` differs from the base
-(`dev_check.find_test_files`); nothing here is skipped, since A8's search 3 counts a skipped test
-as a hit. A case marked `specifications: true` is one only where `DEV_SPECS_DIR` names the
-specifications' folder: without it, it is not among the cases.
+The cases are `tools/search/cases/questions.yaml`. `./dev check` includes them when a navigation
+source changes against its base. Cases marked `specifications: true` run
+when `DEV_SPECS_DIR` names the specifications folder.
 """
 
 from __future__ import annotations
@@ -39,7 +36,19 @@ def load_search() -> Any:
     return module
 
 
+@pytest.fixture(scope="module")
+def corpus() -> tuple[Any, Any, Any]:
+    search = load_search()
+    docs, stats = search.load_entries(ROOT)
+    return search, docs, stats
+
+
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["words"])
-def test_search_case(case: dict[str, Any]) -> None:
-    found = [doc.path for doc in load_search().find(ROOT, case["words"], case["within"])]
-    assert case["answer"] in found, f"{case['words']!r}: {case['answer']} not in {found}"
+def test_search_case(case: dict[str, Any], corpus: tuple[Any, Any, Any]) -> None:
+    search, docs, stats = corpus
+    ranked = search.rank_bm25(docs, search.tokenize(case["words"]), stats=stats)
+    found = {doc.path: doc for _, doc in ranked[: case["within"]]}
+    assert case["answer"] in found, f"{case['words']!r}: {case['answer']} not in {list(found)}"
+    passage = found[case["answer"]]
+    for fact in case.get("contains", []):
+        assert fact in "\n".join(passage.lines), f"{fact!r} missing from {passage.title}"

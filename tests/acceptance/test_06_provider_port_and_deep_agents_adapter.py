@@ -137,10 +137,12 @@ def test_ac_9_tracing_has_no_external_connection():
 
 
 def test_ac_2_resume_after_model():
-    crash_walk("ac-2")
+    """Kill the worker after the first model reply. Resume the call once and accept F0."""
+    crash_walk("ac-2", proofs={})
 
 
 def test_ac_3_resume_after_tool():
+    """Kill the worker after the submit tool replies and verify the recorded call on resume."""
     crash_walk("ac-3")
 
 

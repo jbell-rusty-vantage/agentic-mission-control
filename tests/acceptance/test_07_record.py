@@ -154,6 +154,7 @@ def large_records():
 
 
 def test_ac_1_read_f0(ordinary_record):
+    """Read both session logs. Compare submitted output bytes with their recorded digest."""
     record_walk.read_f0(*ordinary_record)
 
 

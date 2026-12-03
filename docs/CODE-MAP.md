@@ -1,3 +1,9 @@
+---
+type: Code Map
+title: Code map
+description: Module responsibilities, implementation paths and executable checks.
+tags: [implementation, code, tests, verification]
+---
 # Code map
 
 Written by `./dev docs` from `.sdlc/modules.json`; never edited by hand (02, 5.2). One
@@ -5,7 +11,7 @@ section for each module that is built: its home first among its paths.
 
 ## Operation registry
 
-One entry for each operation, with its shapes, its principals and its surfaces; the snapshot every surface is made from, and what changed since an earlier one
+The operation registry defines shapes and principals. Its versioned snapshot drives every generated surface and records what changed. The registry table and architecture acceptance walk verify those contracts.
 
 - Specification: `01-architecture`
 - Layer: domain
@@ -205,7 +211,7 @@ Compiles and evaluates conditions
 
 ## Compiler
 
-A manifest's bytes into a GraphIR and a lock, or refusals, open items and warnings in the one refusal shape, with no server, no database and no clock
+Compile a YAML manifest into the graph definition (GraphIR) and its immutable lock, or report refusals, open items and warnings. The compiler runs without a server, database or clock.
 
 - Specification: `03-manifest-and-compiler`
 - Layer: domain

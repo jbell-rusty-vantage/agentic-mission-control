@@ -1,6 +1,6 @@
 # The search's cases of known questions (02, 7.4; R-02-64): a question a session asks before it
 # reads code, and the one entry that answers it, which `./dev search` must rank within the first
-# `within` results. Run by `tests/checks/test_search_cases.py` when a file of the search changes.
+# `within` results. Run by `tests/checks/test_search_cases.py` when a navigation source changes.
 # A case marked `specifications: true` runs only where DEV_SPECS_DIR is set (7.4).
 #
 # Rules: a case names a document the repository keeps (the corpus of 7.4), never a page 17.3
@@ -35,3 +35,29 @@ cases:
   answer: specs/mc/02-code-organization-and-build-protocol.md
   within: 5
   specifications: true
+- words: "Which executable test kills the worker after its first model reply and proves that it recovers?"
+  answer: "tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py::test_ac_2_resume_after_model"
+  within: 3
+- words: "read both session logs from a finished run and compare the submitted output bytes with the recorded digest"
+  answer: "tests/acceptance/test_07_record.py::test_ac_1_read_f0"
+  within: 3
+- words: "list_entries operation fields budget after limit which decision"
+  answer: "canon/operations.yaml#list_entries"
+  within: 3
+- words: "where is the operation registry implemented and how are its generated surfaces verified"
+  answer: "docs/CODE-MAP.md"
+  within: 3
+  contains: ["operation_registry.py"]
+- words: "which release evidence qualifies nine Deep Agents cells"
+  answer: "docs/HANDOFF.md"
+  within: 3
+- words: "how do I start and inspect a disposable stack"
+  answer: "features/README.md"
+  within: 3
+- words: "how does a manifest YAML compile into an immutable definition"
+  answer: "docs/CODE-MAP.md"
+  within: 3
+  contains: ["GraphIR", "compiler.py"]
+- words: "How do I run the unit tests and type checks?"
+  answer: "docs/BUILD.md"
+  within: 3

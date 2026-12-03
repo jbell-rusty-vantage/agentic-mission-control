@@ -1,3 +1,9 @@
+---
+type: Code Map
+title: Code map
+description: Module responsibilities, implementation paths and executable checks.
+tags: [implementation, code, tests, verification]
+---
 # Code map
 
 Written by `./dev docs` from `.sdlc/modules.json`; never edited by hand (02, 5.2). One

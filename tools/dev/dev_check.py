@@ -29,7 +29,20 @@ from toolchain import UV_MISSING, find_uv
 ROOT = Path(__file__).resolve().parents[2]
 ENFORCERS = ROOT / "tools" / "quality"
 RUNNER = "tests/enforcers/test_enforcers_fire.py"
-SEARCH = "tools/search"
+NAVIGATION_INPUTS = (
+    "tools/search",
+    "tools/canon",
+    "tools/dev",
+    "tools/quality/documents.py",
+    "docs",
+    "features",
+    "README.md",
+    ":(glob)**/AGENTS.md",
+    ".sdlc/modules.json",
+    "canon",
+    "tests/acceptance/test_*.py",
+    "tests/checks/test_search*.py",
+)
 SEARCH_CHECK = "tests/checks/test_search_cases.py"
 # The repository variables Git exports to a hook; the test run gets none of them (run_tests).
 GIT_REPOSITORY_VARIABLES = frozenset(
@@ -71,7 +84,7 @@ def run_one_enforcer(
 
 
 def find_test_files(base: str | None = "HEAD") -> list[str]:
-    """The runner, the tables and the checks; the search's check only when a file of the search
+    """The runner, the tables and the checks; the search's check only when a navigation source
     differs from the base (7.4), or when the base cannot be chosen. It is left out, not collected
     and skipped: A8's search 3 counts a skipped test as a hit."""
     found = [RUNNER] if (ROOT / RUNNER).is_file() else []
@@ -83,11 +96,11 @@ def find_test_files(base: str | None = "HEAD") -> list[str]:
 
 
 def find_search_changes(base: str) -> list[str]:
-    """The files of `tools/search/` that differ from the base, or are new and not yet added."""
+    """The navigation sources that differ from the base, or are new and not yet added."""
     changed: set[str] = set()
     commands = (
-        ["diff", "--name-only", base, "--", SEARCH],
-        ["ls-files", "--others", "--exclude-standard", "--", SEARCH],
+        ["diff", "--name-only", base, "--", *NAVIGATION_INPUTS],
+        ["ls-files", "--others", "--exclude-standard", "--", *NAVIGATION_INPUTS],
     )
     for args in commands:
         done = subprocess.run(

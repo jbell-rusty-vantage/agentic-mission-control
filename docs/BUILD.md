@@ -139,6 +139,14 @@ Documents and tests are kept in step with the code by two passes that run by the
    If the shell suppresses Git hooks, the Codex hook records HEAD before a `git commit` command and
    uses the reflog afterward to classify commits the command produced.
 
+Both automatic reviewers receive [the commit review criteria](../tools/hooks/review_criteria.md)
+and [the document and test instructions](../tools/hooks/second_pass_prompt.md). Codex additionally
+receives the committed diff, current document excerpts and a JSON replacement schema. The
+`./dev review <issue>` command includes the same criteria in its three manual issue briefs.
+The classifier skips ordinary document-only commits. If a checkout also installs a review of
+every commit, use `python tools/hooks/direct_review.py <sha> <report-path>` from its repository
+root. This optional read-only reviewer uses the shared criteria and both opt-outs.
+
 What this asks of you: when the report says it edited documents, read the diff and commit them with your next
 commit. Its lines under TESTS are a report, not a change: you decide which test earns its place. A commit made
 by hand normally waits in the queue.

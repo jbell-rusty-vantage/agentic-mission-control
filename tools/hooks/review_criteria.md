@@ -1,0 +1,7 @@
+Review the exact commit identified in the request. Read its message and diff (`git show <sha>`), the referenced issue and applicable acceptance criteria. Use the issue under `DEV_SPECS_DIR/issues` and earlier dispositions under `DEV_LEDGER_DIR` when available. State the scope you could establish and identify any missing source. Check the changed user path for missing functionality, data loss, regressions or misleading evidence.
+
+For each actionable finding give the changed file and line (use the parent's side for a deletion), the triggering condition, user-visible consequence, evidence and smallest verification that would settle it. Separate sprint blockers from later-scope observations. Reopen a disposed finding only when you can identify new evidence.
+
+Label evidence **Ran and observed**, **Inspected**, or **Could not verify**. Record actual commands and outcomes, including failures or missing prerequisites. Reading a test, regenerating a page or finding an earlier green run earns no test credit. Check that the working files match the reviewed revision before attributing an observation to that commit.
+
+For a navigation change, try the affected query, command, example or map link where practical within the reviewer's permissions. For a documentation-only change, check the changed claim against the implementation at that revision. Leave unrelated historical prose alone. If the evidence supports a clean review, report “No actionable findings” and state what you verified.
