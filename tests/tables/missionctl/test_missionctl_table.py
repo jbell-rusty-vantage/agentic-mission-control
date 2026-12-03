@@ -22,9 +22,10 @@ The groups:
   Then `refusal`, or `server`.
 - `server`: `answers`, one for each try: `none` for a server that does not answer, or the envelope
   it answers with; and the entry's `document_field` and `document`, when it has one. Then `sent`
-  (what every try carried: `path`, `bearer`, `client_release`, and `parts` of a multipart body),
+  (what every try carried: `path`, `bearer`, and `parts` of a multipart body),
   `tries`, `waits` (the seconds waited before each later try), and `refusal` (with `kind`,
-  `retry_safe` and `remedy`) or `reply`; every try carries one request id.
+  `retry_safe` and `remedy`) or `reply`; every try carries one request id
+  and the installed client release.
 - `connect`: the `auth` of a Socket.IO connection, made through the API's app at `/socket.io`
   (Engine.IO's polling): `token` one of `owner`, `stranger` (signed by another key) or absent, and
   `request_id` as given. Then `accepted: true`, or `refusal` (`{message, code, reason, what}`): the
@@ -73,6 +74,7 @@ from mission_control.domain.surface.surface_generator import cli_commands
 from mission_control.interfaces.cli.missionctl import Refused, load_snapshot, read_flags
 from mission_control.interfaces.cli.missionctl_client import call_server
 from mission_control.interfaces.socketio.socketio_binder import SocketIoBinder
+from mission_control.release import RELEASE
 
 HERE = Path(__file__).resolve().parent
 CASES = HERE / "cases"
@@ -237,6 +239,7 @@ def run_server(case: Case, folder: Path) -> None:
     assert len(sent) == case["tries"]
     for carried in sent:
         assert carried["request_id"] == REQUEST_ID
+        assert carried["client_release"] == RELEASE
         assert {key: carried.get(key) for key in case["sent"]} == case["sent"]
     assert waits == case["waits"]
     if "refusal" in case:

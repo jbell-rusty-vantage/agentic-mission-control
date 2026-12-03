@@ -17,4 +17,3 @@ refusal:
 sent:
   path: /v1/reads/walk_entry
   bearer: Bearer table-token
-  client_release: dev
