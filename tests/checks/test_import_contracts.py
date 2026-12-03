@@ -18,10 +18,6 @@ QUALITY = ROOT / "tools" / "quality"
 sys.path.append(str(QUALITY))  # after the standard library (_launch.py)
 
 import _contracts  # noqa: E402 (the enforcers' folder is not a package)
-from _enforcer import enforcer_command  # noqa: E402
-
-CODEX = "src/mission_control/adapters/codex"
-WAITING = f'[[waiting]]\npath = "{CODEX}"\nstep = 2\nowner = "06"\n'
 
 
 def make_tree(folder: Path, files: dict[str, str]) -> Path:
@@ -63,40 +59,3 @@ def test_a_lower_layer_importing_a_higher_one_breaks_the_layers_contract(tmp_pat
     assert [(i["importer"], i["line"]) for i in broken] == [
         ("mission_control.domain.engine.rules", 3)
     ], broken
-
-
-def test_a_file_off_the_list_importing_a_waiting_provider_breaks_the_provider_contract(
-    tmp_path: Path,
-) -> None:
-    files = {
-        "tools/quality/waiting.toml": WAITING,
-        f"{CODEX}/lane.py": "VALUE = 1\n",
-        "src/mission_control/bootstrap/work_process.py":
-            '"""The work process."""\n\nfrom mission_control.adapters.codex import lane\n',
-    }  # fmt: skip
-    tree = make_tree(tmp_path, files)
-    broken = _contracts.check_tree(tree)["provider"]
-    assert [(i["importer"], i["half"]) for i in broken] == [
-        ("mission_control.bootstrap.work_process", "waiting")
-    ], broken
-    done = subprocess.run(
-        enforcer_command("imports", "--root", str(tree)),
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
-    )  # fmt: skip
-    assert done.returncode == 1, done.stdout + done.stderr
-    assert done.stdout.splitlines() == [
-        "imports.provider: src/mission_control/bootstrap/work_process.py:3: a waiting provider's "
-        "package, adapters/codex/, is imported by a file off the waiting list"
-    ], done.stdout
-
-
-def test_the_same_import_from_a_waiting_file_keeps_it(tmp_path: Path) -> None:
-    """7.1: every enforcer skips the files of the waiting list as importers."""
-    files = {
-        "tools/quality/waiting.toml": WAITING + '\n[[waiting]]\npath = "src/mission_control/old"\n'
-        'step = 2\nowner = "none"\n',
-        f"{CODEX}/lane.py": "VALUE = 1\n",
-        "src/mission_control/old/runner.py": "from mission_control.adapters.codex import lane\n",
-    }  # fmt: skip
-    tree = make_tree(tmp_path, files)
-    assert _contracts.check_tree(tree)["provider"] == []

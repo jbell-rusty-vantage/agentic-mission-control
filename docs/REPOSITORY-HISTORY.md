@@ -34,7 +34,7 @@ point at the legacy account; use these homes instead.
 | `biotech/biotech-knowledge-services` | [`jbell-rusty-vantage/biotech-knowledge-services`](https://github.com/jbell-rusty-vantage/biotech-knowledge-services) |
 | `biotech/biotech-postgres-db-contract` | [`jbell-rusty-vantage/biotech-postgres-db-contract`](https://github.com/jbell-rusty-vantage/biotech-postgres-db-contract) |
 
-The hosted-lane fixture repository is `jbell-rusty-vantage/mission-control-fixtures` ([ENVIRONMENT](ENVIRONMENT.md#github)).
+The hosted-lane fixture repository is `jbell-rusty-vantage/mission-control-fixtures`.
 Workspace status and the move recipe: [worktree routing](../../../docs/navigation/WORKTREES.md#github-move-and-clean-slate-2026-11-06).
 
 ## Commit IDs in older documents
@@ -63,3 +63,20 @@ genuinely needed.
   fixtures use obviously fake values, and real credentials never enter tracked files
   ([data planes and credentials](../../../docs/navigation/DATA-PLANES-AND-CREDENTIALS.md)).
 - Windows clones may need `git config core.longpaths true`. Some archived spec and fixture paths exceed 260 characters.
+
+## The old code retired (2026-12-02)
+
+At the owner's word on 2026-12-02 ("I want the old code deleted"), the code of the earlier programs that no process, test or
+tool of the rebuild reaches was deleted in one commit after `adf15ea2`: 1,636 files and 550 entries of
+`tools/quality/waiting.toml`. Among them are the old API, worker and CLI (`bootstrap/api.py`, `bootstrap/worker.py`,
+`interfaces/cli/main.py`), the provider lanes other than Deep Agents, the old Deep Agents adapter (`adapters/deep_agents/`),
+the old manifest and program code, `integrations/`, `experiments/`, `scripts/`, `agent_server/`, `envkits/`, `infra/`, the
+old skills, deployments other than `deployments/local/`, the old test support and most of `docs/`. Fifteen runtime
+dependencies and the `biotech` dependency group they alone used went with them.
+
+A specification's section 17 still names today's files. To read one, take it from the parent of the deletion:
+`git show adf15ea2:<path>`, or list a folder with `git ls-tree -r --name-only adf15ea2 -- <folder>`.
+
+Not deleted: the 449 old files that a directive governs while it has no enforcer (SD-1, SD-37, SD-39, SD-52, SD-124,
+SD-125, SD-149), which wait for the owner's ruling or for their enforcers, and the 51 waiting files the new code still
+imports. Both stay on the waiting list.
