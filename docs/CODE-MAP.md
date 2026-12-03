@@ -29,7 +29,7 @@ The one function every binder calls: it carries a call from a transport to a han
 
 - Specification: `01-architecture`
 - Layer: application
-- Paths: `src/mission_control/application/edge/operation_dispatcher.py`, `src/mission_control/application/edge/edge_codes.py`, `src/mission_control/application/edge/local_dispatch.py`, `src/mission_control/application/edge/repeat_passing.py`, `src/mission_control/application/edge/request_parse.py`, `src/mission_control/application/edge/startup.py`, `src/mission_control/application/edge/show_status.py`, `src/mission_control/application/ports/faults.py`
+- Paths: `src/mission_control/application/edge/operation_dispatcher.py`, `src/mission_control/application/edge/edge_codes.py`, `src/mission_control/application/edge/local_dispatch.py`, `src/mission_control/application/edge/repeat_passing.py`, `src/mission_control/application/edge/request_parse.py`, `src/mission_control/application/edge/startup.py`, `src/mission_control/application/edge/show_status.py`, `src/mission_control/application/ports/faults.py`, `src/mission_control/domain/surface/edge_catalog.py`
 - Tests: `tests/tables/operation_dispatcher/`, `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -69,19 +69,29 @@ Seal checked inputs and configuration, show the plan, bind a person's decision t
 
 - Specification: `04-launch`
 - Layer: application
-- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`
+- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`
 - Tests: `tests/acceptance/test_04_launch.py`
 - Verify: `./dev accept 04-launch`
 
-## Run starter and reads
+## Run starter
 
-Start the committed run under its derived Temporal identity and expose its PostgreSQL status and units
+Start the committed run workflow under its derived Temporal identity and search attributes, outside runtime/ so that the API process may import it
+
+- Specification: `05-engine`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/temporal/run_starter.py`, `src/mission_control/application/ports/run_starter_port.py`
+- Tests: `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`
+- Verify: `./dev check`, `./dev accept 04-launch`
+
+## Run reads
+
+The read operations show_run and list_units: a run's PostgreSQL status and its units
 
 - Specification: `05-engine`
 - Layer: application
-- Paths: `src/mission_control/application/ports/run_starter_port.py`, `src/mission_control/adapters/temporal/run_starter.py`, `src/mission_control/application/engine/run_reads.py`, `src/mission_control/adapters/postgres/postgres_run_reads.py`
-- Tests: `tests/acceptance/test_04_launch.py`
-- Verify: `./dev accept 04-launch`
+- Paths: `src/mission_control/application/engine/run_reads.py`, `src/mission_control/adapters/postgres/postgres_run_reads.py`
+- Tests: `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`
+- Verify: `./dev check`, `./dev accept 04-launch`
 
 ## Blob custody
 
@@ -129,7 +139,7 @@ The command line of Mission Control: its commands from the snapshot, its profile
 
 - Specification: `01-architecture`
 - Layer: interfaces
-- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/__main__.py`
+- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
 - Tests: `tests/tables/missionctl/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -179,7 +189,7 @@ The installer: the schema version under its lock, the tenant of the seed file, t
 
 - Specification: `01-architecture`
 - Layer: bootstrap
-- Paths: `src/mission_control/bootstrap/install.py`
+- Paths: `src/mission_control/bootstrap/install.py`, `src/mission_control/adapters/local/installation_seed.py`
 - Tests: `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev accept 01-architecture`
 
@@ -223,9 +233,9 @@ The catalog's reads over the item files of the seed directory, a stand-in for 08
 - Tests: `tests/tables/compiler/`
 - Verify: `./dev check`
 
-## Launch rules
+## Launch
 
-Seal the launch configuration, render plans, mask audit inputs and decide approval state.
+The Launch gate's pure rules: seal the launch configuration, render plans, mask audit inputs and decide approval state.
 
 - Specification: `04-launch`
 - Layer: domain
@@ -253,9 +263,9 @@ Classify dependencies, decide routes and release, and reject a join the graph ca
 - Tests: `tests/tables/activation/`, `tests/tables/compiler/`
 - Verify: `./dev check`
 
-## Transfer plan stand-in
+## Sealed plan
 
-Seal each admitted binding against its accepted heads and workflow inputs.
+The transfer plan stand-in, seal_plan: seal each admitted binding against its accepted heads and workflow inputs.
 
 - Specification: `05-engine`
 - Layer: domain
@@ -279,18 +289,18 @@ Validate release capabilities and provider cells and identify their contents by 
 
 - Specification: `06-provider-port-and-deep-agents-adapter`
 - Layer: domain
-- Paths: `src/mission_control/domain/search/`
+- Paths: `src/mission_control/domain/search/provider_table.py`, `src/mission_control/domain/search/provider_checks.py`, `src/mission_control/domain/search/table_data/`
 - Tests: `tests/tables/provider_table/`
 - Verify: `./dev check`
 
 ## Entry kinds
 
-Declare the record entry kinds and validate the key, facts and body of each phase.
+Declare the record entry kinds and validate the key, facts and body of each phase; the body rule and excerpt, redaction, and the address of a read.
 
 - Specification: `07-record`
 - Layer: domain
-- Paths: `src/mission_control/domain/record/`
-- Tests: `tests/tables/entry_kinds/`
+- Paths: `src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py`, `src/mission_control/domain/record/entry_body.py`, `src/mission_control/domain/record/entry_address.py`, `src/mission_control/domain/record/redaction.py`, `src/mission_control/domain/record/redaction_patterns.toml`
+- Tests: `tests/tables/entry_kinds/`, `tests/tables/entry_body/`, `tests/tables/entry_address/`, `tests/tables/redaction/`
 - Verify: `./dev check`
 
 ## World reader
@@ -313,7 +323,7 @@ Compile a selection, put its refusal details in custody, then record its result 
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
-## Provider fit
+## Fit
 
 Read the selected table, compare runnable pins to the catalog and report each provider's fit for a stage.
 
@@ -322,3 +332,163 @@ Read the selected table, compare runnable pins to the catalog and report each pr
 - Paths: `src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/bootstrap/provider_settings.py`
 - Tests: `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## Operation refusal
+
+Build an operation's refusal in the one refusal shape from its registered definition: its code, reason, place, remedy and fingerprint
+
+- Specification: `03-manifest-and-compiler`
+- Layer: application
+- Paths: `src/mission_control/application/authoring/operation_refusal.py`
+- Tests: `tests/acceptance/test_03_manifest_and_compiler.py`, `tests/acceptance/test_04_launch.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## JSON value
+
+The type of a value that travels as JSON, shared by the surface's contracts, the compiler's findings, the record's entries and the provider port
+
+- Specification: `01-architecture`
+- Layer: domain
+- Paths: `src/mission_control/domain/json_value.py`
+- Tests: `tests/tables/operation_registry/`, `tests/tables/compiler/`, `tests/tables/entry_kinds/`
+- Verify: `./dev check`
+
+## Run ledger
+
+The run's and the units' rows: decode a scope snapshot, build the decision arguments, and call the run ledger's scoped reads and idempotent writes through the contract's wrappers, with their refusal codes
+
+- Specification: `05-engine`
+- Layer: application
+- Paths: `src/mission_control/application/engine/run_ledger.py`, `src/mission_control/application/ports/run_ledger_port.py`, `src/mission_control/adapters/postgres/postgres_run_ledger.py`, `src/mission_control/domain/engine/run_codes.py`
+- Tests: `tests/acceptance/test_05_engine.py`, `tests/conformance/deep_agents/`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
+## Tick
+
+Run one scheduler step over a consistent snapshot and commit its decisions and work list in one transaction; registered as an activity with its failure and retry contract
+
+- Specification: `05-engine`
+- Layer: application
+- Paths: `src/mission_control/application/engine/tick.py`, `src/mission_control/adapters/temporal/runtime/activities/tick_activity.py`
+- Tests: `tests/acceptance/test_05_engine.py`, `tests/checks/test_import_contracts.py`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
+## Unit services
+
+The unit side of the run ledger: settle an attempt and claim a hint, as retryable activities whose contract refusals reach the workflow unretried
+
+- Specification: `05-engine`
+- Layer: application
+- Paths: `src/mission_control/application/engine/unit_services.py`, `src/mission_control/adapters/temporal/runtime/activities/unit_activities.py`
+- Tests: `tests/acceptance/test_05_engine.py`, `tests/conformance/deep_agents/`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
+## Unit wire
+
+The values that cross Temporal between the run workflow, the unit workflows and their activities, and the derived names of a run's workflow and its search attributes
+
+- Specification: `05-engine`
+- Layer: domain
+- Paths: `src/mission_control/domain/engine/unit_wire.py`, `src/mission_control/domain/engine/temporal_names.py`
+- Tests: `tests/acceptance/test_05_engine.py`, `tests/checks/test_launch_directives.py`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
+## Run workflow
+
+The durable run loop: it calls the tick on each hint or timeout, and issues the starts and cancels of the work list the committed tick returned; PostgreSQL decides
+
+- Specification: `05-engine`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/temporal/runtime/workflows/run_workflow.py`, `src/mission_control/adapters/temporal/runtime/workflows/work_list.py`
+- Tests: `tests/acceptance/test_05_engine.py`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
+## Worker composition
+
+Build and promote the two pinned Temporal workers, read the routed build of the Worker Deployment, and report the free agent slots from the drives actually running
+
+- Specification: `05-engine`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/temporal/runtime/worker_composition.py`, `src/mission_control/adapters/temporal/runtime/capacity_reporter.py`, `src/mission_control/adapters/temporal/runtime/deployment.py`
+- Tests: `tests/acceptance/test_05_engine.py`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
+## Agent unit
+
+The agent unit workflow: one admitted attempt on its pinned version, from its session's preparation to its settlement, with the thin registrations of 06's activities and the session values that cross Temporal
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py`, `src/mission_control/adapters/temporal/runtime/activities/drive_session_activity.py`, `src/mission_control/domain/engine/session_wire.py`
+- Tests: `tests/checks/test_unit_workflow_replay.py`, `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Session activities
+
+Prepare, deliver, drive and close one recorded agent session through the provider port, with the five step 2 collaborators of the drive context
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: application
+- Paths: `src/mission_control/application/engine/session_activities.py`, `src/mission_control/application/engine/session_collaborators.py`
+- Tests: `tests/conformance/deep_agents/`, `tests/conformance/providers/test_scripted_submission.py`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Provider port
+
+The provider port: its six facets and twelve methods, its two exceptions, and the work-process values an adapter takes and returns
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: application
+- Paths: `src/mission_control/application/ports/provider_port.py`
+- Tests: `tests/conformance/deep_agents/`, `tests/conformance/providers/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Configuration stand-in
+
+The stand-in for 08's effective agent configuration until step 3: parse the configuration launch sealed for one stage, as a unit reads it
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: domain
+- Paths: `src/mission_control/domain/agents/configuration_stand_in.py`
+- Tests: `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Composition stand-in
+
+The stand-in for 11's composition until step 3: the stage's instruction and the provider's defaults, composed from the sealed plan
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: domain
+- Paths: `src/mission_control/domain/context/composition_stand_in.py`
+- Tests: `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Deep Agents
+
+The Deep Agents adapter: the twelve methods of the provider port over the pinned packages; it materializes the graph, drives its stream, maps its parts into the record, keeps its checkpoints, classifies a resume, and holds the kernel middleware and the scripted model
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/providers/deep_agents/`
+- Tests: `tests/conformance/deep_agents/`, `tests/conformance/providers/`, `tests/tables/mapper/`, `tests/tables/scripted_model/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Conformance
+
+The one provider conformance suite: the checks of a recorded session shared by the real-stack acceptance walk and the isolated package cases
+
+- Specification: `06-provider-port-and-deep-agents-adapter`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/providers/conformance/`
+- Tests: `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
+- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+
+## Session recorder
+
+The write side of one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter
+
+- Specification: `07-record`
+- Layer: application
+- Paths: `src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_batch.py`, `src/mission_control/application/ports/session_recorder_port.py`, `src/mission_control/adapters/postgres/postgres_session_recorder.py`, `src/mission_control/adapters/postgres/contract_errors.py`
+- Tests: `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`
+- Verify: `./dev check`, `./dev accept 07-record`

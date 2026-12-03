@@ -1,7 +1,7 @@
 """Resolve the sealed model body at materialization."""
 
-import os
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -17,6 +17,24 @@ from mission_control.domain.json_value import JsonValue
 from .scripted_model import SELF_TEST_BODY, ModelBody, ScriptedChatModel
 
 
+@dataclass(frozen=True)
+class ModelSettings:
+    """What the factory needs of the process's settings, read in `bootstrap/` (02, 7.2) and given
+    once at start-up by `configure`: the vendor's key and the folder of the scripted holds."""
+
+    openai_api_key: str | None = None
+    hold_dir: str | None = None
+
+
+SETTINGS = ModelSettings()
+
+
+def configure(settings: ModelSettings) -> None:
+    """Called by the work process when it starts (and by a test that drives the factory alone)."""
+    global SETTINGS
+    SETTINGS = settings
+
+
 class VendorModel(ChatOpenAI):
     def _get_ls_params(self, stop: list[str] | None = None, **kwargs: Any) -> LangSmithParams:
         return {**super()._get_ls_params(stop=stop, **kwargs), "ls_provider": "mission_control"}
@@ -26,7 +44,9 @@ def _vendor_model(name: str) -> VendorModel:
     # Build both transports explicitly: SDK and LangChain defaults otherwise consult
     # environment-selected proxies, organizations, gateway headers and base URLs.
     host = "https://api.openai.com/v1"
-    key = os.environ["OPENAI_API_KEY"]
+    key = SETTINGS.openai_api_key
+    if key is None:
+        raise KeyError("OPENAI_API_KEY")  # as the environment's own lookup failed before 02, 7.2
     sync_transport = httpx.Client(trust_env=False)
     async_transport = httpx.AsyncClient(trust_env=False)
     sync = OpenAI(
@@ -106,7 +126,7 @@ def model_factory(
     for candidate in parsed.scripts.values():
         for reply in candidate.replies:
             if reply.hold and (
-                not os.environ.get("MC_HOLD_DIR")
+                not SETTINGS.hold_dir
                 or ((reply.hold.at in {"before_tool", "after_tool"}) != bool(reply.hold.tool))
             ):
                 raise ProviderRefused("SCRIPT_INVALID", "hold")
@@ -116,7 +136,7 @@ def model_factory(
     return ScriptedChatModel(
         script=script,
         model_name=parsed.model_name,
-        hold_dir=os.environ.get("MC_HOLD_DIR") if any(r.hold for r in script.replies) else None,
+        hold_dir=SETTINGS.hold_dir if any(r.hold for r in script.replies) else None,
     )
 
 

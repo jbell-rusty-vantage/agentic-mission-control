@@ -1,0 +1,1 @@
+surfaces.reads: .generated/registry.json: show_status: the reply lost the field contract_version since 0.1.0

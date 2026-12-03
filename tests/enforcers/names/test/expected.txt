@@ -1,0 +1,1 @@
+names.test: tests/unit/test_tick.py: a test file outside the five folders of tests/

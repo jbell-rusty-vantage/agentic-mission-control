@@ -80,18 +80,46 @@ Documents and tests are kept in step with the code by two passes that run by the
 1. **Git's pass, with no model**, for every commit by any tool or person: the `post-commit` hook runs
    `tools/hooks/commit_owed.py`. It writes what the commit leaves owed into the owed queue
    (`.ledger/owed/<repository>/`): a document that names a path the commit deleted, renamed or changed a good
-   deal; a module guide whose folder gained or lost files; code changed with no file under `tests/` changed
-   beside it. For a commit of documents, generated files, formatting or waiting paths it writes nothing.
-2. **The second pass, on Sonnet 5.5**, after a `git commit` made through Claude Code, by a session or by a
-   sub-agent: the hook in `.claude/settings.json` runs `tools/hooks/second_pass.py`. When something is owed it
-   starts one headless session with hooks off, a spend limit of 0.50 dollars and permission to edit documents
-   only. It edits documents in your working tree, never code and never a test, and it commits nothing. Its
-   report reaches you on your next turn, or at your next commit, sub-agent return or session start.
+   deal; `./dev docs` to run again when a home of `src/` or `packages/` is gained, moved or lost (the code
+   map); code changed with no file under `tests/` changed beside it. For a commit of documents, generated files, formatting or waiting paths it writes nothing.
+2. **The second pass edits documents and reports test gaps.** Claude Code starts Sonnet 5.5 from
+   `.claude/settings.json` with a $0.50 limit. In a Codex shell (`CODEX_THREAD_ID` set), the installed
+   Git hook records the session and exact commit in the queue. The trusted project hook in
+   `.codex/hooks.json` starts `codex exec` on GPT-6.2 Sol after the shell call finishes. Both use
+   `tools/hooks/second_pass.py` and the same review prompt, disable child hooks, and leave edits
+   uncommitted. The Codex child gets a 15-minute timeout and returns exact replacements. The hook
+   checks them against the current documents, applies them, and runs the document writers when owed.
+   Codex CLI has no equivalent dollar cap. Review the project's hooks in Codex with `/hooks` for
+   delivery after a commit, at the next prompt, or when a session starts.
+   If the shell suppresses Git hooks, the Codex hook records HEAD before a `git commit` command and
+   uses the reflog afterward to classify commits the command produced.
 
 What this asks of you: when the report says it edited documents, read the diff and commit them with your next
 commit. Its lines under TESTS are a report, not a change: you decide which test earns its place. A commit made
-by Codex or by hand is classified by the first pass and waits in the queue; the second pass takes it at the next
-commit made through Claude Code, or run `python tools/hooks/second_pass.py --drain`.
+by hand normally waits in the queue.
+
+### Choose the second-pass reviewer
+
+By default, commits from Claude Code use Sonnet 5.5 and commits from Codex use GPT-6.2 Sol.
+To choose a reviewer explicitly, run one of these commands in PowerShell before starting the
+coding CLI. The setting applies to the reviewer for new commits made from that shell.
+
+| Reviewer setting | PowerShell command |
+| --- | --- |
+| Claude Code with Sonnet 5.5 | `$env:DEV_SECOND_PASS_BACKEND = 'claude'` |
+| Codex CLI with GPT-6.2 Sol | `$env:DEV_SECOND_PASS_BACKEND = 'codex'` |
+| Restore automatic selection | `Remove-Item Env:DEV_SECOND_PASS_BACKEND -ErrorAction SilentlyContinue` |
+
+For a manual review, pass `--backend claude` or `--backend codex` to the second-pass script.
+For example, from the repository root, this reviews only the current commit with Sonnet 5.5
+if it has a pending queue entry:
+
+```powershell
+python tools/hooks/second_pass.py --commit (git rev-parse HEAD) --backend claude
+```
+
+To process **all pending entries** for this worktree with Sonnet 5.5, use
+`python tools/hooks/second_pass.py --drain --backend claude`.
 
 To leave a commit out, end its message with the trailer `Second-pass: skip`. To switch both passes off for a
 shell, set `DEV_SECOND_PASS=off`. The Git hooks are installed by `./dev setup`, with the `pre-commit` hook

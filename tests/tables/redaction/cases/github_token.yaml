@@ -1,5 +1,5 @@
 {
   "fn": "redact",
-  "text": "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "text": "gh\u0070_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "expected": "[redacted:github_token]"
 }

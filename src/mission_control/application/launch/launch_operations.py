@@ -153,7 +153,8 @@ def _entries(handlers: Mapping[str, Handler]) -> tuple[OperationEntry, ...]:
             "Launch gate",
             t.RevokePrincipalRequest,
             t.RevokePrincipalReply,
-            "Revoke a principal of your tenant; its credentials are refused from the next request.",
+            "Revokes a principal of your tenant; its credentials are refused from the next "
+            "request.",
             "people",
             frozenset(("api", "mcp", "cli")),
             None,

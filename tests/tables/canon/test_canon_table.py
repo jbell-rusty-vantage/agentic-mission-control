@@ -41,6 +41,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 CASES = Path(__file__).resolve().parent / "cases"
 CANON_ENFORCER = ROOT / "tools" / "quality" / "canon.py"
+# Every enforcer runs through the launcher, which no module of the standard library's name shadows.
+LAUNCHER = ROOT / "tools" / "quality" / "_launch.py"
 SOURCE_COMMIT = "0" * 40
 SOURCE_DATE = "2026-11-29T22:43:34-05:00"
 
@@ -105,7 +107,7 @@ def run_names(case: Case, tree: Path) -> Seen:
     if not CANON_ENFORCER.is_file():
         pytest.fail(f"{CANON_ENFORCER.relative_to(ROOT)} does not exist")
     done = subprocess.run(
-        [sys.executable, "-X", "utf8", str(CANON_ENFORCER), "--root", str(tree)],
+        [sys.executable, "-X", "utf8", "-P", str(LAUNCHER), "canon", "--root", str(tree)],
         capture_output=True,
         text=True,
         encoding="utf-8",

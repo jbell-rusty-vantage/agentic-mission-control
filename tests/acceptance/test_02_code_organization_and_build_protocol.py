@@ -10,6 +10,7 @@ lists are walked; the others are `not_built` until the issue that closes them.
 from __future__ import annotations
 
 import difflib
+import json
 import os
 import secrets
 import shutil
@@ -41,7 +42,8 @@ from mission_control_db_contract.sources import LOGINS, OWNING_ROLES, read_sourc
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "dev"))
-from toolchain import UV_MISSING, find_uv  # noqa: E402 (tools/dev is not a package)
+from dev_review import QUESTIONS  # noqa: E402 (tools/dev is not a package)
+from toolchain import UV_MISSING, find_uv  # noqa: E402
 
 # 02's acceptance criteria, in the order of its 18.3. A literal: `./dev accept` reads it unimported.
 CRITERIA = (
@@ -87,6 +89,7 @@ class Clone:
     def __init__(self, path: Path, env: dict[str, str]) -> None:
         self.path = path
         self.env = env
+        self.first_env = dict(env)  # what each walk starts from (`fresh_clone`)
 
     def run(self, *command: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -148,6 +151,17 @@ def clone() -> Iterator[Clone]:
         _remove(side)
 
 
+@pytest.fixture(autouse=True)
+def fresh_clone(request: pytest.FixtureRequest) -> None:
+    """Each walk that takes the shared scratch clone starts from the head it was cloned at, with
+    nothing a walk before it committed or left untracked (round 2's testing finding 5)."""
+    if "clone" in request.fixturenames:
+        walk = request.getfixturevalue("clone")
+        reset_clone(walk, ".")
+        walk.env.clear()
+        walk.env.update(walk.first_env)  # no walk's PATH or settings reach the next (round 3)
+
+
 def read_entries(clone: Clone) -> list[dict[str, object]]:
     return tomllib.loads((clone.path / LIST).read_text(encoding="utf-8"))["waiting"]
 
@@ -158,6 +172,7 @@ def is_covered(entries: list[dict[str, object]], path: str) -> bool:
 
 def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> None:
     """AC-8. An entry is added to the waiting list; another is removed. Proves R-02-12, R-02-63."""
+    put_blr_on_path(clone)  # its step 2 commits through the hooks
     entries = read_entries(clone)
     at_step_zero = clone.run_git("ls-tree", "-r", "--name-only", "step-0").splitlines()
     added = next(
@@ -189,7 +204,8 @@ def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> 
     (clone.path / LIST).write_text(text.replace(block, ""), encoding="utf-8", newline="\n")
     clone.run_git("rm", "--quiet", str(path))
     clone.run_git("add", LIST)
-    committed = clone.run("git", "commit", "--message", "walk: remove an entry and its path")
+    message = "walk: remove an entry and its path\n\nRefs: MCB-6\n"  # the commit-msg hook reads it
+    committed = clone.run("git", "commit", "--message", message)
     assert committed.returncode == 0, committed.stdout + committed.stderr
     shrunk = clone.dev("check", "waiting", "--base", "HEAD~1")
     assert shrunk.returncode == 0, shrunk.stdout + shrunk.stderr
@@ -405,8 +421,8 @@ def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> N
 
     # The enforcer's rules are the contract check's, and each has its planted package.
     listed = subprocess.run(
-        [find_uv_or_fail(), "run", "--no-sync", "python", "-X", "utf8",
-         "tools/quality/contract.py", "--rules"],
+        [find_uv_or_fail(), "run", "--no-sync", "python", "-X", "utf8", "-P",
+         "tools/quality/_launch.py", "contract", "--rules"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
     )  # fmt: skip
     assert tuple(listed.stdout.split()) == RULES, listed.stdout + listed.stderr
@@ -738,3 +754,561 @@ def test_ac_6_accept_walks_nothing_on_a_stack_that_is_not_this_sessions(clone: C
         assert claim.read_text(encoding="utf-8") == text  # the other session's claim stays
     finally:
         claim.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------- AC-13: a release cut
+
+SHOW_STATUS = "src/mission_control/application/edge/show_status.py"
+LOST = "    production: bool  # `MC_PRODUCTION` (SD-164)\n"
+
+
+def test_ac_13_a_release_cut_after_a_read_loses_a_field(clone: Clone) -> None:
+    """AC-13. `./dev cut release 0.1.0` writes the release; after `show_status`'s reply loses a
+    field, `./dev cut release 0.1.1` fails with the `surfaces.reads` line. Proves R-02-24."""
+    try:
+        first = clone.dev("cut", "release", "0.1.0")
+        assert first.returncode == 0, first.stdout + first.stderr
+        release = clone.path / "releases" / "0.1.0"
+        assert (release / "registry.json").is_file() and (release / "release.toml").is_file()
+        written = tomllib.loads((release / "release.toml").read_text(encoding="utf-8"))
+        assert written["release"] == "0.1.0"
+        assert written["commit"] == clone.run_git("rev-parse", "HEAD")
+        assert {"cut_at", "contract_min", "contract_below"} <= set(written)
+        shipped = clone.path / "src" / "mission_control" / "shipped" / "registry.json"
+        assert shipped.read_bytes() == (release / "registry.json").read_bytes()
+        release_py = (clone.path / "src" / "mission_control" / "release.py").read_text("utf-8")
+        assert 'RELEASE = "0.1.0"' in release_py  # 7.4: the cut writes the release first
+
+        source = clone.path / SHOW_STATUS
+        text = source.read_text(encoding="utf-8")
+        assert text.count(LOST) == 1
+        source.write_text(text.replace(LOST, ""), encoding="utf-8", newline="\n")
+        second = clone.dev("cut", "release", "0.1.1")
+        assert second.returncode == 1, second.stdout + second.stderr
+        line = (
+            "surfaces.reads: releases/0.1.1/registry.json: show_status: the reply lost the field "
+            "production since 0.1.0"
+        )
+        assert second.stdout.splitlines() == [line], second.stdout
+    finally:
+        clone.run_git("reset", "--quiet", "--hard", "origin/HEAD")
+        shipped_folder = "src/mission_control/shipped"
+        clone.run_git("clean", "--quiet", "-d", "--force", "releases", shipped_folder)
+
+
+# --------------------------------------------------------------------- AC-12: the workaround sweep
+
+RULINGS = "tools/quality/sweep-rulings.toml"
+STEP_ZERO = "step-0"
+SWEPT = "src/mission_control/domain/surface/edge_types.py"  # off the waiting list since MCB-3
+
+
+def write_ruling(clone: Clone, text: str, ruling: str) -> None:
+    rows = (
+        f'[[ruling]]\nsearch = 5\npath = "{SWEPT}"\ntext = "{text}"\nruling = "{ruling}"\n'
+        'reason = "the walk of AC-12 (02, 18.3)"\nstep = 1\n'
+    )
+    (clone.path / RULINGS).write_text(rows, encoding="utf-8", newline="\n")
+
+
+def test_ac_12_the_sweep_fails_twice_then_passes(clone: Clone) -> None:
+    """AC-12. `./dev sweep step-0` fails on a `TODO`, then on a candidate ruled a defect, and passes
+    once that ruling is `allowed`. Proves R-02-38, R-02-45.
+
+    From `step-0`, as 18.3 writes it. A candidate with no ruling fails no sweep (A8; the gate's
+    review rules it, A10 line 4), so the step's own change set fails step 3 only on a hit of
+    searches 1 to 3, which fails the real gate too: such a hit is named here, not hidden (02's
+    build question 48, rewritten after round 2's completeness review)."""
+    source = clone.path / SWEPT
+    original = source.read_text(encoding="utf-8")
+    assert SWEPT not in (clone.path / LIST).read_text(encoding="utf-8")
+    base = clone.run_git("rev-parse", "HEAD")
+    try:
+        # Step 1: a TODO under src, off the waiting list; committed; the sweep fails naming it.
+        source.write_text(original + "# TODO the walk of AC-12\n", encoding="utf-8", newline="\n")
+        clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: a TODO")
+        todo_line = len(original.splitlines()) + 1
+        first = clone.dev("sweep", STEP_ZERO)
+        assert first.returncode == 1, first.stdout + first.stderr
+        assert f"sweep.3: {SWEPT}:{todo_line}: TODO" in first.stdout.splitlines(), first.stdout
+
+        # Step 2: the TODO gone; a constant no starting-values table names, ruled a defect.
+        clone.run_git("reset", "--quiet", "--hard", "HEAD~1")
+        constant = "WALK_LIMIT = 7"
+        source.write_text(original + f"{constant}\n", encoding="utf-8", newline="\n")
+        write_ruling(clone, constant, "defect")
+        clone.run_git("add", RULINGS)
+        clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: a defect")
+        where = f"{SWEPT}:{len(original.splitlines()) + 1}"
+        second = clone.dev("sweep", STEP_ZERO)
+        assert second.returncode == 1, second.stdout + second.stderr
+        line = f'sweep.5: {where}: candidate "{constant}" is ruled a defect'
+        assert line in second.stdout.splitlines(), second.stdout
+
+        # Step 3: the ruling `allowed`, as the gate's review writes it; the sweep passes and lists
+        # its candidates.
+        write_ruling(clone, constant, "allowed")
+        clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: allowed")
+        third = clone.dev("sweep", STEP_ZERO)
+        assert third.returncode == 0, third.stdout + third.stderr
+        assert all("has no ruling" in text for text in third.stdout.splitlines()), third.stdout
+        assert not any(constant in text for text in third.stdout.splitlines()), third.stdout
+    finally:
+        clone.run_git("reset", "--quiet", "--hard", base)
+
+
+def reset_clone(clone: Clone, *created: str) -> None:
+    """The scratch clone back at the head it was cloned at, with the walk's new files gone."""
+    clone.run_git("reset", "--quiet", "--hard", "origin/HEAD")
+    if created:
+        clone.run_git("clean", "--quiet", "-d", "--force", "--", *created)
+
+
+# ----------------------------------------------------------------- AC-1: a fresh clone, set up
+
+# Every tool of 7.4 that `./dev setup` installs at its pin in `uv.lock`, by its name there; `blr` is
+# the record's tool, pinned once O-02-11 says where it is fetched from (until then this walk fails).
+TOOLS_OF_7_4 = ("ruff", "import-linter", "mypy", "prek", "pytest", "mission-control-db-contract")
+
+
+def make_bare_clone(folder: Path) -> Clone:
+    """A scratch clone of the head on which `./dev setup` has not run, with `CI` unset."""
+    env = {k: v for k, v in os.environ.items() if k not in {"VIRTUAL_ENV", "CI"}}
+    env |= {"DEV_SECOND_PASS": "off", "DEV_LEDGER_DIR": str(folder / "ledger")}
+    (folder / "ledger").mkdir()
+    subprocess.run(["git", "clone", "--quiet", str(ROOT), str(folder / "clone")], check=True)
+    return Clone(folder / "clone", env)
+
+
+def read_installed(clone: Clone) -> dict[str, str]:
+    """Each package of the clone's environment and its version, as `uv pip list` gives them."""
+    done = clone.run(find_uv_or_fail(), "pip", "list", "--format", "json")
+    assert done.returncode == 0, done.stderr
+    return {p["name"].lower(): p["version"] for p in json.loads(done.stdout)}
+
+
+def test_ac_1_a_fresh_clone_is_set_up_then_checked() -> None:
+    """AC-1. A fresh clone is set up, then checked. Proves R-02-37; and, on the head, R-02-6,
+    R-02-7, R-02-9, R-02-10, R-02-11, R-02-16, R-02-17, R-02-31, R-02-33."""
+    scratch_root = ROOT / ".scratch"
+    scratch_root.mkdir(exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix="accept-02-ac1-", dir=scratch_root))
+    try:
+        walk = make_bare_clone(folder)
+
+        # Step 1: `./dev check` with no hooks installed: refused, saying so.
+        refused = walk.dev("check")
+        assert refused.returncode == 2, refused.stdout + refused.stderr
+        assert "are not installed" in refused.stderr, refused.stderr
+
+        # Step 2: `./dev setup`; both hooks run prek; every tool at its pin.
+        done = walk.dev("setup")
+        assert done.returncode == 0, done.stdout + done.stderr
+        hooks = walk.path / ".git" / "hooks"
+        for hook in ("pre-commit", "commit-msg"):
+            assert "prek" in (hooks / hook).read_text(encoding="utf-8"), hook
+        assert (hooks / "post-commit").is_file(), "the first pass's hook (FV-D186) is not installed"
+        lock = tomllib.loads((walk.path / "uv.lock").read_text(encoding="utf-8"))
+        pinned = {p["name"].lower(): p.get("version") for p in lock["package"]}
+        installed = read_installed(walk)
+        for tool in TOOLS_OF_7_4:
+            assert tool in pinned, f"uv.lock pins no {tool}"
+            assert installed.get(tool) == pinned[tool], f"{tool}: {installed.get(tool)}"
+        scripts = walk.path / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        blr = [p for p in scripts.glob("blr*") if p.stem == "blr"]
+        assert blr, "blr is not in the clone's environment: uv.lock does not pin it (O-02-11)"
+
+        # Step 3: `./dev check` passes on the head and prints no line.
+        checked = walk.dev("check")
+        assert checked.returncode == 0, checked.stdout + checked.stderr
+        assert checked.stdout == ""
+    finally:
+        _remove(folder)
+
+
+# ------------------------------------------------------------- AC-2: every planted violation fires
+
+RUNNER = "tests/enforcers/test_enforcers_fire.py"
+PLANTS = ROOT / "tests" / "enforcers"
+NEEDS_THE_STACK = {"contract"}  # 7.3: the one enforcer whose rules need the stack (AC-5)
+RULES_THAT_NEED_NOTHING = 42  # 7.3's table as written (02's build questions, entry 33)
+
+
+def test_ac_2_every_planted_violation_fires() -> None:
+    """AC-2. Every planted violation fires. Proves R-02-30 and R-02-35's test of every row; and
+    the requirement 7.3 gives each rule."""
+    # Step 1: the folders `tests/enforcers/<enforcer>/<rule>/`, each with its expected.txt.
+    folders = sorted(
+        f"{enforcer.name}.{rule.name}"
+        for enforcer in PLANTS.iterdir()
+        if enforcer.is_dir() and enforcer.name not in NEEDS_THE_STACK | {"__pycache__"}
+        for rule in enforcer.iterdir()
+        if rule.is_dir() and rule.name != "__pycache__"
+    )
+    assert len(folders) == RULES_THAT_NEED_NOTHING, folders
+    for name in folders:
+        enforcer, rule = name.split(".")
+        assert (PLANTS / enforcer / rule / "expected.txt").is_file(), name
+
+    # Step 2: file 1, which runs each enforcer with --root on its folder: exit 1, that line alone.
+    done = subprocess.run(
+        [find_uv_or_fail(), "run", "--no-sync", "pytest", "-q", "-p", "no:cacheprovider", RUNNER],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout[-4000:] + done.stderr[-2000:]
+
+
+# --------------------------------------------------------------- AC-3: a Refs: no registry holds
+
+UNREGISTERED = "walk: a change\n\nRefs: ZZZ-404\n"
+REGISTERED = "walk: a change\n\nRefs: MCB-1\n"
+
+
+def put_blr_on_path(clone: Clone) -> None:
+    """The record's tool where the scratch clone's hooks find it: on PATH. `commits.find_blr`
+    looks beside the repository, which a clone under `.scratch/` is not (O-02-11's stopgap)."""
+    sys.path.append(str(ROOT / "tools" / "quality"))  # after the standard library (_launch.py)
+    from commits import find_blr  # the enforcers' folder is not a package
+
+    folder = str(Path(find_blr()).parent)
+    clone.env["PATH"] = folder + os.pathsep + clone.env.get("PATH", "")
+
+
+def test_ac_3_a_commit_whose_refs_names_no_registered_id(clone: Clone) -> None:
+    """AC-3. A commit whose `Refs:` names no registered id; and, the family `MCB` registered, one
+    whose `Refs:` names a registered id. Proves R-02-34, R-02-37."""
+    put_blr_on_path(clone)
+    # The registry's untracked snapshot, which the `pre-commit` hook's `./dev check` reads (`./dev
+    # setup` writes it; written again here, as CI's `check` job does, so the walk reaches the hook).
+    snapshot = clone.dev("docs", "--snapshot")
+    assert snapshot.returncode == 0, snapshot.stdout + snapshot.stderr
+    walked = "docs/walk-ac-3.md"
+    message = clone.path.parent / "message.txt"
+    head = clone.run_git("rev-parse", "HEAD")
+    try:
+        # Step 1: staged, committed through the hooks: the commit-msg hook refuses it.
+        (clone.path / walked).write_text("The walk of AC-3.\n", encoding="utf-8", newline="\n")
+        clone.run_git("add", walked)
+        message.write_text(UNREGISTERED, encoding="utf-8", newline="\n")
+        refused = clone.run("git", "commit", "--file", str(message))
+        assert refused.returncode != 0, refused.stdout + refused.stderr
+        assert "commits.trailers: " in refused.stdout + refused.stderr
+        assert clone.run_git("rev-parse", "HEAD") == head
+
+        # Step 2: the same commit with --no-verify, then the range that holds it.
+        clone.run_git("commit", "--quiet", "--no-verify", "--file", str(message))
+        short = clone.run_git("rev-parse", "--short=7", "HEAD")
+        ranged = clone.dev("check", "commits", "HEAD~1..HEAD")
+        assert ranged.returncode == 1, ranged.stdout + ranged.stderr
+        lines = ranged.stdout.splitlines()
+        assert len(lines) == 1 and lines[0].startswith(f"commits.trailers: {short}: "), lines
+
+        # The family MCB is registered: a message naming MCB-1 is accepted, through the hooks.
+        clone.run_git("reset", "--quiet", "--soft", "HEAD~1")
+        message.write_text(REGISTERED, encoding="utf-8", newline="\n")
+        accepted = clone.run("git", "commit", "--file", str(message))
+        assert accepted.returncode == 0, accepted.stdout + accepted.stderr
+        assert clone.dev("check", "commits", "HEAD~1..HEAD").returncode == 0
+    finally:
+        message.unlink(missing_ok=True)
+        reset_clone(clone, walked)
+
+
+# ------------------------------------------------------------ AC-7: the stored result of a walk
+
+CRITERIA_OF_01 = tuple(f"AC-{n}" for n in range(1, 15))
+STORED_01 = ROOT / "evidence" / "acceptance" / "01-architecture.json"
+
+
+def test_ac_7_accept_01_architecture_stores_its_result_as_data() -> None:
+    """AC-7. `./dev accept 01-architecture` stores its result as data. Proves R-02-47, R-02-51.
+
+    In the working tree that owns the stack, never in a scratch clone: 01's walks start and stop
+    that tree's stack (7.4: the stack and its `local.env` belong to the tree with `main`), and a
+    clone would take itself for the stack's tree (round 2's testing finding 1). The evidence file
+    the walk overwrites is put back as it was. The walk judges the file's form and its agreement
+    with the exit and with `built.toml`, not 01's outcomes, which are 01's."""
+    # Refused, before anything runs, unless the running stack is this tree's: a plain clone would
+    # take itself for the stack's tree, and 01's `./dev up --fresh` would wipe the shared stack
+    # (round 3's testing finding 5). Compose labels each container with its working folder.
+    label = "com.docker.compose.project.working_dir"
+    listed = subprocess.run(
+        ["docker", "ps", "--filter", f"label={label}", "--format", f'{{{{.Label "{label}"}}}}'],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    folders = {Path(line).resolve() for line in listed.stdout.splitlines() if line.strip()}
+    tree = ROOT.resolve()
+    assert folders, f"no running stack's containers are listed: {listed.stderr.strip()}"
+    assert all(tree in (f, *f.parents) for f in folders), f"the stack is not this tree's: {folders}"
+    before = STORED_01.read_bytes() if STORED_01.is_file() else None
+    try:
+        done = run_dev("accept", "01-architecture")
+        assert done.returncode in (0, 1), done.stdout + done.stderr
+        evidence = json.loads(STORED_01.read_text(encoding="utf-8"))
+        assert evidence["key"] == "01-architecture"
+        command = ["git", "-C", str(ROOT), "rev-parse", "HEAD"]
+        head = subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+        assert evidence["commit"] == head
+        assert evidence["at"] and "release" in evidence
+        versions = evidence["versions"]
+        for name in ("python", "postgresql", "temporal_server", "contract"):
+            assert versions.get(name), f"versions has no {name}: {versions}"
+        assert versions["providers"] and all(versions["providers"].values()), versions
+        assert [c["id"] for c in evidence["criteria"]] == list(CRITERIA_OF_01)
+        built = tomllib.loads((ROOT / "tests/acceptance/built.toml").read_text(encoding="utf-8"))
+        for criterion in evidence["criteria"]:
+            listed = criterion["id"] in built["01-architecture"]
+            expected = ("pass", "fail") if listed else ("not_built",)
+            assert criterion["outcome"] in expected, criterion
+            assert isinstance(criterion["seconds"], int | float), criterion
+        failed = any(c["outcome"] == "fail" for c in evidence["criteria"])
+        assert done.returncode == (1 if failed else 0), done.stderr  # 5.11: exit 1 on a fail
+    finally:
+        if before is None:
+            STORED_01.unlink(missing_ok=True)
+        else:
+            STORED_01.write_bytes(before)
+
+
+# ------------------------------------------------- AC-9: a change under an unenforced directive
+
+DIRECTIVES = "directives.toml"
+BASELINE = "tools/quality/directives-baseline.json"
+WAIVER = "FV-D1"  # a decision id of the form A7 asks; the walk's, in a scratch clone only
+
+
+def write_docs(clone: Clone) -> subprocess.CompletedProcess[str]:
+    """`./dev docs` in the clone without `DEV_SPECS_DIR`: the fixture's specifications folder is
+    empty, and with it set `./dev docs` checks the provenance page's ids against it (00, A4)."""
+    env = {k: v for k, v in clone.env.items() if k != "DEV_SPECS_DIR"}
+    return run_dev("docs", env=env, cwd=clone.path)
+
+
+def choose_touched(clone: Clone) -> tuple[dict[str, object], str]:
+    """An unenforced row, and a tracked file only that row of all the unenforced ones governs, by
+    the rule's own reading of 5.1's globs (`directives.glob_to_regex`)."""
+    sys.path.append(str(ROOT / "tools" / "quality"))  # after the standard library (_launch.py)
+    from _enforcer import Context
+    from _tree import Tree
+    from directives import glob_to_regex
+
+    rows = tomllib.loads((clone.path / DIRECTIVES).read_text(encoding="utf-8"))["directive"]
+    unenforced = [r for r in rows if r["state"] == "unenforced"]
+    patterns = {str(r["id"]): [glob_to_regex(str(p)) for p in r["paths"]] for r in unenforced}
+    tree = Tree(Context(root=clone.path, base=None, step=None))
+    for path in tree.files("src", ".py"):
+        owners = [r for r in unenforced if any(p.match(path) for p in patterns[str(r["id"])])]
+        # A hand-written source under src, never a generated file: a changed wrapper would fail
+        # `shells.generated` in step 2's hook, a reason not this walk's (results-6.md).
+        if len(owners) == 1 and not {"generated", "wrappers"}.intersection(Path(path).parts):
+            return owners[0], path
+    raise AssertionError("no tracked file is governed by exactly one unenforced row")
+
+
+def test_ac_9_a_change_touches_the_paths_of_an_unenforced_directive(clone: Clone) -> None:
+    """AC-9. A change touches the paths of an unenforced directive. Proves R-02-35, R-02-36;
+    SD-158."""
+    put_blr_on_path(clone)  # its step 2 commits through the hooks
+    row, path = choose_touched(clone)
+    try:
+        # Step 1: a file the row governs changed, committed with --no-verify; touched fires.
+        source = clone.path / path
+        source.write_text(
+            "# the walk of AC-9\n" + source.read_text(encoding="utf-8"),
+            encoding="utf-8",
+            newline="\n",
+        )
+        clone.run_git("commit", "--quiet", "--no-verify", "--all", "--message", "walk: touched")
+        touched = clone.dev("check", "directives", "--base", "HEAD~1")
+        assert touched.returncode == 1, touched.stdout + touched.stderr
+        line = f"directives.touched: {path}: {row['id']} is unenforced and governs this path"
+        assert any(text.startswith(line) for text in touched.stdout.splitlines()), touched.stdout
+
+        # Step 2: that row waived with a decision id, the baseline one lower, the guide written.
+        table = (clone.path / DIRECTIVES).read_text(encoding="utf-8")
+        start = table.index(f'id = "{row["id"]}"\n')
+        end = table.index('waiver = ""\n', start) + len('waiver = ""\n')
+        block = table[start:end]
+        waived = block.replace('state = "unenforced"', 'state = "waived"')
+        waived = waived.replace('waiver = ""', f'waiver = "{WAIVER}"')
+        text = table[:start] + waived + table[end:]
+        (clone.path / DIRECTIVES).write_text(text, encoding="utf-8", newline="\n")
+        baseline = json.loads((clone.path / BASELINE).read_text(encoding="utf-8"))
+        lowered = json.dumps({"unenforced": baseline["unenforced"] - 1}) + "\n"
+        (clone.path / BASELINE).write_text(lowered, encoding="utf-8", newline="\n")
+        written = write_docs(clone)
+        assert written.returncode == 0, written.stdout + written.stderr
+        clone.run_git("add", DIRECTIVES, BASELINE, "AGENTS.md")
+        message = f"walk: waive {row['id']}\n\nRefs: MCB-6\n"
+        committed = clone.run("git", "commit", "--message", message)
+        assert committed.returncode == 0, committed.stdout + committed.stderr
+        # Against the commit before step 1: one change that touches the governed path and waives
+        # its row passes `touched` (A7 rule 6), not only `keys`, `count` and `waived`.
+        passed = clone.dev("check", "directives", "--base", "HEAD~2")
+        assert passed.returncode == 0, passed.stdout + passed.stderr
+    finally:
+        reset_clone(clone)
+
+    # Step 3: on the head, the block is the rendered table; one character changed fails `guide`.
+    sys.path.append(str(ROOT / "tools" / "quality"))  # after the standard library (_launch.py)
+    from directives import check_keys, parse_rows, read_block, render_guide
+
+    table = (clone.path / DIRECTIVES).read_text(encoding="utf-8")
+    rows, refused = check_keys(parse_rows(table, DIRECTIVES))
+    assert not refused
+    guide = (clone.path / "AGENTS.md").read_text(encoding="utf-8")
+    assert read_block(guide) == render_guide(rows)
+    try:
+        marker = "| --- | --- | --- | --- | --- |\n"
+        assert guide.count(marker) == 1
+        changed = guide.replace(marker, marker.replace("| ---", "| -=-", 1))
+        (clone.path / "AGENTS.md").write_text(changed, encoding="utf-8", newline="\n")
+        broken = clone.dev("check", "directives")
+        assert broken.returncode == 1, broken.stdout + broken.stderr
+        lines = broken.stdout.splitlines()
+        assert any(t.startswith("directives.guide: AGENTS.md: ") for t in lines), broken.stdout
+    finally:
+        reset_clone(clone)
+
+
+# ------------------------------------------------- AC-10: a home without its entry; a stale map
+
+MODULES = ".sdlc/modules.json"
+NEW_HOME = "src/mission_control/application/launch/launch_gate.py"  # 04's home (7.1), not built
+NEW_ENTRY = {
+    "name": "Launch gate",
+    "specification": "04-launch",
+    "layer": "application",
+    "paths": [NEW_HOME],
+    "purpose": "The walk of AC-10's home",
+    "tests": ["tests/acceptance/test_04_launch.py"],
+    "verify": ["./dev check"],
+}
+
+
+def test_ac_10_a_home_without_its_entry_and_a_code_map_left_stale(clone: Clone) -> None:
+    """AC-10. A home without its entry, and a code map left stale. Proves R-02-6, R-02-53."""
+    assert not (clone.path / NEW_HOME).exists()
+    assert not is_covered(read_entries(clone), NEW_HOME)
+    try:
+        # Step 1: the home, added, with no entry: `names.module` names its file.
+        home = clone.path / NEW_HOME
+        home.parent.mkdir(parents=True, exist_ok=True)
+        home.write_text('"""The walk of AC-10."""\n', encoding="utf-8", newline="\n")
+        clone.run_git("add", NEW_HOME)
+        named = clone.dev("check", "names")
+        assert named.returncode == 1, named.stdout + named.stderr
+        line = f"names.module: {NEW_HOME}: covered by no entry of {MODULES}"
+        assert named.stdout.splitlines() == [line], named.stdout
+
+        # Step 2: its entry, with every key of 5.2; the code map not written: `documents.map`.
+        entries = json.loads((clone.path / MODULES).read_text(encoding="utf-8"))
+        text = json.dumps([*entries, NEW_ENTRY], indent=2, ensure_ascii=False) + "\n"
+        (clone.path / MODULES).write_text(text, encoding="utf-8", newline="\n")
+        stale = clone.dev("docs", "--check")
+        assert stale.returncode == 1, stale.stdout + stale.stderr
+        map_line = f"documents.map: docs/CODE-MAP.md: not what ./dev docs writes from {MODULES}"
+        assert stale.stdout.splitlines() == [map_line], stale.stdout
+
+        # Step 3: `./dev docs`, then the check passes.
+        written = write_docs(clone)
+        assert written.returncode == 0, written.stdout + written.stderr
+        fresh = clone.dev("docs", "--check")
+        assert fresh.returncode == 0, fresh.stdout + fresh.stderr
+    finally:
+        reset_clone(clone, "src/mission_control/application/launch")
+
+
+# ------------------------------------------------------- AC-11: the three briefs of a review
+
+WALK_ISSUE = "MCB-990"
+OTHER_ISSUE = "MCB-991"
+WALK_SPEC = """# Specification 99, the walk of AC-11
+
+<a id="s1-walk"></a>
+## 1. The one section
+
+The walk's section, which every brief holds in full.
+"""
+WALK_PARTS = (
+    "Goal", "Works first", "Then complete", "Specification", "Requirements", "Decisions", "Reads",
+    "Refactors in place", "Blocked by", "Budget", "Done when", "Provenance",
+)  # fmt: skip
+TOUCHED = "docs/walk-ac-11.md"
+
+
+def write_walk_workspace(specs: Path) -> str:
+    """A specification with one section, and an issue naming it with every part of 7.5's table
+    but "Completion". The issue's text."""
+    (specs / "mc").mkdir(parents=True, exist_ok=True)
+    (specs / "mc" / "99-walk.md").write_text(WALK_SPEC, encoding="utf-8", newline="\n")
+    parts = []
+    for part in WALK_PARTS:
+        body = "[99, 1](../../mc/99-walk.md#s1-walk)" if part == "Specification" else "The walk."
+        parts.append(f"## {part}\n\n{body}\n")
+    text = f"# {WALK_ISSUE}: the walk of AC-11\n\n" + "\n".join(parts)
+    (specs / "issues" / "walk").mkdir(parents=True, exist_ok=True)
+    issue = specs / "issues" / "walk" / f"{WALK_ISSUE}-the-walk.md"
+    issue.write_text(text, encoding="utf-8", newline="\n")
+    return text
+
+
+def test_ac_11_dev_review_writes_the_three_briefs(clone: Clone) -> None:
+    """AC-11. `./dev review` writes the three briefs. Proves R-02-42, R-02-54, R-02-56; the briefs
+    of R-02-41."""
+    specs, ledger = Path(clone.env["DEV_SPECS_DIR"]), Path(clone.env["DEV_LEDGER_DIR"])
+    issue_text = write_walk_workspace(specs)
+    commits = []
+    try:
+        # Step 2: two commits of the issue, and between them one of another, on one same file.
+        for n, refs in enumerate((WALK_ISSUE, OTHER_ISSUE, WALK_ISSUE), start=1):
+            (clone.path / TOUCHED).write_text(f"Line {n}.\n", encoding="utf-8", newline="\n")
+            clone.run_git("add", TOUCHED)
+            message = f"walk: commit {n}\n\nRefs: {refs}\n"
+            clone.run_git("commit", "--quiet", "--no-verify", "--message", message)
+            commits.append(clone.run_git("rev-parse", "HEAD"))
+        status_before = clone.run_git("status", "--porcelain")
+
+        # Step 3: the review's briefs.
+        done = clone.dev("review", WALK_ISSUE)
+        assert done.returncode == 0, done.stdout + done.stderr
+        folder = ledger / "claude" / "build" / WALK_ISSUE
+        own, other = [commits[0], commits[2]], commits[1]
+        for review in ("clean-code", "completeness", "testing"):
+            brief = (folder / f"brief-{review}.md").read_text(encoding="utf-8")
+            assert issue_text.strip() in brief, review
+            assert "The walk's section, which every brief holds in full." in brief, review
+            where = [brief.index(f"commit {c}") for c in own]
+            assert where == sorted(where), review
+            assert f"commit {other}" not in brief, review
+            assert "Line 3." in brief, review  # the present text of the file they touched
+            assert f"findings-{review}-1.md" in brief, review
+            for question in QUESTIONS[review][1]:  # its review's questions, A9's table
+                assert question in brief, (review, question)
+        assert not (ledger / "codex").exists()
+        assert clone.run_git("status", "--porcelain") == status_before
+
+        # The rounds (A9 steps 5 and 6): round 2 refused while a finding has no disposition; then
+        # written for the review whose finding was patched alone; a fourth round refused.
+        (folder / "findings-testing-1.md").write_text("1. a.py:1: a finding\n", encoding="utf-8")
+        refused = clone.dev("review", WALK_ISSUE)
+        assert refused.returncode == 2 and "testing-1-1" in refused.stderr, refused.stderr
+        dispositions = folder / "dispositions.md"
+        dispositions.write_text("- testing-1-1: patched\n", encoding="utf-8")
+        for brief in folder.glob("brief-*.md"):
+            brief.unlink()
+        second = clone.dev("review", WALK_ISSUE)
+        assert second.returncode == 0, second.stdout + second.stderr
+        assert sorted(p.name for p in folder.glob("brief-*.md")) == ["brief-testing.md"]
+        for round_number in (2, 3):
+            text = f"1. a.py:{round_number}: a finding\n"
+            (folder / f"findings-testing-{round_number}.md").write_text(text, encoding="utf-8")
+            with dispositions.open("a", encoding="utf-8") as file:
+                file.write(f"- testing-{round_number}-1: patched\n")
+        fourth = clone.dev("review", WALK_ISSUE)
+        assert fourth.returncode == 2 and "fourth" in fourth.stderr, fourth.stderr
+    finally:
+        reset_clone(clone, TOUCHED)
+        shutil.rmtree(specs / "mc", ignore_errors=True)
+        shutil.rmtree(specs / "issues", ignore_errors=True)
+        shutil.rmtree(ledger / "claude", ignore_errors=True)

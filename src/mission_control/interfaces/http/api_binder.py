@@ -36,7 +36,7 @@ from mission_control.domain.surface.edge_types import (
 from mission_control.domain.surface.surface_generator import envelope, routes, to_wire
 
 
-class Dispatcher(Protocol):
+class Dispatch(Protocol):
     """What the binders call of the Operation dispatcher (7.6)."""
 
     async def dispatch(
@@ -60,6 +60,11 @@ class Dispatcher(Protocol):
     async def authenticate(
         self, presented: Presented, what: str
     ) -> tuple[str, CallContext | Refusal]: ...
+
+
+# The name the MCP binder imports. That file waits on SD-39 (unenforced), so it is not edited
+# until SD-39 has its enforcer; the alias goes in that change.
+Dispatcher = Dispatch
 
 
 def stated_request_id(given: object) -> str | None:
@@ -106,7 +111,7 @@ def read_json(raw: bytes) -> JsonValue:
 
 
 class ApiBinder:
-    def __init__(self, dispatcher: Dispatcher, snapshot: RegistrySnapshot) -> None:
+    def __init__(self, dispatcher: Dispatch, snapshot: RegistrySnapshot) -> None:
         self.dispatcher = dispatcher
         self.snapshot = snapshot
         self.documents = {route.name: route.document_field for route in routes(snapshot)}

@@ -1,7 +1,7 @@
 {
   "key": "01-architecture",
-  "commit": "f8ffbe754a895c30d8a0e378c41d027e21a83a46",
-  "at": "2026-11-30T17:53:09Z",
+  "commit": "c91b7c2e034b1e8741d0fbff14a612d93e23ed2c",
+  "at": "2026-12-01T22:08:38Z",
   "release": "dev",
   "versions": {
     "python": "3.12.16",
@@ -9,39 +9,43 @@
     "temporal_server": "1.31.0",
     "contract": "1.0.0",
     "providers": {
-      "deepagents": "0.7.5"
+      "deepagents": "0.7.5",
+      "langchain": "1.3.14",
+      "langchain-core": "1.5.3",
+      "langchain-openai": "1.3.4",
+      "langgraph": "1.2.10"
     }
   },
   "criteria": [
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 39.158
+      "seconds": 36.263
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 0.273
+      "seconds": 0.251
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 0.825
+      "seconds": 0.689
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 0.034
+      "seconds": 0.026
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 0.681
+      "seconds": 0.6
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 0.178
+      "seconds": 0.162
     },
     {
       "id": "AC-7",
@@ -51,37 +55,37 @@
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 0.572
+      "seconds": 0.539
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 6.98
+      "seconds": 6.666
     },
     {
       "id": "AC-10",
       "outcome": "pass",
-      "seconds": 47.029
+      "seconds": 48.572
     },
     {
       "id": "AC-11",
       "outcome": "pass",
-      "seconds": 1.633
+      "seconds": 2.13
     },
     {
       "id": "AC-12",
       "outcome": "pass",
-      "seconds": 0.149
+      "seconds": 0.078
     },
     {
       "id": "AC-13",
       "outcome": "pass",
-      "seconds": 4.68
+      "seconds": 3.755
     },
     {
       "id": "AC-14",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 0.023
     }
   ]
 }

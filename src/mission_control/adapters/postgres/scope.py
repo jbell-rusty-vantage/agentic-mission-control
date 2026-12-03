@@ -67,6 +67,16 @@ REPEATABLE: tuple[type[BaseException], ...] = (
 )
 
 
+# What a function call raises when the database refuses it, for a caller outside this folder: only
+# `adapters/postgres/` imports the driver (02, 7.1 rule 5).
+DATABASE_REFUSALS: tuple[type[BaseException], ...] = (asyncpg.PostgresError,)
+
+
+def read_sqlstate(error: BaseException) -> str | None:
+    """The SQLSTATE a database refusal carries, or None for any other error."""
+    return str(error.sqlstate) if isinstance(error, asyncpg.PostgresError) else None
+
+
 @dataclass(frozen=True)
 class Scope:
     """What a wrapper needs to bind a transaction."""

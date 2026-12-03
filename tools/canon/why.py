@@ -4,9 +4,9 @@
     python -X utf8 tools/canon/why.py --page docs/provenance.md
 
 Refactored in place from `show` of `docs/tools/trace.py` (C-16): its readers of an answers file
-and of a decisions table were refactored into this file's, not kept: `trace.py` keeps its own for
-its `check`, which stays for MCB-6. These resolve the forms of id of 5.6 from
-`DEV_SPECS_DIR` (the folder `specs` of the specifications' workspace) and from
+and of a decisions table were refactored into this file's, not kept. `trace.py` and its `check`
+are deleted (02, 17.3; `commits.trailers` replaces the check). These resolve the forms of id
+of 5.6 from `DEV_SPECS_DIR` (the folder `specs` of the specifications' workspace) and from
 `<DEV_SPECS_DIR>/../sessions/FV-S1/`, and from nothing else (R-00-29); with `--page`, also from the
 page it is given. It writes nothing. It prints a row as it stands, cell by cell after its column's
 name where the row is a table row, and never rewords it.

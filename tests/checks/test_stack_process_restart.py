@@ -1,4 +1,4 @@
-"""A retiring process must release its listener before the replacement can pass readiness."""
+"""Defect: a retiring process keeps its listener, so the replacement cannot pass readiness."""
 
 import socket
 import subprocess

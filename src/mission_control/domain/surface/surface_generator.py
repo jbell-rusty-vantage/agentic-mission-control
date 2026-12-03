@@ -18,13 +18,17 @@ import dataclasses
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, get_args
+from typing import Any, Literal, cast, get_args
 from uuid import UUID
 
 from mission_control.domain.engine.compiler.findings import Remedy, encode_remedy
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
+    Edit,
     EntryFacts,
+    FailureKind,
+    Hash,
     JsonValue,
     PrincipalKind,
     Refusal,
@@ -300,6 +304,72 @@ def refusal_json(refusal: Refusal) -> dict[str, JsonValue]:
         "fingerprint": refusal.fingerprint,
         "detail_ref": refusal.detail_ref,
     }
+
+
+def refusal_from_json(item: Mapping[str, Any]) -> Refusal:
+    """One refusal as it travels, read back: the inverse of `refusal_json` (`missionctl`). A key
+    missing or of another type raises KeyError, TypeError or AttributeError."""
+    remedy = item.get("remedy") or {}
+    edit = remedy.get("edit")
+    return Refusal(
+        code=str(item["code"]),
+        reason=item.get("reason"),
+        where=JsonPointer(str(item.get("where", ""))),
+        what=str(item["what"]),
+        why=str(item["why"]),
+        retry_safe=bool(item["retry_safe"]),
+        remedy=Remedy(
+            text=str(remedy.get("text", "")),
+            edit=None if edit is None else Edit(edit["op"], edit["pointer"], edit.get("value")),
+        ),
+        see=str(item["see"]),
+        kind=cast(FailureKind, item["kind"]),
+        fingerprint=Hash(str(item["fingerprint"])),
+        detail_ref=item.get("detail_ref"),
+    )
+
+
+def _fields(schema: Mapping[str, JsonValue]) -> set[str]:
+    properties = schema.get("properties")
+    return set(properties) if isinstance(properties, dict) else set()
+
+
+def check_parity(s: RegistrySnapshot) -> tuple[str, ...]:
+    """7.4 invariant 1: the surfaces made from one snapshot agree with its entries. One string,
+    `<name>: <what disagrees>`, for each way they do not: an entry on a surface it is missing from,
+    or on one it does not name; a tool or a command whose fields are not the request's."""
+    routed = {route.name for route in routes(s)}
+    commands = {
+        command.name: {flag.field for flag in command.flags}
+        | ({command.document_field} if command.document_field else set())
+        for command in cli_commands(s)
+    }
+    kinds = get_args(PrincipalKind)
+    tools = {kind: {tool.name: tool for tool in mcp_tools(s, kind)} for kind in kinds}
+    found: list[str] = []
+    for name in sorted(s.entries):
+        facts = s.entries[name]
+        fields = _fields(facts.request_schema)
+        on_api = "api" in facts.surfaces
+        if on_api != (name in routed):
+            what = "on api and with no route" if on_api else "a route, not on api"
+            found.append(f"{name}: {what}")
+        shown = [kind for kind, listed in tools.items() if name in listed]
+        can_see = [kind for kind in facts.principals if kind != "service"]
+        if "mcp" in facts.surfaces and can_see and not shown:
+            found.append(f"{name}: on mcp and in no tool list")
+        if "mcp" not in facts.surfaces and shown:
+            found.append(f"{name}: in a tool list, and not on mcp")
+        for kind in shown:
+            if _fields(tools[kind][name].input_schema) - {"request_id"} != fields:
+                found.append(f"{name}: the tool shown to {kind} has fields not the request's")
+        on_cli = "cli" in facts.surfaces
+        if on_cli != (name in commands):
+            what = "on cli and with no command" if on_cli else "a command, not on cli"
+            found.append(f"{name}: {what}")
+        elif name in commands and commands[name] != fields:
+            found.append(f"{name}: the command's flags are not the request's fields")
+    return tuple(found)
 
 
 def envelope(result: DispatchResult) -> dict[str, JsonValue]:

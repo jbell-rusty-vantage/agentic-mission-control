@@ -9,8 +9,14 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev setup                          install every pinned tool and the Git hooks, once in a clone
   ./dev check [ENFORCER] [--root P] [--base C] [--step N] [--report F]
                                        every rule that needs nothing, and their planted violations
+  ./dev check commits [RANGE] [--message-file F]
+                                       the trailers of a range or of one message, and main's line
   ./dev accept KEY|all                 walk a specification's acceptance file; store its result
-  ./dev docs [--check]                 generate or verify the code map from its module registry
+  ./dev review ISSUE                   the three review briefs of a major commit, in the ledger
+  ./dev sweep BASE                     the workaround sweep (A8) over the files of BASE..HEAD
+  ./dev cut release RELEASE            a release cut (9.6): releases/RELEASE/, shipped/, release.py
+  ./dev gate STEP --issue MCB-N        the step gate (A10): six lines; exit 3 while its review waits
+  ./dev docs [--check] [--snapshot]    the generated documents, and the registry's snapshot
   ./dev up [--fresh] | down            the local stack (deployments/local/compose.yaml), installed
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
   ./dev cut schema VERSION [--specification KEY]...
@@ -38,8 +44,13 @@ from pathlib import Path
 
 from dev_accept import accept
 from dev_check import run_check
+from dev_docs import docs
+from dev_gate import main as gate_main
+from dev_review import review
 from dev_setup import read_installed_hooks, set_up
+from dev_sweep import main as sweep_main
 from toolchain import run_git
+from toolchain import run_in_environment as run_script_in_environment
 
 ROOT = Path(__file__).resolve().parents[2]
 PULL = ROOT / "tools" / "canon" / "pull.py"
@@ -48,6 +59,7 @@ SEARCH = ROOT / "tools" / "search" / "search.py"
 PLANES = ROOT / "tools" / "dev" / "planes.py"
 ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
 STACK = ROOT / "tools" / "dev" / "stack.py"
+CUT_RELEASE = ROOT / "tools" / "dev" / "cut_release.py"
 STACK_COMMANDS = {
     "up": "up [--fresh]: the local stack from deployments/local/compose.yaml, then the install",
     "down": "stop the local stack; its volumes stay",
@@ -200,10 +212,10 @@ def planes(group: str, args: list[str]) -> int:
 def run_in_environment(args: list[str]) -> int:
     """Run a Python entry of the repository's environment (`uv run`): the stack and the cut need
     psycopg, temporalio, botocore and the contract package, which the standard library lacks."""
-    if not shutil.which("uv"):
+    done = run_script_in_environment(*args)
+    if done is None:
         return fail("this command needs the repository environment", "./dev setup", 3)
-    command = ["uv", "run", "--no-sync", "python", "-X", "utf8", *args]
-    return subprocess.run(command, cwd=ROOT, check=False).returncode
+    return done
 
 
 # --------------------------------------------------------------------------------------- main
@@ -233,19 +245,32 @@ def main() -> int:
     p_check.add_argument(
         "enforcer", nargs="?", help="one enforcer of tools/quality/, such as waiting"
     )
+    p_check.add_argument("range", nargs="?", help="commits only: the commits to check")
     p_check.add_argument("--root", type=Path, default=ROOT, help="the tree to check")
     p_check.add_argument("--base", help="the commit to compare with (default: HEAD)")
     p_check.add_argument("--step", type=int, help="the step of a gate (waiting.due)")
     p_check.add_argument("--report", type=Path, help="also write each part's outcome as JSON")
-    p_docs = sub.add_parser("docs", help="generate the code map from .sdlc/modules.json")
-    p_docs.add_argument("--check", action="store_true", help="check the map without writing")
-    p_docs.add_argument("--root", type=Path, default=ROOT, help="the tree holding the module map")
+    p_check.add_argument("--message-file", help="commits only: one message (the commit-msg hook)")
     p_accept = sub.add_parser(
         "accept",
         help="walk tests/acceptance/test_KEY.py and write evidence/acceptance/KEY.json",
         description="Example: ./dev accept 02-code-organization-and-build-protocol",
     )
     p_accept.add_argument("key", help="a specification's whole key, or all")
+    p_review = sub.add_parser(
+        "review",
+        help="write the review briefs of a major commit into the ledger (A9, step 2)",
+        description="Example: ./dev review MCB-6   (needs DEV_SPECS_DIR and DEV_AGENT)",
+    )
+    p_review.add_argument("issue", help="the issue: MCB-<n> or OVE-<n>")
+    p_docs = sub.add_parser(
+        "docs",
+        help="write the generated documents and the registry's snapshot",
+        description="Examples: ./dev docs   ./dev docs --check   ./dev docs --snapshot",
+    )
+    p_docs.add_argument("--check", action="store_true", help="the documents enforcer only")
+    p_docs.add_argument("--snapshot", action="store_true", help="the registry's snapshot only")
+    p_docs.add_argument("--root", type=Path, default=ROOT, help="the tree to write (00's walks)")
     sub.add_parser(
         "canon",
         help="canon pull: the canon into canon/ from DEV_CANON_DIR, and what derives from it",
@@ -273,20 +298,39 @@ def main() -> int:
         description="Example: ./dev db status --plane lab-aieng-build04",
         add_help=False,
     )
+    sub.add_parser(
+        "sweep", help="the workaround sweep (A8) from BASE: hits fail; candidates need rulings",
+        add_help=False,
+    )  # fmt: skip
+    sub.add_parser(
+        "gate", help="the step gate (A10), its six lines; its real run is a step's gate issue",
+        add_help=False,
+    )  # fmt: skip
     for name, text in STACK_COMMANDS.items():
         sub.add_parser(name, help=text, add_help=False)
     sub.add_parser(
-        "cut", help="cut schema VERSION: a schema cut (mc-db-contract cut)", add_help=False
+        "cut",
+        help="cut schema VERSION (mc-db-contract cut) | cut release RELEASE (a gate's line 5)",
+        add_help=False,
     )
     argv = sys.argv[1:]
     if argv and argv[0] in STACK_COMMANDS:
         return run_in_environment([str(STACK), *argv])
     if argv and argv[0] == "cut":
+        if len(argv) >= 3 and argv[1] == "release":
+            return run_in_environment([str(CUT_RELEASE), *argv[2:]])
         if len(argv) < 3 or argv[1] != "schema":
-            return fail("usage: ./dev cut schema <version>", "./dev cut schema 1.0.0")
+            return fail(
+                "usage: ./dev cut schema <version> | ./dev cut release <release>",
+                "./dev cut schema 1.0.0, or ./dev cut release 0.1.0 at a gate",
+            )
         return run_in_environment(["-m", "mission_control_db_contract.cli", "cut", *argv[2:]])
     if argv and argv[0] == "canon":
         return canon(argv[1:])
+    if argv and argv[0] == "sweep":
+        return sweep_main(argv[1:])
+    if argv and argv[0] == "gate":
+        return gate_main(argv[1:])
     if argv and argv[0] == "why":
         return why(argv[1:])
     if argv and argv[0] == "search":
@@ -304,11 +348,16 @@ def main() -> int:
     if args.command == "setup":
         return set_up()
     if args.command == "check":
-        return run_check(args.enforcer, args.root.resolve(), args.base, args.step, args.report)
+        passed_on = [args.range] if args.range else []
+        if args.message_file:
+            passed_on += ["--message-file", args.message_file]
+        return run_check(
+            args.enforcer, args.root.resolve(), args.base, args.step, args.report, passed_on
+        )
+    if args.command == "review":
+        return review(args.issue)
     if args.command == "docs":
-        from dev_docs import docs
-
-        return docs(args.root.resolve(), args.check)
+        return docs(args.check, args.snapshot, args.root.resolve())
     return accept(args.key)
 
 

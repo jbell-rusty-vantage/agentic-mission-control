@@ -238,3 +238,5 @@ internal_hidden_docs/
 
 # The local stack's generated files (02, 7.4): never committed.
 deployments/local/.generated/
+# The registry's snapshot, written by `./dev docs --snapshot` (02, 7.4; `secrets.committed`).
+/.generated/

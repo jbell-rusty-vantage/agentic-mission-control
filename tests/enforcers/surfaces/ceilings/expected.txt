@@ -1,0 +1,1 @@
+surfaces.ceilings: .generated/registry.json: too_many_tools: 31 against the ceiling 30

@@ -1,0 +1,6 @@
+[[standin]]
+name = "SeedPrincipals"
+path = "src/mission_control/adapters/local/seed_principals.py"
+stands_in_for = "04's principal reads, PrincipalReads over the principal table"
+specification = "01-architecture"
+ends_at_step = 2

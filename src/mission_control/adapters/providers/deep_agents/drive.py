@@ -59,7 +59,7 @@ async def _input(
     run: RunContext,
     state: StateSnapshot,
     mapper: StreamMapper,
-) -> DriveResult | Mapping[str, Any] | Command | None:
+) -> DriveResult | Mapping[str, Any] | Command[str] | None:
     ctx, unit = run.ctx, session.unit
     messages = state.values.get("messages", []) if state.values else []
     first = f"mc:opening:{unit.attempt}:{session.session}"
@@ -108,7 +108,7 @@ async def _flush_each_second(ctx: DriveContext) -> None:
 async def _consume(
     run: RunContext,
     session: SessionRef,
-    inputs: Mapping[str, Any] | Command | None,
+    inputs: Mapping[str, Any] | Command[str] | None,
     config: RunnableConfig,
     mapper: StreamMapper,
     flush: asyncio.Task[None],
@@ -161,7 +161,7 @@ async def _consume(
 async def _stream(
     run: RunContext,
     session: SessionRef,
-    inputs: Mapping[str, Any] | Command | None,
+    inputs: Mapping[str, Any] | Command[str] | None,
     config: RunnableConfig,
     mapper: StreamMapper,
 ) -> DriveResult:

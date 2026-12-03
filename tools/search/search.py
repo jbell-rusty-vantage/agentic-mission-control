@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
-"""Search the Mission Control documents and the rows of the canon (`./dev search`).
+"""Search the Mission Control documents and the rows of the canon (`./dev search`; 02, 7.4).
 
-Corpus (relative to the repository root, or to --root):
-  GLOSSARY.md (one document), docs/adr, docs/knowledge, docs/agents, docs/research, the module
-  AGENTS.md guides (src, packages, integrations, tests, skills, deployments, agent_server), the
-  operator guides docs/DEVELOPMENT.md, MISSION_CONTROL_LOCAL_API.md and WSL2_WORKER_RUNBOOK.md,
-  two Sprint OC entrypoints (NEXT-SESSION, APPLICATION-PORTS), and one entry for each row of each
-  of the nine family files of canon/ (00, section 7.3). --programs adds every non-archive
-  docs/specs program.
+Corpus (relative to the repository root, or to --root), as 02's 7.4 lists it: every Markdown file
+of `docs/` (the code map `docs/CODE-MAP.md` and the handoff page `docs/HANDOFF.md` among them),
+every `AGENTS.md` of the tree (the root guide among them; fixtures and environments are not read),
+one entry for each row of each of the nine family files of canon/ (00, section 7.3), and, when
+`DEV_SPECS_DIR` names the specifications' folder `specs`, each specification `mc/<key>.md`, shown
+as `specs/mc/<key>.md`.
 
 Every entry is ranked with BM25 over weighted fields: title, aliases, questions, tags,
 description, headings and body. camelCase identifiers are also split into words. A canon row's
-path is `canon/<file>#<name>` (`canon/fields.yaml#<object> . <name>` for a field); its result
-ends with the line `Decided by: <ids>`, each of which `./dev why` opens. A line of a canon row is
-shown as `L<n>:`, its line in the file, only where that line is known.
+path is `canon/<file>#<name>` (`canon/fields.yaml#<object> . <name>` for a field); its result ends
+with the line `Decided by: <ids>`, each of which `./dev why` opens. A line of a canon row is shown
+as `L<n>:`, its line in the file, only where that line is known.
+
+Its index (7.4: `./dev docs` "rebuilds its index"; 02's build questions, entry 49) is
+`.generated/search-index.json` under the root, untracked, written by `./dev docs` through
+`write_index`: every entry with its tokenized fields, the BM25 statistics of the whole corpus, and
+what it was built from: the SHA-256 of each source file (by the path it is shown as), the
+specifications' folder of `DEV_SPECS_DIR`, and the SHA-256 of this file and of
+`tools/canon/names.py`. The search reads it only while it is fresh: the same source files, each
+with the same bytes, the same `DEV_SPECS_DIR` and the same code. Otherwise, or where it is missing
+or does not parse, the documents are read and ranked in memory, so a result is never stale; both
+ways give the same results (`tests/checks/test_search_index.py`).
 
 The documents need only the standard library; the canon's rows need PyYAML, so run it in the
 repository environment: `uv run --no-sync python -X utf8 tools/search/search.py <words>`.
@@ -21,19 +30,24 @@ repository environment: `uv run --no-sync python -X utf8 tools/search/search.py 
 Usage:
   python tools/search/search.py "urgent stop fence"
   python tools/search/search.py "blob states" --limit 5 --json
-  python tools/search/search.py "mission-db" --type "Decision Record"
+  python tools/search/search.py "waiting list" --type Specification
   python tools/search/search.py --list-types
+
+Its cases of known questions are `tools/search/cases/questions.yaml`, run by the one check
+`tests/checks/test_search_cases.py` when a file of the search changes (R-02-64).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -49,29 +63,25 @@ from names import (  # noqa: E402 (tools/canon is a folder of modules, not a pac
     take_list,
 )
 
-DEFAULT_PATHS = (
-    "GLOSSARY.md",
-    "docs/adr",
-    "docs/knowledge",
-    "docs/agents",
-    "docs/research",
-    "docs/DEVELOPMENT.md",
-    "docs/MISSION_CONTROL_LOCAL_API.md",
-    "docs/WSL2_WORKER_RUNBOOK.md",
-    # Keep current working-state discovery bounded; --programs opts in to the rest.
-    "docs/specs/provider-consolidation-2026-10/sprint-oc/NEXT-SESSION.md",
-    "docs/specs/provider-consolidation-2026-10/sprint-oc/APPLICATION-PORTS.md",
-)
-MODULE_GUIDE_DIRS = (
-    "src",
-    "packages",
-    "integrations",
-    "tests",
-    "skills",
-    "deployments",
-    "agent_server",
-)
-GUIDE_SKIP_PARTS = {"fixtures", "node_modules", ".venv", "__pycache__", ".claude"}
+DOCUMENTS = "docs"
+INDEX = Path(".generated") / "search-index.json"  # under the root; untracked, as `.generated/` is
+INDEX_FORMAT = 1
+# The code an index was built by: an index another version of it wrote is not fresh.
+BUILDERS = (Path(__file__).resolve(), REPO_ROOT / "tools" / "canon" / "names.py")
+# The folders a walk for `AGENTS.md` does not enter: Git's, the environments, the caches, and the
+# data a test reads (a fixture's guide is not this repository's).
+GUIDE_SKIP_NAMES = {
+    ".git",
+    ".venv",
+    "node_modules",
+    "__pycache__",
+    ".claude",
+    ".generated",
+    "fixtures",
+    "data",
+    "enforcers",
+}
+SPECIFICATIONS = "mc"  # under DEV_SPECS_DIR: the assembled specifications, `mc/<key>.md`
 
 # The type each row of the nine family files of canon/ is given (00, section 7.3), one for each
 # file of names.FAMILY_FILES, in its order; only these nine of the twelve files give rows.
@@ -91,26 +101,58 @@ CANON_FAMILIES = dict(zip(FAMILY_FILES, ROW_TYPES, strict=True))
 DESCRIPTION_KEYS = ("meaning", "purpose", "members", "states")
 
 
-def find_module_guides(root: Path) -> list[Path]:
-    """Nested module guides (the closest AGENTS.md to a code path), not the root guide."""
+def find_guides(root: Path) -> list[Path]:
+    """Every `AGENTS.md` of the tree, the root guide among them, outside GUIDE_SKIP_NAMES."""
     found: list[Path] = []
-    for name in MODULE_GUIDE_DIRS:
-        base = root / name
-        if base.is_dir():
-            found.extend(
-                g
-                for g in sorted(base.rglob("AGENTS.md"))
-                if not GUIDE_SKIP_PARTS.intersection(g.relative_to(root).parts)
-            )
-    return found
+    for folder, names, files in os.walk(root):
+        names[:] = sorted(n for n in names if n not in GUIDE_SKIP_NAMES)
+        if "AGENTS.md" in files:
+            found.append(Path(folder) / "AGENTS.md")
+    return sorted(found)
 
 
-def find_program_roots(root: Path) -> list[Path]:
-    """Every active (non-archive) docs/specs program folder, for --programs."""
-    specs = root / "docs" / "specs"
-    if not specs.is_dir():
-        return []
-    return [d for d in sorted(specs.iterdir()) if d.is_dir() and d.name != "archive"]
+def find_specifications_folder() -> str:
+    """The folder `DEV_SPECS_DIR` names, resolved; "" while it is unset."""
+    specs = os.environ.get("DEV_SPECS_DIR", "").strip()
+    return str(Path(specs).resolve()) if specs else ""
+
+
+def find_specifications() -> list[Path]:
+    """The assembled specifications, `mc/<key>.md` of DEV_SPECS_DIR; none while it is unset."""
+    specs = find_specifications_folder()
+    folder = Path(specs) / SPECIFICATIONS if specs else None
+    return sorted(folder.glob("*.md")) if folder and folder.is_dir() else []
+
+
+@dataclass(frozen=True)
+class Source:
+    """A file the corpus is read from: `document` (of `docs/`, or a guide), `specification` or
+    `canon` (a family file), by the path it is shown as."""
+
+    kind: str
+    shown: str
+    file: Path
+
+
+def find_sources(root: Path) -> list[Source]:
+    """Every file of 7.4's list, in the order the corpus reads them: the documents of `docs/` and
+    the guides by path, the specifications, then the family files of canon/ present."""
+    found = {f.relative_to(root).as_posix(): f for f in find_guides(root)}
+    documents = root / DOCUMENTS
+    if documents.is_dir():
+        found |= {f.relative_to(root).as_posix(): f for f in documents.rglob("*.md")}
+    sources = [Source("document", rel, found[rel]) for rel in sorted(found)]
+    sources += [
+        Source("specification", f"specs/{SPECIFICATIONS}/{file.name}", file)
+        for file in find_specifications()
+    ]
+    canon = root / "canon"
+    sources += [
+        Source("canon", f"canon/{name}", canon / name)
+        for name in CANON_FAMILIES
+        if (canon / name).is_file()
+    ]
+    return sources
 
 
 FIELD_WEIGHTS = {
@@ -247,92 +289,108 @@ def find_first_paragraph(body: str) -> str:
     return " ".join(paragraph)[:240]
 
 
-EXPLAINED_BY = re.compile(r"^Explained by \(docs/knowledge\): (.+)$", re.MULTILINE)
+PASSAGE_HEADING = re.compile(r"^#{2,3} ")
+FENCE = "```"
 
 
-def read_inherited_signals(root: Path, path: Path, body: str) -> tuple[list[str], list[str]]:
-    """A generated module guide inherits the aliases and questions of the concepts explaining it."""
-    if path.name != "AGENTS.md":
-        return [], []
-    match = EXPLAINED_BY.search(body)
-    if not match:
-        return [], []
-    aliases: list[str] = []
-    questions: list[str] = []
-    for slug in (name.strip() for name in match.group(1).split(",")):
-        concept = root / "docs" / "knowledge" / f"{slug}.md"
-        if not concept.is_file():
-            continue
-        meta, _ = split_frontmatter(concept.read_text(encoding="utf-8", errors="replace"))
-        aliases += parse_tags(meta.get("aliases", ""))
-        questions += [q.strip() for q in meta.get("questions", "").split("|") if q.strip()]
-    return aliases, questions
+@dataclass
+class Passage:
+    heading: str  # the `##` or `###` heading it begins with; "" for the text before the first
+    start: int  # the file line of its first line, less one
+    lines: list[str]
 
 
-def make_doc(root: Path, path: Path, rel: str, text: str, default_type: str) -> Doc:
+def split_passages(lines: list[str], offset: int) -> list[Passage]:
+    """A document's passages: the text before its first `##` or `###` heading, then one passage
+    from each such heading to the next; a `#` inside a fenced block is not a heading. 7.4: the
+    search "prints the best passages"; a long document ranked whole is buried under short ones."""
+    passages = [Passage("", offset, [])]
+    fenced = False
+    for n, line in enumerate(lines):
+        if line.lstrip().startswith(FENCE):
+            fenced = not fenced
+        if not fenced and PASSAGE_HEADING.match(line):
+            passages.append(Passage(line.lstrip("#").strip(), offset + n, []))
+        passages[-1].lines.append(line.rstrip())
+    return [p for p in passages if any(line.strip() for line in p.lines)]
+
+
+def make_docs(path: Path, rel: str, text: str, default_type: str) -> list[Doc]:
+    """One entry for each passage of a document; each carries the document's title, type and
+    front matter, so that a question about the document finds its best passage."""
     meta, body = split_frontmatter(text)
     title = meta.get("title") or find_first_heading(body) or path.stem
     description = meta.get("description") or find_first_paragraph(body)
     tags = parse_tags(meta.get("tags", ""))
     aliases = parse_tags(meta.get("aliases", ""))
     questions = [q.strip() for q in meta.get("questions", "").split("|") if q.strip()]
-    inherited_aliases, inherited_questions = read_inherited_signals(root, path, body)
-    aliases += inherited_aliases
-    questions += inherited_questions
-    headings = [line.lstrip("#").strip() for line in body.splitlines() if line.startswith("#")]
-    return Doc(
-        path=rel,
-        doc_type=meta.get("type", default_type),
-        title=title,
-        description=description,
-        tags=tags,
-        fields={
-            "title": tokenize(title),
-            "aliases": tokenize(" ".join(aliases)),
-            "questions": tokenize(" ".join(questions)),
-            "tags": tokenize(" ".join(tags)),
-            "description": tokenize(description),
-            "headings": tokenize(" ".join(headings)),
-            "body": tokenize(body),
-        },
-        lines=[line.rstrip() for line in body.splitlines()],
-    )
+    text = text.replace("\r\n", "\n")
+    offset = text[: len(text) - len(body)].count("\n") if body and text.endswith(body) else 0
+    docs = []
+    for passage in split_passages(body.splitlines(), offset):
+        shown = f"{title} > {passage.heading}" if passage.heading else title
+        passage_text = "\n".join(passage.lines)
+        summary = find_first_paragraph(passage_text) if passage.heading else description
+        docs.append(
+            Doc(
+                path=rel,
+                doc_type=meta.get("type", default_type),
+                title=shown,
+                description=summary,
+                tags=tags,
+                fields={
+                    "title": tokenize(title),
+                    "aliases": tokenize(" ".join(aliases)),
+                    "questions": tokenize(" ".join(questions)),
+                    "tags": tokenize(" ".join(tags)),
+                    "description": tokenize(description),
+                    "headings": tokenize(passage.heading),
+                    "body": tokenize(passage_text),
+                },
+                lines=passage.lines,
+                line_base=passage.start,
+            )
+        )
+    return docs
 
 
-def choose_default_type(path: Path) -> str:
-    if path.name == "GLOSSARY.md":
-        return "Glossary"
-    parts = {p.lower() for p in path.parts}
-    if "adr" in parts:
-        return "Decision Record"
-    if "knowledge" in parts:
-        return "Concept"
-    if "research" in parts:
+TYPES_BY_PATH = {
+    "docs/CODE-MAP.md": "Code Map",
+    "docs/HANDOFF.md": "Handoff",
+    "AGENTS.md": "Root Guide",
+}
+
+
+def choose_default_type(rel: str) -> str:
+    if rel in TYPES_BY_PATH:
+        return TYPES_BY_PATH[rel]
+    if rel.startswith("specs/"):
+        return "Specification"
+    if rel.endswith("/AGENTS.md"):
+        return "Guide"
+    if rel.startswith("docs/research/"):
         return "Research"
-    if path.name == "AGENTS.md":
-        return "Module Guide"
-    if "agents" in parts:
+    if rel.startswith("docs/agents/"):
         return "Agent Configuration"
     return "Document"
 
 
-def load_corpus(root: Path, paths: list[Path]) -> list[Doc]:
-    docs: list[Doc] = []
-    resolved_root = root.resolve()
-    for base in paths:
-        if not base.exists():
-            continue
-        files = [base] if base.is_file() else sorted(base.rglob("*.md"))
-        for file in files:
-            try:
-                rel = str(file.resolve().relative_to(resolved_root)).replace("\\", "/")
-            except ValueError:
-                rel = "../" + str(file.resolve().relative_to(resolved_root.parent)).replace(
-                    "\\", "/"
-                )
-            text = file.read_text(encoding="utf-8", errors="replace")
-            docs.append(make_doc(root, file, rel, text, choose_default_type(file)))
-    return docs
+def read_document(file: Path, rel: str) -> list[Doc]:
+    text = file.read_text(encoding="utf-8", errors="replace")
+    return make_docs(file, rel, text, choose_default_type(rel))
+
+
+def load_corpus(root: Path, sources: list[Source] | None = None) -> list[Doc]:
+    """Every document of 7.4's list but the canon's rows: `docs/`, the guides, the specifications;
+    each as its passages."""
+    if sources is None:
+        sources = find_sources(root)
+    return [
+        doc
+        for source in sources
+        if source.kind != "canon"
+        for doc in read_document(source.file, source.shown)
+    ]
 
 
 # --- the canon's rows (00, section 7.3) ---------------------------------------------------------
@@ -441,21 +499,45 @@ def read_canon_rows(root: Path) -> list[Doc]:
 # --- ranking and output ---------------------------------------------------------------------------
 
 
-def rank_bm25(
-    docs: list[Doc], query: list[str], k1: float = 1.4, b: float = 0.75
-) -> list[tuple[float, Doc]]:
-    weighted = []
-    for d in docs:
-        bag: list[str] = []
-        for name, weight in FIELD_WEIGHTS.items():
-            bag.extend(d.fields.get(name, []) * weight)
-        weighted.append(Counter(bag))
-    n = len(docs)
-    avgdl = sum(sum(c.values()) for c in weighted) / max(n, 1)
-    df: Counter[str] = Counter()
+@dataclass
+class Stats:
+    """The BM25 statistics of a corpus: its count of entries, their average weighted length, and
+    for each term the count of entries that hold it."""
+
+    count: int
+    average_length: float
+    frequencies: dict[str, int]
+
+
+def weigh(doc: Doc) -> Counter[str]:
+    """An entry's terms, each counted once for each field it is in, times the field's weight."""
+    bag: list[str] = []
+    for name, weight in FIELD_WEIGHTS.items():
+        bag.extend(doc.fields.get(name, []) * weight)
+    return Counter(bag)
+
+
+def measure(weighted: list[Counter[str]]) -> Stats:
+    n = len(weighted)
+    frequencies: Counter[str] = Counter()
     for c in weighted:
-        for term in c:
-            df[term] += 1
+        frequencies.update(c.keys())
+    return Stats(n, sum(sum(c.values()) for c in weighted) / max(n, 1), dict(frequencies))
+
+
+def rank_bm25(
+    docs: list[Doc],
+    query: list[str],
+    k1: float = 1.4,
+    b: float = 0.75,
+    stats: Stats | None = None,
+) -> list[tuple[float, Doc]]:
+    """The entries that hold a word of the query, best first. `stats` are those of `docs`, as the
+    index holds them; measured here when not given."""
+    weighted = [weigh(d) for d in docs]
+    if stats is None:
+        stats = measure(weighted)
+    n, avgdl, df = stats.count, stats.average_length, stats.frequencies
     results = []
     for d, c in zip(docs, weighted, strict=True):
         dl = sum(c.values())
@@ -469,7 +551,97 @@ def rank_bm25(
         if score > 0:
             results.append((score, d))
     results.sort(key=lambda r: (-r[0], r[1].path))
-    return results
+    return keep_best_passage(results)
+
+
+# --- the index (7.4: `./dev docs` "rebuilds its index") -------------------------------------------
+
+
+def digest(file: Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def describe_sources(sources: list[Source]) -> list[list[str]]:
+    """What an index is fresh against: each source's kind, shown path and SHA-256, in order."""
+    return [[s.kind, s.shown, digest(s.file)] for s in sources]
+
+
+def describe_build() -> dict[str, Any]:
+    """The index's format, the code that writes it and the specifications' folder it read."""
+    return {
+        "format": INDEX_FORMAT,
+        "builders": [digest(file) for file in BUILDERS],
+        "specifications": find_specifications_folder(),
+    }
+
+
+def write_index(root: Path) -> Path:
+    """Write the root's index of the search, `.generated/search-index.json`, and return its path.
+    Raises CanonUnreadable, as the search does, where a family file of canon/ does not parse."""
+    root = root.resolve()
+    sources = find_sources(root)
+    # The sources' hashes are taken before they are read: a file changed in between leaves an
+    # index that is not fresh, never one that is stale.
+    described = describe_sources(sources)
+    docs = load_corpus(root, sources) + read_canon_rows(root)
+    index = {
+        **describe_build(),
+        "sources": described,
+        "stats": asdict(measure([weigh(d) for d in docs])),
+        "entries": [asdict(d) for d in docs],
+    }
+    target = root / INDEX
+    target.parent.mkdir(parents=True, exist_ok=True)
+    written = target.with_name(target.name + ".tmp")
+    text = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+    written.write_text(text, encoding="utf-8", newline="\n")
+    written.replace(target)
+    return target
+
+
+def read_index(root: Path) -> tuple[list[Doc], Stats] | None:
+    """The entries and statistics of the root's index while it is fresh: the same build (format,
+    code, specifications' folder) and the same sources, each with the same bytes. None where it
+    is missing, does not parse, or is not fresh."""
+    try:
+        index = json.loads((root / INDEX).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(index, dict):
+        return None
+    if {key: index.get(key) for key in ("format", "builders", "specifications")} != (
+        describe_build()
+    ):
+        return None
+    try:
+        if index.get("sources") != describe_sources(find_sources(root)):
+            return None
+    except OSError:
+        return None
+    try:
+        return [Doc(**entry) for entry in index["entries"]], Stats(**index["stats"])
+    except (KeyError, TypeError):
+        return None
+
+
+def load_entries(root: Path, use_index: bool = True) -> tuple[list[Doc], Stats | None]:
+    """Every entry of the search: from the index while it is fresh, with its statistics; else
+    read in memory, with none. Raises CanonUnreadable as read_canon_rows does."""
+    indexed = read_index(root) if use_index else None
+    if indexed is not None:
+        return indexed
+    return load_corpus(root) + read_canon_rows(root), None
+
+
+def keep_best_passage(results: list[tuple[float, Doc]]) -> list[tuple[float, Doc]]:
+    """One result for each path: a document's best passage, so one long page fills no list."""
+    seen: set[str] = set()
+    kept = []
+    for score, doc in results:
+        if doc.path not in seen:
+            seen.add(doc.path)
+            kept.append((score, doc))
+    return kept
 
 
 def find_best_lines(doc: Doc, query: list[str], limit: int = 3) -> list[str]:
@@ -483,6 +655,17 @@ def find_best_lines(doc: Doc, query: list[str], limit: int = 3) -> list[str]:
     if doc.line_base is None:
         return [line[:160] for _, _, line in scored[:limit]]
     return [f"L{doc.line_base + idx + 1}: {line[:160]}" for _, idx, line in scored[:limit]]
+
+
+def rank(root: Path, words: str, use_index: bool = True) -> list[tuple[float, Doc]]:
+    """Every entry for `words` with its score, best first, as `./dev search` ranks them."""
+    docs, stats = load_entries(root.resolve(), use_index)
+    return rank_bm25(docs, tokenize(words), stats=stats)
+
+
+def find(root: Path, words: str, limit: int, use_index: bool = True) -> list[Doc]:
+    """The best `limit` entries for `words`, as `./dev search` ranks them (the cases' check)."""
+    return [doc for _score, doc in rank(root, words, use_index)[:limit]]
 
 
 def format_decided_by(doc: Doc) -> str:
@@ -501,23 +684,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--root", type=Path, default=REPO_ROOT, help="the repository root (default: this one)"
     )
-    parser.add_argument(
-        "--programs",
-        action="store_true",
-        help="also search every active docs/specs program (archive stays excluded)",
-    )
     parser.add_argument("--list-types", action="store_true", help="list document types and counts")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
 
-    root: Path = args.root
-    paths = [
-        *(root / p for p in DEFAULT_PATHS),
-        *find_module_guides(root),
-        *(find_program_roots(root) if args.programs else []),
-    ]
+    root: Path = args.root.resolve()
     try:
-        docs = load_corpus(root, paths) + read_canon_rows(root)
+        docs, stats = load_entries(root)
     except CanonUnreadable as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -528,13 +701,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.query:
         parser.error("a query is required (or --list-types)")
 
+    # A filter ranks within the entries it keeps: their statistics are measured again.
     if args.doc_type:
-        docs = [d for d in docs if d.doc_type.lower() == args.doc_type.lower()]
+        docs, stats = [d for d in docs if d.doc_type.lower() == args.doc_type.lower()], None
     if args.tag:
-        docs = [d for d in docs if args.tag.lower() in {t.lower() for t in d.tags}]
+        docs, stats = [d for d in docs if args.tag.lower() in {t.lower() for t in d.tags}], None
 
     query = tokenize(" ".join(args.query))
-    results = rank_bm25(docs, query)[: args.limit]
+    results = rank_bm25(docs, query, stats=stats)[: args.limit]
 
     if args.json:
         print(

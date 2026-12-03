@@ -64,7 +64,7 @@ def database(env: dict):
 
 def test_ac_1_person_launch_to_completion():
     from tests.acceptance.engine_walk import configured, wait_for_end
-    from tests.acceptance.test_launch_start_walks import person_launch
+    from tests.acceptance.launch_start_walks import person_launch
 
     with configured(FIXTURES / "seed_f0"):
         minted = install("--mint", "--agent", "heal-mcb")

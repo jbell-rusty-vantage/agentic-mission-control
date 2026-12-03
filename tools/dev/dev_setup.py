@@ -52,11 +52,17 @@ def set_up() -> int:
     if uv is None:
         print(f"dev: {UV_MISSING}", file=sys.stderr)
         return 3
+    # Last, the registry's snapshot `.generated/registry.json`, which no clone tracks and which
+    # `canon.name` and `surfaces` read: without it `./dev check` cannot pass in a fresh clone
+    # (7.4: `./dev setup`, then `./dev check`; 18.3 AC-1 step 3).
+    snapshot = ROOT / "tools" / "dev" / "registry_snapshot.py"
     steps = [
         [uv, "sync", "--all-groups", "--locked"],
         [uv, "run", "--no-sync", "prek", "install"]
         + [arg for name in HOOK_TYPES for arg in ("--hook-type", name)],
-    ]
+        [uv, "run", "--no-sync", "python", "-X", "utf8", str(snapshot),
+         str(ROOT / ".generated" / "registry.json")],
+    ]  # fmt: skip
     for command in steps:
         print(f"$ uv {' '.join(command[1:])}", file=sys.stderr)
         if subprocess.run(command, cwd=ROOT, check=False).returncode != 0:

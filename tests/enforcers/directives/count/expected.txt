@@ -1,0 +1,1 @@
+directives.count: tools/quality/directives-baseline.json: 1 is higher than 0 at the base, and the change adds no unenforced row of a new id

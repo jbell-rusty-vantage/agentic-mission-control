@@ -1,15 +1,18 @@
-"""SD-173 at the authoring adapter and PostgreSQL COPY boundaries."""
+"""Defect: execution state is written outside Mission Control's schema at the authoring adapter
+or a COPY (SD-173)."""
 
 import subprocess
 import sys
 from pathlib import Path
 
-ENFORCER = Path(__file__).resolve().parents[2] / "tools/quality/execution_state.py"
+# After the standard library: tools/quality holds a `types.py` (see tools/quality/_launch.py).
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "quality"))
+from _enforcer import enforcer_command
 
 
 def run_rule(root: Path) -> tuple[int, list[str]]:
     result = subprocess.run(
-        [sys.executable, str(ENFORCER), "--root", str(root)],
+        enforcer_command("execution_state", "--root", str(root)),
         capture_output=True,
         text=True,
         check=False,

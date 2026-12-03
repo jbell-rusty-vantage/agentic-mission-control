@@ -1,0 +1,7 @@
+# Defect: a commit whose message ends with `Second-pass: skip` is queued anyway (docs/BUILD.md).
+base:
+  src/mission_control/domain/rules/rules.py: "VALUE = 0\n"
+change:
+  src/mission_control/domain/rules/new.py: "VALUE = 1\n"
+message: "feat: a new rule\n\nRefs: MCB-6\nSecond-pass: skip\n"
+owed: null

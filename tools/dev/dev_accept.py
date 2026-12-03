@@ -42,9 +42,7 @@ BUILT = ACCEPTANCE / "built.toml"
 EVIDENCE = ROOT / "evidence" / "acceptance"
 RELEASE = ROOT / "src" / "mission_control" / "release.py"
 STACK = ROOT / "tools" / "dev" / "stack.py"
-# The pinned provider packages (02, 5.11). MCB-6 reads them from `[providers.*]` of
-# `tools/quality/imports.toml`, which 7.3 first writes with the Deep Agents packages.
-PROVIDER_PACKAGES = ("deepagents",)
+# The pinned provider packages (02, 5.11) are those `[providers.<p>].packages` of this file names.
 TEST_NAME = re.compile(r"^test_ac_(\d+)_\w+$")
 # What a walk says on stderr when it takes the stack's claim and when it gives it back.
 CLAIM_TAKEN = "dev: took the local stack's claim for this walk"
@@ -154,8 +152,28 @@ def read_versions(uv: str) -> dict[str, object]:
     return {
         "python": python or None,
         **read_stack_versions(uv),
-        "providers": {name: pinned.get(name) for name in PROVIDER_PACKAGES},
+        "providers": {name: pinned.get(name) for name in read_provider_packages()},
     }
+
+
+def read_provider_packages() -> list[str]:
+    """Each provider package of `tools/quality/imports.toml`, by its name in `uv.lock`: the import
+    name with `_` written `-` (`langchain_core` is `langchain-core`)."""
+    # The `imports` enforcer's own reader of the file, which refuses what it refuses (5.3).
+    sys.path.append(str(ROOT / "tools" / "quality"))  # after the standard library (_launch.py)
+    from _enforcer import Context, EnforcerError
+    from _tree import Tree
+    from imports import read_lists
+
+    try:
+        lists = read_lists(Tree(Context(root=ROOT, base=None, step=None)))
+    except EnforcerError as error:
+        raise AcceptanceError(f"tools/quality/imports.toml cannot be read: {error}") from error
+    names = [p for packages in lists.providers.values() for p in packages]
+    # A package's name in uv.lock is its import name with `_` written `-`: true of the five
+    # provider packages of 06's list (deepagents, langchain, langchain-core, langgraph,
+    # langchain-openai); a package for which it is not true gives `null` here, and is seen.
+    return sorted({name.replace("_", "-") for name in names})
 
 
 def run_stack(uv: str, verb: str, *options: str) -> subprocess.CompletedProcess[str]:

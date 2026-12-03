@@ -24,7 +24,7 @@ from starlette.types import ASGIApp
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
 from mission_control.domain.surface.surface_generator import envelope
 from mission_control.interfaces.http.api_binder import (
-    Dispatcher,
+    Dispatch,
     bearer_of,
     stated_request_id,
 )
@@ -35,7 +35,7 @@ WHAT = "connect"
 
 
 class SocketIoBinder:
-    def __init__(self, dispatcher: Dispatcher) -> None:
+    def __init__(self, dispatcher: Dispatch) -> None:
         self.dispatcher = dispatcher
         self.server = socketio.AsyncServer(async_mode="asgi")
         self.server.on("connect", self.connect, namespace=NAMESPACE)

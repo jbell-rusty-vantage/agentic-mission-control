@@ -99,29 +99,10 @@ def read_head(context: Context) -> list[Entry]:
     return parse_list(file.read_text(encoding="utf-8"), LIST)
 
 
-def choose_base(context: Context) -> str:
-    """The base of 7.3: `--base`; at a gate, the tag of the step before; else HEAD."""
-    if context.base is not None:
-        return context.base
-    if context.step is not None:
-        tag = f"step-{context.step - 1}"
-        if not context.run_git("tag", "--list", tag).strip():
-            raise EnforcerError(
-                f"the gate of step {context.step} compares with the tag {tag}, which this "
-                f"clone lacks: the gate of step {context.step - 1} makes it, or "
-                f"`git fetch origin tag {tag}`"
-            )
-        return tag
-    return "HEAD"
-
-
 def read_base(context: Context, base: str) -> list[Entry] | None:
     """The list at the base commit, or None when the base has no list."""
-    context.run_git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
-    listed = context.run_git("ls-tree", "--name-only", base, "--", LIST).strip()
-    if not listed:
-        return None
-    return parse_list(context.run_git("show", f"{base}:{LIST}"), f"{LIST} at {base}")
+    text = context.read_at(base, LIST)
+    return None if text is None else parse_list(text, f"{LIST} at {base}")
 
 
 def list_tracked(context: Context, revision: str | None = None) -> set[str]:
@@ -215,7 +196,7 @@ def due(step: int, head: list[Entry]) -> Iterator[Violation]:
 def find_violations(context: Context) -> Iterator[Violation]:
     head = read_head(context)
     if context.is_repository():
-        base = choose_base(context)
+        base = context.choose_base()
         yield from grown(context, head, read_base(context, base))
     elif context.base is not None:
         raise EnforcerError(

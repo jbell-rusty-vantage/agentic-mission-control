@@ -53,6 +53,11 @@ from mission_control.adapters.local.local_issuer_keys import (
     mint_credential,
     public_key_set,
 )
+from mission_control.adapters.local.missionctl_profile import (
+    MissionctlProfile,
+    ProfileRefused,
+    read_profile,
+)
 from mission_control.application.edge.edge_codes import edge_code_facts
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
@@ -65,14 +70,8 @@ from mission_control.application.edge.show_status import (
 from mission_control.domain.surface.edge_types import EntryFacts, Hash, RegistrySnapshot
 from mission_control.domain.surface.operation_registry import OperationRegistry
 from mission_control.domain.surface.surface_generator import cli_commands
-from mission_control.interfaces.cli.missionctl import (
-    Profile,
-    Refused,
-    call_server,
-    load_snapshot,
-    read_flags,
-    read_profile,
-)
+from mission_control.interfaces.cli.missionctl import Refused, load_snapshot, read_flags
+from mission_control.interfaces.cli.missionctl_client import call_server
 from mission_control.interfaces.socketio.socketio_binder import SocketIoBinder
 
 HERE = Path(__file__).resolve().parent
@@ -173,7 +172,7 @@ def run_profile(case: Case, folder: Path) -> None:
     for name, text in (case.get("files") or {}).items():
         (profiles / name).write_text(text, encoding="utf-8")
     if "refusal" in case:
-        with pytest.raises(Refused) as refused:
+        with pytest.raises(ProfileRefused) as refused:
             read_profile(case.get("chosen"), profiles)
         expected = case["refusal"]
         assert refusal_facts(refused.value.refusal, list(expected)) == expected
@@ -218,7 +217,7 @@ def run_server(case: Case, folder: Path) -> None:
 
     snapshot = build_snapshot(case)
     document = case["document"].encode("utf-8") if case.get("document") else None
-    profile = Profile(server=SERVER, token=TOKEN, kind="owner")
+    profile = MissionctlProfile(server=SERVER, token=TOKEN, kind="owner")
     result = asyncio.run(
         call_server(
             snapshot,

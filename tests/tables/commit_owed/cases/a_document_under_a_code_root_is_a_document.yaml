@@ -1,0 +1,30 @@
+# Defect: a Markdown file under a code root is read as code (the order of `kind_of`), so a change of
+# 20 lines or more to it alone is queued as owing a test (read as code, it would: no file under
+# tests/ changes beside it).
+base:
+  src/mission_control/domain/rules/README.md: "The rules.\n"
+change:
+  src/mission_control/domain/rules/README.md: |
+    The rules.
+    One.
+    Two.
+    Three.
+    Four.
+    Five.
+    Six.
+    Seven.
+    Eight.
+    Nine.
+    Ten.
+    Eleven.
+    Twelve.
+    Thirteen.
+    Fourteen.
+    Fifteen.
+    Sixteen.
+    Seventeen.
+    Eighteen.
+    Nineteen.
+    Twenty.
+message: "docs: the rules' page\n\nRefs: MCB-6\n"
+owed: null

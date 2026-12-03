@@ -1,0 +1,8 @@
+# Defect: a merge is queued, though each commit it brings in was classified already.
+base:
+  src/mission_control/domain/rules/rules.py: "VALUE = 0\n"
+change:
+  src/mission_control/domain/rules/new.py: "VALUE = 1\n"
+merge: true
+message: "merge side\n\nRefs: MCB-6\n"
+owed: null

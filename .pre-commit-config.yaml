@@ -2,11 +2,9 @@
 #
 #   ./dev setup       # uv sync, then prek install for pre-commit, commit-msg and post-commit
 #
-# The pre-commit stage runs `./dev check` (specification 02, 7.4): every rule that needs nothing
-# and the runner of their planted violations. The other hooks stay until the issue that replaces
-# them: ruff, ty and detect-private-key until MCB-6's lint, types and secrets enforcers; deptry,
-# uv-lock and the file hooks until John rules on them (02, 17.3). mypy is not a hook (minutes on
-# a cold cache); `make typecheck` / `make ci` own it.
+# The pre-commit stage runs `./dev check` and the planted violations (02, 7.4).
+# Its enforcers run Ruff, mypy and the tracked-file secret check. The deptry,
+# uv-lock and file hooks await John's ruling under 02, 17.3.
 
 minimum_pre_commit_version: "3.2.0"
 default_install_hook_types: [pre-commit, commit-msg, post-commit]
@@ -30,25 +28,12 @@ repos:
         # tests/fixtures/knowledge_protocol mirrors the Knowledge Services K01 golden vectors byte for byte; one vector
         # deliberately carries a lone surrogate (a canonicalization refusal case) that this hook's parser rejects.
         exclude: ^(\.vscode/|\.cursor/|tests/fixtures/skills/|tests/fixtures/knowledge_protocol/|packages/mission-control-db-contract/bundle-sources/)
-      - id: detect-private-key
       - id: end-of-file-fixer
         types_or: [python, toml, yaml]
         exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/)
       - id: trailing-whitespace
         types_or: [python, toml, yaml]
         exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/)
-
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    # Keep in step with the ruff version in uv.lock.
-    rev: v0.15.22
-    hooks:
-      # Bundle sources and captured skill fixtures are verbatim bytes pinned by digest: a
-      # formatter or an autofix there breaks the seed that pins them.
-      - id: ruff-check
-        args: [--fix]
-        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/)
-      - id: ruff-format
-        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/)
 
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.12.23
@@ -66,28 +51,20 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      - id: ty
-        name: ty check (fast types)
-        entry: uv run --no-sync ty check
-        language: system
-        types: [python]
-        pass_filenames: false
-      # The message ends with `Refs:` naming an issue or a record. Warn-only (SDLC_TRACE=warn,
-      # the default); MCB-6 puts `./dev check commits` here, which blocks.
-      - id: provenance-trailers
-        name: provenance trailers (warn-only)
-        entry: uv run --no-sync python -X utf8 docs/tools/trace.py check --message-file
+      - id: commits-trailers
+        name: check commit trailers with blr
+        entry: sh ./dev check commits --message-file
         language: system
         stages: [commit-msg]
         verbose: true
       # The first pass after a commit, with no model (owner decisions FV-D183, FV-D186). It writes
       # what the commit leaves owed (a document that names a changed path, code with no test changed
       # beside it) into the owed queue, or nothing for a commit of documents, generated files or
-      # formatting. The second pass, a Claude Code hook in .claude/settings.json, acts on that queue.
+      # formatting. Claude Code and Codex each dispatch their second pass from a harness hook.
       # It cannot fail a commit: Git has already made it.
       - id: commit-owed
         name: what the commit leaves owed (first pass, no model)
-        entry: python -X utf8 tools/hooks/commit_owed.py
+        entry: python -X utf8 tools/hooks/commit_owed.py --post-commit
         language: system
         stages: [post-commit]
         always_run: true

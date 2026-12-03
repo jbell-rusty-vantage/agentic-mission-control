@@ -59,7 +59,7 @@ class AgentUnitWorkflow:
         self.wakes = 0
         self.seen = 0
         self.drives = 0
-        self.drive_handle: ActivityHandle | None = None
+        self.drive_handle: ActivityHandle[DriveOutcome] | None = None
 
     @workflow.signal
     def hint(self, h: Hint) -> None:

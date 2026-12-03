@@ -212,7 +212,7 @@ async def run_case_sets(fixture, first):
     tools = submit_spec.native.builder.nodes["tools"].runnable.tools_by_name
     schema = tools["submit_output"].args_schema
     reference = package_files("mission_control.domain.search").joinpath(
-        "provider_table_data/providers/deep_agents.yaml"
+        "table_data/providers/deep_agents.yaml"
     )
     check_schema(schema, set(yaml.safe_load(reference.read_bytes())["schema_subset"]))
     assert {r["reason"] for r in json.loads(answers[0])} == {"undeclared"}

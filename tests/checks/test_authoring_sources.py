@@ -1,4 +1,5 @@
-"""Provider startup and immutable World reader inputs used by prepare_submission (03 A9, 06 A6)."""
+"""Defect: provider startup or the World reader's inputs used by prepare_submission are not
+immutable (03 A9, 06 A6)."""
 
 from pathlib import Path
 from shutil import copytree

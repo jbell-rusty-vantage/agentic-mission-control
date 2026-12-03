@@ -30,16 +30,20 @@ if TYPE_CHECKING:
 type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
 
 
-async def saved_messages(saver: BaseCheckpointSaver, config: RunnableConfig) -> list[BaseMessage]:
+async def saved_messages(
+    saver: BaseCheckpointSaver[int], config: RunnableConfig
+) -> list[BaseMessage]:
     return await _saved_channel(saver, config, "messages", list, _messages_delta_reducer)
 
 
-async def saved_files(saver: BaseCheckpointSaver, config: RunnableConfig) -> dict[str, FileData]:
+async def saved_files(
+    saver: BaseCheckpointSaver[int], config: RunnableConfig
+) -> dict[str, FileData]:
     return await _saved_channel(saver, config, "files", dict, _file_data_delta_reducer)
 
 
 async def _saved_channel[T](
-    saver: BaseCheckpointSaver,
+    saver: BaseCheckpointSaver[int],
     config: RunnableConfig,
     name: str,
     kind: type[T],

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import cast
 from uuid import UUID
 
 from mission_control.adapters.postgres.scope import LoginPool, scope_of
@@ -54,7 +55,7 @@ class PostgresCheckResults:
                 "authority": authority,
             }
         )
-        return await functions.record_check(
+        check_id = await functions.record_check(
             self.pool,
             scope_of(call),
             call.tenant,
@@ -75,6 +76,7 @@ class PostgresCheckResults:
             actors,
             authority,
         )
+        return cast(UUID, check_id)
 
     async def check_result_by_manifest(
         self,

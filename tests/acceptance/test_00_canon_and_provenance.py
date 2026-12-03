@@ -116,8 +116,13 @@ def make_base_env() -> dict[str, str]:
 
 
 def make_repository(source: Path, target: Path, message: str) -> None:
-    """A copy of a fixture folder, made a Git repository and committed (18.1)."""
+    """A copy of a fixture folder, made a Git repository and committed (18.1). A fixture's
+    `_dot_generated/` is the copy's `.generated/`: no clone tracks a folder `.generated/` (02's
+    `secrets.committed`), so the fixture keeps it under another name, as the planted violations
+    do."""
     shutil.copytree(source, target)
+    if (target / "_dot_generated").is_dir():
+        (target / "_dot_generated").rename(target / ".generated")
     run_git(target, "init", "--quiet")
     run_git(target, "add", "--all")
     run_git(target, "commit", "--quiet", "--message", message)

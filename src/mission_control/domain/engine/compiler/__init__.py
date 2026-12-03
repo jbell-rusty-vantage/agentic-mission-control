@@ -59,7 +59,7 @@ from mission_control.domain.engine.compiler.registry.compiler_registries import 
     RegistryError,
     registries_of_03,
 )
-from mission_control.domain.engine.compiler.registry.release import release_registries
+from mission_control.domain.engine.compiler.registry.release_registries import release_registries
 from mission_control.domain.engine.compiler.stage_cells import judge_cell, provider_pointer
 
 __all__ = [

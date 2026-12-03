@@ -59,7 +59,7 @@ genuinely needed.
 - Commit author is `John Overton Bell <286395280+jbell-rusty-vantage@users.noreply.github.com>`, set in the repository's local
   Git config on the owner's machine. Cloud sessions use their own configured identity.
 - The secret-scan baseline at the move was clean: gitleaks 8.30.1 over the full old history and over the baseline tree found only
-  test fixtures, digests and keys (for example `AKIAABCDEFGHIJKLMNOP`, `sk-ant-api03-AAAA…`, `tvly-FIXTURE…`). Keep it that way:
+  test fixtures, digests and keys (for example an `AKIA` key id of sixteen letters, `sk-ant-api03-AAAA…`, `tvly-FIXTURE…`). Keep it that way:
   fixtures use obviously fake values, and real credentials never enter tracked files
   ([data planes and credentials](../../../docs/navigation/DATA-PLANES-AND-CREDENTIALS.md)).
 - Windows clones may need `git config core.longpaths true`. Some archived spec and fixture paths exceed 260 characters.

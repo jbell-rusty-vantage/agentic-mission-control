@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, cast
 from uuid import uuid5
 
 from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
-from langgraph.graph.state import CompiledStateGraph
 
 from mission_control.adapters.postgres.scope import Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
@@ -42,6 +41,7 @@ from .checkpoint_store import CheckpointStore, ProviderSaver, config_for
 from .classify import gaps, saved_files, saved_messages
 from .delivery import deliver
 from .drive import drive
+from .graph_surface import DeepAgentGraph
 from .kernel.keeper_slot import compact, count_text
 from .materializer import materialize
 from .model_factory import VendorModel
@@ -133,7 +133,7 @@ class DeepAgentsAdapter:
         if step == "clear":
             raise ProviderRefused("STEP_ABSENT", step)
         run = CURRENT_RUN.get()
-        state = await cast(CompiledStateGraph, spec.native).aget_state(
+        state = await cast(DeepAgentGraph, spec.native).aget_state(
             config_for(str(session.handle["thread_id"]))
         )
         run.window, result = await compact(run, state.values["messages"], block)

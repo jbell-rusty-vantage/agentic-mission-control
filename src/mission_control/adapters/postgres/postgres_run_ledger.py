@@ -55,7 +55,7 @@ class PostgresRunLedger(PostgresRunReads):
         await _guarded(functions.clear_hint(self.pool, _scope(scope), run_id, prefix))
 
     async def read_capacity(self) -> Mapping[QueueClass, int]:
-        return await functions.read_capacity(self.pool)
+        return cast(Mapping[QueueClass, int], await functions.read_capacity(self.pool))
 
     async def sealed_values(
         self, scope: LaunchScope, run_id: UUID

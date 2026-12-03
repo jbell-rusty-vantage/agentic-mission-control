@@ -1,0 +1,1 @@
+doubles.standin: tools/quality/stand-ins.toml: SeedPrincipals is not in src/mission_control/adapters/local/seed_principals.py

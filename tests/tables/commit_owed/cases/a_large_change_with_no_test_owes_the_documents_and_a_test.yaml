@@ -1,0 +1,37 @@
+# Defect: a change of 20 lines or more to a file a document names, with no file under tests/ changed
+# beside it, is not reported: neither the document to read again nor the test owed.
+base:
+  src/mission_control/domain/rules/rules.py: "VALUE = 0\n"
+  docs/guide.md: "The rules: src/mission_control/domain/rules/rules.py.\n"
+change:
+  src/mission_control/domain/rules/rules.py: |
+    VALUE = 0
+    ONE = 1
+    TWO = 2
+    THREE = 3
+    FOUR = 4
+    FIVE = 5
+    SIX = 6
+    SEVEN = 7
+    EIGHT = 8
+    NINE = 9
+    TEN = 10
+    ELEVEN = 11
+    TWELVE = 12
+    THIRTEEN = 13
+    FOURTEEN = 14
+    FIFTEEN = 15
+    SIXTEEN = 16
+    SEVENTEEN = 17
+    EIGHTEEN = 18
+    NINETEEN = 19
+    TWENTY = 20
+message: "feat: more rules\n\nRefs: MCB-6\n"
+owed:
+  changed_references:
+  - document: docs/guide.md
+    line: 1
+    path: src/mission_control/domain/rules/rules.py
+  tests:
+    why: code changed and no file under tests/ changed beside it
+    code: [src/mission_control/domain/rules/rules.py]

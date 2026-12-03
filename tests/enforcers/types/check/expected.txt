@@ -1,0 +1,1 @@
+types.check: src/mission_control/domain/planted.py:4: Function is missing a type annotation  [no-untyped-def]

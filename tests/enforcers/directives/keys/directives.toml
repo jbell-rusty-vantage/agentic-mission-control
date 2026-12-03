@@ -1,0 +1,8 @@
+[[directive]]
+id = "SD-37"
+rule = "Every output's bytes are in Mission Control's storage, whatever other service also holds a copy"
+enforcer_kind = "lint"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""

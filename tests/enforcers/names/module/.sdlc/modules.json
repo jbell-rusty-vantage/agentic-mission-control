@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Operation dispatcher",
+    "specification": "01-architecture",
+    "layer": "application",
+    "paths": ["src/mission_control/application/edge/operation_dispatcher.py"],
+    "purpose": "The one function every binder calls",
+    "tests": ["tests/acceptance/test_01_architecture.py"],
+    "verify": ["./dev check", "./dev accept 01-architecture"]
+  }
+]

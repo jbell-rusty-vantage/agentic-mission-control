@@ -1,7 +1,7 @@
 {
   "key": "02-code-organization-and-build-protocol",
-  "commit": "f8ffbe754a895c30d8a0e378c41d027e21a83a46",
-  "at": "2026-11-30T17:58:50Z",
+  "commit": "c91b7c2e034b1e8741d0fbff14a612d93e23ed2c",
+  "at": "2026-12-01T22:42:48Z",
   "release": "dev",
   "versions": {
     "python": "3.12.16",
@@ -9,7 +9,11 @@
     "temporal_server": "1.31.0",
     "contract": "1.0.0",
     "providers": {
-      "deepagents": "0.7.5"
+      "deepagents": "0.7.5",
+      "langchain": "1.3.14",
+      "langchain-core": "1.5.3",
+      "langchain-openai": "1.3.4",
+      "langgraph": "1.2.10"
     }
   },
   "criteria": [
@@ -20,53 +24,53 @@
     },
     {
       "id": "AC-2",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 41.102
     },
     {
       "id": "AC-3",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 9.932
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 38.277
+      "seconds": 44.036
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 177.305
+      "seconds": 124.331
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 54.878
+      "seconds": 34.178
     },
     {
       "id": "AC-7",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 102.226
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 63.779
+      "seconds": 74.339
     },
     {
       "id": "AC-9",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 2.274
     },
     {
       "id": "AC-10",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 1.24
     },
     {
       "id": "AC-11",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 3.01
     },
     {
       "id": "AC-12",
@@ -75,8 +79,8 @@
     },
     {
       "id": "AC-13",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 10.314
     }
   ]
 }

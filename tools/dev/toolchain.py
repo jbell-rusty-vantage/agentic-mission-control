@@ -16,6 +16,17 @@ def find_uv() -> str | None:
     return shutil.which("uv")
 
 
+def run_in_environment(*args: str) -> int | None:
+    """`uv run --no-sync python -X utf8 <args>` in the repository's environment, from its root, its
+    output passed through: the one runner of `tools/dev/`'s scripts that need the environment.
+    None when uv is not on PATH."""
+    uv = find_uv()
+    if uv is None:
+        return None
+    command = [uv, "run", "--no-sync", "--project", str(ROOT), "python", "-X", "utf8", *args]
+    return subprocess.run(command, cwd=ROOT, check=False).returncode
+
+
 def run_git(*args: str, cwd: Path = ROOT) -> str | None:
     """Git's output with the white space around it removed, or None when Git failed."""
     done = subprocess.run(

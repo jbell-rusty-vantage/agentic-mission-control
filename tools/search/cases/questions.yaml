@@ -1,0 +1,31 @@
+# The search's cases of known questions (02, 7.4; R-02-64): a question a session asks before it
+# reads code, and the one entry that answers it, which `./dev search` must rank within the first
+# `within` results. Run by `tests/checks/test_search_cases.py` when a file of the search changes.
+# A case marked `specifications: true` runs only where DEV_SPECS_DIR is set (7.4).
+#
+# Rules: a case names a document the repository keeps (the corpus of 7.4), never a page 17.3
+# deletes; a failing case names a gap of the documents or of the search, and is mended there, not
+# by rewording the case to pass.
+cases:
+- words: where does a session start and what does it read first
+  answer: docs/BUILD.md
+  within: 3
+- words: the two passes after a commit
+  answer: docs/BUILD.md
+  within: 3
+- words: code map of the modules and their homes
+  answer: docs/CODE-MAP.md
+  within: 3
+- words: handoff page last closed issue and what is next
+  answer: docs/HANDOFF.md
+  within: 3
+- words: provenance of the decisions this repository cites
+  answer: docs/provenance.md
+  within: 5
+- words: blob states
+  answer: "canon/closed-sets.yaml#blob states"
+  within: 3
+- words: the waiting list only shrinks
+  answer: specs/mc/02-code-organization-and-build-protocol.md
+  within: 5
+  specifications: true

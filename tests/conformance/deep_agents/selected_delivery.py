@@ -63,7 +63,7 @@ async def verify_selected_delivery(
 
 
 async def test_selected_delivery() -> None:
-    from tests.providers.test_scripted_submission import case
+    from tests.conformance.providers.test_scripted_submission import case
 
     fixture = case([])
     spec = await fixture.adapter.materialize(fixture.cfg, fixture.comp, None, fixture.unit, 1)

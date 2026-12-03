@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import cast
 
 from mission_control.adapters.postgres.contract_errors import record_refusals
 from mission_control.adapters.postgres.scope import LoginPool, Scope
@@ -44,7 +45,7 @@ class PostgresBlobCustody:
         outside: bool,
     ) -> str | None:
         with record_refusals():
-            return await functions.record_blob(
+            recorded = await functions.record_blob(
                 self.pool,
                 Scope(scope.tenant, scope.application),
                 digest,
@@ -53,8 +54,10 @@ class PostgresBlobCustody:
                 data_class,
                 outside,
             )
+            return cast(str | None, recorded)
 
     async def mark_lost(self, scope: BlobScope, digest: str) -> str | None:
-        return await functions.mark_blob_lost(
+        lost = await functions.mark_blob_lost(
             self.pool, Scope(scope.tenant, scope.application), digest
         )
+        return cast(str | None, lost)

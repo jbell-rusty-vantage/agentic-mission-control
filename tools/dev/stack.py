@@ -215,9 +215,7 @@ def write_generated_files(folder: Path) -> None:
         "MC_INSTALLATION_FILE": str(folder / "installation.yaml"),
         "MC_PRODUCTION": "false",
         "MC_OBJECT_STORAGE_URL": f"http://127.0.0.1:{ports['MC_LOCAL_OBJECT_STORAGE_PORT']}",
-        "MC_PROVIDER_TABLE_DIR": str(
-            find_tree() / "src/mission_control/domain/search/provider_table_data"
-        ),
+        "MC_PROVIDER_TABLE_DIR": str(find_tree() / "src/mission_control/domain/search/table_data"),
         "MC_OBJECT_STORAGE_REGION": "us-east-1",
         "MC_OBJECT_STORAGE_BUCKET": bucket,
         "MC_OBJECT_STORAGE_ACCESS_KEY_FILE": str(key_file),
@@ -733,7 +731,7 @@ def up(fresh: bool) -> int:
     local_env = folder / "local.env"
     env = read_env_file(local_env)
     if "MC_PROVIDER_TABLE_DIR" not in env:
-        directory = tree / "src/mission_control/domain/search/provider_table_data"
+        directory = tree / "src/mission_control/domain/search/table_data"
         env["MC_PROVIDER_TABLE_DIR"] = str(directory)
         write_private(
             local_env,

@@ -10,11 +10,17 @@ case of 2. Each rule has one planted violation under `tests/enforcers/<enforcer>
 Standard library only, so that an enforcer runs before `uv sync`. This file is not an enforcer:
 `list_enforcers` names every file of `tools/quality/` whose name does not start with `_` and whose
 rules need no stack, and both `./dev check` and the runner of the planted violations read that list.
+An enforcer is run by `enforcer_command`, through `_launch.py`: two of them are named as modules of
+the standard library are (`types`, `secrets`), and no script of this folder may put the folder
+first on `sys.path`. Who imports from this folder appends it to `sys.path`; never inserts it.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Iterable
@@ -76,9 +82,56 @@ class Context:
             return False
         return Path(done.stdout.strip()).resolve() == self.root.resolve()
 
+    def choose_base(self) -> str:
+        """The base of 7.3, the one place it is chosen: `--base`; at a gate, the tag of the step
+        before, which the clone must hold; else HEAD (in the hook, the staged files against it)."""
+        if self.base is not None:
+            return self.base
+        if self.step is not None:
+            tag = f"step-{self.step - 1}"
+            if not self.run_git("tag", "--list", tag).strip():
+                raise EnforcerError(
+                    f"the gate of step {self.step} compares with the tag {tag}, which this "
+                    f"clone lacks: the gate of step {self.step - 1} makes it, or "
+                    f"`git fetch origin tag {tag}`"
+                )
+            return tag
+        return "HEAD"
+
+    def read_at(self, base: str, path: str) -> str | None:
+        """A file's text at the base, or None when the base lacks it; the base must be a commit."""
+        self.run_git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+        if not self.run_git("ls-tree", "--name-only", base, "--", path).strip():
+            return None
+        return self.run_git("show", f"{base}:{path}")
+
 
 # An enforcer's rules, as one function from a run's context to the violations it finds.
 ViolationFinder = Callable[[Context], Iterable[Violation]]
+
+
+def enforcer_command(name: str, *arguments: str, python: str = sys.executable) -> list[str]:
+    """The command that runs one enforcer: `python -X utf8 -P _launch.py <name> <arguments>`."""
+    return [python, "-X", "utf8", "-P", str(FOLDER / "_launch.py"), name, *arguments]
+
+
+def run_in_environment(enforcer: str, argv: list[str], needs: str) -> int:
+    """The enforcer again, under the repository's environment (`uv run --no-sync`), for one whose
+    rules import what the standard library lacks (`needs`, a module). Once: the run again carries
+    the marker DEV_ENFORCER_IN_ENVIRONMENT, and lacking the module there too it exits 2."""
+    marker = "DEV_ENFORCER_IN_ENVIRONMENT"
+    if os.environ.get(marker):
+        print(f"{enforcer}: {needs} is missing in the repository's environment too: ./dev setup",
+              file=sys.stderr)  # fmt: skip
+        return 2
+    uv = shutil.which("uv")
+    if uv is None:
+        print(f"{enforcer}: it needs {needs}, and uv is not on PATH: ./dev setup",
+              file=sys.stderr)  # fmt: skip
+        return 2
+    command = [uv, "run", "--no-sync", "--project", str(FOLDER.parents[1]), "python",
+               *enforcer_command(enforcer, *argv, python="python")[1:]]  # fmt: skip
+    return subprocess.run(command, env={**os.environ, marker: "1"}, check=False).returncode
 
 
 def list_enforcers() -> list[str]:
@@ -91,16 +144,30 @@ def list_enforcers() -> list[str]:
     )
 
 
-def parse_arguments(enforcer: str, rules: tuple[str, ...], argv: list[str] | None) -> Context | int:
+def parse_arguments(
+    enforcer: str,
+    rules: tuple[str, ...],
+    argv: list[str] | None,
+    own: Callable[[argparse.ArgumentParser], None] | None = None,
+    taken: dict[str, object] | None = None,
+) -> Context | int:
     """The arguments of 7.3, the one parser of every enforcer: the run's context, or the exit code
     of a run that ends here (0 once `--rules` has printed the rule names, one a line; 2 when the
-    root is not a folder, said on stderr)."""
+    root is not a folder, said on stderr). An enforcer that takes arguments of its own beside 7.3's
+    (`commits`: 7.4's range and `--message-file`) adds them with `own`, and finds their values in
+    `taken`."""
     parser = argparse.ArgumentParser(prog=f"./dev check {enforcer}")
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="the tree to read")
+    if own is not None:
+        own(parser)
+    parser.add_argument(
+        "--root", type=Path, default=FOLDER.parents[1], help="the tree to read (the repository)"
+    )
     parser.add_argument("--base", help="the commit a rule that compares two states compares with")
     parser.add_argument("--step", type=int, help="the step of a gate, for the rules that need one")
     parser.add_argument("--rules", action="store_true", help="print the rule names, one a line")
     args = parser.parse_args(argv)
+    if taken is not None:
+        taken.update(vars(args))
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     if args.rules:
         for rule in rules:
@@ -117,15 +184,21 @@ def run_enforcer(
     rules: tuple[str, ...],
     find_violations: ViolationFinder,
     argv: list[str] | None = None,
+    needs: str | None = None,
 ) -> int:
-    """Run one enforcer: parse the arguments of 7.3, print each violation, return the exit code."""
+    """Run one enforcer: parse the arguments of 7.3, print each violation, return the exit code.
+    With `needs`, a module the standard library lacks, it runs again in the repository's
+    environment when this interpreter lacks that module (`run_in_environment`)."""
     context = parse_arguments(enforcer, rules, argv)
     if isinstance(context, int):
         return context
+    if needs is not None and importlib.util.find_spec(needs) is None:
+        return run_in_environment(enforcer, sys.argv[1:] if argv is None else argv, needs)
     try:
         violations = list(find_violations(context))
     except EnforcerError as error:
-        print(f"{enforcer}: could not run: {error}", file=sys.stderr)
+        # Section 5, "A file that cannot be read": `<enforcer>: <path>: <what is wrong>`.
+        print(f"{enforcer}: {error}", file=sys.stderr)
         return 2
     for violation in violations:
         print(violation.render(enforcer))

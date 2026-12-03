@@ -95,7 +95,7 @@ class SessionActivityRegistrations:
     async def teardown(self, state: SessionState) -> None:
         await self.sessions.teardown(state)
 
-    def activities(self) -> list[Callable]:
+    def activities(self) -> list[Callable[..., Awaitable[object]]]:
         return [
             self.prepare_session,
             self.deliver_plan,

@@ -1,5 +1,5 @@
 {
   "fn": "redact",
-  "text": "xoxb-aaaaaaaaa",
-  "expected": "xoxb-aaaaaaaaa"
+  "text": "xo\u0078b-aaaaaaaaa",
+  "expected": "xo\u0078b-aaaaaaaaa"
 }

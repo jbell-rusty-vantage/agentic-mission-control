@@ -5,11 +5,15 @@ from collections.abc import Callable
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware
+from langchain.agents.middleware.types import AgentState, InputAgentState, OutputAgentState
 from langgraph._internal._runnable import RunnableCallable
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
 from mission_control.application.ports.provider_port import ProviderRefused
+
+# The graph `create_deep_agent` returns with no response format and no context schema.
+type DeepAgentGraph = CompiledStateGraph[AgentState, None, InputAgentState, OutputAgentState]
 
 
 def _names(handler: Callable[..., Any] | None) -> list[str]:
@@ -31,7 +35,7 @@ def _names(handler: Callable[..., Any] | None) -> list[str]:
     raise ProviderRefused("PROVIDER_DRIFT", "stack")
 
 
-def check_stack(graph: CompiledStateGraph, expected: list[str]) -> list[str]:
+def check_stack(graph: DeepAgentGraph, expected: list[str]) -> list[str]:
     nodes = graph.builder.nodes
     node_names = list(dict.fromkeys(name.split(".")[0] for name in nodes if "." in name))
     model_node = nodes["model"].runnable

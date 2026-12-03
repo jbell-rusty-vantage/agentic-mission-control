@@ -1,0 +1,7 @@
+# Defect: a commit of documents alone is queued, and the second pass is woken for nothing.
+base:
+  docs/guide.md: "The guide.\n"
+change:
+  docs/guide.md: "The guide, said better.\n"
+message: "docs: say it better\n\nRefs: MCB-6\n"
+owed: null

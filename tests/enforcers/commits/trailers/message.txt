@@ -1,0 +1,6 @@
+planted: a commit whose Refs names no registered id
+
+The record's registry holds no family ZZZ, so the record's tool refuses this message.
+
+Refs: ZZZ-404
+Decisions: FV-D172

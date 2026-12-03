@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock
 import pytest
 import yaml
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
-from tests.providers.test_scripted_submission import case as graph_case
-from tests.providers.test_scripted_submission import drive
+from tests.conformance.providers.test_scripted_submission import case as graph_case
+from tests.conformance.providers.test_scripted_submission import drive
 
 from mission_control.adapters.providers.deep_agents.mapper import StreamMapper, tool_kind
 from mission_control.domain.record.entry_kinds import ENTRY_KINDS

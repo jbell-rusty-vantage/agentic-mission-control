@@ -19,20 +19,17 @@ with the Waiting enforcer's own reader, `waiting.parse_list` (02's 5.16), and gi
 
 `canon.name` reads the canon's YAML, so it needs PyYAML, which the standard library lacks: run
 under an interpreter without it (as `./dev check` runs every enforcer), this file runs itself
-again in the repository's environment (`uv run --no-sync`), as `contract` runs its check there,
-once: the run again carries the marker IN_ENVIRONMENT, and without PyYAML there too it stops.
+again in the repository's environment, once (`_enforcer.run_in_environment`, which every enforcer
+that needs a module of the environment shares); without PyYAML there too it stops.
 """
 
 from __future__ import annotations
 
 import importlib.util
-import os
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
-from _enforcer import EnforcerError, parse_arguments
+from _enforcer import EnforcerError, parse_arguments, run_in_environment
 from waiting import LIST as WAITING_LIST
 from waiting import parse_list
 
@@ -43,25 +40,6 @@ from names import CanonUnreadable, read_file  # noqa: E402 (tools/canon is not a
 
 ENFORCER = "canon"
 RULES = ("source", "name")
-# Set on the run again under `uv run`, so that a second run without PyYAML stops, not spawns.
-IN_ENVIRONMENT = "DEV_CANON_IN_ENVIRONMENT"
-
-
-def run_in_environment(argv: list[str]) -> int:
-    """This file again, under the repository's environment, which holds PyYAML; once."""
-    if os.environ.get(IN_ENVIRONMENT):
-        print(f"{ENFORCER}: could not run: PyYAML is missing in the repository's environment too: "
-              "./dev setup", file=sys.stderr)  # fmt: skip
-        return 2
-    uv = shutil.which("uv")
-    if uv is None:
-        print(f"{ENFORCER}: could not run: PyYAML is missing and uv is not on PATH: ./dev setup",
-              file=sys.stderr)  # fmt: skip
-        return 2
-    command = [uv, "run", "--no-sync", "--project", str(REPOSITORY), "python", "-X", "utf8",
-               str(Path(__file__).resolve()), *argv]  # fmt: skip
-    env = {**os.environ, IN_ENVIRONMENT: "1"}
-    return subprocess.run(command, env=env, check=False).returncode
 
 
 def read_waiting(root: Path) -> frozenset[str]:
@@ -84,7 +62,7 @@ def main(argv: list[str]) -> int:
     if isinstance(context, int):
         return context
     if importlib.util.find_spec("yaml") is None:
-        return run_in_environment(argv)
+        return run_in_environment(ENFORCER, argv, "yaml")
     from names import name_rule
     from source import check_source
 

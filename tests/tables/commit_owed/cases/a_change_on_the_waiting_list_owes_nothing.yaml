@@ -1,0 +1,31 @@
+# Defect: the first pass does not read the waiting list (the issue: it "reads the waiting list
+# MCB-2 wrote"), so a large change to today's waiting code is queued as owing documents and a test.
+base:
+  tools/quality/waiting.toml: "[[waiting]]\npath = \"src/mission_control/old\"\nstep = 2\nowner = \"none\"\n"
+  src/mission_control/old/rules.py: "VALUE = 0\n"
+  docs/guide.md: "The rules: src/mission_control/old/rules.py.\n"
+change:
+  src/mission_control/old/rules.py: |
+    VALUE = 0
+    ONE = 1
+    TWO = 2
+    THREE = 3
+    FOUR = 4
+    FIVE = 5
+    SIX = 6
+    SEVEN = 7
+    EIGHT = 8
+    NINE = 9
+    TEN = 10
+    ELEVEN = 11
+    TWELVE = 12
+    THIRTEEN = 13
+    FOURTEEN = 14
+    FIFTEEN = 15
+    SIXTEEN = 16
+    SEVENTEEN = 17
+    EIGHTEEN = 18
+    NINETEEN = 19
+    TWENTY = 20
+message: "refactor: today's rules\n\nRefs: MCB-6\n"
+owed: null

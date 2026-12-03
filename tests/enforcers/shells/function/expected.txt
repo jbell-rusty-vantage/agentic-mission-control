@@ -1,0 +1,1 @@
+shells.function: src/mission_control/adapters/temporal/runtime/activities/tick_activity.py:4: count_ticks is 41 lines; a function of the runtime is at most 40

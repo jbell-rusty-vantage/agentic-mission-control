@@ -2,7 +2,7 @@
   "media_type": "text/plain",
   "unit": "a",
   "repeat": 8169,
-  "suffix": " AKIAZZZZZZZZZZZZZZZZ",
+  "suffix": " AKI\u0041ZZZZZZZZZZZZZZZZ",
   "invalid_utf8": false,
   "expected": {
     "is_text": true,

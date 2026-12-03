@@ -348,10 +348,11 @@ def make_pulled(commit: str, date: str, written: list[str], notes: list[str]) ->
 
 
 def check_canon(root: Path) -> tuple[int, str]:
-    """A3 step 8: `./dev check canon` on the tree the pull wrote."""
+    """A3 step 8: `./dev check canon` on the tree the pull wrote, through the enforcers' launcher
+    (`tools/quality/_launch.py`, which no folder of the standard library's names shadows)."""
     done = subprocess.run(
-        [sys.executable, "-X", "utf8", str(REPOSITORY / "tools" / "quality" / "canon.py"),
-         "--root", str(root)],
+        [sys.executable, "-X", "utf8", "-P", str(REPOSITORY / "tools" / "quality" / "_launch.py"),
+         "canon", "--root", str(root)],
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
     )  # fmt: skip
     return done.returncode, done.stdout + done.stderr

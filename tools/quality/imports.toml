@@ -1,11 +1,22 @@
-# The lists the `imports` rules read (specification 02, sections 5.3 and 7.3). Written by MCB-8 with
-# its one entry so far: the CEL library, which enters uv.lock at build step 2 (02, 7.6; R-02-57).
-# The other keys of 5.3 are added by the issue that builds the `imports` enforcer.
+# The lists the `imports` rules read (specification 02, sections 5.3 and 7.3). Written by hand, in
+# the issue that needs a change: the drivers and the applications at build step 1 (MCB-6), the CEL
+# library with MCB-8; 06 confirms the provider's list at build step 2.
+
+# The applications, in snake_case: no identifier or string under src holds one (`imports.application`).
+applications = ["ai_engineer", "biotech"]
 
 [drivers]
-# The import names of the CEL library: only src/mission_control/domain/engine/expressions/ may
-# import them (`imports.cel`).
+# Only src/mission_control/adapters/postgres/ imports the database driver (`imports.driver`).
+postgres = ["asyncpg"]
+# Only src/mission_control/adapters/temporal/ imports Temporal's SDK.
+temporal = ["temporalio"]
+# Only src/mission_control/adapters/storage/ imports the object storage SDK: today's client, kept
+# (FV-D175), with the two packages under it.
+storage = ["aioboto3", "aiobotocore", "botocore"]
+# Only src/mission_control/domain/engine/expressions/ imports the CEL library (`imports.cel`).
 cel = ["cel_expr_python"]
 
+# Only src/mission_control/adapters/providers/deep_agents/ imports these; only
+# bootstrap/work_process.py and adapters/providers/conformance/ import that folder (06; O-02-8).
 [providers.deep_agents]
 packages = ["deepagents", "langchain", "langchain_core", "langgraph", "langchain_openai"]

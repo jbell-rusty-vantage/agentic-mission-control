@@ -1,0 +1,1 @@
+surfaces.parity: .generated/registry.json: show_status: on mcp and in no tool list

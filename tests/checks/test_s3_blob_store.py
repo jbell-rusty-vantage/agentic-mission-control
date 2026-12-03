@@ -1,4 +1,5 @@
-"""The storage SDK can raise an aiohttp payload error after GetObject returns its headers."""
+"""Defect: an aiohttp payload error raised after GetObject returns its headers escapes as
+something other than StoreUnavailable."""
 
 from __future__ import annotations
 

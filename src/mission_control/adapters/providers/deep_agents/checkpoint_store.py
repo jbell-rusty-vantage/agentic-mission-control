@@ -66,7 +66,7 @@ class CheckpointStore:
         return ProviderSaver(self, scope, run_id, unit_address, attempt, session)
 
 
-class ProviderSaver(BaseCheckpointSaver):
+class ProviderSaver(BaseCheckpointSaver[int]):
     def __init__(
         self,
         store: CheckpointStore,

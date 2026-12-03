@@ -648,7 +648,7 @@ def _driver() -> Any:
         raise NotReady(
             "NO_DRIVER",
             "psycopg is not importable in this interpreter",
-            "run `./dev db ...` (it uses `uv run`), or `make install`",
+            "run `./dev db ...` (it uses `uv run`), or `./dev setup`",
         ) from None
     return psycopg
 

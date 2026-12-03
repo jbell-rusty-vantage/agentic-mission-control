@@ -10,9 +10,7 @@ from mission_control.domain.search.provider_table import (
     load_provider_table,
 )
 
-SHIPPED_PROVIDER_TABLE_DIR = (
-    Path(__file__).resolve().parents[2] / "domain/search/provider_table_data"
-)
+SHIPPED_PROVIDER_TABLE_DIR = Path(__file__).resolve().parents[2] / "domain/search/table_data"
 
 
 def read_provider_table(directory: Path) -> ProviderTable:

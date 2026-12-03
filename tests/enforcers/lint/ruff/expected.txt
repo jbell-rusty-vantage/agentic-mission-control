@@ -1,0 +1,1 @@
+lint.ruff: src/mission_control/domain/planted.py: ruff format --check fails

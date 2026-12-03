@@ -93,13 +93,11 @@ async def submit_value(
 
 
 def submit_tool(cfg: StandInConfiguration) -> StructuredTool:
-    async def submit_output(output: str, value: object, stated: dict) -> str:
+    async def submit_output(output: str, value: object, stated: dict[str, JsonValue]) -> str:
         raise RuntimeError("submission dispatched outside its middleware")
 
     declared = [o for o in cfg.outputs if not o.standard]
-    row = files("mission_control.domain.search").joinpath(
-        "provider_table_data/providers/deep_agents.yaml"
-    )
+    row = files("mission_control.domain.search").joinpath("table_data/providers/deep_agents.yaml")
     subset = ProviderSchemaSubset(
         Ref(cfg.provider), frozenset(yaml.safe_load(row.read_bytes())["schema_subset"])
     )

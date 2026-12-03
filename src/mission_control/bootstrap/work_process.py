@@ -50,7 +50,18 @@ PROCESS: ProcessName = "work"
 async def serve(settings: ProcessSettings) -> int:
     from mission_control.adapters.providers.deep_agents.adapter import DeepAgentsAdapter
     from mission_control.adapters.providers.deep_agents.checkpoint_store import CheckpointStore
-    from mission_control.adapters.providers.deep_agents.model_factory import scripted_model_check
+    from mission_control.adapters.providers.deep_agents.model_factory import (
+        ModelSettings,
+        configure,
+        scripted_model_check,
+    )
+
+    configure(
+        ModelSettings(
+            openai_api_key=os.environ.get("OPENAI_API_KEY"),
+            hold_dir=settings.values.get("MC_HOLD_DIR"),
+        )
+    )
 
     registries = release_registries()
     table = configured_table(PROCESS, settings, registries)

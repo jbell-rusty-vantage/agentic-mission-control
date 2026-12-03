@@ -73,20 +73,19 @@ biotech = ["biotech-mission-adapters==0.1.0"]
 dbcontract = ["mission-control-db-contract"]
 # Lint, type-check and test tooling. Installed by default (`uv sync`).
 dev = [
+  "belllabs-record==0.1.4",
   "deptry>=0.25,<1",
   "hypothesis>=6.130,<7",
   "langgraph-checkpoint-conformance==0.0.2",
+  "import-linter>=2.17",
   "mypy>=1.17,<2",
   "prek>=0.5,<1",
   "pytest>=8.4,<9",
   "pytest-asyncio>=1.1,<2",
-  "pytest-cov>=6,<8",
   "pytest-timeout>=2.4,<3",
-  "pytest-xdist>=3.8,<4",
   "ruff>=0.12,<1",
-  "ty>=0.0.85",
 ]
-# Exploration only; opt in with `uv sync --group notebooks` (or `make install-all`).
+# Exploration only; opt in with `uv sync --group notebooks`.
 notebooks = [
   "ipykernel>=7,<8",
   "jupyter>=1.1,<2",
@@ -98,6 +97,8 @@ package = true
 default-groups = ["dev"]
 
 [tool.uv.sources]
+# The record's tool `blr`, for `./dev check commits` (02, O-02-11): the public repository, at a commit.
+belllabs-record = { git = "https://github.com/jbell-rusty-vantage/belllabs-records", rev = "7207e366b2ff1bc8d0d4b4c63e23373e64cf0566" }
 biotech-mission-adapters = { path = "integrations/biotech", editable = true }
 mission-control-db-contract = { path = "packages/mission-control-db-contract", editable = true }
 
@@ -115,35 +116,8 @@ testpaths = ["tests"]
 pythonpath = ["src", "integrations/biotech/src", "."]
 # -ra: summarize every non-passing outcome; strict flags make typos in markers/config fail loudly.
 addopts = "-ra --strict-markers --strict-config"
-# pytest-timeout safety net; live/qualification drills are long but never this long.
+# pytest-timeout safety net. No marker: what a test needs is said by its folder (02, 17.3).
 timeout = 900
-markers = [
-  "block_c_live: live Agent Server Block C qualification drills",
-  "block_c_restart: Block C process-restart prepare/resume phases",
-  "block_c_nn1: Block C N/N+1 compatibility drills",
-  "block_c_nn1_deploy: two-endpoint N/N+1 deployment qualification drills",
-  "psycopg_selector: needs the Windows selector event loop (psycopg async); conftest selects it per item",
-  "common_db: requires MISSION_CONTROL_TEST_ADMIN_DSN (disposable PostgreSQL 17 + pgvector); fails, never skips, when absent",
-]
-
-[tool.coverage.run]
-source = ["mission_control"]
-branch = true
-parallel = true
-
-[tool.coverage.paths]
-source = ["src/mission_control", "*/site-packages/mission_control"]
-
-[tool.coverage.report]
-show_missing = true
-skip_empty = true
-exclude_also = [
-  "if TYPE_CHECKING:",
-  "raise NotImplementedError",
-  "@overload",
-  "^\\s*\\.\\.\\.$",
-  "if __name__ == .__main__.:",
-]
 
 # ---------------------------------------------------------------------------
 # Ruff: linter + formatter (replaces flake8/isort/black/pyupgrade)
@@ -166,6 +140,8 @@ extend-exclude = [
   ".agents",  # vendored skill reference scripts, not project code
   ".venv-wsl",
   ".tmp*",
+  # The planted violations: each breaks one rule on purpose, lint.ruff's a formatting one (02, 18.4).
+  "tests/enforcers/*/**",
 ]
 
 [tool.ruff.format]
@@ -184,10 +160,10 @@ select = [
   # Zero-cost guards (currently clean): string concat, import conventions, logging, slots,
   # banned imports, future annotations, executables, builtin shadowing
   "ISC", "ICN", "G", "LOG", "SLOT", "TID", "FA", "EXE", "A",
-  # Targeted security checks (bandit subset). S608 (SQL built from strings) is deliberately
-  # omitted: adapters compose identifiers, and the postgres tests are the gate for that.
+  # Targeted security checks (bandit subset), with S608, SQL built from strings, on beside
+  # `sql.string` (02, 7.3); the places of tools/quality/sql-allowed.toml are its per-file ignores.
   "S102", "S105", "S106", "S107", "S113", "S301", "S302", "S307", "S324",
-  "S501", "S506", "S508", "S509", "S602", "S604", "S605",
+  "S501", "S506", "S508", "S509", "S602", "S604", "S605", "S608",
 ]
 ignore = [
   "ISC001",  # conflicts with the formatter
@@ -212,6 +188,23 @@ ignore = [
 known-first-party = ["mission_control", "mission_control_db_contract", "biotech_mission_adapters"]
 
 [tool.ruff.lint.per-file-ignores]
+# The places where SQL may be written as a string: tools/quality/sql-allowed.toml's rows, the one
+# list (02, 5.6 and 7.3); tests/checks/test_sql_allowed_places.py holds the two lists equal.
+"packages/mission-control-db-contract/**" = ["S608"]
+"src/mission_control/adapters/postgres/scope.py" = ["S608"]
+"tests/acceptance/test_01_architecture.py" = ["S608"]
+"tests/acceptance/test_02_code_organization_and_build_protocol.py" = ["S608"]
+"tests/checks/test_sql_statement_structure.py" = ["S608"]
+"tools/dev/stack.py" = ["S608"]
+"tools/dev/planes.py" = ["S608"]
+"tests/acceptance/launch_sql_parity.py" = ["S608"]
+"tests/acceptance/test_04_launch.py" = ["S608"]
+"tests/acceptance/launch_start_walks.py" = ["S608"]
+"tests/acceptance/test_07_record.py" = ["S608"]
+"tests/acceptance/test_05_engine.py" = ["S608"]
+"tests/acceptance/session_history_walk.py" = ["S608"]
+"tests/acceptance/check_result_database.py" = ["S608"]
+"tests/checks/test_execution_state_boundary.py" = ["S608"]
 # Tests: stdout in live drills, fake credentials, fixture-level globals and probe classes.
 "tests/**" = ["T201", "S105", "S106", "S107", "RUF012"]
 "integrations/biotech/tests/**" = ["T201", "S105", "S106", "S107", "RUF012"]
@@ -220,9 +213,8 @@ known-first-party = ["mission_control", "mission_control_db_contract", "biotech_
 "scripts/**" = ["T201"]
 "tools/**" = ["T201"]
 "docs/tools/**" = ["T201"]
-"docs/specs/**" = ["T201", "E501"]
 # Generated by mc-db-contract from the reads, whose own SQL lines may be long (02, section 8).
-"src/mission_control/adapters/postgres/wrappers/**" = ["E501"]
+"src/mission_control/adapters/postgres/wrappers/**" = ["E501", "S608"]
 "packages/mission-control-db-contract/generated/**" = ["E501"]
 "packages/*/scripts/**" = ["T201"]
 "packages/*/seeds/**" = ["T201"]
@@ -239,7 +231,8 @@ known-first-party = ["mission_control", "mission_control_db_contract", "biotech_
 "tests/unit/control_plane/test_digest_set_order_guard.py" = ["E501"]
 
 # ---------------------------------------------------------------------------
-# mypy: the authoritative type gate (slow, thorough)
+# mypy: the type checker `types.check` runs, with `--strict`, on the files off the waiting list
+# (02, 7.3); this configuration is the root's, which it reads beside the flag.
 # ---------------------------------------------------------------------------
 
 [tool.mypy]
@@ -273,34 +266,96 @@ module = "deepagents.middleware.async_subagents"
 implicit_reexport = true
 
 # ---------------------------------------------------------------------------
-# ty: Astral's Rust type checker. Seconds instead of minutes; editor + pre-commit feedback.
-# mypy remains the gate, so rules that still misfire on LangGraph generics and dataclass
-# default factories are visible as warnings rather than failures.
+# import-linter: the contracts of the `imports` rules (02, 7.1 and 7.3), one for each rule that is a
+# rule of the import graph, its `id` the rule's name. `./dev check imports` checks them on the tree
+# of `--root` and words each broken import as 7.3's line; `lint-imports` here checks the repository.
+# Their types (tools/quality/_contracts.py) judge only the imports of the files off the waiting list,
+# read from the tree's tools/quality/waiting.toml at each run; `imports.api`, `imports.scheduler`
+# and `imports.application` are the enforcer's own reading (02's build question 50).
 # ---------------------------------------------------------------------------
 
-[tool.ty.environment]
-python = ".venv"
-python-version = "3.12"
-root = ["src"]
+[tool.importlinter]
+root_packages = ["mission_control"]
+include_external_packages = true
+contract_types = [
+  "layers_off_the_list: tools.quality._contracts.LayersOffTheList",
+  "forbidden_off_the_list: tools.quality._contracts.ForbiddenOffTheList",
+  "confined: tools.quality._contracts.ConfinedContract",
+  "provider: tools.quality._contracts.ProviderContract",
+  "workflow: tools.quality._contracts.WorkflowContract",
+]
 
-[tool.ty.src]
-include = ["src"]
+# A layer imports none after it; today's sixth top-level package, `contracts`, is the domain's.
+[[tool.importlinter.contracts]]
+id = "layer"
+name = "imports.layer: a layer imports none after it (R-02-7)"
+type = "layers_off_the_list"
+containers = ["mission_control"]
+layers = ["(bootstrap)", "(interfaces)", "(adapters)", "(application)", "(domain) : (contracts)"]
 
-[tool.ty.terminal]
-# Warnings stay visible but only error-level diagnostics fail the command (hook, make check).
-error-on-warning = false
+# A driver or an SDK is imported only in its one folder; the packages are imports.toml's lists.
+[[tool.importlinter.contracts]]
+id = "driver"
+name = "imports.driver: a driver or an SDK is imported only in its one folder (R-02-9)"
+type = "confined"
+data = "tools/quality/imports.toml"
+homes = [
+  "drivers.postgres -> mission_control.adapters.postgres",
+  "drivers.temporal -> mission_control.adapters.temporal",
+  "drivers.storage -> mission_control.adapters.storage",
+  "providers.*.packages -> mission_control.adapters.providers.*",
+  "services.*.packages -> mission_control.adapters.services.*",
+]
 
-[tool.ty.rules]
-# Known false-positive classes in ty 0.0.85 on this codebase (LangGraph StateGraph generics,
-# `object`-typed kwargs, `field(default_factory=frozenset)`); ~230 hits, all accepted by mypy.
-invalid-argument-type = "ignore"
-invalid-assignment = "ignore"
-# typeshed deprecation of `-> AsyncIterator` under @asynccontextmanager; mypy accepts the pattern.
-deprecated = "ignore"
-# Small residue worth seeing but not blocking.
-invalid-return-type = "warn"
-call-non-callable = "warn"
-unsupported-operator = "warn"
+# A provider adapter is imported only by the work process, the conformance suite and its own files;
+# and today's packages of the other providers, while they wait, by no file off the waiting list
+# (R-02-13: composed by no entry point; 17.2, "The provider packages").
+[[tool.importlinter.contracts]]
+id = "provider"
+name = "imports.provider: a provider adapter is composed by the work process alone (R-02-9, R-02-13)"
+type = "provider"
+adapters = "mission_control.adapters.providers"
+shared = ["mission_control.adapters.providers.conformance"]
+importers = ["mission_control.bootstrap.work_process", "mission_control.adapters.providers.conformance"]
+today_providers = [
+  "mission_control.adapters.agent_server",
+  "mission_control.adapters.anthropic_managed",
+  "mission_control.adapters.claude",
+  "mission_control.adapters.codex",
+  "mission_control.adapters.cursor",
+  "mission_control.adapters.openai_agents",
+  "mission_control.adapters.remote_session",
+]
+
+# A workflow imports nothing of application/ nor of adapters/ but the Temporal runtime and the one
+# function the API's starter shares with the workflows (05).
+[[tool.importlinter.contracts]]
+id = "workflow"
+name = "imports.workflow: a workflow imports the runtime alone (01's R-01-64)"
+type = "workflow"
+workflows = "mission_control.adapters.temporal.runtime.workflows"
+forbidden_modules = ["mission_control.application", "mission_control.adapters"]
+allowed_modules = ["mission_control.adapters.temporal.runtime"]
+allowed_names = ["mission_control.adapters.temporal.run_starter: build_search_attributes"]
+
+# The CEL library is imported only by the Expression evaluator.
+[[tool.importlinter.contracts]]
+id = "cel"
+name = "imports.cel: the CEL library is imported only in domain/engine/expressions (R-02-57)"
+type = "confined"
+data = "tools/quality/imports.toml"
+homes = ["drivers.cel -> mission_control.domain.engine.expressions"]
+
+# The contract package is imported only by the installer.
+[[tool.importlinter.contracts]]
+id = "contract"
+name = "imports.contract: the contract package is imported only by the installer (R-02-2)"
+type = "forbidden_off_the_list"
+source_modules = ["mission_control"]
+forbidden_modules = ["mission_control_db_contract"]
+ignore_imports = ["mission_control.bootstrap.install -> mission_control_db_contract"]
+allow_indirect_imports = true
+unmatched_ignore_imports_alerting = "none"
 
 # ---------------------------------------------------------------------------
 # deptry: declared-vs-imported dependency drift

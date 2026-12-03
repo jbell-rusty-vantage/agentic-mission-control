@@ -7,8 +7,12 @@ from pathlib import Path
 import pytest
 from langchain_core.messages import AIMessage, message_chunk_to_message
 
+from mission_control.adapters.providers.deep_agents import model_factory as model_factory_module
 from mission_control.adapters.providers.deep_agents import scripted_model
-from mission_control.adapters.providers.deep_agents.model_factory import model_factory
+from mission_control.adapters.providers.deep_agents.model_factory import (
+    ModelSettings,
+    model_factory,
+)
 from mission_control.application.ports.provider_port import ProviderRefused
 
 
@@ -17,13 +21,15 @@ from mission_control.application.ports.provider_port import ProviderRefused
 )
 def test_case(path, monkeypatch):
     case = json.loads(path.read_bytes())
-    monkeypatch.delenv("MC_HOLD_DIR", raising=False)
+    monkeypatch.setattr(model_factory_module, "SETTINGS", ModelSettings())
     monkeypatch.setattr(
         scripted_model, "get_config", lambda: {"configurable": {"thread_id": "thread-1"}}
     )
 
     def check():
-        monkeypatch.setenv("OPENAI_API_KEY", "synthetic-test-key")
+        monkeypatch.setattr(
+            model_factory_module, "SETTINGS", ModelSettings(openai_api_key="synthetic-test-key")
+        )
         model = model_factory(case["body"], "scan", case.get("production", False))
         if "vendor_name" in case:
             try:
@@ -51,8 +57,8 @@ def test_case(path, monkeypatch):
                 assert model._chunks([]).__next__().text == "done"
             return
         if "end" in case:
-            from tests.providers.test_scripted_submission import case as session_case
-            from tests.providers.test_scripted_submission import drive
+            from tests.conformance.providers.test_scripted_submission import case as session_case
+            from tests.conformance.providers.test_scripted_submission import drive
 
             c = session_case([], body=case["body"])
             _, result = asyncio.run(drive(c))

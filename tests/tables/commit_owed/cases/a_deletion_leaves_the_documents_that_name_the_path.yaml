@@ -1,0 +1,16 @@
+# Defect: a deleted file that a living document still names is not reported.
+base:
+  .sdlc/modules.json: "[]\n"
+  src/mission_control/domain/rules/gone.py: "VALUE = 1\n"
+  docs/guide.md: "Read src/mission_control/domain/rules/gone.py first.\n"
+change:
+  src/mission_control/domain/rules/gone.py: null
+message: "refactor: delete the rules\n\nRefs: MCB-6\n"
+owed:
+  stale_references:
+  - document: docs/guide.md
+    line: 1
+    path: src/mission_control/domain/rules/gone.py
+    now: null
+    what: deleted
+  regenerate: ["./dev docs"]

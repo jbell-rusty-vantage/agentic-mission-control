@@ -1,0 +1,4 @@
+[[allowed]]
+path = "src/mission_control/adapters/postgres/scope.py"
+reason = "The transaction, the binding and the call of a function by name"
+specification = "01-architecture section 7.7"

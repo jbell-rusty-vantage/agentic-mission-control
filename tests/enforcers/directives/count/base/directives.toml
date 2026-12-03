@@ -1,0 +1,9 @@
+[[directive]]
+id = "SD-26"
+rule = "Mission Control's database is written only through functions the contract package owns"
+paths = ["src/mission_control/**"]
+enforcer_kind = "lint"
+enforcer = "./dev check sql"
+test = "tests/enforcers/sql/string"
+state = "enforced"
+waiver = ""

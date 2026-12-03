@@ -1,4 +1,4 @@
-"""03 §18.5. The read and a comparison draft agree for each provider in the same table."""
+"""Defect: `fit` and a comparison draft disagree for a provider of the same table (03 §18.5)."""
 
 from copy import deepcopy
 from pathlib import Path

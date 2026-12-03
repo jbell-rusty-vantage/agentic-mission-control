@@ -1,4 +1,4 @@
-"""SD-52: splitting out the built authoring path must preserve the hold on new application files."""
+"""Defect: splitting out the built authoring path drops SD-52's hold on new application files."""
 
 import subprocess
 import tomllib

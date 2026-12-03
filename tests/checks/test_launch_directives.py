@@ -1,4 +1,4 @@
-"""Regression checks for the parts of the owner directives reached by the launch build."""
+"""Defect: the launch build breaks a part of the owner directives it reaches."""
 
 import ast
 import json

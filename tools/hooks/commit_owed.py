@@ -17,12 +17,12 @@ swallowed and the exit status is 0.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import re
 import subprocess
 import sys
-import tomllib
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -49,7 +49,7 @@ GENERATED = (
     "uv.lock",
     "skills-lock.json",
     "docs/CODE-MAP.md",
-    "docs/knowledge/index.md",
+    "skills/mission-control/entries.json",
     ".agents/skills/",
     ".claude/skills/",
     "canon/",
@@ -164,29 +164,18 @@ def read_changes(repo: Path, commit: str) -> list[Change]:
 
 
 def waiting_paths(repo: Path) -> list[str]:
-    """Every `path` of `tools/quality/waiting.toml`, where the build has written one."""
+    """Every `path` of `tools/quality/waiting.toml`, where the build has written one, read by the
+    Waiting enforcer's own reader (standard library only, as a hook needs). A list it refuses
+    raises, so that the first pass writes nothing rather than take every path as off the list."""
     file = repo / "tools" / "quality" / "waiting.toml"
     if not file.is_file():
         return []
-    try:
-        data = tomllib.loads(file.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError):
-        return []
-    found: list[str] = []
-
-    def walk(node: object) -> None:
-        if isinstance(node, dict):
-            for key, value in node.items():
-                if key == "path" and isinstance(value, str):
-                    found.append(value.rstrip("/"))
-                else:
-                    walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    walk(data)
-    return found
+    quality = Path(__file__).resolve().parents[2] / "tools" / "quality"  # the hook's own reader
+    if str(quality) not in sys.path:
+        sys.path.append(str(quality))  # after the standard library (tools/quality/_launch.py)
+    waiting = importlib.import_module("waiting")
+    entries = waiting.parse_list(file.read_text(encoding="utf-8"), "tools/quality/waiting.toml")
+    return [entry.path.rstrip("/") for entry in entries]
 
 
 def is_waiting(path: str, waiting: list[str]) -> bool:
@@ -310,9 +299,11 @@ def classify(repo: Path, commit: str) -> Owed | None:
         if guide:
             guides.setdefault(guide, []).append(f"{change.status} {change.path}")
     owed.module_guides = [{"guide": g, "changes": c[:12]} for g, c in sorted(guides.items())]
+    # A home gained, moved or lost changes the code map, which `./dev docs` writes from
+    # `.sdlc/modules.json` (02, 5.2 and 7.4).
     mapped = [c for c in structural if c.path.startswith(("src/", "packages/"))]
-    if mapped and (repo / "docs" / "tools" / "agents_docs_index.py").is_file():
-        owed.regenerate = ["python docs/tools/agents_docs_index.py"]
+    if mapped and (repo / ".sdlc" / "modules.json").is_file():
+        owed.regenerate = ["./dev docs"]
 
     product = [c for c in code if c.path.startswith(("src/", "packages/"))]
     weight = sum(c.lines for c in product if c.status != "D")
@@ -363,13 +354,16 @@ def owed_file(repo: Path, sha: str) -> Path:
     return queue_dir(repo) / f"{sha[:12]}.json"
 
 
-def write_owed(repo: Path, owed: Owed) -> Path:
+def write_owed(repo: Path, owed: Owed, *, dispatch: dict | None = None) -> Path:
     target = owed_file(repo, owed.commit)
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():  # classified already, by the Git hook or by the fallback
         return target
     partial = target.with_suffix(".json.partial")
-    partial.write_text(json.dumps(asdict(owed), indent=2) + "\n", encoding="utf-8", newline="\n")
+    data = asdict(owed)
+    if dispatch:
+        data["dispatch"] = dispatch
+    partial.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
     partial.replace(target)
     return target
 
@@ -387,6 +381,7 @@ def repo_root(start: Path) -> Path | None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--commit", default="HEAD")
+    parser.add_argument("--post-commit", action="store_true", help="dispatch the harness reviewer")
     parser.add_argument("--print", action="store_true", dest="show")
     args = parser.parse_args(argv)
     try:
@@ -401,7 +396,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.show:
             sys.stdout.write(json.dumps(asdict(owed), indent=2) + "\n")
             return 0
-        target = write_owed(repo, owed)
+        backend = os.environ.get("DEV_SECOND_PASS_BACKEND")
+        session = os.environ.get("CODEX_THREAD_ID")
+        dispatch = None
+        if backend and backend not in ("codex", "claude"):
+            sys.stderr.write(f"commit_owed: unknown DEV_SECOND_PASS_BACKEND: {backend}\n")
+            backend = None
+            session = None
+        if args.post_commit and session and not os.environ.get("CLAUDECODE"):
+            dispatch = {"session": session, "backend": backend or "codex"}
+        target = write_owed(repo, owed, dispatch=dispatch)
         count = (
             len(owed.stale_references)
             + len(owed.changed_references)
@@ -410,6 +414,16 @@ def main(argv: list[str] | None = None) -> int:
             + (1 if owed.tests else 0)
         )
         sys.stdout.write(f"owed after {owed.commit[:12]}: {count} item(s), written to {target}\n")
+        if (
+            args.post_commit
+            and backend
+            and not (
+                dispatch or os.environ.get("CLAUDECODE") or os.environ.get("DEV_SECOND_PASS_CHILD")
+            )
+        ):
+            import second_pass
+
+            second_pass.start_runner(repo, backend, owed.commit)
     except Exception as error:  # a hook must never fail a commit
         sys.stderr.write(f"commit_owed: {type(error).__name__}: {error}\n")
     return 0

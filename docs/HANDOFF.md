@@ -278,23 +278,49 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 **MCB-6** (every enforcer with its planted violation, the build protocol's commands and CI), then **MCB-7**, the gate of
 step 1, which must rule on what MCB-3 left at step 1 (its section above; 01's build questions 24, 34, 45). **MCB-9** (the
 pure rules of launch, the engine, the Provider table and the record) stands on what is built and may run beside MCB-6;
-**MCB-10** stands on MCB-3, MCB-5, MCB-8 and MCB-9. What each closed issue leaves is in its section above. For MCB-6 in
-particular:
-
-- `./dev docs`: the three canon generators (`machines.write_tables`, `cards.write_feature_keys`,
-  `retired.write_retired_names`), `./dev why --page docs/provenance.md`, `--root`, 00's AC-1 and AC-4; the registry's
-  snapshot `.generated/registry.json` (today written by a script in the ledger, `MCB-3/`) and `--snapshot`;
-  `skills/mission-control/entries.json` (01's AC-14); the directives block of `AGENTS.md` and its baseline
-  (`directives.toml`: 15 rows `unenforced`).
-- The enforcers that hold what step 1 built: `imports.*` (the scheduler loads nothing of `adapters/storage/`),
-  `sql.setting`, `surfaces.ceilings` (the caller of `check_ceilings`), `commits.trailers` (replaces `trace.py check`),
-  `shells.generated`; `imports.toml`'s required tables (only `[drivers].cel` today).
-- Redis still in `docker-compose.yml` and `.env.example`; `.sdlc/modules.json` still says "make preflight" and lacks the
-  Expression evaluator.
+**MCB-10** stands on MCB-3, MCB-5, MCB-8 and MCB-9. What each closed issue leaves is in its section above. What
+MCB-3 left to MCB-6 (`./dev docs` and its generators, the snapshot, `entries.json`, the directives block, the
+enforcers of step 1, `.sdlc/modules.json`, Redis in `docker-compose.yml`) is built in MCB-6's working tree, above;
+`REDIS_PORT` in `.env.example` is the operator's to remove.
 
 ## For John
 
-1. **Build questions to confirm or refuse**: 01's entries 2 to 46 (MCB-3), 03's from entry 10 and 02's entry 27 (MCB-8),
+**O-02-11.** Specify the CI-accessible install source and immutable version for Bell Labs Record
+(`blr`). The sibling installation accepted a valid ordinary commit and rejected an unregistered
+family through the installed hook. The range check named the invalid commit after it was planted
+in disposable history. Fresh-clone AC-1 still fails at the missing locked executable. The
+`commits` job and the `check` job's commit-trailer plant need that executable on the runner.
+
+0. **MCB-6's closure blocker (02's build question 28, ruled 2026-12-01: "Keep the directives as specified and
+   record any remaining closure blocker").** SD-173 (`src/mission_control/**`) and SD-39
+   (`src/mission_control/interfaces/mcp/**`) stay unenforced, as 01's 16.2 gives them until build steps 2 and 5.
+   `directives.touched` (02, A7 rule 6) refuses any commit that changes a path they govern while they are. MCB-6
+   must change files under `src/` to pass its own enforcers on the head (build question 30: `install.py`'s driver,
+   the binders' `Dispatcher`, `missionctl.py`'s 300 lines), so its change cannot be committed on `main` until one of
+   those rows is enforced or waived by its owner's issue. 17.3's deletion of the 28 module guides `src/**/AGENTS.md`
+   is a change under `src/` as well, and meets SD-1 (`adapters/temporal/`) and SD-52 (`application/`) beside them.
+   The same holds for MCB-9 and MCB-10, whose code is under `src/`. No hook is bypassed and no base changed to pass
+   it.
+0a. **The retrieval bench (02's build question 49).** 17.3 keeps it and moves it to `tools/search/`, but its 84
+   cases name the concept pages and module guides 17.3 deletes, so it measures nothing now. The search's check is
+   new: seven known questions in `tools/search/cases/questions.yaml`. Delete the bench, or keep it as a measure?
+0b. **Step 1's gate, line 2, will fail on MCB-8's three pending compiler cases** (`pytest.skip` in
+   `tests/tables/compiler/test_compiler_table.py:818`, waiting on 17's `links` fragment and 21's template slot).
+   A8's search 3 makes a skipped test under `tests` a hit, and AC-12's walk, which sweeps from `step-0` as 18.3
+   says, fails its step 3 on them too (02's build question 48, rewritten). They pass when 17 and 21 give their
+   fragments, or by your ruling; MCB-7 cannot pass line 2 until then.
+0d. **A form for a connection URL that carries a password (round 1's testing-1-12).** It would match 11 strings in
+   7 tracked files, among them `.env.example` and `experiments/knowledge_loop/aieng_stagegraph.py` (on the
+   waiting list), which the lead did not read. Whether the experiment's value is a real credential is yours to
+   look at; the pattern waits so that the head does not go red on dummy values.
+0e. **What MCB-6's three rounds of review left open (A9 step 6)**: the smaller findings of clean code and testing,
+   each with its line in the ledger's `claude/build/MCB-6/dispositions.md` ("Round 3" and "After round 3"). The
+   larger ones were built after the rounds and need no ruling: import-linter's contracts (02's entry 50), the
+   search index (49), a waiting module untyped for its callers (54), `imports.provider`'s second half (55),
+   the gate brief's own step specifications, and MCB-3's leftovers (Redis out of `docker-compose.yml`; the dead
+   `scripts/socketio_smoke.py` out of `.agents/error-solutions/`; the obsolete `REDIS_PORT` assignment
+   removed from `.env.example`).
+1. **Build questions to confirm or refuse**: 02's entries 28 to 55 (MCB-6), 01's entries 2 to 46 (MCB-3), 03's from entry 10 and 02's entry 27 (MCB-8),
    each a builder's reading or a conflict the reviews found. Among them, for step 1's gate (MCB-7): seven step-1 waiting
    entries of 01 whose importers belong to later steps, `bootstrap/settings.py` (step 2, readers to step 6), and today's
    scope helpers, which still set `mc.tenant_id` for 25 waiting callers.

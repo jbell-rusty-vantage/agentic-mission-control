@@ -37,7 +37,6 @@ import warnings
 from collections.abc import Mapping
 from pathlib import Path
 
-import asyncpg
 import psycopg
 
 from mission_control.adapters.local.installation_seed import (
@@ -53,8 +52,13 @@ from mission_control.adapters.local.local_issuer_keys import (
 from mission_control.adapters.local.local_issuer_keys import (
     mint_credential as sign_credential,
 )
+from mission_control.adapters.local.missionctl_profile import profile_path
 from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
-from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.adapters.postgres.scope import (
+    DATABASE_REFUSALS,
+    AsyncpgLoginPool,
+    read_sqlstate,
+)
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.edge.edge_codes import edge_refusal
 from mission_control.application.edge.startup import (
@@ -74,7 +78,6 @@ from mission_control.bootstrap.serving import (
 from mission_control.domain.launch.launch_ids import agent_principal_id_for, engine_principal_id_for
 from mission_control.domain.surface.edge_types import PrincipalId, PrincipalKind
 from mission_control.domain.surface.operation_registry import version_text, version_triple
-from mission_control.interfaces.cli.missionctl import profile_path
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 from mission_control_db_contract import SchemaVersionError, install, installer_lock
 from mission_control_db_contract.install import list_versions, read_held_version
@@ -128,7 +131,7 @@ def read_seed(path: Path, installation: str) -> SeedFile:
 
 def choose_version() -> str:
     """The highest version the contract package holds inside the range this release serves."""
-    served = []
+    served: list[str] = []
     for text in list_versions():
         version = version_triple(text)
         if version is not None and CONTRACT_MIN <= version < CONTRACT_BELOW:
@@ -190,8 +193,8 @@ async def create_tenant(settings: ProcessSettings, seed: SeedFile) -> None:
             "service",
             "service:engine",
         )
-    except asyncpg.PostgresError as error:
-        if getattr(error, "sqlstate", None) == TENANT_ID_TAKEN:
+    except DATABASE_REFUSALS as error:
+        if read_sqlstate(error) == TENANT_ID_TAKEN:
             held = f"{seed.tenant_id} for another application or slug"
             named = str(seed.tenant_id)
             raise refuse("installation_mismatch", named=named, held=held) from None
@@ -246,9 +249,9 @@ async def put_principal(
         await functions.put_principal(
             pool, principal, seed.tenant_id, kind, settings.issuer, subject, None
         )
-    except asyncpg.PostgresError as error:
+    except DATABASE_REFUSALS as error:
         message = getattr(error, "message", None)
-        if getattr(error, "sqlstate", None) == "MC499" and message in {
+        if read_sqlstate(error) == "MC499" and message in {
             "principal_id_taken",
             "principal_subject_taken",
             "tenant_unknown",

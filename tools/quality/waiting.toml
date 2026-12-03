@@ -58,11 +58,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = ".sdlc/fixtures"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "CLAUDE.md"
 step = 2
 owner = "none"
@@ -71,16 +66,6 @@ owner = "none"
 path = "Dockerfile.schema-experiment"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "GLOSSARY.md"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "Makefile"
-step = 1
-owner = "02"
 
 [[waiting]]
 path = "README.md"
@@ -228,11 +213,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "docs/adr"
-step = 1
-owner = "none"
-
-[[waiting]]
 path = "docs/agents/documentation-surfaces.md"
 step = 2
 owner = "none"
@@ -241,11 +221,6 @@ owner = "none"
 path = "docs/agents/domain.md"
 step = 1
 owner = "02"
-
-[[waiting]]
-path = "docs/agents/index-notes.toml"
-step = 2
-owner = "none"
 
 [[waiting]]
 path = "docs/agents/issue-tracker.md"
@@ -273,17 +248,7 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "docs/knowledge"
-step = 1
-owner = "none"
-
-[[waiting]]
 path = "docs/organization"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "docs/qualification"
 step = 2
 owner = "none"
 
@@ -291,46 +256,6 @@ owner = "none"
 path = "docs/research"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "docs/specs"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "docs/tools/bench_retrieval.py"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "docs/tools/check_docs.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "docs/tools/check_links.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "docs/tools/okf_frontmatter.py"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "docs/tools/program_ledger.py"
-step = 1
-owner = "none"
-
-[[waiting]]
-path = "docs/tools/trace.py"
-step = 1
-owner = "00"
-
-[[waiting]]
-path = "docs/tools/validate_okf.py"
-step = 1
-owner = "02"
 
 [[waiting]]
 path = "envkits"
@@ -408,22 +333,12 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "scripts/dev/check_matt_pocock_skills.py"
-step = 1
-owner = "02"
-
-[[waiting]]
 path = "scripts/dev/clean_caches.py"
 step = 1
 owner = "02"
 
 [[waiting]]
 path = "scripts/dev/link_claude_skills.py"
-step = 1
-owner = "02"
-
-[[waiting]]
-path = "scripts/dev/make_help.py"
 step = 1
 owner = "02"
 
@@ -888,22 +803,12 @@ step = 14
 owner = "02"
 
 [[waiting]]
-path = "src/mission_control/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/__init__.py"
 step = 2
 owner = "none"
 
 [[waiting]]
 path = "src/mission_control/__main__.py"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/adapters/AGENTS.md"
 step = 2
 owner = "none"
 
@@ -939,11 +844,6 @@ owner = "01"
 
 [[waiting]]
 path = "src/mission_control/adapters/auth/provider_oidc.py"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/adapters/capabilities/AGENTS.md"
 step = 2
 owner = "none"
 
@@ -1015,11 +915,6 @@ owner = "06"
 [[waiting]]
 path = "src/mission_control/adapters/cursor"
 step = 12
-owner = "06"
-
-[[waiting]]
-path = "src/mission_control/adapters/deep_agents/AGENTS.md"
-step = 2
 owner = "06"
 
 [[waiting]]
@@ -1280,11 +1175,6 @@ owner = "none"
 
 [[waiting]]
 path = "src/mission_control/adapters/outputs"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/adapters/postgres/AGENTS.md"
 step = 2
 owner = "none"
 
@@ -3397,11 +3287,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/bootstrap/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/bootstrap/__init__.py"
 step = 2
 owner = "none"
@@ -3622,11 +3507,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/contracts/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/contracts/__init__.py"
 step = 2
 owner = "none"
@@ -3732,22 +3612,12 @@ step = 2
 owner = "03"
 
 [[waiting]]
-path = "src/mission_control/domain/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/domain/__init__.py"
 step = 2
 owner = "none"
 
 [[waiting]]
 path = "src/mission_control/domain/agentic_components"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/domain/authoring/AGENTS.md"
 step = 2
 owner = "none"
 
@@ -4003,11 +3873,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/domain/execution/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/domain/execution/__init__.py"
 step = 2
 owner = "none"
@@ -4165,11 +4030,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/domain/frames/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/domain/frames/__init__.py"
 step = 2
 owner = "none"
@@ -4261,11 +4121,6 @@ owner = "05"
 
 [[waiting]]
 path = "src/mission_control/domain/prerequisites"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/domain/programs/AGENTS.md"
 step = 2
 owner = "none"
 
@@ -4406,17 +4261,7 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/interfaces/AGENTS.md"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "src/mission_control/interfaces/__init__.py"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/interfaces/cli/AGENTS.md"
 step = 2
 owner = "none"
 
@@ -4467,11 +4312,6 @@ owner = "none"
 
 [[waiting]]
 path = "src/mission_control/interfaces/cli/wizard_library.sh"
-step = 2
-owner = "none"
-
-[[waiting]]
-path = "src/mission_control/interfaces/http/AGENTS.md"
 step = 2
 owner = "none"
 

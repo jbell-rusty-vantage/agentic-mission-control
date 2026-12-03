@@ -1,0 +1,1 @@
+directives.guide: AGENTS.md: the directives block is not the table of directives.toml; ./dev docs

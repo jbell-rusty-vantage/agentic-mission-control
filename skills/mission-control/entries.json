@@ -1,0 +1,64 @@
+{
+  "entries": [
+    {
+      "name": "check",
+      "summary": "Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock.",
+      "command_line": "missionctl check <manifest>"
+    },
+    {
+      "name": "fit",
+      "summary": "Judge one stage of a draft against every provider, with the refusals compile would give on each.",
+      "command_line": "missionctl fit --stage <stage> <manifest>"
+    },
+    {
+      "name": "list_units",
+      "summary": "List a run's units in address order with status, wait reason, release result and seven times.",
+      "command_line": "missionctl list_units --run-id <run_id>"
+    },
+    {
+      "name": "revoke_approval",
+      "summary": "Revoke an approval you or another person gave, so that it lets nothing start.",
+      "command_line": "missionctl revoke_approval --approval-id <approval_id>"
+    },
+    {
+      "name": "revoke_principal",
+      "summary": "Revokes a principal of your tenant; its credentials are refused from the next request.",
+      "command_line": "missionctl revoke_principal --principal-id <principal_id>"
+    },
+    {
+      "name": "show_approval",
+      "summary": "Show an approval's state, its short code and the link a person opens to answer it.",
+      "command_line": "missionctl show_approval --approval-id <approval_id>"
+    },
+    {
+      "name": "show_launch_plan",
+      "summary": "Show the launch plan of a sealed run, whole or by section.",
+      "command_line": "missionctl show_launch_plan --run-id <run_id>"
+    },
+    {
+      "name": "show_run",
+      "summary": "Show a run's status, result, unit counts by status and wait reason, and its last tick.",
+      "command_line": "missionctl show_run --run-id <run_id>"
+    },
+    {
+      "name": "show_status",
+      "summary": "Report this Mission Control's release, the oldest client it serves, and which stores it can reach.",
+      "command_line": "missionctl show_status"
+    },
+    {
+      "name": "start",
+      "summary": "Start a sealed run whose launch is approved; the reply says what let it through.",
+      "command_line": "missionctl start --run-id <run_id>"
+    },
+    {
+      "name": "submit",
+      "summary": "Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer.",
+      "command_line": "missionctl submit --workflow-id <workflow_id> --lock-hash <lock_hash> <manifest>"
+    },
+    {
+      "name": "validate",
+      "summary": "Check a workflow manifest's schema, references and expressions without the catalog. Returns refusals, open items and what was not checked.",
+      "command_line": "missionctl validate <manifest>"
+    }
+  ]
+}

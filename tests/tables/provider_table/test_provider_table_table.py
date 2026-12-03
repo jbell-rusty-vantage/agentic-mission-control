@@ -12,7 +12,7 @@ from mission_control.domain.search import provider_table
 from mission_control.domain.search.provider_table import ProviderTableError, load_provider_table
 
 CASES = Path(__file__).parent / "cases"
-DATA = Path(provider_table.__file__).parent / "provider_table_data"
+DATA = Path(provider_table.__file__).parent / "table_data"
 CASES_IN_ORDER = sorted((*CASES.glob("load/*.json"), *CASES.glob("version/*.json")))
 
 

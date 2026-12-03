@@ -1,0 +1,1 @@
+names.module: src/mission_control/application/launch/launch_gate.py: covered by no entry of .sdlc/modules.json

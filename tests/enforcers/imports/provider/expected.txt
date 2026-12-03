@@ -1,0 +1,1 @@
+imports.provider: src/mission_control/adapters/temporal/runtime/activities/run_agent.py:3: a provider adapter is imported outside bootstrap/work_process.py and adapters/providers/conformance/

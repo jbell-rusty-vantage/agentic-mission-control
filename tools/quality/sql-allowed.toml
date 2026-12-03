@@ -1,3 +1,8 @@
+# The places where a SQL statement may be written as a string (specification 02, sections 5.6 and
+# 7.3; R-02-31). Each row: `path` (a file, or a folder written with a final `/`), `reason` and the
+# `specification` section that asks for it. A new row is a change the completeness review reads
+# against the section it names.
+
 [[allowed]]
 path = "packages/mission-control-db-contract/"
 reason = "It is the contract package"
@@ -19,6 +24,26 @@ reason = "01's walks of the tenant boundary are statements sent on the admin con
 specification = "01-architecture section 18"
 
 [[allowed]]
+path = "tests/acceptance/test_02_code_organization_and_build_protocol.py"
+reason = "02's walks of the contract and the cut read the catalog and set roles on the stack's and the disposable databases"
+specification = "02-code-organization-and-build-protocol section 18.3"
+
+[[allowed]]
+path = "tests/checks/test_sql_statement_structure.py"
+reason = "The check of sql.string's statement structure holds true statements as its cases"
+specification = "02-code-organization-and-build-protocol section 7.3 (BUILD-QUESTIONS entry 29)"
+
+[[allowed]]
+path = "tools/dev/stack.py"
+reason = "./dev up creates the role mc_admin and its database with the stock superuser"
+specification = "02-code-organization-and-build-protocol section 7.4"
+
+[[allowed]]
+path = "tools/dev/planes.py"
+reason = "./dev db opens read-only sessions on a named plane and refuses a statement by its first word"
+specification = "no section asks for it: ruling 19 keeps ./dev db (02's BUILD-QUESTIONS entry 6); 17.3 deletes only the planes check; entry 43 is before John (docs/HANDOFF.md, For John 1)"
+
+[[allowed]]
 path = "tests/acceptance/launch_sql_parity.py"
 reason = "AC-12 binds the owner to the fixture tenant and prepares the stored approval states for parity with the pure rules."
 specification = "04-launch section 18"
@@ -29,7 +54,7 @@ reason = "The launch walks verify principal, configuration, approval, decision a
 specification = "04-launch section 18"
 
 [[allowed]]
-path = "tests/acceptance/test_launch_start_walks.py"
+path = "tests/acceptance/launch_start_walks.py"
 reason = "The F0 start walks read the sealed rows, blob custody, journal and audit in the fixture tenant."
 specification = "04-launch section 18"
 
@@ -47,3 +72,13 @@ specification = "05-engine section 18.3"
 path = "tests/acceptance/session_history_walk.py"
 reason = "AC-4 and AC-5 verify scan session entries for the fixture tenant and run before saving its Temporal histories."
 specification = "06-provider-port-and-deep-agents-adapter section 18.6"
+
+[[allowed]]
+path = "tests/acceptance/check_result_database.py"
+reason = "03's walk of the check result's grants sends a write as the runtime login and expects it refused"
+specification = "03-manifest-and-compiler section 18"
+
+[[allowed]]
+path = "tests/checks/test_execution_state_boundary.py"
+reason = "The check of execution_state holds true COPY statements as its cases"
+specification = "02-code-organization-and-build-protocol section 7.3 (SD-173, brought forward by John for MCB-9 and MCB-10)"

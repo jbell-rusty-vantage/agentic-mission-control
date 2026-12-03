@@ -33,7 +33,9 @@ class SeedFile:
     owner_subject: str
 
 
-class _ManifestLoader(yaml.SafeLoader):
+# PyYAML ships no type stubs and uv.lock pins none, so its loader is `Any` to mypy: strict mode's
+# rule against subclassing `Any` is set aside for this one class (02, 7.3 `types.check`).
+class _ManifestLoader(yaml.SafeLoader):  # type: ignore[misc]
     """The safe loader, reading plain scalars by YAML 1.2's core schema and refusing what a
     manifest may not hold (03, 5.1)."""
 
@@ -57,7 +59,8 @@ class _ManifestLoader(yaml.SafeLoader):
             if key in seen:
                 raise yaml.YAMLError(f"the key {key!r} twice")
             seen.add(key)
-        return super().construct_mapping(node, deep=deep)
+        mapping: dict[Any, Any] = super().construct_mapping(node, deep=deep)
+        return mapping
 
 
 # YAML 1.2's core schema (10.3.2): `true`, `false` and `null` in their three spellings, decimal,
