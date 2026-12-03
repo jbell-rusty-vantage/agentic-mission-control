@@ -10,6 +10,30 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-6 landed, and the old code deleted · 2026-12-02
+
+**MCB-6** (OVE-249), the build protocol's enforcers and commands, sat uncommitted on `c91b7c2` since 2026-12-01. At
+John's word on 2026-12-02 ("Finish MCB-6", "I want the old code deleted") it was backed up as `backup/mcb6-dirty`
+(`767aa55`, in the owner's checkout), replayed on `main` in an independent clone, and landed:
+
+- `6af53e4`: the eleven enforcers main lacked, each with its planted violation; import-linter's six contracts;
+  `./dev review`, `./dev gate`, `./dev sweep`, `./dev cut release`; CI's `check`, `accept` and `commits` jobs. What
+  they found in MCB-9 to MCB-12's code is fixed: 16 module entries, strict types, `domain/search/table_data/` (the
+  provider table's folder, renamed for 02's folder rule), the model factory's settings read in `bootstrap/`, the
+  provider tests under `tests/conformance/providers/`, the launch walks in `tests/acceptance/launch_start_walks.py`.
+- `blr` is pinned from the public `belllabs-records` at `7207e36` (O-02-11, the interviewer's reading); CI
+  fetches its registry as `BLR_HOME`.
+- `7bd2394`: 1,636 old files and 550 waiting entries deleted; fifteen runtime dependencies gone; `temporalio`
+  pinned at 1.34.0. Read a deleted file back with `git show adf15ea2:<path>` ([history](REPOSITORY-HISTORY.md)).
+- `73adf94`, `05e060c`: what CI's first `./dev accept all` found (identity, `BLR_HOME`, two walk constants, an
+  executable bit). 01's AC-9 is off the built list (below).
+
+The waiting list holds 398 entries: 449 old files under unenforced directives and the 51 the new code imports.
+
+**CI on `05e060c`** ([run 47028423667](https://github.com/jbell-rusty-vantage/agentic-mission-control/actions/runs/47028423667)):
+`check`, `accept` and `commits` pass. `./dev accept all` walked every built criterion: 00 4/4, 01 13/13, 02 12/12, 03
+18/18, 04 11/11, 05 4/4, 06 1/1, 07 3/3; `not_built` are 01's AC-9, 02's AC-12 and what MCB-13 owes.
+
 ## MCB-12 · Execute and record a sealed workflow
 
 On December 2, the owner approved retained F0 seal `B6FFB1VN` as rendered. The delegated agent
@@ -275,57 +299,28 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 
 ## Next
 
-**MCB-6** (every enforcer with its planted violation, the build protocol's commands and CI), then **MCB-7**, the gate of
-step 1, which must rule on what MCB-3 left at step 1 (its section above; 01's build questions 24, 34, 45). **MCB-9** (the
-pure rules of launch, the engine, the Provider table and the record) stands on what is built and may run beside MCB-6;
-**MCB-10** stands on MCB-3, MCB-5, MCB-8 and MCB-9. What each closed issue leaves is in its section above. What
-MCB-3 left to MCB-6 (`./dev docs` and its generators, the snapshot, `entries.json`, the directives block, the
-enforcers of step 1, `.sdlc/modules.json`, Redis in `docker-compose.yml`) is built in MCB-6's working tree, above;
-`REDIS_PORT` in `.env.example` is the operator's to remove.
+1. **MCB-13** (OVE-256), on this `main`: the crash, cancel and read walks, and the Deep Agents cells qualified. Its
+   instructions are in the ledger, `claude/build/handoffs/2026-12-02-2103-next-MCB-6-landing-then-MCB-13.md`,
+   session 2. Since the landing: the table's folder is `domain/search/table_data/`; most of its legacy read files are
+   gone (its issue file says which three remain); every enforcer holds its code from the first commit.
+2. **MCB-7** (OVE-250), the gate of step 1, may run beside it in its own clone. It rules on 01's AC-9 (01's build
+   questions, entry 47) and on what MCB-3 left at step 1.
+3. A build session works in an independent clone, never a worktree of the owner's checkout: `./dev up` acts on the
+   tree that has `main` checked out, the Compose project is always `mission-control-local`, and the retained
+   installation lives in the owner's checkout. Use a disposable project and profile, as
+   `.ledger/codex/build/MCB-12/disposable.ps1` does.
 
 ## For John
 
-**O-02-11.** Specify the CI-accessible install source and immutable version for Bell Labs Record
-(`blr`). The sibling installation accepted a valid ordinary commit and rejected an unregistered
-family through the installed hook. The range check named the invalid commit after it was planted
-in disposable history. Fresh-clone AC-1 still fails at the missing locked executable. The
-`commits` job and the `check` job's commit-trailer plant need that executable on the runner.
-
-0. **MCB-6's closure blocker (02's build question 28, ruled 2026-12-01: "Keep the directives as specified and
-   record any remaining closure blocker").** SD-173 (`src/mission_control/**`) and SD-39
-   (`src/mission_control/interfaces/mcp/**`) stay unenforced, as 01's 16.2 gives them until build steps 2 and 5.
-   `directives.touched` (02, A7 rule 6) refuses any commit that changes a path they govern while they are. MCB-6
-   must change files under `src/` to pass its own enforcers on the head (build question 30: `install.py`'s driver,
-   the binders' `Dispatcher`, `missionctl.py`'s 300 lines), so its change cannot be committed on `main` until one of
-   those rows is enforced or waived by its owner's issue. 17.3's deletion of the 28 module guides `src/**/AGENTS.md`
-   is a change under `src/` as well, and meets SD-1 (`adapters/temporal/`) and SD-52 (`application/`) beside them.
-   The same holds for MCB-9 and MCB-10, whose code is under `src/`. No hook is bypassed and no base changed to pass
-   it.
-0a. **The retrieval bench (02's build question 49).** 17.3 keeps it and moves it to `tools/search/`, but its 84
-   cases name the concept pages and module guides 17.3 deletes, so it measures nothing now. The search's check is
-   new: seven known questions in `tools/search/cases/questions.yaml`. Delete the bench, or keep it as a measure?
-0b. **Step 1's gate, line 2, will fail on MCB-8's three pending compiler cases** (`pytest.skip` in
-   `tests/tables/compiler/test_compiler_table.py:818`, waiting on 17's `links` fragment and 21's template slot).
-   A8's search 3 makes a skipped test under `tests` a hit, and AC-12's walk, which sweeps from `step-0` as 18.3
-   says, fails its step 3 on them too (02's build question 48, rewritten). They pass when 17 and 21 give their
-   fragments, or by your ruling; MCB-7 cannot pass line 2 until then.
-0d. **A form for a connection URL that carries a password (round 1's testing-1-12).** It would match 11 strings in
-   7 tracked files, among them `.env.example` and `experiments/knowledge_loop/aieng_stagegraph.py` (on the
-   waiting list), which the lead did not read. Whether the experiment's value is a real credential is yours to
-   look at; the pattern waits so that the head does not go red on dummy values.
-0e. **What MCB-6's three rounds of review left open (A9 step 6)**: the smaller findings of clean code and testing,
-   each with its line in the ledger's `claude/build/MCB-6/dispositions.md` ("Round 3" and "After round 3"). The
-   larger ones were built after the rounds and need no ruling: import-linter's contracts (02's entry 50), the
-   search index (49), a waiting module untyped for its callers (54), `imports.provider`'s second half (55),
-   the gate brief's own step specifications, and MCB-3's leftovers (Redis out of `docker-compose.yml`; the dead
-   `scripts/socketio_smoke.py` out of `.agents/error-solutions/`; the obsolete `REDIS_PORT` assignment
-   removed from `.env.example`).
-1. **Build questions to confirm or refuse**: 02's entries 28 to 55 (MCB-6), 01's entries 2 to 46 (MCB-3), 03's from entry 10 and 02's entry 27 (MCB-8),
-   each a builder's reading or a conflict the reviews found. Among them, for step 1's gate (MCB-7): seven step-1 waiting
-   entries of 01 whose importers belong to later steps, `bootstrap/settings.py` (step 2, readers to step 6), and today's
-   scope helpers, which still set `mc.tenant_id` for 25 waiting callers.
-2. **Answered on 2026-11-30**: MCB-4's build questions, 00's entry 1 (FV-D187), the retrieval bench, the owed queue.
-3. **Other orders of authority** still stand in hand-written guides and a dev-time skill (00's entry 17).
-4. From MCB-5's close, unchanged: its build questions, the three cuts of 1.0.0, the `biotech-*` containers, the hooks of
-   02's 17.3, the dev-time skills, the unplaced files.
-5. **Linear**: OVE-246 (MCB-3) and OVE-251 (MCB-8) hold their completions as comments and are Done.
+1. **The 449 old files under unenforced directives** (02's build questions, entry 57): SD-52 governs 355, SD-1 66,
+   SD-39 20, SD-124 and SD-125 16 each, SD-37 9, SD-149 1. `directives.touched` refuses their deletion. Rule that a
+   deletion is not a touch (a one-line change in `tools/quality/directives.py`, which Claude Code's permission check
+   would not let a session make on its own), give waivers, or keep them until each directive has its enforcer.
+2. **01's AC-9** (01's entry 47): with the database stopped, `show_status` is refused, because every caller is now
+   verified against its principal row (SD-135). Keep a path that needs no row, or change AC-9.
+3. **O-02-11** is the interviewer's reading (02's entry 56): `blr` from the public repository at a commit.
+4. **MCB-8's three pending compiler cases** still hold 02's AC-12 and step 1's gate (17's `links`, 21's slot).
+5. **Your checkout** `platform/agentic-mission-control` still holds MCB-6's working tree on `c91b7c2`; everything in
+   it is on `main` or in `backup/mcb6-dirty`. The ledger's handoff gives the commands to bring it to `main`.
+6. From before: 02's entries 28 to 55, 01's 2 to 46, 03's from 10 (builders' readings to confirm or refuse); the
+   retrieval bench (02's entry 49); the old `biotech-research-ingestion-evaluation-system` containers still running.
