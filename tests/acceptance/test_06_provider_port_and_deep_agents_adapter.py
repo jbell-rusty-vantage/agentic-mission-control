@@ -102,3 +102,9 @@ def test_ac_7_provider_and_checkpoint_conformance():
                 await verify_session_refusals(walk, fixture)
 
         asyncio.run(exercise())
+
+
+def test_ac_2_resume_after_model():
+    from tests.acceptance.provider_resume_walks import crash_walk
+
+    crash_walk("ac-2")

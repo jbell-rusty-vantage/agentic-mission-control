@@ -14,6 +14,7 @@ def release_registries(registries: CompilerRegistries | None = None) -> Compiler
         JOIN_UNREACHABLE_CODE,
     )
     from mission_control.domain.launch.launch_codes import LAUNCH_CODES
+    from mission_control.domain.record.record_codes import RECORD_CODES
     from mission_control.domain.search.provider_checks import (
         PROVIDER_CODES,
         PROVIDER_MAPPER,
@@ -22,7 +23,7 @@ def release_registries(registries: CompilerRegistries | None = None) -> Compiler
     from mission_control.domain.surface.edge_catalog import compiler_entries
 
     result = registries_of_03(registries)
-    for code in (*compiler_entries(), *PROVIDER_CODES, *LAUNCH_CODES, RUN_NOT_FOUND):
+    for code in (*compiler_entries(), *PROVIDER_CODES, *LAUNCH_CODES, *RECORD_CODES, RUN_NOT_FOUND):
         result.register_code(code)
     result.register_check(SESSION_CELLS)
     result.register_check(PROVIDER_MAPPER)

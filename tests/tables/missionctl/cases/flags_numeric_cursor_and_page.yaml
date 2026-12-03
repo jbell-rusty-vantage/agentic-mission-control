@@ -1,0 +1,6 @@
+group: flags
+request:
+  - {name: after, schema: {anyOf: [{type: integer}, {type: "null"}]}}
+  - {name: limit, schema: {enum: [10, 25, 100]}}
+argv: ["--after", "234", "--limit", "100"]
+fields: {after: 234, limit: 100}

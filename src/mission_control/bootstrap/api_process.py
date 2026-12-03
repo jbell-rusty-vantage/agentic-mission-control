@@ -23,6 +23,7 @@ from mission_control.adapters.postgres.postgres_check_results import PostgresChe
 from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
 from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
+from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
@@ -51,6 +52,7 @@ from mission_control.application.edge.startup import STARTUP_LOG, NamedCheck, sn
 from mission_control.application.engine.run_reads import make_run_reads
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_operations import make_launch_operations
+from mission_control.application.record.entry_reads import EntryReads, entry_read_entries
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import (
     configured_table,
@@ -70,6 +72,7 @@ from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
 from mission_control.domain.launch.launch_types import LaunchSettings
+from mission_control.domain.record.redaction import load_redaction_patterns
 from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
 from mission_control.domain.surface.edge_types import (
     OperationEntry,
@@ -198,6 +201,18 @@ class ApiProcess:
                 settings.installation, settings.text("MC_API_URL"), RELEASE, "", CURRENT_SCHEDULER
             ),
         )
+        record = EntryReads(
+            PostgresSessionRecorder(self.pool),
+            self.object_storage,
+            load_redaction_patterns(
+                Path(
+                    str(
+                        resources.files("mission_control.domain.record") / "redaction_patterns.toml"
+                    )
+                )
+            ),
+            compiler.registries,
+        )
         try:
             registry, self.snapshot = compose_registry(
                 self.give_sources,
@@ -205,6 +220,7 @@ class ApiProcess:
                     *make_authoring_operations(draft),
                     fit_entry(world, compiler, table),
                     *make_launch_operations(self.launch),
+                    *entry_read_entries(record.list_entries, record.open_body),
                     *make_run_reads(PostgresRunLedger(self.pool), compiler.registries),
                 ),
                 compiler.registries,

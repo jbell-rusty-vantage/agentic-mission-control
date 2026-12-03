@@ -11,9 +11,19 @@
       "command_line": "missionctl fit --stage <stage> <manifest>"
     },
     {
+      "name": "list_entries",
+      "summary": "List the entries under an address of a run in position order, with excerpts, one page at a time.",
+      "command_line": "missionctl list_entries --run-id <run_id>"
+    },
+    {
       "name": "list_units",
       "summary": "List a run's units in address order with status, wait reason, release result and seven times.",
       "command_line": "missionctl list_units --run-id <run_id>"
+    },
+    {
+      "name": "open",
+      "summary": "Open one entry's body by its address, one slice at a time.",
+      "command_line": "missionctl open --run-id <run_id> --address <address>"
     },
     {
       "name": "revoke_approval",

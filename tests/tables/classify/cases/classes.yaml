@@ -1,0 +1,20 @@
+- {name: empty, opening: false, next: [], expected: not_started}
+- {name: copied, opening: copied, next: [], expected: not_started}
+- {name: complete, next: [], expected: ended}
+- {name: gap, next: [], missing: message, expected: ended_unobserved}
+- {name: interrupt, next: [tools], interrupt: true, expected: waiting}
+- {name: start, next: [__start__], expected: at_point}
+- {name: model, next: [model], expected: at_point}
+- {name: before_agent, next: [Hook.before_agent], expected: at_point}
+- {name: before_model, next: [Hook.before_model], expected: at_point}
+- {name: after_model, next: [Hook.after_model], pending: [submit_output], reopen: true, expected: at_point}
+- {name: after_agent, next: [Hook.after_agent], expected: at_point}
+- {name: keyed_submit, next: [tools], pending: [submit_output], reopen: true, expected: mid_turn}
+- {name: state_file, next: [tools], pending: [edit_file], reopen: true, expected: mid_turn}
+- {name: external_tool, next: [tools], pending: [unkeyed], expected: uncertain}
+- {name: mixed_tools, next: [tools], pending: [submit_output, unkeyed], expected: uncertain}
+- {name: external_files, next: [tools], pending: [write_file], backend: RemoteBackend, expected: uncertain}
+- {name: answered, next: [tools], answered: true, pending: [unkeyed], expected: mid_turn}
+- {name: missed_tool, next: [], answered: true, pending: [submit_output], missing: tool_call, expected: ended_unobserved}
+- {name: first_drive, opening: false, next: [], driver: [1, 1], expected: not_started}
+- {name: interrupted_drive, next: [model], driver: [2, 1], expected: at_point}

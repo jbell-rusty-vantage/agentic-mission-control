@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 import asyncpg
 import pytest
 import yaml
+from tests.acceptance import record_read_walks as record_walk
 from tests.acceptance.test_01_architecture import (
     HEALTH,
     ROOT,
@@ -90,7 +91,12 @@ def test_ac_6_start_without_object_storage() -> None:
                 f"The custody bucket `{env['MC_OBJECT_STORAGE_BUCKET']}` "
                 f"at `{env['MC_OBJECT_STORAGE_URL']}` did not answer."
             )
+        from mission_control.bootstrap.process_settings import read_settings
+
         for process in ("scheduler", "ingress"):
+            assert not any(
+                name.startswith("MC_OBJECT_STORAGE") for name in read_settings(process, env).values
+            )
             done = run_dev("restart", process)
             assert done.returncode == 0, done.stderr
             assert stack.is_health_answering(env[stack.PROCESSES[process][1]])
@@ -130,6 +136,61 @@ def record_run():
         tenant = yaml.safe_load(Path(walk.env["MC_INSTALLATION_FILE"]).read_bytes())["tenant"]
         scope = BlobScope(TenantId(UUID(tenant["id"])), tenant["application"])
         yield walk.env, scope, RunId(UUID(seal["run_id"]))
+
+
+@pytest.fixture(scope="module")
+def ordinary_record():
+    with record_walk.record_fixture(1) as (walk, _):
+        return walk, record_walk.run_f0(walk)
+
+
+@pytest.fixture(scope="module")
+def large_records():
+    with record_walk.record_fixture(2) as (walk, _):
+        first = record_walk.run_f0(walk)
+        output = record_walk.large_lines(walk, first)[1]
+        _, modified = asyncio.run(record_walk.object_of(walk.env, output))
+        return first, record_walk.run_f0(walk), modified
+
+
+def test_ac_1_read_f0(ordinary_record):
+    record_walk.read_f0(*ordinary_record)
+
+
+def test_ac_2_read_large_and_redacted_bodies(large_records, caplog):
+    with record_walk.record_fixture(2) as (walk, _):
+        record_walk.large_body(walk, *large_records, caplog)
+
+
+def test_ac_3_resume_open_tool():
+    from tests.acceptance.provider_resume_walks import crash_walk
+
+    crash_walk("record-ac-3")
+
+
+def test_ac_4_store_down_at_close():
+    with record_walk.record_fixture(4) as (walk, folder):
+        record_walk.interrupted_storage(walk, folder)
+
+
+def test_ac_5_missing_then_restored(large_records):
+    with record_walk.record_fixture(2) as (walk, _):
+        record_walk.missing_object(walk, *large_records[:2])
+
+
+def test_ac_7_every_page_size():
+    with record_walk.record_fixture(7) as (walk, _):
+        record_walk.long_log(walk, record_walk.run_f0(walk))
+
+
+def test_ac_8_cross_tenant(ordinary_record):
+    record_walk.cross_tenant(*ordinary_record)
+
+
+def test_ac_9_append_entries_cases(ordinary_record):
+    from tests.acceptance.record_batch_walks import append_entries_walk
+
+    append_entries_walk(*ordinary_record)
 
 
 def _message(key: str) -> dict:

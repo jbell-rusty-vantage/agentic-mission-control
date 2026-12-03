@@ -139,7 +139,18 @@ def convert(value: str, schema: JsonValue) -> JsonValue:
     """A flag's text as its field's schema asks: an integer or a number when it reads as one, and
     otherwise the text as given, which the edge's `parse` refuses with its own words when the field
     takes no text (A5, `parse` step 4)."""
-    kind = schema.get("type") if isinstance(schema, dict) else None
+    if not isinstance(schema, dict):
+        return value
+    # Nullable fields and integer Literal choices have no top-level "type" in the registry.
+    variants = schema.get("anyOf")
+    if isinstance(variants, list):
+        concrete = [v for v in variants if isinstance(v, dict) and v.get("type") != "null"]
+        if len(concrete) == 1:
+            return convert(value, concrete[0])
+    kind = schema.get("type")
+    choices = schema.get("enum")
+    if isinstance(choices, list) and choices and all(type(item) is int for item in choices):
+        kind = "integer"
     with contextlib.suppress(ValueError):
         if kind == "integer":
             return int(value)

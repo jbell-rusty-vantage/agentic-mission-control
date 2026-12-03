@@ -1,0 +1,104 @@
+# Each batch expands the named operation defaults with its fields. Ids are stable within the run.
+cases:
+  - name: open_close_repeat
+    session: 100
+    batches:
+      - {ops: [open, open], outcomes: [inserted, repeat]}
+      - {ops: [{op: close, trust: outside, body_fixture: inline}], outcomes: [closed]}
+      - {ops: [open, {op: close, body_fixture: inline}, {op: close, body_fixture: other}], outcomes: [repeat, repeat, repeat], differs: [false, false, true]}
+    rows: [{state: closed, reopened: 0, trust: outside, facts: {message_id: a, role: agent, chars: 1}}]
+  - name: abandoned_reopened
+    session: 101
+    batches:
+      - {ops: [open], outcomes: [inserted]}
+      - {ops: [abandon_open], outcomes: [abandoned], abandoned: 1, rows: [{state: abandoned, abandoned_reason: worker_lost, reopened: 0}]}
+      - {ops: [close, abandon], outcomes: [stale, stale]}
+      - {ops: [{op: open, filled_in: true, body_fixture: inline, facts: {message_id: a, role: system}}], outcomes: [reopened]}
+      - {ops: [{op: close, reopened: 0}, {op: abandon, reopened: 0}], outcomes: [stale, stale]}
+    rows: [{state: open, reopened: 1, abandoned_reason: null, filled_in: true, facts: {message_id: a, role: system}, excerpt: a}]
+  - name: tool_metadata
+    session: 102
+    batches:
+      - {ops: [{op: open, kind: tool_call, facts: {call_id: t, tool: submit_output}, cause: {kind: command, id: c}, after_point: p}, abandon_open], outcomes: [inserted, abandoned]}
+      - {ops: [{op: open, kind: tool_call, facts: {call_id: t, tool: submit_output}}], outcomes: [reopened], rows: [{cause: {kind: command, id: c}, after_point: p}]}
+      - {ops: [abandon_open, {op: open, kind: tool_call, facts: {call_id: t, tool: submit_output}, cause: {kind: event, id: e}}], outcomes: [abandoned, reopened]}
+    rows: [{state: open, reopened: 2, cause: {kind: event, id: e}, after_point: p}]
+  - name: earlier_fact
+    session: 103
+    batches:
+      - {ops: [open, {op: open, key: 'message:b', time: '2026-01-01T00:00:00Z', filled_in: true}], outcomes: [inserted, inserted]}
+    rows: [{state: open, filled_in: false}, {state: open, filled_in: true, time: '2026-01-01T00:00:00+00:00'}]
+  - name: close_counts
+    session: 104
+    batches:
+      - {ops: [open], outcomes: [inserted]}
+      - {ops: [{op: close, reopened: null}, {op: close, reopened: 1}], outcomes: [stale, stale]}
+      - {ops: [open, {op: close, reopened: null}], outcomes: [repeat, closed]}
+      - {ops: [{op: close, reopened: 1}, abandon], outcomes: [stale, stale]}
+    rows: [{state: closed, reopened: 0}]
+  - name: abandon_one
+    session: 105
+    batches:
+      - {ops: [open, abandon, abandon], outcomes: [inserted, abandoned, stale]}
+    rows: [{state: abandoned, abandoned_reason: interrupted}]
+  - name: batch_replay
+    session: 106
+    batches:
+      - {id: original, ops: [open, {op: open, key: 'message:b'}], outcomes: [inserted, inserted]}
+      - {id: original, ops: [open, {op: open, key: 'message:b'}], outcomes: [inserted, inserted], repeat: true}
+      - {id: original, ops: [open], error: [MC713, BATCH_ID_REUSED], detail_keys: [batch_id,address]}
+      - {id: retry, ops: [{op: open, key: 'message:c'}, {op: open, key: 'message:d'}, {op: open, kind: unknown}], error: [MC701, BATCH_INVALID, kind], rows: [{state: open}, {state: open}]}
+      - {id: retry, ops: [{op: open, key: 'message:c'}], outcomes: [inserted]}
+    rows: [{state: open}, {state: open}, {state: open}]
+  - name: binary_inline
+    session: 107
+    batches:
+      - {ops: [{op: open, body_fixture: binary}], outcomes: [inserted]}
+    rows: [{state: open}]
+  - name: body_forms
+    session: 108
+    batches:
+      - {ops: [{op: open, body_fixture: missing}], error: [MC707, BLOB_MISSING], detail_keys: [index,hash]}
+      - {ops: [{op: open, body_fixture: not_kept}], outcomes: [inserted]}
+      - {ops: [{op: open, key: 'message:b', body_fixture: blob}], outcomes: [inserted]}
+    rows: [{body_state: not_kept}, {body_state: present}]
+  - name: kind_conflict
+    session: 109
+    batches:
+      - {ops: [open], outcomes: [inserted]}
+      - {ops: [{op: open, kind: fault}], error: [MC703, ENTRY_KIND_CONFLICT], detail_keys: [index,key,kind,stored_kind]}
+      - {ops: [{op: close, key: 'message:unknown'}], error: [MC704, ENTRY_UNKNOWN], detail_keys: [index,key]}
+    rows: [{state: open}]
+  - name: bad_request
+    session: 110
+    batches:
+      - {attempt: 0, ops: [open], error: [MC701,BATCH_INVALID,arguments]}
+      - {attempt: 9, ops: [open], error: [MC702,ATTEMPT_UNKNOWN], detail_keys: [run_id,unit_address,attempt]}
+      - {ops: [open], times: 1001, error: [MC701,BATCH_INVALID,size]}
+      - {ops: [{op: open, omit: time}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, unexpected: 1}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, key_length: 2001}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, actor: {kind: unknown, ref: null}}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, cause: {kind: unknown,id: a}}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, level: unknown}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, terms: unknown}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, trust: unknown}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, level_note_length: 201}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, frames: []}], error: [MC701,BATCH_INVALID,step]}
+      - {ops: [{op: open, data_class: public}], error: [MC701,BATCH_INVALID,step]}
+      - {ops: [{op: abandon_open, reason: wrong}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, body_fixture: wrong_size}], error: [MC701,BATCH_INVALID,inline]}
+      - {ops: [{op: open, body_fixture: too_large}], error: [MC701,BATCH_INVALID,inline]}
+      - {ops: [{op: open, body_fixture: inline_not_kept}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, body_fixture: long_excerpt}], error: [MC701,BATCH_INVALID,field]}
+      - {ops: [{op: open, body_fixture: upper_hash}], error: [MC701,BATCH_INVALID,field]}
+    rows: []
+  - name: abandon_reasons
+    session: 111
+    batches:
+      - {ops: [open, {op: open, key: 'message:b'}, abandon_open], outcomes: [inserted, inserted, abandoned], abandoned: 2}
+      - {ops: [open, {op: abandon_open, reason: session_failed}], outcomes: [reopened, abandoned], abandoned: 1}
+      - {ops: [open, {op: abandon_open, reason: stopped}], outcomes: [reopened, abandoned], abandoned: 1}
+      - {ops: [open, {op: abandon_open, reason: interrupted}], outcomes: [reopened, abandoned], abandoned: 1}
+      - {ops: [open, {op: abandon_open, reason: superseded}], outcomes: [reopened, abandoned], abandoned: 1}
+    rows: [{state: abandoned, abandoned_reason: superseded, reopened: 4}, {state: abandoned, abandoned_reason: worker_lost}]

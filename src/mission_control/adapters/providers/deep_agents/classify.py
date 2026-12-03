@@ -15,8 +15,9 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.message import _messages_delta_reducer
 from langgraph.types import StateSnapshot
 
-from mission_control.application.ports.provider_port import DriveContext, PointHandle, TurnUncertain
-from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.application.ports.provider_port import DriveContext, PointHandle, SessionSpec
+from mission_control.domain.engine.canonical_json import hash_canonical, write_canonical
+from mission_control.domain.engine.session_wire import ResumeClass
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_kinds import key_text
 from mission_control.domain.record.entry_types import Content, EntryActor, EntryKey, EntryRow
@@ -24,8 +25,7 @@ from mission_control.domain.record.entry_types import Content, EntryActor, Entry
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
 
-    from .mapper import StreamMapper
-
+from .mapper import StreamMapper
 
 type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
 
@@ -113,61 +113,99 @@ async def gaps(messages: Sequence[BaseMessage], record: RecordSink) -> list[Reco
     ]
 
 
-async def resume_state(
-    state: StateSnapshot,
-    history: AsyncIterator[StateSnapshot],
+def _pending(messages: Sequence[BaseMessage]) -> list[ToolCall]:
+    newest = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
+    answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
+    return [call for call in newest.tool_calls if call["id"] not in answered] if newest else []
+
+
+def _class_of(
+    state: StateSnapshot, pending: Sequence[ToolCall], state_backend: bool
+) -> ResumeClass:
+    if not state.next:
+        return "ended"
+    if state.interrupts:
+        return "waiting"
+    if "tools" in state.next:
+        files = {"ls", "read_file", "write_file", "edit_file", "delete", "glob", "grep"}
+        if all(
+            c["name"] == "submit_output" or (state_backend and c["name"] in files) for c in pending
+        ):
+            return "mid_turn"
+        return "uncertain"
+    if all(
+        node in {"model", "__start__"}
+        or node.endswith((".before_agent", ".before_model", ".after_model", ".after_agent"))
+        for node in state.next
+    ):
+        return "at_point"
+    return "uncertain"
+
+
+async def _fill(
+    history: AsyncIterator[StateSnapshot], record: RecordSink, missing: list[RecoveredEntry]
+) -> None:
+    if not missing:
+        return
+    keys = {(kind, key) for kind, key, _, _ in missing}
+    first_seen: dict[tuple[str, EntryKey], datetime] = {}
+    async for checkpoint in history:
+        if not checkpoint.created_at or not checkpoint.values:
+            continue
+        when = datetime.fromisoformat(checkpoint.created_at)
+        for kind, key, _, _ in facts_from_history(checkpoint.values.get("messages", [])):
+            entry = kind, key
+            if entry in keys and (entry not in first_seen or when < first_seen[entry]):
+                first_seen[entry] = when
+    for kind, key, facts, body in missing:
+        await record.open_and_close(
+            kind,
+            key,
+            facts=facts,
+            body=body,
+            filled_in=True,
+            actor=EntryActor("engine", None) if facts.get("role") == "system" else None,
+            time=first_seen[kind, key],
+        )
+
+
+async def classify(
+    graph: Any,
+    config: RunnableConfig,
+    spec: SessionSpec,
     ctx: DriveContext,
-    mapper: StreamMapper,
-    opening_id: str,
-) -> PointHandle | None:
+    *,
+    mapper: StreamMapper | None = None,
+) -> tuple[ResumeClass, PointHandle | None]:
+    """Claim this drive and reconcile the record with its latest durable checkpoint (06 A3)."""
+    await graph.checkpointer.claim(ctx.driver, thread_id=spec.ref.handle["thread_id"])
+    if ctx.driver != (1, 1):
+        await ctx.record.abandon_open("worker_lost" if ctx.driver[1] > 1 else "interrupted")
+    state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []
-    if not any(m.id == opening_id for m in messages):
-        return None
-    handle = state.config.get("configurable", {})
+    opening_id = f"mc:opening:{spec.unit.attempt}:{spec.session}"
+    if not any(message.id == opening_id for message in messages):
+        return "not_started", None
+    handle = state.config["configurable"]
     point = PointHandle(
         "provider_checkpoint",
-        {k: handle[k] for k in ("thread_id", "checkpoint_ns", "checkpoint_id")},
+        {key: handle[key] for key in ("thread_id", "checkpoint_ns", "checkpoint_id")},
         None,
     )
-    if "tools" in state.next or any(node.endswith(".after_model") for node in state.next):
-        ai = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
-        results = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
-        pending = [call for call in ai.tool_calls if call["id"] not in results] if ai else []
+    pending = _pending(messages)
+    state_backend = any(
+        item.part == "backend" and item.hash == hash_canonical("StateBackend")
+        for item in spec.placements
+    )
+    klass = _class_of(state, pending, state_backend)
+    if klass == "uncertain":
+        return klass, point
+    if klass == "mid_turn" or any(node.endswith(".after_model") for node in state.next):
+        writer = mapper or StreamMapper(ctx.record)
         for call in pending:
-            if "tools" in state.next and call["name"] not in {
-                "submit_output",
-                "ls",
-                "read_file",
-                "write_file",
-                "edit_file",
-                "delete",
-                "glob",
-                "grep",
-            }:
-                raise TurnUncertain(point)
-        for call in pending:
-            await mapper.pending_call(call)
-    if ctx.driver != (1, 1):
-        missing = await gaps(messages, ctx.record)
-        first_seen: dict[tuple[str, EntryKey], datetime] = {}
-        if missing:
-            keys = {(kind, key) for kind, key, _, _ in missing}
-            async for checkpoint in history:
-                if not checkpoint.created_at or not checkpoint.values:
-                    continue
-                when = datetime.fromisoformat(checkpoint.created_at)
-                for kind, key, _, _ in facts_from_history(checkpoint.values.get("messages", [])):
-                    entry = kind, key
-                    if entry in keys and (entry not in first_seen or when < first_seen[entry]):
-                        first_seen[entry] = when
-        for kind, key, facts, body in missing:
-            await ctx.record.open_and_close(
-                kind,
-                key,
-                facts=facts,
-                body=body,
-                filled_in=True,
-                actor=EntryActor("engine", None) if facts.get("role") == "system" else None,
-                time=first_seen[kind, key],
-            )
-    return point
+            await writer.pending_call(call)
+    missing = await gaps(messages, ctx.record)
+    await _fill(graph.aget_state_history(config), ctx.record, missing)
+    if klass == "ended" and missing:
+        klass = "ended_unobserved"
+    return klass, point

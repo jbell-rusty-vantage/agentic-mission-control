@@ -57,7 +57,9 @@ class LaunchWalk:
             **bearer(token if token is not None else actor),
             "MC-Request-Id": request_id or uuid4().hex,
         }
-        family = "reads" if operation.startswith(("show_", "list_")) else "acts"
+        family = (
+            "reads" if operation.startswith(("show_", "list_")) or operation == "open" else "acts"
+        )
         url = f"{self.url}/v1/{family}/{operation}"
         if document is None:
             return httpx.post(url, json=fields, headers=headers, timeout=45)

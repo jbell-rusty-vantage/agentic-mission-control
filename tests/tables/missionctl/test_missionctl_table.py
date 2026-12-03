@@ -101,7 +101,10 @@ def refusal_facts(refusal: Any, keys: list[str]) -> dict[str, Any]:
 def build_snapshot(case: Case) -> RegistrySnapshot:
     """One entry on `missionctl` with the case's request fields; the codes are the edge's ten."""
     fields = case.get("request", [])
-    properties: dict[str, Any] = {field["name"]: TYPES[field["type"]] for field in fields}
+    properties: dict[str, Any] = {
+        field["name"]: (field["schema"] if "schema" in field else TYPES[field["type"]])
+        for field in fields
+    }
     document_field = case.get("document_field")
     if document_field is not None:
         properties[document_field] = {"type": "string", "contentEncoding": "binary"}

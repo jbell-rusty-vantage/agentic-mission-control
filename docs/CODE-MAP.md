@@ -299,7 +299,7 @@ Declare the record entry kinds and validate the key, facts and body of each phas
 
 - Specification: `07-record`
 - Layer: domain
-- Paths: `src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py`, `src/mission_control/domain/record/entry_body.py`, `src/mission_control/domain/record/entry_address.py`, `src/mission_control/domain/record/redaction.py`, `src/mission_control/domain/record/redaction_patterns.toml`
+- Paths: `src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py`, `src/mission_control/domain/record/entry_body.py`, `src/mission_control/domain/record/entry_address.py`, `src/mission_control/domain/record/record_codes.py`, `src/mission_control/domain/record/redaction.py`, `src/mission_control/domain/record/redaction_patterns.toml`
 - Tests: `tests/tables/entry_kinds/`, `tests/tables/entry_body/`, `tests/tables/entry_address/`, `tests/tables/redaction/`
 - Verify: `./dev check`
 
@@ -485,10 +485,10 @@ The one provider conformance suite: the checks of a recorded session shared by t
 
 ## Session recorder
 
-The write side of one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter
+Read bounded pages and body slices from the tenant’s record. Write one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter
 
 - Specification: `07-record`
 - Layer: application
-- Paths: `src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_batch.py`, `src/mission_control/application/ports/session_recorder_port.py`, `src/mission_control/adapters/postgres/postgres_session_recorder.py`, `src/mission_control/adapters/postgres/contract_errors.py`
-- Tests: `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`
+- Paths: `src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/entry_batch.py`, `src/mission_control/application/ports/session_recorder_port.py`, `src/mission_control/adapters/postgres/postgres_session_recorder.py`, `src/mission_control/adapters/postgres/contract_errors.py`
+- Tests: `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`
 - Verify: `./dev check`, `./dev accept 07-record`

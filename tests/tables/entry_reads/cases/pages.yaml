@@ -1,0 +1,7 @@
+- {name: exact fit with comma, lines: [abc, de], budget: 6, kept: [abc, de], left_out: 0, over_budget: false}
+- {name: misses by one, lines: [abc, def], budget: 6, kept: [abc], left_out: 1, over_budget: false}
+- {name: first over, lines: [abcdef, c], budget: 5, kept: [abcdef], left_out: 1, over_budget: true}
+- {name: second over, lines: [ab, abcdef], budget: 5, kept: [ab], left_out: 1, over_budget: false}
+- {name: no lines, lines: [], budget: 0, kept: [], left_out: 0, over_budget: false}
+- {name: zero, lines: [a, b], budget: 0, kept: [a], left_out: 1, over_budget: true}
+- {name: negative, lines: [a, b], budget: -1, kept: [a], left_out: 1, over_budget: true}

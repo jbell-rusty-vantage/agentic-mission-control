@@ -415,6 +415,7 @@
       "src/mission_control/domain/record/entry_fact_types.py",
       "src/mission_control/domain/record/entry_body.py",
       "src/mission_control/domain/record/entry_address.py",
+      "src/mission_control/domain/record/record_codes.py",
       "src/mission_control/domain/record/redaction.py",
       "src/mission_control/domain/record/redaction_patterns.toml"
     ],
@@ -670,13 +671,14 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/record/session_recorder.py",
+      "src/mission_control/application/record/entry_reads.py",
       "src/mission_control/application/record/entry_batch.py",
       "src/mission_control/application/ports/session_recorder_port.py",
       "src/mission_control/adapters/postgres/postgres_session_recorder.py",
       "src/mission_control/adapters/postgres/contract_errors.py"
     ],
-    "purpose": "The write side of one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter",
-    "tests": ["tests/acceptance/test_07_record.py", "tests/conformance/deep_agents/"],
+    "purpose": "Read bounded pages and body slices from the tenant’s record. Write one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter",
+    "tests": ["tests/acceptance/test_07_record.py", "tests/conformance/deep_agents/", "tests/tables/entry_reads/"],
     "verify": ["./dev check", "./dev accept 07-record"]
   }
 ]

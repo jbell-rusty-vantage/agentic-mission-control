@@ -20,15 +20,16 @@ from mission_control.application.ports.provider_port import (
     DriveResult,
     SessionRef,
     SessionSpec,
+    TurnUncertain,
 )
-from mission_control.domain.engine.session_wire import DriveKind
+from mission_control.domain.engine.session_wire import DriveKind, ResumeClass
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.entry_kinds import fault_fingerprint
 from mission_control.domain.record.entry_types import EntryActor, StoredBody
 from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import DriverSuperseded, config_for
-from .classify import resume_state
+from .classify import classify
 from .delivery import opening
 from .mapper import StreamMapper
 from .run_context import CURRENT_RUN, RunContext
@@ -57,26 +58,29 @@ async def _record_input(
 async def _input(
     session: SessionRef,
     run: RunContext,
-    state: StateSnapshot,
+    klass: ResumeClass,
+    config: RunnableConfig,
     mapper: StreamMapper,
 ) -> DriveResult | Mapping[str, Any] | Command[str] | None:
     ctx, unit = run.ctx, session.unit
-    messages = state.values.get("messages", []) if state.values else []
     first = f"mc:opening:{unit.attempt}:{session.session}"
-    if not any(m.id == first for m in messages):
+    if klass == "not_started":
         text, files = await opening(run.custody, session, ctx.delivery)
         return {
             "messages": [await _record_input(ctx, run.custody, unit, first, text)],
             "files": files,
         }
-    if state.interrupts:
+    if klass in {"at_point", "mid_turn"}:
+        return None
+    state: StateSnapshot = await cast(Any, run.spec.native).aget_state(config)
+    if klass == "waiting":
         if ctx.release is None:
             return DriveResult("waiting", None, mapper.point, str(state.interrupts[0].value))
         return Command(resume=ctx.release)
-    if state.next:
-        return None
+    messages = state.values.get("messages", [])
     repair = f"mc:repair:{unit.attempt}:{ctx.repair_number}"
-    if ctx.repair and not any(m.id == repair for m in messages):
+    latest_human = next((m.id for m in reversed(messages) if isinstance(m, HumanMessage)), None)
+    if ctx.repair and latest_human != repair:
         text = (
             "Mission Control: these outputs are still owed: "
             + ", ".join(ctx.repair)
@@ -198,22 +202,15 @@ async def drive(
     mapper = StreamMapper(ctx.record)
     with tracing_context(enabled=False):
         try:
-            await graph.checkpointer.claim(ctx.driver, thread_id=thread)
+            klass, mapper.point = await classify(graph, config, spec, ctx, mapper=mapper)
         except DriverSuperseded:
             return DriveResult("interrupted", None, None, None)
         token = CURRENT_RUN.set(run)
         try:
-            if ctx.driver != (1, 1):
-                await ctx.record.abandon_open("worker_lost" if ctx.driver[1] > 1 else "interrupted")
-            state = await graph.aget_state(config)
-            mapper.point = await resume_state(
-                state,
-                graph.aget_state_history(config),
-                ctx,
-                mapper,
-                f"mc:opening:{session.unit.attempt}:{session.session}",
-            )
-            inputs = await _input(session, run, state, mapper)
+            if klass == "uncertain":
+                await ctx.record.flush()
+                raise TurnUncertain(mapper.point)
+            inputs = await _input(session, run, klass, config, mapper)
             if isinstance(inputs, DriveResult):
                 return inputs
             return await _stream(run, session, inputs, config, mapper)

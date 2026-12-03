@@ -15,9 +15,9 @@
     "AC-12", "AC-13", "AC-14",
 ]  # MCB-3; AC-14: MCB-6 (results-6.md)
 
-"07-record" = ["AC-6", "AC-10", "AC-11"]
+"07-record" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11"]
 "03-manifest-and-compiler" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11", "AC-12", "AC-13", "AC-14", "AC-15", "AC-17", "AC-18", "AC-19"]
 
 "04-launch" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-9", "AC-10", "AC-11", "AC-12"]
 "05-engine" = ["AC-1", "AC-4", "AC-9", "AC-10"]
-"06-provider-port-and-deep-agents-adapter" = ["AC-7"]
+"06-provider-port-and-deep-agents-adapter" = ["AC-2", "AC-7"]

@@ -17,6 +17,7 @@ from mission_control.application.authoring.authoring_operations import check_ent
 from mission_control.application.authoring.fit import fit_operation
 from mission_control.application.engine.run_reads import run_read_entries
 from mission_control.application.launch.launch_operations import launch_entries
+from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.bootstrap.api_process import compose_registry
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import CallContext, RegistrySnapshot
@@ -39,6 +40,7 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
         fit_operation(unbound),
         *launch_entries(unbound),
         *run_read_entries(unbound),
+        *entry_read_entries(unbound, unbound),
     )
     return compose_registry(no_sources, entries, release_registries(), release)[1]
 

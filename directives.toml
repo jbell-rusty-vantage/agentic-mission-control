@@ -87,6 +87,19 @@ state = "enforced"
 waiver = ""
 
 [[directive]]
+id = "SD-7"
+rule = "An unknown outcome is never recorded as done or as failed"
+paths = [
+    "src/mission_control/adapters/providers/deep_agents/classify.py",
+    "src/mission_control/adapters/providers/deep_agents/drive.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/tables/classify/test_classify_table.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
 id = "SD-11"
 rule = "A passing fault never enters a context window"
 paths = [
@@ -291,7 +304,6 @@ paths = [
     "src/mission_control/application/prerequisites/**",
     "src/mission_control/application/programs/**",
     "src/mission_control/application/reactions/**",
-    "src/mission_control/application/record/entry_reads.py",
     "src/mission_control/application/recovery/**",
     "src/mission_control/application/resolution/**",
     "src/mission_control/application/secrets/**",
@@ -319,6 +331,16 @@ test = ""
 state = "unenforced"
 waiver = ""
 
+
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = ["src/mission_control/application/record/entry_reads.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 07-record"
+test = "tests/acceptance/test_07_record.py"
+state = "enforced"
+waiver = ""
 
 # The import enforcer and its planted scheduler violation are owed by 02. Retain this hold until they run.
 [[directive]]
@@ -373,10 +395,10 @@ paths = [
     "packages/mission-control-db-contract/functions/append_entries.sql",
     "packages/mission-control-db-contract/internal/blob_present.sql",
 ]
-enforcer_kind = "lint"
-enforcer = ""
-test = ""
-state = "unenforced"
+enforcer_kind = "types"
+enforcer = "./dev accept 07-record"
+test = "tests/acceptance/test_07_record.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]

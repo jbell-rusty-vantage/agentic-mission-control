@@ -82,3 +82,8 @@ specification = "03-manifest-and-compiler section 18"
 path = "tests/checks/test_execution_state_boundary.py"
 reason = "The check of execution_state holds true COPY statements as its cases"
 specification = "02-code-organization-and-build-protocol section 7.3 (SD-173, brought forward by John for MCB-9 and MCB-10)"
+
+[[allowed]]
+path = "tests/acceptance/provider_resume_walks.py"
+reason = "Inspect the first post-crash batch and database clock in the fixture tenant."
+specification = "06-provider-port-and-deep-agents-adapter section 18.3"
