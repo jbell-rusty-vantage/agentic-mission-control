@@ -42,13 +42,21 @@ async def test_resume_validates_source_before_copy(monkeypatch, mismatch):
     monkeypatch.setattr(sample.adapter, "_copy", copy)
     if mismatch == "none":
         ref = await sample.adapter.resume_at(spec, point, fork=False)
-        assert ref.session == 2 and ref.handle == point.handle
+        assert ref.session == 2 and {k: ref.handle[k] for k in point.handle} == point.handle
         fork = await sample.adapter.resume_at(spec, point, fork=True)
         assert fork.handle["thread_id"] == str(
             uuid5(unit.run_id, "scan/attempt:1/session:1/fork:its-child")
         )
-        copy.assert_awaited_once_with(ref, fork, "its-child")
-        assert await sample.adapter.resume_at(spec, point, fork=True) == fork
+        copied_source, copied_target, checkpoint = copy.await_args.args
+        assert copied_source.unit == ref.unit and copied_source.session == ref.session
+        assert (
+            copied_source.handle == point.handle
+            and copied_target == fork
+            and checkpoint == "its-child"
+        )
+        again = await sample.adapter.resume_at(spec, point, fork=True)
+        assert again.handle["thread_id"] == fork.handle["thread_id"]
+        assert again.handle["selection_id"] != fork.handle["selection_id"]
     else:
         for fork in (False, True):
             with pytest.raises(ProviderRefused) as failure:

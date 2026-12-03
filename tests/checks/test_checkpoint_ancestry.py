@@ -1,20 +1,30 @@
 """Defect: reconciling a selected checkpoint decodes an unreadable sibling checkpoint."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
-from tests.conformance.providers.test_scripted_submission import Saver
+from tests.conformance.providers.test_scripted_submission import case
 
-from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
-from mission_control.adapters.providers.deep_agents.classify import classify
+from mission_control.adapters.postgres.scope import Scope
+from mission_control.adapters.postgres.wrappers import reads
+from mission_control.adapters.providers.deep_agents.checkpoint_store import (
+    CheckpointStore,
+    config_for,
+)
+from mission_control.application.ports.provider_port import PointHandle
 from mission_control.domain.record.entry_kinds import key_text
+from mission_control.domain.surface.edge_types import TenantId
 
 
-async def test_selected_branch_fills_only_its_own_partial_history():
-    saver = Saver()
+async def test_selected_branch_fills_only_its_own_partial_history(monkeypatch):
+    sample = case([{"text": "done"}])
+    sample.store.pool = object()
+    saver = sample.store.saver
+    spec = await sample.adapter.materialize(sample.cfg, sample.comp, None, sample.unit, 1)
     graph = StateGraph(MessagesState)
 
     def reply(state):
@@ -25,6 +35,8 @@ async def test_selected_branch_fills_only_its_own_partial_history():
     graph.add_edge(START, "model")
     graph.add_edge("model", END)
     graph = graph.compile(checkpointer=saver)
+    graph.mc_config = spec.native.mc_config
+    spec = replace(spec, native=graph)
     config = config_for("branch-recovery")
 
     async def append(parent, identifier):
@@ -62,11 +74,33 @@ async def test_selected_branch_fills_only_its_own_partial_history():
 
     record = AsyncMock()
     record.entries.side_effect = recorded
-    ctx = SimpleNamespace(driver=(1, 2), record=record, release=None)
-    spec = SimpleNamespace(unit=SimpleNamespace(attempt=1), session=1, placements=())
-    kind, selected_point = await classify(graph, selected.config, spec, ctx)
-    assert kind == "ended_unobserved"
-    assert selected_point.handle == selected.config["configurable"]
+    record.newest_fault.return_value = None
+    sample.ctx.driver, sample.ctx.record = (1, 2), record
+    unit = sample.unit
+    scope = Scope(TenantId(unit.tenant), unit.application)
+    marker_saver = CheckpointStore(sample.store.pool, sample.custody).for_session(
+        scope, unit.run_id, unit.address, unit.attempt, spec.session
+    )
+    saver.resume_selection = marker_saver.resume_selection
+    owner = SimpleNamespace(
+        tenant_id=unit.tenant,
+        run_id=unit.run_id,
+        unit_address=unit.address,
+        attempt=unit.attempt,
+        session=spec.session,
+    )
+    # The latest row's metadata remains readable even with its body unavailable.
+    latest = SimpleNamespace(metadata=saver.serde.loads_typed(metadata))
+    lookup = AsyncMock(side_effect=[[owner], [latest]])
+    monkeypatch.setattr(reads, "provider_checkpoint_get", lookup)
+    point = PointHandle("provider_checkpoint", selected.config["configurable"], None)
+    session = await sample.adapter.resume_at(spec, point, fork=False)
+    result = await sample.adapter.drive(session, spec, sample.ctx)
+    assert result.kind == "ended" and result.end == "complete" and result.point == point
+    assert [call.args for call in lookup.await_args_list] == [
+        (sample.store.pool, scope, "branch-recovery", "", selected.checkpoint["id"]),
+        (sample.store.pool, scope, "branch-recovery", "", None),
+    ]
     fills = record.open_and_close.await_args_list
     assert [call.args for call in fills] == [
         ("message", ("reply-selected",)),

@@ -143,7 +143,13 @@ async def _consume(
             await mapper.part(part)
             if run.ctx.cancelled():
                 run.control.request_drain("interrupted")
-        state = await graph.aget_state(config)
+        reached = mapper.point.handle if mapper.point is not None else {}
+        final_config = config_for(
+            str(reached.get("thread_id", config["configurable"]["thread_id"])),
+            str(reached.get("checkpoint_ns", config["configurable"].get("checkpoint_ns", ""))),
+            cast(str | None, reached.get("checkpoint_id")),
+        )
+        state = await graph.aget_state(final_config)
         if state.interrupts:
             return DriveResult("waiting", None, mapper.point, str(state.interrupts[0].value))
     except GraphDrained as error:
@@ -227,9 +233,8 @@ async def drive(
     namespace = cast(str, session.handle.get("checkpoint_ns", ""))
     config = config_for(thread, namespace, cast(str | None, session.handle.get("checkpoint_id")))
     if selected := session.handle.get("checkpoint_id"):
-        config["metadata"] = {
-            "mc_resume_selection": f"{ctx.driver[0]}:{thread}:{namespace}:{selected}"
-        }
+        identity = session.handle.get("selection_id", thread)
+        config["metadata"] = {"mc_resume_selection": f"{identity}:{thread}:{namespace}:{selected}"}
     config["recursion_limit"] = 1_000_000_000
     if session != spec.ref:
         spec = replace(spec, ref=session, session=session.session, unit=session.unit)

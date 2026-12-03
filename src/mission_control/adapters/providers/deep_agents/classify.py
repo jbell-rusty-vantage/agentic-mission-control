@@ -31,7 +31,6 @@ from mission_control.domain.record.entry_types import Content, EntryActor, Entry
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
 
-from .checkpoint_store import config_for
 from .mapper import StreamMapper
 
 type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
@@ -279,14 +278,14 @@ async def classify(
         await ctx.record.abandon_open("worker_lost" if ctx.driver[1] > 1 else "interrupted")
         await ctx.record.flush()
     selection = config.get("metadata", {}).get("mc_resume_selection")
-    if selection is not None and ctx.driver[1] > 1:
-        # A new logical drive may have selected an older point. Once this selection
-        # writes a checkpoint its retries continue at the head, after claiming the thread.
+    if selection is not None:
+        # Continue a previously driven selection across both activity retries and later
+        # logical drives. A fresh resume_at request at the same point has a distinct identity.
         handle = config["configurable"]
-        head = await graph.checkpointer.aget_tuple(
-            config_for(handle["thread_id"], handle["checkpoint_ns"])
+        marker = await graph.checkpointer.resume_selection(
+            handle["thread_id"], handle["checkpoint_ns"]
         )
-        if head is not None and head.metadata.get("mc_resume_selection") == selection:
+        if marker == selection:
             handle.pop("checkpoint_id", None)
     state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []

@@ -142,6 +142,13 @@ class ProviderSaver(BaseCheckpointSaver[int]):
         )
         return await self._tuple(rows[0]) if rows else None
 
+    async def resume_selection(self, thread: str, namespace: str) -> JsonValue:
+        """Read the head's selection marker without opening its body or its task writes."""
+        rows = await reads.provider_checkpoint_get(self.pool, self.scope, thread, namespace, None)
+        if rows and isinstance(rows[0].metadata, dict):
+            return rows[0].metadata.get("mc_resume_selection")
+        return None
+
     async def alist(
         self,
         config: RunnableConfig | None,

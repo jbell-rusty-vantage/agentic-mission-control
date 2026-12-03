@@ -7,7 +7,7 @@ from copy import copy
 from dataclasses import replace
 from importlib.metadata import entry_points
 from typing import TYPE_CHECKING, Any, cast
-from uuid import uuid5
+from uuid import uuid4, uuid5
 
 from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
 
@@ -199,7 +199,10 @@ class DeepAgentsAdapter:
                 )
             )
             await self._copy(source, SessionRef(unit, spec.session, target), checkpoint)
-        return SessionRef(unit, spec.session, target) if fork else source
+        # The thread identifies the durable session. A separate selection identifies this
+        # request to start from the named point, including across later logical drives.
+        target["selection_id"] = str(uuid4())
+        return SessionRef(unit, spec.session if fork else source.session, target)
 
     async def _copy(self, source: SessionRef, target: SessionRef, checkpoint: str) -> None:
         unit = target.unit
