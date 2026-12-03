@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "eyJaaaaaaaaaa.bbbbbbbbbb.cccccccccc",
+  "expected": "[redacted:json_web_token]"
+}

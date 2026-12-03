@@ -240,6 +240,8 @@ async def run_process(
     await asyncio.wait({serving_task})
     if task is not None and not task.done():
         task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
     return 0
 
 

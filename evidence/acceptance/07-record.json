@@ -1,15 +1,15 @@
 {
   "key": "07-record",
-  "commit": "f94949b13078c4878cbb6b68db6ca3aaea83a132",
-  "at": "2026-12-02T03:14:35Z",
+  "commit": "dad444b2f588c5a5b39050d0d5837901ef486976",
+  "at": "2026-12-02T23:13:20Z",
   "release": "dev",
   "versions": {
-    "python": "3.12.16",
+    "python": "3.13.18",
     "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
     "temporal_server": "1.31.0",
     "contract": "1.0.0",
     "providers": {
-      "deepagents": "0.7.5"
+      "deepagents": "0.7.43"
     }
   },
   "criteria": [
@@ -41,7 +41,7 @@
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 109.977
+      "seconds": 112.919
     },
     {
       "id": "AC-7",
@@ -60,13 +60,13 @@
     },
     {
       "id": "AC-10",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 22.928
     },
     {
       "id": "AC-11",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 15.219
     }
   ]
 }

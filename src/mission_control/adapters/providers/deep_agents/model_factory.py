@@ -1,0 +1,131 @@
+"""Resolve the sealed model body at materialization."""
+
+import os
+from collections.abc import Mapping
+from typing import Any
+
+import httpx
+from langchain_core.language_models.base import LangSmithParams
+from langchain_openai import ChatOpenAI
+from openai import AsyncOpenAI, OpenAI
+from pydantic import SecretStr, ValidationError
+
+from mission_control.application.ports.provider_port import ProviderRefused
+from mission_control.domain.engine.canonical_json import encode_value
+from mission_control.domain.json_value import JsonValue
+
+from .scripted_model import SELF_TEST_BODY, ModelBody, ScriptedChatModel
+
+
+class VendorModel(ChatOpenAI):
+    def _get_ls_params(self, stop: list[str] | None = None, **kwargs: Any) -> LangSmithParams:
+        return {**super()._get_ls_params(stop=stop, **kwargs), "ls_provider": "mission_control"}
+
+
+def _vendor_model(name: str) -> VendorModel:
+    # Build both transports explicitly: SDK and LangChain defaults otherwise consult
+    # environment-selected proxies, organizations, gateway headers and base URLs.
+    host = "https://api.openai.com/v1"
+    key = os.environ["OPENAI_API_KEY"]
+    sync_transport = httpx.Client(trust_env=False)
+    async_transport = httpx.AsyncClient(trust_env=False)
+    sync = OpenAI(
+        api_key=key,
+        base_url=host,
+        max_retries=0,
+        http_client=sync_transport,
+        organization="",
+        project="",
+        admin_api_key="",
+        webhook_secret="",
+    )
+    asynchronous = AsyncOpenAI(
+        api_key=key,
+        base_url=host,
+        max_retries=0,
+        http_client=async_transport,
+        organization="",
+        project="",
+        admin_api_key="",
+        webhook_secret="",
+    )
+    for client in (sync, asynchronous):
+        client.organization = client.project = client.admin_api_key = client.webhook_secret = None
+        client._custom_headers = {}
+    model = VendorModel(
+        model=name,
+        base_url=host,
+        api_key=SecretStr(key),
+        openai_proxy="",
+        max_retries=0,
+        stream_usage=True,
+        use_responses_api=False,
+        http_client=sync_transport,
+        http_async_client=async_transport,
+        client=sync.chat.completions,
+        async_client=asynchronous.chat.completions,
+        root_client=sync,
+        root_async_client=asynchronous,
+        http_socket_options=(),
+        stream_chunk_timeout=120.0,
+    )
+    model.openai_organization = None
+    model._langsmith_gateway_headers = {}
+    return model
+
+
+def model_factory(
+    body: Mapping[str, JsonValue],
+    stage: str,
+    production: bool,
+    *,
+    vendor_models: dict[str, VendorModel] | None = None,
+) -> VendorModel | ScriptedChatModel:
+    kind = body.get("kind")
+    if ":" in str(body.get("model_name", body.get("model", ""))):
+        raise ProviderRefused("PROVIDER_DRIFT", "model_name")
+    if kind == "vendor" and body.get("vendor") == "openai":
+        name = body.get("model")
+        if not isinstance(name, str):
+            raise ProviderRefused("SCRIPT_INVALID", "model")
+        if vendor_models is None:
+            return _vendor_model(name)
+        if name not in vendor_models:
+            vendor_models[name] = _vendor_model(name)
+        return vendor_models[name]
+    if kind != "scripted":
+        raise ProviderRefused("MODEL_KIND_NOT_BUILT", str(kind))
+    if production:
+        raise ProviderRefused("SCRIPTED_MODEL_REFUSED")
+    try:
+        parsed = ModelBody.model_validate(encode_value(body))
+    except ValidationError as error:
+        location = error.errors()[0]["loc"]
+        reason = "hold" if "hold" in location else str(location[-1])
+        raise ProviderRefused("SCRIPT_INVALID", reason) from error
+    for candidate in parsed.scripts.values():
+        for reply in candidate.replies:
+            if reply.hold and (
+                not os.environ.get("MC_HOLD_DIR")
+                or ((reply.hold.at in {"before_tool", "after_tool"}) != bool(reply.hold.tool))
+            ):
+                raise ProviderRefused("SCRIPT_INVALID", "hold")
+    script = parsed.scripts.get(stage, parsed.scripts.get("default"))
+    if script is None:
+        raise ProviderRefused("SCRIPT_INVALID", "scripts")
+    return ScriptedChatModel(
+        script=script,
+        model_name=parsed.model_name,
+        hold_dir=os.environ.get("MC_HOLD_DIR") if any(r.hold for r in script.replies) else None,
+    )
+
+
+def scripted_model_check(production: bool) -> None:
+    if production:
+        try:
+            model_factory(SELF_TEST_BODY, "default", True)
+        except ProviderRefused as exc:
+            if exc.code == "SCRIPTED_MODEL_REFUSED":
+                return
+            raise
+        raise ProviderRefused("SCRIPTED_MODEL_REFUSED")

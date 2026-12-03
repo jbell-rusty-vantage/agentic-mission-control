@@ -1,0 +1,15 @@
+ref: "model:default@1"
+body:
+  kind: scripted
+  scripts:
+    right:
+      when_exhausted: stop
+      replies:
+        - tool_calls: [{name: submit_output, args: {output: note, value: right, stated: {}}}]
+          usage: {input_tokens: 12, output_tokens: 4}
+          hold: {at: after_model, name: right_running}
+    left:
+      when_exhausted: stop
+      replies:
+        - tool_calls: [{name: submit_output, args: {output: note, value: left, stated: {}}}]
+          usage: {input_tokens: 12, output_tokens: 4}

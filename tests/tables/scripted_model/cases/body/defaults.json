@@ -1,0 +1,20 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "x"
+          }
+        ]
+      }
+    }
+  },
+  "defaults": [
+    0,
+    0,
+    1,
+    "fail"
+  ]
+}

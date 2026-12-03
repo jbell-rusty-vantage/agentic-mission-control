@@ -16,32 +16,19 @@ from mission_control.application.ports.blob_custody_port import (
     BlobScope,
     TenantApplications,
 )
+from mission_control.application.ports.blob_custody_port import (
+    BlobLost as BlobLost,
+)
+from mission_control.application.ports.blob_custody_port import (
+    BlobTooLarge as BlobTooLarge,
+)
 from mission_control.domain.engine.canonical_json import Hash, hash_bytes
+from mission_control.domain.record.entry_types import RecordError as RecordError
 from mission_control.domain.surface.edge_types import TenantId
 
 PUT_LIMIT = 1_073_741_824
 MEDIA_TYPE = re.compile(r"[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*(;.*)?")
 HASH = re.compile(r"sha256:[0-9a-f]{64}")
-
-
-class RecordError(ValueError):
-    """Caller supplied an invalid hash or media type (07 §7.1)."""
-
-    def __init__(self, code: str, detail: dict[str, str]) -> None:
-        self.code, self.detail = code, detail
-        super().__init__(code)
-
-
-class BlobTooLarge(Exception):
-    def __init__(self, size: int, limit: int) -> None:
-        self.size, self.limit = size, limit
-        super().__init__(size, limit)
-
-
-class BlobLost(Exception):
-    def __init__(self, digest: str, state: str) -> None:
-        self.hash, self.state = digest, state
-        super().__init__(digest, state)
 
 
 @asynccontextmanager

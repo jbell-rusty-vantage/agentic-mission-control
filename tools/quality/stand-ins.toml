@@ -96,6 +96,20 @@ specification = "05-engine"
 ends_at_step = 4
 
 [[standin]]
+name = "accept_outputs"
+path = "packages/mission-control-db-contract/internal/accept_outputs.sql"
+stands_in_for = "13's Output ledger acceptance in the tick transaction"
+specification = "05-engine"
+ends_at_step = 4
+
+[[standin]]
+name = "accepted_head"
+path = "packages/mission-control-db-contract/tables/accepted_head.sql"
+stands_in_for = "13's accepted output head with full lineage"
+specification = "05-engine"
+ends_at_step = 4
+
+[[standin]]
 name = "SavedOutput"
 path = "src/mission_control/domain/engine/scheduler/state.py"
 stands_in_for = "13's declared output facts carried in the saved submit result"
@@ -143,3 +157,143 @@ path = "tests/fixtures/authoring/provider_table/"
 stands_in_for = "Test evidence for the cells of F0 and F1 until release qualification in MCB-13"
 specification = "06-provider-port-and-deep-agents-adapter"
 ends_at_step = 2
+
+[[standin]]
+name = "compose_step_two"
+path = "src/mission_control/domain/context/composition_stand_in.py"
+stands_in_for = "11's context composition"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "FixedWindowKeeper"
+path = "src/mission_control/application/engine/session_collaborators.py"
+stands_in_for = "11's window keeper and handoff note"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "no subagent broker"
+path = "src/mission_control/application/engine/session_activities.py"
+stands_in_for = "09's subagent broker"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "no sandbox"
+path = "src/mission_control/application/engine/session_activities.py"
+stands_in_for = "10's sandbox provisioning"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "NoReleaseRead"
+path = "src/mission_control/application/engine/session_collaborators.py"
+stands_in_for = "15's decision that releases a wait"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "GateMailbox"
+path = "src/mission_control/application/engine/session_collaborators.py"
+stands_in_for = "15's mailbox of pause, resume and commands"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "UnmeteredBudget"
+path = "src/mission_control/application/engine/session_collaborators.py"
+stands_in_for = "15's budget account"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "no lease"
+path = "src/mission_control/application/engine/session_activities.py"
+stands_in_for = "15's lease"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "EntrySubmitDesk"
+path = "src/mission_control/application/engine/session_collaborators.py"
+stands_in_for = "13's submit desk and its checks"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "no receipts"
+path = "src/mission_control/adapters/providers/deep_agents/adapter.py"
+stands_in_for = "13's transfer receipts"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "check_outputs"
+path = "src/mission_control/application/engine/session_activities.py"
+stands_in_for = "13's output checks and their results"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "collect_and_snapshot"
+path = "src/mission_control/application/engine/session_activities.py"
+stands_in_for = "13's collected-file records and 10's workspace snapshots"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "StandInConfiguration"
+path = "src/mission_control/domain/agents/configuration_stand_in.py"
+stands_in_for = "08's effective agent configuration"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "model token source"
+path = "src/mission_control/adapters/providers/deep_agents/kernel/recorder.py"
+stands_in_for = "11's twelve sources and its exact count by section"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "KeeperSlotMiddleware"
+path = "src/mission_control/adapters/providers/deep_agents/kernel/keeper_slot.py"
+stands_in_for = "The ladder's steps, which 11's Window keeper decides"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "ToolApprovalMiddleware"
+path = "src/mission_control/adapters/providers/deep_agents/kernel/tool_approval.py"
+stands_in_for = "08's and 14's approval policy, and the cells approval_<class>"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "SubagentCeilingMiddleware"
+path = "src/mission_control/adapters/providers/deep_agents/kernel/subagent_ceiling.py"
+stands_in_for = "09's roster and its ceilings"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "CommandBoundaryMiddleware"
+path = "src/mission_control/adapters/providers/deep_agents/kernel/command_boundary.py"
+stands_in_for = "15's commands at a boundary"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "BudgetMiddleware"
+path = "src/mission_control/adapters/providers/deep_agents/kernel/budget_middleware.py"
+stands_in_for = "15's lines of a declared budget"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 4
+
+[[standin]]
+name = "model_factory vendor key"
+path = "src/mission_control/adapters/providers/deep_agents/model_factory.py"
+stands_in_for = "10's resolution of keys"
+specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3

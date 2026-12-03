@@ -671,3 +671,81 @@ enforcer = ""
 test = ""
 state = "unenforced"
 waiver = ""
+
+# 05 AC-1 reads the actual run and unit histories for result bytes.
+[[directive]]
+id = "SD-1"
+rule = "Workflow engine history carries references and digests, never result bodies"
+paths = [
+    "src/mission_control/adapters/temporal/runtime/activities/drive_session_activity.py",
+    "src/mission_control/adapters/temporal/runtime/activities/tick_activity.py",
+    "src/mission_control/adapters/temporal/runtime/activities/unit_activities.py",
+    "src/mission_control/adapters/temporal/runtime/capacity_reporter.py",
+    "src/mission_control/adapters/temporal/runtime/deployment.py",
+    "src/mission_control/adapters/temporal/runtime/worker_composition.py",
+    "src/mission_control/adapters/temporal/runtime/workflows/__init__.py",
+    "src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py",
+    "src/mission_control/adapters/temporal/runtime/workflows/run_workflow.py",
+    "src/mission_control/adapters/temporal/runtime/workflows/work_list.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 05-engine"
+test = "tests/acceptance/test_05_engine.py"
+state = "enforced"
+waiver = ""
+
+# The engine reads the mailbox. Command ingestion and its request-id guard belong to 15.
+[[directive]]
+id = "SD-43"
+rule = "A command is accepted once, by its request id, in the database, before the engine hears of it"
+paths = [
+    "src/mission_control/application/engine/run_ledger.py",
+    "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/engine/tick.py",
+    "src/mission_control/application/engine/unit_services.py",
+]
+enforcer_kind = "architecture"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+# These internal worker APIs have no agent read operation. The read-surface proof is due with the 07 reads.
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = [
+    "src/mission_control/application/engine/run_ledger.py",
+    "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/engine/tick.py",
+    "src/mission_control/application/engine/unit_services.py",
+    "src/mission_control/application/ports/provider_port.py",
+    "src/mission_control/application/ports/run_ledger_port.py",
+    "src/mission_control/application/ports/session_recorder_port.py",
+    "src/mission_control/application/record/entry_batch.py",
+    "src/mission_control/application/record/session_recorder.py",
+]
+enforcer_kind = "architecture"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""
+
+# The import enforcer and its planted scheduler violation are owed by 02. Retain this hold until they run.
+[[directive]]
+id = "SD-103"
+rule = "No bytes are read or written, and no other service is called, inside a decision transaction"
+paths = [
+    "src/mission_control/application/engine/run_ledger.py",
+    "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/engine/tick.py",
+    "src/mission_control/application/engine/unit_services.py",
+]
+enforcer_kind = "architecture"
+enforcer = ""
+test = ""
+state = "unenforced"
+waiver = ""

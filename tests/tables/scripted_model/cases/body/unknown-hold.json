@@ -1,0 +1,21 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "hold": {
+              "name": "here",
+              "at": "exit"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "refused": [
+    "SCRIPT_INVALID",
+    "hold"
+  ]
+}

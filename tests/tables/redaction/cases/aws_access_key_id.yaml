@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "AKIAZZZZZZZZZZZZZZZZ",
+  "expected": "[redacted:aws_access_key_id]"
+}

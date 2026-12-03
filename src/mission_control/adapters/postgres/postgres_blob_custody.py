@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
+from mission_control.adapters.postgres.contract_errors import record_refusals
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.application.ports.blob_custody_port import BlobRow, BlobScope
@@ -20,9 +21,10 @@ class PostgresBlobCustody:
         if tenant not in self._applications:
             async with self._resolve:
                 if tenant not in self._applications:
-                    self._applications[tenant] = await functions.tenant_application(
-                        self.pool, tenant
-                    )
+                    with record_refusals():
+                        self._applications[tenant] = await functions.tenant_application(
+                            self.pool, tenant
+                        )
         return self._applications[tenant]
 
     async def state(self, scope: BlobScope, digest: str) -> BlobRow | None:
@@ -41,15 +43,16 @@ class PostgresBlobCustody:
         data_class: str | None,
         outside: bool,
     ) -> str | None:
-        return await functions.record_blob(
-            self.pool,
-            Scope(scope.tenant, scope.application),
-            digest,
-            size,
-            media_type,
-            data_class,
-            outside,
-        )
+        with record_refusals():
+            return await functions.record_blob(
+                self.pool,
+                Scope(scope.tenant, scope.application),
+                digest,
+                size,
+                media_type,
+                data_class,
+                outside,
+            )
 
     async def mark_lost(self, scope: BlobScope, digest: str) -> str | None:
         return await functions.mark_blob_lost(

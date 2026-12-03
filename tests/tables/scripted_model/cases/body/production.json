@@ -1,0 +1,15 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": []
+      }
+    }
+  },
+  "production": true,
+  "refused": [
+    "SCRIPTED_MODEL_REFUSED",
+    ""
+  ]
+}

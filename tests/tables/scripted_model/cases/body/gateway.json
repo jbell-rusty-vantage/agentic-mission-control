@@ -1,0 +1,9 @@
+{
+  "body": {
+    "kind": "gateway"
+  },
+  "refused": [
+    "MODEL_KIND_NOT_BUILT",
+    "gateway"
+  ]
+}

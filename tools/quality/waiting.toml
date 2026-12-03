@@ -3943,7 +3943,57 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "src/mission_control/domain/context"
+path = "src/mission_control/domain/context/__init__.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/checkpoint.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/contributions.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/packet.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/phases.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/pressure.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/refs.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/render.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/snapshot_evidence.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/transfer.py"
+step = 2
+owner = "none"
+
+[[waiting]]
+path = "src/mission_control/domain/context/transfer_builders.py"
 step = 2
 owner = "none"
 
@@ -4701,11 +4751,6 @@ step = 2
 owner = "none"
 
 [[waiting]]
-path = "tests/fixtures/histories"
-step = 2
-owner = "none"
-
-[[waiting]]
 path = "tests/fixtures/knowledge_protocol"
 step = 2
 owner = "none"
@@ -4879,8 +4924,3 @@ owner = "none"
 path = "tests/unit"
 step = 2
 owner = "none"
-
-[[waiting]]
-path = "uv.lock"
-step = 2
-owner = "06"

@@ -76,7 +76,8 @@ def file_writes(module: ast.Module) -> Iterator[int]:
         if mode is None and len(node.args) > position:
             mode = node.args[position]
         if isinstance(mode, ast.Constant) and isinstance(mode.value, str):
-            if any(flag in mode.value for flag in "wax+"):
+            flags = set(mode.value)
+            if flags <= set("rwaxbt+") and flags & set("wax+"):
                 yield node.lineno
 
 

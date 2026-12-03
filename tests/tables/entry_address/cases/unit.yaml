@@ -1,0 +1,7 @@
+{
+  "address": "scan",
+  "expected": [
+    "scan",
+    null
+  ]
+}

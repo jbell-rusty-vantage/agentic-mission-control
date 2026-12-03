@@ -62,6 +62,28 @@ def database(env: dict):
         yield conn
 
 
+def test_ac_1_person_launch_to_completion():
+    from tests.acceptance.engine_walk import configured, wait_for_end
+    from tests.acceptance.test_launch_start_walks import person_launch
+
+    with configured(FIXTURES / "seed_f0"):
+        minted = install("--mint", "--agent", "heal-mcb")
+        assert minted.returncode == 0, minted.stderr
+        walk = LaunchWalk(MANIFESTS / "f0.yaml", {"topic": "agent SDKs"}, "heal-mcb")
+        seal = person_launch(walk)
+        wait_for_end(walk, seal)
+        fields = {"run_id": seal["run_id"]}
+        plan = walk.reply(walk.request("show_launch_plan", fields))
+        assert plan["plan_hash"] == seal["plan_hash"]
+        approval = walk.reply(walk.request("show_approval", {"approval_id": seal["approval_id"]}))
+        assert approval["state"] == "used"
+        result = walk.reply(walk.request("list_units", fields))
+        assert [(row["address"], row["status"]) for row in result["units"]] == [
+            ("scan", "accepted"),
+            ("summarize", "accepted"),
+        ]
+
+
 def principals(env: dict) -> list:
     with database(env) as conn:
         return conn.execute(

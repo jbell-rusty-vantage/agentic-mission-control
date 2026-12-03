@@ -1,0 +1,11 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": []
+      }
+    }
+  },
+  "model_name": "scripted"
+}

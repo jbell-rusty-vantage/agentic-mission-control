@@ -1,0 +1,169 @@
+"""Recover completed operations from the durable graph messages, by session key."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, cast
+
+from deepagents.backends.protocol import FileData
+from deepagents.middleware.filesystem import _file_data_delta_reducer
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolCall, ToolMessage
+from langchain_core.runnables import RunnableConfig
+from langgraph.channels.delta import DeltaChannel
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph.message import _messages_delta_reducer
+from langgraph.types import StateSnapshot
+
+from mission_control.application.ports.provider_port import DriveContext, PointHandle, TurnUncertain
+from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.domain.json_value import JsonValue
+from mission_control.domain.record.entry_kinds import key_text
+from mission_control.domain.record.entry_types import Content, EntryActor, EntryKey, EntryRow
+
+if TYPE_CHECKING:
+    from mission_control.application.ports.provider_port import RecordSink
+
+    from .mapper import StreamMapper
+
+
+type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
+
+
+async def saved_messages(saver: BaseCheckpointSaver, config: RunnableConfig) -> list[BaseMessage]:
+    return await _saved_channel(saver, config, "messages", list, _messages_delta_reducer)
+
+
+async def saved_files(saver: BaseCheckpointSaver, config: RunnableConfig) -> dict[str, FileData]:
+    return await _saved_channel(saver, config, "files", dict, _file_data_delta_reducer)
+
+
+async def _saved_channel[T](
+    saver: BaseCheckpointSaver,
+    config: RunnableConfig,
+    name: str,
+    kind: type[T],
+    reducer: Callable[[T, Any], T],
+) -> T:
+    saved = await saver.aget_tuple(config)
+    if saved is None:
+        return kind()
+    history = await saver.aget_delta_channel_history(config=saved.config, channels=[name])
+    info = history.get(name)
+    if info is None:
+        return kind()
+    channel = DeltaChannel(reducer, kind).from_checkpoint(info.get("seed"))
+    channel.replay_writes(info.get("writes", []))
+    return cast(T, channel.get())
+
+
+def facts_from_history(messages: Sequence[BaseMessage]) -> Iterator[RecoveredEntry]:
+    calls: dict[str, ToolCall] = {}
+    for message in messages:
+        if isinstance(message, ToolMessage):
+            call = calls.get(message.tool_call_id)
+            if call:
+                yield (
+                    "tool_call",
+                    (message.tool_call_id,),
+                    {
+                        "call_id": message.tool_call_id,
+                        "tool": call["name"],
+                        "status": "error" if message.status == "error" else "ok",
+                    },
+                    Content(
+                        write_canonical({"arguments": call["args"], "result": message.content}),
+                        "application/json",
+                    ),
+                )
+        elif message.id and isinstance(message, (HumanMessage, AIMessage)):
+            text = str(message.text)
+            role = (
+                "agent"
+                if isinstance(message, AIMessage)
+                else "system"
+                if message.id.startswith(("mc:opening:", "mc:repair:"))
+                else "person"
+            )
+            yield (
+                "message",
+                (message.id,),
+                {"message_id": message.id, "role": role, "chars": len(text)},
+                Content(text.encode(), "text/plain"),
+            )
+            for call in getattr(message, "tool_calls", ()):
+                calls[call["id"]] = call
+
+
+async def gaps(messages: Sequence[BaseMessage], record: RecordSink) -> list[RecoveredEntry]:
+    entries = list(facts_from_history(messages))
+    has: dict[str, EntryRow] = {}
+    for kind in ("message", "tool_call"):
+        keys = [entry[1] for entry in entries if entry[0] == kind]
+        if keys:
+            has.update(await record.entries(kind, keys))
+    return [
+        entry
+        for entry in entries
+        if (row := has.get(key_text(entry[0], entry[1]))) is None or row.state != "closed"
+    ]
+
+
+async def resume_state(
+    state: StateSnapshot,
+    history: AsyncIterator[StateSnapshot],
+    ctx: DriveContext,
+    mapper: StreamMapper,
+    opening_id: str,
+) -> PointHandle | None:
+    messages = state.values.get("messages", []) if state.values else []
+    if not any(m.id == opening_id for m in messages):
+        return None
+    handle = state.config.get("configurable", {})
+    point = PointHandle(
+        "provider_checkpoint",
+        {k: handle[k] for k in ("thread_id", "checkpoint_ns", "checkpoint_id")},
+        None,
+    )
+    if "tools" in state.next or any(node.endswith(".after_model") for node in state.next):
+        ai = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
+        results = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
+        pending = [call for call in ai.tool_calls if call["id"] not in results] if ai else []
+        for call in pending:
+            if "tools" in state.next and call["name"] not in {
+                "submit_output",
+                "ls",
+                "read_file",
+                "write_file",
+                "edit_file",
+                "delete",
+                "glob",
+                "grep",
+            }:
+                raise TurnUncertain(point)
+        for call in pending:
+            await mapper.pending_call(call)
+    if ctx.driver != (1, 1):
+        missing = await gaps(messages, ctx.record)
+        first_seen: dict[tuple[str, EntryKey], datetime] = {}
+        if missing:
+            keys = {(kind, key) for kind, key, _, _ in missing}
+            async for checkpoint in history:
+                if not checkpoint.created_at or not checkpoint.values:
+                    continue
+                when = datetime.fromisoformat(checkpoint.created_at)
+                for kind, key, _, _ in facts_from_history(checkpoint.values.get("messages", [])):
+                    entry = kind, key
+                    if entry in keys and (entry not in first_seen or when < first_seen[entry]):
+                        first_seen[entry] = when
+        for kind, key, facts, body in missing:
+            await ctx.record.open_and_close(
+                kind,
+                key,
+                facts=facts,
+                body=body,
+                filled_in=True,
+                actor=EntryActor("engine", None) if facts.get("role") == "system" else None,
+                time=first_seen[kind, key],
+            )
+    return point

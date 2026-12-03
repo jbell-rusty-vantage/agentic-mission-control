@@ -106,7 +106,7 @@ def test_planted_violation_fires(enforcer: str, rule: str, tmp_path: Path) -> No
         command += ["--step", (folder / "step.txt").read_text(encoding="utf-8").strip()]
     done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=False)
     assert done.returncode == 1, f"exit {done.returncode}, not 1\n{done.stdout}{done.stderr}"
-    assert done.stdout.splitlines() == [expected], done.stdout + done.stderr
+    assert done.stdout.splitlines() == expected.splitlines(), done.stdout + done.stderr
 
 
 def test_every_planted_folder_names_a_rule() -> None:

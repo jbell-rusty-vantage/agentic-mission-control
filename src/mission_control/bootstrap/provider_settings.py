@@ -1,5 +1,7 @@
 """The Provider table selected at process start (06 §7.5)."""
 
+from dataclasses import replace
+
 from mission_control.application.authoring.authoring_operations import operation_refusal
 from mission_control.application.authoring.provider_source import (
     SHIPPED_PROVIDER_TABLE_DIR,
@@ -10,7 +12,7 @@ from mission_control.bootstrap.process_settings import ProcessSettings
 from mission_control.bootstrap.serving import RefusedToStart
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
 from mission_control.domain.search.provider_table import ProviderTable, ProviderTableError
-from mission_control.domain.surface.edge_types import ProcessName
+from mission_control.domain.surface.edge_types import ProcessName, Refusal
 
 
 def provider_start_refusal(
@@ -44,3 +46,8 @@ def configured_table(
         return read_provider_table(directory)
     except ProviderTableError as error:
         raise provider_start_refusal(registries, error) from None
+
+
+def scripted_model_refusal(process: ProcessName, registries: CompilerRegistries) -> Refusal:
+    refusal = operation_refusal(registries, "SCRIPTED_MODEL_REFUSED")
+    return replace(refusal, what=f"{process}: scripted_model: {refusal.what}")

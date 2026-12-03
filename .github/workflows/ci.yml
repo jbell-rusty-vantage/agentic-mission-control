@@ -106,6 +106,10 @@ jobs:
         run: uv run --no-sync pytest -q tests/acceptance/test_launch_start_walks.py
       - name: Launch acceptance
         run: ./dev accept 04-launch
+      - name: Engine acceptance
+        run: ./dev accept 05-engine
+      - name: Provider and adapter conformance
+        run: ./dev accept 06-provider-port-and-deep-agents-adapter
       - name: Stack logs
         if: failure()
         run: docker compose --file deployments/local/compose.yaml --project-name mission-control-local logs --no-color --tail 200 || true

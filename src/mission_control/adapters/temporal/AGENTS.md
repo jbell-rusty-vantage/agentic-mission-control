@@ -1,7 +1,7 @@
 # Temporal execution mechanics
 
 run_starter.py starts the committed run as mc.run.v2 using its derived identity. A repeat
-recognizes an existing workflow. The run body belongs to MCB-12.
+recognizes an existing workflow. The current run and agent-unit workflows live in runtime/workflows/. Their registration, worker deployment and queue capacity live in runtime/.
 
 workflows/mission_run.py implements mc.mission_run.v1 using the governed root;
 workflows/stagegraph.py and goal_directed.py reconcile family decisions;

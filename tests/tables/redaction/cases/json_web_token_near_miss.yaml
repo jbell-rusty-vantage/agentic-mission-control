@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "eyJaaaaaaaaaa.bbbbbbbbbb.ccccccccc",
+  "expected": "eyJaaaaaaaaaa.bbbbbbbbbb.ccccccccc"
+}

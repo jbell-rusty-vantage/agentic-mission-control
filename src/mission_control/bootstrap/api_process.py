@@ -8,6 +8,7 @@ version used when sealing a run configuration.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import sys
@@ -21,7 +22,7 @@ from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
 from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
 from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
 from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
-from mission_control.adapters.postgres.postgres_run_reads import PostgresRunReads
+from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
@@ -46,12 +47,16 @@ from mission_control.application.edge.show_status import (
     make_show_status,
     show_status_entry,
 )
-from mission_control.application.edge.startup import STARTUP_LOG, snapshot_refusal
+from mission_control.application.edge.startup import STARTUP_LOG, NamedCheck, snapshot_refusal
 from mission_control.application.engine.run_reads import make_run_reads
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
-from mission_control.bootstrap.provider_settings import configured_table, provider_start_refusal
+from mission_control.bootstrap.provider_settings import (
+    configured_table,
+    provider_start_refusal,
+    scripted_model_refusal,
+)
 from mission_control.bootstrap.serving import (
     RefusedToStart,
     object_storage_of,
@@ -61,11 +66,17 @@ from mission_control.bootstrap.serving import (
     unreadable,
 )
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
+from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
 from mission_control.domain.launch.launch_types import LaunchSettings
 from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
-from mission_control.domain.surface.edge_types import OperationEntry, ProcessName, RegistrySnapshot
+from mission_control.domain.surface.edge_types import (
+    OperationEntry,
+    ProcessName,
+    Refusal,
+    RegistrySnapshot,
+)
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
     RegistryError,
@@ -145,10 +156,29 @@ class ApiProcess:
         compiler = Compiler(release_registries(), CelExpressionEvaluator())
         catalog = SeedCatalog(Path(settings.values.get("MC_SEED_DIR", SHIPPED_SEED_DIR)))
         table = configured_table(PROCESS, settings, compiler.registries)
-        try:
-            check_provider_runnable(catalog, table)
-        except ProviderTableError as error:
-            raise provider_start_refusal(compiler.registries, error) from None
+
+        async def scripted_model() -> Refusal | None:
+            if settings.production:
+                refs = [
+                    Ref("model:" + path.stem)
+                    for path in (catalog.directory / "model").glob("*.yaml")
+                ]
+                items = await asyncio.to_thread(catalog.read_now, refs)
+                if any(item.body.get("kind") == "scripted" for item in items.items.values()):
+                    return scripted_model_refusal(PROCESS, compiler.registries)
+            return None
+
+        async def provider_runnable() -> Refusal | None:
+            try:
+                check_provider_runnable(catalog, table)
+            except ProviderTableError as error:
+                return provider_start_refusal(compiler.registries, error).refusals[0]
+            return None
+
+        self.provider_checks = (
+            NamedCheck("scripted_model", scripted_model),
+            NamedCheck("provider_runnable", provider_runnable),
+        )
         world = WorldReader(compiler, catalog, ProviderTableReader(table))
         draft = DraftCheck(
             world,
@@ -175,7 +205,7 @@ class ApiProcess:
                     *make_authoring_operations(draft),
                     fit_entry(world, compiler, table),
                     *make_launch_operations(self.launch),
-                    *make_run_reads(PostgresRunReads(self.pool), compiler.registries),
+                    *make_run_reads(PostgresRunLedger(self.pool), compiler.registries),
                 ),
                 compiler.registries,
             )
@@ -243,7 +273,7 @@ class ApiProcess:
         startup = startup_of(
             PROCESS,
             (self.pool,),
-            (self.object_storage_check,),
+            (self.object_storage_check, *self.provider_checks),
             read_version=self.bind_contract_version,
         )
         try:

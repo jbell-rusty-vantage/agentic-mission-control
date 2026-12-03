@@ -1,0 +1,7 @@
+{
+  "fn": "pem",
+  "label": "RSA PRIVATE KEY",
+  "body_lines": [],
+  "closed": false,
+  "expected": null
+}

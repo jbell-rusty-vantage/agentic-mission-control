@@ -1,0 +1,17 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "fault": "provider_error",
+            "times": 2,
+            "text": "done"
+          }
+        ]
+      }
+    }
+  },
+  "passing": "ScriptedProviderError"
+}

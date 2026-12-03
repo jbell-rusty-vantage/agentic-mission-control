@@ -1,0 +1,16 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "fault": "refusal",
+            "text": "declined"
+          }
+        ]
+      }
+    }
+  },
+  "end": "declined"
+}

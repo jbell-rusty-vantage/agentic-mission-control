@@ -1,0 +1,27 @@
+- name: final_model_step
+  replies: [{text: "ready", usage: {input_tokens: 4, output_tokens: 2}}]
+  phases: {model_call: [open, close], turn_ended: [open, close]}
+
+- name: rate_limit_clears
+  replies: [{text: "ready", fault: rate_limit}]
+  phases: {provider_status: [open, close]}
+  close: {provider_status: {cleared: true}}
+
+- name: model_declines
+  replies: [{text: "declined", fault: refusal}]
+  phases: {fault: [open, close]}
+  open: {fault: {kind: declined}}
+
+- name: output_cut_short
+  replies: [{text: "partial", fault: cut_short}]
+  phases: {fault: [open, close]}
+  open: {fault: {kind: cut_short}}
+
+- name: refused_then_accepted_submit
+  replies:
+    - {tool_calls: [{name: submit_output, args: {output: unknown, value: a, stated: {}}}]}
+    - {tool_calls: [{name: submit_output, args: {output: summary, value: b, stated: {}}}]}
+  phases:
+    output_refused: [open, close]
+    output_submitted: [open, close]
+    tool_call: [open, close, open, close]

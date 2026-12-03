@@ -1,0 +1,5 @@
+{
+  "fn": "load",
+  "source": "[[pattern]]\nname=\"x\"\nregex=\"x\"\n[[pattern]]\nname=\"x\"\nregex=\"x\"\n",
+  "error": "name_twice"
+}

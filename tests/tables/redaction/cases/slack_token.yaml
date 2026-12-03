@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "xoxb-aaaaaaaaaa",
+  "expected": "[redacted:slack_token]"
+}

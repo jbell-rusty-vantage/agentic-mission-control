@@ -4,6 +4,25 @@ from hashlib import sha256
 from uuid import UUID
 
 RUN_WORKFLOW = "mc.run.v2"
+UNIT_WORKFLOW = {"agent": "mc.unit.agent.v2"}
+QUEUE_OF_KIND = {"agent": "agent"}
+
+
+def derive_scope_workflow_id(run_workflow: str, prefix: str) -> str:
+    return f"{run_workflow}/scope/{prefix}" if prefix else run_workflow
+
+
+def derive_unit_workflow_id(run_workflow: str, address: str, attempt: int) -> str:
+    return f"{run_workflow}/{address}/attempt:{attempt}"
+
+
+def name_sibling_queue(own_queue: str, queue_class: str) -> str:
+    return f"{own_queue.rsplit('.', 1)[0]}.{queue_class}"
+
+
+def build_summary(address: str, attempt: int) -> str:
+    text = f"{address.rsplit('/', 1)[-1]} · attempt {attempt}"
+    return text.encode("utf-8")[:200].decode("utf-8", errors="ignore")
 
 
 def derive_run_workflow_id(installation: str, application: str, run_id: UUID) -> str:

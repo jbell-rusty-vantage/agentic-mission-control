@@ -75,7 +75,10 @@ def launch():
 
 
 def test_person_launch_through_start(launch):
-    walk = launch
+    person_launch(launch)
+
+
+def person_launch(walk):
     seed = yaml.safe_load(Path(walk.env["MC_INSTALLATION_FILE"]).read_bytes())
     tenant = UUID(seed["tenant"]["id"])
     owner = seed["owner"]["principal"]
@@ -146,10 +149,11 @@ def test_person_launch_through_start(launch):
         start["already_active"],
         start["workflow"],
     ) == ("person", owner, False, "started")
-    assert walk.reply(walk.request("show_run", fields))["status"] == "active"
+    assert walk.reply(walk.request("show_run", fields))["started_at"]
     assert_started_rows(walk, seal, start, ids["start"])
     assert_configuration(walk, seal, owner)
     assert_journal_and_audit(walk, seal, start, ids, tenant, owner)
+    return seal
 
 
 def assert_configuration(walk, seal, owner):
@@ -231,11 +235,8 @@ def assert_configuration(walk, seal, owner):
             "SELECT status, parent_run_id, root_run_id FROM mission_control.run WHERE id=%s", (run,)
         )
         (row,) = cur.fetchall()
-        assert (row["status"], row["parent_run_id"], str(row["root_run_id"])) == (
-            "active",
-            None,
-            run,
-        )
+        assert row["status"] in {"active", "ended"}
+        assert (row["parent_run_id"], str(row["root_run_id"])) == (None, run)
 
 
 def assert_journal_and_audit(walk, seal, start, ids, tenant, owner):
@@ -252,7 +253,8 @@ def assert_journal_and_audit(walk, seal, start, ids, tenant, owner):
         ).fetchall() == [("run",)]
         events = conn.execute(
             "SELECT event_type, body FROM mission_control.run_journal "
-            "WHERE run_id=%s AND kind='event' ORDER BY position",
+            "WHERE run_id=%s AND kind='event' AND event_type IN "
+            "('launch.waiting','launch.decided','run.started') ORDER BY position",
             (run,),
         ).fetchall()
         assert [(kind, body["ids"]) for kind, body in events] == [

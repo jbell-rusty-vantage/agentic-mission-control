@@ -1,0 +1,24 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "first"
+          },
+          {
+            "text": "second"
+          }
+        ]
+      }
+    }
+  },
+  "prior": 1,
+  "expected": {
+    "id": "mc:reply:thread-1:2",
+    "calls": [],
+    "text": "second",
+    "finish": "stop"
+  }
+}

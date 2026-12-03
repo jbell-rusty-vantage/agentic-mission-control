@@ -12,20 +12,22 @@ from .state import SealedValues, TickInputs, UnitView, WaitReason
 MAX_ARGUMENT_BYTES = 262_144
 
 
+def decision_argument(
+    decisions: Sequence[Decision], next_wake: datetime | None, more: bool, sealed: SealedValues
+) -> dict[str, object]:
+    return {
+        "scheduler": sealed.scheduler,
+        "decisions": encode_value(decisions),
+        "next_wake": encode_value(next_wake),
+        "more": more,
+        "silence_bound_s": sealed.silence_bound_s,
+    }
+
+
 def measure_argument(
     decisions: Sequence[Decision], next_wake: datetime | None, more: bool, sealed: SealedValues
 ) -> int:
-    return len(
-        write_canonical(
-            {
-                "scheduler": sealed.scheduler,
-                "decisions": encode_value(decisions),
-                "next_wake": encode_value(next_wake),
-                "more": more,
-                "silence_bound_s": sealed.silence_bound_s,
-            }
-        )
-    )
+    return len(write_canonical(decision_argument(decisions, next_wake, more, sealed)))
 
 
 def grant_slots(

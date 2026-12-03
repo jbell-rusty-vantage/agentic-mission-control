@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import json
 import os
 import time
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import UUID, uuid4
 
+import asyncpg
+import pytest
+import yaml
 from tests.acceptance.test_01_architecture import (
     HEALTH,
     ROOT,
@@ -21,6 +28,12 @@ from tests.acceptance.test_01_architecture import (
     stack_module,
 )
 
+from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.application.ports.blob_custody_port import BlobScope
+from mission_control.domain.engine.compiler.compile_types import Address
+from mission_control.domain.engine.scheduler.state import RunId
+from mission_control.domain.surface.edge_types import TenantId
 from mission_control_db_contract.disposable import find_generated_folder
 
 CRITERIA = (
@@ -107,3 +120,152 @@ def test_ac_6_start_without_object_storage() -> None:
             stack.compose("start", "object-storage")
         restored = run_dev("up")
         assert restored.returncode == 0, restored.stderr
+
+
+@pytest.fixture(scope="module")
+def record_run():
+    from tests.acceptance.engine_walk import completed_f0
+
+    with completed_f0() as (walk, seal):
+        tenant = yaml.safe_load(Path(walk.env["MC_INSTALLATION_FILE"]).read_bytes())["tenant"]
+        scope = BlobScope(TenantId(UUID(tenant["id"])), tenant["application"])
+        yield walk.env, scope, RunId(UUID(seal["run_id"]))
+
+
+def _message(key: str) -> dict:
+    return {
+        "op": "open",
+        "key": "message:" + key,
+        "kind": "message",
+        "version": 1,
+        "time": datetime.now(UTC).isoformat(),
+        "actor": {"kind": "agent", "ref": None},
+        "facts": {"message_id": key, "role": "agent"},
+        "body": None,
+        "uses": [],
+        "trust": "inside",
+        "filled_in": False,
+    }
+
+
+def test_ac_10_competing_writers(record_run):
+    async def exercise():
+        env, scope, run_id = record_run
+        session = 1 + uuid4().int % 2_000_000_000
+        api = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
+
+        async def writer(prefix):
+            pool = AsyncpgLoginPool("mc_unit", env["MC_DATABASE_URL_UNIT"])
+            recorder = PostgresSessionRecorder(pool)
+            try:
+                for batch in range(20):
+                    ops = [_message(f"{prefix}-{batch}-{i}") for i in range(10)]
+                    await recorder.append_entries(
+                        scope, run_id, Address("scan"), 1, session, None, uuid4(), ops
+                    )
+            finally:
+                await pool.close()
+
+        try:
+            await asyncio.gather(writer("left"), writer("right"))
+            rows = await PostgresSessionRecorder(api).session_entries(
+                scope, run_id, f"scan/attempt:1/session:{session}", 0, 401
+            )
+            assert [r.seq for r in rows] == list(range(1, 401))
+            positions = [r.position for r in rows]
+            assert positions == sorted(set(positions))
+            assert len({r.key for r in rows}) == 400
+        finally:
+            await api.close()
+
+    asyncio.run(exercise())
+
+
+def test_ac_11_positions_taken_last(record_run):
+    async def exercise():
+        env, scope, run_id = record_run
+        pool = AsyncpgLoginPool("mc_unit", env["MC_DATABASE_URL_UNIT"])
+        recorder = PostgresSessionRecorder(pool)
+        session = 1 + uuid4().int % 2_000_000_000
+        address = f"scan/attempt:1/session:{session}"
+
+        async def append(ops):
+            return await recorder.append_entries(
+                scope, run_id, Address("scan"), 1, session, None, uuid4(), ops
+            )
+
+        async def bind(conn):
+            await conn.execute("SET LOCAL ROLE mc_owner")
+            await conn.fetchval("SELECT set_config('mc.tenant_id', $1, true)", str(scope.tenant))
+
+        try:
+            initial = await append([_message("k")])
+            async with pool.acquire() as writer:
+                writer_pid = writer.get_server_pid()
+            async with asyncpg.create_pool(
+                env["MC_DATABASE_URL_ADMIN"], min_size=2, max_size=2
+            ) as admin:
+                async with admin.acquire() as holder, admin.acquire() as observer:
+                    transaction = holder.transaction()
+                    await transaction.start()
+                    task = None
+                    try:
+                        await bind(holder)
+                        await holder.fetchrow(
+                            "SELECT id FROM mission_control.run WHERE id=$1 FOR NO KEY UPDATE",
+                            run_id,
+                        )
+                        task = asyncio.create_task(
+                            append(
+                                [
+                                    {
+                                        "op": "close",
+                                        "kind": "message",
+                                        "key": "message:k",
+                                        "reopened": initial.entries[0].reopened,
+                                        "facts": {"chars": 0},
+                                        "body": {
+                                            "hash": "sha256:" + hashlib.sha256(b"").hexdigest(),
+                                            "size": 0,
+                                            "media_type": "text/plain",
+                                            "inline": "",
+                                            "excerpt": "",
+                                            "not_kept": False,
+                                        },
+                                    },
+                                    _message("k2"),
+                                ]
+                            )
+                        )
+                        async with asyncio.timeout(15):
+                            while not await observer.fetchval(
+                                "SELECT EXISTS(SELECT FROM pg_stat_activity a "
+                                "WHERE a.pid=$1 AND $2=ANY(pg_blocking_pids(a.pid)))",
+                                writer_pid,
+                                holder.get_server_pid(),
+                            ):
+                                if task.done():
+                                    raise AssertionError(
+                                        "append returned before the position lock"
+                                    ) from task.exception()
+                                await asyncio.sleep(0.025)
+                        with pytest.raises(asyncpg.LockNotAvailableError):
+                            async with observer.transaction():
+                                await bind(observer)
+                                await observer.fetchrow(
+                                    "SELECT id FROM mission_control.entry "
+                                    "WHERE run_id=$1 AND address=$2 "
+                                    "AND key='message:k' FOR UPDATE NOWAIT",
+                                    run_id,
+                                    address,
+                                )
+                    finally:
+                        await transaction.rollback()
+                        if task is not None:
+                            reply = await asyncio.wait_for(task, 10)
+            assert [op.outcome for op in reply.ops] == ["closed", "inserted"]
+            assert reply.entries[1].position > initial.entries[0].position
+        finally:
+            await pool.close()
+
+    asyncio.run(exercise())

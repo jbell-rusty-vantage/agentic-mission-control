@@ -1,0 +1,14 @@
+{
+  "media_type": "application/vnd.example+json",
+  "unit": "",
+  "repeat": 1,
+  "suffix": "",
+  "invalid_utf8": true,
+  "expected": {
+    "is_text": false,
+    "hash": "sha256:ae3f4619b0413d70d3004b9131c3752153074e45725be13b9a148978895e359e",
+    "size": 1,
+    "inline": true,
+    "excerpt": null
+  }
+}

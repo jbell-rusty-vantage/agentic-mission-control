@@ -1,0 +1,17 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "fault": "rate_limit",
+            "times": 2,
+            "text": "done"
+          }
+        ]
+      }
+    }
+  },
+  "passing": "ScriptedRateLimit"
+}

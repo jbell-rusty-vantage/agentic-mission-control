@@ -1,0 +1,12 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": []
+      }
+    },
+    "model_name": "claude-sonnet-4-6"
+  },
+  "model_name": "claude-sonnet-4-6"
+}

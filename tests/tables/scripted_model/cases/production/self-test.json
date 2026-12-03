@@ -1,0 +1,20 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "Self-test."
+          }
+        ],
+        "when_exhausted": "stop"
+      }
+    }
+  },
+  "production": true,
+  "refused": [
+    "SCRIPTED_MODEL_REFUSED",
+    ""
+  ]
+}

@@ -1,0 +1,21 @@
+[[pattern]]
+name = "private_key"
+regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----'''
+[[pattern]]
+name = "aws_access_key_id"
+regex = '''\b(AKIA|ASIA)[0-9A-Z]{16}\b'''
+[[pattern]]
+name = "bearer_token"
+regex = '''(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}=*'''
+[[pattern]]
+name = "json_web_token"
+regex = '''\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b'''
+[[pattern]]
+name = "api_key_sk"
+regex = '''\bsk-[A-Za-z0-9_-]{20,}\b'''
+[[pattern]]
+name = "github_token"
+regex = '''\bgh[pousr]_[A-Za-z0-9]{36,}\b'''
+[[pattern]]
+name = "slack_token"
+regex = '''\bxox[abprs]-[A-Za-z0-9-]{10,}\b'''

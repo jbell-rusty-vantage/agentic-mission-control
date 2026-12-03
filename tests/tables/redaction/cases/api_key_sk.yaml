@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "sk-aaaaaaaaaaaaaaaaaaaa",
+  "expected": "[redacted:api_key_sk]"
+}

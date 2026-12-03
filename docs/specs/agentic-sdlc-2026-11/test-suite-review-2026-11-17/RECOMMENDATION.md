@@ -96,7 +96,7 @@ The reviewers' main observations, in order of importance:
 4. **Scenario drills named after sprints.** About 188 test files and most of `tests/fixtures` are named after work packages (`rrm009`, `qualia`, `overnight_*`, `mp20`, `wi23`, `run2_*`). Most protect live behaviour and only need behaviour names. The top-level `test_qualia_*`, `test_overnight_*` and `test_aieng_*` files mostly test the fixture modules themselves.
 5. **The pieces that are already right:**
    - Disposable PostgreSQL with real role logins.
-   - Temporal history replay (test_replay_histories.py replays every capture in [tests/fixtures/histories](../../../../tests/fixtures/histories)).
+   - Temporal history replay (test_replay_histories.py replays every capture in [tests/fixtures/histories](https://github.com/jbell-rusty-vantage/agentic-mission-control/tree/dad444b2f588c5a5b39050d0d5837901ef486976/tests/fixtures/histories)).
    - The lane conformance suite: one shared contract, one fake per provider, with claims derived from each lane's declared describe.
    - The Codex fake validated against the real generated JSON schema.
    - Knowledge Services scenarios run over both a direct call and HTTP.

@@ -32,3 +32,18 @@ specification = "04-launch section 18"
 path = "tests/acceptance/test_launch_start_walks.py"
 reason = "The F0 start walks read the sealed rows, blob custody, journal and audit in the fixture tenant."
 specification = "04-launch section 18"
+
+[[allowed]]
+path = "tests/acceptance/test_07_record.py"
+reason = "AC-11 holds the fixture run row and probes the entry lock from an independent transaction."
+specification = "07-record section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/test_05_engine.py"
+reason = "AC-1 and AC-10 compare the tick and settlement readbacks against the fixture tenant's stored projection."
+specification = "05-engine section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/session_history_walk.py"
+reason = "AC-4 and AC-5 verify scan session entries for the fixture tenant and run before saving its Temporal histories."
+specification = "06-provider-port-and-deep-agents-adapter section 18.6"

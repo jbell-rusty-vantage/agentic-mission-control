@@ -1,0 +1,213 @@
+"""Deep Agents implementation of the twelve provider methods."""
+
+from __future__ import annotations
+
+import base64
+from importlib.metadata import entry_points
+from typing import TYPE_CHECKING, cast
+from uuid import uuid5
+
+from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
+from langgraph.graph.state import CompiledStateGraph
+
+from mission_control.adapters.postgres.scope import Scope
+from mission_control.adapters.postgres.wrappers import functions, reads
+from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.application.ports.provider_port import (
+    CollectedOutput,
+    Composition,
+    Delivery,
+    DriveContext,
+    DriveResult,
+    KeepBlock,
+    KeepResult,
+    LadderStep,
+    PointHandle,
+    ProviderPin,
+    ProviderRefused,
+    ProviderRequest,
+    SandboxRef,
+    SessionRef,
+    SessionSpec,
+    SnapshotRef,
+    TokenCount,
+)
+from mission_control.domain.agents.configuration_stand_in import StandInConfiguration
+from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.domain.engine.sealed_plan import SealedPlan
+from mission_control.domain.engine.unit_wire import UnitRef
+from mission_control.domain.surface.edge_types import TenantId
+
+from .checkpoint_store import CheckpointStore, ProviderSaver, config_for
+from .classify import gaps, saved_files, saved_messages
+from .delivery import deliver
+from .drive import drive
+from .kernel.keeper_slot import compact, count_text
+from .materializer import materialize
+from .model_factory import VendorModel
+from .run_context import CURRENT_RUN
+
+if TYPE_CHECKING:
+    from mission_control.application.record.session_recorder import RecordSink
+
+
+class DeepAgentsAdapter:
+    pin = ProviderPin("provider:deep_agents", "0.7.43")
+
+    def __init__(self, custody: BlobBytes, store: CheckpointStore, production: bool) -> None:
+        if entry_points(group="deepagents.harness_profiles"):
+            raise ProviderRefused("PROVIDER_DRIFT", "profile_source")
+        register_harness_profile(
+            "mission_control",
+            HarnessProfile(general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False)),
+        )
+        self.custody = custody
+        self.store = store
+
+        self.production = production
+        self._vendor_models: dict[str, VendorModel] = {}
+
+    async def aclose(self) -> None:
+        for model in self._vendor_models.values():
+            model.root_client.close()
+            await model.root_async_client.close()
+        self._vendor_models.clear()
+
+    async def materialize(
+        self,
+        cfg: StandInConfiguration,
+        comp: Composition,
+        sandbox: SandboxRef | None,
+        unit: UnitRef,
+        session: int,
+    ) -> SessionSpec:
+        spec = materialize(
+            self.pin, cfg, comp, unit, session, self.store, self.production, self._vendor_models
+        )
+        vars(spec.native)["mc_config"] = cfg
+        return spec
+
+    async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery:
+        return await deliver(self.custody, spec, plan)
+
+    async def drive(self, session: SessionRef, spec: SessionSpec, ctx: DriveContext) -> DriveResult:
+        return await drive(self.custody, session, spec, ctx)
+
+    def _saver(self, session: SessionRef) -> ProviderSaver:
+        unit = session.unit
+        return self.store.for_session(
+            Scope(TenantId(unit.tenant), unit.application),
+            unit.run_id,
+            unit.address,
+            unit.attempt,
+            session.session,
+        )
+
+    async def collect(self, session: SessionRef) -> tuple[CollectedOutput, ...]:
+        files = await saved_files(
+            self._saver(session), config_for(str(session.handle["thread_id"]))
+        )
+        outputs = []
+        for path, file in files.items():
+            if path.startswith("/inputs/"):
+                continue
+            raw = file["content"]
+            data = base64.b64decode(raw) if file.get("encoding") == "base64" else raw.encode()
+            media = "application/octet-stream"
+            digest = await self.custody.put(TenantId(session.unit.tenant), data, media)
+            outputs.append(CollectedOutput(path, digest, len(data), media))
+        return tuple(outputs)
+
+    def assemble(self, cfg: StandInConfiguration, comp: Composition) -> ProviderRequest:
+        raise ProviderRefused("STEP_ABSENT", "assemble")
+
+    async def count(self, request: ProviderRequest) -> TokenCount:
+        return TokenCount(
+            count_text(request if isinstance(request, str) else write_canonical(request).decode()),
+            "approximate",
+        )
+
+    async def keep(
+        self, session: SessionRef, spec: SessionSpec, step: LadderStep, block: KeepBlock
+    ) -> KeepResult:
+        if step == "clear":
+            raise ProviderRefused("STEP_ABSENT", step)
+        run = CURRENT_RUN.get()
+        state = await cast(CompiledStateGraph, spec.native).aget_state(
+            config_for(str(session.handle["thread_id"]))
+        )
+        run.window, result = await compact(run, state.values["messages"], block)
+        return result
+
+    async def snapshot(self, session: SessionRef) -> SnapshotRef:
+        raise ProviderRefused("STEP_ABSENT", "snapshot")
+
+    async def restore(self, spec: SessionSpec, snap: SnapshotRef) -> None:
+        raise ProviderRefused("STEP_ABSENT", "restore")
+
+    async def resume_at(self, spec: SessionSpec, point: PointHandle, *, fork: bool) -> SessionRef:
+        unit = spec.unit
+        thread = point.handle.get("thread_id")
+        checkpoint = point.handle.get("checkpoint_id")
+        namespace = point.handle.get("checkpoint_ns", "")
+        if (
+            point.kind != "provider_checkpoint"
+            or not isinstance(thread, str)
+            or not isinstance(checkpoint, str)
+            or not isinstance(namespace, str)
+        ):
+            raise ProviderRefused("POINT_NOT_OF_UNIT")
+        rows = await reads.provider_checkpoint_get(
+            self.store.pool,
+            Scope(TenantId(unit.tenant), unit.application),
+            thread,
+            namespace,
+            checkpoint,
+        )
+        if not rows:
+            raise ProviderRefused("POINT_NOT_OF_UNIT")
+        row = rows[0]
+        if (row.tenant_id, row.run_id, row.unit_address, row.attempt) != (
+            unit.tenant,
+            unit.run_id,
+            unit.address,
+            unit.attempt,
+        ):
+            raise ProviderRefused("POINT_NOT_OF_UNIT")
+        source = SessionRef(unit, row.session, dict(point.handle))
+        target = dict(source.handle)
+        if fork:
+            target["thread_id"] = str(
+                uuid5(
+                    unit.run_id,
+                    f"{unit.address}/attempt:{unit.attempt}/session:{spec.session}/fork:{checkpoint}",
+                )
+            )
+            await self._copy(source, SessionRef(unit, spec.session, target), checkpoint)
+        return SessionRef(unit, spec.session, target) if fork else source
+
+    async def _copy(self, source: SessionRef, target: SessionRef, checkpoint: str) -> None:
+        unit = target.unit
+        await functions.copy_provider_thread(
+            self.store.pool,
+            Scope(TenantId(unit.tenant), unit.application),
+            str(source.handle["thread_id"]),
+            str(target.handle["thread_id"]),
+            checkpoint,
+            unit.address,
+            unit.attempt,
+            target.session,
+        )
+
+    async def copy_session(self, source: SessionRef, target: SessionRef) -> None:
+        saved = await self._saver(source).aget_tuple(config_for(str(source.handle["thread_id"])))
+        if saved:
+            await self._copy(source, target, saved.checkpoint["id"])
+
+    async def history_gap(self, session: SessionRef, record: RecordSink) -> tuple[str, ...]:
+        from mission_control.domain.record.entry_kinds import key_text
+
+        messages = await saved_messages(
+            self._saver(session), config_for(str(session.handle["thread_id"]))
+        )
+        return tuple(key_text(kind, key) for kind, key, _, _ in await gaps(messages, record))

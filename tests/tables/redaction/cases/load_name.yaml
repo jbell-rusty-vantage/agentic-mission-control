@@ -1,0 +1,5 @@
+{
+  "fn": "load",
+  "source": "[[pattern]]\nname=\"9bad\"\nregex=\"x\"",
+  "error": "name"
+}

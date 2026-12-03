@@ -119,23 +119,22 @@ def test_run_projections_have_only_scoped_read_calls():
         (
             "src/mission_control/adapters/postgres/postgres_run_reads.py",
             {
-                "show_run": {
+                "show_run": {"self.run_overview"},
+                "list_units": {"self.run_units", "self.run_overview", "ListUnitsReply", "len"},
+                "run_overview": {
                     "reads.run_overview",
                     "Scope",
                     "TypeAdapter",
-                    "asdict",
                     "TypeAdapter(ShowRunReply).validate_python",
+                    "asdict",
                 },
-                "list_units": {
-                    "reads.run_overview",
+                "run_units": {
                     "reads.run_units",
                     "Scope",
                     "TypeAdapter",
-                    "asdict",
                     "TypeAdapter(UnitLine).validate_python",
+                    "asdict",
                     "tuple",
-                    "len",
-                    "ListUnitsReply",
                 },
             },
         ),

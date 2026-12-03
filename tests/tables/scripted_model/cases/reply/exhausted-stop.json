@@ -1,0 +1,22 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "first"
+          }
+        ],
+        "when_exhausted": "stop"
+      }
+    }
+  },
+  "prior": 1,
+  "expected": {
+    "id": "mc:reply:thread-1:2",
+    "calls": [],
+    "text": "",
+    "finish": "stop"
+  }
+}

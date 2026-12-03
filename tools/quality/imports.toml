@@ -6,3 +6,6 @@
 # The import names of the CEL library: only src/mission_control/domain/engine/expressions/ may
 # import them (`imports.cel`).
 cel = ["cel_expr_python"]
+
+[providers.deep_agents]
+packages = ["deepagents", "langchain", "langchain_core", "langgraph", "langchain_openai"]

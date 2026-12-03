@@ -21,15 +21,13 @@ import asyncio
 from importlib.metadata import PackageNotFoundError, version
 from typing import Final
 
-from temporalio.api.workflowservice.v1 import (
-    DescribeWorkerDeploymentRequest,
-    SetWorkerDeploymentCurrentVersionRequest,
-)
+from temporalio.api.workflowservice.v1 import SetWorkerDeploymentCurrentVersionRequest
 from temporalio.client import Client
 from temporalio.common import VersioningBehavior, WorkerDeploymentVersion
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import WorkerDeploymentConfig
 
+from mission_control.adapters.temporal.runtime.deployment import current_deployment_build_id
 from mission_control.bootstrap.settings import Settings
 
 DEFAULT_VERSIONING_BEHAVIOR: Final = VersioningBehavior.AUTO_UPGRADE
@@ -68,23 +66,6 @@ def worker_deployment_config(settings: Settings) -> WorkerDeploymentConfig | Non
         use_worker_versioning=True,
         default_versioning_behavior=DEFAULT_VERSIONING_BEHAVIOR,
     )
-
-
-async def current_deployment_build_id(
-    client: Client, namespace: str, deployment_name: str
-) -> str | None:
-    """The build id of the deployment's current version (`None`: unset or no deployment)."""
-
-    try:
-        response = await client.workflow_service.describe_worker_deployment(
-            DescribeWorkerDeploymentRequest(namespace=namespace, deployment_name=deployment_name)
-        )
-    except RPCError as error:
-        if error.status == RPCStatusCode.NOT_FOUND:
-            return None
-        raise
-    current = response.worker_deployment_info.routing_config.current_deployment_version
-    return current.build_id or None
 
 
 async def promote_worker_deployment_version(

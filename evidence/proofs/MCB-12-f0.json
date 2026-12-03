@@ -1,0 +1,392 @@
+{
+  "installation": "retained",
+  "model_kind": "scripted",
+  "provider_cost_usd": 0,
+  "approval": {
+    "approval_id": "ab763ce3-1249-5725-bfc8-746bc64af50f",
+    "kind": "one_start",
+    "state": "used",
+    "short_code": "B6FFB1VN",
+    "link": "http://127.0.0.1:8700/approvals/ab763ce3-1249-5725-bfc8-746bc64af50f",
+    "run_id": "aeb78583-6a1e-5345-9055-fb1d73d533d4",
+    "configuration_hash": "sha256:ff5c0a3292a106c83828f2a9d691302a038be4ea9b8923bab5eaa8a7c2087ff5",
+    "plan_hash": "sha256:28d8918d97057655ecb04b1ce15095ca837dd4e81ed920736ff61fc069ceadb8",
+    "renderer_version": 1,
+    "lapses_at": "2026-12-04T01:19:43.104273+00:00",
+    "answer": "yes",
+    "answered_by": "21dc864b-7924-452e-b1ca-a5a4f57a5806",
+    "answered_at": "2026-12-03T01:19:43.105068+00:00"
+  },
+  "start": {
+    "run_id": "aeb78583-6a1e-5345-9055-fb1d73d533d4",
+    "decision_id": "98011864-749c-51ac-8d5e-f8e891d063dd",
+    "decision_kind": "person",
+    "sponsor": "21dc864b-7924-452e-b1ca-a5a4f57a5806",
+    "already_active": false,
+    "workflow": "started"
+  },
+  "show_run": {
+    "run_id": "aeb78583-6a1e-5345-9055-fb1d73d533d4",
+    "workflow_id": "85d323e6-cccf-52c4-8ebe-89962cd1e075",
+    "status": "ended",
+    "result": "completed",
+    "accepted": true,
+    "created_at": "2026-12-02T22:23:09.955639+00:00",
+    "started_at": "2026-12-03T01:21:00.196935+00:00",
+    "ended_at": "2026-12-03T01:21:03.202904+00:00",
+    "position": 52,
+    "units": {
+      "ready": 0,
+      "failed": 0,
+      "paused": 0,
+      "blocked": 0,
+      "running": 0,
+      "skipped": 0,
+      "waiting": 0,
+      "accepted": 2,
+      "rejected": 0,
+      "cancelled": 0,
+      "invalidated": 0
+    },
+    "waiting": {},
+    "last_tick_at": "2026-12-03T01:21:03.175789+00:00",
+    "ticks": 3
+  },
+  "units": {
+    "run_id": "aeb78583-6a1e-5345-9055-fb1d73d533d4",
+    "units": [
+      {
+        "address": "scan",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "settlement": "complete",
+        "ready_at": "2026-12-03T01:21:00.305802+00:00",
+        "admitted_at": "2026-12-03T01:21:00.305802+00:00",
+        "start_requested_at": "2026-12-03T01:21:00.305802+00:00",
+        "session_started_at": "2026-12-03T01:21:00.477485+00:00",
+        "first_model_call_at": "2026-12-03T01:21:01.071351+00:00",
+        "settled_at": "2026-12-03T01:21:01.664023+00:00",
+        "decided_at": "2026-12-03T01:21:01.845840+00:00"
+      },
+      {
+        "address": "summarize",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "settlement": "complete",
+        "ready_at": "2026-12-03T01:21:01.845840+00:00",
+        "admitted_at": "2026-12-03T01:21:01.845840+00:00",
+        "start_requested_at": "2026-12-03T01:21:01.845840+00:00",
+        "session_started_at": "2026-12-03T01:21:02.024640+00:00",
+        "first_model_call_at": "2026-12-03T01:21:02.418753+00:00",
+        "settled_at": "2026-12-03T01:21:03.003383+00:00",
+        "decided_at": "2026-12-03T01:21:03.202904+00:00"
+      }
+    ],
+    "next": null
+  },
+  "outputs": [
+    {
+      "address": "scan",
+      "output": "sdks",
+      "hash": "sha256:66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc",
+      "size": 51,
+      "state": "present",
+      "text": "{\"sdk_count\":1,\"sdks\":[{\"name\":\"x\",\"version\":\"1\"}]}"
+    },
+    {
+      "address": "summarize",
+      "output": "summary",
+      "hash": "sha256:b09fdc97922ff820ec367f723a948cddbd9c07ce116ee8cfcc4c93058e7c0939",
+      "size": 22,
+      "state": "present",
+      "text": "One SDK: x, version 1."
+    }
+  ],
+  "entries": [
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      1,
+      "session_started",
+      "session_started:1/1"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      2,
+      "plan_delivered",
+      "plan_delivered:1/1/sha256:d1b2d85aadc4fd7a4ef45bd3e99f4b8a39f9ec13e0a6c846ab9f5240417bbc57"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      3,
+      "message",
+      "message:mc:opening:1:1"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      4,
+      "point",
+      "point:/1f1eeb7c-ceea-6641-bfff-cb6a87caf7b1"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      5,
+      "point",
+      "point:/1f1eeb7c-cf02-6a95-8000-66f17d056387"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      6,
+      "point",
+      "point:/1f1eeb7c-cf32-623b-8001-baf8bcf9a9df"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      7,
+      "point",
+      "point:/1f1eeb7c-cf5f-6b7a-8002-ac8acbd6003c"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      8,
+      "point",
+      "point:/1f1eeb7c-cf81-67e7-8003-2ca4562caa8e"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      9,
+      "model_call",
+      "model_call:1//4/0"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      10,
+      "tool_call",
+      "tool_call:call_1_0"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      11,
+      "message",
+      "message:mc:reply:91b2b9a0-4f12-5a30-9fd0-08cbbd7eee0e:1"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      12,
+      "point",
+      "point:/1f1eeb7c-cfad-6de6-8004-5f063fb935e7"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      13,
+      "point",
+      "point:/1f1eeb7c-cfe1-6acc-8005-52c5dcf7e3d8"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      14,
+      "output_submitted",
+      "submission:call_1_0"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      15,
+      "point",
+      "point:/1f1eeb7c-d046-65e6-8006-662d9c8cb9fe"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      16,
+      "point",
+      "point:/1f1eeb7c-d078-6e8b-8007-164cbb4f42bd"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      17,
+      "point",
+      "point:/1f1eeb7c-d09a-6e91-8008-b7dc0c4a7dad"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      18,
+      "point",
+      "point:/1f1eeb7c-d0ba-6e77-8009-c572d684c66d"
+    ],
+    [
+      "scan",
+      "scan/attempt:1/session:1",
+      19,
+      "session_ended",
+      "session_ended:1/1"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      1,
+      "session_started",
+      "session_started:1/1"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      2,
+      "plan_delivered",
+      "plan_delivered:1/1/sha256:6fe4e501e88a2caf411e02500525a2fedcfd0c3b419ae817d43ace1a10afde86"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      3,
+      "message",
+      "message:mc:opening:1:1"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      4,
+      "point",
+      "point:/1f1eeb7c-dbcc-6b98-bfff-fcdb02a89128"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      5,
+      "point",
+      "point:/1f1eeb7c-dbe4-60a0-8000-c66d5e4ded42"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      6,
+      "point",
+      "point:/1f1eeb7c-dc10-6a6e-8001-d3996f8b8eed"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      7,
+      "point",
+      "point:/1f1eeb7c-dc3c-6680-8002-77f769c246fc"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      8,
+      "point",
+      "point:/1f1eeb7c-dc5b-65ee-8003-b9df63916e61"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      9,
+      "model_call",
+      "model_call:1//4/0"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      10,
+      "tool_call",
+      "tool_call:call_1_0"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      11,
+      "message",
+      "message:mc:reply:5e0cf4c3-92da-5caf-a7cc-ad6ef9bfb39b:1"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      12,
+      "point",
+      "point:/1f1eeb7c-dc86-6766-8004-1fca29281fdf"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      13,
+      "point",
+      "point:/1f1eeb7c-dcb8-62f8-8005-7daef1d3dcee"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      14,
+      "output_submitted",
+      "submission:call_1_0"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      15,
+      "point",
+      "point:/1f1eeb7c-dd1b-67ee-8006-9e786f272ecc"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      16,
+      "point",
+      "point:/1f1eeb7c-dd55-63f5-8007-be49421bb183"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      17,
+      "point",
+      "point:/1f1eeb7c-dd75-6fac-8008-240684c33ffc"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      18,
+      "point",
+      "point:/1f1eeb7c-dd9d-60d0-8009-ee806a705f90"
+    ],
+    [
+      "summarize",
+      "summarize/attempt:1/session:1",
+      19,
+      "session_ended",
+      "session_ended:1/1"
+    ]
+  ],
+  "f1_after": {
+    "status": "COMPLETED",
+    "events": 95,
+    "version": "behavior: VERSIONING_BEHAVIOR_PINNED\nversion: \"mc-belllabs-local.dev\"\ndeployment_version {\n  build_id: \"dev\"\n  deployment_name: \"mc-belllabs-local\"\n}\nrevision_number: 1\n"
+  }
+}

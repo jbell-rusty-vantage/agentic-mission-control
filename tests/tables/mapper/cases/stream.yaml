@@ -1,0 +1,38 @@
+- name: message_chunks
+  parts:
+    - {chunk: {id: msg, content: ab}}
+    - {chunk: {id: msg, content: cd, chunk_position: last}}
+  events: [[open, message, [msg]], [close, message, [msg]]]
+  body: abcd
+
+- name: tool_starts_in_stream_and_finishes_at_tools_update
+  parts:
+    - chunk: {id: model, content: '', tool_call_chunks: [{id: call, name: write_file, args: '', index: 0}]}
+    - {chunk: {id: model, content: '', chunk_position: last}}
+    - model: {id: model, content: '', tool_calls: [{id: call, name: write_file, args: {file_path: /f}}]}
+    - tool: {tool_call_id: call, content: written, status: success}
+  events: [[open, tool_call, [call]], [open, message, [model]], [close, message, [model]], [close, tool_call, [call]]]
+  body: '{"arguments":{"file_path":"/f"},"result":"written"}'
+  status: ok
+
+- name: pending_call_reopens_before_tool_result
+  parts:
+    - pending: {id: call, name: submit_output, args: {output: answer}}
+    - tool: {tool_call_id: call, content: wrong, status: error}
+  events: [[open, tool_call, [call]], [close, tool_call, [call]]]
+  status: error
+
+- name: repeated_checkpoint_has_one_key
+  parts: [{checkpoint: p}, {checkpoint: p}]
+  events: [[open_and_close, point, ['', p]], [flush], [open_and_close, point, ['', p]], [flush]]
+  keys: [[point, ['', p]]]
+
+- name: unknown_parts
+  parts: [{custom: other}, {values: {state: 3}}]
+  events: []
+
+- name: reserved_tool_kinds
+  tools: {task: subagent_call, shell: shell, file_read: file_read, file_edit: file_edit, web_search: web_search, web_read: web_read, knowledge_read: knowledge_read, knowledge_write: knowledge_write, read_file: tool_call, submit_output: tool_call}
+
+- name: reasoning_is_reserved_until_08
+  deferred: {reasoning: '08'}

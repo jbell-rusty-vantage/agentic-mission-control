@@ -1,0 +1,22 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "part",
+            "fault": "cut_short"
+          }
+        ]
+      }
+    }
+  },
+  "prior": 0,
+  "expected": {
+    "id": "mc:reply:thread-1:1",
+    "calls": [],
+    "text": "part",
+    "finish": "length"
+  }
+}

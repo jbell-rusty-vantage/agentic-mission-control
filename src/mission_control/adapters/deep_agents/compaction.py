@@ -37,6 +37,7 @@ import logging
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+from uuid import uuid4
 
 from deepagents.backends import StateBackend
 from deepagents.backends.protocol import BackendProtocol
@@ -47,6 +48,7 @@ from deepagents.middleware.summarization import (
 from langchain.agents.middleware.types import ExtendedModelResponse
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AnyMessage, HumanMessage
+from langgraph.config import get_config
 from langgraph.types import Command
 
 from mission_control.adapters.deep_agents.budget import (
@@ -113,6 +115,15 @@ class _Pending:
 _CURRENT: contextvars.ContextVar[_Pending | None] = contextvars.ContextVar(
     "mc_compaction_pending", default=None
 )
+
+
+def _current_thread_id() -> str:
+    """Identify the graph session recorded by the legacy compaction observer."""
+    try:
+        thread_id = get_config().get("configurable", {}).get("thread_id")
+    except RuntimeError:
+        thread_id = None
+    return str(thread_id) if thread_id is not None else f"session_{uuid4().hex[:8]}"
 
 
 def _writer_of(request: Any) -> Callable[[Any], None] | None:
@@ -230,7 +241,7 @@ class ObservedSummarizationMiddleware(MissionSummarizationMiddleware):
         except Exception:
             pre = None
         return _Pending(
-            writer=_writer_of(request), session_ref=self._get_thread_id(), pre_tokens=pre
+            writer=_writer_of(request), session_ref=_current_thread_id(), pre_tokens=pre
         )
 
     def _after(
@@ -322,7 +333,7 @@ class ObservedSummarizationMiddleware(MissionSummarizationMiddleware):
         if _tool_name(request) != COMPACT_TOOL_NAME:
             return handler(request)
         pending = _Pending(
-            writer=_tool_writer(request), session_ref=self._get_thread_id(), pre_tokens=None
+            writer=_tool_writer(request), session_ref=_current_thread_id(), pre_tokens=None
         )
         self._tool_before(pending)
         result = handler(request)
@@ -333,7 +344,7 @@ class ObservedSummarizationMiddleware(MissionSummarizationMiddleware):
         if _tool_name(request) != COMPACT_TOOL_NAME:
             return await handler(request)
         pending = _Pending(
-            writer=_tool_writer(request), session_ref=self._get_thread_id(), pre_tokens=None
+            writer=_tool_writer(request), session_ref=_current_thread_id(), pre_tokens=None
         )
         self._tool_before(pending)
         result = await handler(request)

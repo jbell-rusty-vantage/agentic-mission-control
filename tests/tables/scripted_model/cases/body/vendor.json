@@ -1,0 +1,8 @@
+{
+  "body": {
+    "kind": "vendor",
+    "vendor": "openai",
+    "model": "conformance"
+  },
+  "vendor_name": "conformance"
+}

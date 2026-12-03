@@ -50,6 +50,16 @@ SESSION_CELLS = SessionCellCheck(
 PROVIDER_MAPPER = SessionCellCheck("provider_mapper", "session_log", "record its session")
 PROVIDER_CODES = (
     CodeEntry(
+        "SCRIPTED_MODEL_REFUSED",
+        "refusal",
+        "Provider adapter",
+        (),
+        "fixable",
+        False,
+        "This installation is marked for production and does not run a scripted model.",
+        "Name a model of the model list that is not scripted.",
+    ),
+    CodeEntry(
         "STAGE_NOT_FOUND",
         "refusal",
         "Provider table",

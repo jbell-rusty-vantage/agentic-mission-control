@@ -1,0 +1,15 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": []
+      }
+    },
+    "extra": false
+  },
+  "refused": [
+    "SCRIPT_INVALID",
+    "extra"
+  ]
+}

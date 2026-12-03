@@ -10,22 +10,24 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## Next session: MCB-12 / OVE-255
+## MCB-12 · Execute and record a sealed workflow
 
-Start with a new F0 run on the four local processes. MCB-11's owner decision is bound to its
-sealed F1 hashes. Obtain approval for F0's own seal. Use the scripted model and the F0 test
-provider table on both the API and work processes. Restore their ordinary configuration after the walk.
+On December 2, the owner approved retained F0 seal `B6FFB1VN` as rendered. The delegated agent
+started run `aeb78583-6a1e-5345-9055-fb1d73d533d4` through the API. Three seconds later,
+`show_run` returned `ended`, `completed` and `accepted: true`. Both units used the scripted
+Deep Agents 0.7.43 adapter. The two blob readbacks matched their accepted hashes, and each
+PostgreSQL session held 19 consecutive entries from `session_started` through `session_ended`.
+[Retained approval, run, outputs and session records](../evidence/proofs/MCB-12-f0.json)
 
-Fix the provider port, wire types and recorder interfaces first. Pin Deep Agents to 0.7.43
-with the lockfile, adapter skeleton and first conformance case. Then join the engine, unit
-workflow, adapter and recorder. Commit the first end-to-end proof when `show_run` reports
-`ended`, `completed` and `accepted: true`. Verify both accepted units, each session's first
-and last entry, and both output blobs.
+| Accepted output | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `scan.sdks` | 51 | `66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc` |
+| `summarize.summary` | 22 | `b09fdc97922ff820ec367f723a948cddbd9c07ce116ee8cfcc4c93058e7c0939` |
 
-The [source issue](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/blob/main/interviews/specs/issues/05-engine/MCB-12-the-run-tick-unit-workflow-adapter-and-recorder.md)
-lists the remaining 04, 05, 06 and 07 criteria, conformance cases and tables.
-[OVE-255](https://linear.app/overtonbell/issue/OVE-255) follows the
-[verified MCB-11 runtime commit](https://github.com/jbell-rusty-vantage/agentic-mission-control/actions/runs/46969771694).
+The assigned 04, 05, 06 and 07 walks passed on Python 3.13.18 in a disposable installation.
+The three independent reviews closed all findings. When the retained scheduler resumed, it also
+completed the previously approved MCB-11 F1 waiting on its queue. F1 ended accepted with four
+accepted units and two skipped. MCB-13 owns release qualification. [Source issue](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/blob/main/interviews/specs/issues/05-engine/MCB-12-the-run-tick-unit-workflow-adapter-and-recorder.md) · [OVE-255](https://linear.app/overtonbell/issue/OVE-255)
 
 ## MCB-11 - Seal, approve and start a checked workflow
 

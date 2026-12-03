@@ -1,26 +1,32 @@
 """The scheduler process, `python -m mission_control.bootstrap.scheduler_process` (01, 7.8 and 9.5).
 
-It will hold the run workflows and the scope workflows, the tick, the Outbox dispatcher, the Signal
-ingress drainer and the View builder's worker, and never an agent session (R-01-4, R-01-8). At build
-step 1 it serves nothing but its health check on `MC_SCHEDULER_HEALTH_BIND` (R-01-2): it starts,
-runs its checks, and connects to Temporal, waiting for it while it is absent. It polls its queue
-class from build step 2, when 05 registers the run workflow. It connects to the database with
-`mc_decider`, `mc_dispatcher`, `mc_views` and `mc_drainer` (R-01-17), and holds no object storage
-credential and imports nothing of `adapters/storage/` (R-01-18; SD-103).
+Serves the health check, polls the installation's scheduler queue for run workflows and executes
+the tick through the mc_decider database login. The other scheduler logins belong to the Outbox
+dispatcher, the Signal ingress drainer and the View builder (R-01-17).
 """
 
 from __future__ import annotations
 
 import sys
+from datetime import UTC, datetime
 
+from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.adapters.temporal.runtime.worker_composition import (
+    build_scheduler_worker,
+    serve_worker,
+)
 from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.application.edge.startup import PROCESS_LOGINS
+from mission_control.application.engine.tick import Tick
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.serving import run_process, start, startup_of
+from mission_control.domain.engine.expressions import CelExpressionEvaluator
+from mission_control.domain.engine.scheduler.scheduler import Scheduler
 from mission_control.domain.surface.edge_types import ProcessName
 from mission_control.interfaces.http.health import Health, make_app
+from mission_control.release import RELEASE
 
 PROCESS: ProcessName = "scheduler"
 
@@ -35,7 +41,17 @@ async def serve(settings: ProcessSettings) -> int:
     health = Health()
 
     async def connect() -> None:
-        await temporal.wait_connected()
+        client = await temporal.wait_connected()
+        installation = settings.text("MC_INSTALLATION")
+        decider = next(p for p in pools if p.login == "mc_decider")
+        tick = Tick(
+            PostgresRunLedger(decider),
+            Scheduler(CelExpressionEvaluator()),
+            installation,
+            lambda: datetime.now(UTC),
+        )
+        worker = build_scheduler_worker(client, installation, RELEASE, tick)
+        await serve_worker(worker, client, installation, RELEASE)
 
     try:
         bind = settings.text(BINDS[PROCESS])

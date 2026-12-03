@@ -1,0 +1,54 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "0123456789abcdef012",
+            "tool_calls": [
+              {
+                "name": "ls",
+                "args": {
+                  "path": "/"
+                }
+              },
+              {
+                "name": "grep",
+                "args": {
+                  "pattern": "a"
+                }
+              }
+            ],
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 2
+            }
+          }
+        ]
+      }
+    }
+  },
+  "prior": 0,
+  "expected": {
+    "id": "mc:reply:thread-1:1",
+    "calls": [
+      "call_1_0",
+      "call_1_1"
+    ],
+    "text": "0123456789abcdef012",
+    "finish": "tool_calls",
+    "tool_calls": [
+      {"id":"call_1_0","name":"ls","args":{"path":"/"},"type":"tool_call"},
+      {"id":"call_1_1","name":"grep","args":{"pattern":"a"},"type":"tool_call"}
+    ],
+    "chunks": [
+      "0123456789abcdef",
+      "012"
+    ],
+    "usage": [
+      10,
+      2
+    ]
+  }
+}

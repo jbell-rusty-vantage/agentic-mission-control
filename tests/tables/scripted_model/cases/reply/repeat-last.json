@@ -1,0 +1,22 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "repeat"
+          }
+        ],
+        "when_exhausted": "repeat_last"
+      }
+    }
+  },
+  "prior": 3,
+  "expected": {
+    "id": "mc:reply:thread-1:4",
+    "calls": [],
+    "text": "repeat",
+    "finish": "stop"
+  }
+}

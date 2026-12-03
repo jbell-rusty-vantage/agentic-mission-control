@@ -1,0 +1,12 @@
+{
+  "fn": "load",
+  "expected": [
+    "private_key",
+    "aws_access_key_id",
+    "bearer_token",
+    "json_web_token",
+    "api_key_sk",
+    "github_token",
+    "slack_token"
+  ]
+}

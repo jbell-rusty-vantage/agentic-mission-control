@@ -1,0 +1,18 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "fault": "unknown"
+          }
+        ]
+      }
+    }
+  },
+  "refused": [
+    "SCRIPT_INVALID",
+    "fault"
+  ]
+}

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.surface.edge_types import TenantId
 
 
@@ -48,3 +49,22 @@ class BlobRows(Protocol):
 
 class TenantApplications(Protocol):
     async def application_of(self, tenant: TenantId) -> str: ...
+
+
+class BlobTooLarge(Exception):
+    def __init__(self, size: int, limit: int) -> None:
+        self.size, self.limit = size, limit
+        super().__init__(size, limit)
+
+
+class BlobLost(Exception):
+    def __init__(self, digest: str, state: str) -> None:
+        self.hash, self.state = digest, state
+        super().__init__(digest, state)
+
+
+class BlobBytes(Protocol):
+    """The two byte operations a provider receives from Blob custody."""
+
+    async def put(self, tenant: TenantId, data: bytes, media_type: str) -> Hash: ...
+    async def get(self, tenant: TenantId, digest: str) -> bytes: ...

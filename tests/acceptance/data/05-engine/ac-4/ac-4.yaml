@@ -1,0 +1,22 @@
+manifest_version: 1
+workflow:
+  key: two-agents
+  inputs:
+    - {name: topic, schema: "schema:text@1"}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:default@latest"
+    max_sessions: 1
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: right
+      kind: agent
+      instruction: "Summarize the topic."
+      inputs: [{name: topic, from: inputs.topic}]
+      outputs: [{name: note, form: text}]
+    - key: left
+      kind: agent
+      instruction: "Summarize the topic."
+      inputs: [{name: topic, from: inputs.topic}]
+      outputs: [{name: note, form: text}]

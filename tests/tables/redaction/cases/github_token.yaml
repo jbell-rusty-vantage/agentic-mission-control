@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "expected": "[redacted:github_token]"
+}

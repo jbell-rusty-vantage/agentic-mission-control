@@ -1,0 +1,14 @@
+{
+  "media_type": "application/x-ndjson",
+  "unit": "ok",
+  "repeat": 1,
+  "suffix": "",
+  "invalid_utf8": false,
+  "expected": {
+    "is_text": true,
+    "hash": "sha256:2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df",
+    "size": 2,
+    "inline": true,
+    "excerpt": "ok"
+  }
+}

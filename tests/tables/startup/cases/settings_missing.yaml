@@ -2,6 +2,7 @@
 group: settings
 reader: work
 environment:
+  MC_AGENT_SLOTS: "4"
   MC_INSTALLATION: belllabs-local
   MC_DATABASE_URL_UNIT: postgresql://mc_unit:secret@127.0.0.1:55432/mission_control
   MC_TEMPORAL_ADDRESS: 127.0.0.1:7233

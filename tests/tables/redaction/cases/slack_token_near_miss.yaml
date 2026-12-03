@@ -1,0 +1,5 @@
+{
+  "fn": "redact",
+  "text": "xoxb-aaaaaaaaa",
+  "expected": "xoxb-aaaaaaaaa"
+}

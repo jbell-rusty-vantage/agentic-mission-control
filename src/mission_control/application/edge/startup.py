@@ -130,6 +130,10 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_INGRESS_BIND": BIND_FORM,
     "MC_SCHEDULER_HEALTH_BIND": BIND_FORM,
     "MC_WORK_HEALTH_BIND": BIND_FORM,
+    "MC_AGENT_SLOTS": SettingForm(
+        lambda v: v.isascii() and v.isdigit() and bool(v.strip("0")), "a positive integer"
+    ),
+    "MC_HOLD_DIR": PATH_FORM,
     "MC_API_URL": HTTP_FORM,
     "MC_ISSUER": TEXT_FORM,
     "MC_ISSUER_JWKS": PATH_FORM,
@@ -145,7 +149,7 @@ FORMS: Mapping[str, SettingForm] = {
 }
 # The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
 # `MC_PRODUCTION` false.
-MAY_BE_ABSENT = frozenset({"MC_ISSUER", "MC_PRODUCTION", "MC_SEED_DIR"})
+MAY_BE_ABSENT = frozenset({"MC_ISSUER", "MC_PRODUCTION", "MC_SEED_DIR", "MC_HOLD_DIR"})
 OBJECT_STORAGE = (
     "MC_OBJECT_STORAGE_URL",
     "MC_OBJECT_STORAGE_REGION",
@@ -182,6 +186,8 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         login_setting("mc_unit"),
         *TEMPORAL,
         "MC_WORK_HEALTH_BIND",
+        "MC_AGENT_SLOTS",
+        "MC_HOLD_DIR",
         "MC_PROVIDER_TABLE_DIR",
         "MC_PRODUCTION",
         *OBJECT_STORAGE,

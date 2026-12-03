@@ -1,0 +1,5 @@
+{
+  "fn": "load",
+  "source": "[[pattern]]\nname=\"a\"\nname=\"b\"\nregex=\"x\"",
+  "error": "toml"
+}

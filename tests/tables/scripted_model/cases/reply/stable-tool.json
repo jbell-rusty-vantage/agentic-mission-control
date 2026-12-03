@@ -1,0 +1,31 @@
+{
+  "body": {
+    "kind": "scripted",
+    "scripts": {
+      "default": {
+        "replies": [
+          {
+            "text": "Welcome",
+            "tool_calls": [
+              {
+                "name": "ls",
+                "args": {
+                  "path": "/"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "prior": 0,
+  "expected": {
+    "id": "mc:reply:thread-1:1",
+    "calls": [
+      "call_1_0"
+    ],
+    "text": "Welcome",
+    "finish": "tool_calls"
+  }
+}
