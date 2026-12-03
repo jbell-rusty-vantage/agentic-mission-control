@@ -28,7 +28,10 @@ John's word on 2026-12-02 ("Finish MCB-6", "I want the old code deleted") it was
 - `73adf94`, `05e060c`: what CI's first `./dev accept all` found (identity, `BLR_HOME`, two walk constants, an
   executable bit). 01's AC-9 is off the built list (below).
 
-The waiting list holds 398 entries: 449 old files under unenforced directives and the 51 the new code imports.
+Later the same evening, at John's rulings: the 449 old files under unenforced directives deleted (`directives.touched`
+no longer counts a deletion, 02's entry 57), four more unused dependencies gone, and 01's AC-9 walked in its
+build-step-2 form, the refusal `STORE_UNAVAILABLE` with the database stopped (01's entry 47). The waiting list
+holds 70 entries: the 51 files the new code imports, and the agent tooling and data files it holds by name.
 
 **CI on `05e060c`** ([run 47028423667](https://github.com/jbell-rusty-vantage/agentic-mission-control/actions/runs/47028423667)):
 `check`, `accept` and `commits` pass. `./dev accept all` walked every built criterion: 00 4/4, 01 13/13, 02 12/12, 03
@@ -312,15 +315,11 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 
 ## For John
 
-1. **The 449 old files under unenforced directives** (02's build questions, entry 57): SD-52 governs 355, SD-1 66,
-   SD-39 20, SD-124 and SD-125 16 each, SD-37 9, SD-149 1. `directives.touched` refuses their deletion. Rule that a
-   deletion is not a touch (a one-line change in `tools/quality/directives.py`, which Claude Code's permission check
-   would not let a session make on its own), give waivers, or keep them until each directive has its enforcer.
-2. **01's AC-9** (01's entry 47): with the database stopped, `show_status` is refused, because every caller is now
-   verified against its principal row (SD-135). Keep a path that needs no row, or change AC-9.
+1. **Answered 2026-12-02**: the 449 old files deleted (ruling a, 02's entry 57); 01's AC-9 walks 18.3's step-2 form.
+2. **The `Dispatcher` alias** in `interfaces/http/api_binder.py` stays until SD-39 is enforced and `mcp_binder.py` may change.
 3. **O-02-11** is the interviewer's reading (02's entry 56): `blr` from the public repository at a commit.
 4. **MCB-8's three pending compiler cases** still hold 02's AC-12 and step 1's gate (17's `links`, 21's slot).
-5. **Your checkout** `platform/agentic-mission-control` still holds MCB-6's working tree on `c91b7c2`; everything in
-   it is on `main` or in `backup/mcb6-dirty`. The ledger's handoff gives the commands to bring it to `main`.
+5. **Your checkout** `platform/agentic-mission-control` is on `main`; MCB-6's old working tree is the branch
+   `backup/mcb6-dirty`.
 6. From before: 02's entries 28 to 55, 01's 2 to 46, 03's from 10 (builders' readings to confirm or refuse); the
    retrieval bench (02's entry 49); the old `biotech-research-ingestion-evaluation-system` containers still running.

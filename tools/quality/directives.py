@@ -14,8 +14,8 @@ Six rules, A7's:
   `AGENTS.md` are the table `render_guide` makes from the rows, in their order.
 - `count`: the unenforced rows are as many as `tools/quality/directives-baseline.json` says; the
   baseline is not above the base's but by the unenforced rows of ids the base lacks.
-- `touched`: a changed path that an unenforced row's `paths` match, while the row stays
-  unenforced.
+- `touched`: an added or edited path (a deletion is not a touch) that an unenforced row's `paths`
+  match, while the row stays unenforced.
 
 The base (7.3): `--base`; at a gate, the tag of the step before; else HEAD. The three tests that
 read the base run where the root is the top of a Git working tree; the changed paths are those
@@ -269,7 +269,10 @@ def find_violations(context: Context) -> Iterator[Violation]:
         base_rows = check_keys(parse_rows(table, f"{TABLE} at {base}"))[0] if table else []
         baseline = context.read_at(base, BASELINE)
         base_baseline = read_baseline(baseline, f"{BASELINE} at {base}") if baseline else None
-        listed = context.run_git("diff", "--name-only", "-z", base).split("\0")
+        # John, 2026-12-02 (02's build questions, entry 57, ruling a): a deleted path is governed no
+        # longer, so a deletion is not a touch; only what the change adds or edits is `touched`.
+        diff = context.run_git("diff", "--name-only", "--diff-filter=d", "-z", base)
+        listed = diff.split("\0")
         changed = [path for path in listed if path and tree.is_read(path)]
     elif context.base is not None:
         where = context.root

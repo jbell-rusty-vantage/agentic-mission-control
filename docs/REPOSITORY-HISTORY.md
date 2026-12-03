@@ -77,6 +77,8 @@ dependencies and the `biotech` dependency group they alone used went with them.
 A specification's section 17 still names today's files. To read one, take it from the parent of the deletion:
 `git show adf15ea2:<path>`, or list a folder with `git ls-tree -r --name-only adf15ea2 -- <folder>`.
 
-Not deleted: the 449 old files that a directive governs while it has no enforcer (SD-1, SD-37, SD-39, SD-52, SD-124,
-SD-125, SD-149), which wait for the owner's ruling or for their enforcers, and the 51 waiting files the new code still
-imports. Both stay on the waiting list.
+The 449 old files a directive governed while it had no enforcer (SD-1, SD-37, SD-39, SD-52, SD-124, SD-125,
+SD-149) followed the same evening, at John's ruling that a deletion is not a touch (02's build questions, entry 57),
+with four more unused dependencies (`fastapi`, `fastmcp`, `mcp`, `referencing`). Read them back from the same parent,
+`adf15ea2`. What waits now is only the 51 files the new code still imports, and the agent tooling and data files the
+list holds by name.

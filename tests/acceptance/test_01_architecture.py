@@ -388,23 +388,26 @@ def test_ac_9_the_database_stopped_then_started_again(env: Mapping[str, str]) ->
     token = owner_token(env)
     stack.compose("stop", "postgres")
     try:
-        # Step 1: the database stopped.
+        # Step 1: the database stopped. From build step 2 the verifier reads the principal row from
+        # the database, so the call is refused before the handler (18.3, AC-9; 5.4).
         answered = show_status(env, **bearer(token))
-        assert answered.status_code == 200, answered.text
-        reply = answered.json()["reply"]
-        assert reply["reachable"]["database"] is False
-        assert reply["contract_version"] is None
+        assert answered.status_code == 503, answered.text
+        refusal = answered.json()["refusals"][0]
+        assert (refusal["code"], refusal["reason"]) == ("STORE_UNAVAILABLE", "database"), refusal
+        assert answered.headers.get("Retry-After"), dict(answered.headers)
     finally:
         stack.compose("start", "postgres")
-    # Step 2: until the database is reachable again, at most 30 seconds (a starting value).
+    # Step 2: until the database is reachable again, at most 30 seconds (a starting value); a
+    # refusal while PostgreSQL starts is the same 503.
     deadline = time.monotonic() + 30
     reply = {}
     while time.monotonic() < deadline:
         answered = show_status(env, **bearer(token))
-        assert answered.status_code == 200, answered.text
-        reply = answered.json()["reply"]
-        if reply["reachable"]["database"]:
-            break
+        assert answered.status_code in (200, 503), answered.text
+        if answered.status_code == 200:
+            reply = answered.json()["reply"]
+            if reply["reachable"]["database"]:
+                break
         time.sleep(1)
     assert reply["reachable"]["database"] is True, reply
     assert reply["contract_version"] is not None

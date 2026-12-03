@@ -8,10 +8,10 @@
 "02-code-organization-and-build-protocol" = [
     "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11", "AC-13",
 ]
-# 01's AC-9 (show_status with the database stopped) is refused since MCB-11 verifies every caller
-# against its principal row (SD-135): 01's build questions, entry 47; the gate of step 1 (MCB-7) rules.
+# 01's AC-9 walks its build-step-2 form: with the database stopped, the call is refused
+# STORE_UNAVAILABLE (18.3; 01's build questions, entry 47).
 "01-architecture" = [
-    "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-10", "AC-11",
+    "AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10", "AC-11",
     "AC-12", "AC-13", "AC-14",
 ]  # MCB-3; AC-14: MCB-6 (results-6.md)
 
