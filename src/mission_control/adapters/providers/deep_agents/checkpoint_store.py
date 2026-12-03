@@ -72,23 +72,30 @@ class SelectedBranch:
     thread: str
     namespace: str
     marker: str
-    origin: str
+    prior_head: str | None
 
 
 class SelectionScope:
     """Resolve live reads against the branch this drive selected, including pending writes."""
 
-    def __init__(self, latest: Callable[[str, str, str], Awaitable[str | None]]) -> None:
+    def __init__(
+        self,
+        latest: Callable[[str, str, str], Awaitable[str | None]],
+        adopt: Callable[[str, str, str, str], Awaitable[None]],
+    ) -> None:
         self.latest = latest
+        self.adopt = adopt
         self.active: ContextVar[SelectedBranch | None] = ContextVar("selected_branch", default=None)
 
-    async def begin(
-        self, thread: str, namespace: str, marker: str, origin: str, legacy: str | None
-    ) -> bool:
+    async def begin(self, thread: str, namespace: str, marker: str, legacy: str | None) -> bool:
         head = await self.latest(thread, namespace, marker)
         if head is None and legacy is not None:
             head = await self.latest(thread, namespace, legacy)
-        self.active.set(SelectedBranch(thread, namespace, marker, head or origin))
+            if head is not None:
+                await self.adopt(thread, namespace, head, marker)
+        # An unadvanced selection still uses the explicit origin for its first read.
+        # Leave the true thread head visible to the SDK when it checks for replay.
+        self.active.set(SelectedBranch(thread, namespace, marker, head))
         return head is not None
 
     async def point(self, cfg: Mapping[str, Any]) -> str | None:
@@ -100,7 +107,8 @@ class SelectionScope:
             branch.namespace,
         ):
             return (
-                await self.latest(branch.thread, branch.namespace, branch.marker) or branch.origin
+                await self.latest(branch.thread, branch.namespace, branch.marker)
+                or branch.prior_head
             )
         return None
 
@@ -133,7 +141,7 @@ class ProviderSaver(BaseCheckpointSaver[int]):
         self.unit = run, address, attempt, session
         self.thread = thread_id(*self.unit)
         self._claim: ContextVar[tuple[str, tuple[int, int]]] = ContextVar("provider_session_driver")
-        self.selection = SelectionScope(self._selection_head)
+        self.selection = SelectionScope(self._selection_head, self._adopt_selection)
 
     async def claim(self, driver: tuple[int, int], *, thread_id: str | None = None) -> None:
         thread = self.thread if thread_id is None else thread_id
@@ -198,7 +206,38 @@ class ProviderSaver(BaseCheckpointSaver[int]):
         rows = await reads.provider_checkpoint_list(
             self.pool, self.scope, thread, namespace, None, {"mc_resume_selection": marker}, 1
         )
+        # A serialized legacy ref uses its thread ID for the missing selection ID.
+        if not rows and marker.startswith(f"{thread}:{thread}:{namespace}:"):
+            rows = await reads.provider_checkpoint_list(
+                self.pool, self.scope, thread, namespace, None, {"mc_adopted_selection": marker}, 1
+            )
         return rows[0].checkpoint_id if rows else None
+
+    async def _adopt_selection(self, thread: str, namespace: str, head: str, marker: str) -> None:
+        # Retain the old marker and all package data. A retry returning waiting/ended
+        # never calls aput, so a fresh adapter must be able to find this same head.
+        (row,) = await reads.provider_checkpoint_get(self.pool, self.scope, thread, namespace, head)
+        if not isinstance(row.metadata, dict):
+            raise ValueError("Checkpoint metadata must be an object")
+        await _guard(
+            functions.put_provider_checkpoint(
+                self.pool,
+                self.scope,
+                thread,
+                namespace,
+                head,
+                row.parent_checkpoint_id,
+                row.run_id,
+                row.unit_address,
+                row.attempt,
+                row.session,
+                row.body,
+                row.body_hash,
+                row.body_type,
+                {**row.metadata, "mc_adopted_selection": marker},
+                *self._driver({"thread_id": thread}),
+            )
+        )
 
     async def alist(
         self,

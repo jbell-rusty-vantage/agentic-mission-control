@@ -291,7 +291,7 @@ async def classify(
         legacy = None
         if "selection_id" not in spec.ref.handle and ctx.driver[1] > 1:
             legacy = f"{ctx.driver[0]}:{thread}:{namespace}:{origin}"
-        if await graph.checkpointer.selection.begin(thread, namespace, selection, origin, legacy):
+        if await graph.checkpointer.selection.begin(thread, namespace, selection, legacy):
             handle.pop("checkpoint_id", None)
     state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []

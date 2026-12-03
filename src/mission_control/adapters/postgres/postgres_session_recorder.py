@@ -4,12 +4,18 @@ from collections.abc import Mapping, Sequence
 from typing import Any, cast
 from uuid import UUID
 
-from mission_control.adapters.postgres.contract_errors import record_refusals
+import asyncpg
+
+from mission_control.adapters.postgres.contract_errors import contract_refusal, record_refusals
 from mission_control.adapters.postgres.scope import LoginPool, in_transaction
 from mission_control.adapters.postgres.scope import Scope as DatabaseScope
 from mission_control.adapters.postgres.wrappers import functions, reads, row_types
 from mission_control.application.ports.blob_custody_port import BlobScope as Scope
-from mission_control.application.ports.session_recorder_port import DriverClaim, DriverSuperseded
+from mission_control.application.ports.session_recorder_port import (
+    BatchOpenings,
+    DriverClaim,
+    DriverSuperseded,
+)
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.state import RunId, SavedOutput
@@ -81,6 +87,67 @@ def _entry(row: Row) -> EntryRow:
     )
 
 
+async def _lock_driver(
+    pool: LoginPool,
+    scope: DatabaseScope,
+    owner: DriverClaim,
+    batch: Sequence[Mapping[str, JsonValue]],
+) -> bool:
+    thread, original = owner
+    driver = original
+    while True:
+        try:
+            await functions.claim_provider_session(pool, scope, thread, *driver)
+            return driver == original
+        except asyncpg.PostgresError as error:
+            refusal = contract_refusal(error)
+            if not refusal or refusal[0] != "checkpoint_driver_superseded":
+                raise
+            if any(op.get("op") == "abandon_open" for op in batch):
+                raise DriverSuperseded from error
+            # Hold the actual current claim while looking up and appending keyed rows.
+            # Retry if a newer claim arrived in between.
+            drive, retry = refusal[1]["driver"]
+            driver = drive, retry
+
+
+async def _late_operations(
+    pool: LoginPool,
+    scope: DatabaseScope,
+    run_id: RunId,
+    address: str,
+    batch: Sequence[Mapping[str, JsonValue]],
+    observed: Mapping[str, int],
+    use_wire_counts: bool,
+) -> list[Mapping[str, JsonValue]]:
+    keys = [
+        key
+        for op in batch
+        if op.get("op") in ("close", "abandon")
+        and isinstance(key := op.get("key"), str)
+        and key not in observed
+    ]
+    present = (
+        {row.key for row in await reads.entries_by_key(pool, scope, run_id, address, keys)}
+        if keys
+        else set()
+    )
+    late = []
+    for op in batch:
+        key = op.get("key")
+        if op.get("op") in ("close", "abandon") and isinstance(key, str):
+            count = observed.get(key)
+            if count is None:
+                wire = op.get("reopened")
+                if use_wire_counts and isinstance(wire, int):
+                    count = wire
+                elif key in present:
+                    count = -1  # The old sink never acquired this opening.
+            op = {**op, "reopened": count}
+        late.append(op)
+    return late
+
+
 class PostgresSessionRecorder:
     def __init__(self, pool: LoginPool) -> None:
         self.pool = pool
@@ -97,27 +164,56 @@ class PostgresSessionRecorder:
         batch: Sequence[Mapping[str, JsonValue]],
         *,
         owner: DriverClaim | None = None,
+        openings: BatchOpenings | None = None,
     ) -> AppendResult:
         db_scope = _scope(scope)
-        # Keyed operations from a late worker are still numbered (07 §9.7). Their
-        # reopen counts protect the successor. Only abandon_open acts on unkeyed rows.
-        fence = owner if any(op.get("op") == "abandon_open" for op in batch) else None
 
-        async def append(pool: LoginPool) -> Any:
-            if fence is not None:
-                thread, driver = fence
-                try:
-                    await functions.claim_provider_session(pool, db_scope, thread, *driver)
-                except Exception as error:
-                    if getattr(error, "message", None) == "checkpoint_driver_superseded":
-                        raise DriverSuperseded from error
-                    raise
+        async def write(pool: LoginPool, operations: Sequence[Mapping[str, JsonValue]]) -> Any:
             return await functions.append_entries(
-                pool, db_scope, run_id, unit_address, attempt, session, sub, batch_id, list(batch)
+                pool,
+                db_scope,
+                run_id,
+                unit_address,
+                attempt,
+                session,
+                sub,
+                batch_id,
+                list(operations),
             )
 
+        async def append(pool: LoginPool) -> Any:
+            if owner is None:
+                return await write(pool, batch)
+            if await _lock_driver(pool, db_scope, owner, batch):
+                return await write(pool, batch)
+            generation = openings if openings is not None else BatchOpenings({})
+            address = f"{unit_address}/attempt:{attempt}/session:{session}"
+            if sub:
+                address += f"/{sub}"
+            late = await _late_operations(
+                pool, db_scope, run_id, address, batch, generation.observed, openings is None
+            )
+            # Only this newly checked shape may create a receipt. Earlier attempts can
+            # be replayed safely once MC713 confirms that the batch already committed.
+            if late not in generation.attempts:
+                generation.attempts.append(late)
+            try:
+                return await write(pool, late)
+            except asyncpg.PostgresError as error:
+                if error.sqlstate != "MC713":
+                    raise
+                for prior in [*reversed(generation.attempts), batch]:
+                    if prior == late:
+                        continue
+                    try:
+                        return await write(pool, prior)
+                    except asyncpg.PostgresError as mismatch:
+                        if mismatch.sqlstate != "MC713":
+                            raise
+                raise
+
         with record_refusals():
-            reply = await in_transaction(self.pool, append) if fence else await append(self.pool)
+            reply = await in_transaction(self.pool, append) if owner else await append(self.pool)
         return AppendResult(
             UUID(reply["batch_id"]),
             tuple(OpResult(**op) for op in reply["ops"]),

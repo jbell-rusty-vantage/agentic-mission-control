@@ -30,7 +30,7 @@ from mission_control.domain.record.entry_kinds import fault_fingerprint
 from mission_control.domain.record.entry_types import EntryActor, StoredBody
 from mission_control.domain.surface.edge_types import TenantId
 
-from .checkpoint_store import DriverSuperseded, session_config
+from .checkpoint_store import DriverSuperseded, config_for, session_config
 from .classify import classify, saved_messages
 from .delivery import opening
 from .mapper import StreamMapper
@@ -124,6 +124,69 @@ async def _flush_each_second(ctx: DriveContext) -> None:
 
 
 async def _consume(
+    run: RunContext,
+    session: SessionRef,
+    inputs: Mapping[str, Any] | Command[str] | None,
+    config: RunnableConfig,
+    mapper: StreamMapper,
+    flush: asyncio.Task[None],
+) -> DriveResult:
+    graph = cast(Any, run.spec.native)
+    origin = session.handle.get("checkpoint_id")
+    if isinstance(inputs, Command) and origin:
+        handle = config["configurable"]
+        replay = None
+        if "checkpoint_id" in handle:
+            latest = await graph.checkpointer.aget_tuple(
+                config_for(handle["thread_id"], handle["checkpoint_ns"])
+            )
+            if latest and latest.checkpoint["id"] != origin:
+                # A historical Command on this pin keeps the old task's cached answers.
+                # Replay to a fresh interrupt first, so the release is written on its own branch.
+                replay = await _stream(run, session, None, config, mapper, flush)
+                if replay.kind == "ended":
+                    raise TurnUncertain(replay.point)
+                if replay.kind != "waiting":
+                    return replay
+                handle.pop("checkpoint_id")
+        if "checkpoint_id" not in handle and isinstance(inputs.resume, Mapping):
+            previous = await graph.aget_state(
+                config_for(handle["thread_id"], handle["checkpoint_ns"], str(origin))
+            )
+            pending = await graph.aget_state(config)
+            release = _release_on_branch(inputs.resume, previous, pending)
+            if release is None or (
+                replay
+                and replay.wait_id != mapper.wait_id
+                and not inputs.resume.keys() & {i.id for i in previous.interrupts}
+            ):
+                if not pending.interrupts:
+                    raise TurnUncertain(mapper.point)
+                return DriveResult("waiting", None, mapper.point, str(pending.interrupts[0].value))
+            inputs = Command(resume=release)
+    return await _stream(run, session, inputs, config, mapper, flush)
+
+
+def _release_on_branch(
+    release: Mapping[str, Any], previous: StateSnapshot, current: StateSnapshot
+) -> dict[str, Any] | None:
+    # LangGraph gives a replayed task new interrupt IDs. Match its question within
+    # the same task path, preserving a caller's ordinary (unkeyed) decision document.
+    current_tasks = {task.path: task for task in current.tasks}
+    ids = {}
+    for task in previous.tasks:
+        if (replayed := current_tasks.get(task.path)) is None:
+            continue
+        for before, after in zip(task.interrupts, replayed.interrupts, strict=False):
+            if before.value == after.value:
+                ids[before.id] = after.id
+    requested = release.keys() & {question.id for question in previous.interrupts}
+    if requested - ids.keys():
+        return None
+    return {ids.get(key, key): value for key, value in release.items()}
+
+
+async def _stream(
     run: RunContext,
     session: SessionRef,
     inputs: Mapping[str, Any] | Command[str] | None,

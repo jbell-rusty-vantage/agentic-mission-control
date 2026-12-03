@@ -1,6 +1,7 @@
 """Database operations used by the session recorder (07 §7.1)."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID
 
@@ -11,6 +12,14 @@ from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import AppendResult, EntryRow
 
 type DriverClaim = tuple[str, tuple[int, int]]
+
+
+@dataclass
+class BatchOpenings:
+    """Generations owned by this sink and late payloads that might already have committed."""
+
+    observed: dict[str, int]
+    attempts: list[list[Mapping[str, JsonValue]]] = field(default_factory=list)
 
 
 class DriverSuperseded(Exception):
@@ -30,6 +39,7 @@ class SessionRecorderPort(Protocol):
         batch: Sequence[Mapping[str, JsonValue]],
         *,
         owner: DriverClaim | None = None,
+        openings: BatchOpenings | None = None,
     ) -> AppendResult: ...
     async def entries_by_key(
         self, scope: Scope, run_id: RunId, session_address: str, keys: Sequence[str]

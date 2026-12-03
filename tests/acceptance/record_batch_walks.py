@@ -10,7 +10,9 @@ from uuid import UUID, uuid4, uuid5
 import asyncpg
 import pytest
 import yaml
+from tests.acceptance.late_worker_batch import verify_late_batches
 from tests.acceptance.record_read_walks import storage
+from tests.conformance.deep_agents.record_fixture import real_provider
 
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
@@ -23,6 +25,7 @@ from mission_control.bootstrap.process_settings import read_settings
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.state import RunId
+from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.entry_types import RecordError
 
 BINARY = bytes(range(64))
@@ -186,6 +189,9 @@ async def database_cases(env, run_id, cases):
             except Exception as error:
                 error.add_note(f"07 AC-9 case {case['name']}")
                 raise
+        ref = UnitRef(db_scope.tenant, db_scope.application, run_id, "scan", 1)
+        async with real_provider(env, ref) as fixture:
+            await verify_late_batches(fixture, 114)
         for coro, code, state, detail in (
             (
                 functions.record_blob(unit, db_scope, "bad", 1, "text/plain", None, False),

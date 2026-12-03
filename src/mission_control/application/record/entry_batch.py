@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.session_recorder_port import (
+    BatchOpenings,
     DriverClaim,
     DriverSuperseded,
     SessionRecorderPort,
@@ -38,8 +39,9 @@ class EntryBatch:
         self.size = 2
         self.owner: DriverClaim | None = None
         self.superseded = False
-        self.sending: tuple[UUID, list[Operation], DriverClaim | None] | None = None
+        self.sending: tuple[UUID, list[Operation], DriverClaim | None, BatchOpenings] | None = None
         self.reopened: dict[str, int] = {}
+        self.owned: dict[str, int] = {}
         self.gather_lock = asyncio.Lock()
         self.error: RecordError | None = None
         self.lock = asyncio.Lock()
@@ -86,9 +88,14 @@ class EntryBatch:
                 if not self.pending:
                     return None
                 self._resolve_counts()
-                self.sending = uuid4(), self.pending, self.owner
+                observed = {
+                    key: self.owned[key]
+                    for op in self.pending
+                    if isinstance(key := op.get("key"), str) and key in self.owned
+                }
+                self.sending = uuid4(), self.pending, self.owner, BatchOpenings(observed)
                 self.pending, self.size = [], 2
-            batch_id, batch, owner = self.sending
+            batch_id, batch, owner, openings = self.sending
             try:
                 reply = await self.port.append_entries(
                     self.scope,
@@ -100,6 +107,7 @@ class EntryBatch:
                     batch_id,
                     batch,
                     owner=owner,
+                    openings=openings,
                 )
             except DriverSuperseded:
                 # The database definitively rejected this batch. The activity flushes once
@@ -114,6 +122,16 @@ class EntryBatch:
                 raise
             self.sending = None
             self.reopened.update({entry.key: entry.reopened for entry in reply.entries})
+            # A late repeated open reports the successor's generation. The old sink never
+            # acquired it, even if a later read has observed the new row.
+            acquired = {op.key for op in reply.ops if op.outcome in ("inserted", "reopened")}
+            self.owned.update(
+                {
+                    entry.key: entry.reopened
+                    for entry in reply.entries
+                    if not openings.attempts or entry.key in acquired
+                }
+            )
             for op in reply.ops:
                 if op.outcome == "stale" or op.differs:
                     self.log.warning(

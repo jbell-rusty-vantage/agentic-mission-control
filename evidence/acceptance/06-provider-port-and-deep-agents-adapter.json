@@ -1,7 +1,7 @@
 {
   "key": "06-provider-port-and-deep-agents-adapter",
-  "commit": "86c13323cfcc4c09534abffc12962bb66f73af92",
-  "at": "2026-12-03T07:39:29Z",
+  "commit": "98210e71c7a67206747a7d6747b4b84cf292b7cb",
+  "at": "2026-12-03T08:16:20Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
@@ -20,47 +20,47 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 43.34
+      "seconds": 44.256
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 90.731
+      "seconds": 89.056
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 88.679
+      "seconds": 86.633
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 41.201
+      "seconds": 38.823
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 43.219
+      "seconds": 39.901
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 33.409
+      "seconds": 30.93
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 668.134
+      "seconds": 659.389
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 44.331
+      "seconds": 36.012
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 70.757
+      "seconds": 63.533
     }
   ]
 }

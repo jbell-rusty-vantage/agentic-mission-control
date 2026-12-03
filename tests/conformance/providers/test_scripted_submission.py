@@ -36,15 +36,21 @@ from mission_control.domain.record.redaction import RedactionPatterns
 class Saver(InMemorySaver):
     def __init__(self):
         super().__init__()
-        self.selection = SelectionScope(self.selection_head)
+        self.selection = SelectionScope(self.selection_head, self.adopt_selection)
 
     async def selection_head(self, thread, namespace, marker):
         for point, (_, metadata, _) in sorted(
             self.storage[thread][namespace].items(), reverse=True
         ):
-            if self.serde.loads_typed(metadata).get("mc_resume_selection") == marker:
+            details = self.serde.loads_typed(metadata)
+            if marker in (details.get("mc_resume_selection"), details.get("mc_adopted_selection")):
                 return point
         return None
+
+    async def adopt_selection(self, thread, namespace, head, marker):
+        body, metadata, parent = self.storage[thread][namespace][head]
+        details = {**self.serde.loads_typed(metadata), "mc_adopted_selection": marker}
+        self.storage[thread][namespace][head] = body, self.serde.dumps_typed(details), parent
 
     async def aget_tuple(self, config):
         cfg = config["configurable"]
@@ -82,7 +88,7 @@ class Rows:
         self.ops = []
 
     async def append_entries(
-        self, scope, run, address, attempt, session, sub, batch, ops, *, owner=None
+        self, scope, run, address, attempt, session, sub, batch, ops, *, owner=None, openings=None
     ):
         self.ops.extend(ops)
         return AppendResult(batch, (), (), 0)
