@@ -1,7 +1,7 @@
 {
   "key": "05-engine",
-  "commit": "d2e9f6b07dd45c8b0394e4718f29215299a3e378",
-  "at": "2026-12-03T22:16:14Z",
+  "commit": "20d951c7a65d353dd058b2d064621baff73c5962",
+  "at": "2026-12-04T08:42:42Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
@@ -20,62 +20,62 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 49.901
+      "seconds": 38.823
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 46.821
+      "seconds": 41.828
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 45.891
+      "seconds": 41.799
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 44.106
+      "seconds": 37.69
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 442.859
+      "seconds": 416.144
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 46.901
+      "seconds": 46.18
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 47.46
+      "seconds": 46.114
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 4.399
+      "seconds": 3.824
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 38.817
+      "seconds": 34.549
     },
     {
       "id": "AC-10",
       "outcome": "pass",
-      "seconds": 0.216
+      "seconds": 0.234
     },
     {
       "id": "AC-12",
       "outcome": "pass",
-      "seconds": 41.167
+      "seconds": 37.561
     },
     {
       "id": "AC-11",
       "outcome": "pass",
-      "seconds": 0.247
+      "seconds": 0.229
     }
   ]
 }

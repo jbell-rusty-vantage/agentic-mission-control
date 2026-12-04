@@ -5,6 +5,6 @@ It is not a setting. A release serves a contract version `v` with
 `CONTRACT_MIN <= v < CONTRACT_BELOW`, compared as triples of integers.
 """
 
-RELEASE = "dev"
+RELEASE = "0.2.0"
 CONTRACT_MIN = (1, 0, 0)
 CONTRACT_BELOW = (2, 0, 0)

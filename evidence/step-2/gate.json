@@ -1,0 +1,61 @@
+{
+  "step": 2,
+  "head": "20d951c7a65d353dd058b2d064621baff73c5962",
+  "at": "2026-12-04T09:11:21Z",
+  "lines": [
+    {
+      "line": 1,
+      "name": "check and CI",
+      "outcome": "pass",
+      "detail": [
+        "H = 20d951c7a65d353dd058b2d064621baff73c5962; ./dev check --step 2 passed; CI run 47278316309 passed check, accept and commits"
+      ]
+    },
+    {
+      "line": 2,
+      "name": "sweep",
+      "outcome": "pass",
+      "detail": []
+    },
+    {
+      "line": 3,
+      "name": "proof",
+      "outcome": "pass",
+      "detail": [
+        "./dev accept all passed; every criterion due passed on H",
+        "03-manifest-and-compiler/AC-16: not_built; due at Step 4 (03 \u00a718.3)",
+        "evidence/acceptance/00-canon-and-provenance.json sha256:a9da58ef58b5a16c19a986e7d803ce8464f54a2391083fc56ed15c1e710c6f12",
+        "evidence/acceptance/01-architecture.json sha256:47a4a163c461c0309c780102e374a3b14ee9302c6c79c129ee05db66abf373e6",
+        "evidence/acceptance/02-code-organization-and-build-protocol.json sha256:38df04c2418b5cd14e9a087cd854234f6e17d79b4dfa0c84c1709102c754d3a6",
+        "evidence/acceptance/03-manifest-and-compiler.json sha256:1a44c5f41dfcf0b6fe0ffd90dcf82cd2fb9127479c768e5685eaab58c6c4c31a",
+        "evidence/acceptance/04-launch.json sha256:316e61f1e7470cae432e921906fd039ce2df9d5af12ca3436567c63d906f31d0",
+        "evidence/acceptance/05-engine.json sha256:1ab79e1876e72a2f12d9a437e56fc1ff1d2445c7ce554afa3c127420a014eef2",
+        "evidence/acceptance/06-provider-port-and-deep-agents-adapter.json sha256:9e8d6be18d20947b7f9ac7972b817d1125d9c446f5622eb9f675c37dca25fde5",
+        "evidence/acceptance/07-record.json sha256:50556b2d0fecf2bf8d1e7de6ec59f7260b815ca575c9b796ad747fc93bed8354",
+        "scripted F1 e0e807e1-c618-548b-8e97-c0bc769821e4 accepted and read back; evidence/step-2/f1.json sha256:799a25d4cbc512b7ab494eae0f354b2f821b1ba4d063584f838fb9aeb1f18543"
+      ]
+    },
+    {
+      "line": 4,
+      "name": "review",
+      "outcome": "pass",
+      "detail": [
+        "review-20d951c7a65d353dd058b2d064621baff73c5962.md exists; every candidate is ruled"
+      ]
+    },
+    {
+      "line": 5,
+      "name": "release cut",
+      "outcome": "pass",
+      "detail": [
+        "release 0.2.0 cut and committed on 20d951c7a65d"
+      ]
+    },
+    {
+      "line": 6,
+      "name": "tag",
+      "outcome": "not_run",
+      "detail": []
+    }
+  ]
+}

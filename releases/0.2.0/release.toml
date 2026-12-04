@@ -1,0 +1,5 @@
+release = "0.2.0"
+commit = "20d951c7a65d353dd058b2d064621baff73c5962"
+cut_at = "2026-12-04T09:11:21Z"
+contract_min = "1.0.0"
+contract_below = "2.0.0"

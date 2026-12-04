@@ -1,0 +1,185 @@
+{
+  "commit": "20d951c7a65d353dd058b2d064621baff73c5962",
+  "at": "2026-12-04T09:10:59.385082+00:00",
+  "run_id": "e0e807e1-c618-548b-8e97-c0bc769821e4",
+  "manifest_sha256": "sha256:fcf24f6b73ff6a32b07f174b3a894aeb2d503852d76bba1020802813d96d6376",
+  "lock": {
+    "hash": "sha256:9a70004cb38c2aef382371e60600959b6a9fe297498c5b89bc06fcb2a2c498b1",
+    "count": 10,
+    "first": {
+      "written": "check:unique_keys@1",
+      "exact": "check:unique_keys@1"
+    }
+  },
+  "provider_table_version": "sha256:838c85579e952aa630fbdd07a193385c5fdd02264c42e13cb042f88413c8daf0",
+  "configuration_hash": "sha256:0761766822a13733ab75fb21b322e22da965f418424f8a78f7166fd8665ea51e",
+  "plan_hash": "sha256:517d688f4f3e41e9dbe26e72a1b44270c7fe971c8afedd2a670ee52900bd3cdb",
+  "model_kind": "scripted",
+  "model_body_hash": "sha256:59c73e5c54660ff4777bc3a8662f0c468b7d1d64f18736eff3a4b50c525a6943",
+  "model_seed_sha256": "sha256:28b187ce8afd4dbe22955fd299d337ae205006bfbb0ac5cceec9e22d9a8aa8d3",
+  "package_versions": {
+    "deepagents": "0.7.43",
+    "langchain": "1.5.2",
+    "langchain-core": "1.8.5",
+    "langgraph": "1.2.24",
+    "langgraph-checkpoint": "4.3.2",
+    "langgraph-prebuilt": "1.1.3",
+    "langchain-openai": "1.8.5"
+  },
+  "provider_cost_usd": 0,
+  "result": "completed",
+  "accepted": true,
+  "units": {
+    "audit": "accepted",
+    "merge": "accepted",
+    "plan": "accepted",
+    "scan_deep": "accepted",
+    "scan_quick": "skipped",
+    "triage": "skipped"
+  },
+  "sessions": {
+    "plan": {
+      "pin": "0.7.43",
+      "model": "model:default@1",
+      "provider": "provider:deep_agents",
+      "tools_hash": "sha256:ce2c52e9488a5b2244a4df9d615981858eb588a9651c5d9dc758f4c425fcfc1b",
+      "composition_hash": "sha256:c790f274faba9d4791094031e05cc9cf6f5d865fdbd09f338064d998e43da5d7",
+      "instruction_hash": "sha256:4ab51d0b3672ef48fc757b87f0ff7fdbe10b8a3f5da62fbb611ef5c6aa4c7974",
+      "configuration_hash": "sha256:9d7299c304e71bf92aa3330706b771777fef9f4ffdcf2d2e38bc82baa87446c8",
+      "package_pins": {
+        "deepagents": "0.7.43",
+        "langchain": "1.5.2",
+        "langchain-core": "1.8.5",
+        "langchain-openai": "1.8.5",
+        "langgraph": "1.2.24",
+        "langgraph-checkpoint": "4.3.2",
+        "langgraph-prebuilt": "1.1.3"
+      },
+      "model_body_hash": "sha256:59c73e5c54660ff4777bc3a8662f0c468b7d1d64f18736eff3a4b50c525a6943"
+    },
+    "scan_deep": {
+      "pin": "0.7.43",
+      "model": "model:default@1",
+      "provider": "provider:deep_agents",
+      "tools_hash": "sha256:53c06eece84858fd4b9e81cdad67227ef19fe26d21ede1c918bed21f3eb7cf2b",
+      "composition_hash": "sha256:c9ae067a3bd88de43a424bb606c38cc1e1a112fe5aedb7da1d33997d5cc70c7a",
+      "instruction_hash": "sha256:21369329006b5fb9b1fe9e513cd9ba1e34027a2cef934382bc86b00e64821455",
+      "configuration_hash": "sha256:d9098dd2c04ee0d9a1a21604d5bd00242fe4f2065aa394f8d824fa3061112860",
+      "package_pins": {
+        "deepagents": "0.7.43",
+        "langchain": "1.5.2",
+        "langchain-core": "1.8.5",
+        "langchain-openai": "1.8.5",
+        "langgraph": "1.2.24",
+        "langgraph-checkpoint": "4.3.2",
+        "langgraph-prebuilt": "1.1.3"
+      },
+      "model_body_hash": "sha256:59c73e5c54660ff4777bc3a8662f0c468b7d1d64f18736eff3a4b50c525a6943"
+    },
+    "merge": {
+      "pin": "0.7.43",
+      "model": "model:default@1",
+      "provider": "provider:deep_agents",
+      "tools_hash": "sha256:138344f7f80fe5f033adb60480f9d71af70390fb98b20c50f0a0454cfd3a1b09",
+      "composition_hash": "sha256:e18413169ab2eed52b2af526ff788a00ada32e24fe5032f5cb0d0549bf1affe2",
+      "instruction_hash": "sha256:f99344b6db648354fc3e2689b1d808d2ebbef533851894884d2c0941fd481fe6",
+      "configuration_hash": "sha256:357e24efdb5ba5fe542e12184bcf5fc76c10b5fb4253feaa94386c1451fe2519",
+      "package_pins": {
+        "deepagents": "0.7.43",
+        "langchain": "1.5.2",
+        "langchain-core": "1.8.5",
+        "langchain-openai": "1.8.5",
+        "langgraph": "1.2.24",
+        "langgraph-checkpoint": "4.3.2",
+        "langgraph-prebuilt": "1.1.3"
+      },
+      "model_body_hash": "sha256:59c73e5c54660ff4777bc3a8662f0c468b7d1d64f18736eff3a4b50c525a6943"
+    },
+    "audit": {
+      "pin": "0.7.43",
+      "model": "model:default@1",
+      "provider": "provider:deep_agents",
+      "tools_hash": "sha256:0c80f78198ed465e38da42de52d41bb9d72c28488ac575116ed0f905b7bd6269",
+      "composition_hash": "sha256:4f85a233a0bb686a3cc1b0b041ce5ee537e880d2d7ea45763a375a53a01b7c7d",
+      "instruction_hash": "sha256:f1b0dac2c94ac5a4d6578377491a456c90b3aae29c4d9e9d5e7928fec178b6f1",
+      "configuration_hash": "sha256:f31b58b03088a3671cf1d57596f06142ade91bb7b1b52d12b8b60529e259cd26",
+      "package_pins": {
+        "deepagents": "0.7.43",
+        "langchain": "1.5.2",
+        "langchain-core": "1.8.5",
+        "langchain-openai": "1.8.5",
+        "langgraph": "1.2.24",
+        "langgraph-checkpoint": "4.3.2",
+        "langgraph-prebuilt": "1.1.3"
+      },
+      "model_body_hash": "sha256:59c73e5c54660ff4777bc3a8662f0c468b7d1d64f18736eff3a4b50c525a6943"
+    }
+  },
+  "outputs": {
+    "plan": {
+      "brief": {
+        "address": "plan/attempt:1/session:1/entry:14",
+        "hash": "sha256:c9addf1f3cb87d6b3755bca7ab13c578b51c7c1ac9f77f5297c7685751356aa2",
+        "size": 51,
+        "media_type": "application/json",
+        "state": "present",
+        "opened_hash": "sha256:c9addf1f3cb87d6b3755bca7ab13c578b51c7c1ac9f77f5297c7685751356aa2",
+        "opened_size": 51
+      }
+    },
+    "scan_deep": {
+      "sdks": {
+        "address": "scan_deep/attempt:1/session:1/entry:14",
+        "hash": "sha256:f96640733fffa13fae71708dee95d1ec813bfc76b600d6e0fd8277faa2c55c11",
+        "size": 101,
+        "media_type": "application/json",
+        "state": "present",
+        "opened_hash": "sha256:f96640733fffa13fae71708dee95d1ec813bfc76b600d6e0fd8277faa2c55c11",
+        "opened_size": 101
+      }
+    },
+    "merge": {
+      "report": {
+        "address": "merge/attempt:1/session:1/entry:15",
+        "hash": "sha256:b0805a12efae3ca4d2d9e5afe2ff0f4cd51f6720ac90169d6b6b8cbd750086f6",
+        "size": 41,
+        "media_type": "text/markdown",
+        "state": "present",
+        "opened_hash": "sha256:b0805a12efae3ca4d2d9e5afe2ff0f4cd51f6720ac90169d6b6b8cbd750086f6",
+        "opened_size": 41
+      },
+      "stats": {
+        "address": "merge/attempt:1/session:1/entry:16",
+        "hash": "sha256:afa4ccd197983110407e52dab5c92d0ad8a18ab1365b9b293366ca0d6d5fab1f",
+        "size": 93,
+        "media_type": "application/json",
+        "state": "present",
+        "opened_hash": "sha256:afa4ccd197983110407e52dab5c92d0ad8a18ab1365b9b293366ca0d6d5fab1f",
+        "opened_size": 93
+      }
+    },
+    "audit": {
+      "findings": {
+        "address": "audit/attempt:1/session:1/entry:22",
+        "hash": "sha256:f36bf08336fe6fdaab195e892b3443b616d19bbdb5af03a720f1b6f64c96ad50",
+        "size": 51,
+        "media_type": "text/markdown",
+        "state": "present",
+        "opened_hash": "sha256:f36bf08336fe6fdaab195e892b3443b616d19bbdb5af03a720f1b6f64c96ad50",
+        "opened_size": 51
+      }
+    }
+  },
+  "entries_read": 86,
+  "missionctl_first_page_positions": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ]
+}
