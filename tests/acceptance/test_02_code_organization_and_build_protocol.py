@@ -163,7 +163,7 @@ def fresh_clone(request: pytest.FixtureRequest) -> None:
 
 
 def read_entries(clone: Clone) -> list[dict[str, object]]:
-    return tomllib.loads((clone.path / LIST).read_text(encoding="utf-8"))["waiting"]
+    return tomllib.loads((clone.path / LIST).read_text(encoding="utf-8")).get("waiting", [])
 
 
 def is_covered(entries: list[dict[str, object]], path: str) -> bool:
@@ -173,6 +173,15 @@ def is_covered(entries: list[dict[str, object]], path: str) -> bool:
 def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> None:
     """AC-8. An entry is added to the waiting list; another is removed. Proves R-02-12, R-02-63."""
     put_blr_on_path(clone)  # its step 2 commits through the hooks
+    # Give the scratch clone an existing entry to retire even after the real list is exhausted.
+    removed = "docs/DEVELOPMENT.md"
+    clone.run_git("restore", "--source=step-0", "--staged", "--worktree", "--", removed)
+    waiting = clone.path / LIST
+    original = waiting.read_bytes()
+    with waiting.open("a", encoding="utf-8", newline="\n") as file:
+        file.write(f'\n[[waiting]]\npath = "{removed}"\nstep = 2\nowner = "none"\n')
+    clone.run_git("add", LIST)
+    clone.run_git("commit", "--quiet", "--no-verify", "-m", "walk: seed the removable entry")
     entries = read_entries(clone)
     at_step_zero = clone.run_git("ls-tree", "-r", "--name-only", "step-0").splitlines()
     added = next(
@@ -192,17 +201,8 @@ def test_ac_8_an_entry_added_is_refused_and_one_removed_passes(clone: Clone) -> 
 
     # Step 2: undo it; remove an entry and delete its path; commit through the hooks; check.
     clone.run_git("reset", "--quiet", "--hard", "HEAD~1")
-    removed = next(
-        e
-        for e in read_entries(clone)
-        if str(e["path"]).endswith(".md") and (clone.path / str(e["path"])).is_file()
-    )
-    text = (clone.path / LIST).read_text(encoding="utf-8")
-    path, step, owner = removed["path"], removed["step"], removed["owner"]
-    block = f'[[waiting]]\npath = "{path}"\nstep = {step}\nowner = "{owner}"\n'
-    assert text.count(block) == 1
-    (clone.path / LIST).write_text(text.replace(block, ""), encoding="utf-8", newline="\n")
-    clone.run_git("rm", "--quiet", str(path))
+    waiting.write_bytes(original)
+    clone.run_git("rm", "--quiet", removed)
     clone.run_git("add", LIST)
     message = "walk: remove an entry and its path\n\nRefs: MCB-6\n"  # the commit-msg hook reads it
     committed = clone.run("git", "commit", "--message", message)
