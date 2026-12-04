@@ -33,6 +33,9 @@ The recorded turn summary matched its model call. At USD 0.75 per million uncach
 **USD 0.00495615**. Step 3 is next. John publishes the remote `step-2` tag.
 [Paid F1 receipts](../evidence/step-2/paid-f1.json) · [OpenAI pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [MCB-14](https://linear.app/overtonbell/issue/OVE-257)
 
+Open the workspace ledger index for the paid F1 interaction and its four-stage scripted companion.
+[F1 transcript location](../evidence/paid-runs/README.md)
+
 ## MCB-7 · Step 1 released
 
 The local tag `step-1` identifies release **0.1.0** at `a8a71c3deefaa6c6b090c36aa523a858e0209f2c`.

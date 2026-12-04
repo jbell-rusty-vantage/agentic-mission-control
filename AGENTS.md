@@ -98,6 +98,7 @@ The directives this repository owns and what holds each, from `directives.toml` 
 | SD-131 | A general package names no domain. A domain arrives as pinned data and one binding, and adding one changes no general package | `src/mission_control/**`, `tools/quality/imports.toml` | `./dev check imports` | enforced |
 | SD-158 | Every directive in an owning repository's table names its enforcer and a test that shows the enforcer firing, or is marked unenforced. The count of unenforced rows only falls | `directives.toml`, `AGENTS.md`, `tools/quality/directives-baseline.json` | `./dev check directives` | enforced |
 | SD-164 | A zero-cost run uses the same processes as a deployment. Only models and provider APIs are replaced, by a declared component the record names, and an installation marked for production refuses it. Extends SD-122 | `src/mission_control/**`, `tools/quality/stand-ins.toml` | `./dev check doubles` | enforced |
+| SD-179 | Every paid fixture, including a partial or one-call proof, has a readable transcript linked alongside its receipt | `tools/record/paid_transcript.py`, `evidence/paid-runs/**`, `evidence/step-*/paid-*.json` | `pytest tests/checks/test_paid_transcript.py` | enforced |
 <!-- directives:end -->
 
 ## Verify

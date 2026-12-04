@@ -240,3 +240,7 @@ internal_hidden_docs/
 deployments/local/.generated/
 # The registry's snapshot, written by `./dev docs --snapshot` (02, 7.4; `secrets.committed`).
 /.generated/
+
+# Fixture conversation bodies stay in the workspace ledger. Keep the shared location index.
+/evidence/paid-runs/*.md
+!/evidence/paid-runs/README.md

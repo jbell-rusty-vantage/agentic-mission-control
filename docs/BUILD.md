@@ -80,6 +80,26 @@ or a slightly less capable model suited to their role. Include their calls in th
 Acceptance gates use the scripted model at zero provider cost. Read back the actual cost of
 each paid run and record it in the issue completion and handoff.
 
+### Paid fixture transcripts (SD-179)
+
+Every paid fixture gets a readable transcript, including a one-call probe, a partial workflow
+and a failed or interrupted run. Keep the fixture objective, run ID, stage outcomes, recorded
+messages, tool arguments and results, submitted outputs, and model usage together. Link the
+transcript beside its receipt in the issue completion and handoff. Mark unavailable bodies
+and unresolved costs. Export before stopping a disposable installation. After an interrupted
+run resumes, refresh the same run's transcript.
+
+From the runtime checkout, use the run's Mission Control profile and the read-only export module.
+Choose a destination in the issue ledger by default. The optional receipt supplies reconciled cost.
+
+```text
+python -m tools.record.paid_transcript --profile PROFILE --run-id RUN_ID --objective "What this fixture proves" --out TRANSCRIPT.md --receipt RECEIPT.json
+```
+
+Give near-full and full stage-graph variations on real inputs priority in the index. Name the
+variation, the route it actually took and where to open the outputs. Include smaller proofs as they run.
+[Transcript locations and receipts](../evidence/paid-runs/README.md)
+
 ## The two passes after a commit
 
 Documents and tests are kept in step with the code by two passes that run by themselves after a commit.

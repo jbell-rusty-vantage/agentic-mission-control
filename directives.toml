@@ -982,3 +982,13 @@ enforcer = "./dev check doubles"
 test = "tests/enforcers/doubles"
 state = "enforced"
 waiver = ""
+
+[[directive]]
+id = "SD-179"
+rule = "Every paid fixture, including a partial or one-call proof, has a readable transcript linked alongside its receipt"
+paths = ["tools/record/paid_transcript.py", "evidence/paid-runs/**", "evidence/step-*/paid-*.json"]
+enforcer_kind = "test"
+enforcer = "pytest tests/checks/test_paid_transcript.py"
+test = "tests/checks/test_paid_transcript.py"
+state = "enforced"
+waiver = ""
