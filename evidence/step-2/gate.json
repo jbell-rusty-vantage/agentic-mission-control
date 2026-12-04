@@ -1,7 +1,7 @@
 {
   "step": 2,
   "head": "20d951c7a65d353dd058b2d064621baff73c5962",
-  "at": "2026-12-04T09:11:21Z",
+  "at": "2026-12-04T09:14:04Z",
   "lines": [
     {
       "line": 1,
@@ -54,8 +54,10 @@
     {
       "line": 6,
       "name": "tag",
-      "outcome": "not_run",
-      "detail": []
+      "outcome": "pass",
+      "detail": [
+        "tagged step-2 on 808d7b05dccb; dev written back"
+      ]
     }
   ]
 }
