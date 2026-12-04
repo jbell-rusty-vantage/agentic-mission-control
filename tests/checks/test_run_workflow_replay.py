@@ -14,8 +14,8 @@ from temporalio.worker import (
     WorkflowOutboundInterceptor,
 )
 
+from mission_control.adapters.temporal.runtime.worker_composition import workflow_runner
 from mission_control.adapters.temporal.runtime.workflows.run_workflow import RunWorkflow
-from mission_control.adapters.temporal.workflow_sandbox import coordinator_workflow_runner
 
 
 class ReplayTickIds(Interceptor):
@@ -56,6 +56,6 @@ async def test_finished_run_history_replays(case):
     ]
     ticks = ReplayTickIds()
     await Replayer(
-        workflows=[RunWorkflow], workflow_runner=coordinator_workflow_runner(), interceptors=[ticks]
+        workflows=[RunWorkflow], workflow_runner=workflow_runner(), interceptors=[ticks]
     ).replay_workflow(history)
     assert expected and ticks.ids == expected

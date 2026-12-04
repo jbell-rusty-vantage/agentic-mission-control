@@ -10,6 +10,18 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-14 · Step 2 qualification
+
+The clean Step 1 integration had 59 waiting entries due at Step 2. This candidate retires the unused paths,
+preserves the launch ID calculation and Temporal replay settings, and keeps the ten historical Deep Agents
+feature descriptions with their Step 3 owner. Spec 16 can retrieve the retired watcher grammar at
+`6bf0b89d9a906aee6632971d62c9281deaa583ef`. [Owner rulings](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/commit/86f28f50ee0cb16a70ec0360f1d61b0745b95fd3)
+
+Gate line 3 requires reports for the eight suites, then submits an SDK survey (F1) to the real API using
+scripted cognition. It checks the record, the provider package pins and the contents of five outputs.
+Line 5 verifies the report digests before committing the release. Compiler AC-16 may remain visible as
+`not_built` until Step 4. The paid F1 follows the Step 2 tag. [Step 2 issue](https://linear.app/overtonbell/issue/OVE-257)
+
 ## MCB-7 · Step 1 released
 
 The local tag `step-1` identifies release **0.1.0** at `a8a71c3deefaa6c6b090c36aa523a858e0209f2c`.

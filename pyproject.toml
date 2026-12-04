@@ -32,7 +32,6 @@ dependencies = [
   "psycopg[binary,pool]==3.3.4",
   # Imported directly throughout contracts/domain; declared so it is never only transitive.
   "pydantic>=2.10,<3",
-  "pydantic-core>=2.27",
   # Starlette loads it to parse a document sent as a form (interfaces/http/api_binder.py, `request.form()`).
   "python-multipart>=0.0.20,<1",
   "python-socketio>=5.13,<6",
@@ -61,6 +60,7 @@ dev = [
   "import-linter>=2.17",
   "mypy>=1.17,<2",
   "prek>=0.5,<1",
+  "pydantic-core>=2.27",
   "pytest>=8.4,<9",
   "pytest-asyncio>=1.1,<2",
   "pytest-timeout>=2.4,<3",

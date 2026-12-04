@@ -11,25 +11,170 @@ can tune it but never remove it.
 
 from __future__ import annotations
 
-from typing import Literal
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, Final, Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from mission_control.domain.authoring.provider_options import DeepAgentsSummarization
-from mission_control.domain.capabilities.features.registry import (
-    CapabilityDomain,
-    CapabilityFacet,
-    EmptyConfig,
-    FeatureAxis,
-    FeatureConfig,
-    FeatureDefinition,
-    FeatureStatus,
-    Mechanism,
-    Observability,
-    Provenance,
-)
+FEATURE_ID_PATTERN: Final = r"^deep_agents\.[a-z][a-z0-9_]*$"
 
-LANE: Literal["deep_agents"] = "deep_agents"
+
+class FeatureAxis(StrEnum):
+    PROVIDER_FEATURE = "lane_feature"
+
+
+class CapabilityDomain(StrEnum):
+    CONTEXT_MANAGEMENT = "context_management"
+    TOOLING = "tooling"
+    DELEGATION = "delegation"
+    CONTROL = "control"
+
+
+class CapabilityFacet(StrEnum):
+    CONTEXT_EDITING = "context_editing"
+    COMPACTION = "compaction"
+    MEMORY = "memory"
+    FILESYSTEM = "filesystem"
+    SHELL = "shell"
+    PLANNING = "planning"
+    CODE_EXECUTION = "code_execution"
+    BUDGET = "budget"
+    PERMISSIONS = "permissions"
+    SELF_EVALUATION = "self_evaluation"
+
+
+class Mechanism(StrEnum):
+    MIDDLEWARE = "middleware"
+
+
+class Observability(StrEnum):
+    TOOL_NODE = "tool_node"
+    MODEL_SETTINGS = "model_settings"
+
+
+class FeatureProvenance(StrEnum):
+    DEEPAGENTS = "deepagents"
+    LANGCHAIN = "langchain"
+
+
+class FeatureStatus(StrEnum):
+    AVAILABLE = "available"
+    NEEDS_UPGRADE = "needs_upgrade"
+    PLANNED = "planned"
+
+
+class FeatureConfig(BaseModel):
+    """Base of every row's configuration model."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class DeepAgentsSummarization(FeatureConfig):
+    """When the Deep Agents summarization middleware compacts, and what it keeps.
+
+    One of the two triggers must be set. ``trigger_messages`` counts messages since the last
+    compaction; ``trigger_tokens`` is an approximate token count. ``keep_messages`` is the
+    tail preserved verbatim after a compaction.
+    """
+
+    trigger_messages: int | None = Field(default=None, ge=2, le=10_000)
+    trigger_tokens: int | None = Field(default=None, ge=1_000, le=10_000_000)
+    keep_messages: int = Field(default=20, ge=1, le=1_000)
+
+    @model_validator(mode="after")
+    def one_trigger(self) -> DeepAgentsSummarization:
+        if self.trigger_messages is None and self.trigger_tokens is None:
+            raise ValueError("summarization needs trigger_messages or trigger_tokens")
+        return self
+
+
+class EmptyConfig(FeatureConfig):
+    """A row that takes no configuration."""
+
+
+@dataclass(frozen=True)
+class FeatureDefinition:
+    """One selectable row. ``config_model`` validates the mission's configuration.
+
+    A dataclass, not a contract: rows are code, never parsed from documents, and a Pydantic
+    field typed ``type[BaseModel]`` would make every model in the process a "declared" model
+    for the digest guards.
+    """
+
+    id: str
+    axis: FeatureAxis
+    category: CapabilityDomain
+    facet: CapabilityFacet
+    provenance: FeatureProvenance
+    mechanism: Mechanism
+    observability: Observability
+    summary: str
+    # Set for a lane feature; None for a model tool.
+    provider: Literal["deep_agents"] | None = None
+    # Set for a model tool; None for a lane feature.
+    model_provider: None = None
+    # The row inserts `before_*`/`after_*` graph nodes (step numbering shifts).
+    adds_graph_nodes: bool = False
+    # On by default for every agent the row applies to; the lane adapter inserts it
+    # explicitly so the sealed binding never relies on an implicit stack.
+    default: bool = False
+    # A default row the mission cannot switch off (the stack requires it).
+    required: bool = False
+    # A default row inserted only when the agent runs on a sandbox backend (a shell needs
+    # somewhere to run); on the in-memory state backend the mission must name it.
+    default_requires_sandbox: bool = False
+    config_model: type[BaseModel] = EmptyConfig
+    status: FeatureStatus = FeatureStatus.AVAILABLE
+    # What an unavailable row waits for (a package floor, a sprint); shown in refusals.
+    requires: str | None = None
+    # The order the materializer appends middleware rows in; stable step numbering.
+    rank: int = 100
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(FEATURE_ID_PATTERN, self.id):
+            raise ValueError(f"feature id {self.id!r} does not match {FEATURE_ID_PATTERN}")
+        if not 1 <= len(self.summary) <= 400:
+            raise ValueError(f"feature {self.id} summary must be 1 to 400 characters")
+        if self.rank < 0:
+            raise ValueError(f"feature {self.id} rank must not be negative")
+
+    def validate_config(self, payload: Mapping[str, Any] | None) -> dict[str, Any]:
+        """The canonical configuration dump, or a ``ValueError`` naming the row."""
+
+        try:
+            parsed = self.config_model.model_validate(dict(payload or {}))
+        except ValueError as error:
+            raise ValueError(f"{self.id}: {error}") from error
+        return parsed.model_dump(mode="json")
+
+    def describe(self) -> dict[str, Any]:
+        """The row as a describe table reads it (no Python types)."""
+
+        return {
+            "id": self.id,
+            "axis": self.axis.value,
+            "lane": self.provider,
+            "model_provider": self.model_provider,
+            "category": self.category.value,
+            "facet": self.facet.value,
+            "provenance": self.provenance.value,
+            "mechanism": self.mechanism.value,
+            "observability": self.observability.value,
+            "adds_graph_nodes": self.adds_graph_nodes,
+            "default": self.default,
+            "default_requires_sandbox": self.default_requires_sandbox,
+            "required": self.required,
+            "status": self.status.value,
+            "requires": self.requires,
+            "summary": self.summary,
+            "config_schema": self.config_model.model_json_schema(),
+        }
+
+
+PROVIDER: Literal["deep_agents"] = "deep_agents"
 
 
 FilesystemTool = Literal[
@@ -128,11 +273,11 @@ class TodoListConfig(FeatureConfig):
 DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     FeatureDefinition(
         id="deep_agents.filesystem",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.TOOLING,
         facet=CapabilityFacet.FILESYSTEM,
-        provenance=Provenance.DEEPAGENTS,
+        provenance=FeatureProvenance.DEEPAGENTS,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.TOOL_NODE,
         default=True,
@@ -147,11 +292,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.bash",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.TOOLING,
         facet=CapabilityFacet.SHELL,
-        provenance=Provenance.LANGCHAIN,
+        provenance=FeatureProvenance.LANGCHAIN,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.TOOL_NODE,
         adds_graph_nodes=True,
@@ -166,11 +311,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.todo_list",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.TOOLING,
         facet=CapabilityFacet.PLANNING,
-        provenance=Provenance.LANGCHAIN,
+        provenance=FeatureProvenance.LANGCHAIN,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.TOOL_NODE,
         adds_graph_nodes=True,
@@ -183,11 +328,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.context_editing",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.CONTEXT_MANAGEMENT,
         facet=CapabilityFacet.CONTEXT_EDITING,
-        provenance=Provenance.LANGCHAIN,
+        provenance=FeatureProvenance.LANGCHAIN,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.MODEL_SETTINGS,
         config_model=ContextEditingConfig,
@@ -200,11 +345,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.summarization",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.CONTEXT_MANAGEMENT,
         facet=CapabilityFacet.COMPACTION,
-        provenance=Provenance.DEEPAGENTS,
+        provenance=FeatureProvenance.DEEPAGENTS,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.MODEL_SETTINGS,
         # Always in the stack (the observed summarizer); the row exists to configure it, so
@@ -220,11 +365,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.call_limits",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.CONTROL,
         facet=CapabilityFacet.BUDGET,
-        provenance=Provenance.LANGCHAIN,
+        provenance=FeatureProvenance.LANGCHAIN,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.TOOL_NODE,
         adds_graph_nodes=True,
@@ -238,11 +383,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     # Rows the sheet names that wait for a later sprint; selectable in name only.
     FeatureDefinition(
         id="deep_agents.filesystem_permissions",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.CONTROL,
         facet=CapabilityFacet.PERMISSIONS,
-        provenance=Provenance.DEEPAGENTS,
+        provenance=FeatureProvenance.DEEPAGENTS,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.TOOL_NODE,
         config_model=EmptyConfig,
@@ -257,11 +402,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.memory",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.CONTEXT_MANAGEMENT,
         facet=CapabilityFacet.MEMORY,
-        provenance=Provenance.DEEPAGENTS,
+        provenance=FeatureProvenance.DEEPAGENTS,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.MODEL_SETTINGS,
         adds_graph_nodes=True,
@@ -276,11 +421,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.rubric",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.CONTROL,
         facet=CapabilityFacet.SELF_EVALUATION,
-        provenance=Provenance.DEEPAGENTS,
+        provenance=FeatureProvenance.DEEPAGENTS,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.MODEL_SETTINGS,
         adds_graph_nodes=True,
@@ -295,11 +440,11 @@ DEEP_AGENTS_FEATURES: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         id="deep_agents.code_interpreter",
-        axis=FeatureAxis.LANE_FEATURE,
-        lane=LANE,
+        axis=FeatureAxis.PROVIDER_FEATURE,
+        provider=PROVIDER,
         category=CapabilityDomain.DELEGATION,
         facet=CapabilityFacet.CODE_EXECUTION,
-        provenance=Provenance.LANGCHAIN,
+        provenance=FeatureProvenance.LANGCHAIN,
         mechanism=Mechanism.MIDDLEWARE,
         observability=Observability.TOOL_NODE,
         adds_graph_nodes=True,

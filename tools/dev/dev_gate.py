@@ -11,6 +11,7 @@ starts at line 1; the rulings already written stand):
 2. `./dev sweep step-<n-1>` (A8): a hit, or a candidate ruled a defect, fails here.
 3. The step's proof: `./dev up --fresh`, then `./dev accept all` with every criterion `pass`.
    Build step 1 runs no workflow, so it has no demanding workflow (9.1; FV-D174).
+   Step 2 runs F1 with scripted cognition and reads its record through the API and missionctl.
 4. The gate's review: the brief (the sweep's candidates, what line 3 reported, the step's whole
    diff from `step-<n-1>` to H, and where the step's specifications are: `DEV_SPECS_DIR/mc/`) is
    written to `<ledger>/<side>/build/gate-<n>/brief-gate.md`, the ledger and the side found as
@@ -49,16 +50,28 @@ sys.path.append(str(ROOT / "tools" / "quality"))  # after the standard library (
 from _enforcer import EnforcerError  # noqa: E402 (the enforcers' folder is not a package)
 from dev_accept import read_declared_criteria  # noqa: E402
 from dev_review import ISSUE_ID, SECTION_LINK, ReviewError, read_settings  # noqa: E402
+from f1_evidence import digest  # noqa: E402
+from f1_evidence import validate as validate_f1  # noqa: E402
 from release_file import write_release  # noqa: E402
+from toolchain import UV_MISSING, find_uv  # noqa: E402
 
 RULINGS = "tools/quality/sweep-rulings.toml"
 RELEASE_FILE = "src/mission_control/release.py"
 SHIPPED = "src/mission_control/shipped"
 CI_JOBS = ("check", "accept", "commits")
+F1_EVIDENCE = "evidence/step-2/f1.json"
 STEP_ONE_CRITERIA = {
     "00-canon-and-provenance": 4,
     "01-architecture": 14,
     "02-code-organization-and-build-protocol": 13,
+}
+STEP_TWO_CRITERIA = {
+    **STEP_ONE_CRITERIA,
+    "03-manifest-and-compiler": 19,
+    "04-launch": 12,
+    "05-engine": 12,
+    "06-provider-port-and-deep-agents-adapter": 9,
+    "07-record": 11,
 }
 
 
@@ -76,6 +89,8 @@ class Gate:
     issue: str
     head: str = ""
     lines: list[Line] = field(default_factory=list)
+    f1_digest: str = ""
+    acceptance_digests: dict[str, str] = field(default_factory=dict)
 
 
 def run(*command: str, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -102,6 +117,8 @@ def candidate_changes(gate: Gate) -> list[str]:
     if git("rev-parse", "HEAD") != gate.head:
         return ["HEAD changed during the gate"]
     allowed = {RULINGS, f"evidence/step-{gate.step}/gate.json"}
+    if gate.step == 2:
+        allowed.add(F1_EVIDENCE)
     for suite in (ROOT / "tests/acceptance").glob("test_*.py"):
         key = suite.stem.removeprefix("test_").replace("_", "-")
         allowed.add(f"evidence/acceptance/{key}.json")
@@ -195,42 +212,101 @@ def line_3(gate: Gate) -> tuple[str, list[str]]:
     if accepted.returncode != 0:
         return "fail", ["./dev accept all did not pass", *tail(accepted)]
     folder = ROOT / "evidence" / "acceptance"
-    if gate.step == 1:
-        return step_one_proof(folder, gate.head)
-    evidence = sorted(folder.glob("*.json"))
-    open_ones = [
-        f"{e.stem}: {c['id']} {c['outcome']}"
-        for e in evidence
-        for c in json.loads(e.read_text(encoding="utf-8"))["criteria"]
-        if c["outcome"] != "pass"
+    reports = read_reports(folder)
+    outcome, details = acceptance_proof(folder, gate.head, gate.step, reports)
+    if outcome != "pass" or gate.step != 2:
+        return outcome, details
+    gate.acceptance_digests = {name: digest(data) for name, data in reports.items()}
+    uv = find_uv()
+    if uv is None:
+        return "fail", [UV_MISSING]
+    walk = run(
+        uv, "run", "--no-sync", "python", "-X", "utf8", "-m", "tests.acceptance.step_two_proof"
+    )
+    if walk.returncode != 0:
+        return "fail", ["scripted F1 did not pass", *tail(walk)]
+    try:
+        report = json.loads(walk.stdout)
+        validate_f1(report, ROOT, gate.head)
+        run_id = report["run_id"]
+    except (ValueError, KeyError, TypeError, OSError, AttributeError) as error:
+        return "fail", [f"invalid scripted F1 evidence: {error}"]
+    target = ROOT / F1_EVIDENCE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    encoded = (json.dumps(report, indent=2) + "\n").encode("utf-8")
+    target.write_bytes(encoded)
+    gate.f1_digest = digest(encoded)
+    return "pass", [
+        *details,
+        *(f"evidence/acceptance/{name} {value}" for name, value in gate.acceptance_digests.items()),
+        f"scripted F1 {run_id} accepted and read back; {F1_EVIDENCE} {gate.f1_digest}",
     ]
-    if open_ones:
-        return "fail", ["a gate needs every criterion pass", *open_ones]
-    return "pass", ["every criterion pass; build step 1 runs no workflow (9.1)"]
 
 
 def step_one_proof(folder: Path, head: str, *, all_suites: bool = True) -> tuple[str, list[str]]:
+    """Entry point for CI's Step 1 walk of its 31 required criteria."""
+    return acceptance_proof(folder, head, 1, all_suites=all_suites)
+
+
+def read_reports(folder: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in sorted(folder.glob("*.json"))}
+
+
+def acceptance_proof(
+    folder: Path,
+    head: str,
+    step: int,
+    reports: dict[str, bytes] | None = None,
+    *,
+    all_suites: bool = True,
+) -> tuple[str, list[str]]:
+    if reports is None:
+        reports = read_reports(folder)
     problems = []
+    deferred = []
+    required = STEP_TWO_CRITERIA if step == 2 else STEP_ONE_CRITERIA
     expected_ids = {
-        key: {f"AC-{i}" for i in range(1, count + 1)} for key, count in STEP_ONE_CRITERIA.items()
+        key: {f"AC-{i}" for i in range(1, count + 1)} for key, count in required.items()
     }
     if all_suites:
+        found = set()
         for suite in (ROOT / "tests/acceptance").glob("test_*.py"):
             key = suite.stem.removeprefix("test_").replace("_", "-")
+            found.add(key)
             declared = read_declared_criteria(
                 ast.parse(suite.read_text(encoding="utf-8")), suite.name
             )
+            if step == 2 and not expected_ids.get(key, set()).issubset(declared):
+                problems.append(f"{key}: acceptance suite omits a required criterion")
             expected_ids.setdefault(key, set()).update(declared)
+        if step == 2:
+            problems.extend(
+                f"missing Step 2 acceptance suite for {key}"
+                for key in sorted(required.keys() - found)
+            )
+    if step == 2:
+        unexpected = reports.keys() - {f"{key}.json" for key in expected_ids}
+        problems.extend(f"unexpected acceptance report: {name}" for name in sorted(unexpected))
     for key, expected in expected_ids.items():
-        path = folder / f"{key}.json"
-        if not path.exists():
-            problems.append(f"missing Step 1 acceptance report for {key}")
+        name = f"{key}.json"
+        if name not in reports:
+            problems.append(f"missing Step {step} acceptance report for {key}")
             continue
-        report = json.loads(path.read_text(encoding="utf-8"))
-        if report["commit"] != head or report["key"] != key:
+        try:
+            report = json.loads(reports[name])
+            criteria = report["criteria"]
+            valid = isinstance(criteria, list) and all(
+                isinstance(row, dict) and isinstance(row.get("id"), str) and "outcome" in row
+                for row in criteria
+            )
+        except (ValueError, TypeError, KeyError):
+            valid = False
+        if not valid:
+            problems.append(f"{key}: invalid acceptance report")
+            continue
+        if report.get("commit") != head or report.get("key") != key:
             problems.append(f"{key}: expected acceptance evidence for {head}")
             continue
-        criteria = report["criteria"]
         if not all_suites:
             criteria = [c for c in criteria if c["id"] in expected]
         actual = {c["id"] for c in criteria}
@@ -238,17 +314,20 @@ def step_one_proof(folder: Path, head: str, *, all_suites: bool = True) -> tuple
             problems.append(f"{key}: expected one result for each declared acceptance criterion")
         for row in criteria:
             # 03 §18.3 assigns AC-16 to Step 4. Its report is still required.
-            if (key, row["id"], row["outcome"]) == (
+            if step in (1, 2) and (key, row["id"], row["outcome"]) == (
                 "03-manifest-and-compiler",
                 "AC-16",
                 "not_built",
             ):
+                deferred.append(f"{key}/AC-16: not_built; due at Step 4 (03 §18.3)")
                 continue
             if row["outcome"] != "pass":
                 problems.append(f"{key}: {row['id']} {row['outcome']}")
     if problems:
-        return "fail", problems
-    return "pass", ["./dev accept all passed; all 31 Step 1 criteria passed on H"]
+        return "fail", [*problems, *deferred]
+    if step == 1:
+        return "pass", ["./dev accept all passed; all 31 Step 1 criteria passed on H"]
+    return "pass", ["./dev accept all passed; every criterion due passed on H", *deferred]
 
 
 STEP_LINE = re.compile(r"^Step: (?P<step>[0-9]+)\b", re.MULTILINE)
@@ -315,6 +394,13 @@ def line_4(gate: Gate, candidates: list[str]) -> tuple[str, list[str]]:
 def line_5(gate: Gate) -> tuple[str, list[str]]:
     if changes := candidate_changes(gate):
         return "fail", changes
+    if gate.step == 2:
+        proof = ROOT / F1_EVIDENCE
+        if not proof.is_file() or digest(proof.read_bytes()) != gate.f1_digest:
+            return "fail", ["the scripted F1 evidence has changed since line 3"]
+        current = read_reports(ROOT / "evidence/acceptance")
+        if {name: digest(data) for name, data in current.items()} != gate.acceptance_digests:
+            return "fail", ["the acceptance reports have changed since line 3"]
     tagged = [t for t in git("tag", "--list", f"step-{gate.step}").splitlines() if t]
     release = f"0.{gate.step}.{len(tagged)}"
     cut = dev("cut", "release", release, "--commit", gate.head)
@@ -332,7 +418,21 @@ def line_5(gate: Gate) -> tuple[str, list[str]]:
             f"evidence/acceptance/{suite.stem.removeprefix('test_').replace('_', '-')}.json"
             for suite in (ROOT / "tests/acceptance").glob("test_*.py")
         )
-    git("add", "--all", "--", *[p for p in staged if (ROOT / p).exists()])
+    paths = [p for p in staged if (ROOT / p).exists()]
+    if gate.step == 2:
+        paths.extend(f"evidence/acceptance/{name}" for name in gate.acceptance_digests)
+    git("add", "--all", "--", *paths)
+    if gate.step == 2:
+        indexed = run("git", "ls-files", "-z", "--", "evidence/acceptance/*.json", check=True)
+        expected = {
+            f"evidence/acceptance/{name}": value for name, value in gate.acceptance_digests.items()
+        }
+        if set(indexed.stdout.split("\0")[:-1]) != expected.keys():
+            return "fail", ["staged acceptance report set differs from line 3"]
+        for path, value in {**expected, F1_EVIDENCE: gate.f1_digest}.items():
+            blob = subprocess.check_output(["git", "cat-file", "blob", ":" + path], cwd=ROOT)
+            if digest(blob) != value:
+                return "fail", [f"staged {path} differs from line 3"]
     message = (
         f"gate: step {gate.step}, release {release}\n\n"
         f"Refs: {gate.issue}\nDecisions: FV-D175, SD-158\n"
@@ -392,7 +492,7 @@ def gate(step: int, issue: str) -> int:
             break  # the cut and the tag need lines 1 to 4 passed; their outcome stays not_run
         try:
             record.outcome, record.detail = act()
-        except (subprocess.CalledProcessError, EnforcerError) as error:
+        except (subprocess.CalledProcessError, EnforcerError, OSError) as error:
             record.outcome, record.detail = "fail", [str(error)]
         if record.line == 2:
             candidates[:] = [d for d in record.detail if " candidate " in d]

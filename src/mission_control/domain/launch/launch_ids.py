@@ -1,9 +1,7 @@
 """Deterministic, tenant-scoped identities of launch acts (04, 7.2)."""
 
-from typing import cast
-from uuid import UUID, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid5
 
-from mission_control.domain.authoring.identity import stable_id
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.launch.launch_types import ApprovalId, LaunchDecisionId
 from mission_control.domain.surface.edge_types import PrincipalId, TenantId
@@ -39,4 +37,5 @@ def run_identity_for(request_scope: str, idempotency_issuer: str, request_id: st
     """The persisted identity of a run admitted through the waiting execution service."""
     if not request_scope or not idempotency_issuer or not request_id:
         raise ValueError("run identity inputs must be non-empty")
-    return cast(str, stable_id("run", request_scope, idempotency_issuer, request_id))
+    parts = ("run", request_scope, idempotency_issuer, request_id)
+    return str(uuid5(NAMESPACE_URL, ":".join(parts)))

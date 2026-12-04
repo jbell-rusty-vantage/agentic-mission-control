@@ -11,16 +11,23 @@ from temporalio.client import Client
 from temporalio.common import VersioningBehavior, WorkerDeploymentVersion
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import Worker, WorkerDeploymentConfig
+from temporalio.worker.workflow_sandbox import SandboxedWorkflowRunner, SandboxRestrictions
 
 from mission_control.adapters.temporal.runtime.activities.tick_activity import TickActivity
 from mission_control.adapters.temporal.runtime.capacity_reporter import RunningActivities
 from mission_control.adapters.temporal.runtime.deployment import current_deployment_build_id
 from mission_control.adapters.temporal.runtime.workflows.run_workflow import RunWorkflow
-from mission_control.adapters.temporal.workflow_sandbox import coordinator_workflow_runner
 from mission_control.application.engine.tick import Tick
 from mission_control.domain.engine.temporal_names import name_task_queue
 
 log = logging.getLogger(__name__)
+
+
+def workflow_runner() -> SandboxedWorkflowRunner:
+    """Use the process-wide type-check import hooks when replaying workflow code."""
+    return SandboxedWorkflowRunner(
+        restrictions=SandboxRestrictions.default.with_passthrough_modules("beartype")
+    )
 
 
 def _deployment(installation: str, release: str) -> WorkerDeploymentConfig:
@@ -36,7 +43,7 @@ def build_scheduler_worker(client: Client, installation: str, release: str, tick
         client,
         task_queue=name_task_queue(installation, "scheduler"),
         workflows=[RunWorkflow],
-        workflow_runner=coordinator_workflow_runner(),
+        workflow_runner=workflow_runner(),
         activities=[TickActivity(tick).run],
         deployment_config=_deployment(installation, release),
         graceful_shutdown_timeout=timedelta(seconds=30),
@@ -56,7 +63,7 @@ def build_work_worker(
         client,
         task_queue=name_task_queue(installation, "agent"),
         workflows=unit_workflows,
-        workflow_runner=coordinator_workflow_runner(),
+        workflow_runner=workflow_runner(),
         activities=unit_activities,
         deployment_config=_deployment(installation, release),
         interceptors=[running],

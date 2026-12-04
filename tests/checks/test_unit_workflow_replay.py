@@ -7,8 +7,8 @@ import pytest
 from temporalio.client import WorkflowHistory
 from temporalio.worker import Replayer
 
+from mission_control.adapters.temporal.runtime.worker_composition import workflow_runner
 from mission_control.adapters.temporal.runtime.workflows.agent_unit import AgentUnitWorkflow
-from mission_control.adapters.temporal.workflow_sandbox import coordinator_workflow_runner
 
 HISTORIES = Path(__file__).with_name("histories")
 
@@ -17,9 +17,7 @@ HISTORIES = Path(__file__).with_name("histories")
 async def test_finished_unit_histories_replay(walk: str) -> None:
     paths = sorted(HISTORIES.glob(f"{walk}-*.json"))
     assert paths, f"no finished unit history has been recorded for {walk}"
-    replayer = Replayer(
-        workflows=[AgentUnitWorkflow], workflow_runner=coordinator_workflow_runner()
-    )
+    replayer = Replayer(workflows=[AgentUnitWorkflow], workflow_runner=workflow_runner())
     for path in paths:
         history = WorkflowHistory.from_json(
             path.stem, await asyncio.to_thread(path.read_text, encoding="utf-8")

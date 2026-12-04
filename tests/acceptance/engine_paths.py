@@ -52,6 +52,13 @@ def audit_selection(walk, run, source_hash, source_size):
     asyncio.run(verify_bytes())
 
 
+def f1_walk():
+    scope = {"deep": True, "depth": 3, "vendors": ["acme", "globex"]}
+    return LaunchWalk(
+        MANIFESTS / "f1.yaml", {"topic": "agent SDKs", "scope": scope}, fixture_agent()
+    )
+
+
 def f1_path(folder: Path, accepted: bool):
     seed = folder / "seed"
     shutil.copytree(FIXTURES / "seed_f1", seed)
@@ -64,10 +71,8 @@ def f1_path(folder: Path, accepted: bool):
         }
         model.write_text(yaml.safe_dump(body), encoding="utf-8")
     with configured(seed):
-        scope = {"deep": True, "depth": 3, "vendors": ["acme", "globex"]}
-        walk = LaunchWalk(
-            MANIFESTS / "f1.yaml", {"topic": "agent SDKs", "scope": scope}, fixture_agent()
-        )
+        walk = f1_walk()
+        scope = walk.inputs["scope"]
         seal = launch(walk)
         wait_for_end(walk, seal, accepted=accepted)
         run = seal["run_id"]
