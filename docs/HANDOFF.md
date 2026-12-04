@@ -10,17 +10,28 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
-## MCB-14 · Step 2 qualification
+## MCB-14 · Step 2 closed
 
 The clean Step 1 integration had 59 waiting entries due at Step 2. This candidate retires the unused paths,
 preserves the launch ID calculation and Temporal replay settings, and keeps the ten historical Deep Agents
 feature descriptions with their Step 3 owner. Spec 16 can retrieve the retired watcher grammar at
 `6bf0b89d9a906aee6632971d62c9281deaa583ef`. [Owner rulings](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/commit/86f28f50ee0cb16a70ec0360f1d61b0745b95fd3)
 
-Gate line 3 requires reports for the eight suites, then submits an SDK survey (F1) to the real API using
-scripted cognition. It checks the record, the provider package pins and the contents of five outputs.
-Line 5 verifies the report digests before committing the release. Compiler AC-16 may remain visible as
-`not_built` until Step 4. The paid F1 follows the Step 2 tag. [Step 2 issue](https://linear.app/overtonbell/issue/OVE-257)
+On December 4, 2026, all six gate lines passed on candidate `20d951c7a65d353dd058b2d064621baff73c5962`.
+Local tag `step-2` points to release `0.2.0` at `808d7b05dccb3c38d4b641b372121ced5dbb0f05`.
+Its successor `0353dd6f346143f8e1b2fdfc9a16d5920ad9ad0a` restored `dev`. Independent review passed
+with zero sweep candidates. Across eight suites, 93 criteria passed and compiler AC-16 was deferred to Step 4.
+Scripted F1 `e0e807e1-c618-548b-8e97-c0bc769821e4` completed with acceptance at USD 0, with
+86 entries read and five outputs reopened. [Full CI](https://github.com/jbell-rusty-vantage/agentic-mission-control/actions/runs/47278316309) · [Gate evidence](../evidence/step-2/gate.json) · [Independent review](../evidence/step-2/review-20d951c7a65d353dd058b2d064621baff73c5962.md) · [Scripted F1](../evidence/step-2/f1.json)
+
+Vendor F1 `2742f648-a63e-5579-baf9-2d8c686a4dc1` completed with acceptance on
+`gpt-5.4-mini-2026-03-17`. Plan and deep scan were accepted. Quick scan and triage were skipped by
+routing, and the conditions for merge and audit evaluated to unknown. Four vendor requests matched four
+closed model calls. The record contains 7,759 input tokens (3,712 cached) and 365 output tokens.
+The recorded turn summary matched its model call. At USD 0.75 per million uncached input tokens,
+0.075 per million cached input tokens and 4.50 per million output tokens, the whole run cost
+**USD 0.00495615**. Step 3 is next. John publishes the remote `step-2` tag.
+[Paid F1 receipts](../evidence/step-2/paid-f1.json) · [OpenAI pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [MCB-14](https://linear.app/overtonbell/issue/OVE-257)
 
 ## MCB-7 · Step 1 released
 
