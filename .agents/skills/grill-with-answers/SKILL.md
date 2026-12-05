@@ -1,56 +1,34 @@
 ---
 name: grill-with-answers
-description: A relentless interview of the owner about a plan, proposal, spec or projection that records every decision separately, in the owner's words, with where it becomes (ADR, glossary term, spec section, Linear issue) and where it was folded; the Mission Control form of grill-with-docs.
+description: A relentless interview of the owner about a plan, proposal, specification or issue that records every decision separately, in the owner's words, in the specifications repository's answers file, with where it becomes (a specification section, a build question, an MCB issue) and where it was folded; the Mission Control form of grill-with-docs.
 disable-model-invocation: true
 ---
 
 # Grill with answers
 
 The interview is `grilling`; the language and decisions are `domain-modeling`; this skill adds the
-**record**: one answers file per sitting, one row per decision, converted before the sitting
-ends. The conventions it follows are [program-workspace.md](../../../docs/agents/program-workspace.md)
-("Interview answers") and [PROCESS.md §1.2](../../../docs/specs/provider-consolidation-2026-10/PROCESS.md)
-("How to ask"); the file shape is the
-[template](../../../docs/agents/templates/interview-answers.template).
+**record**. Mission Control's decisions live in the specifications repository
+(`ai-eng-mc-ks-specifications`, `DEV_CANON_DIR` on the owner's machine), not in this one: the order
+of authority is the owner's answers, then the specifications, then the code (FV-D130). Its session
+protocol is `interviews/SESSION.md` there; follow it, and this skill's house rules on top.
 
 ## 1. Open the record first
 
-Nothing is asked before the file exists.
+Nothing is asked before the file exists. Copy the template `interviews/templates/ANSWERS.md` of the
+specifications repository to `interviews/sessions/<session>/ANSWERS.md` (a new session, `FV-S<n>`),
+or append a sitting to the session's open answers file. Decision ids come from the counter in that
+repository's `state.json`, one id each (`FV-D<n>`); never invent a family. Issues and commits cite
+the session (`Session:` in an issue's `## Provenance`) and the ids (`Decisions:` in a commit).
 
-- **Inside a program** (the topic belongs to a folder under `docs/specs/` with a `LEDGER.md`):
-
-  ```text
-  python docs/tools/program_ledger.py new-answers --topic <TOPIC> --sitting <n> --id <FAM>-S<n> \
-      --harness-session claude-code:<session-uuid> \
-      --interview <the document under interview> --program docs/specs/<program>
-  ```
-
-  The `--interview` file is the instrument: an `INTERVIEW-*.md`, or the proposal, spec or
-  projection being grilled. Add the ledger row the tool prints (kind *Interview answers*, status
-  `open`).
-- **No program fits yet:** use the nearest program the decisions serve (the Agentic SDLC program
-  for process work). Never `.scratch/`: it is not versioned, and the session is the first link of
-  the provenance chain.
-
-Decision ids keep a family prefix (`OC-D4`, `DP-D2`, `HG-D7`); start a new family only for a new
-topic. The session id `<FAM>-S<n>` numbers the family's sittings in order; issues and commits cite
-it (`Session:` in an issue's `## Provenance`, `Refs:` in a commit).
-
-**Done when:** the file exists with its front matter resolved, and its ledger row is in place.
-
-## 1a. Start from an idea when there is one
-
-The owner's ideas workspace (`platform/agentic-sdlc/ideas/`) was deleted on 2026-11-17 (AS-D65).
-Older records cite its ids (`ID-1`) and those citations stay valid. For a new idea, quote the
-owner's words as the first decision's **Answer**; until the owner names a new ideas home, there
-is no idea file to update.
+**Done when:** the file exists, and the next decision id is known.
 
 ## 2. Read, then re-verify
 
-Facts are the agent's job. Before the first question: `GLOSSARY.md` for the words, the ADRs in
-the area, the knowledge concept, the code. Every fact the questions rest on is cited `file:line`
-and checked against the live branch; drift in a document's table is marked in that table before
-asking.
+Facts are the agent's job. Before the first question: the words in the canon (`./dev search
+<words>`, the canon's rows), the reason for anything already decided (`./dev why <id>`), the
+specification the topic belongs to (`interviews/specs/mc/<key>.md`) and its `BUILD-QUESTIONS.md`,
+the code map (`docs/CODE-MAP.md`) and the feature maps (`features/`), then the code. Every fact a
+question rests on is cited `file:line` and checked against `main`.
 
 **Done when:** no question on the frontier needs a fact the owner would have to supply.
 
@@ -58,58 +36,42 @@ asking.
 
 Call the Skill tool twice, for `grilling` and `domain-modeling`, and hold these house rules on top:
 
-- **Batches of at most four**, recommendation first, and what each option changes later (a
-  contract shape, a default, a refusal rule, a tier or a spend).
-- Ask only what changes what gets built. What the code already answers is read and cited.
-- Use the harness's question tool when it has one, so the answer is recorded verbatim; otherwise
-  the round format of `grilling`.
+- **One question at a time**, the recommendation first, and what each option changes later (a
+  contract shape, a default, a refusal rule, a step, a spend). Never a batch to accept.
+- Ask only what changes what gets built. What the code or a specification already answers is read
+  and cited.
+- Use the harness's question tool when it has one, so the answer is recorded verbatim.
 - After each round, **restate the mental model** in the owner's terms: a manifest fragment, a
   command, what they will see. Record the owner's correction if they give one.
-- Challenge terms against `GLOSSARY.md` and write resolved terms there as they crystallise;
-  offer an ADR only when the decision is hard to reverse, surprising without context and a real
-  trade-off.
+- Challenge terms against the canon and say at once when a word is retired (the canon's
+  `retired.yaml`, which `./dev search` reads); record the resolved term.
 
 **Done when:** the frontier is empty and the owner confirms the restated model.
 
 ## 4. Record as you go
 
-One table row per decision, in the order asked:
+One row per decision in the answers file's table, in the order asked: ID, Source (what the sitting
+serves), Question, **Answer (verbatim)**, Date, What it changes (the agent's reading), Becomes (a
+specification section, a `BUILD-QUESTIONS.md` entry, an `MCB-<n>` issue, a directive `SD-<n>`, or
+`none (reason)`), Folded (the link to the document edited to carry it). A question asked and not
+answered is an assumption with its risk; what belongs to another sitting goes to the parking lot.
 
-| Column | Holds |
-| --- | --- |
-| ID | the family id |
-| Source | the idea the sitting serves (`ID-n` from `platform/agentic-sdlc/ideas/`), or `-` when the sitting has no idea behind it; one Source per sitting unless the owner names another |
-| Question | one line |
-| Answer | **the owner's words**, quoted; never the agent's paraphrase |
-| Date | the sitting's date |
-| What it changes | the agent's reading: which contract, default, module or document moves |
-| Becomes | `ADR-NNNN`, `spec <file> §n`, `GLOSSARY <term>`, `OVE-n`, or `none (reason)` |
-| Folded | the link to the document edited to carry it, or `n/a` |
-
-A question asked and not answered is a row in *Assumptions* with the assumption taken and the
-risk if wrong. Anything raised that belongs to another round goes to the *Parking lot* with the
-round that takes it.
-
-**Done when:** every decision the owner voiced is a row, and no row's *Answer* contains agent words.
+**Done when:** every decision the owner voiced is a row, and no row's Answer holds agent words.
 
 ## 5. Convert before closing
 
-Work the file's *Conversion checklist*:
+1. Fold each decision into the document that carries it: the specification's section, its
+   `BUILD-QUESTIONS.md` entry ("Answered by John, <date>"), an issue file under
+   `interviews/specs/issues/`; link it in **Folded**.
+2. Linear (team `OVE`): publish or sync an issue a decision creates or changes with
+   `interviews/specs/tools/issues_to_linear.py --publish` or `--sync --issue MCB-<n>`.
+3. Commit the specifications repository with `Decisions:` naming every id, and push `main`.
 
-1. Fold each decision into the document that carries it (the spec's decision log, the
-   supplement's §8, the projection): one dated line per decision; link it in **Folded**.
-2. Write the ADR candidates through `domain-modeling`; add the glossary terms.
-3. Linear: a comment on each issue a decision decides; an `OVE` issue, with `## Provenance`, for
-   each accepted piece of work ([issue-tracker.md](../../../docs/agents/issue-tracker.md)); ids in
-   **Becomes** and in the ledger rows.
-4. Set the file `status: final` when every decision has both **Becomes** and **Folded**, then
-   run `python docs/tools/program_ledger.py check --program docs/specs/<program>`.
-
-**Done when:** `check` passes with the file `final`, or the file stays `open` and the final
-message names which rows still lack a destination and why.
+**Done when:** every row has both **Becomes** and **Folded**, or the final message names which rows
+still lack a destination and why.
 
 ## 6. End
 
-The final message carries the decision log (id, owner's words, destination), the assumptions
+The final message carries the decision log (id, the owner's words, destination), the assumptions
 taken, the parking lot, and where the next session starts. Building does not begin in the same
-sitting unless the owner says so.
+sitting unless the owner says so; a build session starts from `docs/BUILD.md`.

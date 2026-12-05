@@ -33,6 +33,9 @@ drive a workflow run, test, and find where each step lives from `AGENTS.md`, `./
 - **Mended on the way**: the plane registry's repository root, `./dev sweep --help`, `./dev doctor` on a
   missing `.env`, BUILD's vendor line (only OpenAI is built). Deleted as superseded: `.sdlc/module-guides.json`
   and the skills `mission-control-docs` and `mission-control-local-setup`.
+- **On John's rulings of the close**: `missionctl --help` and `missionctl <operation> --help`; the old retrieval
+  bench deleted; 102 dead paths pruned from `directives.toml`; the superseded skills, `.cursor/rules` and error
+  notes deleted or rewritten around the current SDLC; every shebang script executable in Git (a check holds it).
 - **The rule for later steps** is in [BUILD](BUILD.md#feature-maps): a step's maps and runners come with
   its last issue before the gate, never before the part works.
 
@@ -420,12 +423,10 @@ operability bench and a blind pass ([BUILD](BUILD.md#feature-maps)).
    `backup/mcb6-dirty`.
 6. From before: 02's entries 28 to 55, 01's 2 to 46, 03's from 10 (builders' readings to confirm or refuse); the
    retrieval bench (02's entry 49); the old `biotech-research-ingestion-evaluation-system` containers still running.
-7. **From MCB-16** (02's entries 67 to 71, 01's 48):
-   - The old retrieval bench fails its gate with the same 30 cases before and after MCB-16, since its cases name
-     deleted pages (entry 49): delete it, now that the operability bench is the measure, or re-baseline it.
-   - The directive table names about 72 paths that no longer exist, in unenforced rows of `directives.toml`
-     (SD-1 the most): prune them, or keep them as where each directive will govern.
-   - The skills `belllabs-method` and `sdlc-docs` and the `.cursor/rules/*.mdc` pages describe the method before
-     the rebuild; the two skills are marked provenance: delete or rewrite them (17.3).
-   - `missionctl` has no `--help` and its `submit` cannot carry `inputs` (01's entry 48); `./dev send` covers
-     the route meanwhile.
+7. **From MCB-16, answered by John on 2026-12-04** (02's entries 67 to 72, 01's 48), and done: the old
+   retrieval bench deleted, the operability bench its measure; 102 dead paths of deleted code pruned from
+   `directives.toml` (rows whose every path is a future home kept whole); the superseded skills
+   `belllabs-method` and `sdlc-docs`, five stale `.cursor/rules` and four stale error notes deleted, the rest
+   rewritten around `docs/BUILD.md`, the code map, the feature maps and `./dev`; `missionctl --help` added.
+   `missionctl submit --inputs '<JSON>'` always worked: MCB-16's report that it could not was a PowerShell
+   quoting mistake in its own test.

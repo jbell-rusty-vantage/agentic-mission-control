@@ -18,7 +18,8 @@ docs` writes); in a cut release, its shipped `mission_control/shipped/registry.j
    `to_wire`'s exit, 0 for a reply.
 
 Every command takes `--json`, `--profile <installation>`, `--server <address>` and
-`--request-id <id>`. Its own failures are refusals with the edge's codes, built here.
+`--request-id <id>`. Its own failures are refusals with the edge's codes, built here. Before all
+of this, a bare call or `--help` prints the help of `missionctl_help.py` and exits 0.
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ from mission_control.domain.surface.surface_generator import (
     to_wire,
 )
 from mission_control.interfaces.cli.missionctl_client import call_server
+from mission_control.interfaces.cli.missionctl_help import HELP_WORDS, asks_for_help, render_help
 from mission_control.release import RELEASE
 
 GLOBAL_VALUES = ("--profile", "--server", "--request-id")
@@ -281,7 +283,13 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    result, snapshot, as_json = run(sys.argv[1:] if argv is None else argv)
+    words = sys.argv[1:] if argv is None else argv
+    if asks_for_help(words):
+        with contextlib.suppress(Refused):  # an unreadable snapshot is refused as any call is
+            name = read_globals([w for w in words if w not in HELP_WORDS]).name
+            sys.stdout.write(render_help(load_snapshot(), name) + "\n")
+            return 0
+    result, snapshot, as_json = run(words)
     document = envelope(result)
     text = json.dumps(document, ensure_ascii=False) if as_json else render(document)
     sys.stdout.write(text + "\n")

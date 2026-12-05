@@ -1,26 +1,25 @@
 ---
-description: Mission Control architecture, source ownership and evidence rules
+description: Mission Control: where to start, where code and features live, how to run and check it
 alwaysApply: true
 ---
 
-# Mission Control organization
+# Mission Control
 
-Current authority: the code, then `docs/adr/` (decisions), explained by `docs/knowledge/mission-control.md`,
-`lanes-and-harness.md`, `database-component.md` and the workflow concepts. The origin spec pack was deleted on 2026-11-01.
+Pointers only; the content lives in the files named here.
 
-Read root AGENTS.md, the closest source AGENTS.md, and docs/knowledge/index.md.
-Concepts explain implementation; they do not amend contracts or certify deployment.
-
-One distribution imports mission_control from src/mission_control. Interfaces
-call application; application uses domain and ports; adapters implement ports;
-bootstrap wires dependencies. Temporal alone schedules missions; Deep Agents
-performs bounded cognition. Checkpoints cannot decide semantic acceptance.
-
-PostgreSQL owns application persistence; Temporal persistence is separate. Common
-SQL lives only in packages/mission-control-db-contract (mission-db); app targets
-live in deployments/<app>. Legacy schemas are never a fallback.
-Application-specific knowledge services stay outside the general kernel.
-
-Historical BellLabs specs, WPs and old guides are provenance. They cannot restore
-obsolete app/, Mongo or endpoint authority. Preserve unrelated work and recovery
-checkpoints. Report local proof, external blockers and unimplemented scope separately.
+- Start at `AGENTS.md` (the rules, the commands, the directive table) and `docs/BUILD.md` (how a build
+  session works: issues `MCB-<n>`, in place on `main`, reviews, the ledger, spending).
+- Where a module lives, its tests and the command that verifies it: `docs/CODE-MAP.md`, written by
+  `./dev docs` from `.sdlc/modules.json`. Where each step of a workflow run lives (its operation,
+  module, tables, acceptance file and command): `features/spine.md`; how to drive one: `features/README.md`.
+- The order of authority is the owner's answers, then the specifications, then the code. Find a word in
+  the canon with `./dev search <words>`; read why with `./dev why <id>`.
+- Run it: `./dev up --seed tests/tables/compiler/fixtures/seed_f0` (the scripted model, no cost),
+  `./dev status`, `./dev send`, `./dev watch`, `./dev evidence`, `./dev down`. `missionctl` is the product's
+  command line; `./dev` is the build's.
+- Check it: `./dev check` before every commit (the `pre-commit` hook runs it); `./dev accept <key>` walks a
+  specification's acceptance file on the running stack.
+- Layers: interfaces call application; application uses domain and ports; adapters implement ports;
+  bootstrap wires them; the domain imports no I/O (`./dev check imports`). Temporal alone schedules;
+  Deep Agents is bounded cognition; Mission Control's database is written only through the contract
+  package's functions (`packages/mission-control-db-contract`).

@@ -12,7 +12,7 @@ solution:
   immediate:
     - "Move the async smoke test into a normal Python module."
 verification:
-  - "python scripts/socketio_smoke.py"
+  - "Run the checked-in module or test with uv run --no-sync (scripts/socketio_smoke.py is deleted)"
 prevention:
   - "Use checked-in scripts for multi-line asynchronous smoke tests."
 metadata:

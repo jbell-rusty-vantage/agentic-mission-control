@@ -79,7 +79,7 @@ Modules: Draft check (`src/mission_control/application/authoring/draft_check.py`
 <a id="submit"></a>
 ### 5. Submit: the sealed plan and its pending approval
 
-The checked manifest and its inputs sealed into a run's configuration hash and plan hash, with a pending approval for exactly those hashes. missionctl cannot pass the inputs object today (its flags take text or numbers): use ./dev send, or POST /v1/acts/submit.
+The checked manifest and its inputs sealed into a run's configuration hash and plan hash, with a pending approval for exactly those hashes. missionctl submit takes the inputs as JSON, --inputs '{"topic": "agent SDKs"}' (in PowerShell 7 the same single-quoted text); ./dev send takes them as --input NAME=VALUE.
 
 - `submit`, act · agent, person · api, cli, mcp: Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer.
 - `show_launch_plan`, read · agent, person · api, cli, mcp: Show the launch plan of a sealed run, whole or by section.

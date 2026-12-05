@@ -151,14 +151,6 @@
       "skillPath": "skills/engineering/retro/SKILL.md",
       "computedHash": "e260aefb7b75b3548a3ee9883afbf8808e521f2e86feec92399617894f83b7c2"
     },
-    "sdlc-docs": {
-      "source": "jbell-rusty-vantage/agentic-sdlc",
-      "sourceType": "github",
-      "skillPath": "skills/sdlc-docs/SKILL.md",
-      "ref": "a1da6e6",
-      "computedHash": "",
-      "note": "vendored by copy; ref a1da6e6 is a pre-2026-11-06 commit label of the old upstream, not in the clean-slate repository; hash = sha256 over sorted file names and contents"
-    },
     "setup-matt-pocock-skills": {
       "source": "mattpocock/skills",
       "sourceType": "github",

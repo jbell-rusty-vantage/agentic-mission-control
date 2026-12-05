@@ -1,0 +1,49 @@
+"""Defect: `missionctl` cannot say what it can do, or cannot carry a workflow's inputs (01's build
+questions, entry 48).
+
+`missionctl --help` (and a bare `missionctl`) lists every operation of the snapshot on the CLI, as
+the skill's entries name it, and exits 0 with no server; `missionctl <operation> --help` lists that
+operation's flags with their forms; and `submit --inputs '<JSON>'` reaches the request as an object.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from mission_control.domain.surface.surface_generator import cli_commands, skill_entries
+from mission_control.interfaces.cli.missionctl import load_snapshot, main, read_flags
+
+
+@pytest.mark.parametrize("argv", [[], ["--help"], ["-h"], ["help"]])
+def test_the_help_lists_every_operation_of_the_snapshot(
+    argv: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(argv) == 0
+    printed = capsys.readouterr().out
+    for entry in skill_entries(load_snapshot()):
+        assert entry.command_line in printed and entry.summary in printed
+
+
+def test_an_operations_help_lists_its_flags(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["submit", "--help"]) == 0
+    printed = capsys.readouterr().out
+    assert "--inputs <inputs as JSON>   (optional)" in printed
+    assert "--workflow-id <workflow_id>   (required)" in printed
+    assert "MANIFEST" in printed
+
+
+def test_submit_carries_the_inputs_object(tmp_path: Path) -> None:
+    snapshot = load_snapshot()
+    submit = {command.name: command for command in cli_commands(snapshot)}["submit"]
+    manifest = tmp_path / "f0.yaml"
+    manifest.write_bytes(b"manifest_version: 1\n")
+    fields, document = read_flags(
+        submit,
+        snapshot,
+        ["--workflow-id", "w", "--lock-hash", "l", "--inputs", '{"topic": "agent SDKs"}',
+         str(manifest)],
+    )  # fmt: skip
+    assert fields["inputs"] == {"topic": "agent SDKs"}
+    assert document == b"manifest_version: 1\n"

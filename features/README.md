@@ -96,10 +96,11 @@ above. A paid run needs the owner's ceiling, and its transcript beside its recei
 
 `missionctl <operation> --<field> VALUE`, with a manifest's path last, as the map's last column shows.
 Every command also takes `--json`, `--profile <installation>`, `--server` and `--request-id`.
-`missionctl` has no `--help`: its commands with their required flags are listed in
-`skills/mission-control/entries.json`, and every field of every operation is in the registry's
-snapshot `.generated/registry.json` (`request_schema`), which `./dev docs` writes. `missionctl submit`
-cannot pass the `inputs` object; `./dev send` or `POST /v1/acts/submit` can. `approve` is on the API
+`missionctl --help` lists every operation with its required flags, and `missionctl <operation>
+--help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
+which `./dev docs` writes (the same list is `skills/mission-control/entries.json`). A field whose value
+is an object takes JSON: `missionctl submit --workflow-id W --lock-hash L --inputs '{"topic": "agent
+SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). `approve` is on the API
 only, `POST /v1/acts/approve`; the link `show_approval` returns answers 404 until step 3's sign-in page.
 
 `missionctl` and `./dev` read the profile `<home>/.missionctl/<installation>.json` that `./dev up`

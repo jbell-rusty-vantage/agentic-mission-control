@@ -5,10 +5,11 @@ alwaysApply: false
 
 # Engineering sequence
 
-Read accepted Mission Control contracts, inspect code and tests, implement the
-authorized slice and validate behavior. Do not impose historical BellLabs ticket
-processes or repeat permission requests already covered by user authorization.
+Read the issue and the specification sections it names, inspect code and tests,
+implement the issue's slice and validate behavior (`docs/BUILD.md`). Do not impose
+historical BellLabs ticket processes or repeat permission requests already covered by user authorization.
 
-Preserve dirty work and agree on concurrent ownership. Record gaps in the status
-and removal guide. Missing live credentials or budget must remain visible as
+Preserve dirty work and agree on concurrent ownership. Record a gap the
+specification cannot answer in its `BUILD-QUESTIONS.md`, and the rest in the
+handoff. Missing live credentials or budget must remain visible as
 unqualified evidence, never hidden by default skips.

@@ -139,7 +139,7 @@ The command line of Mission Control: its commands from the snapshot, its profile
 
 - Specification: `01-architecture`
 - Layer: interfaces
-- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
+- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/missionctl_help.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
 - Tests: `tests/tables/missionctl/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 

@@ -1,7 +1,8 @@
 # Projection template
 
 Copy the headings; replace the example bodies. The examples are shaped like this repository
-(`src/mission_control/`, a lane adapter) so the level of detail is visible; they are not a design.
+(`src/mission_control/`, a new operation of the registry, here a person cancelling a run) so the
+level of detail is visible; they are not a design and decide nothing.
 
 ````markdown
 ---
@@ -13,7 +14,7 @@ tags: [mission-control, projection, <area>]
 
 # <TOPIC>: architecture projection
 
-**Status:** draft <date> · accepted <date> · as built <date>. Decisions: `OC-D4`, `ADR-0057`.
+**Status:** draft <date> · accepted <date> · as built <date>. Decisions: `FV-D<n>`, `SD-<n>` (read each with `./dev why <id>`). Issue: `MCB-<n>`.
 
 ## 1. Goal
 
@@ -23,89 +24,86 @@ tags: [mission-control, projection, <area>]
 
 | Module | Layer | Interface (one line) | Hides | Refuses |
 | --- | --- | --- | --- | --- |
-| `application/authoring/lanes/<lane>.py` | application | `materialize(config, options) -> LaneBinding` | the native translation of the shared items | an item the mission requires that the lane cannot carry (`unsupported` + reason) |
-| `domain/execution/materialization_receipt.py` | domain | `MaterializationReceipt` (existing) | nothing new | - |
-| `adapters/<lane>/materializer.py` | adapter | `apply(binding) -> AppliedBinding` | the SDK calls | a binding whose digest does not match |
+| `application/engine/run_cancel.py` (new) | application | `cancel_entry(service) -> OperationEntry` | the decision row and the signal to the run's workflow | a run already ended (`RUN_NOT_ACTIVE`), a caller that is not a person (`PERSON_ONLY`) |
+| `domain/engine/scheduler/scheduler.py` | domain | `decide(state, events) -> Decisions` (existing) | how a cancel ends each unit | - |
+| `adapters/postgres/postgres_run_ledger.py` | adapter | `cancel(run_id, actor) -> CancelRow` | the contract function call | a contract refusal, passed through with its code |
 
 ## 3. File tree
 
 ```text
 src/mission_control/
-├── application/authoring/lanes/
-│   ├── support.py               changed: one row for <lane> in the per-lane table
-│   └── <lane>.py                new: the lane adapter (deep module)
-├── domain/execution/
-│   └── materialization_receipt.py   unchanged, consumed
-└── adapters/<lane>/
-    └── materializer.py          changed: reads the sealed binding, verifies digests
-tests/unit/application/authoring/lanes/
-└── test_<lane>.py               new: the seam tests of §8
-packages/mission-control-db-contract/migrations/
-└── 1.4.5__<slug>.sql            new (only when §7 says so)
+├── application/engine/
+│   └── run_cancel.py            new: the operation entry and its service (deep module)
+├── adapters/postgres/
+│   └── postgres_run_ledger.py   changed: calls the contract function cancel_run
+packages/mission-control-db-contract/
+└── functions/cancel_run.sql     new: writes run_journal and run_head; a schema cut (§7)
+tests/tables/run_cancel/
+└── test_run_cancel_table.py     new: the refusal cases of §8
+tests/acceptance/test_05_engine.py   changed: a criterion that cancels a held run on the stack
+features/spine.toml              changed: the part "Follow the run" names cancel_run
 ```
 
 ## 4. Interfaces
 
 ```python
 @dataclass(frozen=True)
-class LaneBinding:
-    """The lane's native form of one node's configuration, sealed with its receipt."""
-    native: Mapping[str, object]
-    receipt: MaterializationReceipt
+class CancelRequest:
+    """A person's request to end a run before its units finish."""
+    run_id: UUID
+    reason: str
 
 
-def materialize(config: AgentConfiguration, options: LaneOptions) -> LaneBinding:
-    """Translate the shared configuration and this lane's discriminated options into the
-    native form and sign the receipt. Pure: no I/O, no clock. Raises LaneRefusal when a
-    required item is unsupported."""
+def cancel_entry(service: RunCancelService) -> OperationEntry:
+    """The registry's entry for `cancel_run`: an act, person only, on the API, CLI and MCP.
+    Its facts (summary, schemas, principals) are what every surface is generated from (SD-89)."""
 ```
 
 ## 5. Dependency chain
 
 ```text
-interfaces/http/missions.py
-  └─► application/authoring/manifest_launch_resolver.py      (interfaces call application)
-        ├─► application/authoring/lanes/<lane>.py              (router → one adapter per lane)
-        │     ├─► domain/capabilities/*                        (reads shared items)
-        │     ├─► domain/authoring/provider_options.py         (reads its own discriminated container only)
-        │     └─► domain/execution/materialization_receipt.py  (writes the receipt)
-        └─► ports.LaneMaterializer                              (application depends on the port)
-adapters/<lane>/materializer.py ──implements──► ports.LaneMaterializer   (adapters implement ports)
-domain/*  imports: stdlib, pydantic, mission_control.domain only          (no database, Temporal, FastAPI, SDK)
+interfaces/http/api_binder.py  (generated route /v1/acts/cancel_run)
+  └─► application/edge/operation_dispatcher.py                (interfaces call application)
+        └─► application/engine/run_cancel.py                   (the entry's handler)
+              ├─► application/ports/run_ledger_port.py          (application depends on the port)
+              └─► domain/engine/scheduler/*                     (pure decisions; no I/O)
+adapters/postgres/postgres_run_ledger.py ──implements──► RunLedgerPort   (adapters implement ports)
+domain/*  imports: stdlib and mission_control.domain only     (./dev check imports)
 ```
 
 ## 6. Sequence
 
-`POST /missions/{id}/launch` → `LaunchService.launch` → `ManifestLaunchResolver.node` →
-`lanes/<lane>.materialize` → `LaneBinding` sealed into the launch binding →
-`operation.execute` activity → `adapters/<lane>/materializer.apply` → receipt persisted.
+`missionctl cancel_run --run-id RUN_ID --reason TEXT` → `POST /v1/acts/cancel_run` → the
+dispatcher verifies the caller is a person → `run_cancel` → the contract function `cancel_run`
+(one transaction) → the next tick reads the journal and ends the units → `show_run` reads
+`ended`, result `cancelled`.
 
 ## 7. Data and migrations
 
-| Table / column | Change | Migration | Component version |
+| Table / function | Change | Contract | Schema version |
 | --- | --- | --- | --- |
-| `materialization_receipts.items` | none | - | - |
+| `cancel_run` | new function, writes `run_journal`, `run_head` | `packages/mission-control-db-contract/functions/` | a cut: `./dev cut schema <version>` |
 
 ## 8. Seams and tests
 
 | Seam | Test | Catches | Misses |
 | --- | --- | --- | --- |
-| `materialize()` | `tests/unit/.../test_<lane>.py::test_required_item_unsupported_refuses` | silent drops of required items | SDK behaviour |
-| `apply()` with a fake SDK | `tests/unit/adapters/<lane>/test_materializer.py` | digest mismatch handling | live provider drift |
+| the entry's refusals | `tests/tables/run_cancel/test_run_cancel_table.py` | an agent cancelling; a cancel of an ended run | the engine's reaction |
+| the stack | `tests/acceptance/test_05_engine.py` (`./dev accept 05-engine`) | a held run ends `cancelled`, its units settle | a vendor model's behaviour |
 
-## 9. Receipts and observability
+## 9. Record and observability
 
-The receipt row per item (`native | emulated | degraded | unsupported`), the ledger `CHANGES.md`
-entry, and the frame the materializer emits.
+The journal row and its event; `./dev watch RUN_ID` shows the run end `cancelled`; `./dev record
+RUN_ID` shows each unit's settlement.
 
 ## 10. Non-goals and open questions
 
 - Non-goal: <what this projection deliberately leaves out>
-- Open: <question> → interview round <n>
+- Open: <question> → `grill-with-answers`, or the specification's `BUILD-QUESTIONS.md`
 
 ## Conformance (as built <date>)
 
 | Projected | As built | Why |
 | --- | --- | --- |
-| `materialize(config, options)` | `materialize(config, options, *, clock)` | the receipt needs a timestamp; injected to keep the module pure |
+| `cancel_entry(service)` | `cancel_entry(service, *, clock)` | the decision row needs a time; injected to keep the handler pure |
 ````

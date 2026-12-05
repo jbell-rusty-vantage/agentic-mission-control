@@ -1,23 +1,24 @@
 id: temporal-postgres-host-port-bind-windows
 created: "2026-07-18"
-updated: "2026-07-18"
+updated: "2026-12-04"
 error:
   type: configuration
   category: port-bind
   pattern: "ports are not available: exposing port TCP 127.0.0.1:{port}"
-  context: "Temporal-only PostgreSQL in Docker Desktop on Windows"
+  context: "The local stack's PostgreSQL, Temporal or object storage in Docker Desktop on Windows"
 diagnosis:
-  root_cause: "The chosen host port was unavailable and no host process required it."
+  root_cause: "The chosen host port was taken, often by another installation's stack."
 solution:
   immediate:
-    - "Remove the host port mapping and expose PostgreSQL only to the Compose network."
+    - "On a first ./dev up a taken port is replaced by the next free one and written into deployments/local/.generated/local.env; ./dev up --fresh starts over and chooses again."
+    - "temporal-store publishes no port: Temporal's own database is reached only on the Compose network."
 verification:
-  - "docker compose up -d"
-  - "docker compose ps"
+  - "./dev up"
+  - "./dev status"
 prevention:
-  - "Do not publish infrastructure database ports unless a host client needs them."
+  - "Do not publish an infrastructure database port unless a host client needs it (deployments/local/compose.yaml)."
 metadata:
   occurrences: 1
-  last_resolved: "2026-07-18"
+  last_resolved: "2026-12-04"
   success_rate: 1.0
-  tags: [docker, postgres, windows, security]
+  tags: [docker, postgres, windows, local-stack]

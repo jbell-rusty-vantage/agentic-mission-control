@@ -58,7 +58,7 @@ dev = ["./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topi
 [[part]]
 key = "submit"
 title = "Submit: the sealed plan and its pending approval"
-what = "The checked manifest and its inputs sealed into a run's configuration hash and plan hash, with a pending approval for exactly those hashes. missionctl cannot pass the inputs object today (its flags take text or numbers): use ./dev send, or POST /v1/acts/submit."
+what = "The checked manifest and its inputs sealed into a run's configuration hash and plan hash, with a pending approval for exactly those hashes. missionctl submit takes the inputs as JSON, --inputs '{\"topic\": \"agent SDKs\"}' (in PowerShell 7 the same single-quoted text); ./dev send takes them as --input NAME=VALUE."
 operations = ["submit", "show_launch_plan"]
 modules = ["Launch gate", "Launch"]
 functions = ["seal_configuration"]
