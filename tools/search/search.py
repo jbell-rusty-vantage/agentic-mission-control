@@ -3,7 +3,8 @@
 
 Corpus (relative to the repository root, or to --root), as 02's 7.4 lists it: every Markdown file
 of `docs/` (the code map `docs/CODE-MAP.md` and the handoff page `docs/HANDOFF.md` among them),
-every `AGENTS.md` of the tree (the root guide among them; fixtures and environments are not read),
+every Markdown file of `features/` (the feature maps; MCB-16), every `AGENTS.md` of the tree (the
+root guide among them; fixtures and environments are not read),
 one entry for each row of each of the nine family files of canon/ (00, section 7.3), and, when
 `DEV_SPECS_DIR` names the specifications' folder `specs`, each specification `mc/<key>.md`, shown
 as `specs/mc/<key>.md`.
@@ -64,6 +65,7 @@ from names import (  # noqa: E402 (tools/canon is a folder of modules, not a pac
 )
 
 DOCUMENTS = "docs"
+FEATURES = "features"  # the feature maps (MCB-16): where a feature lives and how it is driven
 INDEX = Path(".generated") / "search-index.json"  # under the root; untracked, as `.generated/` is
 INDEX_FORMAT = 1
 # The code an index was built by: an index another version of it wrote is not fresh.
@@ -138,9 +140,9 @@ def find_sources(root: Path) -> list[Source]:
     """Every file of 7.4's list, in the order the corpus reads them: the documents of `docs/` and
     the guides by path, the specifications, then the family files of canon/ present."""
     found = {f.relative_to(root).as_posix(): f for f in find_guides(root)}
-    documents = root / DOCUMENTS
-    if documents.is_dir():
-        found |= {f.relative_to(root).as_posix(): f for f in documents.rglob("*.md")}
+    for folder in (root / DOCUMENTS, root / FEATURES):
+        if folder.is_dir():
+            found |= {f.relative_to(root).as_posix(): f for f in folder.rglob("*.md")}
     sources = [Source("document", rel, found[rel]) for rel in sorted(found)]
     sources += [
         Source("specification", f"specs/{SPECIFICATIONS}/{file.name}", file)
@@ -358,6 +360,7 @@ TYPES_BY_PATH = {
     "docs/CODE-MAP.md": "Code Map",
     "docs/HANDOFF.md": "Handoff",
     "AGENTS.md": "Root Guide",
+    "features/README.md": "Feature Maps",
 }
 
 
@@ -372,6 +375,8 @@ def choose_default_type(rel: str) -> str:
         return "Research"
     if rel.startswith("docs/agents/"):
         return "Agent Configuration"
+    if rel.startswith("features/"):
+        return "Feature Map"
     return "Document"
 
 

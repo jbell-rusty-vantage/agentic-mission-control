@@ -22,6 +22,12 @@ cases:
 - words: provenance of the decisions this repository cites
   answer: docs/provenance.md
   within: 5
+- words: how do I drive a mission end to end and read its outputs
+  answer: features/README.md
+  within: 3
+- words: which operation module and tables serve submit approve and start
+  answer: features/spine.md
+  within: 3
 - words: blob states
   answer: "canon/closed-sets.yaml#blob states"
   within: 3

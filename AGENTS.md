@@ -9,7 +9,8 @@ General runtime that admits missions, schedules them on Temporal and runs bounde
 ## Commands
 - `./dev setup` once in a clone (every pinned tool, and the Git hooks) · `./dev status` to orient (JSON) · `./dev check` before finishing: every enforcer of `tools/quality/` and their planted violations, run by the `pre-commit` hook too; today's paths wait on `tools/quality/waiting.toml`, which only shrinks · `./dev accept <key>` walks a specification's acceptance file into `evidence/acceptance/`. The code behind `./dev` is in `tools/dev/`.
 - `./dev db status|schema|query --plane P` reads one named data plane in a read-only session; `./dev planes list|show` shows the registry [tools/dev/planes.toml](tools/dev/planes.toml) (identities and credential names, never values).
-- `./dev up [--fresh]` / `./dev down` (the local stack of `deployments/local/compose.yaml`, schema version 1.0.0 installed) · `./dev restart <process>` (one of the four processes).
+- `./dev up [--fresh] [--seed DIR]` / `./dev down` (the local stack of `deployments/local/compose.yaml`, schema version 1.0.0 installed; `--seed tests/tables/compiler/fixtures/seed_f0` runs the scripted model, at no cost) · `./dev status` (the tree, the hooks, and whether each of the four processes answers) · `./dev restart <process>` (one of the four processes).
+- Drive a mission: `./dev send <manifest> --input NAME=VALUE` (check, submit, approve as the owner, start) · `./dev watch <run>` · `./dev record <run>` · `./dev evidence <run>` (outputs reopened by hash, transcript, receipt). Where each step lives, its operation, module, tables and acceptance file: the feature map [features/spine.md](features/spine.md); how to drive one: [features/README.md](features/README.md).
 
 ## Provenance
 - The order of authority is answers, then specifications, then code.

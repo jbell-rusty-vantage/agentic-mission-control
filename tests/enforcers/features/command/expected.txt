@@ -1,0 +1,1 @@
+features.command: features/spine.md:3: names ./dev frobnicate, which ./dev does not have

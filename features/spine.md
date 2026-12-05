@@ -1,0 +1,172 @@
+---
+type: Feature Map
+title: "The spine: one mission checked, launched, run and read back"
+description: "A manifest is validated and fitted, checked into a lock, submitted into a sealed plan, approved by a person, started on Temporal, run stage by stage on Deep Agents, followed, and read back with its evidence."
+tags: [mission-control, feature-map, spine]
+questions:
+  - Which operation, module, tables and acceptance file serve each step of a mission?
+  - Which operation, module and tables serve submit, approve and start?
+  - Where does the code of check, submit, approve, start, show_run, list_entries and open live?
+  - Which contract tables does a run write?
+  - Where is the knowledge seam with Knowledge Services?
+---
+# The spine: one mission checked, launched, run and read back
+
+Written by `./dev docs` from `features/spine.toml`, the Operation registry,
+`.sdlc/modules.json` and the contract package's SQL; never edited by hand. `./dev check` fails
+while it is stale or names an operation, a command or a path that no longer exists.
+[How the maps are made and read](README.md).
+
+A manifest is validated and fitted, checked into a lock, submitted into a sealed plan, approved by a person, started on Temporal, run stage by stage on Deep Agents, followed, and read back with its evidence.
+
+| # | Part | Operations | Modules (home) | Tables written | Acceptance | Drive it |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | [Start the stack and see it ready](#stack) | `show_status` | Operation dispatcher `src/mission_control/application/edge/operation_dispatcher.py`, Install `src/mission_control/bootstrap/install.py`, API process `src/mission_control/bootstrap/api_process.py`, Scheduler process `src/mission_control/bootstrap/scheduler_process.py`, Work process `src/mission_control/bootstrap/work_process.py`, Ingress process `src/mission_control/bootstrap/ingress_process.py` | principal, tenant | `tests/acceptance/test_01_architecture.py` | `./dev up --seed tests/tables/compiler/fixtures/seed_f0`<br>`./dev status`<br>`./dev down`<br>`missionctl show_status` |
+| 2 | [Validate a manifest, offline](#validate) | `validate` | Compiler `src/mission_control/domain/engine/compiler/compiler.py`, Expression evaluator `src/mission_control/domain/engine/expressions/expression_evaluator.py` | none | `tests/acceptance/test_03_manifest_and_compiler.py` | `missionctl validate MANIFEST` |
+| 3 | [Fit a stage to a provider](#fit) | `fit` | Provider table `src/mission_control/domain/search/provider_table.py`, Fit `src/mission_control/application/authoring/fit.py` | none | `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py` | `missionctl fit --stage STAGE MANIFEST` |
+| 4 | [Check a draft into a lock](#check) | `check` | Draft check `src/mission_control/application/authoring/draft_check.py`, World reader `src/mission_control/application/authoring/world_reader.py`, Seed catalog `src/mission_control/application/authoring/seed_catalog.py` | blob_use, check_result, lock | `tests/acceptance/test_03_manifest_and_compiler.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"`<br>`missionctl check MANIFEST` |
+| 5 | [Submit: the sealed plan and its pending approval](#submit) | `submit`, `show_launch_plan` | Launch gate `src/mission_control/application/launch/launch_gate.py`, Launch `src/mission_control/domain/launch/` | approval, audit_row, blob_use, effective_run_configuration, run, run_journal, workflow | `tests/acceptance/test_04_launch.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs" --no-approve`<br>`missionctl submit --workflow-id WORKFLOW_ID --lock-hash LOCK_HASH MANIFEST`<br>`missionctl show_launch_plan --run-id RUN_ID` |
+| 6 | [A person approves the plan](#approve) | `approve` | Launch gate `src/mission_control/application/launch/launch_gate.py` | approval, audit_row | `tests/acceptance/test_04_launch.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"`<br>`POST /v1/acts/approve` |
+| 7 | [Start the run on Temporal](#start) | `start` | Launch gate `src/mission_control/application/launch/launch_gate.py`, Run starter `src/mission_control/adapters/temporal/run_starter.py` | approval, audit_row, launch_decision, principal, run, run_head, run_journal, unit | `tests/acceptance/test_04_launch.py`, `tests/acceptance/test_05_engine.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"`<br>`missionctl start --run-id RUN_ID` |
+| 8 | [The engine runs the stages](#engine) | none | Tick `src/mission_control/application/engine/tick.py`, Scheduler `src/mission_control/domain/engine/scheduler/scheduler.py`, Run workflow `src/mission_control/adapters/temporal/runtime/workflows/run_workflow.py`, Unit services `src/mission_control/application/engine/unit_services.py`, Worker composition `src/mission_control/adapters/temporal/runtime/worker_composition.py` | accepted_head, blob_use, edge_outcome, fact, run, run_head, run_journal, tick_record, unit, unit_attempt | `tests/acceptance/test_05_engine.py` | `./dev watch RUN_ID` |
+| 9 | [One agent session on Deep Agents](#session) | none | Agent unit `src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py`, Session activities `src/mission_control/application/engine/session_activities.py`, Deep Agents `src/mission_control/adapters/providers/deep_agents/`, Provider port `src/mission_control/application/ports/provider_port.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | blob, blob_use, entry, entry_batch, provider_checkpoint, provider_session | `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`, `tests/acceptance/test_07_record.py` | `./dev record RUN_ID --kind model_call` |
+| 10 | [Follow the run](#watch) | `show_run`, `list_units` | Run ledger `src/mission_control/application/engine/run_ledger.py`, Run reads `src/mission_control/application/engine/run_reads.py` | none | `tests/acceptance/test_05_engine.py` | `./dev watch RUN_ID`<br>`missionctl show_run --run-id RUN_ID`<br>`missionctl list_units --run-id RUN_ID` |
+| 11 | [Read the record](#record) | `list_entries`, `open` | Session recorder `src/mission_control/application/record/session_recorder.py`, Entry kinds `src/mission_control/domain/record/entry_kinds.py` | none | `tests/acceptance/test_07_record.py` | `./dev record RUN_ID`<br>`./dev record RUN_ID --kind output_submitted`<br>`missionctl list_entries --run-id RUN_ID`<br>`missionctl open --run-id RUN_ID --address ADDRESS` |
+| 12 | [Keep the run's evidence](#evidence) | none | Session recorder `src/mission_control/application/record/session_recorder.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | none | `tests/acceptance/test_07_record.py` | `./dev evidence RUN_ID`<br>`./dev evidence --check .generated/runs/RUN_ID` |
+| 13 | [Read or withdraw an approval](#approvals) | `show_approval`, `revoke_approval`, `revoke_principal` | Launch gate `src/mission_control/application/launch/launch_gate.py` | approval, audit_row, principal, run, run_journal | `tests/acceptance/test_04_launch.py` | `missionctl show_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_principal --principal-id PRINCIPAL_ID` |
+| – | [Knowledge: what a stage reads from and gives to Knowledge Services](#knowledge) | none | none | none | none | Not built in Mission Control |
+
+## The parts
+
+<a id="stack"></a>
+### 1. Start the stack and see it ready
+
+Postgres, Temporal and object storage from deployments/local/compose.yaml, the installer (schema 1.0.0, the first tenant, the owner's missionctl profile), then the four processes api :8700, ingress :8701, scheduler :8702 and work :8703. --seed starts api and work on a seed folder: the fixtures' seeds hold the scripted model, which costs nothing.
+
+- `show_status`, read · agent, person · api, cli, mcp: Report this Mission Control's release, the oldest client it serves, and which stores it can reach.
+
+Modules: Operation dispatcher (`src/mission_control/application/edge/operation_dispatcher.py`, `src/mission_control/application/edge/edge_codes.py`, `src/mission_control/application/edge/local_dispatch.py` and 6 more; tests `tests/tables/operation_dispatcher/`, `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`); Install (`src/mission_control/bootstrap/install.py`, `src/mission_control/adapters/local/installation_seed.py`; tests `tests/acceptance/test_01_architecture.py`); API process (`src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`; tests `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`); Scheduler process (`src/mission_control/bootstrap/scheduler_process.py`; tests `tests/acceptance/test_01_architecture.py`); Work process (`src/mission_control/bootstrap/work_process.py`; tests `tests/acceptance/test_01_architecture.py`); Ingress process (`src/mission_control/bootstrap/ingress_process.py`; tests `tests/acceptance/test_01_architecture.py`).
+
+Tooling: `tools/dev/stack.py`, `deployments/local/compose.yaml`, `tests/tables/compiler/fixtures/seed_f0`.
+
+<a id="validate"></a>
+### 2. Validate a manifest, offline
+
+The compiler's schema, reference and expression checks, run in missionctl itself with no server and no credential.
+
+- `validate`, read · agent, person · api, cli, mcp; runs in missionctl, no server: Check a workflow manifest's schema, references and expressions without the catalog. Returns refusals, open items and what was not checked.
+
+Modules: Compiler (`src/mission_control/domain/engine/compiler/compiler.py`, `src/mission_control/domain/engine/compiler/accepted_names.py`, `src/mission_control/domain/engine/compiler/base_schema.py` and 24 more; tests `tests/tables/compiler/`, `tests/checks/test_compiler_same_bytes.py`); Expression evaluator (`src/mission_control/domain/engine/expressions/expression_evaluator.py`; tests `tests/tables/expression_evaluator/`).
+
+<a id="fit"></a>
+### 3. Fit a stage to a provider
+
+One stage judged against every provider of the provider table: fits, refused (with the cells that refuse) or not runnable. Only Deep Agents is built.
+
+- `fit`, read · agent, person · api, cli, mcp: Judge one stage of a draft against every provider, with the refusals compile would give on each.
+
+Modules: Provider table (`src/mission_control/domain/search/provider_table.py`, `src/mission_control/domain/search/provider_checks.py`, `src/mission_control/domain/search/table_data/`; tests `tests/tables/provider_table/`); Fit (`src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/bootstrap/provider_settings.py`; tests `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`).
+
+<a id="check"></a>
+### 4. Check a draft into a lock
+
+The manifest compiled against the seed catalog and the provider table: refusals, open items, warnings, and the lock of pinned references that submit must name.
+
+- `check`, act · agent, person · api, cli, mcp: Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock.
+
+Modules: Draft check (`src/mission_control/application/authoring/draft_check.py`, `src/mission_control/application/authoring/authoring_operations.py`, `src/mission_control/adapters/postgres/postgres_check_results.py` and 1 more; tests `tests/acceptance/test_03_manifest_and_compiler.py`); World reader (`src/mission_control/application/authoring/world_reader.py`; tests `tests/acceptance/test_03_manifest_and_compiler.py`); Seed catalog (`src/mission_control/application/authoring/seed_catalog.py`, `src/mission_control/application/authoring/seed_items/`; tests `tests/tables/compiler/`).
+
+<a id="submit"></a>
+### 5. Submit: the sealed plan and its pending approval
+
+The checked manifest and its inputs sealed into a run's configuration hash and plan hash, with a pending approval for exactly those hashes. missionctl cannot pass the inputs object today (its flags take text or numbers): use ./dev send, or POST /v1/acts/submit.
+
+- `submit`, act · agent, person · api, cli, mcp: Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer.
+- `show_launch_plan`, read · agent, person · api, cli, mcp: Show the launch plan of a sealed run, whole or by section.
+
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 3 more; tests `tests/acceptance/test_04_launch.py`); Launch (`src/mission_control/domain/launch/`; tests `tests/tables/run_configuration/`, `tests/tables/changed_lines/`, `tests/tables/effective_state/`, `tests/tables/start_refusal/`, `tests/tables/audit_masking/`).
+
+Tooling: `tools/dev/runs.py`, `tests/tables/compiler/fixtures/manifests/f0.yaml`, `tests/tables/compiler/fixtures/manifests/f1.yaml`.
+
+<a id="approve"></a>
+### 6. A person approves the plan
+
+Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown; ./dev send answers yes with the owner's profile.
+
+- `approve`, act · person (person only) · api: Answer a pending approval as a person: yes or no, for the hash you were shown.
+
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 3 more; tests `tests/acceptance/test_04_launch.py`).
+
+<a id="start"></a>
+### 7. Start the run on Temporal
+
+Refused with APPROVAL_REQUIRED until the approval stands; then the launch decision, the run's units and the Temporal workflow mc.run.v2.
+
+- `start`, act · agent, person · api, cli, mcp: Start a sealed run whose launch is approved; the reply says what let it through.
+
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 3 more; tests `tests/acceptance/test_04_launch.py`); Run starter (`src/mission_control/adapters/temporal/run_starter.py`, `src/mission_control/application/ports/run_starter_port.py`; tests `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`).
+
+<a id="engine"></a>
+### 8. The engine runs the stages
+
+No operation: the scheduler process's tick decides which units are ready by routes, when-conditions and joins, and the work process runs each agent unit (Temporal workflow mc.unit.agent.v2).
+
+Modules: Tick (`src/mission_control/application/engine/tick.py`, `src/mission_control/adapters/temporal/runtime/activities/tick_activity.py`; tests `tests/acceptance/test_05_engine.py`, `tests/checks/test_import_contracts.py`); Scheduler (`src/mission_control/domain/engine/scheduler/scheduler.py`, `src/mission_control/domain/engine/scheduler/state.py`, `src/mission_control/domain/engine/scheduler/decisions.py` and 7 more; tests `tests/tables/scheduler/`, `tests/tables/failure_policy/`); Run workflow (`src/mission_control/adapters/temporal/runtime/workflows/run_workflow.py`, `src/mission_control/adapters/temporal/runtime/workflows/work_list.py`; tests `tests/acceptance/test_05_engine.py`); Unit services (`src/mission_control/application/engine/unit_services.py`, `src/mission_control/adapters/temporal/runtime/activities/unit_activities.py`; tests `tests/acceptance/test_05_engine.py`, `tests/conformance/deep_agents/`); Worker composition (`src/mission_control/adapters/temporal/runtime/worker_composition.py`, `src/mission_control/adapters/temporal/runtime/capacity_reporter.py`, `src/mission_control/adapters/temporal/runtime/deployment.py`; tests `tests/acceptance/test_05_engine.py`).
+
+Tooling: `src/mission_control/domain/engine/temporal_names.py`.
+
+<a id="session"></a>
+### 9. One agent session on Deep Agents
+
+The Deep Agents adapter drives a session with the stage's instruction, inputs and tools; each message, tool call, model call and submitted output is recorded, and each output's bytes go to custody before their row.
+
+Modules: Agent unit (`src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py`, `src/mission_control/adapters/temporal/runtime/activities/drive_session_activity.py`, `src/mission_control/domain/engine/session_wire.py`; tests `tests/checks/test_unit_workflow_replay.py`, `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`); Session activities (`src/mission_control/application/engine/session_activities.py`, `src/mission_control/application/engine/session_collaborators.py`; tests `tests/conformance/deep_agents/`, `tests/conformance/providers/test_scripted_submission.py`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`); Deep Agents (`src/mission_control/adapters/providers/deep_agents/`; tests `tests/conformance/deep_agents/`, `tests/conformance/providers/`, `tests/tables/mapper/`, `tests/tables/scripted_model/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`); Provider port (`src/mission_control/application/ports/provider_port.py`; tests `tests/conformance/deep_agents/`, `tests/conformance/providers/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`); Blob custody (`src/mission_control/application/record/blob_custody.py`, `src/mission_control/application/ports/blob_custody_port.py`, `src/mission_control/adapters/postgres/postgres_blob_custody.py` and 1 more; tests `tests/acceptance/test_07_record.py`).
+
+Tooling: `src/mission_control/adapters/providers/deep_agents/pins.toml`, `src/mission_control/domain/search/table_data/providers/deep_agents.yaml`, `src/mission_control/application/authoring/seed_items/model`.
+
+<a id="watch"></a>
+### 10. Follow the run
+
+The run's status, its units by state and what it waits on, until it ends completed and accepted, or otherwise.
+
+- `show_run`, read · agent, person · api, cli, mcp: Show a run's status, result, unit counts by status and wait reason, and its last tick.
+- `list_units`, read · agent, person · api, cli, mcp: List a run's units in address order with status, wait reason, release result and seven times.
+
+Modules: Run ledger (`src/mission_control/application/engine/run_ledger.py`, `src/mission_control/application/ports/run_ledger_port.py`, `src/mission_control/adapters/postgres/postgres_run_ledger.py` and 1 more; tests `tests/acceptance/test_05_engine.py`, `tests/conformance/deep_agents/`); Run reads (`src/mission_control/application/engine/run_reads.py`, `src/mission_control/adapters/postgres/postgres_run_reads.py`; tests `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`).
+
+<a id="record"></a>
+### 11. Read the record
+
+The run's entries in order, paged and bounded, and any entry's body opened by address, its bytes checked against the hash its row names.
+
+- `list_entries`, read · agent, person · api, cli, mcp: List the entries under an address of a run in position order, with excerpts, one page at a time.
+- `open`, read · agent, person · api, cli, mcp: Open one entry's body by its address, one slice at a time.
+
+Modules: Session recorder (`src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/entry_batch.py` and 3 more; tests `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`); Entry kinds (`src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py` and 5 more; tests `tests/tables/entry_kinds/`, `tests/tables/entry_body/`, `tests/tables/entry_address/`, `tests/tables/redaction/`).
+
+<a id="evidence"></a>
+### 12. Keep the run's evidence
+
+Every submitted output reopened and re-hashed, the readable transcript and a receipt (units, outputs, hashes, recorded usage, the priced receipt of a paid run), in one folder that outlives the stack.
+
+Modules: Session recorder (`src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/entry_batch.py` and 3 more; tests `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`); Blob custody (`src/mission_control/application/record/blob_custody.py`, `src/mission_control/application/ports/blob_custody_port.py`, `src/mission_control/adapters/postgres/postgres_blob_custody.py` and 1 more; tests `tests/acceptance/test_07_record.py`).
+
+Tooling: `tools/dev/runs.py`, `tools/record/paid_transcript.py`.
+
+<a id="approvals"></a>
+### 13. Read or withdraw an approval
+
+An approval's state, and a person's withdrawal of an approval or of a principal's credential.
+
+- `show_approval`, read · agent, person · api, cli, mcp: Show an approval's state, its short code and the link a person opens to answer it.
+- `revoke_approval`, act · person (person only) · api, cli, mcp: Revoke an approval you or another person gave, so that it lets nothing start.
+- `revoke_principal`, act · person (person only) · api, cli, mcp: Revokes a principal of your tenant; its credentials are refused from the next request.
+
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 3 more; tests `tests/acceptance/test_04_launch.py`).
+
+<a id="knowledge"></a>
+### Knowledge: what a stage reads from and gives to Knowledge Services
+
+**Not built in Mission Control.** Owned by MCB-18 (K1, the specifications of step 3 and Knowledge Services' first part, OVE-261), step 4 of the build, and the Knowledge Services issues MCB-20 to MCB-22 (OVE-265 to OVE-267), which keep their own feature maps in Knowledge Services' repository.
+
+No operation of the registry, no module of the code map and no table of the contract serve it yet. SD-124 and SD-125 name `src/mission_control/application/knowledge/**` for when it is built, and are unenforced.

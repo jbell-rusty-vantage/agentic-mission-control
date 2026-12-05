@@ -17,20 +17,33 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev cut release RELEASE            a release cut (9.6): releases/RELEASE/, shipped/, release.py
   ./dev gate STEP --issue MCB-N        the step gate (A10): six lines; exit 3 while its review waits
   ./dev docs [--check] [--snapshot]    the generated documents, and the registry's snapshot
-  ./dev up [--fresh] | down            the local stack (deployments/local/compose.yaml), installed
+  ./dev up [--fresh] [--seed DIR] | down
+                                       the local stack (deployments/local/compose.yaml), installed;
+                                       --seed: api and work on a seed folder (the scripted model)
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
+  ./dev send MANIFEST [--input N=V]... check, submit, approve as the owner and start one mission
+  ./dev watch RUN_ID [--timeout S]     follow a run to its end, one JSON line per change
+  ./dev record RUN_ID [--kind K]...    a run's record entries: kind, address, state, body hash
+  ./dev evidence RUN_ID [--out DIR] | --check DIR
+                                       a run's outputs reopened by hash, its transcript, a receipt
   ./dev cut schema VERSION [--specification KEY]...
                                        a schema cut: mc-db-contract cut VERSION
   ./dev canon pull                     the canon into canon/ from DEV_CANON_DIR, and what derives
   ./dev why ID | --page PATH           the row an id names, from DEV_SPECS_DIR (tools/canon/why.py)
   ./dev search WORDS [--limit N]       the documents and the canon's rows (tools/search/search.py)
-  ./dev status                         orient in one call: branch, ahead, dirty, hooks
+  ./dev status                         orient in one call: branch, ahead, dirty, hooks, the stack
   ./dev doctor                         read-only readiness; each failure prints its fix
   ./dev planes list|show P            the data-plane registry tools/dev/planes.toml (no network)
   ./dev db status|schema|query --plane P   read-only database sessions (tools/dev/planes.py)
 
-Exit codes: 0 ok, 1 a check failed, 2 usage error or a check that could not run, 3 the
-environment is not ready, 4 refused by policy (`./dev db`).
+Exit codes: 0 ok, 1 a check failed (for a run: a refusal, or a run that did not end completed and
+accepted), 2 usage error or a check that could not run, 3 the environment is not ready (the stack
+does not answer), 4 refused by policy (`./dev db`).
+
+Drive one scripted mission at no cost, start to end (features/spine.md maps every step):
+  ./dev up --seed tests/tables/compiler/fixtures/seed_f0
+  ./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"
+  ./dev watch RUN_ID          then   ./dev evidence RUN_ID
 """
 
 from __future__ import annotations
@@ -40,6 +53,8 @@ import json
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from dev_accept import accept
@@ -52,6 +67,9 @@ from dev_sweep import main as sweep_main
 from toolchain import run_git
 from toolchain import run_in_environment as run_script_in_environment
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from commit_owed import LedgerError, find_ledger
+
 ROOT = Path(__file__).resolve().parents[2]
 PULL = ROOT / "tools" / "canon" / "pull.py"
 WHY = ROOT / "tools" / "canon" / "why.py"
@@ -59,11 +77,29 @@ SEARCH = ROOT / "tools" / "search" / "search.py"
 PLANES = ROOT / "tools" / "dev" / "planes.py"
 ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
 STACK = ROOT / "tools" / "dev" / "stack.py"
+RUNS = ROOT / "tools" / "dev" / "runs.py"
+GENERATED = ROOT / "deployments" / "local" / ".generated"
+CLAIM = "stack-claim.md"
 CUT_RELEASE = ROOT / "tools" / "dev" / "cut_release.py"
 STACK_COMMANDS = {
-    "up": "up [--fresh]: the local stack from deployments/local/compose.yaml, then the install",
+    "up": "up [--fresh] [--seed DIR]: the local stack from deployments/local/compose.yaml, then"
+    " the install",
     "down": "stop the local stack; its volumes stay",
     "restart": "restart PROCESS [--set KEY=VALUE]...: one process again",
+}
+# The run and evidence runners (tools/dev/runs.py): clients of the API, as missionctl is.
+RUN_COMMANDS = {
+    "send": "send MANIFEST [--input NAME=VALUE]...: check, submit, approve as the owner, start",
+    "watch": "watch RUN_ID: follow a run to its end; exit 0 when completed and accepted",
+    "record": "record RUN_ID [--kind KIND]...: a run's record entries, paged",
+    "evidence": "evidence RUN_ID [--out DIR] | --check DIR: outputs by hash, transcript, receipt",
+}
+# The four processes of `./dev up` and the setting of each one's health address (stack.py's).
+PROCESS_BINDS = {
+    "api": "MC_API_BIND",
+    "scheduler": "MC_SCHEDULER_HEALTH_BIND",
+    "work": "MC_WORK_HEALTH_BIND",
+    "ingress": "MC_INGRESS_BIND",
 }
 
 
@@ -98,7 +134,10 @@ def status() -> int:
             behind, ahead = int(counts[0]), int(counts[1])
     porcelain = [line for line in read_git("status", "--porcelain").splitlines() if line]
     hooks = read_installed_hooks()
+    stack = read_stack()
     hints = []
+    if not stack["up"]:
+        hints.append("the local stack is not up: ./dev up (a scripted one: ./dev up --seed DIR)")
     if ahead:
         hints.append(f"{ahead} commit(s) not pushed to {upstream}")
     if not all(hooks.values()):
@@ -114,11 +153,64 @@ def status() -> int:
             "modified": sum(1 for line in porcelain if not line.startswith("??")),
             "untracked": sum(1 for line in porcelain if line.startswith("??")),
             "hooks": hooks,
+            "stack": stack,
             "entrypoints": ENTRYPOINTS,
             "hints": hints,
         }
     )
     return 0
+
+
+def read_stack() -> dict[str, object]:
+    """The local stack, with the standard library only: whether `./dev up` has written its
+    settings, each process's health answer, the API's address and who holds the claim."""
+    local_env = GENERATED / "local.env"
+    if not local_env.is_file():
+        return {"up": False, "settings": None, "processes": {}, "api": None, "claim": read_claim()}
+    settings = {}
+    for line in local_env.read_text(encoding="utf-8").splitlines():
+        key, equals, value = line.partition("=")
+        if equals and not key.startswith("#"):
+            settings[key.strip()] = value.strip()
+    processes = {
+        name: "up" if answers(settings.get(bind, "")) else "down"
+        for name, bind in PROCESS_BINDS.items()
+    }
+    return {
+        "up": all(state == "up" for state in processes.values()),
+        "settings": local_env.relative_to(ROOT).as_posix(),
+        "processes": processes,
+        "api": settings.get("MC_API_URL"),
+        "installation": settings.get("MC_INSTALLATION"),
+        "claim": read_claim(),
+    }
+
+
+def answers(bind: str) -> bool:
+    """A process's `/healthz` answers 200 within a second."""
+    if not bind:
+        return False
+    try:
+        with urllib.request.urlopen(f"http://{bind}/healthz", timeout=1) as reply:
+            return bool(reply.status == 200)
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def read_claim() -> str | None:
+    """The working tree that holds the stack's claim (stack.py's `stack-claim.md` in the ledger the
+    hooks' `find_ledger` finds), or None."""
+    try:
+        ledger = find_ledger(ROOT)
+    except LedgerError:
+        return None
+    claim = None if ledger is None else ledger / CLAIM
+    if claim is None or not claim.is_file():
+        return None
+    for line in claim.read_text(encoding="utf-8").splitlines():
+        if line.startswith("Working tree: "):
+            return line.removeprefix("Working tree: ").strip()
+    return "unnamed"
 
 
 # ------------------------------------------------------------------------------------- doctor
@@ -227,7 +319,10 @@ def main() -> int:
         prog="./dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-    sub.add_parser("status", help="orient in one call (JSON)", description="Example: ./dev status")
+    sub.add_parser(
+        "status", help="orient in one call (JSON): the tree, the hooks and the local stack",
+        description="Example: ./dev status",
+    )  # fmt: skip
     sub.add_parser(
         "doctor", help="read-only readiness (JSON); each failure names its fix",
         description="Example: ./dev doctor",
@@ -306,7 +401,7 @@ def main() -> int:
         "gate", help="the step gate (A10), its six lines; its real run is a step's gate issue",
         add_help=False,
     )  # fmt: skip
-    for name, text in STACK_COMMANDS.items():
+    for name, text in {**STACK_COMMANDS, **RUN_COMMANDS}.items():
         sub.add_parser(name, help=text, add_help=False)
     sub.add_parser(
         "cut",
@@ -316,6 +411,8 @@ def main() -> int:
     argv = sys.argv[1:]
     if argv and argv[0] in STACK_COMMANDS:
         return run_in_environment([str(STACK), *argv])
+    if argv and argv[0] in RUN_COMMANDS:
+        return run_in_environment([str(RUNS), *argv])
     if argv and argv[0] == "cut":
         if len(argv) >= 3 and argv[1] == "release":
             return run_in_environment([str(CUT_RELEASE), *argv[2:]])

@@ -1,19 +1,18 @@
-"""Export a readable paid-fixture transcript from Mission Control's run and record reads."""
+"""A run's readable transcript, from Mission Control's run and record reads (SD-179).
+
+The core of `./dev evidence` (`tools/dev/runs.py`), which gives it `read`, one operation's reply
+through the run's `missionctl` profile: `export_transcript(read, run_id, objective, out, receipt)`.
+Every paid fixture keeps this transcript beside its receipt (docs/BUILD.md, "Paid fixture
+transcripts"); a scripted run gets the same.
+"""
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
-import sys
 from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import UUID
-
-import httpx
-
-from mission_control.adapters.local.missionctl_profile import read_profile
 
 BODY_KINDS = {"message", "tool_call", "output_submitted", "output_refused"}
 
@@ -102,7 +101,7 @@ def transcript_lines(read, run_id, objective, receipt):
     run = read("show_run", {"run_id": run_id})
     if run["run_id"] != run_id or (receipt and receipt["run"]["run_id"] != run_id):
         raise ValueError("Run ID differs from the record or receipt")
-    yield "# Paid fixture transcript"
+    yield "# Run transcript"
     yield objective
     yield f"Run `{run_id}` · workflow `{run['workflow_id']}`"
     yield (
@@ -171,38 +170,3 @@ def export_transcript(read, run_id, objective, destination, receipt=None):
                     stream.write("\n")
                 stream.write(part + "\n")
         path.replace(destination)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", required=True)
-    parser.add_argument("--run-id", required=True, type=UUID)
-    parser.add_argument("--objective", required=True)
-    parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--receipt", type=Path, help="Optional paid F1-format usage receipt")
-    args = parser.parse_args()
-    profile = read_profile(args.profile)
-    receipt = json.loads(args.receipt.read_bytes()) if args.receipt else None
-    with httpx.Client(
-        base_url=profile.server,
-        headers={"Authorization": "Bearer " + profile.token},
-        timeout=45,
-        trust_env=False,
-    ) as client:
-
-        def read(operation, fields):
-            response = client.post("/v1/reads/" + operation, json=fields)
-            envelope = response.json()
-            if operation == "open" and any(
-                item.get("code") == "BODY_LOST" for item in envelope.get("refusals") or []
-            ):
-                return {"state": "lost"}
-            response.raise_for_status()
-            return envelope["reply"]
-
-        export_transcript(read, str(args.run_id), args.objective, args.out, receipt)
-    sys.stdout.write(f"{args.out}\n")
-
-
-if __name__ == "__main__":
-    main()

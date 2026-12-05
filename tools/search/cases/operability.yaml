@@ -1,0 +1,156 @@
+# The operability cases (MCB-16; the archived design's section 4.5, AS-D65): the owner's questions,
+# re-verified on 2026-12-04 against release 0.2.0, and what an answer from AGENTS.md, ./dev and the
+# feature maps must hold. Scored by tools/search/bench_operability.py; its baseline is
+# operability-baseline.json. A blind agent never sees this file.
+#
+# Each case: `words`, the question; `route`, the pages any of which answers it (`./dev search` must
+# rank one in its first five); `commands`, the commands of a right answer, each of which must parse
+# (`./dev <command>` is a command of ./dev; `missionctl <operation>` is on the CLI) and appear in
+# what an agent reads; `paths`, which must exist and appear there; `facts`, words that must appear
+# there. What an agent reads: every AGENTS.md, docs/, features/, ./dev's help text and
+# skills/mission-control/entries.json.
+#
+# Rules (as the retrieval bench's): never tune a case to pass; a failing item names a gap of the
+# documents or the tools, mended there; the baseline moves only with a change that explains it.
+# `heldout` cases are paraphrases that judge, never guide, a change.
+cases:
+- id: Q1
+  partition: screening
+  words: How do I set this repository up on a fresh clone and check that the machine is ready?
+  route: [AGENTS.md, docs/BUILD.md]
+  commands: ["./dev setup", "./dev doctor", "./dev status"]
+  paths: []
+  facts: ["hooks"]
+- id: Q2
+  partition: screening
+  words: How do I start Mission Control locally, which processes come up on which ports, and how do I know each is ready?
+  route: [features/spine.md, features/README.md, AGENTS.md]
+  commands: ["./dev up", "./dev status"]
+  paths: [deployments/local/compose.yaml]
+  facts: ["8700", "8703", "healthz", "scheduler", "ingress"]
+- id: Q3
+  partition: screening
+  words: How do I stop the stack, restart one process with a different setting, or start over clean?
+  route: [AGENTS.md, features/README.md]
+  commands: ["./dev down", "./dev restart", "./dev up --fresh"]
+  paths: []
+  facts: ["claim", "volumes"]
+- id: Q4
+  partition: screening
+  words: How do I run one mission end to end at no cost, follow it while it runs and read its outputs back?
+  route: [features/README.md, features/spine.md]
+  commands: ["./dev up --seed", "./dev send", "./dev watch", "./dev record"]
+  paths: [tests/tables/compiler/fixtures/seed_f0, tests/tables/compiler/fixtures/manifests/f0.yaml]
+  facts: ["scripted model", "approve"]
+- id: Q5
+  partition: screening
+  words: Who may approve a launch, through which surface, and what ties the approval to the plan that ran?
+  route: [features/spine.md]
+  commands: []
+  paths: []
+  facts: ["person only", "/v1/acts/approve", "plan hash", "configuration hash", "APPROVAL_REQUIRED"]
+- id: Q6
+  partition: screening
+  words: After a run ends, how do I get a readable transcript and a receipt, and reopen each output by its hash?
+  route: [features/README.md, features/spine.md, docs/BUILD.md]
+  commands: ["./dev evidence"]
+  paths: [tools/record/paid_transcript.py]
+  facts: ["transcript.md", "receipt.json", "re-hash"]
+- id: Q7
+  partition: screening
+  words: How do I test a change before I commit, and what runs offline versus against the stack?
+  route: [AGENTS.md, docs/BUILD.md]
+  commands: ["./dev check", "./dev accept"]
+  paths: [tools/quality]
+  facts: ["planted violations", "pre-commit"]
+- id: Q8
+  partition: screening
+  words: How do I run the acceptance walks of one specification, and where is the result written?
+  route: [AGENTS.md, docs/CODE-MAP.md]
+  commands: ["./dev accept"]
+  paths: [tests/acceptance]
+  facts: ["evidence/acceptance"]
+- id: Q9
+  partition: screening
+  words: Where does a given feature or module live in the code, which tests cover it, and what command verifies it?
+  route: [docs/CODE-MAP.md, features/README.md, features/spine.md, AGENTS.md]
+  commands: ["./dev docs"]
+  paths: [docs/CODE-MAP.md, .sdlc/modules.json, features/spine.md]
+  facts: ["Verify"]
+- id: Q10
+  partition: screening
+  words: How does an outside agent connect to Mission Control over MCP, with which credential, and which tools will it see?
+  route: [features/README.md, AGENTS.md]
+  commands: []
+  paths: []
+  facts: ["/mcp", "bearer", ".missionctl"]
+- id: Q11
+  partition: screening
+  words: How do I call Mission Control from the command line, where is the list of commands with their flags, and which profile does it use?
+  route: [features/README.md, features/spine.md]
+  commands: ["missionctl show_run", "missionctl list_entries"]
+  paths: [skills/mission-control/entries.json]
+  facts: ["--profile"]
+- id: Q12
+  partition: screening
+  words: Where is a workflow defined, compiled and executed on Temporal?
+  route: [features/spine.md, docs/CODE-MAP.md]
+  commands: ["missionctl validate"]
+  paths: [src/mission_control/domain/engine/compiler/compiler.py, src/mission_control/adapters/temporal/runtime/workflows/run_workflow.py]
+  facts: ["mc.run.v2"]
+- id: Q13
+  partition: screening
+  words: Which agent provider and models are accepted, and how do I run the same workflow on the scripted model and on a paid vendor model?
+  route: [features/spine.md, features/README.md, docs/BUILD.md]
+  commands: []
+  paths: [src/mission_control/adapters/providers/deep_agents/pins.toml]
+  facts: ["Deep Agents", "scripted model", "ceiling"]
+- id: Q14
+  partition: screening
+  words: How do I check whether a provider can run a given stage before I submit?
+  route: [features/spine.md]
+  commands: ["missionctl fit"]
+  paths: [src/mission_control/application/authoring/fit.py]
+  facts: ["provider table"]
+- id: Q15
+  partition: screening
+  words: How do I read Mission Control's own database or an application's database safely, and which databases exist?
+  route: [AGENTS.md]
+  commands: ["./dev planes", "./dev db"]
+  paths: [tools/dev/planes.toml]
+  facts: ["read-only"]
+- id: H1
+  partition: heldout
+  words: what command brings the local stack up on the scripted model
+  route: [features/README.md, features/spine.md, AGENTS.md]
+  commands: ["./dev up --seed"]
+  paths: []
+  facts: []
+- id: H2
+  partition: heldout
+  words: is the stack running and who holds it
+  route: [AGENTS.md, features/README.md, features/spine.md]
+  commands: ["./dev status"]
+  paths: []
+  facts: ["claim"]
+- id: H3
+  partition: heldout
+  words: which tables does starting a run write
+  route: [features/spine.md]
+  commands: []
+  paths: []
+  facts: ["launch_decision", "run_head"]
+- id: H4
+  partition: heldout
+  words: save the outputs and transcript of a finished run before the stack goes down
+  route: [features/README.md, features/spine.md]
+  commands: ["./dev evidence"]
+  paths: []
+  facts: ["outlives the stack"]
+- id: H5
+  partition: heldout
+  words: where is the knowledge services seam
+  route: [features/spine.md]
+  commands: []
+  paths: []
+  facts: ["Not built in Mission Control"]

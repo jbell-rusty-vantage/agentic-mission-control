@@ -1,0 +1,1 @@
+features.operation: features/spine.md:3: names missionctl launch_now, which the registry does not put on the CLI

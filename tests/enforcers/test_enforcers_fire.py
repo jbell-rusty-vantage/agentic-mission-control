@@ -53,6 +53,8 @@ RULES_OF_7_3 = {
     "documents": ("map",),
     # Not of 7.3: SD-173's rule, which John brought forward for MCB-9 and MCB-10 (2026-12-01).
     "execution_state": ("database", "files", "schema"),
+    # Not of 7.3: MCB-16's feature maps name only what exists (AS-D64).
+    "features": ("operation", "command", "path"),
     "doubles": ("prefix", "tests", "standin"),
     "imports": (
         "layer", "driver", "provider", "api", "workflow", "scheduler", "cel", "contract",
@@ -182,7 +184,7 @@ def test_the_enforcers_hold_the_rules_of_7_3() -> None:
     """A rule dropped from an enforcer, with its folder, would leave no trace in the runner."""
     held = {(enforcer, rule) for enforcer, rules in RULES_OF_7_3.items() for rule in rules}
     assert set(list_planted()) == held
-    assert len(held) == 45
+    assert len(held) == 48  # 7.3's 42, SD-173's 3 (MCB-9) and the feature maps' 3 (MCB-16)
 
 
 def test_every_planted_folder_names_a_rule() -> None:

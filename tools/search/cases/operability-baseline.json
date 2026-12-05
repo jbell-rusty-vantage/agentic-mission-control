@@ -1,0 +1,150 @@
+{
+  "total": 15.671,
+  "out_of": 20,
+  "partitions": {
+    "screening": 11.67,
+    "heldout": 4.001
+  },
+  "cases": [
+    {
+      "id": "Q1",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q2",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q3",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q4",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q5",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q6",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q7",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q8",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q9",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q10",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q11",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q12",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q13",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q14",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "Q15",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "H1",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "H2",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "H3",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "H4",
+      "score": 0.667,
+      "route": 0.0,
+      "reach": 1.0,
+      "valid": 1.0
+    },
+    {
+      "id": "H5",
+      "score": 1.0,
+      "route": 1.0,
+      "reach": 1.0,
+      "valid": 1.0
+    }
+  ]
+}

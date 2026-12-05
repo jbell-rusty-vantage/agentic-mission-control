@@ -1,0 +1,148 @@
+# The source of features/spine.md: the parts of the spine, in the order one mission goes through them.
+# `./dev docs` writes the map from this file, the Operation registry (.generated/registry.json),
+# .sdlc/modules.json and the contract package's SQL; `./dev check` fails while the map is stale
+# (shells.generated) or names an operation, a command or a path that no longer exists (features).
+# Hand-written here: each part's words, which operations and modules it is, which contract functions
+# it calls (their tables are read from the SQL), and the `./dev` command that drives it.
+# Everything else in a row is generated: who may call it and where, its module's home, the
+# specification's acceptance file, and the `missionctl` form of the operation.
+
+title = "The spine: one mission checked, launched, run and read back"
+questions = [
+  "Which operation, module, tables and acceptance file serve each step of a mission?",
+  "Which operation, module and tables serve submit, approve and start?",
+  "Where does the code of check, submit, approve, start, show_run, list_entries and open live?",
+  "Which contract tables does a run write?",
+  "Where is the knowledge seam with Knowledge Services?",
+]
+journey = "A manifest is validated and fitted, checked into a lock, submitted into a sealed plan, approved by a person, started on Temporal, run stage by stage on Deep Agents, followed, and read back with its evidence."
+
+[[part]]
+key = "stack"
+title = "Start the stack and see it ready"
+what = "Postgres, Temporal and object storage from deployments/local/compose.yaml, the installer (schema 1.0.0, the first tenant, the owner's missionctl profile), then the four processes api :8700, ingress :8701, scheduler :8702 and work :8703. --seed starts api and work on a seed folder: the fixtures' seeds hold the scripted model, which costs nothing."
+operations = ["show_status"]
+modules = ["Install", "API process", "Scheduler process", "Work process", "Ingress process"]
+functions = ["create_tenant", "put_principal"]
+dev = ["./dev up --seed tests/tables/compiler/fixtures/seed_f0", "./dev status", "./dev down"]
+files = ["tools/dev/stack.py", "deployments/local/compose.yaml", "tests/tables/compiler/fixtures/seed_f0"]
+
+[[part]]
+key = "validate"
+title = "Validate a manifest, offline"
+what = "The compiler's schema, reference and expression checks, run in missionctl itself with no server and no credential."
+operations = ["validate"]
+modules = ["Compiler", "Expression evaluator"]
+functions = []
+dev = []
+
+[[part]]
+key = "fit"
+title = "Fit a stage to a provider"
+what = "One stage judged against every provider of the provider table: fits, refused (with the cells that refuse) or not runnable. Only Deep Agents is built."
+operations = ["fit"]
+modules = ["Fit", "Provider table"]
+functions = []
+dev = []
+
+[[part]]
+key = "check"
+title = "Check a draft into a lock"
+what = "The manifest compiled against the seed catalog and the provider table: refusals, open items, warnings, and the lock of pinned references that submit must name."
+operations = ["check"]
+modules = ["Draft check", "World reader", "Seed catalog"]
+functions = ["record_check"]
+dev = ["./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic=\"agent SDKs\""]
+
+[[part]]
+key = "submit"
+title = "Submit: the sealed plan and its pending approval"
+what = "The checked manifest and its inputs sealed into a run's configuration hash and plan hash, with a pending approval for exactly those hashes. missionctl cannot pass the inputs object today (its flags take text or numbers): use ./dev send, or POST /v1/acts/submit."
+operations = ["submit", "show_launch_plan"]
+modules = ["Launch gate", "Launch"]
+functions = ["seal_configuration"]
+dev = ["./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic=\"agent SDKs\" --no-approve"]
+files = ["tools/dev/runs.py", "tests/tables/compiler/fixtures/manifests/f0.yaml", "tests/tables/compiler/fixtures/manifests/f1.yaml"]
+
+[[part]]
+key = "approve"
+title = "A person approves the plan"
+what = "Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown; ./dev send answers yes with the owner's profile."
+operations = ["approve"]
+modules = ["Launch gate"]
+functions = ["record_approval"]
+dev = ["./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic=\"agent SDKs\""]
+
+[[part]]
+key = "start"
+title = "Start the run on Temporal"
+what = "Refused with APPROVAL_REQUIRED until the approval stands; then the launch decision, the run's units and the Temporal workflow mc.run.v2."
+operations = ["start"]
+modules = ["Launch gate", "Run starter"]
+functions = ["start_run"]
+dev = ["./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic=\"agent SDKs\""]
+
+[[part]]
+key = "engine"
+title = "The engine runs the stages"
+what = "No operation: the scheduler process's tick decides which units are ready by routes, when-conditions and joins, and the work process runs each agent unit (Temporal workflow mc.unit.agent.v2)."
+operations = []
+modules = ["Tick", "Scheduler", "Run workflow", "Unit services", "Worker composition"]
+functions = ["apply_decisions", "record_session_started", "settle_unit_attempt", "record_unit_condition"]
+dev = ["./dev watch RUN_ID"]
+files = ["src/mission_control/domain/engine/temporal_names.py"]
+
+[[part]]
+key = "session"
+title = "One agent session on Deep Agents"
+what = "The Deep Agents adapter drives a session with the stage's instruction, inputs and tools; each message, tool call, model call and submitted output is recorded, and each output's bytes go to custody before their row."
+operations = []
+modules = ["Agent unit", "Session activities", "Deep Agents", "Provider port", "Blob custody"]
+functions = ["claim_provider_session", "put_provider_checkpoint", "append_entries", "record_blob"]
+dev = ["./dev record RUN_ID --kind model_call"]
+files = ["src/mission_control/adapters/providers/deep_agents/pins.toml", "src/mission_control/domain/search/table_data/providers/deep_agents.yaml", "src/mission_control/application/authoring/seed_items/model"]
+
+[[part]]
+key = "watch"
+title = "Follow the run"
+what = "The run's status, its units by state and what it waits on, until it ends completed and accepted, or otherwise."
+operations = ["show_run", "list_units"]
+modules = ["Run reads", "Run ledger"]
+functions = []
+dev = ["./dev watch RUN_ID"]
+
+[[part]]
+key = "record"
+title = "Read the record"
+what = "The run's entries in order, paged and bounded, and any entry's body opened by address, its bytes checked against the hash its row names."
+operations = ["list_entries", "open"]
+modules = ["Session recorder", "Entry kinds"]
+functions = []
+dev = ["./dev record RUN_ID", "./dev record RUN_ID --kind output_submitted"]
+
+[[part]]
+key = "evidence"
+title = "Keep the run's evidence"
+what = "Every submitted output reopened and re-hashed, the readable transcript and a receipt (units, outputs, hashes, recorded usage, the priced receipt of a paid run), in one folder that outlives the stack."
+operations = []
+modules = ["Session recorder", "Blob custody"]
+functions = []
+dev = ["./dev evidence RUN_ID", "./dev evidence --check .generated/runs/RUN_ID"]
+files = ["tools/dev/runs.py", "tools/record/paid_transcript.py"]
+
+[[part]]
+key = "approvals"
+title = "Read or withdraw an approval"
+what = "An approval's state, and a person's withdrawal of an approval or of a principal's credential."
+operations = ["show_approval", "revoke_approval", "revoke_principal"]
+modules = ["Launch gate"]
+functions = ["revoke_approval", "revoke_principal"]
+dev = []
+
+# The knowledge seam (FV-D199): named so that no one looks for it here.
+[[seam]]
+key = "knowledge"
+title = "Knowledge: what a stage reads from and gives to Knowledge Services"
+status = "Not built in Mission Control"
+owners = "MCB-18 (K1, the specifications of step 3 and Knowledge Services' first part, OVE-261), step 4 of the build, and the Knowledge Services issues MCB-20 to MCB-22 (OVE-265 to OVE-267), which keep their own feature maps in Knowledge Services' repository."
+what = "No operation of the registry, no module of the code map and no table of the contract serve it yet. SD-124 and SD-125 name `src/mission_control/application/knowledge/**` for when it is built, and are unenforced."

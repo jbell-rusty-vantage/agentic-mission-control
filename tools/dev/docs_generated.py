@@ -7,6 +7,9 @@ step 6; 01, 7.4 `skill_entries`): run as `python docs_generated.py --root <tree>
 - From the registry (01's `skill_entries` of the snapshot the API process serves):
   `skills/mission-control/entries.json`, one entry for each `missionctl` command. Only where the
   tree holds `src/mission_control/`: 00's fixture tree holds `canon/` alone.
+- The feature maps, `features/<map>.md`, from `features/<map>.toml`, the registry's snapshot,
+  `.sdlc/modules.json` and the contract package's SQL (`tools/dev/feature_maps.py`; MCB-16). Only
+  where the tree holds `src/mission_control/`.
 
 - The index of `./dev search` (7.4: `./dev docs` "rebuilds its index"),
   `.generated/search-index.json`, through `tools/search/search.py`'s `write_index`: in every tree,
@@ -34,8 +37,9 @@ sys.path.insert(0, str(ROOT / "tools" / "search"))
 import pull  # noqa: E402 (tools/canon is not a package)
 import search  # noqa: E402 (nor is tools/search)
 from dev_docs import holds_code  # noqa: E402
+from feature_maps import FeatureMapError, render_maps  # noqa: E402
 from names import CanonUnreadable  # noqa: E402
-from registry_snapshot import make_snapshot  # noqa: E402
+from registry_snapshot import make_snapshot, render_snapshot  # noqa: E402
 
 from mission_control.domain.surface.surface_generator import skill_entries  # noqa: E402
 
@@ -57,6 +61,7 @@ def generated(root: Path) -> dict[str, str | None]:
         found.update(derived)
     if holds_code(root):  # 00's fixture tree holds canon/ alone
         found[ENTRIES] = entries_text()
+        found.update(render_maps(root, json.loads(render_snapshot())["entries"]))
     return found
 
 
@@ -69,7 +74,7 @@ def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     try:
         everything = generated(root)
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, FeatureMapError) as error:
         print(f"docs: the generated files could not be made: {error}", file=sys.stderr)
         return 2
     if args.check:

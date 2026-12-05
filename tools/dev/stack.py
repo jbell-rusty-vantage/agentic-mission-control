@@ -1,7 +1,8 @@
 """The local stack: `./dev up`, `./dev down`, `./dev restart` (02, 7.4; 07, 7.7 and 9.10).
 
-    ./dev up [--fresh]               the stack from deployments/local/compose.yaml, the installer,
-                                     then the four processes
+    ./dev up [--fresh] [--seed DIR]  the stack from deployments/local/compose.yaml, the installer,
+                                     then the four processes; `--seed` starts api and work on a
+                                     seed folder (MC_SEED_DIR), such as a fixture's scripted model
     ./dev down                       stop the processes and the services; the volumes stay
     ./dev restart P [--set K=V]...   one process again, from local.env with the settings given
 
@@ -114,6 +115,8 @@ PROCESSES = {
     "ingress": ("mission_control.bootstrap.ingress_process", "MC_INGRESS_BIND"),
 }
 CLAIM = "stack-claim.md"
+# The processes that read the seed folder (`./dev up --seed`): the catalog and the sessions.
+SEEDED = frozenset({"api", "work"})
 # How a walk waits for a claim another session holds: a starting value (02's BUILD-QUESTIONS.md,
 # entry 24). `DEV_CLAIM_WAIT_SECONDS` shortens the wait, for the walk of that wait.
 CLAIM_POLL_SECONDS = 5.0
@@ -728,7 +731,7 @@ def give_back_claim(text: str | None = None) -> None:
 # ------------------------------------------------------------------------------ verbs
 
 
-def up(fresh: bool) -> int:
+def up(fresh: bool, seed: Path | None = None) -> int:
     tree = find_tree()
     folder = find_generated_folder(ROOT)
     if tree != ROOT:
@@ -778,13 +781,23 @@ def up(fresh: bool) -> int:
     for process in PROCESSES:
         if is_process_built(process):
             stop_process(process)
-            start_process(process, env, {})
+            start_process(process, env, seeded(process, seed))
             started.append(process)
     if not started:
         say("the four processes are MCB-3's and are not built yet: none started")
     print(json.dumps({"stack": "up", "fresh": fresh, "first_run": first, "schema_version": version,
-                      "processes": started}, indent=2))  # fmt: skip
+                      "processes": started, "seed": None if seed is None else str(seed)},
+                     indent=2))  # fmt: skip
     return 0
+
+
+def seeded(process: str, seed: Path | None) -> dict[str, str]:
+    """The settings of `--seed`: the seed folder the API process's catalog and the work process's
+    sessions read (MC_SEED_DIR), for those two; `./dev restart` without it returns to the release's
+    shipped seed."""
+    if seed is None or process not in SEEDED:
+        return {}
+    return {"MC_SEED_DIR": str(seed)}
 
 
 def down() -> int:
@@ -875,6 +888,13 @@ def main(argv: list[str] | None = None) -> int:
     p_up = sub.add_parser("up", help="start the local stack, run the installer, start the"
                           " four processes")  # fmt: skip
     p_up.add_argument("--fresh", action="store_true", help="remove the volumes and the files first")
+    p_up.add_argument(
+        "--seed",
+        type=Path,
+        metavar="DIR",
+        help="start api and work on this seed folder (MC_SEED_DIR), e.g."
+        " tests/tables/compiler/fixtures/seed_f0 for the scripted model",
+    )
     sub.add_parser("down", help="stop the local stack; the volumes stay")
     p_restart = sub.add_parser("restart", help="start one process again")
     p_restart.add_argument("process", choices=sorted(PROCESSES))
@@ -886,7 +906,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.verb == "up":
-            return up(args.fresh)
+            if args.seed is not None and not args.seed.is_dir():
+                say(f"--seed {args.seed} is not a folder")
+                return 2
+            return up(args.fresh, None if args.seed is None else args.seed.resolve())
         if args.verb == "down":
             return down()
         if args.verb == "restart":

@@ -89,11 +89,13 @@ transcript beside its receipt in the issue completion and handoff. Mark unavaila
 and unresolved costs. Export before stopping a disposable installation. After an interrupted
 run resumes, refresh the same run's transcript.
 
-From the runtime checkout, use the run's Mission Control profile and the read-only export module.
-Choose a destination in the issue ledger by default. The optional receipt supplies reconciled cost.
+From the runtime checkout, with the run's Mission Control profile, `./dev evidence` writes the
+transcript, every output reopened and re-hashed, and a receipt into one folder (`tools/dev/runs.py`,
+around the exporter `tools/record/paid_transcript.py`). Choose a destination in the issue ledger.
+The optional priced receipt supplies the reconciled cost.
 
 ```text
-python -m tools.record.paid_transcript --profile PROFILE --run-id RUN_ID --objective "What this fixture proves" --out TRANSCRIPT.md --receipt RECEIPT.json
+./dev evidence RUN_ID --profile PROFILE --objective "What this fixture proves" --out DIR --receipt RECEIPT.json
 ```
 
 Give near-full and full stage-graph variations on real inputs priority in the index. Name the
