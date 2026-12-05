@@ -45,7 +45,8 @@ appended, and the seed folder it reads into `.generated/processes.json`, which `
 shows and `./dev down` removes (MCB-16; 02's build questions, entry 71); `--fresh`
 also removes the owner's `missionctl` profile, whose credential the removed key signed. Runs in the
 repository's environment (`uv run`): it needs psycopg, temporalio, botocore and the contract
-package. Exit codes: 0 done, 1 failed (the line names what), 2 usage or not up, 3 not ready.
+package. Exit codes: 0 done, 1 failed (the line names what: the stack not up among them), 2 usage,
+or a worktree's `up --fresh` and `restart`, 3 not ready (no Docker).
 """
 
 from __future__ import annotations
@@ -967,7 +968,7 @@ def main(argv: list[str] | None = None) -> int:
     p_restart.add_argument("process", choices=sorted(PROCESSES))
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     p_agent = sub.add_parser(
-        "agent", help="mint an agent's credential and missionctl profile",
+        "agent", help="mint an agent's credential and missionctl profile", formatter_class=raw,
         description="Example: ./dev agent coordinator   then  ./dev record RUN_ID --profile"
         " belllabs-local-coordinator, or its token as the bearer token of POST /mcp",
     )  # fmt: skip

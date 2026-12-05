@@ -23,10 +23,21 @@ from tools.dev.feature_maps import (
     acceptance_file,
     find_tables,
     read_contract,
+    read_modules,
     render_map,
+    render_part,
 )
 from tools.dev.planes import Registry
-from tools.dev.runs import check_evidence, main, read_inputs, read_waits, sha256
+from tools.dev.runs import (
+    Client,
+    NotReady,
+    Refused,
+    check_evidence,
+    main,
+    read_inputs,
+    read_waits,
+    sha256,
+)
 from tools.search import bench_operability
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -218,3 +229,22 @@ def test_the_operability_bench_holds_its_baseline() -> None:
     result = bench_operability.run(ROOT)
     baseline = json.loads(bench_operability.BASELINE.read_text(encoding="utf-8"))
     assert bench_operability.gate(result, baseline) == []
+
+
+def test_a_part_whose_function_writes_a_table_with_no_file_is_refused() -> None:
+    part = source(functions=["f"])["part"][0]  # type: ignore[index]
+    with pytest.raises(FeatureMapError, match="the table ghost has no file in tables/"):
+        render_part(1, part, REGISTRY, read_modules(ROOT), {"f": ({"ghost"}, set())}, ROOT)
+
+
+def test_a_client_routes_by_mode_and_reads_a_lost_body_by_its_code() -> None:
+    client = Client.__new__(Client)
+    client.modes = {"open": "read"}
+    with pytest.raises(NotReady, match="launch_now is not in"):
+        client.call("launch_now", {})  # a stale snapshot: never guessed as an act
+
+    class Lost(Client):
+        def call(self, operation, fields, document=None):  # type: ignore[no-untyped-def]
+            raise Refused("open refused: BODY_LOST", ("BODY_LOST",))
+
+    assert Lost.__new__(Lost).read("open", {}) == {"state": "lost"}

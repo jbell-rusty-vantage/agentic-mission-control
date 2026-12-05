@@ -10,6 +10,32 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-16 · Codebase context: the feature map, the runners, the operability bench
+
+Closed 2026-12-04 by Claude Code (Opus 5.5 lead, Opus 5.5 sub-agents). A new agent can now start the stack,
+drive a workflow run, test, and find where each step lives from `AGENTS.md`, `./dev` and the feature maps.
+
+- **The feature map** [features/spine.md](../features/spine.md), written by `./dev docs` from
+  `features/spine.toml`, the registry, `.sdlc/modules.json` and the contract's SQL
+  (`tools/dev/feature_maps.py`): thirteen parts, each with its operations, modules, tables, acceptance file
+  and commands, and the knowledge seam's row (FV-D199). How to drive a run: [features/README.md](../features/README.md).
+- **The runners**: the stack, `./dev up --seed DIR` (the scripted model, $0), `./dev status` (each process's
+  health and seed, the claim), `./dev down`, `./dev agent NAME` (an agent's credential for MCP or the API);
+  a run, `./dev send`, `watch`, `record`; its evidence, `./dev evidence RUN_ID` (outputs reopened and
+  re-hashed, the transcript, a receipt) and `--check`. They are clients of the API (`tools/dev/runs.py`);
+  CI's acceptance job drives them on scripted F0.
+- **The check**: the `features` enforcer fails when a map names an operation, a command or a path that no
+  longer exists; three planted violations; a clean clone passes.
+- **The evaluation**: a blind Opus agent given only `AGENTS.md` answered all 15 re-verified owner questions
+  and drove F0 to accepted at $0, scoring 11 of 15 from the documents alone; its misses were mended. The
+  operability bench (`tools/search/bench_operability.py`) scores the same questions: 11.061 of 20 before
+  MCB-16, 18.335 at its close, held as the baseline by `./dev check`.
+- **Mended on the way**: the plane registry's repository root, `./dev sweep --help`, `./dev doctor` on a
+  missing `.env`, BUILD's vendor line (only OpenAI is built). Deleted as superseded: `.sdlc/module-guides.json`
+  and the skills `mission-control-docs` and `mission-control-local-setup`.
+- **The rule for later steps** is in [BUILD](BUILD.md#feature-maps): a step's maps and runners come with
+  its last issue before the gate, never before the part works.
+
 ## MCB-14 · Step 2 closed
 
 The clean Step 1 integration had 59 waiting entries due at Step 2. This candidate retires the unused paths,
@@ -379,9 +405,9 @@ each login's password from `local.env`. `./dev down` stops it and keeps the volu
 
 ## Next
 
-MCB-14 qualifies Step 2 in its own disposable checkout. It requires a scripted F1 submission and record readback,
-the nine Deep Agents cell proofs and the local `step-2` release. The first paid F1 follows the tag under the
-USD 20 whole-run ceiling. [Step 2 owner rulings](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/commit/86f28f50ee0cb16a70ec0360f1d61b0745b95fd3)
+Step 3: MCB-18 writes its specifications (08 onward) and cuts its issues; MCB-15, the priced Linux trial,
+waits for John's price. The issue that closes step 3 makes its feature maps and runners and re-runs the
+operability bench and a blind pass ([BUILD](BUILD.md#feature-maps)).
 
 ## For John
 
@@ -394,3 +420,12 @@ USD 20 whole-run ceiling. [Step 2 owner rulings](https://github.com/jbell-rusty-
    `backup/mcb6-dirty`.
 6. From before: 02's entries 28 to 55, 01's 2 to 46, 03's from 10 (builders' readings to confirm or refuse); the
    retrieval bench (02's entry 49); the old `biotech-research-ingestion-evaluation-system` containers still running.
+7. **From MCB-16** (02's entries 67 to 71, 01's 48):
+   - The old retrieval bench fails its gate with the same 30 cases before and after MCB-16, since its cases name
+     deleted pages (entry 49): delete it, now that the operability bench is the measure, or re-baseline it.
+   - The directive table names about 72 paths that no longer exist, in unenforced rows of `directives.toml`
+     (SD-1 the most): prune them, or keep them as where each directive will govern.
+   - The skills `belllabs-method` and `sdlc-docs` and the `.cursor/rules/*.mdc` pages describe the method before
+     the rebuild; the two skills are marked provenance: delete or rewrite them (17.3).
+   - `missionctl` has no `--help` and its `submit` cannot carry `inputs` (01's entry 48); `./dev send` covers
+     the route meanwhile.

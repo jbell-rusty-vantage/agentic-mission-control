@@ -107,7 +107,10 @@ class Client:
         self, operation: str, fields: Mapping[str, Any], document: bytes | None = None
     ) -> dict[str, Any]:
         # The route of an operation is its mode's, as the API binder builds it (01, A3).
-        family = "reads" if self.modes.get(operation) == "read" else "acts"
+        mode = self.modes.get(operation)
+        if mode is None:
+            raise NotReady(f"{operation} is not in {SNAPSHOT}: ./dev docs --snapshot")
+        family = "reads" if mode == "read" else "acts"
         headers = {"MC-Request-Id": uuid4().hex}
         try:
             if document is None:
@@ -468,7 +471,10 @@ def check_evidence(folder: Path) -> list[str]:
     problems = []
     if not transcript.is_file():
         problems.append(f"{TRANSCRIPT} is missing")
-    elif sha256(transcript.read_bytes()) != receipt.get("transcript_hash"):
+    elif (
+        "transcript_hash" in receipt
+        and sha256(transcript.read_bytes()) != receipt["transcript_hash"]
+    ):
         problems.append(f"{TRANSCRIPT} does not hash to {receipt.get('transcript_hash')}")
     files = {output["file"] for output in listed}
     outputs = folder / "outputs"

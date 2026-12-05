@@ -218,7 +218,7 @@ def read_seeds() -> dict[str, str]:
 
 
 def answers(bind: str) -> bool:
-    """A process's `/healthz` answers 200 within a second."""
+    """A process's `/healthz` answers 200 within two seconds, as stack.py waits for it."""
     if not bind:
         return False
     try:
