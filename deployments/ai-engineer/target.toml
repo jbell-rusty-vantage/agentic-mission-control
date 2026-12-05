@@ -1,6 +1,6 @@
 # Authoritative Mission Control installation target for app `ai-engineer`.
-# The database contract installer reads this path via --target. tools/dev/planes.toml
-# cites it as the identity source for aieng-db. The owner approved the project and
+# tools/dev/planes.toml cites it as the identity source for aieng-db, and
+# tests/checks/test_remote_plane_identities.py holds the two in step. The owner approved the project and
 # installation IDs from the Supabase project list and catalog on 2026-10-03.
 # The AI Engineer entity migration chain (ai-engineer-db-contract) is never invoked.
 format_version = 1

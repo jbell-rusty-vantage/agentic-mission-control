@@ -23,21 +23,29 @@ The code is being rebuilt to its specifications, issue by issue (`MCB-<n>`), on 
 - **The compiler, launch and the engine** (MCB-8 to MCB-12): `validate`, `fit`, `check`, `submit`, the seal, a person's
   approval, `start`; the tick, the run and unit workflows, the Deep Agents adapter and the session recorder. Fixtures F0 and
   F1 run to completion on the scripted model.
+- **Qualified and released** (MCB-13, MCB-7, MCB-14): crash, recovery and read walks; the Deep Agents cells qualified;
+  release `0.1.0` at the gate of step 1 and `0.2.0` at the gate of step 2, where F1 also ran once on a paid vendor model.
+- **Codebase context** (MCB-16): the feature map of the spine, `features/spine.md`, written from the registry, the code map
+  and the contract; the runners `./dev send`, `watch`, `record` and `evidence`; the operability bench.
 
-Next: MCB-13 (crash, cancel and read walks; the Deep Agents cells qualified), then MCB-7 and MCB-14, the gates of steps 1
-and 2. The issues and their order are in the specifications repository's `interviews/specs/issues/README.md`.
+Next: step 3, whose specifications MCB-18 writes. The issues and their order are in the specifications repository's
+`interviews/specs/issues/README.md`; [docs/HANDOFF.md](docs/HANDOFF.md) says what the last closed issue left.
 
 ## Start here
 
 - [docs/BUILD.md](docs/BUILD.md): how the build runs.
 - [docs/HANDOFF.md](docs/HANDOFF.md): where the last session stopped.
 - [docs/CODE-MAP.md](docs/CODE-MAP.md): every module, its home and its tests (written by `./dev docs`).
+- [features/README.md](features/README.md): the feature maps, and how to start the stack, drive a mission and keep its
+  evidence.
 - [AGENTS.md](AGENTS.md): the rules an agent working here follows, and the directives with what enforces each.
 
 ```sh
 ./dev setup        # once in a clone: the pinned tools and the Git hooks
 ./dev check        # every enforcer, the planted violations, the tables and the checks
-./dev up           # the local stack, schema 1.0.0 installed
+./dev up --seed tests/tables/compiler/fixtures/seed_f0        # the local stack, on the scripted model
+./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"
+./dev watch RUN_ID && ./dev evidence RUN_ID                     # follow it; keep its outputs and transcript
 ./dev accept all   # the acceptance walks of every built specification
 ```
 

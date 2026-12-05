@@ -66,6 +66,13 @@ def test_a_map_row_is_generated_from_the_registry_and_the_code_map() -> None:
     assert "person (person only) · api:" in text
 
 
+def test_a_field_takes_the_sources_example_where_a_name_would_mislead() -> None:
+    fit = {"operations": ["fit"], "examples": {"stage": "/workflow/stages/scan"}}
+    assert "`missionctl fit --stage /workflow/stages/scan MANIFEST`" in render_map(
+        source(**fit), REGISTRY, ROOT, "x.md"
+    )
+
+
 def test_evidence_check_finds_an_output_whose_bytes_changed(tmp_path: Path) -> None:
     (tmp_path / "outputs" / "scan").mkdir(parents=True)
     (tmp_path / "outputs" / "scan" / "sdks.json").write_bytes(b'{"sdk_count": 0}')

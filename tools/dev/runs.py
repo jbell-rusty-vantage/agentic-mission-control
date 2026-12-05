@@ -241,6 +241,8 @@ def watch(client: Client, run_id: str, timeout: float, interval: float) -> int:
         view = client.call("show_run", {"run_id": run_id})
         counts = {state: count for state, count in view["units"].items() if count}
         line = {"status": view["status"], "units": counts, "waiting": view["waiting"]}
+        if view["waiting"]:
+            line["waits"] = read_waits(client, run_id)
         if line != seen:
             print(json.dumps({"at": now(), **line}, ensure_ascii=False), flush=True)
             seen = line
@@ -262,12 +264,36 @@ def watch(client: Client, run_id: str, timeout: float, interval: float) -> int:
             )
             return 0 if view["result"] == "completed" and view["accepted"] else 1
         if time.monotonic() >= deadline:
+            faulted = [w["address"] for w in line.get("waits", []) if w["wait_detail"] == "fault"]
             say(
                 f"the run is still {view['status']} after {int(timeout)} seconds"
                 + (f"; it waits on {sorted(view['waiting'])}" if view["waiting"] else "")
+                + (
+                    f"; {', '.join(faulted)} stopped on a fault: ./dev record {run_id} --kind"
+                    " fault says which, and ./dev status shows the seed the processes read"
+                    if faulted
+                    else ""
+                )
             )
             return 1
         time.sleep(interval)
+
+
+def read_waits(client: Client, run_id: str) -> list[dict[str, Any]]:
+    """Each unit that waits or is blocked, with why: a wait on a person whose detail is `fault`
+    is a fault no person can mend (such as a scripted model with no script for the stage, on a
+    stack not started with the fixture's seed: `./dev status` shows the seed); its fault entry is
+    `./dev record RUN_ID --kind fault`."""
+    waits = []
+    for unit in pages(client.read, run_id, "list_units", "units"):
+        if unit["status"] in ("waiting", "blocked", "paused"):
+            waits.append(
+                {
+                    key: unit[key]
+                    for key in ("address", "status", "wait_reason", "wait_detail", "reason")
+                }
+            )
+    return waits
 
 
 def now() -> str:
@@ -295,6 +321,7 @@ def record(
                 "address": row["address"],
                 "kind": row["kind"],
                 "state": row["state"],
+                "facts": row["facts"],
                 "body": None
                 if body is None
                 else {k: body.get(k) for k in ("state", "hash", "size")},

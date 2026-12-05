@@ -21,9 +21,9 @@ A manifest is validated and fitted, checked into a lock, submitted into a sealed
 
 | # | Part | Operations | Modules (home) | Tables written | Acceptance | Drive it |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [Start the stack and see it ready](#stack) | `show_status` | Operation dispatcher `src/mission_control/application/edge/operation_dispatcher.py`, Install `src/mission_control/bootstrap/install.py`, API process `src/mission_control/bootstrap/api_process.py`, Scheduler process `src/mission_control/bootstrap/scheduler_process.py`, Work process `src/mission_control/bootstrap/work_process.py`, Ingress process `src/mission_control/bootstrap/ingress_process.py` | principal, tenant | `tests/acceptance/test_01_architecture.py` | `./dev up --seed tests/tables/compiler/fixtures/seed_f0`<br>`./dev status`<br>`./dev down`<br>`missionctl show_status` |
+| 1 | [Start the stack and see it ready](#stack) | `show_status` | Operation dispatcher `src/mission_control/application/edge/operation_dispatcher.py`, Install `src/mission_control/bootstrap/install.py`, API process `src/mission_control/bootstrap/api_process.py`, Scheduler process `src/mission_control/bootstrap/scheduler_process.py`, Work process `src/mission_control/bootstrap/work_process.py`, Ingress process `src/mission_control/bootstrap/ingress_process.py` | principal, tenant | `tests/acceptance/test_01_architecture.py` | `./dev up --seed tests/tables/compiler/fixtures/seed_f0`<br>`./dev status`<br>`./dev agent coordinator`<br>`./dev down`<br>`missionctl show_status` |
 | 2 | [Validate a manifest, offline](#validate) | `validate` | Compiler `src/mission_control/domain/engine/compiler/compiler.py`, Expression evaluator `src/mission_control/domain/engine/expressions/expression_evaluator.py` | none | `tests/acceptance/test_03_manifest_and_compiler.py` | `missionctl validate MANIFEST` |
-| 3 | [Fit a stage to a provider](#fit) | `fit` | Provider table `src/mission_control/domain/search/provider_table.py`, Fit `src/mission_control/application/authoring/fit.py` | none | `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py` | `missionctl fit --stage STAGE MANIFEST` |
+| 3 | [Fit a stage to a provider](#fit) | `fit` | Provider table `src/mission_control/domain/search/provider_table.py`, Fit `src/mission_control/application/authoring/fit.py` | none | `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py` | `missionctl fit --stage /workflow/stages/scan MANIFEST` |
 | 4 | [Check a draft into a lock](#check) | `check` | Draft check `src/mission_control/application/authoring/draft_check.py`, World reader `src/mission_control/application/authoring/world_reader.py`, Seed catalog `src/mission_control/application/authoring/seed_catalog.py` | blob_use, check_result, lock | `tests/acceptance/test_03_manifest_and_compiler.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"`<br>`missionctl check MANIFEST` |
 | 5 | [Submit: the sealed plan and its pending approval](#submit) | `submit`, `show_launch_plan` | Launch gate `src/mission_control/application/launch/launch_gate.py`, Launch `src/mission_control/domain/launch/` | approval, audit_row, blob_use, effective_run_configuration, run, run_journal, workflow | `tests/acceptance/test_04_launch.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs" --no-approve`<br>`missionctl submit --workflow-id WORKFLOW_ID --lock-hash LOCK_HASH MANIFEST`<br>`missionctl show_launch_plan --run-id RUN_ID` |
 | 6 | [A person approves the plan](#approve) | `approve` | Launch gate `src/mission_control/application/launch/launch_gate.py` | approval, audit_row | `tests/acceptance/test_04_launch.py` | `./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"`<br>`POST /v1/acts/approve` |
@@ -41,7 +41,7 @@ A manifest is validated and fitted, checked into a lock, submitted into a sealed
 <a id="stack"></a>
 ### 1. Start the stack and see it ready
 
-Postgres, Temporal and object storage from deployments/local/compose.yaml, the installer (schema 1.0.0, the first tenant, the owner's missionctl profile), then the four processes api :8700, ingress :8701, scheduler :8702 and work :8703. --seed starts api and work on a seed folder: the fixtures' seeds hold the scripted model, which costs nothing.
+Postgres, Temporal and object storage from deployments/local/compose.yaml, the installer (schema 1.0.0, the first tenant, the owner's missionctl profile), then the four processes api :8700, ingress :8701, scheduler :8702 and work :8703. --seed starts api and work on a seed folder: the fixtures' seeds hold the scripted model, which costs nothing. ./dev status shows each process's health and seed; ./dev agent mints an agent's credential and missionctl profile, for MCP (POST /mcp on the API process) or the API.
 
 - `show_status`, read · agent, person · api, cli, mcp: Report this Mission Control's release, the oldest client it serves, and which stores it can reach.
 
@@ -61,7 +61,7 @@ Modules: Compiler (`src/mission_control/domain/engine/compiler/compiler.py`, `sr
 <a id="fit"></a>
 ### 3. Fit a stage to a provider
 
-One stage judged against every provider of the provider table: fits, refused (with the cells that refuse) or not runnable. Only Deep Agents is built.
+One stage judged against every provider of the provider table: fits, refused (with the cells that refuse) or not runnable. Only Deep Agents is built. The stage is named by its manifest pointer, /workflow/stages/<key>, not by its key.
 
 - `fit`, read · agent, person · api, cli, mcp: Judge one stage of a draft against every provider, with the refusals compile would give on each.
 
@@ -91,7 +91,7 @@ Tooling: `tools/dev/runs.py`, `tests/tables/compiler/fixtures/manifests/f0.yaml`
 <a id="approve"></a>
 ### 6. A person approves the plan
 
-Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown; ./dev send answers yes with the owner's profile.
+Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown, and renderer_version 1; another hash is refused CONFIGURATION_MISMATCH. ./dev send answers yes with the owner's profile. The link show_approval returns answers 404 until that page.
 
 - `approve`, act · person (person only) · api: Answer a pending approval as a person: yes or no, for the hash you were shown.
 

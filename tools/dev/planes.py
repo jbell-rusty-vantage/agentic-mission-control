@@ -153,7 +153,8 @@ class Registry:
 
     @property
     def repo_root(self) -> Path:
-        return self.path.resolve().parent.parent
+        """The repository the registry belongs to: `tools/dev/planes.toml` is two folders down."""
+        return self.path.resolve().parents[2]
 
     @property
     def settings(self) -> dict[str, Any]:

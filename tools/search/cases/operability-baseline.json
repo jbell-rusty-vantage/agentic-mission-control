@@ -1,9 +1,9 @@
 {
-  "total": 15.671,
+  "total": 18.335,
   "out_of": 20,
   "partitions": {
-    "screening": 11.67,
-    "heldout": 4.001
+    "screening": 13.335,
+    "heldout": 5.0
   },
   "cases": [
     {
@@ -15,15 +15,15 @@
     },
     {
       "id": "Q2",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
     {
       "id": "Q3",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
@@ -71,15 +71,15 @@
     },
     {
       "id": "Q10",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
     {
       "id": "Q11",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
@@ -92,8 +92,8 @@
     },
     {
       "id": "Q13",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
@@ -113,15 +113,15 @@
     },
     {
       "id": "H1",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
     {
       "id": "H2",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },
@@ -134,8 +134,8 @@
     },
     {
       "id": "H4",
-      "score": 0.667,
-      "route": 0.0,
+      "score": 1.0,
+      "route": 1.0,
       "reach": 1.0,
       "valid": 1.0
     },

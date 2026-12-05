@@ -37,7 +37,7 @@ each working record is **promoted** into its canonical home is [FLOW.md](FLOW.md
 | Ticket | `to-tickets` | `OVE-n` with `## Provenance`; ids in the ledger rows | none |
 | Build | `implement` or `implement-spec`, driving `tdd` | code, tests, a `CHANGES.md` entry | `src/`, `tests/`, migrations in `packages/mission-control-db-contract` |
 | Review and ship | `code-review`, `pr` | the reviewed diff, the PR body | none |
-| Document | by hand, with `mission-control-docs` for lookups | none | `docs/knowledge/<concept>.md` and `log.md`, ADR status, `GLOSSARY.md`, the index (`agents_docs_index.py`) |
+| Document | by hand where no generator writes it; `./dev docs` for what one does | none | `docs/`, `features/<map>.toml`, `AGENTS.md`; generated: `docs/CODE-MAP.md`, `features/<map>.md` |
 | Plan beyond one session | `wayfinder` | a map issue and decision tickets | none |
 | Look back | `retro` | proposals for the environment | skills, checks, `AGENTS.md` pointers |
 
@@ -77,7 +77,7 @@ a hook or a scheduled run; the recipes per harness are in [HARNESSES.md](HARNESS
 
 ## Rules that hold in every phase
 
-- Read before asserting: `mission-control-docs`, then the file, cited as `file:line`.
+- Read before asserting: `./dev search`, the code map and the feature maps, then the file, cited as `file:line`.
 - Facts are the agent's job; decisions are the owner's, recorded in their words, dated, each with
   where it becomes and where it was folded.
 - An item that will be built gets its `OVE` issue before work starts; nothing earlier is

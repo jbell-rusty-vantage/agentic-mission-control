@@ -20,11 +20,11 @@ journey = "A manifest is validated and fitted, checked into a lock, submitted in
 [[part]]
 key = "stack"
 title = "Start the stack and see it ready"
-what = "Postgres, Temporal and object storage from deployments/local/compose.yaml, the installer (schema 1.0.0, the first tenant, the owner's missionctl profile), then the four processes api :8700, ingress :8701, scheduler :8702 and work :8703. --seed starts api and work on a seed folder: the fixtures' seeds hold the scripted model, which costs nothing."
+what = "Postgres, Temporal and object storage from deployments/local/compose.yaml, the installer (schema 1.0.0, the first tenant, the owner's missionctl profile), then the four processes api :8700, ingress :8701, scheduler :8702 and work :8703. --seed starts api and work on a seed folder: the fixtures' seeds hold the scripted model, which costs nothing. ./dev status shows each process's health and seed; ./dev agent mints an agent's credential and missionctl profile, for MCP (POST /mcp on the API process) or the API."
 operations = ["show_status"]
 modules = ["Install", "API process", "Scheduler process", "Work process", "Ingress process"]
 functions = ["create_tenant", "put_principal"]
-dev = ["./dev up --seed tests/tables/compiler/fixtures/seed_f0", "./dev status", "./dev down"]
+dev = ["./dev up --seed tests/tables/compiler/fixtures/seed_f0", "./dev status", "./dev agent coordinator", "./dev down"]
 files = ["tools/dev/stack.py", "deployments/local/compose.yaml", "tests/tables/compiler/fixtures/seed_f0"]
 
 [[part]]
@@ -39,8 +39,9 @@ dev = []
 [[part]]
 key = "fit"
 title = "Fit a stage to a provider"
-what = "One stage judged against every provider of the provider table: fits, refused (with the cells that refuse) or not runnable. Only Deep Agents is built."
+what = "One stage judged against every provider of the provider table: fits, refused (with the cells that refuse) or not runnable. Only Deep Agents is built. The stage is named by its manifest pointer, /workflow/stages/<key>, not by its key."
 operations = ["fit"]
+examples = { stage = "/workflow/stages/scan" }
 modules = ["Fit", "Provider table"]
 functions = []
 dev = []
@@ -67,7 +68,7 @@ files = ["tools/dev/runs.py", "tests/tables/compiler/fixtures/manifests/f0.yaml"
 [[part]]
 key = "approve"
 title = "A person approves the plan"
-what = "Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown; ./dev send answers yes with the owner's profile."
+what = "Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown, and renderer_version 1; another hash is refused CONFIGURATION_MISMATCH. ./dev send answers yes with the owner's profile. The link show_approval returns answers 404 until that page."
 operations = ["approve"]
 modules = ["Launch gate"]
 functions = ["record_approval"]

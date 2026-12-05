@@ -377,6 +377,10 @@ def step_of(base: str) -> int:
 
 
 def main(argv: list[str]) -> int:
+    if argv in (["-h"], ["--help"]):
+        print((__doc__ or "").strip())
+        print("\nExample: ./dev sweep step-0")
+        return 0
     if len(argv) != 1:
         print("usage: ./dev sweep <base>, such as ./dev sweep step-0", file=sys.stderr)
         return 2

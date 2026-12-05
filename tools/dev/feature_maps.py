@@ -85,15 +85,17 @@ def read_modules(root: Path) -> dict[str, dict[str, Any]]:
 # ---------------------------------------------------------------------------- the rendering
 
 
-def missionctl_form(name: str, entry: Mapping[str, Any]) -> str | None:
-    """The operation's `missionctl` line with its required fields, or None off the CLI."""
+def missionctl_form(name: str, entry: Mapping[str, Any], examples: Mapping[str, str]) -> str | None:
+    """The operation's `missionctl` line with its required fields, or None off the CLI. A field's
+    value is the source's example for it (a stage is a manifest pointer, not a key), else its
+    name in capitals."""
     if "cli" not in entry["surfaces"]:
         return None
     document = entry.get("document_field")
     words = ["missionctl", name]
     for field in entry["request_schema"].get("required", []):
         if field != document:
-            words.append(f"--{field.replace('_', '-')} {field.upper()}")
+            words.append(f"--{field.replace('_', '-')} {examples.get(field, field.upper())}")
     if document:
         words.append(document.upper())
     return " ".join(words)
@@ -140,7 +142,8 @@ def render_part(
             raise FeatureMapError(f"part {key}: the contract function {function} does not exist")
     tables = sorted(set().union(*(find_tables(routines, f) for f in part["functions"])))
     tests = sorted({acceptance_file(root, modules[name]["specification"]) for name in names})
-    forms = [missionctl_form(name, registry[name]) for name in part["operations"]]
+    examples = part.get("examples", {})
+    forms = [missionctl_form(name, registry[name], examples) for name in part["operations"]]
     commands = [*part["dev"], *(form for form in forms if form)]
     commands += [
         f"POST /v1/acts/{name}"

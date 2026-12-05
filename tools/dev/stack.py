@@ -5,6 +5,7 @@
                                      seed folder (MC_SEED_DIR), such as a fixture's scripted model
     ./dev down                       stop the processes and the services; the volumes stay
     ./dev restart P [--set K=V]...   one process again, from local.env with the settings given
+    ./dev agent NAME                 an agent's credential and its missionctl profile (MCP, API)
 
 `./dev accept` also runs three entries of `stack.py` that are no command of `./dev`: `claim`, which
 takes the claim for a walk (it prints `{"taken": true, "text": ...}` with the claim's whole text
@@ -117,6 +118,8 @@ PROCESSES = {
 CLAIM = "stack-claim.md"
 # The processes that read the seed folder (`./dev up --seed`): the catalog and the sessions.
 SEEDED = frozenset({"api", "work"})
+# Each started process's seed folder, as `./dev status` shows it (`record_seed`).
+PROCESSES_FILE = "processes.json"
 # How a walk waits for a claim another session holds: a starting value (02's BUILD-QUESTIONS.md,
 # entry 24). `DEV_CLAIM_WAIT_SECONDS` shortens the wait, for the walk of that wait.
 CLAIM_POLL_SECONDS = 5.0
@@ -611,6 +614,20 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
         return is_health_answering(bind)
 
     wait_for(process, ready)
+    record_seed(process, environment.get("MC_SEED_DIR"))
+
+
+def record_seed(process: str, seed: str | None) -> None:
+    """Which seed folder a started process reads (`MC_SEED_DIR`, or the release's shipped seed),
+    in `.generated/processes.json`, which `./dev status` shows. No other setting is written: an
+    override of `./dev restart --set` may hold a key."""
+    path = find_generated_folder(ROOT) / PROCESSES_FILE
+    try:
+        held = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except ValueError:
+        held = {}
+    held[process] = {"seed": seed or "shipped", "started_at": dt.datetime.now(dt.UTC).isoformat()}
+    write_private(path, json.dumps(held, indent=2) + "\n")
 
 
 # --------------------------------------------------------------------------- the claim
@@ -749,7 +766,13 @@ def up(fresh: bool, seed: Path | None = None) -> int:
         for process in PROCESSES:
             stop_process(process)
         compose_down_with_volumes()
-        for name in (*FILES, "issuer-jwks.json", "issuer-key.json", "issuer-key.pem"):
+        for name in (
+            *FILES,
+            "issuer-jwks.json",
+            "issuer-key.json",
+            "issuer-key.pem",
+            PROCESSES_FILE,
+        ):
             (folder / name).unlink(missing_ok=True)
         # The owner's profile holds a credential of the issuer key just removed: the installer
         # writes it anew (01, 7.9 steps 7 and 8).
@@ -812,6 +835,32 @@ def down() -> int:
         compose("down")
     give_back_claim()
     say("the local stack is down; its volumes stay (./dev up --fresh removes them)")
+    return 0
+
+
+def mint_agent(name: str) -> int:
+    """`./dev agent NAME`: the installer's `--mint --agent NAME` with the stack's settings (01,
+    7.9): a delegated agent principal and its `missionctl` profile,
+    `<home>/.missionctl/<installation>-<name>.json`, whose token an outside agent sends as its
+    bearer token to `POST /mcp` or to the API. A stand-in until step 3's sign-in."""
+    local_env = find_generated_folder(ROOT) / "local.env"
+    if not local_env.is_file():
+        raise StackError("the local stack is not up: ./dev up")
+    env = read_env_file(local_env)
+    done = subprocess.run(
+        [sys.executable, "-X", "utf8", "-m", "mission_control.bootstrap.install", "install",
+         "--mint", "--agent", name],
+        cwd=find_tree(), env={**os.environ, **env}, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", check=False,
+    )  # fmt: skip
+    if done.returncode != 0:
+        raise StackError(f"the installer refused: {done.stderr.strip()[-1500:]}")
+    profile = f"{env['MC_INSTALLATION']}-{name}"
+    print(json.dumps({
+        "agent": name, "principal": done.stdout.strip().splitlines()[-1],
+        "profile": profile, "file": str(Path.home() / ".missionctl" / f"{profile}.json"),
+        "use": f"--profile {profile}; over MCP: POST {env['MC_API_URL']}/mcp with its token",
+    }, indent=2))  # fmt: skip
     return 0
 
 
@@ -899,6 +948,8 @@ def main(argv: list[str] | None = None) -> int:
     p_restart = sub.add_parser("restart", help="start one process again")
     p_restart.add_argument("process", choices=sorted(PROCESSES))
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    p_agent = sub.add_parser("agent", help="mint an agent's credential and missionctl profile")
+    p_agent.add_argument("name", help="the agent's name, such as coordinator")
     sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
     sub.add_parser("claim", help="take the claim for a walk, waiting while another holds it")
     p_give_back = sub.add_parser("give-back", help="give back this session's claim")
@@ -914,6 +965,8 @@ def main(argv: list[str] | None = None) -> int:
             return down()
         if args.verb == "restart":
             return restart(args.process, args.set)
+        if args.verb == "agent":
+            return mint_agent(args.name)
         if args.verb == "claim":
             try:
                 text = wait_and_take_claim()

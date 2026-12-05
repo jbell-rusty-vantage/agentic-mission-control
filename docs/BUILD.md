@@ -7,8 +7,9 @@ tags: [mission-control, agents, process, build]
 # The build: where a session starts
 
 From 2026-11-29 the work in this repository is the build of Mission Control to its specifications (owner
-decisions FV-D172 to FV-D181). Everything under "Programs in flight" in `AGENTS.md` is earlier work: its
-documents are provenance, and its code is what the build refactors.
+decisions FV-D172 to FV-D181). The earlier programs' documents are provenance (`docs/provenance.md`,
+`docs/REPOSITORY-HISTORY.md`); their code was refactored in place or deleted. How to operate what is
+built (the stack, a mission, its evidence) is in [the feature maps](../features/README.md).
 
 ## Where things are
 
@@ -71,12 +72,15 @@ a model or reasoning level for a session, follow that choice. For live Mission C
 
 | Live workflow run | Authorized spend |
 | --- | --- |
-| Small proof or part of a workflow | Up to a few dollars. MCB-12 has a few dollars for the whole issue's fixtures. |
+| Small proof or part of a workflow | Up to a few dollars, as the issue's budget says. |
 | Later, a full stage-graph workflow variation | Budget $15-$20 per complete variation run, with a $20 ceiling. |
 
-Use the owner's configured `ANTHROPIC_API_KEY` for Anthropic or `OPENAI_API_KEY` for OpenAI.
-Prefer Sonnet 5.5 and GPT 6.2 Sol for these runs. Workflow subagents may use the same model
-or a slightly less capable model suited to their role. Include their calls in the run's budget.
+The model factory builds one vendor today, OpenAI (`kind: vendor`, `vendor: openai`), with the
+owner's `OPENAI_API_KEY` in the work process's environment; an Anthropic model body is refused
+`MODEL_KIND_NOT_BUILT` until an issue builds it. How to seed a vendor run:
+[the feature maps](../features/README.md), "A run on a vendor model". Workflow subagents may use the
+same model or a slightly less capable one suited to their role. Include their calls in the run's
+budget.
 Acceptance gates use the scripted model at zero provider cost. Read back the actual cost of
 each paid run and record it in the issue completion and handoff.
 
@@ -101,6 +105,18 @@ The optional priced receipt supplies the reconciled cost.
 Give near-full and full stage-graph variations on real inputs priority in the index. Name the
 variation, the route it actually took and where to open the outputs. Include smaller proofs as they run.
 [Transcript locations and receipts](../evidence/paid-runs/README.md)
+
+<a id="feature-maps"></a>
+## Feature maps and runners, step by step
+
+A step's feature maps (`features/<map>.toml`, written into `.md` by `./dev docs`) and its `./dev`
+runners are made when its parts near full function, by the last issue before that step's gate, and
+never before the part works: a map of what does not run yet would describe intentions, not code. That
+issue also re-runs the operability bench (`tools/search/bench_operability.py`, its cases in
+`tools/search/cases/operability.yaml`), adds the step's questions to it, and moves its baseline only
+with the change that explains the move. A blind agent, given only `AGENTS.md` and the questions,
+answers them on the running stack; its misses are that issue's fix list (MCB-16 did this for steps 1
+and 2: `features/spine.md`).
 
 ## The two passes after a commit
 

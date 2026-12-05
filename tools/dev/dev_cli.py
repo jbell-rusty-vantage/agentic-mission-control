@@ -21,6 +21,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
                                        the local stack (deployments/local/compose.yaml), installed;
                                        --seed: api and work on a seed folder (the scripted model)
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
+  ./dev agent NAME                     an agent's credential and missionctl profile (MCP, the API)
   ./dev send MANIFEST [--input N=V]... check, submit, approve as the owner and start one mission
   ./dev watch RUN_ID [--timeout S]     follow a run to its end, one JSON line per change
   ./dev record RUN_ID [--kind K]...    a run's record entries: kind, address, state, body hash
@@ -86,6 +87,7 @@ STACK_COMMANDS = {
     " the install",
     "down": "stop the local stack; its volumes stay",
     "restart": "restart PROCESS [--set KEY=VALUE]...: one process again",
+    "agent": "agent NAME: an agent's credential and missionctl profile, for MCP or the API",
 }
 # The run and evidence runners (tools/dev/runs.py): clients of the API, as missionctl is.
 RUN_COMMANDS = {
@@ -178,12 +180,25 @@ def read_stack() -> dict[str, object]:
     }
     return {
         "up": all(state == "up" for state in processes.values()),
+        "seed": read_seeds(),
         "settings": local_env.relative_to(ROOT).as_posix(),
         "processes": processes,
         "api": settings.get("MC_API_URL"),
         "installation": settings.get("MC_INSTALLATION"),
         "claim": read_claim(),
     }
+
+
+def read_seeds() -> dict[str, str]:
+    """The seed folder api and work read, as `./dev up --seed` or `./dev restart` started them
+    (stack.py's `processes.json`): "shipped" is the release's own seed, whose scripted model has
+    no script for a fixture's stages."""
+    path = GENERATED / "processes.json"
+    try:
+        held = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except ValueError:
+        return {}
+    return {name: str(held[name].get("seed")) for name in ("api", "work") if name in held}
 
 
 def answers(bind: str) -> bool:
@@ -240,8 +255,11 @@ def doctor() -> int:
     env_file = ROOT / ".env"
     add_result(
         ".env",
-        env_file.is_file(),
-        "present (values not read)" if env_file.is_file() else "absent",
+        True,  # the scripted stack needs no value of it; only a vendor run or a remote plane does
+        "present (values not read)"
+        if env_file.is_file()
+        else "absent: the scripted stack needs none; a vendor run or a remote plane does"
+        " (copy .env.example)",
         "copy .env.example to .env and fill in the values you need",
     )
     for hook, ok in read_installed_hooks().items():
@@ -346,12 +364,18 @@ def main() -> int:
     p_check.add_argument("--step", type=int, help="the step of a gate (waiting.due)")
     p_check.add_argument("--report", type=Path, help="also write each part's outcome as JSON")
     p_check.add_argument("--message-file", help="commits only: one message (the commit-msg hook)")
+    keys = sorted(
+        path.stem.removeprefix("test_").replace("_", "-")
+        for path in (ROOT / "tests" / "acceptance").glob("test_*.py")
+    )
     p_accept = sub.add_parser(
         "accept",
         help="walk tests/acceptance/test_KEY.py and write evidence/acceptance/KEY.json",
-        description="Example: ./dev accept 02-code-organization-and-build-protocol",
+        description="Walks the built criteria (tests/acceptance/built.toml) on the running stack,"
+        " under its claim, and writes evidence/acceptance/KEY.json, a tracked file, whatever the"
+        " outcome. Example: ./dev accept 04-launch",
     )
-    p_accept.add_argument("key", help="a specification's whole key, or all")
+    p_accept.add_argument("key", help="all, or one of: " + ", ".join(keys))
     p_review = sub.add_parser(
         "review",
         help="write the review briefs of a major commit into the ledger (A9, step 2)",

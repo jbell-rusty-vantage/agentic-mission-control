@@ -1,14 +1,19 @@
 ---
 type: Guide
 title: "Feature maps: where a feature lives, and how to drive it"
-description: "The index of Mission Control's feature maps: what each maps, how a map is written from the registry, the code map and the contract, how to drive a mission with ./dev, the exit codes, and what is not mapped yet."
-tags: [mission-control, feature-map, dev, runners]
+description: "The index of Mission Control's feature maps, and how to operate Mission Control from ./dev: the local stack and its seed, driving a mission, its evidence, an agent's credential over MCP, a vendor run, the exit codes, and what is not mapped yet."
+tags: [mission-control, feature-map, dev, runners, stack]
 questions:
   - How do I drive a mission end to end and read its outputs?
   - How do I send, watch and record a run with ./dev?
   - How do I keep the evidence of a run, its transcript and receipt?
   - Where does a feature live?
   - What do the exit codes of the runners mean?
+  - Which ports and services does the local stack use, and is it running?
+  - How does an outside agent connect over MCP, and with which credential?
+  - How do I run a workflow on a paid vendor model?
+  - Why does my run wait on a person?
+  - How do I call Mission Control from the command line with missionctl, and where are its commands and flags?
 ---
 # Feature maps
 
@@ -27,6 +32,29 @@ longer exists (`features`).
 For a module rather than a feature, read the [code map](../docs/CODE-MAP.md): every module, its paths,
 its tests and the command that verifies it.
 
+## The local stack
+
+`./dev up` starts, from `deployments/local/compose.yaml`, PostgreSQL (`127.0.0.1:55432`), Temporal
+(`127.0.0.1:7233`, with its own store) and object storage (`127.0.0.1:8333`). It runs the installer
+(schema 1.0.0, the first tenant, the owner's `missionctl` profile), then the four processes: api
+`127.0.0.1:8700` (the HTTP API and `POST /mcp`), ingress `:8701`, scheduler `:8702` and work `:8703`. A
+port that is taken on a first run is replaced by the next free one, written into
+`deployments/local/.generated/local.env`, which holds every setting. Each process answers
+`GET /healthz` with 200 when ready; its log is `deployments/local/.generated/logs/<process>.log`.
+
+`./dev status` says whether each process answers, which seed api and work read, and which working
+tree holds the stack. A machine has one stack: `./dev up` takes its claim (`stack-claim.md` in the
+ledger) and refuses while another tree holds it; `./dev down` stops it, keeps its volumes and gives the
+claim back; `./dev up --fresh` removes the volumes and the generated files and starts over.
+
+The seed is the catalog of models, schemas and checks that api and work read. `./dev up --seed DIR`
+starts both on a fixture's seed, whose scripted model costs nothing; `./dev restart api` or `work`
+without `--set MC_SEED_DIR=...` returns that process to the release's shipped seed. A manifest run on
+the wrong seed is refused at `check` (a name its catalog lacks), or its stage stops on a fault
+(`SCRIPT_INVALID`, a scripted model with no script for the stage) and waits on a person: `./dev
+watch` shows `wait_detail: fault`, `./dev record RUN_ID --kind fault` says which. Start again with
+`./dev up --seed` on the manifest's own seed.
+
 ## Drive one mission at no cost
 
 The scripted model replaces the vendor model (SD-164), so this costs nothing and is what CI runs:
@@ -43,18 +71,44 @@ The scripted model replaces the vendor model (SD-164), so this costs nothing and
 
 `./dev send` prints the run's id. It checks the manifest, submits it, answers the approval yes with the
 owner's profile (a person's act, on the API only), and starts the run. `./dev evidence` writes
-`.generated/runs/RUN_ID/`: each output reopened and re-hashed, `transcript.md` and `receipt.json`. The
-folder outlives the stack, and `./dev evidence --check .generated/runs/RUN_ID` re-hashes it with no
-stack. The six-stage fixture is `tests/tables/compiler/fixtures/manifests/f1.yaml` on the seed
-`tests/tables/compiler/fixtures/seed_f1`. A paid run needs a vendor seed, the owner's ceiling and a
-transcript beside its receipt (`docs/BUILD.md`, "Paid fixture transcripts"):
+`.generated/runs/RUN_ID/`: each output reopened through `open` by its address and re-hashed against
+the hash its entry records, `transcript.md` and `receipt.json` (units, outputs, recorded usage, and the
+cost when a priced receipt is given). The folder outlives the stack, and
+`./dev evidence --check .generated/runs/RUN_ID` re-hashes it with no stack. The six-stage fixture is
+`tests/tables/compiler/fixtures/manifests/f1.yaml` on the seed `tests/tables/compiler/fixtures/seed_f1`,
+with the inputs `--input topic="agent SDKs" --input scope='{"deep": true, "depth": 3, "vendors":
+["acme", "globex"]}'`.
+
+## A run on a vendor model
+
+Only Deep Agents is built, and its model factory builds two kinds of model body: `kind: scripted`
+(refused by a production installation) and `kind: vendor` with `vendor: openai`. Any other is refused
+`MODEL_KIND_NOT_BUILT`. For a vendor run, copy a fixture's seed and give its `<seed>/model/default@1.yaml` the
+body `{kind: vendor, vendor: openai, model: <an OpenAI model name>}`. Set `OPENAI_API_KEY` in the
+shell's environment (never on a command line), then `./dev up --seed <that folder>` and `./dev send` as
+above. A paid run needs the owner's ceiling, and its transcript beside its receipt (`docs/BUILD.md`,
+"Paid fixture transcripts"):
 `./dev evidence RUN_ID --out DIR --receipt RECEIPT.json --objective "what it proves"`.
 
-The same operations without `./dev`: `missionctl <operation> --<field> VALUE`, with a manifest's path
-last, as the map's last column shows. Its commands are listed in `skills/mission-control/entries.json`.
+## Without `./dev`: missionctl, the API and MCP
+
+`missionctl <operation> --<field> VALUE`, with a manifest's path last, as the map's last column shows.
+Every command also takes `--json`, `--profile <installation>`, `--server` and `--request-id`.
+`missionctl` has no `--help`: its commands with their required flags are listed in
+`skills/mission-control/entries.json`, and every field of every operation is in the registry's
+snapshot `.generated/registry.json` (`request_schema`), which `./dev docs` writes. `missionctl submit`
+cannot pass the `inputs` object; `./dev send` or `POST /v1/acts/submit` can. `approve` is on the API
+only, `POST /v1/acts/approve`; the link `show_approval` returns answers 404 until step 3's sign-in page.
+
 `missionctl` and `./dev` read the profile `<home>/.missionctl/<installation>.json` that `./dev up`
-writes; `--profile <installation>` picks another. Over MCP, the API process serves `POST /mcp` with
-the profile's token as a bearer token.
+writes, the owner's (a person); `--profile <installation>-<name>` picks another. For an agent of its own,
+`./dev agent NAME` mints a delegated agent credential and writes its profile. Over MCP, the API
+process serves `POST /mcp` (Streamable HTTP, one JSON-RPC message a request) with a profile's token as
+its bearer token; its tool list holds the operations the caller's kind may call, and never `approve`.
+
+Mission Control's own rows are read through its operations (`show_run`, `list_units`, `list_entries`,
+`open`, `show_approval`), not through `./dev db`: its tables are scoped to a tenant, and the stack's
+admin login holds no grant on them.
 
 ## Exit codes of the runners
 
@@ -74,6 +128,7 @@ the profile's token as a bearer token.
 | --- | --- |
 | Goal to draft, component discovery | Not built: step 7 (MCB-47, MCB-64, MCB-86) |
 | Knowledge Services | Not built in Mission Control: the seam row of [spine.md](spine.md#knowledge) |
+| Cancelling a run | No operation of the registry yet |
 | Data planes (`./dev planes`, `./dev db`) | Build tooling, not a feature of the product: `tools/dev/planes.toml` |
 | The build protocol (`./dev check`, `accept`, `gate`, `cut`) | In [BUILD](../docs/BUILD.md) and `./dev --help` |
 
