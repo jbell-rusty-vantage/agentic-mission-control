@@ -764,7 +764,8 @@ LOST = "    production: bool  # `MC_PRODUCTION` (SD-164)\n"
 
 def test_ac_13_a_release_cut_after_a_read_loses_a_field(clone: Clone) -> None:
     """AC-13. `./dev cut release 0.1.0` writes the release; after `show_status`'s reply loses a
-    field, `./dev cut release 0.1.1` fails with the `surfaces.reads` line. Proves R-02-24."""
+    field, `./dev cut release 0.1.1` fails with one `surfaces.reads` line for each release before it
+    in `releases/` (0.1.0, and 0.2.0 since the gate of step 2). Proves R-02-24."""
     try:
         first = clone.dev("cut", "release", "0.1.0")
         assert first.returncode == 0, first.stdout + first.stderr
@@ -785,11 +786,18 @@ def test_ac_13_a_release_cut_after_a_read_loses_a_field(clone: Clone) -> None:
         source.write_text(text.replace(LOST, ""), encoding="utf-8", newline="\n")
         second = clone.dev("cut", "release", "0.1.1")
         assert second.returncode == 1, second.stdout + second.stderr
-        line = (
-            "surfaces.reads: releases/0.1.1/registry.json: show_status: the reply lost the field "
-            "production since 0.1.0"
+        released = sorted(
+            folder.name
+            for folder in (clone.path / "releases").iterdir()
+            if folder.is_dir() and folder.name != "0.1.1"
         )
-        assert second.stdout.splitlines() == [line], second.stdout
+        assert "0.1.0" in released
+        lines = [
+            "surfaces.reads: releases/0.1.1/registry.json: show_status: the reply lost the field "
+            f"production since {name}"
+            for name in released
+        ]
+        assert sorted(second.stdout.splitlines()) == lines, second.stdout
     finally:
         clone.run_git("reset", "--quiet", "--hard", "origin/HEAD")
         shipped_folder = "src/mission_control/shipped"
@@ -936,7 +944,7 @@ RUNNER = "tests/enforcers/test_enforcers_fire.py"
 PLANTS = ROOT / "tests" / "enforcers"
 NEEDS_THE_STACK = {"contract"}  # 7.3: the one enforcer whose rules need the stack (AC-5)
 RULES_THAT_NEED_NOTHING = (
-    45  # 7.3's table as written (02's build questions, entry 33), and SD-173's three
+    48  # 7.3's table (02's build questions, entry 33), SD-173's three, and MCB-16's features three
 )
 
 
