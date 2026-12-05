@@ -1,16 +1,16 @@
 ---
 type: Feature Map
-title: "The spine: one mission checked, launched, run and read back"
+title: "The spine: one workflow checked, launched, run and read back"
 description: "A manifest is validated and fitted, checked into a lock, submitted into a sealed plan, approved by a person, started on Temporal, run stage by stage on Deep Agents, followed, and read back with its evidence."
 tags: [mission-control, feature-map, spine]
 questions:
-  - Which operation, module, tables and acceptance file serve each step of a mission?
+  - Which operation, module, tables and acceptance file serve each step of a workflow run?
   - Which operation, module and tables serve submit, approve and start?
   - Where does the code of check, submit, approve, start, show_run, list_entries and open live?
   - Which contract tables does a run write?
   - Where is the knowledge seam with Knowledge Services?
 ---
-# The spine: one mission checked, launched, run and read back
+# The spine: one workflow checked, launched, run and read back
 
 Written by `./dev docs` from `features/spine.toml`, the Operation registry,
 `.sdlc/modules.json` and the contract package's SQL; never edited by hand. `./dev check` fails
@@ -32,7 +32,7 @@ A manifest is validated and fitted, checked into a lock, submitted into a sealed
 | 9 | [One agent session on Deep Agents](#session) | none | Agent unit `src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py`, Session activities `src/mission_control/application/engine/session_activities.py`, Deep Agents `src/mission_control/adapters/providers/deep_agents/`, Provider port `src/mission_control/application/ports/provider_port.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | blob, blob_use, entry, entry_batch, provider_checkpoint, provider_session | `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`, `tests/acceptance/test_07_record.py` | `./dev record RUN_ID --kind model_call` |
 | 10 | [Follow the run](#watch) | `show_run`, `list_units` | Run ledger `src/mission_control/application/engine/run_ledger.py`, Run reads `src/mission_control/application/engine/run_reads.py` | none | `tests/acceptance/test_05_engine.py` | `./dev watch RUN_ID`<br>`missionctl show_run --run-id RUN_ID`<br>`missionctl list_units --run-id RUN_ID` |
 | 11 | [Read the record](#record) | `list_entries`, `open` | Session recorder `src/mission_control/application/record/session_recorder.py`, Entry kinds `src/mission_control/domain/record/entry_kinds.py` | none | `tests/acceptance/test_07_record.py` | `./dev record RUN_ID`<br>`./dev record RUN_ID --kind output_submitted`<br>`missionctl list_entries --run-id RUN_ID`<br>`missionctl open --run-id RUN_ID --address ADDRESS` |
-| 12 | [Keep the run's evidence](#evidence) | none | Session recorder `src/mission_control/application/record/session_recorder.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | none | `tests/acceptance/test_07_record.py` | `./dev evidence RUN_ID`<br>`./dev evidence --check .generated/runs/RUN_ID` |
+| 12 | [Keep the run's evidence](#evidence) | `show_run`, `list_entries`, `open` | Run ledger `src/mission_control/application/engine/run_ledger.py`, Session recorder `src/mission_control/application/record/session_recorder.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | none | `tests/acceptance/test_05_engine.py`, `tests/acceptance/test_07_record.py` | `./dev evidence RUN_ID`<br>`./dev evidence --check .generated/runs/RUN_ID`<br>`missionctl show_run --run-id RUN_ID`<br>`missionctl list_entries --run-id RUN_ID`<br>`missionctl open --run-id RUN_ID --address ADDRESS` |
 | 13 | [Read or withdraw an approval](#approvals) | `show_approval`, `revoke_approval`, `revoke_principal` | Launch gate `src/mission_control/application/launch/launch_gate.py` | approval, audit_row, principal, run, run_journal | `tests/acceptance/test_04_launch.py` | `missionctl show_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_principal --principal-id PRINCIPAL_ID` |
 | – | [Knowledge: what a stage reads from and gives to Knowledge Services](#knowledge) | none | none | none | none | Not built in Mission Control |
 
@@ -149,7 +149,11 @@ Modules: Session recorder (`src/mission_control/application/record/session_recor
 
 Every submitted output reopened and re-hashed, the readable transcript and a receipt (units, outputs, hashes, recorded usage, the priced receipt of a paid run), in one folder that outlives the stack.
 
-Modules: Session recorder (`src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/entry_batch.py` and 3 more; tests `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`); Blob custody (`src/mission_control/application/record/blob_custody.py`, `src/mission_control/application/ports/blob_custody_port.py`, `src/mission_control/adapters/postgres/postgres_blob_custody.py` and 1 more; tests `tests/acceptance/test_07_record.py`).
+- `show_run`, read · agent, person · api, cli, mcp: Show a run's status, result, unit counts by status and wait reason, and its last tick.
+- `list_entries`, read · agent, person · api, cli, mcp: List the entries under an address of a run in position order, with excerpts, one page at a time.
+- `open`, read · agent, person · api, cli, mcp: Open one entry's body by its address, one slice at a time.
+
+Modules: Run ledger (`src/mission_control/application/engine/run_ledger.py`, `src/mission_control/application/ports/run_ledger_port.py`, `src/mission_control/adapters/postgres/postgres_run_ledger.py` and 1 more; tests `tests/acceptance/test_05_engine.py`, `tests/conformance/deep_agents/`); Session recorder (`src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/entry_batch.py` and 3 more; tests `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`); Blob custody (`src/mission_control/application/record/blob_custody.py`, `src/mission_control/application/ports/blob_custody_port.py`, `src/mission_control/adapters/postgres/postgres_blob_custody.py` and 1 more; tests `tests/acceptance/test_07_record.py`).
 
 Tooling: `tools/dev/runs.py`, `tools/record/paid_transcript.py`.
 

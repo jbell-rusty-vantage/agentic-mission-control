@@ -6,15 +6,21 @@ The deterministic half of the evaluation of MCB-16 (the archived design's sectio
 case it scores three things, each a share from 0 to 1:
 
 - route: `./dev search` ranks one of the case's `route` pages within its first five results;
-- reach: each command, path and fact of the case appears in what a new agent reads: every
-  `AGENTS.md` of the tree, `docs/`, `features/`, the help text of `./dev` (`tools/dev/dev_cli.py`'s
-  docstring and every `*_COMMANDS` table) and `skills/mission-control/entries.json`;
-- valid: each `./dev <command>` is a command of ./dev, each `missionctl <operation>` is on the CLI
-  (the registry's snapshot, `.generated/registry.json`, or the newest release's), each path exists.
+- reach: each command, path and fact of the case appears on the pages that answer it, the case's
+  `route` pages, or in the help `./dev` prints (`tools/dev/dev_cli.py`'s docstring, and every
+  `help=` and `description=` of the parsers of `dev_cli.py`, `runs.py` and `stack.py`, and the
+  `*_COMMANDS` tables) or in `skills/mission-control/entries.json`, missionctl's list;
+- valid: each `./dev <command>` is a command of ./dev, each `missionctl <operation>` is on the CLI,
+  and each path exists. Commands and operations are read as the features enforcer reads them
+  (`tools/quality/features.py`), so the bench and the check judge the same registry.
 
 A case's score is the mean of the three; the bench's is the sum over the cases, out of their count.
 The blind agent pass (an agent given only AGENTS.md and the questions, judged by hand) is the other
 half; its record is in the issue's ledger.
+
+Unlike the search's known questions, which run only when the search changes (7.4), this bench runs
+in every `./dev check` (`tests/checks/test_runners_and_maps.py`): it measures the documents, and a
+change to any document an agent reads is what it must see (MCB-16; 02's build questions, entry 70).
 
     python tools/search/bench_operability.py [--root PATH] [--json]
     python tools/search/bench_operability.py --gate      exit 1 when a case or the total falls
@@ -42,73 +48,60 @@ REPOSITORY = HERE.parents[1]
 CASES = HERE / "cases" / "operability.yaml"
 BASELINE = HERE / "cases" / "operability-baseline.json"
 WITHIN = 5
+HELP_SOURCES = ("dev_cli.py", "runs.py", "stack.py")  # the parsers of ./dev, in tools/dev/
 sys.path.insert(0, str(HERE))
+sys.path.append(str(REPOSITORY / "tools" / "quality"))  # appended: see tools/quality/_launch.py
 import search  # noqa: E402 (tools/search is not a package)
+from features import read_dev_commands_at, read_registry_at  # noqa: E402
 
 
-def read_corpus(root: Path) -> str:
-    """What a new agent reads before code, as one lower-case text."""
-    parts: list[str] = []
-    guides = [
-        p
-        for p in root.rglob("AGENTS.md")
-        if not set(p.relative_to(root).parts)
-        & {".git", ".venv", "node_modules", "tests", ".generated"}
-    ]
-    for folder in ("docs", "features"):
-        if (root / folder).is_dir():
-            guides += sorted((root / folder).rglob("*.md"))
-    parts += [path.read_text(encoding="utf-8", errors="replace") for path in sorted(set(guides))]
-    parts.append(read_dev_help(root))
-    entries = root / "skills" / "mission-control" / "entries.json"
-    if entries.is_file():
-        parts.append(entries.read_text(encoding="utf-8"))
-    return " ".join(" ".join(parts).split()).lower()
+def flatten(text: str) -> str:
+    return " ".join(text.split()).lower()
 
 
-def read_dev_help(root: Path) -> str:
-    """`./dev --help` without running it: the module's docstring and its commands' help."""
-    path = root / "tools" / "dev" / "dev_cli.py"
-    if not path.is_file():
-        return ""
-    module = ast.parse(path.read_text(encoding="utf-8"))
-    pieces = [ast.get_docstring(module) or ""]
-    for node in ast.walk(module):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            pieces.append(node.value)
+def read_page(root: Path, page: str) -> str:
+    path = root / page
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def read_help(root: Path) -> str:
+    """What `./dev --help` and each command's `--help` print, read without running them: the
+    docstring of `dev_cli.py`, every `help=` and `description=` text of the three parsers, and
+    the `*_COMMANDS` tables of `dev_cli.py`."""
+    pieces: list[str] = []
+    for name in HELP_SOURCES:
+        path = root / "tools" / "dev" / name
+        if not path.is_file():
+            continue
+        module = ast.parse(path.read_text(encoding="utf-8"))
+        if name == "dev_cli.py":
+            pieces.append(ast.get_docstring(module) or "")
+        for node in ast.walk(module):
+            if isinstance(node, ast.keyword) and node.arg in ("help", "description"):
+                if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                    pieces.append(node.value.value)
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict):
+                if any(
+                    isinstance(t, ast.Name) and t.id.endswith("_COMMANDS") for t in node.targets
+                ):
+                    pieces += [
+                        v.value
+                        for v in node.value.values
+                        if isinstance(v, ast.Constant) and isinstance(v.value, str)
+                    ]
+    pieces.append(read_page(root, "skills/mission-control/entries.json"))
     return "\n".join(pieces)
 
 
-def read_dev_commands(root: Path) -> set[str]:
-    path = root / "tools" / "dev" / "dev_cli.py"
-    module = ast.parse(path.read_text(encoding="utf-8"))
-    names = set()
-    for node in ast.walk(module):
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "add_parser"
-            and node.args
-            and isinstance(node.args[0], ast.Constant)
-        ):
-            names.add(str(node.args[0].value))
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict):
-            if any(isinstance(t, ast.Name) and t.id.endswith("_COMMANDS") for t in node.targets):
-                names |= {str(k.value) for k in node.value.keys if isinstance(k, ast.Constant)}
-    return names
-
-
 def read_cli_operations(root: Path) -> set[str]:
-    snapshot = root / ".generated" / "registry.json"
-    releases = sorted((root / "releases").glob("*/registry.json"))
-    path = snapshot if snapshot.is_file() else (releases[-1] if releases else None)
-    if path is None:
-        return set()
-    entries = json.loads(path.read_text(encoding="utf-8"))["entries"]
-    return {name for name, entry in entries.items() if "cli" in entry["surfaces"]}
+    return {
+        name
+        for name, entry in read_registry_at(root).items()
+        if "cli" in (entry.get("surfaces") or [])  # type: ignore[operator]
+    }
 
 
-def is_valid_command(command: str, dev: set[str], cli: set[str]) -> bool:
+def is_valid_command(command: str, dev: frozenset[str], cli: set[str]) -> bool:
     words = command.split()
     if words[0] == "./dev":
         return len(words) > 1 and words[1] in dev
@@ -118,12 +111,13 @@ def is_valid_command(command: str, dev: set[str], cli: set[str]) -> bool:
 
 
 def score_case(
-    root: Path, case: dict[str, Any], corpus: str, dev: set[str], cli: set[str]
+    root: Path, case: dict[str, Any], help_text: str, dev: frozenset[str], cli: set[str]
 ) -> dict[str, Any]:
-    ranked = [doc.path for doc in search.find(root, case["words"], WITHIN, use_index=False)]
+    ranked = [doc.path for doc in search.find(root, case["words"], WITHIN)]
     routed = any(path in case["route"] for path in ranked)
+    readable = flatten(" ".join([help_text, *(read_page(root, p) for p in case["route"])]))
     items = [*case["commands"], *case["paths"], *case["facts"]]
-    missing = [item for item in items if item.lower() not in corpus]
+    missing = [item for item in items if flatten(item) not in readable]
     invalid = [c for c in case["commands"] if not is_valid_command(c, dev, cli)]
     invalid += [p for p in case["paths"] if not (root / p).exists()]
     checks = len(case["commands"]) + len(case["paths"])
@@ -146,11 +140,11 @@ def run(root: Path) -> dict[str, Any]:
     """Score every case. The search ranks without the specifications: `DEV_SPECS_DIR` is unset for
     the run and given back after, so a caller's environment is as it was."""
     cases = yaml.safe_load(CASES.read_text(encoding="utf-8"))["cases"]
-    corpus = read_corpus(root)
-    dev, cli = read_dev_commands(root), read_cli_operations(root)
+    help_text = read_help(root)
+    dev, cli = read_dev_commands_at(root), read_cli_operations(root)
     specifications = os.environ.pop("DEV_SPECS_DIR", None)
     try:
-        records = [score_case(root, case, corpus, dev, cli) for case in cases]
+        records = [score_case(root, case, help_text, dev, cli) for case in cases]
     finally:
         if specifications is not None:
             os.environ["DEV_SPECS_DIR"] = specifications

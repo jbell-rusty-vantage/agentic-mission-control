@@ -5,7 +5,9 @@ each part's words, its operations, its modules, the contract functions it calls 
 commands that drive it. Everything else a row shows is generated, so that it cannot drift from
 the code:
 
-- from the Operation registry (`.generated/registry.json`): who may call each operation, on which
+- from the Operation registry, as `./dev docs` composes it from the code (the snapshot it also
+  writes to `.generated/registry.json`, which the features enforcer reads): who may call each
+  operation, on which
   surfaces, whether it is person only, its summary, and its `missionctl` form (01, 5.8 and 9.3:
   `missionctl <operation> --<field> V`, the document field given as a path);
 - from `.sdlc/modules.json` (the code map's source): each module's home, the first of its paths,
@@ -73,10 +75,6 @@ def find_tables(routines: Mapping[str, tuple[set[str], set[str]]], name: str) ->
     return tables
 
 
-def read_table_names(root: Path) -> set[str]:
-    return {path.stem for path in (root / CONTRACT / "tables").glob("*.sql")}
-
-
 def read_modules(root: Path) -> dict[str, dict[str, Any]]:
     entries = json.loads((root / MODULES).read_text(encoding="utf-8"))
     return {entry["name"]: entry for entry in entries}
@@ -141,12 +139,15 @@ def render_part(
         if function not in routines:
             raise FeatureMapError(f"part {key}: the contract function {function} does not exist")
     tables = sorted(set().union(*(find_tables(routines, f) for f in part["functions"])))
+    for table in tables:
+        if not (root / CONTRACT / "tables" / f"{table}.sql").is_file():
+            raise FeatureMapError(f"part {key}: the table {table} has no file in tables/")
     tests = sorted({acceptance_file(root, modules[name]["specification"]) for name in names})
     examples = part.get("examples", {})
     forms = [missionctl_form(name, registry[name], examples) for name in part["operations"]]
     commands = [*part["dev"], *(form for form in forms if form)]
     commands += [
-        f"POST /v1/acts/{name}"
+        f"POST /v1/{'reads' if registry[name]['mode'] == 'read' else 'acts'}/{name}"
         for name, form in zip(part["operations"], forms, strict=True)
         if form is None
     ]
@@ -191,7 +192,6 @@ def render_map(
 ) -> str:
     modules = read_modules(root)
     routines = read_contract(root)
-    tables = read_table_names(root)
     stem = Path(path).stem
     lines = [
         "---",
@@ -239,10 +239,6 @@ def render_map(
             "",
             seam["what"],
         ]
-    written = set().union(*(find_tables(routines, name) for name in routines))
-    unknown = sorted(written - tables)
-    if unknown:
-        raise FeatureMapError(f"the contract writes tables with no file in tables/: {unknown}")
     return "\n".join(lines) + "\n"
 
 

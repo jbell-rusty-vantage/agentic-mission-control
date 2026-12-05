@@ -1,5 +1,5 @@
 # Mission Control
-General runtime that admits missions, schedules them on Temporal and runs bounded agent cognition through provider lanes, Deep Agents first, for AI Engineer and Biotech.
+General runtime that checks, seals and runs workflows on Temporal, a person approving each launch, and runs bounded agent cognition through providers, Deep Agents first, for AI Engineer and Biotech.
 
 ## Read before editing
 - Report against the owner goal (Deep Agents workflow and agent configuration). Current direction, from 2026-11-29: the build to the specifications, issue by issue (`MCB-n`), in place on `main`, by frontier models only. Start at [BUILD](docs/BUILD.md); the earlier programs' documents are provenance. An owner decision is read with `./dev why FV-D<n>`.
@@ -22,13 +22,13 @@ Each issue adds the tests and enforcers its specification names, since the old s
 - Temporal alone schedules missions; Deep Agents is bounded operation cognition; reducers own lifecycle and settlement → `imports.workflow` (workflow sources import no application or provider I/O), then review.
 - Accepted command, delivered signal and applied effect are distinct; execution completion is not mission acceptance → review.
 - Domain imports no database, Temporal, FastAPI or provider SDK; adapters implement application ports; bootstrap wires them; one distribution in `src/mission_control`, no `app/` kernel → `imports.layer`, `imports.driver`, `imports.provider` (02, 7.3), then review.
-- Common SQL lives only in `packages/mission-control-db-contract`, mode `production_common`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → `sql.string`, `sql.setting`, `imports.contract` (02, 7.3), then review.
+- Common SQL lives only in `packages/mission-control-db-contract`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → `sql.string`, `sql.setting`, `imports.contract` (02, 7.3), then review.
 - Never invent provider bindings, schemas, grants or model routes → review (the kernel names no application binding).
 - Database variables: 01's four processes and the installer read one address per login, `MC_DATABASE_URL_<LOGIN>` (and `MC_DATABASE_URL_ADMIN`, the installer only), through `bootstrap/process_settings.py` alone, with the prefix `MC_` and no alias; `./dev up` writes them into `deployments/local/.generated/local.env`. → review (the settings check was deleted by 02, 17.3).
 - Data planes are reached by name: `--plane` always, read-only by default, schema changes only through the contract package's `mc-db-contract` (a schema cut) or the owning installer, `aieng-graph` (`4773dc72`) never → the `./dev db` refusals (the planes check was deleted by 02, 17.3).
 - Destructive migrations, volume deletion, deployment and paid calls only on an accepted packet's disposable targets within its budget; take a recoverable checkpoint before broad cleanup → `./dev db` refuses protected and retired planes, the contract package's `install` refuses another version, the installers gate identity, then review.
 - Local disposable proof is not a live installation; runtime claims need real local PostgreSQL and Temporal. Report implemented, tested, integrated and qualified apart, and checks as passed, failed, blocked or unrun; documentation releases no gate → review.
-- Commit when an issue's work is complete and verified; push at gate release and session end (owner rule 2026-10-27) → review.
+- Commit when an issue's work is complete and verified; push `main` after each closed issue, never with force ([BUILD](docs/BUILD.md)) → review.
 
 ## Directives
 The directives this repository owns and what holds each, from `directives.toml` (02, 5.1 and A7). Written by `./dev docs`; `./dev check directives` fails when it is not the table.

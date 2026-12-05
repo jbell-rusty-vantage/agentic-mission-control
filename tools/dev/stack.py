@@ -40,7 +40,9 @@ that finds one taken takes the next free one and writes it into `local.env`, whi
 (John's ruling, 2026-11-29). After the services, `./dev up` runs the installer
 (`mission_control.bootstrap.install`, 01's 7.9) and then starts the four processes of 01's 7.8. The
 processes are found by their command line, so neither `./dev up` nor `./dev restart` writes a file
-for them but each one's log, `deployments/local/.generated/logs/<process>.log`, appended; `--fresh`
+to find them by. Each writes the process's log, `deployments/local/.generated/logs/<process>.log`,
+appended, and the seed folder it reads into `.generated/processes.json`, which `./dev status`
+shows and `./dev down` removes (MCB-16; 02's build questions, entry 71); `--fresh`
 also removes the owner's `missionctl` profile, whose credential the removed key signed. Runs in the
 repository's environment (`uv run`): it needs psycopg, temporalio, botocore and the contract
 package. Exit codes: 0 done, 1 failed (the line names what), 2 usage or not up, 3 not ready.
@@ -833,6 +835,7 @@ def down() -> int:
         stop_process(process)
     if (find_generated_folder(ROOT) / "local.env").is_file():
         compose("down")
+    (find_generated_folder(ROOT) / PROCESSES_FILE).unlink(missing_ok=True)
     give_back_claim()
     say("the local stack is down; its volumes stay (./dev up --fresh removes them)")
     return 0
@@ -934,8 +937,13 @@ def main(argv: list[str] | None = None) -> int:
         prog="./dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="verb", required=True)
-    p_up = sub.add_parser("up", help="start the local stack, run the installer, start the"
-                          " four processes")  # fmt: skip
+    raw = argparse.RawDescriptionHelpFormatter
+    p_up = sub.add_parser(
+        "up", help="start the local stack, run the installer, start the four processes",
+        description="Examples:\n  ./dev up\n"
+        "  ./dev up --seed tests/tables/compiler/fixtures/seed_f0   (the scripted model, $0)",
+        formatter_class=raw,
+    )  # fmt: skip
     p_up.add_argument("--fresh", action="store_true", help="remove the volumes and the files first")
     p_up.add_argument(
         "--seed",
@@ -944,11 +952,25 @@ def main(argv: list[str] | None = None) -> int:
         help="start api and work on this seed folder (MC_SEED_DIR), e.g."
         " tests/tables/compiler/fixtures/seed_f0 for the scripted model",
     )
-    sub.add_parser("down", help="stop the local stack; the volumes stay")
-    p_restart = sub.add_parser("restart", help="start one process again")
+    sub.add_parser(
+        "down", help="stop the local stack; the volumes stay",
+        description="Example: ./dev down   (./dev up starts it again with its data)",
+    )  # fmt: skip
+    p_restart = sub.add_parser(
+        "restart", help="start one process again",
+        description="Examples:\n  ./dev restart work\n"
+        "  ./dev restart api --set MC_SEED_DIR=tests/tables/compiler/fixtures/seed_f0\n"
+        "Without --set MC_SEED_DIR the process reads the release's shipped seed, unless the"
+        " shell sets MC_SEED_DIR.",
+        formatter_class=raw,
+    )  # fmt: skip
     p_restart.add_argument("process", choices=sorted(PROCESSES))
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
-    p_agent = sub.add_parser("agent", help="mint an agent's credential and missionctl profile")
+    p_agent = sub.add_parser(
+        "agent", help="mint an agent's credential and missionctl profile",
+        description="Example: ./dev agent coordinator   then  ./dev record RUN_ID --profile"
+        " belllabs-local-coordinator, or its token as the bearer token of POST /mcp",
+    )  # fmt: skip
     p_agent.add_argument("name", help="the agent's name, such as coordinator")
     sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
     sub.add_parser("claim", help="take the claim for a walk, waiting while another holds it")

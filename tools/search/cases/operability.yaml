@@ -13,6 +13,16 @@
 # Rules (as the retrieval bench's): never tune a case to pass; a failing item names a gap of the
 # documents or the tools, mended there; the baseline moves only with a change that explains it.
 # `heldout` cases are paraphrases that judge, never guide, a change.
+#
+# From the design's section 3 (re-verified 2026-12-04): Q1 → Q1, Q2, Q3; Q2 → Q10; Q3 → Q11; Q4 → its
+# runners, in Q2–Q7; Q5 → Q12; Q6 → Q13; Q7 (the Selection Workspace, deleted) → Q14; Q8 (schema
+# workspaces) and Q10 (the Agent Server) are deleted code, named under "Not mapped yet" in
+# features/README.md; Q9 → Q15; Q11 → Q6, Q7, Q8; new: Q4 and Q5 (drive a workflow run), Q9.
+#
+# Known gaps (baseline of 2026-12-04, route 0): Q1, Q8 and Q15 route only to AGENTS.md or
+# docs/BUILD.md, which have no front matter of questions, and the canon's rows outrank them; Q5 and
+# Q12 lose to canon rows of the same words. Each is answered on its pages (reach 1); the search
+# ranking of guides against canon rows is 02's (7.4), not mended here.
 cases:
 - id: Q1
   partition: screening

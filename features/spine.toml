@@ -1,4 +1,4 @@
-# The source of features/spine.md: the parts of the spine, in the order one mission goes through them.
+# The source of features/spine.md: the parts of the spine, in the order one workflow run goes through them.
 # `./dev docs` writes the map from this file, the Operation registry (.generated/registry.json),
 # .sdlc/modules.json and the contract package's SQL; `./dev check` fails while the map is stale
 # (shells.generated) or names an operation, a command or a path that no longer exists (features).
@@ -7,9 +7,9 @@
 # Everything else in a row is generated: who may call it and where, its module's home, the
 # specification's acceptance file, and the `missionctl` form of the operation.
 
-title = "The spine: one mission checked, launched, run and read back"
+title = "The spine: one workflow checked, launched, run and read back"
 questions = [
-  "Which operation, module, tables and acceptance file serve each step of a mission?",
+  "Which operation, module, tables and acceptance file serve each step of a workflow run?",
   "Which operation, module and tables serve submit, approve and start?",
   "Where does the code of check, submit, approve, start, show_run, list_entries and open live?",
   "Which contract tables does a run write?",
@@ -125,7 +125,7 @@ dev = ["./dev record RUN_ID", "./dev record RUN_ID --kind output_submitted"]
 key = "evidence"
 title = "Keep the run's evidence"
 what = "Every submitted output reopened and re-hashed, the readable transcript and a receipt (units, outputs, hashes, recorded usage, the priced receipt of a paid run), in one folder that outlives the stack."
-operations = []
+operations = ["show_run", "list_entries", "open"]
 modules = ["Session recorder", "Blob custody"]
 functions = []
 dev = ["./dev evidence RUN_ID", "./dev evidence --check .generated/runs/RUN_ID"]

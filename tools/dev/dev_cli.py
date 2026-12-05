@@ -22,7 +22,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
                                        --seed: api and work on a seed folder (the scripted model)
   ./dev restart PROCESS [--set K=V]    one process of the stack again, with settings of its own
   ./dev agent NAME                     an agent's credential and missionctl profile (MCP, the API)
-  ./dev send MANIFEST [--input N=V]... check, submit, approve as the owner and start one mission
+  ./dev send MANIFEST [--input N=V]... check, submit, approve as the owner, start a run
   ./dev watch RUN_ID [--timeout S]     follow a run to its end, one JSON line per change
   ./dev record RUN_ID [--kind K]...    a run's record entries: kind, address, state, body hash
   ./dev evidence RUN_ID [--out DIR] | --check DIR
@@ -41,7 +41,7 @@ Exit codes: 0 ok, 1 a check failed (for a run: a refusal, or a run that did not 
 accepted), 2 usage error or a check that could not run, 3 the environment is not ready (the stack
 does not answer), 4 refused by policy (`./dev db`).
 
-Drive one scripted mission at no cost, start to end (features/spine.md maps every step):
+Drive one scripted workflow run at no cost, start to end (features/spine.md maps every step):
   ./dev up --seed tests/tables/compiler/fixtures/seed_f0
   ./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"
   ./dev watch RUN_ID          then   ./dev evidence RUN_ID
@@ -79,7 +79,6 @@ PLANES = ROOT / "tools" / "dev" / "planes.py"
 ENTRYPOINTS = ["AGENTS.md", "docs/BUILD.md", "docs/HANDOFF.md"]
 STACK = ROOT / "tools" / "dev" / "stack.py"
 RUNS = ROOT / "tools" / "dev" / "runs.py"
-GENERATED = ROOT / "deployments" / "local" / ".generated"
 CLAIM = "stack-claim.md"
 CUT_RELEASE = ROOT / "tools" / "dev" / "cut_release.py"
 STACK_COMMANDS = {
@@ -163,10 +162,23 @@ def status() -> int:
     return 0
 
 
+def find_generated() -> Path:
+    """The stack's generated files: they belong to the working tree that has `main` checked out
+    (7.4; the contract package's `find_stack_tree`, which needs the environment), so `./dev
+    status` in a `wt/<issue>` worktree reads the main tree's. This tree's, when Git names none."""
+    tree = ROOT
+    for block in read_git("worktree", "list", "--porcelain").split("\n\n"):
+        lines = block.splitlines()
+        if "branch refs/heads/main" in lines and lines and lines[0].startswith("worktree "):
+            tree = Path(lines[0].removeprefix("worktree "))
+            break
+    return tree / "deployments" / "local" / ".generated"
+
+
 def read_stack() -> dict[str, object]:
     """The local stack, with the standard library only: whether `./dev up` has written its
     settings, each process's health answer, the API's address and who holds the claim."""
-    local_env = GENERATED / "local.env"
+    local_env = find_generated() / "local.env"
     if not local_env.is_file():
         return {"up": False, "settings": None, "processes": {}, "api": None, "claim": read_claim()}
     settings = {}
@@ -180,8 +192,12 @@ def read_stack() -> dict[str, object]:
     }
     return {
         "up": all(state == "up" for state in processes.values()),
-        "seed": read_seeds(),
-        "settings": local_env.relative_to(ROOT).as_posix(),
+        "seed": {name: seed for name, seed in read_seeds().items() if processes[name] == "up"},
+        "settings": (
+            local_env.relative_to(ROOT).as_posix()
+            if local_env.is_relative_to(ROOT)
+            else local_env.as_posix()
+        ),
         "processes": processes,
         "api": settings.get("MC_API_URL"),
         "installation": settings.get("MC_INSTALLATION"),
@@ -193,7 +209,7 @@ def read_seeds() -> dict[str, str]:
     """The seed folder api and work read, as `./dev up --seed` or `./dev restart` started them
     (stack.py's `processes.json`): "shipped" is the release's own seed, whose scripted model has
     no script for a fixture's stages."""
-    path = GENERATED / "processes.json"
+    path = find_generated() / "processes.json"
     try:
         held = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     except ValueError:
@@ -206,7 +222,7 @@ def answers(bind: str) -> bool:
     if not bind:
         return False
     try:
-        with urllib.request.urlopen(f"http://{bind}/healthz", timeout=1) as reply:
+        with urllib.request.urlopen(f"http://{bind}/healthz", timeout=2) as reply:
             return bool(reply.status == 200)
     except (urllib.error.URLError, OSError, ValueError):
         return False
@@ -225,7 +241,7 @@ def read_claim() -> str | None:
     for line in claim.read_text(encoding="utf-8").splitlines():
         if line.startswith("Working tree: "):
             return line.removeprefix("Working tree: ").strip()
-    return "unnamed"
+    return None  # a claim still being written names no tree yet (stack.py's read_claim)
 
 
 # ------------------------------------------------------------------------------------- doctor

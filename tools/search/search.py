@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Search the Mission Control documents and the rows of the canon (`./dev search`; 02, 7.4).
 
-Corpus (relative to the repository root, or to --root), as 02's 7.4 lists it: every Markdown file
+Corpus (relative to the repository root, or to --root), as 02's 7.4 lists it and, since MCB-16, the
+feature maps (02's build questions, entry 67): every Markdown file
 of `docs/` (the code map `docs/CODE-MAP.md` and the handoff page `docs/HANDOFF.md` among them),
 every Markdown file of `features/` (the feature maps; MCB-16), every `AGENTS.md` of the tree (the
 root guide among them; fixtures and environments are not read),

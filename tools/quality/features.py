@@ -11,8 +11,9 @@ and each relative link.
   `/v1/reads/<operation>` names one the registry does not hold.
 - `command`: `./dev <command>` names a command `./dev` does not have.
 - `path`: a path the map names, in code or as a relative link, is not in the tree. A path with a
-  placeholder (`RUN_ID`, `<id>`, `*`, `{`), an absolute or home path, an address, and
-  `.generated/`'s untracked files are not read.
+  placeholder (`RUN_ID`: a segment in capitals with no file suffix; `<id>`, `*`, `{`), an absolute
+  or home path, an address, and any path through a `.generated/` folder (untracked files a clean
+  clone has not written) are not read.
 
 The registry is the tree's `.generated/registry.json` (`./dev docs --snapshot` writes it), else the
 newest `releases/<release>/registry.json`; `./dev`'s commands are read from the tree's
@@ -43,18 +44,29 @@ GLOBAL_FLAGS = frozenset({"--json", "--profile", "--server", "--request-id"})
 SPAN = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 ROUTE = re.compile(r"/v1/(?:acts|reads)/([a-z_]+)")
-PLACEHOLDER = re.compile(r"(^|/)[A-Z][A-Z0-9_]*(/|$|\.)|[<>*{}]|\.\.\.")
+# A placeholder is a segment in capitals with no file suffix (`RUN_ID`, not `BUILD.md`), or a
+# word with `<`, `*`, `{` or `...`.
+PLACEHOLDER = re.compile(r"(^|/)[A-Z][A-Z0-9_]*(/|$)|[<>*{}]|\.\.\.")
+# `.generated/`, anywhere in a path: untracked files a clean clone has not written yet.
+GENERATED = re.compile(r"(^|/)\.generated/")
 FILE_LIKE = re.compile(r"^[\w.-]+(/[\w.@-]*)+$")
 
 
+def release_order(path: Path) -> list[object]:
+    """A release folder's name as numbers, so that 0.2.10 follows 0.2.9."""
+    return [int(x) if x.isdigit() else x for x in re.split(r"[.-]", path.parent.name)]
+
+
 def read_registry(tree: Tree) -> dict[str, dict[str, object]]:
-    """The registry's entries: the tree's snapshot, its newest release, or this repository's."""
-    for root in (tree.root, REPOSITORY):
+    return read_registry_at(tree.root)
+
+
+def read_registry_at(first: Path) -> dict[str, dict[str, object]]:
+    """The registry's entries: the root's snapshot, its newest release, or this repository's.
+    Also the operability bench's reader (tools/search/bench_operability.py)."""
+    for root in (first, REPOSITORY):
         candidates = [root / SNAPSHOT]
-        releases = sorted(
-            (root / "releases").glob("*/registry.json"),
-            key=lambda p: [int(x) if x.isdigit() else x for x in re.split(r"[.-]", p.parent.name)],
-        )
+        releases = sorted((root / "releases").glob("*/registry.json"), key=release_order)
         candidates += reversed(releases)
         for path in candidates:
             if path.is_file():
@@ -69,8 +81,13 @@ def read_registry(tree: Tree) -> dict[str, dict[str, object]]:
 
 
 def read_dev_commands(tree: Tree) -> frozenset[str]:
-    """`./dev`'s commands, read from the source of `dev_cli.py` without running it."""
-    path = tree.root / CLI if (tree.root / CLI).is_file() else REPOSITORY / CLI
+    return read_dev_commands_at(tree.root)
+
+
+def read_dev_commands_at(root: Path) -> frozenset[str]:
+    """`./dev`'s commands, read from the source of `dev_cli.py` without running it. Also the
+    operability bench's reader."""
+    path = root / CLI if (root / CLI).is_file() else REPOSITORY / CLI
     module = ast.parse(path.read_text(encoding="utf-8"))
     names: set[str] = set()
     for node in ast.walk(module):
@@ -117,7 +134,9 @@ def split_words(piece: str) -> list[str]:
 
 
 def is_checked_path(word: str) -> bool:
-    if word.startswith(("/", "./", "~", "http:", "https:", "#", "-", ".generated/")) or "=" in word:
+    if word.startswith(("/", "./", "~", "http:", "https:", "#", "-")) or "=" in word:
+        return False
+    if GENERATED.search(word):
         return False
     return bool(FILE_LIKE.match(word)) and not PLACEHOLDER.search(word)
 

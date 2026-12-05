@@ -1,10 +1,10 @@
 ---
 type: Guide
 title: "Feature maps: where a feature lives, and how to drive it"
-description: "The index of Mission Control's feature maps, and how to operate Mission Control from ./dev: the local stack and its seed, driving a mission, its evidence, an agent's credential over MCP, a vendor run, the exit codes, and what is not mapped yet."
+description: "The index of Mission Control's feature maps, and how to operate Mission Control from ./dev: the local stack and its seed, driving a workflow run, its evidence, an agent's credential over MCP, a vendor run, the exit codes, and what is not mapped yet."
 tags: [mission-control, feature-map, dev, runners, stack]
 questions:
-  - How do I drive a mission end to end and read its outputs?
+  - How do I drive a workflow run end to end and read its outputs?
   - How do I send, watch and record a run with ./dev?
   - How do I keep the evidence of a run, its transcript and receipt?
   - Where does a feature live?
@@ -27,7 +27,7 @@ longer exists (`features`).
 
 | Map | What it maps |
 | --- | --- |
-| [spine.md](spine.md) | One mission checked, launched, run and read back: the spine of steps 1 and 2 |
+| [spine.md](spine.md) | One workflow checked, launched, run and read back: the spine of steps 1 and 2 |
 
 For a module rather than a feature, read the [code map](../docs/CODE-MAP.md): every module, its paths,
 its tests and the command that verifies it.
@@ -49,15 +49,17 @@ claim back; `./dev up --fresh` removes the volumes and the generated files and s
 
 The seed is the catalog of models, schemas and checks that api and work read. `./dev up --seed DIR`
 starts both on a fixture's seed, whose scripted model costs nothing; `./dev restart api` or `work`
-without `--set MC_SEED_DIR=...` returns that process to the release's shipped seed. A manifest run on
+without `--set MC_SEED_DIR=...` returns that process to the release's shipped seed (unless your shell
+sets `MC_SEED_DIR`, which every process started from it inherits). A manifest run on
 the wrong seed is refused at `check` (a name its catalog lacks), or its stage stops on a fault
 (`SCRIPT_INVALID`, a scripted model with no script for the stage) and waits on a person: `./dev
 watch` shows `wait_detail: fault`, `./dev record RUN_ID --kind fault` says which. Start again with
 `./dev up --seed` on the manifest's own seed.
 
-## Drive one mission at no cost
+## Drive one workflow run at no cost
 
-The scripted model replaces the vendor model (SD-164), so this costs nothing and is what CI runs:
+The scripted model replaces the vendor model (SD-164), so this costs nothing; CI's acceptance job
+drives these commands on every release candidate and every night (`.github/workflows/ci.yml`):
 
 ```text
 ./dev up --seed tests/tables/compiler/fixtures/seed_f0
@@ -115,12 +117,15 @@ admin login holds no grant on them.
 | Exit | `./dev` (every command) | For `send`, `watch`, `record`, `evidence` |
 | --- | --- | --- |
 | 0 | done | `watch`: the run ended completed and accepted |
-| 1 | a check failed | a refusal; a run that ended otherwise or still runs at `--timeout`; evidence whose bytes disagree |
-| 2 | usage, or a check that could not run | usage |
-| 3 | the environment is not ready | the stack does not answer, or no profile |
+| 1 | a check failed; for `up`, `down`, `restart` and `agent`, what failed (the stack not up, another tree's claim), named on its line | a refusal; a run that ended otherwise or still runs at `--timeout`; evidence whose bytes disagree |
+| 2 | usage, or a check that could not run | usage, such as an `--input` without `=` |
+| 3 | the environment is not ready (`./dev setup` has not run, no Docker for `./dev up`) | the stack does not answer, no profile, or no registry snapshot |
 | 4 | refused by policy (`./dev db`) | not used |
 
-`missionctl` keeps its own: 0 a reply, 1 a refusal to mend, 3 `UNAUTHENTICATED`.
+`missionctl` keeps its own, from the kind of a refusal's code (the registry's `codes`): 0 a reply, 1 a
+refusal to mend (`fixable`), 3 one a person must act on (`needs_person`, such as `UNAUTHENTICATED`,
+`APPROVAL_REQUIRED`, `BODY_LOST`), 4 a passing outage (`SERVICE_UNAVAILABLE`, `STORE_UNAVAILABLE`,
+`WORLD_UNAVAILABLE`), 5 `INTERNAL_ERROR`.
 
 ## Not mapped yet
 
@@ -129,6 +134,7 @@ admin login holds no grant on them.
 | Goal to draft, component discovery | Not built: step 7 (MCB-47, MCB-64, MCB-86) |
 | Knowledge Services | Not built in Mission Control: the seam row of [spine.md](spine.md#knowledge) |
 | Cancelling a run | No operation of the registry yet |
+| Schema-workspace materialization, the LangGraph Agent Server, the Selection Workspace, lanes | Deleted in the refactor (02, 17.3): not in this repository. Read the old code with `git show` ([repository history](../docs/REPOSITORY-HISTORY.md)) |
 | Data planes (`./dev planes`, `./dev db`) | Build tooling, not a feature of the product: `tools/dev/planes.toml` |
 | The build protocol (`./dev check`, `accept`, `gate`, `cut`) | In [BUILD](../docs/BUILD.md) and `./dev --help` |
 

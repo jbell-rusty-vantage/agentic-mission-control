@@ -1,4 +1,4 @@
-"""The run and evidence runners of `./dev` (MCB-16; 02, 7.4): drive one mission on the local stack.
+"""The run and evidence runners of `./dev` (MCB-16): drive one workflow run on the local stack.
 
     ./dev send MANIFEST [--input NAME=VALUE]... [--inputs-file F] [--no-approve] [--profile P]
     ./dev watch RUN_ID [--timeout SECONDS] [--interval SECONDS] [--profile P]
@@ -33,7 +33,6 @@ import argparse
 import datetime as dt
 import hashlib
 import json
-import re
 import subprocess
 import sys
 import time
@@ -56,7 +55,7 @@ from mission_control.adapters.local.missionctl_profile import (  # noqa: E402
     read_profile,
 )
 
-READS = re.compile(r"^(show_|list_)|^(open|fit|validate)$")
+SNAPSHOT = ROOT / ".generated" / "registry.json"  # the registry this tree serves (./dev docs)
 DEFAULT_EVIDENCE = Path(".generated") / "runs"
 RECEIPT = "receipt.json"
 TRANSCRIPT = "transcript.md"
@@ -64,7 +63,16 @@ SUFFIXES = {"application/json": ".json", "text/markdown": ".md", "text/plain": "
 
 
 class Refused(Exception):
-    """An operation's refusal, or a run that breaks a runner's promise: exit 1."""
+    """An operation's refusal, or a run that breaks a runner's promise: exit 1. `codes` holds the
+    refusal's codes, when an operation gave them."""
+
+    def __init__(self, message: str, codes: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.codes = codes
+
+
+class Usage(Exception):
+    """An input the runner cannot read: exit 2, as argparse's own usage errors."""
 
 
 class NotReady(Exception):
@@ -87,6 +95,7 @@ class Client:
 
     def __init__(self, profile: MissionctlProfile) -> None:
         self.profile = profile
+        self.modes = read_modes()
         self.http = httpx.Client(
             base_url=profile.server,
             headers={"Authorization": "Bearer " + profile.token},
@@ -97,7 +106,8 @@ class Client:
     def call(
         self, operation: str, fields: Mapping[str, Any], document: bytes | None = None
     ) -> dict[str, Any]:
-        family = "reads" if READS.search(operation) else "acts"
+        # The route of an operation is its mode's, as the API binder builds it (01, A3).
+        family = "reads" if self.modes.get(operation) == "read" else "acts"
         headers = {"MC-Request-Id": uuid4().hex}
         try:
             if document is None:
@@ -120,7 +130,8 @@ class Client:
         except ValueError:
             raise Refused(f"{operation}: HTTP {response.status_code}, not an envelope") from None
         if response.status_code != 200 or envelope.get("reply") is None:
-            raise Refused(f"{operation} refused: {describe_refusals(envelope)}")
+            codes = tuple(str(item.get("code")) for item in envelope.get("refusals") or [])
+            raise Refused(f"{operation} refused: {describe_refusals(envelope)}", codes)
         reply: dict[str, Any] = envelope["reply"]
         return reply
 
@@ -129,9 +140,18 @@ class Client:
         try:
             return self.call(operation, fields)
         except Refused as error:
-            if operation == "open" and "BODY_LOST" in str(error):
+            if operation == "open" and "BODY_LOST" in error.codes:
                 return {"state": "lost"}
             raise
+
+
+def read_modes() -> dict[str, str]:
+    """Each operation's mode (`read` or `act`), from the registry's snapshot of this tree."""
+    try:
+        entries = json.loads(SNAPSHOT.read_text(encoding="utf-8"))["entries"]
+    except (OSError, ValueError, KeyError):
+        raise NotReady(f"no registry snapshot at {SNAPSHOT}: ./dev docs --snapshot") from None
+    return {name: str(entry["mode"]) for name, entry in entries.items()}
 
 
 def describe_refusals(envelope: Mapping[str, Any]) -> str:
@@ -165,14 +185,17 @@ def read_inputs(pairs: list[str], inputs_file: Path | None) -> dict[str, Any]:
     as JSON is that value, and otherwise the text as given."""
     inputs: dict[str, Any] = {}
     if inputs_file is not None:
-        loaded = json.loads(inputs_file.read_text(encoding="utf-8"))
+        try:
+            loaded = json.loads(inputs_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise Usage(f"--inputs-file {inputs_file}: {error}") from None
         if not isinstance(loaded, dict):
-            raise ValueError(f"{inputs_file} is not a JSON object")
+            raise Usage(f"--inputs-file {inputs_file} is not a JSON object")
         inputs.update(loaded)
     for pair in pairs:
         name, equals, value = pair.partition("=")
         if not equals or not name:
-            raise ValueError(f"--input takes NAME=VALUE, not {pair!r}")
+            raise Usage(f"--input takes NAME=VALUE, not {pair!r}")
         try:
             inputs[name] = json.loads(value)
         except ValueError:
@@ -211,7 +234,8 @@ def send(client: Client, manifest: Path, inputs: dict[str, Any], approve: bool) 
     if not approve or client.profile.kind != "owner":
         sent["next"] = (
             "a person answers the approval (POST /v1/acts/approve with approval_id,"
-            " configuration_hash, plan_hash, renderer_version 1, answer yes), then"
+            f" configuration_hash, plan_hash, renderer_version {plan['renderer_version']},"
+            " answer yes), then"
             f" missionctl start --run-id {seal['run_id']}"
         )
         return sent
@@ -424,6 +448,7 @@ def evidence(
         "provider_cost_usd": None if priced is None else priced.get("recorded_usd"),
         "entries_read": entries,
         "transcript": TRANSCRIPT,
+        "transcript_hash": sha256((folder / TRANSCRIPT).read_bytes()),
     }
     (folder / RECEIPT).write_text(
         json.dumps(written, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
@@ -432,10 +457,25 @@ def evidence(
 
 
 def check_evidence(folder: Path) -> list[str]:
-    """What disagrees between a folder's files and its receipt; empty when all agree."""
-    receipt = json.loads((folder / RECEIPT).read_text(encoding="utf-8"))
-    problems = [] if (folder / TRANSCRIPT).is_file() else [f"{TRANSCRIPT} is missing"]
-    for output in receipt["outputs"]:
+    """What disagrees between a folder's files and its receipt; empty when all agree: each listed
+    output and the transcript re-hashed, and no output the receipt does not list."""
+    try:
+        receipt = json.loads((folder / RECEIPT).read_text(encoding="utf-8"))
+        listed = receipt["outputs"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"{RECEIPT} cannot be read as a receipt: {error}"]
+    transcript = folder / TRANSCRIPT
+    problems = []
+    if not transcript.is_file():
+        problems.append(f"{TRANSCRIPT} is missing")
+    elif sha256(transcript.read_bytes()) != receipt.get("transcript_hash"):
+        problems.append(f"{TRANSCRIPT} does not hash to {receipt.get('transcript_hash')}")
+    files = {output["file"] for output in listed}
+    outputs = folder / "outputs"
+    for path in sorted(outputs.rglob("*") if outputs.is_dir() else []):
+        if path.is_file() and path.relative_to(folder).as_posix() not in files:
+            problems.append(f"{path.relative_to(folder).as_posix()} is not in the receipt")
+    for output in listed:
         path = folder / output["file"]
         if not path.is_file():
             problems.append(f"{output['file']} is missing")
@@ -461,7 +501,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="verb", required=True)
     p_send = sub.add_parser(
         "send",
-        help="check, submit, approve as the owner and start one manifest",
+        help="check, submit, approve as the owner and start one workflow run",
         description="Example (scripted, $0, after ./dev up --seed"
         " tests/tables/compiler/fixtures/seed_f0):\n  ./dev send"
         ' tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"',
@@ -492,7 +532,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_record = sub.add_parser(
         "record",
         help="a run's record entries, paged: kind, address, state, body hash",
-        description="Examples: ./dev record RUN_ID   ./dev record RUN_ID --kind output_submitted",
+        description="Examples:\n  ./dev record RUN_ID\n"
+        "  ./dev record RUN_ID --kind output_submitted",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p_record.add_argument("run_id", type=UUID)
     p_record.add_argument("--kind", action="append", default=[], help="only entries of KIND")
@@ -501,11 +543,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_evidence = sub.add_parser(
         "evidence",
         help="a run's outputs reopened by hash, its transcript and a receipt",
-        description="Examples: ./dev evidence RUN_ID   ./dev evidence RUN_ID --out DIR"
-        " --receipt paid.json   ./dev evidence --check DIR",
+        description="Examples:\n  ./dev evidence RUN_ID\n  ./dev evidence RUN_ID --out DIR"
+        ' --receipt paid.json --objective "what it proves"\n  ./dev evidence --check DIR',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p_evidence.add_argument("run_id", type=UUID, nargs="?")
-    p_evidence.add_argument("--out", type=Path, help=f"default {DEFAULT_EVIDENCE}/RUN_ID")
+    p_evidence.add_argument(
+        "--out", type=Path, help=f"default {DEFAULT_EVIDENCE.as_posix()}/RUN_ID"
+    )
     p_evidence.add_argument(
         "--objective",
         default="What this run proves: not stated.",
@@ -538,17 +583,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.verb == "evidence" and args.run_id is None:
             say("evidence takes RUN_ID, or --check DIR")
             return 2
+        # A send's inputs are read first: a usage error is 2 whether or not the stack answers.
+        inputs = read_inputs(args.input, args.inputs_file) if args.verb == "send" else {}
         client = open_client(args.profile)
         run_id = str(getattr(args, "run_id", "") or "")
         if args.verb == "send":
-            emit(
-                send(
-                    client,
-                    args.manifest,
-                    read_inputs(args.input, args.inputs_file),
-                    not args.no_approve,
-                )
-            )
+            emit(send(client, args.manifest, inputs, not args.no_approve))
             return 0
         if args.verb == "watch":
             return watch(client, run_id, args.timeout, args.interval)
@@ -571,6 +611,9 @@ def main(argv: list[str] | None = None) -> int:
     except NotReady as error:
         say(str(error))
         return 3
+    except Usage as error:
+        say(str(error))
+        return 2
     except (Refused, ValueError, OSError) as error:
         say(str(error))
         return 1

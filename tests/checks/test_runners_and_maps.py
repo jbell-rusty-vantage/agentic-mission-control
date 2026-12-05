@@ -1,23 +1,38 @@
 """Defect: a feature map or a runner of `./dev` says something the code does not do (MCB-16).
 
-The feature map generator refuses a source that names what does not exist and follows the contract's
-calls to the tables a function writes; `./dev evidence --check` finds an output whose bytes changed;
-`./dev send` reads its inputs as the help says; and the operability bench does not fall below its
-baseline, so a change to the documents or the tools that loses an answer shows as a number.
+The feature map generator refuses a source that names what does not exist, follows the contract's
+calls to the tables a function writes, and gives an operation the route of its mode; the features
+enforcer catches each form of a name that is gone and leaves untracked `.generated/` paths alone;
+`./dev evidence --check` finds an output or a transcript whose bytes changed, and an output its
+receipt does not list; `./dev send` reads its inputs as the help says and exits 2 on one it cannot;
+`./dev watch` says why a unit waits; the mends of the blind pass hold; and the operability bench
+does not fall below its baseline, so a change to the documents or the tools that loses an answer
+shows as a number.
 """
 
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-from tools.dev.feature_maps import FeatureMapError, find_tables, read_contract, render_map
-from tools.dev.runs import check_evidence, read_inputs, sha256
+from tools.dev.feature_maps import (
+    FeatureMapError,
+    acceptance_file,
+    find_tables,
+    read_contract,
+    render_map,
+)
+from tools.dev.planes import Registry
+from tools.dev.runs import check_evidence, main, read_inputs, read_waits, sha256
 from tools.search import bench_operability
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = json.loads((ROOT / "releases" / "0.2.0" / "registry.json").read_text("utf-8"))["entries"]
+sys.path.append(str(ROOT / "tools" / "quality"))  # appended: see tools/quality/_launch.py
+from _enforcer import enforcer_command  # noqa: E402
 
 
 def source(**part: object) -> dict[str, object]:
@@ -48,6 +63,11 @@ def test_a_map_of_what_is_gone_is_refused(part: dict[str, object], refusal: str)
         render_map(source(**part), REGISTRY, ROOT, "features/t.md")
 
 
+def test_a_specification_with_no_acceptance_file_is_refused() -> None:
+    with pytest.raises(FeatureMapError, match="test_99_nothing.py of 99-nothing does not exist"):
+        acceptance_file(ROOT, "99-nothing")
+
+
 def test_tables_follow_the_functions_a_function_calls() -> None:
     routines = read_contract(ROOT)
     # start_run writes run and unit itself, and launch_decision through internal/decide_launch.
@@ -66,6 +86,12 @@ def test_a_map_row_is_generated_from_the_registry_and_the_code_map() -> None:
     assert "person (person only) · api:" in text
 
 
+def test_an_operation_off_the_cli_takes_the_route_of_its_mode() -> None:
+    api_only = {**REGISTRY, "show_run": {**REGISTRY["show_run"], "surfaces": ["api"]}}
+    text = render_map(source(operations=["show_run"]), api_only, ROOT, "x.md")
+    assert "`POST /v1/reads/show_run`" in text and "/v1/acts/show_run" not in text
+
+
 def test_a_field_takes_the_sources_example_where_a_name_would_mislead() -> None:
     fit = {"operations": ["fit"], "examples": {"stage": "/workflow/stages/scan"}}
     assert "`missionctl fit --stage /workflow/stages/scan MANIFEST`" in render_map(
@@ -73,21 +99,67 @@ def test_a_field_takes_the_sources_example_where_a_name_would_mislead() -> None:
     )
 
 
-def test_evidence_check_finds_an_output_whose_bytes_changed(tmp_path: Path) -> None:
-    (tmp_path / "outputs" / "scan").mkdir(parents=True)
-    (tmp_path / "outputs" / "scan" / "sdks.json").write_bytes(b'{"sdk_count": 0}')
-    (tmp_path / "transcript.md").write_text("# Run transcript\n", encoding="utf-8")
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("`missionctl fit --nonsense 1 MANIFEST`", "features.operation"),  # a flag of no field
+        ("`POST /v1/acts/launch_now`", "features.operation"),  # a route the registry lacks
+        ("[the map](nowhere.md)", "features.path"),  # a link
+        ("`docs/NOWHERE.md`", "features.path"),  # a file in capitals is a path, not a placeholder
+        ("`deployments/local/.generated/local.env` and `.generated/runs/RUN_ID`", None),
+        ("`./dev send f0.yaml` and `missionctl show_run --run-id RUN_ID --json`", None),
+    ],
+)
+def test_the_features_enforcer_reads_every_form(
+    tmp_path: Path, line: str, expected: str | None
+) -> None:
+    (tmp_path / "features").mkdir()
+    (tmp_path / "features" / "map.md").write_text(f"# A map\n\n{line}\n", encoding="utf-8")
+    done = subprocess.run(
+        enforcer_command("features", "--root", str(tmp_path)),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if expected is None:
+        assert done.returncode == 0, done.stdout + done.stderr
+    else:
+        assert done.returncode == 1 and done.stdout.startswith(expected), done.stdout
+
+
+def write_evidence(folder: Path) -> dict[str, object]:
+    (folder / "outputs" / "scan").mkdir(parents=True)
+    (folder / "outputs" / "scan" / "sdks.json").write_bytes(b'{"sdk_count": 0}')
+    (folder / "transcript.md").write_text("# Run transcript\n", encoding="utf-8")
     receipt = {
         "outputs": [
             {"file": "outputs/scan/sdks.json", "recorded_hash": sha256(b'{"sdk_count": 0}')}
-        ]
+        ],
+        "transcript_hash": sha256((folder / "transcript.md").read_bytes()),
     }
-    (tmp_path / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+    (folder / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+    return receipt
+
+
+def test_evidence_check_finds_an_output_whose_bytes_changed(tmp_path: Path) -> None:
+    receipt = write_evidence(tmp_path)
     assert check_evidence(tmp_path) == []
     (tmp_path / "outputs" / "scan" / "sdks.json").write_bytes(b'{"sdk_count": 1}')
-    assert check_evidence(tmp_path) == [
-        f"outputs/scan/sdks.json does not hash to {receipt['outputs'][0]['recorded_hash']}"
-    ]
+    hashed = receipt["outputs"][0]["recorded_hash"]  # type: ignore[index]
+    assert check_evidence(tmp_path) == [f"outputs/scan/sdks.json does not hash to {hashed}"]
+
+
+def test_evidence_check_finds_a_changed_transcript_an_unlisted_output_and_no_receipt(
+    tmp_path: Path,
+) -> None:
+    write_evidence(tmp_path)
+    (tmp_path / "transcript.md").write_text("# Another transcript\n", encoding="utf-8")
+    (tmp_path / "outputs" / "scan" / "planted.json").write_bytes(b"{}")
+    problems = check_evidence(tmp_path)
+    assert any(p.startswith("transcript.md does not hash to") for p in problems)
+    assert "outputs/scan/planted.json is not in the receipt" in problems
+    (tmp_path / "receipt.json").write_text("{}", encoding="utf-8")
+    assert check_evidence(tmp_path)[0].startswith("receipt.json cannot be read as a receipt")
 
 
 def test_send_reads_inputs_as_json_when_they_parse(tmp_path: Path) -> None:
@@ -95,8 +167,51 @@ def test_send_reads_inputs_as_json_when_they_parse(tmp_path: Path) -> None:
     given.write_text('{"topic": "from the file", "depth": 1}', encoding="utf-8")
     inputs = read_inputs(["topic=agent SDKs", 'scope={"deep": true}'], given)
     assert inputs == {"topic": "agent SDKs", "depth": 1, "scope": {"deep": True}}
-    with pytest.raises(ValueError, match="NAME=VALUE"):
-        read_inputs(["no-equals-sign"], None)
+
+
+def test_send_exits_2_on_an_input_it_cannot_read(tmp_path: Path) -> None:
+    manifest = str(tmp_path / "m.yaml")
+    assert main(["send", manifest, "--input", "no-equals-sign"]) == 2
+    (tmp_path / "list.json").write_text("[1]", encoding="utf-8")
+    assert main(["send", manifest, "--inputs-file", str(tmp_path / "list.json")]) == 2
+
+
+def test_watch_says_why_a_unit_waits() -> None:
+    units = [
+        {"address": "scan", "status": "waiting", "wait_reason": "person", "wait_detail": "fault",
+         "reason": None},
+        {"address": "summarize", "status": "accepted", "wait_reason": None, "wait_detail": None,
+         "reason": None},
+    ]  # fmt: skip
+
+    class Fake:
+        def read(self, operation: str, fields: dict[str, object]) -> dict[str, object]:
+            assert operation == "list_units"
+            return {"units": units, "next": None}
+
+    assert read_waits(Fake(), "run") == [  # type: ignore[arg-type]
+        {"address": "scan", "status": "waiting", "wait_reason": "person", "wait_detail": "fault",
+         "reason": None}
+    ]  # fmt: skip
+
+
+def test_the_mends_of_the_blind_pass_hold() -> None:
+    planes = Registry(path=ROOT / "tools" / "dev" / "planes.toml", data={})
+    assert planes.repo_root == ROOT  # the registry is two folders down, not one
+    swept = subprocess.run(
+        [
+            sys.executable,
+            "-X",
+            "utf8",
+            str(ROOT / "tools" / "dev" / "dev_cli.py"),
+            "sweep",
+            "--help",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert swept.returncode == 0 and "./dev sweep step-0" in swept.stdout
 
 
 def test_the_operability_bench_holds_its_baseline() -> None:

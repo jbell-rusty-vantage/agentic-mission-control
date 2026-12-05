@@ -1,9 +1,15 @@
 ---
 name: belllabs-method
-description: How work is done in this repository, end to end - the documentation surfaces (OKF knowledge, GLOSSARY and ADRs, program ledgers, AGENTS.md, provider supplements, skills), canonical versus working documents, the session loop, and which skill runs each phase (interview, domain model, architecture projection, research, prototype, spec, tickets, TDD, review, PR, documentation, retro). Use at the start of a session in platform/agentic-mission-control, when deciding where a decision, answer, plan, research note or explanation belongs, before starting an interview, spec, sprint, prototype or research, at session close, or when asked how we work.
+description: PROVENANCE (pre-rebuild; see docs/BUILD.md). How work was done in this repository, end to end - the documentation surfaces (OKF knowledge, GLOSSARY and ADRs, program ledgers, AGENTS.md, provider supplements, skills), canonical versus working documents, the session loop, and which skill runs each phase (interview, domain model, architecture projection, research, prototype, spec, tickets, TDD, review, PR, documentation, retro). Use at the start of a session in platform/agentic-mission-control, when deciding where a decision, answer, plan, research note or explanation belongs, before starting an interview, spec, sprint, prototype or research, at session close, or when asked how we work.
 ---
 
 # The BellLabs method (Mission Control)
+
+> **Provenance, not current (MCB-16, 2026-12-04).** This skill describes the method before the
+> rebuild of 2026-11-29: `docs/knowledge/`, `GLOSSARY.md`, `docs/adr/`, `docs/agents/` and
+> `docs/tools/` are gone. How work is done now: `docs/BUILD.md`; where a module or a feature lives:
+> `docs/CODE-MAP.md` and `features/`; the words and the reasons: `./dev search` and `./dev why`.
+> Whether to delete or rewrite it is the owner's ruling (02, 17.3).
 
 Matt Pocock's engineering flow, the Open Knowledge Format bundle under `docs/knowledge/` and the
 compiled index in `AGENTS.md` are one system here. This skill is the map of that system: what runs

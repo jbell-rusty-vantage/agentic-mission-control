@@ -1,9 +1,15 @@
 ---
 name: sdlc-docs
-description: Find, keep true and measure a BellLabs repository's documentation. Use when looking up a fact about a codebase, after changing code a concept explains, when writing a concept, research note or retrieval fixture, when regenerating AGENTS.md or module guides, or when running a truth pass on a codebase.
+description: PROVENANCE (pre-rebuild; see docs/BUILD.md and features/). Find, keep true and measure a BellLabs repository's documentation. Use when looking up a fact about a codebase, after changing code a concept explains, when writing a concept, research note or retrieval fixture, when regenerating AGENTS.md or module guides, or when running a truth pass on a codebase.
 ---
 
 # sdlc-docs
+
+> **Provenance, not current (MCB-16, 2026-12-04).** This skill describes the method before the
+> rebuild of 2026-11-29: `docs/knowledge/`, `GLOSSARY.md`, `docs/adr/`, `docs/agents/` and
+> `docs/tools/` are gone. How work is done now: `docs/BUILD.md`; where a module or a feature lives:
+> `docs/CODE-MAP.md` and `features/`; the words and the reasons: `./dev search` and `./dev why`.
+> Whether to delete or rewrite it is the owner's ruling (02, 17.3).
 
 Agents are the primary developers here. A fact is useful only if an agent with no context reaches the
 correct, current version in one or two hops, so documentation work is navigation work. This skill is

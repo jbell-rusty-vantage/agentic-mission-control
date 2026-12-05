@@ -104,6 +104,15 @@ jobs:
         run: uv run --no-sync pytest -q tests/acceptance/test_03_manifest_and_compiler.py::test_f1_check_through_missionctl
       - name: F1 launch, F0 start and Temporal recovery
         run: uv run --no-sync pytest -q tests/acceptance/launch_start_walks.py
+      - name: The runners drive scripted F0 and keep its evidence (features/README.md; MCB-16)
+        run: |
+          ./dev up --seed tests/tables/compiler/fixtures/seed_f0
+          ./dev status
+          run=$(./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs" | jq -r .run_id)
+          ./dev watch "$run" --timeout 180
+          ./dev record "$run" --kind output_submitted
+          ./dev evidence "$run" --objective "CI: the runners drive scripted F0"
+          ./dev evidence --check ".generated/runs/$run"
       - name: Stack logs
         if: failure()
         run: docker compose --file deployments/local/compose.yaml --project-name mission-control-local logs --no-color --tail 200 || true
