@@ -18,6 +18,8 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev gate STEP --issue MCB-N        the step gate (A10): six lines; exit 3 while its review waits
   ./dev docs [--check] [--snapshot]    the generated documents, and the registry's snapshot
   ./dev disposable up|status|proof|down  isolated scripted recovery in a dedicated clone
+  ./dev context MCB-N                  an issue's goal, acceptance and governing answers
+  ./dev aieng profile|temporal|db|artifact  AI Engineer's cloud targets, read-only
   ./dev up [--fresh] [--seed DIR] | down
                                        the local stack (deployments/local/compose.yaml), installed;
                                        --seed: api and work on a seed folder (the scripted model)
@@ -393,6 +395,9 @@ def main() -> int:
         " outcome. Example: ./dev accept 04-launch",
     )
     p_accept.add_argument("key", help="all, or one of: " + ", ".join(keys))
+    context = sub.add_parser("context", help="read an issue, its acceptance and governing answers")
+    context.add_argument("issue", help="MCB-n or OVE-n, from DEV_SPECS_DIR")
+    sub.add_parser("aieng", help="inspect the AI Engineer cloud profile", add_help=False)
     p_review = sub.add_parser(
         "review",
         help="write the review briefs of a major commit into the ledger (A9, step 2)",
@@ -453,6 +458,8 @@ def main() -> int:
         add_help=False,
     )
     argv = sys.argv[1:]
+    if argv and argv[0] == "aieng":
+        return run_in_environment([str(STACK.with_name("aieng_cloud.py")), *argv[1:]])
     if argv and argv[0] == "disposable":
         return run_in_environment([str(STACK.with_name("disposable_stack.py")), *argv[1:]])
     if argv and argv[0] in STACK_COMMANDS:
@@ -484,6 +491,11 @@ def main() -> int:
     if args.command is None:
         parser.print_help()
         return 2
+    if args.command == "context":
+        script = STACK.with_name("issue_context.py")
+        return subprocess.run(
+            [sys.executable, "-X", "utf8", str(script), args.issue], check=False
+        ).returncode
     if args.command == "status":
         return status()
     if args.command == "doctor":
