@@ -93,6 +93,8 @@ The first recovery proof killed the work process after scan's first model reply 
 The bytes returned by `missionctl open` matched the submitted SDK report's SHA-256,
 `66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc`.
 
+### Release evidence for the nine qualified Deep Agents cells
+
 The release table qualifies nine Deep Agents 0.7.43 cells. Each has a
 [recorded session](../tests/conformance/deep_agents/) and
 [release evidence](../src/mission_control/domain/search/table_data/evidence/deep_agents/).

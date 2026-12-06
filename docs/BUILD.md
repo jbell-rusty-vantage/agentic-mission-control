@@ -191,6 +191,13 @@ decide whether the work is complete.
    the time.
 4. Before a paid or remote call, run the readiness probe.
 
+## Run the unit tests and type checks
+
+Run `./dev check` in the configured clone for the unit tables, repository checks, enforcers and their
+planted violations. `./dev check types` runs the strict mypy enforcer on its own. Both commands
+return zero on success. For integration evidence, use the feature maps' runners or
+`./dev disposable` ([features/README.md](../features/README.md)).
+
 ## When a session stops
 
 Write a handoff in `.ledger/<your side>/build/handoffs/`, in the shape of `.ledger/HANDOFF-TEMPLATE.md`: where
