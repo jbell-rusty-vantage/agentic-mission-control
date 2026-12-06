@@ -66,7 +66,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         prog="./dev disposable",
         description="In a fresh independent clone with Docker and pinned dependencies, run "
-        "./dev disposable up, status, proof, then down. Read features/README.md for what it proves.",
+        "./dev disposable up, status, proof, then down. features/README.md says what it proves.",
     )
     parser.add_argument("action", choices=ACTIONS)
     try:

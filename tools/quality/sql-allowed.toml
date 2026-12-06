@@ -44,6 +44,11 @@ reason = "./dev db opens read-only sessions on a named plane and refuses a state
 specification = "no section asks for it: ruling 19 keeps ./dev db (02's BUILD-QUESTIONS entry 6); 17.3 deletes only the planes check; entry 43 is before John (docs/HANDOFF.md, For John 1)"
 
 [[allowed]]
+path = "tools/dev/aieng_cloud.py"
+reason = "./dev aieng db and artifact read AI Engineer's own database (the plane aieng-db), not Mission Control's, through the read-only sessions of tools/dev/planes.py: two fixed reads, its release and one artifact's registration"
+specification = "no section asks for it: the same standing as tools/dev/planes.py's row (./dev db, 02's BUILD-QUESTIONS entry 6); asked for by John in the 2026-12-03 maintenance sprint"
+
+[[allowed]]
 path = "tests/acceptance/launch_sql_parity.py"
 reason = "AC-12 binds the owner to the fixture tenant and prepares the stored approval states for parity with the pure rules."
 specification = "04-launch section 18"

@@ -13,7 +13,217 @@
 # places waits with step 2 and owner "none", and the gate of step 2 (MCB-14) rules on each: placed or deleted.
 
 [[waiting]]
-path = ".agents"
+path = ".agents/error-solutions/python-inline-async-def.yaml"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/error-solutions/temporal-postgres-port-bind.yaml"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/architecture-projection"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/ask-matt"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/claude-code-headless"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/codebase-design"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/code-review"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/codex-exec"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/coding-cli-jobs"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/cursor-agent-headless"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/diagnosing-bugs"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/domain-modeling"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/excalidraw-diagram"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/grilling"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/grill-me"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/grill-with-answers"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/grill-with-docs"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/handoff"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/implement"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/implement-spec"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/improve-codebase-architecture"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/langchain-agent-experiments"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/langchain-agent-monitoring"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/langchain-agent-tracing"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/langchain-build-agent"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/langchain-eval-engineering"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/langchain-managed-deep-agents"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/pr"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/prototype"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/provider-research"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/research"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/retro"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/setup-matt-pocock-skills"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/tdd"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/teach"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/to-questionnaire"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/to-spec"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/to-tickets"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/triage"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/wait-what"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/wayfinder"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/wizard"
+step = 14
+owner = "02"
+
+[[waiting]]
+path = ".agents/skills/writing-for-agents"
 step = 14
 owner = "02"
 
