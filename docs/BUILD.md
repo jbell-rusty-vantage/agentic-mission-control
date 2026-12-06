@@ -40,19 +40,34 @@ Full acceptance runs nightly and on release candidates. Before a step gate, push
 
 1. **Refactor in place, on `main`.** Today's code is reshaped where it stands into what the specification
    says. No folder of old code, no rewrite beside it, no branch for an issue. A second session at the same time
-   works in a Git worktree on `wt/<issue>` and lands by a fast-forward.
+   works in a Git worktree on `wt/<issue>` and lands by a fast-forward (FV-D175; superseded code is deleted,
+   not kept as a legacy copy).
 2. **A working path first, then complete.** Each issue has "Works first" and "Then complete". Commit when it
-   works, hand over, then finish: the refusals and failure paths, the acceptance criteria, the documents.
+   works, hand over, then finish: the refusals and failure paths, the acceptance criteria, the documents
+   (FV-D177).
 3. **Read what you need.** The issue, then the sections it names. When they do not answer: the whole
    specification, then the answers. A section that cannot answer also gets a numbered entry in
    `BUILD-QUESTIONS.md` in its specification's folder.
 4. **Few tests, each earning its place.** One acceptance file for each specification, walked through the real
-   API on real processes, and one table of cases for each pure module.
+   API on real processes, and one table of cases for each pure module (FV-D172).
 5. **At each major commit**: three reviews by agents that did not write the change (clean code, completeness,
-   testing), the documents updated, a handoff written.
+   testing), the documents updated, a handoff written (FV-D148, FV-D172).
 6. **Commits** end with `Refs: MCB-<n>` (or the issue's `OVE-<n>`) and `Decisions:` with the ids behind the
    change, in one trailer block. Push `main` after each closed issue. Never push with force. Deploying, pushing
-   a tag and writing to a remote database are the owner's.
+   a tag and writing to a remote database are the owner's. Every trailer, `Second-pass: skip` and
+   `Co-Authored-By:` among them, goes in that one final block with no blank line inside it; `./dev check
+   commits <range>` refuses a message otherwise:
+
+   ```text
+   Add the disposable stack runner
+
+   Why the change was made, in a sentence or two.
+
+   Refs: MCB-16
+   Decisions: FV-D172, FV-D175
+   Second-pass: skip
+   Co-Authored-By: <model> <noreply@anthropic.com>
+   ```
 
 ## Deep Agents, LangGraph and LangSmith
 

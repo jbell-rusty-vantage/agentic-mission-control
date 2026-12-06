@@ -80,8 +80,8 @@ drives these commands on every release candidate and every night (`.github/workf
 
 `./dev send` prints the run's id. It checks the manifest, submits it, answers the approval yes with the
 owner's profile (a person's act, on the API only), and starts the run. `./dev evidence` writes
-`.generated/runs/RUN_ID/`: each output reopened through `open` by its address and re-hashed against
-the hash its entry records, `transcript.md` and `receipt.json` (units, outputs, recorded usage, and the
+`.generated/runs/RUN_ID/`: each output reopened through `open` by its address and re-hashed (SHA-256,
+`sha256:<hex>`, and its byte count) against the hash and size its entry records, `transcript.md` and `receipt.json` (units, outputs, recorded usage, and the
 cost when a priced receipt is given). The folder outlives the stack, and
 `./dev evidence --check .generated/runs/RUN_ID` re-hashes it with no stack. The six-stage fixture is
 `tests/tables/compiler/fixtures/manifests/f1.yaml` on the seed `tests/tables/compiler/fixtures/seed_f1`,

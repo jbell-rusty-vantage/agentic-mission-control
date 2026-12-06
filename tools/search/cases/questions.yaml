@@ -61,3 +61,7 @@ cases:
 - words: "How do I run the unit tests and type checks?"
   answer: "docs/BUILD.md"
   within: 3
+- words: "should old code be kept in a legacy folder or refactored in place, and which decision says so"
+  answer: "docs/BUILD.md"
+  within: 3
+  contains: ["FV-D175", "No folder of old code"]
