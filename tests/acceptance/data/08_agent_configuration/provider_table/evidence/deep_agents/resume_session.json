@@ -1,0 +1,25 @@
+{
+  "case_set": "tests/conformance/deep_agents/resume_session",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "resume_session",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "ac-2",
+      "input_hash": "sha256:031cc566482c3640e98c5ec290ade162ce4af901e1d316e3d3f316a9bc88e382",
+      "outcome": "passed"
+    },
+    {
+      "name": "ac-3",
+      "input_hash": "sha256:0241657d1728a97ed27242744beded7f6f881150e3c66e6713009498018893b7",
+      "outcome": "passed"
+    },
+    {
+      "name": "record-ac-3",
+      "input_hash": "sha256:344731126b42dee457d97c1308afc3a01aa8f7928528c97011fa812b92df8bc1",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T06:24:51.224011+00:00"
+}

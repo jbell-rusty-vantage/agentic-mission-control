@@ -355,7 +355,7 @@ Read the selected table, compare runnable pins to the catalog and report each pr
 
 - Specification: `06-provider-port-and-deep-agents-adapter`
 - Layer: application
-- Paths: `src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/bootstrap/provider_settings.py`
+- Paths: `src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/application/authoring/hook_routes.py`, `src/mission_control/bootstrap/provider_settings.py`
 - Tests: `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
@@ -469,15 +469,15 @@ The provider port: its six facets and twelve methods, its two exceptions, and th
 - Tests: `tests/conformance/deep_agents/`, `tests/conformance/providers/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
 - Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
 
-## Configuration stand-in
+## Agent configuration
 
-The stand-in for 08's effective agent configuration until step 3: parse the configuration launch sealed for one stage, as a unit reads it
+Check the agent stage against provider capabilities, seal its configuration from the lock, and read its instruction sections and ordered hooks at execution.
 
-- Specification: `06-provider-port-and-deep-agents-adapter`
+- Specification: `08-agent-configuration`
 - Layer: domain
-- Paths: `src/mission_control/domain/agents/configuration_stand_in.py`
-- Tests: `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
-- Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
+- Paths: `src/mission_control/domain/agents/agent_configuration.py`, `src/mission_control/domain/agents/agent_checks.py`, `src/mission_control/domain/agents/hook_rules.py`
+- Tests: `tests/tables/agent_configuration/`, `tests/tables/agent_fragments/`, `tests/tables/hook_rules/`, `tests/acceptance/test_08_agent_configuration.py`
+- Verify: `./dev check`, `./dev accept 08-agent-configuration`
 
 ## Composition stand-in
 

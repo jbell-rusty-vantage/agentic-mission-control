@@ -1,0 +1,21 @@
+{
+  "address": "research",
+  "other_actions": [
+    "observe",
+    "rewrite"
+  ],
+  "dropped": [
+    "hook:watch"
+  ],
+  "expect": {
+    "leaves": [
+      "Stage `research` calls the MCP server `mcp_server:fixture@1` at `127.0.0.1`: tool calls and their arguments are sent there."
+    ],
+    "rules_and_hooks": [
+      "Stage `research`: the hook `hook:protect@1` at `before_file_edit` matching `/protected/*`, refuses: Nothing under /protected/ is written.",
+      "Stage `research`: the hook `hook:protect@1` at `before_file_edit` observes.",
+      "Stage `research`: the hook `hook:protect@1` at `before_file_edit` matching `/protected/*`, rewrites the call.",
+      "Stage `research` drops the hook `hook:watch` that a profile attaches."
+    ]
+  }
+}

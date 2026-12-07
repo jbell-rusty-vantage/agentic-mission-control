@@ -560,3 +560,21 @@ cells:
     proof_state: documented
     at: "2026-11-28"
     detail: "For the hosted Mission Control agent only: its session is run again with the notice as a new message."
+  hook_at_before_session:    {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_session:     {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_prompt:     {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_model:      {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_model:       {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_tool:       {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_tool:        {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_shell:      {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_shell:       {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_mcp:        {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_mcp:         {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_file_edit:  {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_file_edit:   {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_compaction: {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_compaction:  {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_subagent:   {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_subagent:    {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_turn:        {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}

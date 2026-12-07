@@ -1,0 +1,5 @@
+{
+  "change": "remove_model",
+  "ref": null,
+  "expect": "body"
+}

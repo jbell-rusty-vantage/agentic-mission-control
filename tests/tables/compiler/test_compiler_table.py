@@ -81,6 +81,7 @@ import pytest
 from tests.tables.compiler.file_catalog import SeedCatalog
 
 from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR
+from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS
 from mission_control.domain.engine.canonical_json import (
     decode_value,
     encode_value,
@@ -215,9 +216,15 @@ def write_seed(tmp: Path, case: Mapping[str, Any]) -> Path:
     return seed
 
 
+@dataclass(frozen=True)
+class FixtureTable(ProviderTableSlice):
+    routes: Mapping[str, object] = field(default_factory=dict)
+
+
 def read_provider_table(case: Mapping[str, Any]) -> ProviderTableSlice:
     """The Provider table fixture, in the form of 06's files (06, 5.7), as 03's `Cell` reads it: a
     row holds one cell for every capability, and one the fixture leaves out is `absent`."""
+    routes: dict[str, object] = {}
     base = FIXTURES / "provider_table"
     texts: dict[str, str | None] = {
         "capabilities.yaml": (base / "capabilities.yaml").read_text(encoding="utf-8")
@@ -233,6 +240,13 @@ def read_provider_table(case: Mapping[str, Any]) -> ProviderTableSlice:
         if not name.startswith("providers/") or text is None:
             continue
         row = read_yaml(text)
+        for key, changes in (
+            (case.get("provider_cell_changes") or {}).get(row["provider"], {}).items()
+        ):
+            row["cells"].setdefault(key, {}).update(changes)
+        routes.update(
+            {f"{row['provider']}/{key}": cell.get("route") for key, cell in row["cells"].items()}
+        )
         pin = str(row["pin"])
         cells[row["provider"]] = ProviderCells(
             Ref(f"{row['provider']}@{pin}"),
@@ -251,7 +265,7 @@ def read_provider_table(case: Mapping[str, Any]) -> ProviderTableSlice:
             },
         )
     version = hash_bytes(write_canonical({k: v or "" for k, v in texts.items()}))
-    return ProviderTableSlice(str(version), cells)
+    return FixtureTable(str(version), cells, routes=routes)
 
 
 def count_reads(
@@ -328,7 +342,15 @@ def _make_world(
         items=items,
         asked=asked if lock is not None else frozenset(),
         provider_table=ProviderTableSlice(table.version, cells),
-        lookups={},
+        lookups={
+            "hooks_per_provider": {
+                f"{name}/hook_at_{event}": table.routes.get(f"{name}/hook_at_{event}")
+                if isinstance(table, FixtureTable)
+                else None
+                for name in known
+                for event in LIFECYCLE_EVENTS
+            }
+        },
         read_at=WorldRead(RELEASE, read.generation, table.version),
     )
 
@@ -872,6 +894,12 @@ def check_lock(case: Mapping[str, Any], run: CaseRun) -> None:
 
 def check_product(expect: Mapping[str, Any], run: CaseRun) -> None:
     result = run.result
+    if expect.get("read_historical_result"):
+        historical = encode_value(result)
+        del historical["resolved"]["workflow_fields"]
+        restored = decode_value(CompileResult, historical)
+        assert restored.resolved.workflow_fields == {}
+        assert encode_value(restored.graph) == historical["graph"]
     if "lock" in expect:
         assert result.lock is not None
         assert {str(w): str(e.exact) for w, e in result.lock.entries.items()} == expect["lock"]

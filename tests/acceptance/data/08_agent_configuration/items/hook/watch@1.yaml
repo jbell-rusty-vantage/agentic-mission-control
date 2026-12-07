@@ -1,0 +1,2 @@
+ref: "hook:watch@1"
+body: {"events": ["before_compaction"], "action": "observe"}

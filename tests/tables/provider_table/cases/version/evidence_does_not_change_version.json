@@ -1,7 +1,7 @@
 {
   "same_version": true,
   "base_case": "load/every_cell_has_qualified_evidence.json",
-  "expected_version": "sha256:5e910a14e70c09172d94b16d4f5de94bd76a34bb112d8b8f2a1ba3388d15c43c",
+  "expected_version": "sha256:594a6fde6836275983fb209145ae4c25496ceee3170595abe69f9fca4b7d1fb8",
   "provider": "provider:deep_agents",
   "cell": "receive_files",
   "evidence": "evidence/deep_agents/receive_files.json",

@@ -1,0 +1,2 @@
+ref: "agent_profile:ac-proof@1"
+body: {"instructions": ["instruction_part:ac-brief@1"], "settings": {"model": "model:ac-proof@1", "capabilities": ["skill:ac-notes@1", "skill:ac-style@1", "mcp_server:fixture@1"], "hooks": [{"use": "hook:protect@1", "on": "before_file_edit", "match": "/protected/*"}]}}

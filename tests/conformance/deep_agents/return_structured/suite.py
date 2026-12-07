@@ -8,22 +8,23 @@ from unittest.mock import patch
 import yaml
 from tests.acceptance.launch_walk import MANIFESTS
 from tests.acceptance.test_03_manifest_and_compiler import FIXTURES
+from tests.conformance.agent_configuration import catalog_item
 from tests.conformance.deep_agents.case_sets import check_schema, submit
 from tests.conformance.deep_agents.cell_evidence import case_source
 
 from mission_control.adapters.providers.deep_agents.kernel.submit import SubmitMiddleware
+from mission_control.domain.agents.agent_configuration import ConfigOutput
 from mission_control.domain.engine.canonical_json import hash_bytes, write_canonical
 from mission_control.domain.engine.compiler.manifest_types import DeclaredFact
-from mission_control.domain.launch.launch_types import StandInItem, StandInOutput
 
 
 async def verify(fixture, first, exercise):
     name = f"structured_{first}"
-    schema = StandInItem(
+    schema = catalog_item(
         "schema:probe@1",
         {"type": "object", "properties": {"count": {"type": "integer"}}, "required": ["count"]},
     )
-    out = StandInOutput(
+    out = ConfigOutput(
         name,
         "structured",
         "application/json",

@@ -510,6 +510,7 @@ def to_manifest(document: Mapping[str, object]) -> Manifest:
             ),
             fail_fast=_bool(workflow.get("fail_fast")),
             gated_tool_classes=cast(Any, _strs(workflow.get("gated_tool_classes"))),
+            owned={k: v for k, v in workflow.items() if k not in Workflow.__dataclass_fields__},
             purpose="analysis" if purpose == "analysis" else None,
         ),
     )

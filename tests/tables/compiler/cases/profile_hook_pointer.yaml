@@ -1,0 +1,39 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      agent_profile: agent_profile:p@1
+seed_files:
+  agent_profile/p@1.yaml: |
+    ref: agent_profile:p@1
+    body:
+      settings:
+        hooks:
+        - use: hook:guard@1
+          'on': after_model
+          emit: test
+  hook/guard@1.yaml: |
+    ref: hook:guard@1
+    body:
+      events:
+      - after_model
+      action: observe
+expect:
+  outcome: refused
+  refusals:
+  - code: HOOK_INVALID
+    reason: emit_not_built
+    where: /workflow/stages/research

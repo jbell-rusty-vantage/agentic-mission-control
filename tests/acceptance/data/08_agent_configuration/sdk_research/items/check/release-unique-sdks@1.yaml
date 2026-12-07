@@ -1,0 +1,24 @@
+ref: check:release-unique-sdks@1
+body:
+  runner: checks.unique_keys
+  samples:
+    good:
+      sdk_count: 2
+      sdks:
+      - name: a
+        version: '1'
+      - name: b
+        version: '1'
+    bad:
+      sdk_count: 2
+      sdks:
+      - name: a
+        version: '1'
+      - name: a
+        version: '2'
+  params_schema:
+    type: object
+    properties:
+      field:
+        type: string
+    additionalProperties: false

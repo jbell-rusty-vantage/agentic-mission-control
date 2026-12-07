@@ -2,13 +2,13 @@
 
 from tests.conformance.deep_agents.case_sets import input_entry, submit, tool
 
+from mission_control.domain.agents.agent_configuration import ConfigOutput
 from mission_control.domain.engine.canonical_json import hash_bytes
-from mission_control.domain.launch.launch_types import StandInOutput
 
 
 async def verify(fixture, first, exercise):
     name = f"file_{first}"
-    out = StandInOutput(name, "file", "application/octet-stream", False, False, None, ())
+    out = ConfigOutput(name, "file", "application/octet-stream", False, False, None, ())
     source = b"delivered source"
     entry = await input_entry(fixture, "source", source, "file")
     spec, rows, delivery, state = await exercise(

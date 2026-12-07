@@ -1,0 +1,4 @@
+{
+  "raw": "{\"number\":1e999}",
+  "expect": "not_json"
+}

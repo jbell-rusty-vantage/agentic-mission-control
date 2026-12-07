@@ -1,0 +1,32 @@
+{
+  "defaults": {
+    "ref": "hook:policy@1",
+    "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "on": "before_tool",
+    "match": null,
+    "action": "observe",
+    "reason": null,
+    "patch": null,
+    "time_bound_seconds": 30,
+    "required": true,
+    "set_by": "stage"
+  },
+  "hooks": [
+    {
+      "on": "after_tool",
+      "action": "refuse",
+      "reason": "Protected."
+    }
+  ],
+  "at": {
+    "event": "after_tool",
+    "subject": "read",
+    "arguments": {
+      "target": {
+        "name": "old",
+        "unused": 1
+      }
+    }
+  },
+  "defect": "hook:policy@1"
+}

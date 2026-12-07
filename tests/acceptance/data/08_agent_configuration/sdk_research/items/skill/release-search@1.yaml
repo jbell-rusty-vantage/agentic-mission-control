@@ -1,0 +1,14 @@
+ref: skill:release-search@1
+body:
+  files:
+    SKILL.md: '---
+
+      name: release-search
+
+      description: Discover release evidence through a Tavily-style search tool.
+
+      ---
+
+      Search for all three SDKs. Retain the collection identifier for the reading tool.
+
+      '

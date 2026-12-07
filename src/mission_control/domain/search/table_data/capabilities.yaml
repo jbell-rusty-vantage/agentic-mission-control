@@ -1,4 +1,4 @@
-# Specification 06 section 7.8. The lifecycle-event family awaits specification 08.
+# Specification 06 section 7.8.
 capabilities:
   - key: receive_files
     group: into_stage
@@ -280,3 +280,75 @@ capabilities:
   - key: doorbell
     group: wake
     class: guarantee
+  - key: hook_at_before_session
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_session
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_prompt
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_model
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_model
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_tool
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_tool
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_shell
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_shell
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_mcp
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_mcp
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_file_edit
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_file_edit
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_compaction
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_compaction
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_subagent
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_subagent
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_turn
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]

@@ -1,0 +1,35 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      harness_profile: harness_profile:p@1
+seed_files:
+  harness_profile/p@1.yaml: |
+    ref: harness_profile:p@1
+    body:
+      features:
+      - name: middleware
+      settings:
+        provider: provider:other@1
+  provider/other@1.yaml: |
+    ref: provider:other@1
+    body: {}
+expect:
+  outcome: refused
+  refusals:
+  - code: FEATURE_NOT_FOR_PROVIDER
+    reason: null
+    where: /workflow/stages/research/harness_profile

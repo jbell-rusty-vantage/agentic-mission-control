@@ -519,6 +519,7 @@
     "paths": [
       "src/mission_control/application/authoring/fit.py",
       "src/mission_control/application/authoring/provider_source.py",
+      "src/mission_control/application/authoring/hook_routes.py",
       "src/mission_control/bootstrap/provider_settings.py"
     ],
     "purpose": "Read the selected table, compare runnable pins to the catalog and report each provider's fit for a stage.",
@@ -671,13 +672,17 @@
     "verify": ["./dev check", "./dev accept 06-provider-port-and-deep-agents-adapter"]
   },
   {
-    "name": "Configuration stand-in",
-    "specification": "06-provider-port-and-deep-agents-adapter",
+    "name": "Agent configuration",
+    "specification": "08-agent-configuration",
     "layer": "domain",
-    "paths": ["src/mission_control/domain/agents/configuration_stand_in.py"],
-    "purpose": "The stand-in for 08's effective agent configuration until step 3: parse the configuration launch sealed for one stage, as a unit reads it",
-    "tests": ["tests/conformance/deep_agents/", "tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py"],
-    "verify": ["./dev check", "./dev accept 06-provider-port-and-deep-agents-adapter"]
+    "paths": [
+      "src/mission_control/domain/agents/agent_configuration.py",
+      "src/mission_control/domain/agents/agent_checks.py",
+      "src/mission_control/domain/agents/hook_rules.py"
+    ],
+    "purpose": "Check the agent stage against provider capabilities, seal its configuration from the lock, and read its instruction sections and ordered hooks at execution.",
+    "tests": ["tests/tables/agent_configuration/", "tests/tables/agent_fragments/", "tests/tables/hook_rules/", "tests/acceptance/test_08_agent_configuration.py"],
+    "verify": ["./dev check", "./dev accept 08-agent-configuration"]
   },
   {
     "name": "Composition stand-in",

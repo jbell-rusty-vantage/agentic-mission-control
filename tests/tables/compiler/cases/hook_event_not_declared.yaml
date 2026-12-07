@@ -1,0 +1,33 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      hooks:
+      - use: hook:guard@1
+        'on': before_file_edit
+seed_files:
+  hook/guard@1.yaml: |
+    ref: hook:guard@1
+    body:
+      events:
+      - before_model
+      action: observe
+expect:
+  outcome: refused
+  refusals:
+  - code: HOOK_INVALID
+    reason: event_not_declared
+    where: /workflow/stages/research/hooks/0

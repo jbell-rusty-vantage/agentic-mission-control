@@ -1,0 +1,14 @@
+ref: skill:release-archive@1
+body:
+  files:
+    SKILL.md: '---
+
+      name: release-archive
+
+      description: Inspect archived SDK release announcements.
+
+      ---
+
+      Read the archived release bulletin.
+
+      '

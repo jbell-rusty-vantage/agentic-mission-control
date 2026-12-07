@@ -1,0 +1,63 @@
+{
+  "defaults": {
+    "ref": "hook:policy@1",
+    "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "on": "before_tool",
+    "match": null,
+    "action": "observe",
+    "reason": null,
+    "patch": null,
+    "time_bound_seconds": 30,
+    "required": true,
+    "set_by": "stage"
+  },
+  "hooks": [
+    {},
+    {
+      "match": "ignored"
+    },
+    {}
+  ],
+  "at": {
+    "event": "before_tool",
+    "subject": "read",
+    "arguments": {
+      "target": {
+        "name": "old",
+        "unused": 1
+      }
+    }
+  },
+  "expected": {
+    "refused": false,
+    "text": null,
+    "arguments": {
+      "target": {
+        "name": "old",
+        "unused": 1
+      }
+    },
+    "runs": [
+      {
+        "hook": "hook:policy@1",
+        "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event": "before_tool",
+        "outcome": "observed",
+        "index": 0,
+        "reason": null,
+        "before": null,
+        "after": null
+      },
+      {
+        "hook": "hook:policy@1",
+        "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event": "before_tool",
+        "outcome": "observed",
+        "index": 2,
+        "reason": null,
+        "before": null,
+        "after": null
+      }
+    ]
+  }
+}

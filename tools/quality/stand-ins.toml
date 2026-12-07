@@ -57,14 +57,6 @@ stands_in_for = "the acceptance walks of build steps 1 and 2 putting their own i
 specification = "08-agent-configuration"
 ends_at_step = 4
 
-# MCB-8: the agent kind's fragment holds the instruction only, until 08 gives it (O-03-20).
-[[standin]]
-name = "AGENT_FRAGMENT"
-path = "src/mission_control/domain/engine/compiler/registry/agent_fragment.py"
-stands_in_for = "08's schema fragment of the agent kind: at step 2 the instruction only (O-03-20)"
-specification = "03-manifest-and-compiler"
-ends_at_step = 3
-
 # MCB-8: the three standard outputs are text with no checks, until 13 gives their contracts.
 [[standin]]
 name = "AGENT_STANDARD_OUTPUTS"
@@ -72,13 +64,6 @@ path = "src/mission_control/domain/engine/compiler/registry/standard_outputs.py"
 stands_in_for = "13's contracts of the three standard outputs: at step 2 text, with no checks"
 specification = "03-manifest-and-compiler"
 ends_at_step = 4
-
-[[standin]]
-name = "stand_in_for"
-path = "src/mission_control/domain/launch/run_configuration.py"
-stands_in_for = "A stage's effective agent configuration in 06's shape until 06 and 08 take it over"
-specification = "04-launch"
-ends_at_step = 3
 
 [[standin]]
 name = "seal_plan"
@@ -242,13 +227,6 @@ specification = "06-provider-port-and-deep-agents-adapter"
 ends_at_step = 4
 
 [[standin]]
-name = "StandInConfiguration"
-path = "src/mission_control/domain/agents/configuration_stand_in.py"
-stands_in_for = "08's effective agent configuration"
-specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
-
-[[standin]]
 name = "model token source"
 path = "src/mission_control/adapters/providers/deep_agents/kernel/recorder.py"
 stands_in_for = "11's twelve sources and its exact count by section"
@@ -295,4 +273,11 @@ name = "model_factory vendor key"
 path = "src/mission_control/adapters/providers/deep_agents/model_factory.py"
 stands_in_for = "10's resolution of keys"
 specification = "06-provider-port-and-deep-agents-adapter"
+ends_at_step = 3
+
+[[standin]]
+name = "MCB-24 test provider table"
+path = "tests/acceptance/data/08_agent_configuration/provider_table/providers/deep_agents.yaml"
+stands_in_for = "The six MCB-25 qualified cells used to exercise checking and sealing before worker qualification"
+specification = "08-agent-configuration"
 ends_at_step = 3

@@ -1,0 +1,5 @@
+{
+  "pattern": "sdk/*/log",
+  "subject": "sdk/releases/v2/log",
+  "expected": true
+}

@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from tests.conformance.agent_configuration import catalog_item, worker_config
 from tests.conformance.deep_agents.case_sets import submit
 from tests.conformance.deep_agents.driver_record_walk import verify_record_fence
 
@@ -17,9 +18,9 @@ from mission_control.adapters.providers.deep_agents.checkpoint_store import (
 from mission_control.adapters.providers.deep_agents.model_factory import ModelSettings
 from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN
 from mission_control.application.ports.provider_port import Composition, PointHandle
+from mission_control.domain.agents.agent_configuration import ConfigOutput, standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
-from mission_control.domain.launch.launch_types import StageStandIn, StandInItem, StandInOutput
 
 
 async def verify_two_drivers(fixture, session):
@@ -31,17 +32,17 @@ async def verify_two_drivers(fixture, session):
             "kind": "scripted",
             "scripts": {"default": {"replies": [reply], "when_exhausted": "stop"}},
         }
-        output = StandInOutput("result", "text", "text/plain", True, False, None, ())
-        cfg = StageStandIn(
+        output = ConfigOutput("result", "text", "text/plain", True, False, None, ())
+        cfg = worker_config(
             "provider:deep_agents",
-            StandInItem("model:two-drivers@1", model),
+            catalog_item("model:two-drivers@1", model),
             "Return the requested result.",
             (output,),
         )
         plan = SealedPlan(
             fixture.unit.address, fixture.unit.attempt, (), hash_bytes(b"two drivers")
         )
-        composition = Composition(cfg.instruction, (), None, 20000, plan.hash)
+        composition = Composition(standing_text(cfg), (), None, 20000, plan.hash)
         with patch.object(model_factory, "SETTINGS", ModelSettings(hold_dir=directory)):
             spec = await fixture.adapter.materialize(
                 cfg,

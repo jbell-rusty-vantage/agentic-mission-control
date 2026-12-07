@@ -254,9 +254,10 @@ class Compiler:
             return ()
         expand_entries(state)
         written = [ref for ref, _ in collect_named_refs(state)]
+        reached = [*written, *collect_reached_refs(state, written)]
         wanted = [
-            *_list_catalog_needs(state, world, written),
-            *_list_provider_needs(world, written, host),
+            *_list_catalog_needs(world, reached),
+            *_list_provider_needs(world, reached, host),
             *_list_lookup_needs(self.registries, state, world),
         ]
         return tuple(dict.fromkeys(wanted))  # each need once, in the order first asked
@@ -292,9 +293,7 @@ class Compiler:
         return frozenset(o.name for o in self.registries.standard_outputs(kind))
 
 
-def _list_catalog_needs(
-    state: Compilation, world: CompileWorld, written: Sequence[Ref]
-) -> list[WorldNeed]:
+def _list_catalog_needs(world: CompileWorld, written: Sequence[Ref]) -> list[WorldNeed]:
     """In `locked` mode, every exact ref of the lock whose body was not asked for; in `draft`
     mode, every ref written or reached that was not asked, with each called workflow's callees
     until none is new."""
@@ -305,7 +304,7 @@ def _list_catalog_needs(
             if entry.exact not in world.asked
         ]
     asked = world.catalog.resolved if world.catalog is not None else {}
-    refs = [*written, *collect_reached_refs(state, written)]
+    refs = list(written)
     for ref in refs:  # grows as it goes: a callee's callees are read in turn
         for callee in _callees(world, asked.get(ref)):
             if callee not in refs:

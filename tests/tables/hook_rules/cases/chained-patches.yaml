@@ -1,0 +1,95 @@
+{
+  "defaults": {
+    "ref": "hook:policy@1",
+    "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "on": "before_tool",
+    "match": null,
+    "action": "observe",
+    "reason": null,
+    "patch": null,
+    "time_bound_seconds": 30,
+    "required": true,
+    "set_by": "stage"
+  },
+  "hooks": [
+    {
+      "action": "rewrite",
+      "patch": {
+        "target": {
+          "unused": null,
+          "url": "local"
+        }
+      }
+    },
+    {
+      "action": "rewrite",
+      "patch": {
+        "target": {
+          "name": "new"
+        }
+      }
+    }
+  ],
+  "at": {
+    "event": "before_tool",
+    "subject": "read",
+    "arguments": {
+      "target": {
+        "name": "old",
+        "unused": 1
+      }
+    }
+  },
+  "expected": {
+    "refused": false,
+    "text": null,
+    "arguments": {
+      "target": {
+        "name": "new",
+        "url": "local"
+      }
+    },
+    "runs": [
+      {
+        "hook": "hook:policy@1",
+        "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event": "before_tool",
+        "outcome": "rewrote",
+        "index": 0,
+        "reason": null,
+        "before": {
+          "target": {
+            "name": "old",
+            "unused": 1
+          }
+        },
+        "after": {
+          "target": {
+            "name": "old",
+            "url": "local"
+          }
+        }
+      },
+      {
+        "hook": "hook:policy@1",
+        "hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event": "before_tool",
+        "outcome": "rewrote",
+        "index": 1,
+        "reason": null,
+        "before": {
+          "target": {
+            "name": "old",
+            "url": "local"
+          }
+        },
+        "after": {
+          "target": {
+            "name": "new",
+            "url": "local"
+          }
+        }
+      }
+    ]
+  }
+}

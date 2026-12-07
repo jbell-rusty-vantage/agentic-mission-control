@@ -1,0 +1,5 @@
+{
+  "change": "remove_item",
+  "ref": "mcp_server:fixture@1",
+  "expect": "item_missing"
+}

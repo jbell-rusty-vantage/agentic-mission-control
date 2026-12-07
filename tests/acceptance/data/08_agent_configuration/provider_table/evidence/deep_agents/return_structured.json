@@ -1,0 +1,29 @@
+{
+  "case_set": "tests/conformance/deep_agents/return_structured",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "return_structured",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "refusals_valid_value_and_repeated_call",
+      "input_hash": "sha256:f8b5c6482807e286d4ac6d8fec658d284c0d394e0f64dd16e023a34e81046620",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "repeated_activity": {
+      "attempts": [
+        1,
+        2
+      ],
+      "call": "call_1_0",
+      "reply": "recorded",
+      "entry_key": "submission:call_1_0",
+      "output_hash": "sha256:66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc",
+      "validations_on_retry": 0,
+      "output_entries": 1
+    }
+  },
+  "ran_at": "2026-12-03T07:41:20.998017+00:00"
+}

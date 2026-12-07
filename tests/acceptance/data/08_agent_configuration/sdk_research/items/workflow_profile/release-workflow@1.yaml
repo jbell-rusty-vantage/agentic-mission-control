@@ -1,0 +1,4 @@
+ref: workflow_profile:release-workflow@1
+body:
+  settings:
+    transfer.profile: transfer_profile:release-transfer@1

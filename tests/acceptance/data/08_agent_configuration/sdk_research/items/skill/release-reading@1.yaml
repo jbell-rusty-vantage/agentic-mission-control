@@ -1,0 +1,14 @@
+ref: skill:release-reading@1
+body:
+  files:
+    SKILL.md: '---
+
+      name: release-reading
+
+      description: Read source documents through a Firecrawl-style reader.
+
+      ---
+
+      Read the selected release collection and retain the exact source ID and claim from every result.
+
+      '

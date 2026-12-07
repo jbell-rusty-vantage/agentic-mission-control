@@ -6,9 +6,19 @@ from typing import Literal, Protocol, cast
 
 from mission_control.application.authoring.draft_check import Blobs, Submission
 from mission_control.application.authoring.world_reader import CatalogReads
+from mission_control.domain.agents.agent_configuration import (
+    ConfigDefect,
+    build_agent_config,
+    encode_agent_config,
+    follows_lines,
+    plan_lines,
+)
+from mission_control.domain.catalog.catalog_items import MAX_REFS
 from mission_control.domain.engine.canonical_json import Hash
-from mission_control.domain.engine.compiler.compile_types import Address
+from mission_control.domain.engine.compiler.compile_types import Address, CatalogItem
+from mission_control.domain.engine.compiler.manifest_parse import read_manifest
 from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.sealed_plan import InputRef
 from mission_control.domain.launch.launch_types import (
@@ -23,7 +33,6 @@ from mission_control.domain.launch.run_configuration import (
     check_inputs,
     decode_configuration,
     input_bytes,
-    stand_in_for,
 )
 from mission_control.domain.surface.edge_types import CallContext, JsonValue
 from mission_control.domain.surface.edge_types import TenantId as BlobTenant
@@ -49,6 +58,7 @@ class InvalidInputs:
 
 async def prepare_seal(
     out: Submission,
+    manifest: bytes,
     inputs: Mapping[str, JsonValue],
     call: CallContext,
     run_id: RunId,
@@ -74,30 +84,43 @@ async def prepare_seal(
     async def put_json(value: object) -> Hash:
         return await blobs.put(call.tenant, canonical_bytes(value), "application/json")
 
-    models = {}
+    entries = tuple(out.lock.entries.values())
+    refs = tuple(dict.fromkeys(entry.exact for entry in entries))
+    generation = None
+    items: dict[Ref, CatalogItem] = {}
+    for start in range(0, len(refs), MAX_REFS):
+        batch = await catalog.read_items(call.tenant, call.subject, refs[start : start + MAX_REFS])
+        if generation is not None and batch.generation != generation:
+            raise RuntimeError("catalog generation changed between sealed configuration batches")
+        generation = batch.generation
+        items.update(batch.items)
+    for entry in entries:
+        if entry.exact not in items:
+            raise ConfigDefect("item_missing", entry.exact)
+        if items[entry.exact].hash != entry.hash:
+            raise ConfigDefect("hash", entry.exact)
+    stage_hashes: dict[Address, Hash] = {}
+    leaves: list[str] = []
+    rules: list[str] = []
     for address in out.graph.order:
         stage = out.graph.stages[address]
         if stage.kind == "agent":
-            model = stage.environment.values["model"].value
-            if not isinstance(model, str):
-                raise ValueError(f"stage {address} lacks an exact model reference")
-            models[address] = Ref(model)
-    items = await catalog.read_items(
-        call.tenant,
-        call.subject,
-        tuple(sorted(set(models.values()))),
-    )
-    locked = {entry.exact: entry.hash for entry in out.lock.entries.values()}
-    stand_ins: dict[Address, Hash] = {}
-    for address, ref in models.items():
-        item = items.items.get(ref)
-        if item is None or item.hash != locked.get(ref):
-            raise ValueError(f"model {ref} no longer matches the checked lock")
-        stand_ins[address] = await put_json(
-            stand_in_for(out.graph.stages[address], cast(Mapping[str, JsonValue], item.body))
-        )
+            cfg = build_agent_config(stage, out.lock, items)
+            stage_hashes[address] = await blobs.put(
+                call.tenant, encode_agent_config(cfg), "application/json"
+            )
+            lines = plan_lines(cfg, address)
+            leaves.extend(lines.leaves)
+            rules.extend(lines.rules_and_hooks)
+    parsed = read_manifest(manifest)
+    if not isinstance(parsed, ParsedDocument):
+        raise ConfigDefect("body")
+    workflow = cast(Mapping[str, object], parsed.value["workflow"])
+    rules.extend(follows_lines(cast(list[Mapping[str, JsonValue]], workflow.get("follows", []))))
     product = await put_json(out.result)
-    config = build_configuration(out, run_id, product, stand_ins, tuple(input_refs), date, settings)
+    config = build_configuration(
+        out, run_id, product, stage_hashes, tuple(input_refs), date, settings
+    )
     document = await put_json(config)
     previous_hash = await previous_hash_reader()
     previous = (
@@ -105,13 +128,13 @@ async def prepare_seal(
         if previous_hash is not None
         else None
     )
-    plan = render_plan(config, previous, tuple(out.graph.order))
+    plan = render_plan(config, previous, tuple(out.graph.order), tuple(leaves), tuple(rules))
     plan_hash = await put_json(plan)
     hashes = {
         document,
         product,
         plan_hash,
-        *stand_ins.values(),
+        *stage_hashes.values(),
         *(item.hash for item in input_refs),
     }
     return PreparedSeal(config, document, plan_hash, plan, tuple(sorted(hashes)))

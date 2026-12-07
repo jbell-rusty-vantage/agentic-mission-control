@@ -17,6 +17,7 @@ from mission_control.application.authoring.fit import (
     _bounded,
     make_fit,
 )
+from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
@@ -56,6 +57,7 @@ def test_fit_keeps_the_longest_prefix_of_an_oversized_provider_table():
         ("structured", "file", "emulated", "integrated", "ga", True),
         ("text", "inline", "emulated", "qualified", "beta", True),
         ("text", "inline", "native", "qualified", "ga", False),
+        ("text", "inline", "native", "qualified", "ga", "profile"),
     ],
 )
 async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, stability, named):
@@ -84,6 +86,7 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
     )
     compiler = Compiler(registries, CelExpressionEvaluator())
     reader = WorldReader(compiler, SeedCatalog(seed), ProviderTableReader(table))
+    reader.register_lookup("hooks_per_provider", HookRoutes(table))
     input_decl = {"name": "topic", "form": form, "max_bytes": 300}
     if form == "structured":
         input_decl["schema"] = "schema:sdk-list@1"
@@ -94,7 +97,20 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
         "inputs": [{"name": "topic", "from": "inputs.topic", "placement": placement}],
         "outputs": [{"name": "summary", "form": "text", "media_type": "text/plain"}],
     }
-    if named:
+    if named == "profile":
+        directory = seed / "harness_profile"
+        directory.mkdir(exist_ok=True)
+        for name in ("alternative", "deep_agents"):
+            (directory / f"{name}@1.yaml").write_text(
+                yaml.safe_dump(
+                    {
+                        "ref": f"harness_profile:{name}@1",
+                        "body": {"settings": {"provider": f"provider:{name}@0.7.43"}},
+                    }
+                )
+            )
+        stage["harness_profile"] = "harness_profile:deep_agents@1"
+    elif named:
         stage["environment"] = {"provider": "provider:deep_agents@latest"}
     workflow = {
         "key": "compare",
@@ -116,7 +132,11 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
     complete = []
     trimmed = 0
     for line in reply.lines:
-        stage["environment"] = {"provider": line.provider}
+        if named == "profile":
+            name = line.provider.partition(":")[2].partition("@")[0]
+            stage["harness_profile"] = f"harness_profile:{name}@1"
+        else:
+            stage["environment"] = {"provider": line.provider}
         comparison = yaml.safe_dump(manifest).encode()
         changed = await reader.for_draft(comparison, str(TENANT), str(OWNER))
         result = compiler.compile(comparison, changed, "draft")

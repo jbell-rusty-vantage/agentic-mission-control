@@ -1,0 +1,40 @@
+{
+  "case_set": "tests/conformance/deep_agents/instruction_channel",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "instruction_channel",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "scripted",
+      "input_hash": "sha256:1bebab15a3ab99afc673a577514ed12f0cc515540e34840bf559ee0e5dbfa3f3",
+      "outcome": "passed"
+    },
+    {
+      "name": "claude-sonnet-4-6",
+      "input_hash": "sha256:7572a6a1241ca34b870cc235c19e38aa318a49739970f6c1ffa2ae13be96b848",
+      "outcome": "passed"
+    },
+    {
+      "name": "changed_stack",
+      "input_hash": "sha256:11c4a3cfa1ecb03c9f66cbf7a891ff75c999d8eb58af571a3e99d8f4142f514f",
+      "outcome": "passed"
+    },
+    {
+      "name": "changed_tools",
+      "input_hash": "sha256:c5ae2c075dae42b0b006a97b87b6ae4428b90eda4e68a19984390b9d7546b6a6",
+      "outcome": "passed"
+    },
+    {
+      "name": "reserved_model_name",
+      "input_hash": "sha256:be5cd6293f959ae652fe54263fa5938234112bbb10e87ba703958ee94299f387",
+      "outcome": "passed"
+    },
+    {
+      "name": "two_attempts",
+      "input_hash": "sha256:cff85a93758a045b5b6323dc8b55baea50c8005d25f1e9de66c2f18962bed69e",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T06:07:02.484748+00:00"
+}

@@ -20,7 +20,7 @@ from mission_control.adapters.providers.deep_agents.run_context import CURRENT_R
 from mission_control.adapters.providers.deep_agents.script_hold import wait_for_hold
 from mission_control.application.ports.blob_custody_port import BlobTooLarge
 from mission_control.application.ports.provider_port import SubmitAnswer
-from mission_control.domain.agents.configuration_stand_in import StandInConfiguration
+from mission_control.domain.agents.agent_configuration import WorkerConfiguration
 from mission_control.domain.engine.canonical_json import (
     Hash,
     encode_value,
@@ -92,7 +92,7 @@ async def submit_value(
     return result, StoredBody(digest, len(data), media)
 
 
-def submit_tool(cfg: StandInConfiguration) -> StructuredTool:
+def submit_tool(cfg: WorkerConfiguration) -> StructuredTool:
     async def submit_output(output: str, value: object, stated: dict[str, JsonValue]) -> str:
         raise RuntimeError("submission dispatched outside its middleware")
 
@@ -104,7 +104,7 @@ def submit_tool(cfg: StandInConfiguration) -> StructuredTool:
     forms = []
     for output in declared:
         if output.schema is not None:
-            body = cast(Mapping[str, object], encode_value(output.schema.body))
+            body = cast(Mapping[str, object], encode_value(output.schema.document))
             source = Schema(output.schema.ref, hash_canonical(body), body)
             form = ContractResolver().lower_schema(source, subset).document
         else:
@@ -129,7 +129,7 @@ def submit_tool(cfg: StandInConfiguration) -> StructuredTool:
 
 
 class SubmitMiddleware(AgentMiddleware):
-    def __init__(self, cfg: StandInConfiguration) -> None:
+    def __init__(self, cfg: WorkerConfiguration) -> None:
         self.tools = [submit_tool(cfg)]
 
     @hook_config(can_jump_to=["end"])

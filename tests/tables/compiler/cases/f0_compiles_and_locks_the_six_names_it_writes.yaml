@@ -1,6 +1,7 @@
 # F0, the valid manifest of 5.10: nothing refuses and nothing is open; the lock has one entry for
 # each ref as written, each with the exact ref it names now (5.10, "What compile reads in it", 8).
 expect:
+  read_historical_result: true
   outcome: passed
   refusals: []
   open_items: []

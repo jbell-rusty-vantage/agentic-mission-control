@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from mission_control.domain.agents.configuration_stand_in import StandInConfiguration
+from mission_control.domain.agents.agent_configuration import WorkerConfiguration, standing_text
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.unit_wire import SealedPlanRow
 
@@ -16,5 +16,5 @@ class Composition:
     hash: Hash
 
 
-def compose_step_two(config: StandInConfiguration, plan: SealedPlanRow) -> Composition:
-    return Composition(config.instruction, (), None, 20_000, plan.plan_hash)
+def compose_step_two(config: WorkerConfiguration, plan: SealedPlanRow) -> Composition:
+    return Composition(standing_text(config), (), None, 20_000, plan.plan_hash)

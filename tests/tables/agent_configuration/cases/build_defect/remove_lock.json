@@ -1,0 +1,5 @@
+{
+  "change": "remove_lock",
+  "ref": "mcp_server:fixture@1",
+  "expect": "not_in_lock"
+}

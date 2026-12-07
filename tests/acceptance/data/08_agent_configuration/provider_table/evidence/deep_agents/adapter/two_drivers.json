@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/deep_agents/adapter",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "Two drivers",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "Two drivers",
+      "input_hash": "sha256:3b9eac6ed9174ee28947b45d26dc2d910f04ff712ccea297844b3e91627849f0",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-03T07:41:27.148508+00:00"
+}

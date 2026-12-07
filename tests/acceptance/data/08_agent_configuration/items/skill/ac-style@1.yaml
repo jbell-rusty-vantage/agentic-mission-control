@@ -1,0 +1,2 @@
+ref: "skill:ac-style@1"
+body: {"files": {"SKILL.md": "---\nname: ac-style\ndescription: Write a plain Markdown report.\n---\nPut the summary first and the sources last.\n"}}

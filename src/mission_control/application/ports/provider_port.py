@@ -15,8 +15,8 @@ from mission_control.domain.search.provider_table import SessionClass as Session
 
 if TYPE_CHECKING:
     from mission_control.application.record.session_recorder import RecordSink as RecordSink
-    from mission_control.domain.agents.configuration_stand_in import (
-        StandInConfiguration as EffectiveAgentConfig,
+    from mission_control.domain.agents.agent_configuration import (
+        WorkerConfiguration as WorkerConfiguration,
     )
     from mission_control.domain.engine.session_wire import DriveKind, SessionEnd
     from mission_control.domain.engine.unit_wire import UnitRef
@@ -143,7 +143,7 @@ class ProviderPort(Protocol):
 
     async def materialize(
         self,
-        cfg: EffectiveAgentConfig,
+        cfg: WorkerConfiguration,
         comp: Composition,
         sandbox: SandboxRef | None,
         unit: UnitRef,
@@ -157,7 +157,7 @@ class ProviderPort(Protocol):
         self, session: SessionRef, spec: SessionSpec, ctx: DriveContext
     ) -> DriveResult: ...
 
-    def assemble(self, cfg: EffectiveAgentConfig, comp: Composition) -> ProviderRequest: ...
+    def assemble(self, cfg: WorkerConfiguration, comp: Composition) -> ProviderRequest: ...
     async def count(self, request: ProviderRequest) -> TokenCount: ...
     async def keep(
         self, session: SessionRef, spec: SessionSpec, step: LadderStep, block: KeepBlock

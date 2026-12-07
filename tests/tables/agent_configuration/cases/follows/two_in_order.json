@@ -1,0 +1,15 @@
+{
+  "follows": [
+    {
+      "item": "skill:one@latest"
+    },
+    {
+      "item": "skill:two@latest",
+      "min_age_hours": 48
+    }
+  ],
+  "expect": [
+    "The workflow follows `skill:one@latest`: a recurrence takes its newest admitted version once it is 24 hours old.",
+    "The workflow follows `skill:two@latest`: a recurrence takes its newest admitted version once it is 48 hours old."
+  ]
+}

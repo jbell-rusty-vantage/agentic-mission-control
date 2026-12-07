@@ -1,0 +1,4 @@
+{
+  "remove": "set_by",
+  "expect": "shape"
+}

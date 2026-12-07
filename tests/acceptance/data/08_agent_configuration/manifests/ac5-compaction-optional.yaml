@@ -1,0 +1,13 @@
+manifest_version: 1
+workflow:
+  key: ac5-compaction-optional
+  transfer: {profile: "transfer_profile:standard@1"}
+  stages:
+    - key: research
+      kind: agent
+      instruction: "Write a report on what the fixture server says of deep agents."
+      agent_profile: "agent_profile:ac-proof@1"
+      harness_profile: "harness_profile:ac-harness@1"
+      hooks: [{use: "hook:watch@1", on: before_compaction, required: false}]
+      outputs:
+        - {name: report, profile: "contract_profile:report@1"}

@@ -7,6 +7,7 @@ from shutil import copytree
 import pytest
 from tests.tables.compiler.file_catalog import SeedCatalog
 
+from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.authoring.provider_source import (
     read_provider_table,
 )
@@ -33,6 +34,7 @@ async def test_world_for_lock_reads_current_names_and_exact_bodies(tmp_path):
     absent = await providers.read_cells(["provider:unknown"])
     assert absent.cells == {"provider:unknown": None} and not absent.subsets
     reader = WorldReader(compiler, SeedCatalog(seed), providers)
+    reader.register_lookup("hooks_per_provider", HookRoutes(providers.table))
     data = (FILES / "manifests/f0.yaml").read_bytes()
     world = await reader.for_draft(
         data, "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"

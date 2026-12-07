@@ -1,0 +1,26 @@
+ref: schema:release-report@1
+body:
+  document:
+    type: object
+    additionalProperties: false
+    required:
+    - sdks
+    properties:
+      sdks:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+          - name
+          - summary
+          - source_ids
+          properties:
+            name:
+              type: string
+            summary:
+              type: string
+            source_ids:
+              type: array
+              items:
+                type: string

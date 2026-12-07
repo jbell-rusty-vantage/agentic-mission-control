@@ -1,0 +1,14 @@
+ref: skill:release-browser@1
+body:
+  files:
+    SKILL.md: '---
+
+      name: release-browser
+
+      description: Inspect SDK release pages in a browser.
+
+      ---
+
+      Open each release page in the supplied browser and record its title and source ID.
+
+      '

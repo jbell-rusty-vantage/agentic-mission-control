@@ -1,5 +1,6 @@
 """The scripted adapter joined to PostgreSQL checkpoints, the recorder and Blob custody."""
 
+from tests.conformance.agent_configuration import catalog_item, worker_config
 from tests.conformance.deep_agents.record_fixture import real_provider
 
 from mission_control.adapters.providers.conformance.session import verify_scripted_submission
@@ -7,17 +8,17 @@ from mission_control.adapters.providers.deep_agents.checkpoint_store import (
     config_for,
 )
 from mission_control.application.ports.provider_port import Composition
+from mission_control.domain.agents.agent_configuration import ConfigOutput
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
-from mission_control.domain.launch.launch_types import StageStandIn, StandInItem, StandInOutput
 from mission_control.domain.surface.edge_types import TenantId
 
 
 async def run_recorded_submission(env: dict[str, str], unit: UnitRef, session: int) -> dict:
     async with real_provider(env, unit) as fixture:
         output_name = f"conformance_{session}"
-        output = StandInOutput(output_name, "text", "text/plain", True, False, None, ())
+        output = ConfigOutput(output_name, "text", "text/plain", True, False, None, ())
         call = {
             "name": "submit_output",
             "args": {"output": output_name, "value": "one SDK", "stated": {}},
@@ -26,8 +27,8 @@ async def run_recorded_submission(env: dict[str, str], unit: UnitRef, session: i
             "kind": "scripted",
             "scripts": {unit.address: {"replies": [{"tool_calls": [call]}]}},
         }
-        cfg = StageStandIn(
-            "provider:deep_agents", StandInItem("model:default@1", model), "test", (output,)
+        cfg = worker_config(
+            "provider:deep_agents", catalog_item("model:default@1", model), "test", (output,)
         )
         digest = hash_bytes(b"plan")
         ctx = fixture.context(cfg, session)

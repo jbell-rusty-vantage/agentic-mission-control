@@ -27,9 +27,6 @@ from mission_control.domain.launch.launch_types import (
     SealedEngineValues,
     StablePart,
     StageSeal,
-    StageStandIn,
-    StandInItem,
-    StandInOutput,
     Versions,
     WorkflowId,
 )
@@ -58,39 +55,11 @@ def canonical_bytes(value: object) -> bytes:
 hash_of = hash_canonical
 
 
-def _pin(stage: GraphStage, name: str) -> Ref:
+def _exact_ref(stage: GraphStage, name: str) -> Ref:
     value = stage.environment.values[name].value
     if not isinstance(value, str) or "@" not in value or value.endswith("@latest"):
         raise ValueError(f"{stage.address}: expected exact {name} reference")
     return Ref(value)
-
-
-def stand_in_for(stage: GraphStage, model_body: Mapping[str, JsonValue]) -> StageStandIn:
-    provider = _pin(stage, "provider").rsplit("@", 1)[0]
-    instruction = stage.kind_fields["instruction"]
-    if not isinstance(instruction, str):
-        raise ValueError(f"{stage.address}: expected compiled instruction")
-    outputs = tuple(
-        StandInOutput(
-            output.name,
-            output.form,
-            output.media_type,
-            output.required,
-            output.standard,
-            (
-                StandInItem(
-                    output.schema.ref, cast("Mapping[str, JsonValue]", output.schema.document)
-                )
-                if output.schema is not None
-                else None
-            ),
-            tuple(output.facts),
-        )
-        for output in stage.outputs
-    )
-    return StageStandIn(
-        provider, StandInItem(_pin(stage, "model"), model_body), instruction, outputs
-    )
 
 
 def check_inputs(
@@ -115,7 +84,7 @@ def build_configuration(
     submission: Submission,
     run_id: RunId,
     compile_product_hash: Hash,
-    stand_in_hashes: Mapping[Address, Hash],
+    stage_hashes: Mapping[Address, Hash],
     inputs: tuple[InputRef, ...],
     date: str,
     settings: LaunchSettings,
@@ -127,14 +96,14 @@ def build_configuration(
         stage = graph.stages[address]
         setters = {name: setting.set_by for name, setting in stage.environment.values.items()}
         if stage.kind == "agent":
-            ref = _pin(stage, "provider")
+            ref = _exact_ref(stage, "provider")
             key, pin = ref.rsplit("@", 1)
             pins[key] = pin
             stages[address] = StageSeal(
                 stage.kind,
                 ProviderPin(ref, pin),
-                _pin(stage, "model"),
-                stand_in_hashes[address],
+                _exact_ref(stage, "model"),
+                stage_hashes[address],
                 setters,
             )
         else:

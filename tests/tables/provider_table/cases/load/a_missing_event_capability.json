@@ -1,0 +1,17 @@
+{
+  "edits": [
+    {
+      "file": "capabilities.yaml",
+      "replace": [
+        "  - key: hook_at_before_tool\n    group: rules_and_hooks\n    class: guarantee\n    routes: [enforce, observe]\n",
+        ""
+      ]
+    }
+  ],
+  "error": [
+    "INTERNAL_ERROR",
+    "capabilities.yaml",
+    "capabilities.hook_at_before_tool",
+    "cell_mismatch"
+  ]
+}

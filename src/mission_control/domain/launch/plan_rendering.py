@@ -86,6 +86,8 @@ def render_plan(
     config: EffectiveRunConfiguration,
     previous: EffectiveRunConfiguration | None,
     graph_order: tuple[Address, ...],
+    leaves: tuple[str, ...] = (),
+    rules_and_hooks: tuple[str, ...] = (),
 ) -> LaunchPlan:
     known = (
         set(items_of("providers_and_models", previous).values()) if previous is not None else set()
@@ -108,9 +110,9 @@ def render_plan(
         changed_lines(config, previous),
         (),
         tuple(stages),
-        (),
+        leaves,
         (ForecastLine(forecast),) if forecast is not None else (),
-        (),
+        rules_and_hooks,
         (),
         (HashLine(whole, whole[7:19]),),
     )

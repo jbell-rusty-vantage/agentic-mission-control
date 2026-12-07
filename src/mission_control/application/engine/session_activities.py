@@ -32,9 +32,11 @@ from mission_control.application.ports.provider_port import (
 from mission_control.application.ports.run_ledger_port import LedgerRefusal
 from mission_control.application.record.blob_custody import BlobCustody, BlobLost
 from mission_control.application.record.session_recorder import RecordSink, SessionRecorder
-from mission_control.domain.agents.configuration_stand_in import (
-    StandInConfiguration,
-    parse_stand_in,
+from mission_control.domain.agents.agent_configuration import (
+    ConfigInvalid,
+    HistoricalStageConfiguration,
+    WorkerConfiguration,
+    parse_worker_configuration,
 )
 from mission_control.domain.context.composition_stand_in import compose_step_two
 from mission_control.domain.engine.canonical_json import (
@@ -99,17 +101,27 @@ class SessionActivities:
         self.pins = pins
         self.releases = NoReleaseRead()
 
-    async def configuration(self, state: SessionState) -> StandInConfiguration:
+    async def configuration(self, state: SessionState) -> WorkerConfiguration:
         try:
             data = await self.custody.get(TenantId(state.unit.tenant), state.configuration_hash)
         except BlobLost as error:
             raise ProviderRefused("CONFIGURATION_CHANGED", "configuration") from error
         if hash_bytes(data) != state.configuration_hash:
             raise ProviderRefused("CONFIGURATION_CHANGED", "configuration")
-        return parse_stand_in(data)
+        try:
+            cfg = parse_worker_configuration(data)
+            if isinstance(cfg, HistoricalStageConfiguration):
+                row = await self.units.read_plan(state.unit)
+                if row.configuration_hash != state.configuration_hash or (
+                    state.provider is not None and cfg.provider != state.provider
+                ):
+                    raise ConfigInvalid("shape")
+            return cfg
+        except ConfigInvalid as error:
+            raise ProviderRefused("CONFIGURATION_CHANGED", "configuration") from error
 
     async def materialize(
-        self, state: SessionState, cfg: StandInConfiguration
+        self, state: SessionState, cfg: WorkerConfiguration
     ) -> tuple[ProviderPort, SessionSpec, SealedPlan]:
         row = await self.units.read_plan(state.unit)
         if row.plan_hash != state.composition_hash:
@@ -161,7 +173,7 @@ class SessionActivities:
     async def record_start(
         self,
         state: SessionState,
-        cfg: StandInConfiguration,
+        cfg: WorkerConfiguration,
         adapter: ProviderPort,
         spec: SessionSpec,
     ) -> SessionState:

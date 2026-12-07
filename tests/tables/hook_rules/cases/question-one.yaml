@@ -1,0 +1,5 @@
+{
+  "pattern": "sdk?",
+  "subject": "sdk",
+  "expected": false
+}

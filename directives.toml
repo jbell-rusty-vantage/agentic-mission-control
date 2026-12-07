@@ -133,8 +133,6 @@ rule = "A command is accepted once, by its request id, in the database, before t
 paths = [
     "src/mission_control/application/edge/operation_dispatcher.py",
     "src/mission_control/application/engine/run_ledger.py",
-    "src/mission_control/application/engine/session_activities.py",
-    "src/mission_control/application/engine/session_collaborators.py",
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/unit_services.py",
 ]
@@ -151,6 +149,8 @@ waiver = ""
 id = "SD-43"
 rule = "A command is accepted once, by its request id, in the database, before the engine hears of it"
 paths = [
+    "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/session_collaborators.py",
     "src/mission_control/application/engine/__init__.py",
     "src/mission_control/application/engine/run_reads.py",
 ]
@@ -190,6 +190,10 @@ waiver = ""
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
 paths = [
+    "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/ports/provider_port.py",
+    "src/mission_control/application/authoring/hook_routes.py",
     "src/mission_control/application/edge/request_parse.py",
     "src/mission_control/application/edge/request_verifier.py",
 ]
@@ -213,11 +217,8 @@ paths = [
     "src/mission_control/application/ports/__init__.py",
     "src/mission_control/application/ports/faults.py",
     "src/mission_control/application/engine/run_ledger.py",
-    "src/mission_control/application/engine/session_activities.py",
-    "src/mission_control/application/engine/session_collaborators.py",
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/unit_services.py",
-    "src/mission_control/application/ports/provider_port.py",
     "src/mission_control/application/ports/run_ledger_port.py",
 ]
 enforcer_kind = "test"
@@ -393,8 +394,6 @@ rule = "No bytes are read or written, and no other service is called, inside a d
 paths = [
     "src/mission_control/bootstrap/scheduler_process.py",
     "src/mission_control/application/engine/run_ledger.py",
-    "src/mission_control/application/engine/session_activities.py",
-    "src/mission_control/application/engine/session_collaborators.py",
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/unit_services.py",
 ]
@@ -413,6 +412,8 @@ waiver = ""
 id = "SD-103"
 rule = "No bytes are read or written, and no other service is called, inside a decision transaction"
 paths = [
+    "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/session_collaborators.py",
     "src/mission_control/application/engine/__init__.py",
     "src/mission_control/application/engine/run_reads.py",
 ]
@@ -1003,5 +1004,55 @@ paths = [
 enforcer_kind = "test"
 enforcer = "./dev accept 08-agent-configuration"
 test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-46"
+rule = "A hook acts on its own session only. It reaches anything else only as a declared signal, and it never writes the journal, holds a secret or runs model work"
+paths = ["src/mission_control/domain/agents/hook_rules.py", "src/mission_control/domain/catalog/item_bodies.py"]
+enforcer_kind = "types"
+enforcer = "./dev check"
+test = "tests/tables/hook_rules"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-49"
+rule = "A capability a provider cannot keep at the pinned version is declared at that level, and a workflow that needs more is refused at compile"
+paths = ["src/mission_control/domain/agents/agent_checks.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/compiler"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-88"
+rule = "Instruction text from a source the configuration did not name never enters the instruction channel"
+paths = ["src/mission_control/domain/agents/agent_configuration.py"]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/tables/agent_configuration"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-138"
+rule = "A grant derived from another is their intersection. No grant is widened by derivation, at any depth. Generalizes SD-9 and SD-84"
+paths = ["src/mission_control/domain/agents/agent_fragments.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/agent_fragments"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-165"
+rule = "Every setting in a sealed configuration records the layer that set it"
+paths = ["src/mission_control/domain/agents/agent_configuration.py"]
+enforcer_kind = "types"
+enforcer = "./dev check"
+test = "tests/tables/agent_configuration"
 state = "enforced"
 waiver = ""

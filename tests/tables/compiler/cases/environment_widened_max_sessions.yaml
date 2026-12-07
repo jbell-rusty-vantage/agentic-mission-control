@@ -17,24 +17,9 @@ patch:
   path: /workflow/environment/max_sessions
   value: 8
 - op: add
-  path: /workflow/profile
+  path: /workflow/workflow_profile
   value: workflow_profile:narrow@1
 seed: f0
 seed_files:
   workflow_profile/narrow@1.yaml: "ref: \"workflow_profile:narrow@1\"\nbody:\n  settings:\n    max_sessions:\
     \ 4\n"
-registrations:
-  fragments:
-  - owner: 08
-    applies_to: workflow
-    document:
-      type: object
-      properties:
-        profile:
-          type: string
-    references:
-    - pointer: profile
-      to: catalog_item
-    layers:
-    - pointer: profile
-      layer: workflow_profile

@@ -1,0 +1,15 @@
+ref: skill:conflict-report@1
+body:
+  files:
+    SKILL.md: '---
+
+      name: conflict-report
+
+      description: Reconcile conflicting release claims across three SDKs.
+
+      ---
+
+      Read the release collection with the selected MCP reader. Group claims by SDK. Preserve exact source
+      IDs and explain disagreements. Submit the contracted report.
+
+      '

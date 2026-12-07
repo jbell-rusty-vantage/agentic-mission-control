@@ -1,0 +1,39 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      environment:
+        capabilities:
+        - mcp_server:docs@1
+seed_files:
+  mcp_server/docs@1.yaml: |
+    ref: mcp_server:docs@1
+    body: {}
+expect:
+  outcome: refused
+  refusals:
+  - code: GUARANTEE_ABSENT
+    reason: null
+    where: /workflow/environment/provider
+  - code: CELL_NOT_QUALIFIED
+    reason: documented
+    where: /workflow/environment/provider
+provider_cell_changes:
+  provider:deep_agents:
+    mcp_servers:
+      level: absent
+    remote_mcp_comparison:
+      proof_state: documented

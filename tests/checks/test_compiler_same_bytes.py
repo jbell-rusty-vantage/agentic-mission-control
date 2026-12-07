@@ -90,9 +90,9 @@ def fill_registries(order: str) -> Any:
     the owner's first, then 03's, every list reversed."""
     from tests.tables.compiler.test_compiler_table import register
 
+    from mission_control.domain.agents.agent_fragments import fragments
     from mission_control.domain.engine.compiler import KindEntry, registries_of_03
     from mission_control.domain.engine.compiler.manifest_types import KINDS
-    from mission_control.domain.engine.compiler.registry.agent_fragment import AGENT_FRAGMENT
     from mission_control.domain.engine.compiler.registry.codes import CODES_OF_03, OWNER
     from mission_control.domain.engine.compiler.registry.compiler_registries import (
         KIND_OWNERS,
@@ -104,6 +104,8 @@ def fill_registries(order: str) -> Any:
 
     if order == "03":
         registries = registries_of_03()
+        for fragment in fragments():
+            registries.register_fragment(fragment)
         register(registries, TEST_REGISTRATIONS, before_03=False)
         return registries
     registries = CompilerRegistries()
@@ -112,7 +114,8 @@ def fill_registries(order: str) -> Any:
     for entry in reversed(CODES_OF_03):
         registries.register_code(entry)
     registries.register_standard_outputs("agent", OWNER, AGENT_STANDARD_OUTPUTS)
-    registries.register_fragment(AGENT_FRAGMENT)
+    for fragment in reversed(fragments()):
+        registries.register_fragment(fragment)
     for kind in reversed(KINDS):
         registries.register_kind_of_03(KindEntry(kind, KIND_OWNERS[kind], kind == "agent"))
     return registries

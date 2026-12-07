@@ -2,7 +2,7 @@
 check and the schema fragment, with the settings and profile-layer keys a fragment declares.
 
 `StaticFragment` is a schema fragment written as data, for an owner whose fragment needs no code of
-its own (03's `AGENT_FRAGMENT` at build step 2, and a test's fragment).
+its own (for example a stage setting schema).
 """
 
 from __future__ import annotations

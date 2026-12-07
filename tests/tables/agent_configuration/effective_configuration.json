@@ -1,0 +1,248 @@
+{
+  "version": "1.0",
+  "provider": "provider:deep_agents",
+  "model": {
+    "ref": "model:ac-proof@1",
+    "hash": "sha256:a1e6008a545bfbb022c88aa86a7a74095c62b8a99b0c1d6a0f4679023758d5d9",
+    "body": {
+      "kind": "scripted",
+      "scripts": {
+        "research": {
+          "replies": [
+            {
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/skills/ac-notes/SKILL.md"
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 10,
+                "output_tokens": 10
+              }
+            },
+            {
+              "tool_calls": [
+                {
+                  "name": "write_todos",
+                  "args": {
+                    "todos": [
+                      {
+                        "content": "Read notes",
+                        "status": "in_progress"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 10,
+                "output_tokens": 10
+              }
+            },
+            {
+              "tool_calls": [
+                {
+                  "name": "mcp__fixture__lookup",
+                  "args": {
+                    "query": "deep agents"
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 10,
+                "output_tokens": 10
+              }
+            },
+            {
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/protected/out.md",
+                    "content": "fixture"
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 10,
+                "output_tokens": 10
+              }
+            },
+            {
+              "tool_calls": [
+                {
+                  "name": "submit_output",
+                  "args": {
+                    "output": "report",
+                    "value": "Fixture report.",
+                    "stated": {}
+                  }
+                }
+              ],
+              "usage": {
+                "input_tokens": 10,
+                "output_tokens": 10
+              }
+            }
+          ],
+          "when_exhausted": "stop"
+        }
+      }
+    }
+  },
+  "role": "worker",
+  "instruction_sections": [
+    {
+      "source": "instruction_part",
+      "ref": "instruction_part:ac-brief@1",
+      "hash": "sha256:79195cf3be9db8babcf4af8fdf091a6a6dbe41e41cdfeef8e4b3a0ec84d08e95",
+      "text": "Write a brief report.",
+      "set_by": "agent_profile"
+    },
+    {
+      "source": "stage",
+      "ref": null,
+      "hash": "sha256:ffa6c6570f8c3728d90e1ce581020609394c76b395ffd83114a72c12360eefbb",
+      "text": "Write a report on what the fixture server says of deep agents.",
+      "set_by": "stage"
+    }
+  ],
+  "skills": [
+    {
+      "ref": "skill:ac-notes@1",
+      "hash": "sha256:d2117ecf6b25b0f7d39ad094faa42bdad64d1b9b2b3c302692b354fc2f86c535",
+      "name": "ac-notes",
+      "files": {
+        "SKILL.md": "---\nname: ac-notes\ndescription: Fixture skill.\n---\nRead this brief.\n",
+        "reference.md": "Fixture notes."
+      },
+      "set_by": "agent_profile"
+    },
+    {
+      "ref": "skill:ac-style@1",
+      "hash": "sha256:51c8d1d9d516814cdf617e6f4824952ad38ada4ce26791e380c60162cc80c7e6",
+      "name": "ac-style",
+      "files": {
+        "SKILL.md": "---\nname: ac-style\ndescription: Write a plain Markdown report.\n---\nPut the summary first and the sources last.\n"
+      },
+      "set_by": "agent_profile"
+    }
+  ],
+  "mcp_servers": [
+    {
+      "ref": "mcp_server:fixture@1",
+      "hash": "sha256:f340ccc347c29415db38ba6c47bbe73331dae2c22a39f54ed88bc2c88563f9ae",
+      "name": "fixture",
+      "url": "http://127.0.0.1:8791/mcp",
+      "headers": {
+        "X-Key": "fixture_key"
+      },
+      "tools": [
+        "lookup"
+      ],
+      "definitions": [
+        {
+          "name": "lookup",
+          "description": "Read fixture releases",
+          "input_schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "definitions_hash": "sha256:40a2be65fe9f0e8f91e87b6d86fa0fd8600214f984edac68780eb2fbdd2bc424",
+      "set_by": "agent_profile"
+    }
+  ],
+  "hooks": [
+    {
+      "ref": "hook:protect@1",
+      "hash": "sha256:119476ac086729c79190bab5df86807639c58f15e3c088fdaf99b5374078fb4c",
+      "on": "before_file_edit",
+      "match": "/protected/*",
+      "action": "refuse",
+      "reason": "Nothing under /protected/ is written.",
+      "patch": null,
+      "time_bound_seconds": 30,
+      "required": true,
+      "set_by": "agent_profile"
+    }
+  ],
+  "features": [
+    {
+      "key": "todo_list",
+      "params": {},
+      "name": "TodoListMiddleware"
+    },
+    {
+      "key": "model_call_limit",
+      "params": {
+        "run_limit": 20
+      },
+      "name": "ModelCallLimitMiddleware"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "report",
+      "form": "text",
+      "media_type": "text/markdown",
+      "required": true,
+      "standard": false,
+      "schema": null,
+      "facts": []
+    },
+    {
+      "name": "notes",
+      "form": "text",
+      "media_type": null,
+      "required": false,
+      "standard": true,
+      "schema": null,
+      "facts": []
+    },
+    {
+      "name": "trace",
+      "form": "text",
+      "media_type": null,
+      "required": false,
+      "standard": true,
+      "schema": null,
+      "facts": []
+    },
+    {
+      "name": "answers",
+      "form": "text",
+      "media_type": null,
+      "required": false,
+      "standard": true,
+      "schema": null,
+      "facts": []
+    }
+  ],
+  "profiles": [
+    {
+      "layer": "agent_profile",
+      "ref": "agent_profile:ac-proof@1",
+      "hash": "sha256:5d7ea9ade33926ad99b7591ee583cf006245a1909f6086ed3e609575734d1ec9"
+    },
+    {
+      "layer": "harness_profile",
+      "ref": "harness_profile:ac-harness@1",
+      "hash": "sha256:76183bad356aac16f6f7d1151e8b7d6ca0622f5c89046cbd4ed224d44d7acf3c"
+    }
+  ],
+  "set_by": {
+    "provider": "harness_profile",
+    "model": "agent_profile",
+    "fail_fast": "built_in",
+    "transfer.profile": "workflow",
+    "gated_tool_classes": "built_in",
+    "attempts": "built_in",
+    "capabilities": "agent_profile",
+    "hooks": "agent_profile"
+  },
+  "dropped": {}
+}

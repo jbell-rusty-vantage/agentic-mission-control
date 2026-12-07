@@ -1,0 +1,11 @@
+ref: model:release-worker@1
+body:
+  kind: vendor
+  vendor: openai
+  model: gpt-5.4-mini-2026-03-17
+  features:
+    tool_calling: native
+    structured_output: native
+    image_inputs: absent
+    reasoning_output: native
+  max_input_tokens: 32000

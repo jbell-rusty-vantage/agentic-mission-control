@@ -1,0 +1,29 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+    follows:
+    - item: skill:notes@latest
+seed_files:
+  skill/notes@1.yaml: |
+    ref: skill:notes@1
+    body: {}
+expect:
+  outcome: refused
+  refusals:
+  - code: FOLLOW_INVALID
+    reason: not_used
+    where: /workflow/follows/0/item

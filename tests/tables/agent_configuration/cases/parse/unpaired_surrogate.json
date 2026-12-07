@@ -1,0 +1,4 @@
+{
+  "raw": "{\"instruction\":\"\\ud800\"}",
+  "expect": "not_json"
+}

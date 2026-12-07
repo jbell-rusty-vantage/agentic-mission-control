@@ -12,6 +12,7 @@ import yaml
 from tests.tables.compiler.file_catalog import SeedCatalog
 
 from mission_control.application.authoring.fit import FitRequest, make_fit
+from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.authoring.provider_source import (
     SHIPPED_PROVIDER_TABLE_DIR,
     check_provider_runnable,
@@ -106,7 +107,9 @@ async def test_registered_cell_checks(case, tmp_path):
     reader = ProviderTableReader(read_provider_table(folder))
     compiler = Compiler(release_registries(), CelExpressionEvaluator())
     data = (FIXTURES / "manifests/f0.yaml").read_bytes()
-    world = await WorldReader(compiler, SeedCatalog(FIXTURES / "seed_f0"), reader).for_draft(
+    world_reader = WorldReader(compiler, SeedCatalog(FIXTURES / "seed_f0"), reader)
+    world_reader.register_lookup("hooks_per_provider", HookRoutes(reader.table))
+    world = await world_reader.for_draft(
         data, "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
     )
     stage = compiler.compile(data, world, "draft").resolved.stages["scan"]
@@ -160,6 +163,7 @@ async def test_fit_non_runnable(case, tmp_path):
     table = read_provider_table(folder)
     compiler = Compiler(release_registries(), CelExpressionEvaluator())
     reader = WorldReader(compiler, SeedCatalog(seed), ProviderTableReader(table))
+    reader.register_lookup("hooks_per_provider", HookRoutes(table))
     owner = PrincipalId(UUID(int=2))
     call = CallContext(
         TenantId(UUID(int=1)),

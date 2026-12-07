@@ -36,6 +36,7 @@ from mission_control.application.authoring.authoring_operations import (
 )
 from mission_control.application.authoring.draft_check import DraftCheck, NoWindowComposer
 from mission_control.application.authoring.fit import fit_entry
+from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.application.authoring.provider_source import check_provider_runnable
 from mission_control.application.authoring.world_reader import WorldReader
@@ -228,6 +229,7 @@ class ApiProcess:
             NamedCheck("provider_runnable", provider_runnable, requires_prior_success=True),
         )
         world = WorldReader(compiler, catalog, ProviderTableReader(table))
+        world.register_lookup("hooks_per_provider", HookRoutes(table))
         draft = DraftCheck(
             world,
             compiler,

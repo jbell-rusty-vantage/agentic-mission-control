@@ -383,6 +383,7 @@ class Compilation:
             edges=tuple(self.edges),
             lock=lock,
             workflow=self.workflow_values,
+            workflow_fields=self.manifest.workflow.owned if self.manifest else {},
             inputs=self.inputs or ResolvedOutputs(Address(""), {}, ()),
             programs=dict(self.workflow_programs),
         )

@@ -18,3 +18,12 @@ cells:
   approval_computer_use: {level: native, stability: ga, proof_state: qualified}
   resume_session: {level: emulated, stability: ga, proof_state: qualified}
   session_log: {level: emulated, stability: ga, proof_state: qualified}
+  skills: {level: native, stability: ga, proof_state: qualified}
+  mcp_servers: {level: emulated, proof_state: qualified, stability: ga}
+  remote_mcp_comparison: {level: emulated, proof_state: qualified, stability: ga}
+  hook_fail_closed: {level: emulated, proof_state: qualified, stability: ga}
+  hook_sources_shut: {level: emulated, proof_state: qualified, stability: ga}
+  hook_at_before_file_edit: {level: emulated, proof_state: qualified, stability: ga, route: enforce}
+  hook_at_before_model: {level: emulated, proof_state: qualified, stability: ga, route: enforce}
+  hook_at_after_model: {level: emulated, proof_state: qualified, stability: ga, route: observe}
+  hook_at_before_session: {level: emulated, proof_state: qualified, stability: ga, route: enforce}

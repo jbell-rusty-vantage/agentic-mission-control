@@ -191,6 +191,8 @@ def decode_value(kind: object, value: object, *, ignore_extra: bool = False) -> 
             )
         inner = args[0] if args else object
         items = [decode_value(inner, v, ignore_extra=ignore_extra) for v in value]
+        if origin is list:
+            return items
         return frozenset(items) if origin in (frozenset, set) else tuple(items)
     raise CanonicalFormError(f"no reading of {kind!r}")
 
@@ -230,12 +232,18 @@ def _from_dataclass(kind: type, value: object, ignore_extra: bool) -> object:
         raise CanonicalFormError(
             f"{kind.__name__} has no field {sorted(set(value) - set(written))}"
         )
-    missing = [key for key in written if key not in value]
-    if missing:  # the canonical form writes every field, none as null
+    # A later field can explicitly opt in to its dataclass default for older sealed records.
+    missing = [
+        key
+        for key, name in written.items()
+        if key not in value and not fields[name].metadata.get("canonical_default")
+    ]
+    if missing:
         raise CanonicalFormError(f"{kind.__name__} lacks the field {missing}")
     return kind(
         **{
             name: decode_value(hints[name], value[key], ignore_extra=ignore_extra)
             for key, name in written.items()
+            if key in value
         }
     )

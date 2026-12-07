@@ -1,0 +1,5 @@
+{
+  "path": "role",
+  "value": "root",
+  "expect": "shape"
+}

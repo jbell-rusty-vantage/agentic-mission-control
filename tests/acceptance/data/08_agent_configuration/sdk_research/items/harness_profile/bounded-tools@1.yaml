@@ -1,0 +1,8 @@
+ref: harness_profile:bounded-tools@1
+body:
+  settings:
+    provider: provider:deep_agents@0.7.43
+  features:
+  - key: tool_call_limit
+    params:
+      run_limit: 8

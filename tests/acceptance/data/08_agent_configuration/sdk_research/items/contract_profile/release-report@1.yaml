@@ -1,0 +1,8 @@
+ref: contract_profile:release-report@1
+body:
+  fields:
+    form: structured
+    schema: schema:release-report@1
+    max_bytes: 20000
+    checks:
+    - use: check:release-unique-sdks@1

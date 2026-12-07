@@ -1,0 +1,5 @@
+{
+  "path": "hooks/0/action",
+  "value": "other",
+  "expect": "shape"
+}

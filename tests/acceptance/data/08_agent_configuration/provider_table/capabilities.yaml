@@ -1,0 +1,354 @@
+# Specification 06 section 7.8.
+capabilities:
+  - key: receive_files
+    group: into_stage
+    class: guarantee
+  - key: receive_binary
+    group: into_stage
+    class: guarantee
+  - key: inline_ceiling
+    group: into_stage
+    class: bound
+    unit: bytes
+  - key: open_reference
+    group: into_stage
+    class: guarantee
+  - key: continue_workspace
+    group: into_stage
+    class: guarantee
+  - key: return_structured
+    group: out_of_stage
+    class: guarantee
+    routes: [tool, provider_schema]
+  - key: return_files
+    group: out_of_stage
+    class: guarantee
+  - key: return_code_change
+    group: out_of_stage
+    class: guarantee
+  - key: submit_tool
+    group: out_of_stage
+    class: guarantee
+    routes: [in_process, event_stream, provider_mcp, environment_mcp]
+  - key: submit_tool_from_subagent
+    group: out_of_stage
+    class: guarantee
+    routes: [in_process, event_stream, provider_mcp, environment_mcp]
+  - key: instruction_channel
+    group: rules_and_hooks
+    class: guarantee
+  - key: hook_fail_closed
+    group: rules_and_hooks
+    class: guarantee
+  - key: hook_sources_shut
+    group: rules_and_hooks
+    class: guarantee
+  - key: list_loaded_hooks
+    group: rules_and_hooks
+    class: experience
+  - key: approval_shell
+    group: risk
+    class: guarantee
+  - key: approval_file_tools
+    group: risk
+    class: guarantee
+  - key: approval_mcp_tools
+    group: risk
+    class: guarantee
+  - key: approval_host_tools
+    group: risk
+    class: guarantee
+  - key: approval_network
+    group: risk
+    class: guarantee
+  - key: approval_computer_use
+    group: risk
+    class: guarantee
+  - key: keys_outside
+    group: risk
+    class: guarantee
+  - key: network_allow_list
+    group: risk
+    class: guarantee
+    routes: [provider, sandbox, mission_control]
+  - key: spend_stop
+    group: risk
+    class: guarantee
+    routes: [calls, tokens, cost]
+  - key: sandbox_isolation
+    group: risk
+    class: guarantee
+  - key: sandbox_size
+    group: risk
+    class: bound
+    unit: bytes
+  - key: sandbox_lifetime
+    group: risk
+    class: bound
+    unit: seconds
+  - key: retention_terms
+    group: data
+    class: guarantee
+  - key: data_location
+    group: data
+    class: guarantee
+  - key: regulated_classes
+    group: data
+    class: guarantee
+  - key: provider_copy
+    group: data
+    class: guarantee
+  - key: search_terms_class
+    group: data
+    class: guarantee
+    routes: ["", cite, display_only]
+  - key: resume_session
+    group: session
+    class: guarantee
+  - key: fork_session
+    group: session
+    class: experience
+  - key: points
+    group: session
+    class: experience
+  - key: append_message
+    group: session
+    class: experience
+  - key: usage_reported
+    group: session
+    class: experience
+  - key: summarizer
+    group: window
+    class: experience
+  - key: window_trigger
+    group: window
+    class: experience
+  - key: occupancy_source
+    group: window
+    class: experience
+  - key: keep_block_return
+    group: window
+    class: experience
+  - key: provider_side_clearing
+    group: window
+    class: experience
+  - key: offload_large_results
+    group: window
+    class: experience
+  - key: cache_controls
+    group: window
+    class: experience
+  - key: tool_deferral
+    group: window
+    class: experience
+  - key: instruction_inline_limit
+    group: window
+    class: bound
+    unit: bytes
+  - key: standing_section_survives
+    group: window
+    class: guarantee
+  - key: text_as_written
+    group: live_view
+    class: experience
+  - key: reasoning
+    group: live_view
+    class: experience
+  - key: tool_call_at_start
+    group: live_view
+    class: experience
+  - key: command_output_live
+    group: live_view
+    class: experience
+  - key: exit_code
+    group: live_view
+    class: experience
+  - key: file_change_diff
+    group: live_view
+    class: experience
+  - key: page_opened
+    group: live_view
+    class: experience
+  - key: search_query
+    group: live_view
+    class: experience
+  - key: result_addresses
+    group: live_view
+    class: experience
+  - key: checklist
+    group: live_view
+    class: experience
+  - key: window_occupancy
+    group: live_view
+    class: experience
+  - key: subagent_definition
+    group: subagents
+    class: experience
+    routes: [declared, compiled, remote]
+  - key: subagent_carry_down
+    group: subagents
+    class: guarantee
+  - key: subagent_identity
+    group: subagents
+    class: guarantee
+  - key: subagent_depth
+    group: subagents
+    class: bound
+    unit: levels
+  - key: subagent_parallel
+    group: subagents
+    class: bound
+    unit: sessions
+  - key: subagent_two_way
+    group: subagents
+    class: experience
+  - key: skills
+    group: given
+    class: guarantee
+  - key: plugins
+    group: given
+    class: guarantee
+  - key: skill_listing_budget
+    group: given
+    class: bound
+    unit: characters
+  - key: mcp_servers
+    group: given
+    class: guarantee
+    routes: [host, provider, environment]
+  - key: remote_mcp_comparison
+    group: given
+    class: guarantee
+    routes: [host, before_session]
+  - key: knowledge_gateway_tools
+    group: given
+    class: guarantee
+  - key: session_log
+    group: record
+    class: guarantee
+  - key: content_kept_whole
+    group: record
+    class: guarantee
+  - key: secrets_removed
+    group: record
+    class: guarantee
+  - key: log_completeness
+    group: record
+    class: guarantee
+  - key: unit_digest
+    group: record
+    class: guarantee
+  - key: versions_and_hashes
+    group: record
+    class: guarantee
+  - key: received_with_receipts
+    group: record
+    class: guarantee
+  - key: replay_model_call
+    group: record
+    class: experience
+  - key: points_in_turn
+    group: record
+    class: experience
+  - key: reasoning_text
+    group: record
+    class: experience
+  - key: model_call_input
+    group: record
+    class: experience
+  - key: tokens_by_source
+    group: record
+    class: experience
+  - key: compaction_account
+    group: record
+    class: experience
+  - key: shell_folder_and_exit
+    group: record
+    class: experience
+  - key: effect_once
+    group: effects
+    class: guarantee
+  - key: effect_resume_without_redo
+    group: effects
+    class: guarantee
+  - key: effect_no_late_apply
+    group: effects
+    class: guarantee
+  - key: effect_unknown_stays_unknown
+    group: effects
+    class: guarantee
+  - key: doorbell
+    group: wake
+    class: guarantee
+  - key: hook_at_before_session
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_session
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_prompt
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_model
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_model
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_tool
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_tool
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_shell
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_shell
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_mcp
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_mcp
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_file_edit
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_file_edit
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_compaction
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_compaction
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_before_subagent
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_subagent
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]
+  - key: hook_at_after_turn
+    group: rules_and_hooks
+    class: guarantee
+    routes: [enforce, observe]

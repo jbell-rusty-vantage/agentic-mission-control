@@ -1,0 +1,5 @@
+{
+  "path": "mcp_servers/0/tools",
+  "value": "lookup",
+  "expect": "shape"
+}

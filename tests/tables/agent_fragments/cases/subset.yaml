@@ -1,0 +1,6 @@
+nearer:
+- skill:a@1
+inherited:
+- skill:b@1
+- skill:a@1
+expected: true

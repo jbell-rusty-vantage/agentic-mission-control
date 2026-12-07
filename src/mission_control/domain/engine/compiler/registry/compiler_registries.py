@@ -12,7 +12,7 @@ before 03 registers them; the reasons a fragment's authority settings add to two
 are read when the code is read; and every list is returned in an order of its own.
 
 `registries_of_03()` is what 03 registers at build step 2: all eleven kinds, only `agent` with a
-runtime; `AGENT_FRAGMENT`; `AGENT_STANDARD_OUTPUTS`; and 03's codes.
+runtime; `AGENT_STANDARD_OUTPUTS`; and 03's codes.
 """
 
 from __future__ import annotations
@@ -35,7 +35,6 @@ from mission_control.domain.engine.compiler.compile_types import (
 )
 from mission_control.domain.engine.compiler.findings import CodeTerms, DraftFinding
 from mission_control.domain.engine.compiler.manifest_types import KINDS
-from mission_control.domain.engine.compiler.registry.agent_fragment import AGENT_FRAGMENT
 from mission_control.domain.engine.compiler.registry.codes import CODES_OF_03, OWNER
 from mission_control.domain.engine.compiler.registry.registered_check import (
     CellsCheck,
@@ -332,7 +331,6 @@ def registries_of_03(registries: CompilerRegistries | None = None) -> CompilerRe
         registries.register_code(entry)
     for kind in KINDS:
         registries.register_kind_of_03(KindEntry(kind, KIND_OWNERS[kind], kind == "agent"))
-    registries.register_fragment(AGENT_FRAGMENT)
     registries.register_fragment(SLOTS)
     registries.register_fragment(LINKS)
     registries.register_standard_outputs("agent", OWNER, AGENT_STANDARD_OUTPUTS)

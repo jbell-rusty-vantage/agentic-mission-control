@@ -12,7 +12,14 @@ from uuid import UUID, uuid4, uuid5
 import pytest
 import yaml
 from tests.acceptance.launch_walk import install
-from tests.acceptance.test_01_architecture import ROOT, missionctl, read_env, run_dev, stack_module
+from tests.acceptance.test_01_architecture import (
+    ROOT,
+    held_contract_version,
+    missionctl,
+    read_env,
+    run_dev,
+    stack_module,
+)
 from tests.acceptance.test_03_manifest_and_compiler import F0, FIXTURES, restart
 from tests.acceptance.test_04_launch import database
 
@@ -147,7 +154,173 @@ def test_ac_2_put_show_repeat_and_refuse():
             assert refusal["where"] == "/colour"
 
 
-def test_ac_6_retired_capability_and_latest():
+@pytest.fixture
+def catalog_table():
+    folder = DATA / "provider_table"
+    started = run_dev("restart", "api", "--set", f"MC_PROVIDER_TABLE_DIR={folder}")
+    try:
+        assert started.returncode == 0, started.stderr
+        yield
+    finally:
+        restart()
+
+
+def seed_ac3():
+    for path in (
+        "instruction_part/ac-brief@1.yaml",
+        "skill/ac-notes@1.yaml",
+        "skill/ac-style@1.yaml",
+        "hook/protect@1.yaml",
+        "model/ac-proof@1.yaml",
+        "mcp_server/fixture@1.yaml",
+        "harness_profile/ac-harness@1.yaml",
+        "agent_profile/ac-agent@1.yaml",
+        "agent_profile/ac-proof@1.yaml",
+    ):
+        put(path)
+    assert shown("mcp_server:fixture@1")["tools"] == ["lookup"]
+
+
+def sealed_stage(manifest, expected_lock=None):
+    from tests.acceptance.catalog_seal_walk import reopen
+
+    sent = run_dev("send", str(DATA / "manifests" / manifest), "--no-approve")
+    assert sent.returncode == 0, (sent.stdout, sent.stderr)
+    receipt = json.loads(sent.stdout)
+    if expected_lock is not None:
+        assert receipt["lock_hash"] == expected_lock
+    run = receipt["run_id"]
+    plan = command(
+        "show_launch_plan", "--run-id", run, "--sections", "leaves", "--sections", "rules_and_hooks"
+    )
+    env = read_env()
+    with database(env) as conn:
+        tenant, hashes = conn.execute(
+            "SELECT tenant_id, stage_configurations "
+            "FROM mission_control.effective_run_configuration "
+            "WHERE run_id=%s",
+            (run,),
+        ).fetchone()
+    return (
+        receipt | {"stage_hash": hashes["research"]},
+        plan,
+        asyncio.run(reopen(env, tenant, hashes["research"])),
+    )
+
+
+def test_ac_3_checked_and_sealed_configuration(fixture_server, catalog_table):
+    seed_ac3()
+    _, plan, cfg = sealed_stage("ac3.yaml")
+    assert "127.0.0.1" in json.dumps(plan["leaves"])
+    assert "Nothing under /protected/ is written." in json.dumps(plan["rules_and_hooks"])
+    assert (
+        cfg["set_by"].items()
+        >= {
+            "provider": "harness_profile",
+            "model": "agent_profile",
+            "hooks": "agent_profile",
+            "capabilities": "agent_profile",
+        }.items()
+    )
+    assert [i["ref"] for i in cfg["instruction_sections"]] == ["instruction_part:ac-brief@1", None]
+    assert [i["ref"] for i in cfg["profiles"]] == [
+        "agent_profile:ac-proof@1",
+        "harness_profile:ac-harness@1",
+    ]
+    assert [i["key"] for i in cfg["features"]] == ["todo_list", "model_call_limit"]
+    for row in [*cfg["profiles"], *cfg["skills"], cfg["model"], *cfg["mcp_servers"], *cfg["hooks"]]:
+        assert row["hash"] == shown(row["ref"])["hash"]
+    assert cfg["mcp_servers"][0]["tools"] == ["lookup"]
+
+
+def test_ac_3_sdk_research_seal(catalog_table):
+    from tests.acceptance import sdk_research_walk
+
+    folder = DATA / "sdk_research"
+    with sdk_research_walk.sources(ROOT):
+        generation = sdk_research_walk.seed(folder, command)
+        checked = command("check", folder / "research.yaml")
+        assert checked["outcome"] == "passed", checked["refusals"]
+        with database(read_env()) as conn:
+            (entries,) = conn.execute(
+                "SELECT entries FROM mission_control.lock WHERE hash=%s", (checked["lock"]["hash"],)
+            ).fetchone()
+        locked = {entry["exact"]: entry["hash"] for entry in entries.values()}
+        for ref in (
+            "contract_profile:release-report@1",
+            "transfer_profile:release-transfer@1",
+            "workflow_profile:release-workflow@1",
+            "schema:release-report@1",
+            "check:release-unique-sdks@1",
+        ):
+            assert locked[ref] == shown(ref)["hash"]
+        receipt, plan, cfg = sealed_stage(folder / "research.yaml", checked["lock"]["hash"])
+        sdk_research_walk.assert_research_configuration(plan, cfg, locked)
+        from hashlib import sha256
+        from importlib.metadata import version
+
+        from mission_control.domain.engine.canonical_json import hash_canonical
+
+        with database(read_env()) as conn:
+            (postgres,) = conn.execute("SHOW server_version").fetchone()
+        db_contract = held_contract_version(read_env())
+        table_dir = DATA / "provider_table"
+        table_files = {
+            path.relative_to(table_dir).as_posix(): "sha256:"
+            + sha256(path.read_bytes()).hexdigest()
+            for path in table_dir.rglob("*")
+            if path.is_file()
+        }
+        with (table_dir / "providers/deep_agents.yaml").open() as stream:
+            row = yaml.safe_load(stream)
+        print(
+            json.dumps(
+                {
+                    "seal": receipt,
+                    "catalog_generation": generation,
+                    "locked": locked,
+                    "effective_configuration": cfg,
+                    "launch_plan": plan,
+                    "versions": {
+                        "postgres": postgres,
+                        "deepagents": version("deepagents"),
+                        "mcp": version("mcp"),
+                        "provider_pin": row["pin"],
+                        "provider_table_digest": hash_canonical(table_files),
+                        "provider_table_file_digests": table_files,
+                        "database_contract_schema": db_contract,
+                        "database_contract_distribution": version("mission-control-db-contract"),
+                    },
+                    "mcp_source": "Loopback MCP servers with synthetic release records",
+                    "worker_started": False,
+                    "external_spend_usd": 0,
+                },
+                sort_keys=True,
+            )
+        )
+
+
+def test_ac_5_refused_widening_dropped_and_optional_hooks(fixture_server, catalog_table):
+    seed_ac3()
+    put("hook/watch@1.yaml")
+    widened = command("check", DATA / "manifests/ac5-widened.yaml")
+    assert any(
+        finding["code"] == "ENVIRONMENT_WIDENED"
+        and finding["reason"] == "capabilities"
+        and finding["where"].endswith("/environment/capabilities")
+        for finding in widened["refusals"]
+    )
+    _, plan, cfg = sealed_stage("ac5-drop.yaml")
+    assert "drops the hook" in json.dumps(plan["rules_and_hooks"]) and "hook:protect" in json.dumps(
+        plan["rules_and_hooks"]
+    )
+    assert cfg["hooks"] == [] and cfg["dropped"] == {"hooks": ["hook:protect"]}
+    required = command("check", DATA / "manifests/ac5-compaction.yaml")
+    assert "HOOK_EVENT_ABSENT" in {f["code"] for f in required["refusals"]}
+    assert command("check", DATA / "manifests/ac5-compaction-optional.yaml")["outcome"] == "passed"
+
+
+def test_ac_6_retired_capability_and_latest(catalog_table):
     put("model/ac-proof@1.yaml")
     put("skill/ac-old@1.yaml")
     manifest = DATA / "manifests/ac6.yaml"
@@ -256,7 +429,7 @@ def test_ac_9_concurrent_puts_and_generation(fixture_server):
         for name in ("put_item", "retire_item", "approve_definitions", "revoke_item")
     }
     discovered = put("mcp_server/fixture@1.yaml")
-    assert discovered["created"] and shown(discovered["ref"])["tools"] == ["lookup"]
+    assert shown(discovered["ref"])["tools"] == ["lookup"]
     generation = int(discovered["generation"])
     path, ref = "mcp_server/ac9@1.yaml", "mcp_server:ac9@1"
     for reply, delta in [

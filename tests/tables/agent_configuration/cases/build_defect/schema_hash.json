@@ -1,0 +1,5 @@
+{
+  "change": "schema_hash",
+  "ref": "schema:output@1",
+  "expect": "hash"
+}

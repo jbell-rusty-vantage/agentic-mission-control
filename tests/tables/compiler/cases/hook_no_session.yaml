@@ -1,0 +1,38 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: checkpoint
+      outputs:
+      - name: report
+        form: text
+      hooks:
+      - use: hook:guard@1
+        'on': before_model
+seed_files:
+  hook/guard@1.yaml: |
+    ref: hook:guard@1
+    body:
+      action: observe
+      events:
+      - before_model
+expect:
+  outcome: refused
+  refusals:
+  - code: HOOK_INVALID
+    reason: no_session
+    where: /workflow/stages/research/hooks
+registrations:
+  kinds:
+  - kind: checkpoint
+    owner: '12'
+    has_runtime: true

@@ -34,22 +34,3 @@ seed_files:
     body: {}
 
     '
-registrations:
-  fragments:
-  - owner: 08
-    applies_to: environment
-    document:
-      type: object
-      properties:
-        capabilities:
-          type: array
-          items:
-            type: string
-    settings:
-    - name: capabilities
-      pointer: capabilities
-      rule: authority
-      narrows: subset
-    references:
-    - pointer: capabilities/*
-      to: catalog_item

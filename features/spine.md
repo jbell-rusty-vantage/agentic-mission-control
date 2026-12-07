@@ -65,7 +65,7 @@ One stage judged against every provider of the provider table: fits, refused (wi
 
 - `fit`, read · agent, person · api, cli, mcp: Judge one stage of a draft against every provider, with the refusals compile would give on each.
 
-Modules: Provider table (`src/mission_control/domain/search/provider_table.py`, `src/mission_control/domain/search/provider_checks.py`, `src/mission_control/domain/search/table_data/`; tests `tests/tables/provider_table/`); Fit (`src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/bootstrap/provider_settings.py`; tests `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`).
+Modules: Provider table (`src/mission_control/domain/search/provider_table.py`, `src/mission_control/domain/search/provider_checks.py`, `src/mission_control/domain/search/table_data/`; tests `tests/tables/provider_table/`); Fit (`src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/application/authoring/hook_routes.py` and 1 more; tests `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`).
 
 <a id="check"></a>
 ### 4. Check a draft into a lock

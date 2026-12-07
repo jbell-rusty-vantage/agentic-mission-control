@@ -1,0 +1,16 @@
+items:
+- use: hook:x@1
+- use: hook:keep@2
+- use: hook:x@2
+dropped: []
+nearer:
+- drop: hook:x
+- drop: hook:missing
+- drop: hook:x
+- use: hook:next@latest
+expected:
+- use: hook:keep@2
+- use: hook:next@latest
+expected_drops:
+- hook:x
+- hook:missing

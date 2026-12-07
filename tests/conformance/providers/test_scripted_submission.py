@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
+from tests.conformance.agent_configuration import catalog_item, worker_config
 
 from mission_control.adapters.providers.conformance.session import (
     verify_pins,
@@ -26,10 +27,10 @@ from mission_control.application.engine.session_collaborators import (
 from mission_control.application.ports.provider_port import BoundaryState, Composition
 from mission_control.application.ports.session_recorder_port import ClaimedBatch
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.domain.agents.agent_configuration import ConfigOutput, standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
-from mission_control.domain.launch.launch_types import StageStandIn, StandInItem, StandInOutput
 from mission_control.domain.record.entry_types import AppendResult
 from mission_control.domain.record.redaction import RedactionPatterns
 
@@ -110,10 +111,10 @@ def case(
         "structured": "application/json",
         "file": "application/octet-stream",
     }[form]
-    output = StandInOutput("summary", form, media, True, False, schema, facts)
-    cfg = StageStandIn(
+    output = ConfigOutput("summary", form, media, True, False, schema, facts)
+    cfg = worker_config(
         "provider:deep_agents",
-        StandInItem(
+        catalog_item(
             "model:default@1",
             body
             or {
@@ -153,7 +154,7 @@ def case(
         ctx=ctx,
         store=store,
         adapter=DeepAgentsAdapter(custody, store, False),
-        comp=Composition(cfg.instruction, (), None, 20000, digest),
+        comp=Composition(standing_text(cfg), (), None, 20000, digest),
         plan=plan or SealedPlan("scan", 1, (), digest),
     )
 
@@ -200,7 +201,7 @@ def test_invalid_output_then_recorded():
     c = case(
         [submit({}, "missing"), submit({"count": "bad"}), submit({"count": 2})],
         form="structured",
-        schema=StandInItem(
+        schema=catalog_item(
             "schema:test@1",
             {"type": "object", "properties": {"count": {"type": "integer"}}, "required": ["count"]},
         ),

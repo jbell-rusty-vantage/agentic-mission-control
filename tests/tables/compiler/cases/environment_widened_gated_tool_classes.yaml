@@ -17,27 +17,12 @@ patch:
   value:
   - network
 - op: add
-  path: /workflow/profile
+  path: /workflow/workflow_profile
   value: workflow_profile:narrow@1
 seed: f0
 seed_files:
   workflow_profile/narrow@1.yaml: "ref: \"workflow_profile:narrow@1\"\nbody:\n  settings:\n    gated_tool_classes:\
     \ [shell, network]\n"
-registrations:
-  fragments:
-  - owner: 08
-    applies_to: workflow
-    document:
-      type: object
-      properties:
-        profile:
-          type: string
-    references:
-    - pointer: profile
-      to: catalog_item
-    layers:
-    - pointer: profile
-      layer: workflow_profile
 provider_rows:
   providers/deep_agents.yaml: "provider: \"provider:deep_agents\"\npin: \"0.7.43\"\ncells:\n  resume_session: {level: emulated, stability: ga, proof_state: qualified}\n  session_log: {level: emulated, stability: ga, proof_state: qualified}\n  receive_files:\
     \ {level: emulated, stability: ga, proof_state: qualified}\n  inline_ceiling: {level: native, stability:\

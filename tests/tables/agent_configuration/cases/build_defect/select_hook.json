@@ -1,0 +1,5 @@
+{
+  "change": "select_hook",
+  "ref": "hook:protect@1",
+  "expect": "kind"
+}

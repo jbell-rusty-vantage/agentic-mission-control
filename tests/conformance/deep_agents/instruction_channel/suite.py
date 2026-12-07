@@ -11,6 +11,7 @@ import pytest
 from mission_control.adapters.providers.deep_agents import materializer
 from mission_control.adapters.providers.deep_agents.scripted_model import ScriptedChatModel
 from mission_control.application.ports.provider_port import Composition, ProviderRefused
+from mission_control.domain.agents.agent_configuration import standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 
 
@@ -42,7 +43,7 @@ async def verify_instruction(fixture, first, run_case, tool):
             cfg = spec.native.mc_config
             next_attempt = await fixture.adapter.materialize(
                 cfg,
-                Composition(cfg.instruction, (), None, 20000, spec.composition_hash),
+                Composition(standing_text(cfg), (), None, 20000, spec.composition_hash),
                 None,
                 replace(fixture.unit, attempt=fixture.unit.attempt + 1),
                 spec.session,
@@ -50,7 +51,7 @@ async def verify_instruction(fixture, first, run_case, tool):
             repeated.append(
                 {
                     "model": cfg.model.body,
-                    "instruction": cfg.instruction,
+                    "instruction": standing_text(cfg),
                     "attempts": [fixture.unit.attempt, next_attempt.unit.attempt],
                 }
             )

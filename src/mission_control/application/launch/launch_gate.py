@@ -112,6 +112,7 @@ class LaunchGate:
             return tuple(out.refusals)
         prepared = await prepare_seal(
             out,
+            manifest,
             inputs,
             call,
             run_id,

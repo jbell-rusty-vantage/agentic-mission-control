@@ -6,6 +6,7 @@ import subprocess
 import tomllib
 from dataclasses import asdict
 from datetime import UTC, datetime
+from inspect import signature
 from pathlib import Path
 from typing import get_args
 from unittest.mock import AsyncMock, Mock
@@ -15,6 +16,7 @@ import pytest
 from temporalio.converter import DataConverter
 
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
+from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.edge.request_parse import ParseError, parse
 from mission_control.application.edge.request_verifier import (
     PrincipalRow,
@@ -26,12 +28,87 @@ from mission_control.application.engine.run_reads import (
     PageSize,
     run_read_entries,
 )
+from mission_control.application.engine.session_activities import (
+    SessionActivities,
+    SessionDriveContext,
+)
+from mission_control.application.engine.session_collaborators import GateMailbox
 from mission_control.application.launch.launch_operations import launch_entries
-from mission_control.domain.engine.unit_wire import RunInput
+from mission_control.application.ports.provider_port import DriveContext
+from mission_control.domain.engine.unit_wire import RunInput, UnitGate, UnitRef, UnitStart
 from mission_control.domain.surface.edge_types import CallContext, Presented
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "src/mission_control/application"
+
+
+@pytest.mark.asyncio
+async def test_worker_requires_a_persisted_current_unit_for_session_io():
+    unit = UnitRef(uuid4(), "sample", uuid4(), "research", 1)
+    start = UnitStart(unit, "agent", "plan", "config", "", 0)
+    units = AsyncMock()
+    units.read_gate.return_value = UnitGate(False, None, None, None, None)
+    custody = AsyncMock()
+    record = AsyncMock()
+    worker = SessionActivities({}, units, Mock(), record, custody, {})
+    assert (await worker.prepare_session(start)).stop
+    boundary = await GateMailbox(units, unit).at_boundary()
+    assert boundary.run == "gone" and boundary.additions == ()
+    assert [args.args for args in units.read_gate.await_args_list] == [(unit,), (unit,)]
+    assert not custody.mock_calls and not record.mock_calls
+
+
+@pytest.mark.asyncio
+async def test_worker_record_reads_require_and_forward_explicit_keys():
+    for drive in (DriveContext, SessionDriveContext):
+        assert tuple(signature(drive.entries).parameters) == ("self", "kind", "keys")
+        assert signature(drive.entries).parameters["keys"].default is signature(drive.entries).empty
+    record = AsyncMock()
+    context = SessionDriveContext(
+        (), 0, None, None, 1, (1, 0), record, Mock(), Mock(), Mock(), Mock(), Mock()
+    )
+    for keys in ((), (("model", 2),)):
+        assert await context.entries("call", keys) is record.entries.return_value
+        record.entries.assert_awaited_once_with("call", keys)
+        record.entries.reset_mock()
+
+
+@pytest.mark.asyncio
+async def test_hook_route_reads_return_only_requested_cells():
+    table = Mock()
+    cell = Mock(route="before_tool")
+    table.row.return_value.cells = {"wanted": cell, "extra": Mock()}
+    reader = HookRoutes(table)
+    assert await reader.read(uuid4(), ()) == {}
+    table.row.assert_not_called()
+    assert await reader.read(uuid4(), ("provider/wanted",)) == {"provider/wanted": "before_tool"}
+    table.row.assert_called_once_with("provider")
+
+
+def test_session_workers_cannot_open_decision_transactions_or_dispatch_commands():
+    for name in ("session_activities", "session_collaborators"):
+        tree = ast.parse((ROOT / APP / "engine" / f"{name}.py").read_text(encoding="utf-8"))
+        imports = {node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        imports.update(
+            alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        )
+        assert not any(
+            module.startswith(("asyncpg", "psycopg", "temporalio", "mission_control.adapters"))
+            for module in imports
+        )
+        calls = {ast.unparse(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+        assert not any(
+            call.endswith((".transaction", ".start_workflow", ".apply_decisions")) for call in calls
+        )
+        assert {c for c in calls if c.startswith("self.units.")} <= {
+            "self.units.read_gate",
+            "self.units.read_plan",
+            "self.units.record_condition",
+            "self.units.record_session_started",
+        }
 
 
 def test_every_file_in_split_directive_scopes_remains_registered():

@@ -11,6 +11,7 @@ from temporalio import activity, workflow
 from temporalio.client import Client
 from temporalio.worker import Worker
 from tests.acceptance.test_01_architecture import read_env
+from tests.conformance.agent_configuration import catalog_item, worker_config
 from tests.conformance.deep_agents.cell_evidence import (
     EVIDENCE,
     ROOT,
@@ -31,11 +32,11 @@ from mission_control.application.engine.session_activities import SessionActivit
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import Composition
+from mission_control.domain.agents.agent_configuration import ConfigOutput, standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.session_wire import DriveOutcome, SessionState, settlement
 from mission_control.domain.engine.unit_wire import UnitGate
-from mission_control.domain.launch.launch_types import StageStandIn, StandInItem, StandInOutput
 
 
 @workflow.defn(name="conformance.persistent_provider_error", sandboxed=False)
@@ -52,19 +53,19 @@ async def prepare(fixture, session, reply, owes, *later_replies):
         "scripts": {"default": {"replies": [reply, *later_replies], "when_exhausted": "stop"}},
     }
     outputs = (
-        (StandInOutput(f"owed_{session}", "text", "text/plain", True, False, None, ()),)
+        (ConfigOutput(f"owed_{session}", "text", "text/plain", True, False, None, ()),)
         if owes
         else ()
     )
-    cfg = StageStandIn(
+    cfg = worker_config(
         "provider:deep_agents",
-        StandInItem("model:default@1", body),
+        catalog_item("model:default@1", body),
         "Answer the question.",
         outputs,
     )
     plan = SealedPlan(unit.address, unit.attempt, (), hash_bytes(b"drive kinds"))
     spec = await fixture.adapter.materialize(
-        cfg, Composition(cfg.instruction, (), None, 20000, plan.hash), None, unit, session
+        cfg, Composition(standing_text(cfg), (), None, 20000, plan.hash), None, unit, session
     )
     delivery = await fixture.adapter.deliver(spec, plan)
     ctx = fixture.context(cfg, session)

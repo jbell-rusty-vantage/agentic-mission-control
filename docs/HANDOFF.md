@@ -10,6 +10,14 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-24 · Check and reopen a catalog-backed agent stage
+
+The research fixture installs its skills, profiles, model, guard and source servers through the catalog API. It checks a one-stage workflow, submits it for approval and reopens the stored configuration by digest. Run `9a9e1c47-16bf-53ec-98d0-6d9d0af65e6b` carried `skill:conflict-report@1` and `mcp_server:release-reader@1` into the research stage. The launch plan shows the reader host and the file-edit refusal. The reopened configuration identifies the layer that selected each setting and the two harness features. The compiler lock includes the output contract, schema, check and transfer profile. [Reproduction and fixture data](../tests/acceptance/data/08_agent_configuration/sdk_research/README.md) · [Issue](https://linear.app/overtonbell/issue/OVE-269)
+
+On John's machine the receipt is `.ledger/codex/build/MCB-24/sdk-seal.json` under BellLabs. The database ran PostgreSQL 16.16 with contract schema 1.1.1. The four synthetic sources served real MCP 2.3.0 over loopback. The API checked the Deep Agents 0.7.43 configuration against the MCB-24 test provider table. Both seal runs produced lock `sha256:06df2507653b76c40e1deb0e8aa659ab9ed932278d7d6ef036339c2873611e03`. Neither started the research worker. External provider spend was USD 0.
+
+The chapter 08 walk passed AC-1, 2, 5, 6, 7, 8 and 9. The AC-3 seal proof runs separately. Chapters 05 and 06 each passed the required AC-1 worker regression. On the same disposable stack, scripted F0 run `dec75e62-0503-5aef-8e29-a722e796c377` accepted both stages. Its receipt and transcript are under `.ledger/codex/build/MCB-24/baseline-f0/`. MCB-25 owns provider qualification and execution of the configured research stage. MCB-136 owns the clean coordinator and the alternate-source report.
+
 ## MCB-23 · Catalog items through the API
 
 The API, MCP and `missionctl` share six catalog operations. Startup installs nine shipped items in PostgreSQL.

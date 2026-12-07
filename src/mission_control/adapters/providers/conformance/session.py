@@ -11,7 +11,7 @@ from mission_control.application.ports.provider_port import (
     ProviderPort,
     SessionSpec,
 )
-from mission_control.domain.agents.configuration_stand_in import StandInConfiguration
+from mission_control.domain.agents.agent_configuration import WorkerConfiguration
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
 
@@ -27,7 +27,7 @@ def verify_pins(adapter_directory: Path) -> None:
 
 async def verify_scripted_submission(
     adapter: ProviderPort,
-    config: StandInConfiguration,
+    config: WorkerConfiguration,
     composition: Composition,
     unit: UnitRef,
     plan: SealedPlan,

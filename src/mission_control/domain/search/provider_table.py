@@ -10,6 +10,7 @@ from datetime import date
 from types import MappingProxyType
 from typing import Literal, cast, get_args
 
+from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS, cell_key
 from mission_control.domain.engine.canonical_json import Hash, hash_canonical
 from mission_control.domain.engine.compiler.compile_types import (
     Cell,
@@ -218,6 +219,10 @@ def _capabilities(fields: _Fields) -> dict[str, Capability]:
             row.choice("unit", UNITS) if "unit" in row.data else None,
             row.strings("routes") if "routes" in row.data else (),
         )
+    for event in LIFECYCLE_EVENTS:
+        key = cell_key(event)
+        if key not in result:
+            raise fields.invalid(f"capabilities.{key}", "cell_mismatch", internal=True)
     return result
 
 

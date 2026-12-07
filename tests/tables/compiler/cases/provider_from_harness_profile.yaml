@@ -1,0 +1,35 @@
+mode: fit
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      harness_profile: harness_profile:p@1
+seed_files:
+  harness_profile/p@1.yaml: |
+    ref: harness_profile:p@1
+    body:
+      settings:
+        provider: provider:deep_agents@latest
+expect:
+  outcome: passed
+  refusals: []
+  effective:
+  - stage: research
+    setting: provider
+    set_by: harness_profile
+    value: provider:deep_agents@latest
+  fit_lines:
+    provider:deep_agents@0.7.43:
+      refusals: []
+fit_stage: /workflow/stages/research

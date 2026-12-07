@@ -52,6 +52,13 @@
           }
         ]
       }
+    },
+    {
+      "file": "evidence/table-fixture/absent-events.json",
+      "json": {
+        "pin": "0.7.43",
+        "fixture": "qualified absence of lifecycle events in the loader table"
+      }
     }
   ],
   "expected": {
@@ -59,11 +66,19 @@
       "provider:deep_agents"
     ],
     "pin": "0.7.43",
-    "capabilities": 1,
+    "capabilities": 19,
     "proof_states": {
-      "qualified": 1
+      "qualified": 19
     },
     "qualified": true,
-    "version": "sha256:5e910a14e70c09172d94b16d4f5de94bd76a34bb112d8b8f2a1ba3388d15c43c"
+    "version": "sha256:594a6fde6836275983fb209145ae4c25496ceee3170595abe69f9fca4b7d1fb8"
+  },
+  "event_cells": {
+    "level": "absent",
+    "stability": "ga",
+    "proof_state": "qualified",
+    "at": "2026-11-29",
+    "suite": "tests/tables/provider_table",
+    "run": "evidence/table-fixture/absent-events.json"
   }
 }

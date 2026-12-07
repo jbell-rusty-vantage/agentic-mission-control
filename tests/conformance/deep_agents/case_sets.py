@@ -3,13 +3,14 @@
 import json
 from unittest.mock import patch
 
+from tests.conformance.agent_configuration import catalog_item, worker_config
 from tests.conformance.deep_agents.cell_evidence import SessionRecording, case_source, verify_cell
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
 from mission_control.application.ports.provider_port import Composition
+from mission_control.domain.agents.agent_configuration import standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import PlanEntry, PlanSource, SealedPlan
-from mission_control.domain.launch.launch_types import StageStandIn, StandInItem
 
 
 def tool(name, **args):
@@ -49,15 +50,15 @@ async def run_case(
         "model_name": model_name,
         "scripts": {"default": {"replies": replies, "when_exhausted": "stop"}},
     }
-    cfg = StageStandIn(
+    cfg = worker_config(
         "provider:deep_agents",
-        StandInItem("model:default@1", model),
+        catalog_item("model:default@1", model),
         "Use only the delivered sources.",
         outputs,
     )
     plan = SealedPlan(unit.address, unit.attempt, tuple(entries), hash_bytes(b"conformance plan"))
     spec = await fixture.adapter.materialize(
-        cfg, Composition(cfg.instruction, (), None, 20000, plan.hash), None, unit, session
+        cfg, Composition(standing_text(cfg), (), None, 20000, plan.hash), None, unit, session
     )
     graph = spec.native
     graph_config = config_for(spec.ref.handle["thread_id"])

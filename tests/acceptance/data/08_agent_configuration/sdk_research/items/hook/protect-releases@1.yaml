@@ -1,0 +1,6 @@
+ref: hook:protect-releases@1
+body:
+  events:
+  - before_file_edit
+  action: refuse
+  reason: Source documents are read-only.

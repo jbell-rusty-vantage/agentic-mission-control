@@ -19,7 +19,7 @@ from mission_control.application.ports.provider_port import (
     SessionRef,
     SessionSpec,
 )
-from mission_control.domain.agents.configuration_stand_in import StandInConfiguration
+from mission_control.domain.agents.agent_configuration import WorkerConfiguration
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
@@ -50,7 +50,7 @@ KERNEL_ORDER = (
 
 def materialize(
     pin: ProviderPin,
-    cfg: StandInConfiguration,
+    cfg: WorkerConfiguration,
     comp: Composition,
     unit: UnitRef,
     session: int,

@@ -1,0 +1,4 @@
+ref: mcp_server:release-reader@1
+body:
+  transport: http
+  url: http://127.0.0.1:8793/mcp

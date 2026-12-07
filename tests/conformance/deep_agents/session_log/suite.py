@@ -7,14 +7,15 @@ from time import monotonic_ns
 from unittest.mock import patch
 
 from langchain_core.messages import AIMessageChunk
+from tests.conformance.agent_configuration import catalog_item, worker_config
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
 from mission_control.adapters.providers.deep_agents.classify import saved_messages
 from mission_control.adapters.providers.deep_agents.mapper import StreamMapper
 from mission_control.application.ports.provider_port import Composition
+from mission_control.domain.agents.agent_configuration import standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan
-from mission_control.domain.launch.launch_types import StageStandIn, StandInItem
 
 
 class RecordedSession:
@@ -100,12 +101,12 @@ async def verify_session_log_and_usage(fixture, session):
             "cache_write_tokens": written,
         }
     model = {"kind": "scripted", "scripts": {"default": {"replies": replies}}}
-    cfg = StageStandIn(
-        "provider:deep_agents", StandInItem("model:default@1", model), "Test the log.", ()
+    cfg = worker_config(
+        "provider:deep_agents", catalog_item("model:default@1", model), "Test the log.", ()
     )
     plan = SealedPlan(unit.address, unit.attempt, (), hash_bytes(b"session_log"))
     spec = await fixture.adapter.materialize(
-        cfg, Composition(cfg.instruction, (), None, 20000, plan.hash), None, unit, session
+        cfg, Composition(standing_text(cfg), (), None, 20000, plan.hash), None, unit, session
     )
     graph = spec.native
     ctx = fixture.context(cfg, session)

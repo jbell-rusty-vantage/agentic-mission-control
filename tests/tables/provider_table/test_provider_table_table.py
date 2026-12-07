@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS, cell_key
 from mission_control.domain.search import provider_table
 from mission_control.domain.search.provider_table import ProviderTableError, load_provider_table
 
@@ -31,6 +32,22 @@ def _files(case: dict) -> dict[str, bytes]:
             files[name] = data.replace(old, new).encode()
         else:
             files[name] = json.dumps(edit["json"]).encode()
+    if event_cell := case.get("event_cells"):
+        capabilities = json.loads(files["capabilities.yaml"])
+        provider = json.loads(files["providers/deep_agents.yaml"])
+        for event in LIFECYCLE_EVENTS:
+            key = cell_key(event)
+            capabilities["capabilities"].append(
+                {
+                    "key": key,
+                    "group": "rules_and_hooks",
+                    "class": "guarantee",
+                    "routes": ["enforce", "observe"],
+                }
+            )
+            provider["cells"][key] = event_cell
+        files["capabilities.yaml"] = json.dumps(capabilities).encode()
+        files["providers/deep_agents.yaml"] = json.dumps(provider).encode()
     return files
 
 
@@ -38,7 +55,7 @@ def _files(case: dict) -> dict[str, bytes]:
 def test_provider_table(path: Path) -> None:
     case = json.loads(path.read_bytes())
     base = json.loads((CASES / case["base_case"]).read_bytes()) if "base_case" in case else {}
-    files = _files({"edits": [*base.get("edits", []), *case.get("edits", [])]})
+    files = _files({**base, **case, "edits": [*base.get("edits", []), *case.get("edits", [])]})
     if "error" in case:
         with pytest.raises(ProviderTableError) as caught:
             load_provider_table(files)

@@ -1,0 +1,9 @@
+ref: harness_profile:release-worker@1
+body:
+  settings:
+    provider: provider:deep_agents@0.7.43
+  features:
+  - key: todo_list
+  - key: model_call_limit
+    params:
+      run_limit: 12

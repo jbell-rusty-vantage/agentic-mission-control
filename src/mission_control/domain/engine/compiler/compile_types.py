@@ -318,6 +318,9 @@ class ResolvedGraph:
     workflow: LayerValues
     inputs: ResolvedOutputs
     programs: Mapping[JsonPointer, CelProgram]
+    workflow_fields: Mapping[str, object] = field(
+        default_factory=dict, metadata={"canonical_default": True}
+    )
 
 
 @dataclass(frozen=True)

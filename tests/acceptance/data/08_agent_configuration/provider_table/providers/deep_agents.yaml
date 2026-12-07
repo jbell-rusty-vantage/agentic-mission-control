@@ -1,0 +1,590 @@
+provider: "provider:deep_agents"
+pin: "0.7.43"
+session_class: in_process
+runnable: true
+schema_subset: [type, properties, required, items, enum, const, additionalProperties, anyOf, "$ref", "$defs"]
+set_aside: []
+cells:
+  receive_files:
+    level: emulated
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/receive_files"
+    run: "evidence/deep_agents/receive_files.json"
+    detail: "The adapter puts each file into the first input's files on the state backend, or into the sandbox (10), before the first turn."
+  receive_binary:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Bytes that are not UTF-8 go in as base64; the package's edit tool refuses a binary file; qualified at the step that builds the sandbox."
+  inline_ceiling:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "No limit of the provider's own: the transfer plan sets it."
+  open_reference:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "A tool of Mission Control answered in the work process."
+  continue_workspace:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Files cross as a neutral snapshot and code as a branch, across providers, by snapshot and restore; nothing of it is built at step 2."
+  return_structured:
+    level: native
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/return_structured"
+    run: "evidence/deep_agents/return_structured.json"
+    route: "tool"
+    detail: "The route tool is the submit tool's input schema; the route provider_schema needs a real model and is proven at step 8."
+  return_files:
+    level: emulated
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/return_files"
+    run: "evidence/deep_agents/return_files.json"
+    detail: "The submit tool takes a path, and the adapter reads the bytes from the backend."
+  return_code_change:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As a submission."
+  submit_tool:
+    level: native
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/submit_tool"
+    run: "evidence/deep_agents/submit_tool.json"
+    route: "in_process"
+    detail: "A middleware tool of the kernel, answered in the work process."
+  submit_tool_from_subagent:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    route: "in_process"
+    detail: "A child the adapter builds carries the kernel and its submit tool."
+  instruction_channel:
+    level: native
+    stability: beta
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/instruction_channel"
+    run: "evidence/deep_agents/instruction_channel.json"
+    detail: "The system prompt; one harness profile, registered under the provider name mission_control, applies to every model."
+  hook_fail_closed:
+    level: native
+    stability: ga
+    proof_state: qualified
+    suite: fixture-only
+    run: evidence/ac3-fixture.json
+    at: "2026-11-28"
+    detail: "A hook is code in the work process; one that raises refuses where its point can refuse."
+  hook_sources_shut:
+    level: native
+    stability: ga
+    proof_state: qualified
+    suite: fixture-only
+    run: evidence/ac3-fixture.json
+    at: "2026-11-28"
+    detail: "The package runs no hook the adapter does not pass; the entry-point group of harness profiles must be empty."
+  list_loaded_hooks:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package lists no loaded hook."
+  approval_shell:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The kernel's Tool approval middleware, around every tool call; proven with 08 and 14 at step 4 (O-06-2)."
+  approval_file_tools:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As approval_shell."
+  approval_mcp_tools:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As approval_shell."
+  approval_host_tools:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As approval_shell."
+  approval_network:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As approval_shell."
+  approval_computer_use:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As approval_shell."
+  keys_outside:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Credentials resolve in the work process and never enter a sandbox."
+  network_allow_list:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    route: "sandbox"
+    detail: "The package has none; the sandbox keeps it, and 10 names its enforcement when the sandbox is built."
+  spend_stop:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    route: "calls"
+    enforcement: budget_and_limiter
+    detail: "The kernel's budget middleware settles each call's usage; a line acts only where a budget is declared."
+  sandbox_isolation:
+    level: absent
+    stability: ga
+    proof_state: not_read
+    detail: "The sandbox provider's, read by 10."
+  sandbox_size:
+    level: absent
+    stability: ga
+    proof_state: not_read
+    detail: "The sandbox provider's, read by 10."
+  sandbox_lifetime:
+    level: absent
+    stability: ga
+    proof_state: not_read
+    detail: "The sandbox provider's, read by 10."
+  retention_terms:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package runs in the work process and keeps nothing of its own; a model's terms are rows of the model list (08)."
+  data_location:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As retention_terms."
+  regulated_classes:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As retention_terms."
+  provider_copy:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package keeps no copy outside this specification's checkpoint rows."
+  search_terms_class:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    route: ""
+    detail: "The package has no search of its own."
+  resume_session:
+    level: emulated
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/resume_session"
+    run: "evidence/deep_agents/resume_session.json"
+    detail: "From the latest checkpoint, through this specification's checkpoint store, with durability sync."
+  fork_session:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "copy_provider_thread copies a point's every ancestor checkpoint into the new session, which runs on from there."
+  points:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "One for each superstep, with the provider's own state."
+  append_message:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "A message returned by a before_model node hook as a state update, before the next model call."
+  usage_reported:
+    level: native
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/usage_reported"
+    run: "evidence/deep_agents/usage_reported.json"
+    detail: "For each model call, usage_metadata with cache reads and writes; through a gateway, with stream_usage on."
+  summarizer:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The Window keeper's middleware takes the package's summarizer's slot by name; the summary is a function 11 gives."
+  window_trigger:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Set from the composition; the Window keeper reads usage after each call."
+  occupancy_source:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "From usage_metadata of each call."
+  keep_block_return:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The keep block enters every later request with a user's authority, from a private state key."
+  provider_side_clearing:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package clears nothing on a model vendor's side; a vendor's own clearing is 11's to read."
+  offload_large_results:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package's file middleware, configured by the adapter with the composition's offload_size."
+  cache_controls:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package's prompt caching middleware marks a request to an Anthropic model; nothing for another model."
+  tool_deferral:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The tool list is fixed at admission and everything granted is loaded; a model vendor's own tool search is 11's to read."
+  instruction_inline_limit:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "No limit of the provider's own."
+  standing_section_survives:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The instruction channel is never part of what the Window keeper summarizes; its case set needs a Window keeper that compacts, so the cell is qualified with 11 at build step 3."
+  text_as_written:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "Message chunks on the messages stream mode."
+  reasoning:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "As the model gives it."
+  tool_call_at_start:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "tool_call_chunks open the entry as the model starts writing the call."
+  command_output_live:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "Possible through Mission Control's own shell tool on the custom stream, not checked."
+  exit_code:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "At the end of an execute call, on a sandbox backend."
+  file_change_diff:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "From the edit's old and new text."
+  page_opened:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "For Mission Control's browser tool."
+  search_query:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "As the model gives it, and for Mission Control's own tools."
+  result_addresses:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "As the model gives it."
+  checklist:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "When the package's to-do middleware is attached, which the adapter does not do at step 2."
+  window_occupancy:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-23"
+    detail: "From usage per call and the model's size."
+  subagent_definition:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    route: "compiled"
+    detail: "The adapter builds each child itself and hands it to the package as a compiled child."
+  subagent_carry_down:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Each child is built with the kernel bound to its own address, behind a wrapper that passes the declared slice of state; proven with 09 at step 3."
+  subagent_identity:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "From the task call's id: sub:<name>, with an ordinal for a second spawn of one profile; the eleventh experience of the streaming proposal's table."
+  subagent_depth:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "No limit of the provider's own; a child has no task tool unless the adapter gives it one."
+  subagent_parallel:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "No limit of the provider's own; several task calls of one turn run in one superstep."
+  subagent_two_way:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "A child delegates and returns."
+  skills:
+    level: native
+    stability: ga
+    proof_state: qualified
+    suite: fixture-only
+    run: evidence/ac3-fixture.json
+    at: "2026-11-28"
+    detail: "The package's skills middleware; not given at step 2."
+  plugins:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The package has no plugins."
+  skill_listing_budget:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "No limit of the provider's own: every skill's name and description is listed at the start."
+  mcp_servers:
+    level: native
+    stability: ga
+    proof_state: qualified
+    suite: fixture-only
+    run: evidence/ac3-fixture.json
+    at: "2026-11-28"
+    route: "host"
+    detail: "Calls start in the work process."
+  remote_mcp_comparison:
+    level: native
+    stability: ga
+    proof_state: qualified
+    suite: fixture-only
+    run: evidence/ac3-fixture.json
+    at: "2026-11-28"
+    route: "host"
+    detail: "Compared in the work process."
+  knowledge_gateway_tools:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Tools answered in the work process."
+  session_log:
+    level: emulated
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/session_log"
+    run: "evidence/deep_agents/session_log.json"
+    detail: "Written by the adapter's mapper, never by the agent."
+  content_kept_whole:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Content in Blob custody before a row names it."
+  secrets_removed:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Removed by 07's recorder before anything is stored."
+  log_completeness:
+    level: emulated
+    stability: ga
+    proof_state: qualified
+    at: "2026-12-03"
+    suite: "tests/conformance/deep_agents/log_completeness"
+    run: "evidence/deep_agents/log_completeness.json"
+    detail: "The gap fill from the session's own history, and session_ended saying complete or naming the gap."
+  unit_digest:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Computed by 07 from the rows."
+  versions_and_hashes:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The session_started entry names the pins and every placement's hash."
+  received_with_receipts:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The plan_delivered entry; receipts from step 4 (13)."
+  replay_model_call:
+    level: absent
+    stability: ga
+    proof_state: not_read
+    detail: "No source states a dry-run replay at the pin."
+  points_in_turn:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "One checkpoint for each superstep, saved before the next starts."
+  reasoning_text:
+    level: native
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "As the model gives it."
+  model_call_input:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The Recorder records the request as it reaches the model call, every part tagged with its section."
+  tokens_by_source:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "Exact by section from step 3 (11); one count, under model, at step 2."
+  compaction_account:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "The compaction entry, with occupancy before and after by source."
+  shell_folder_and_exit:
+    level: absent
+    stability: ga
+    proof_state: not_read
+    detail: "The exit code is the cell exit_code; the working folder was not read."
+  effect_once:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    enforcement: effect_unit
+    detail: "Kept by Mission Control's own effect units, whatever the provider."
+  effect_resume_without_redo:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    enforcement: effect_unit
+    detail: "As effect_once."
+  effect_no_late_apply:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    enforcement: effect_unit
+    detail: "As effect_once."
+  effect_unknown_stays_unknown:
+    level: absent
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    enforcement: effect_unit
+    detail: "As effect_once."
+  doorbell:
+    level: emulated
+    stability: ga
+    proof_state: documented
+    at: "2026-11-28"
+    detail: "For the hosted Mission Control agent only: its session is run again with the notice as a new message."
+  hook_at_before_session:    {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_session:     {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_prompt:     {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_model:      {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_model:       {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_tool:       {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_tool:        {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_shell:      {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_shell:       {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_mcp:        {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_mcp:         {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_file_edit:  {level: emulated, route: enforce, stability: ga, proof_state: qualified, suite: fixture-only, run: evidence/ac3-fixture.json, at: "2026-12-08"}
+  hook_at_after_file_edit:   {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_compaction: {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_compaction:  {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_subagent:   {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_subagent:    {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_turn:        {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}

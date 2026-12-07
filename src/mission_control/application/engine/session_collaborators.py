@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from typing import cast
 
 from jsonpointer import JsonPointerException, resolve_pointer
 from jsonschema import Draft202012Validator
 
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.ports.provider_port import BoundaryState, KeeperAsk, SubmitAnswer
-from mission_control.domain.agents.configuration_stand_in import StandInConfiguration
+from mission_control.domain.agents.agent_configuration import WorkerConfiguration
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.findings import Refusal, Remedy, make_fingerprint
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
@@ -86,7 +87,7 @@ def _matches(value: JsonValue, kind: FactType) -> bool:
 
 
 class EntrySubmitDesk:
-    def __init__(self, config: StandInConfiguration, submitted: set[str]) -> None:
+    def __init__(self, config: WorkerConfiguration, submitted: set[str]) -> None:
         self.contracts = {output.name: output for output in config.outputs if not output.standard}
         self.submitted = set(submitted)
 
@@ -140,7 +141,9 @@ class EntrySubmitDesk:
                 refuse("/value", "form", "Submit a JSON value.")
             else:
                 if contract.schema is not None:
-                    for error in Draft202012Validator(contract.schema.body).iter_errors(value):
+                    for error in Draft202012Validator(
+                        cast(dict[str, object], contract.schema.document)
+                    ).iter_errors(value):
                         refuse("/value", str(error.validator), error.message)
         elif contract.form == "text":
             try:

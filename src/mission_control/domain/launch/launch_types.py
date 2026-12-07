@@ -10,7 +10,7 @@ from uuid import UUID
 
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.compile_types import Address, Layer
-from mission_control.domain.engine.compiler.manifest_types import DeclaredFact, Ref
+from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.sealed_plan import InputRef
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalId
@@ -126,31 +126,6 @@ class EffectiveRunConfiguration:
     stable: StablePart
     per_run: PerRunPart
     hashes: ConfigurationHashes
-
-
-@dataclass(frozen=True)
-class StandInItem:
-    ref: Ref
-    body: Mapping[str, JsonValue]
-
-
-@dataclass(frozen=True)
-class StandInOutput:
-    name: str
-    form: str
-    media_type: str | None
-    required: bool
-    standard: bool
-    schema: StandInItem | None
-    facts: tuple[DeclaredFact, ...]
-
-
-@dataclass(frozen=True)
-class StageStandIn:
-    provider: str
-    model: StandInItem
-    instruction: str
-    outputs: tuple[StandInOutput, ...]
 
 
 @dataclass(frozen=True)

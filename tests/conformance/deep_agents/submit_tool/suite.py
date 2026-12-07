@@ -5,13 +5,13 @@ from unittest.mock import patch
 from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
 from tests.conformance.deep_agents.case_sets import submit
 
+from mission_control.domain.agents.agent_configuration import ConfigOutput
 from mission_control.domain.engine.canonical_json import hash_canonical
-from mission_control.domain.launch.launch_types import StandInOutput
 
 
 async def verify(fixture, first, exercise):
     name = f"repair_{first}"
-    out = StandInOutput(name, "text", "text/plain", True, False, None, ())
+    out = ConfigOutput(name, "text", "text/plain", True, False, None, ())
     patch_calls = []
     patch_calls_native = PatchToolCallsMiddleware.before_agent
 
