@@ -8,7 +8,7 @@ from uuid import UUID
 
 import pytest
 
-from mission_control.application.catalog.catalog import Catalog, ShippedInvalid
+from mission_control.application.catalog.catalog import Catalog, CatalogDefect, ShippedInvalid
 from mission_control.application.ports.catalog_port import (
     ActBy,
     CatalogPort,
@@ -77,9 +77,11 @@ def test_load(path: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_startup_reads_large_kinds_within_sql_bound():
-    from mission_control.application.ports.catalog_port import ItemRow
+@pytest.mark.parametrize("last_generation", ["1", "2"])
+async def test_startup_reads_large_kinds_within_sql_bound(last_generation):
+    from mission_control.application.ports.catalog_port import ItemRow, StoredItem
     from mission_control.domain.catalog.catalog_items import MAX_REFS, version_key
+    from mission_control.domain.engine.canonical_json import hash_bytes
     from mission_control.domain.engine.compiler.manifest_types import Ref
 
     refs = [Ref(f"provider:large@{n}") for n in range(MAX_REFS + 1)]
@@ -99,10 +101,33 @@ async def test_startup_reads_large_kinds_within_sql_bound():
 
         async def read(self, tenant, owner, asked):
             self.batches.append(list(asked))
-            return CatalogRead("1", dict.fromkeys(asked), {})
+            items = {}
+            for ref in asked:
+                document = json.dumps({"ref": ref, "body": {"name": "large"}}).encode()
+                items[ref] = StoredItem(
+                    ref,
+                    hash_bytes(document),
+                    "active",
+                    True,
+                    True,
+                    True,
+                    document,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+            generation = "1" if len(self.batches) == 1 else last_generation
+            return CatalogRead(generation, {ref: ref for ref in asked}, items)
 
     port = LargeKindPort()
     owner = PrincipalId(UUID(int=1))
     catalog = Catalog(cast(CatalogPort, port), cast(RemoteServerProbe, None), False, owner)
-    await catalog.items_of_kind(TenantId(UUID(int=2)), owner, "provider")
+    tenant = TenantId(UUID(int=2))
+    if last_generation == "1":
+        items = await catalog.items_of_kind(tenant, owner, "provider")
+        assert [item.ref for item in items] == refs
+    else:
+        with pytest.raises(CatalogDefect, match="catalog changed"):
+            await catalog.items_of_kind(tenant, owner, "provider")
     assert port.batches == [refs[:MAX_REFS], refs[MAX_REFS:]]

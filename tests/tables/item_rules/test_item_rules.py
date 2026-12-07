@@ -64,3 +64,23 @@ def test_item_rule(path: Path) -> None:
         else:
             item = read_item_file(data)
             assert (item.document.decode(), item.hash) == (case["document"], case["hash"])
+
+
+@pytest.mark.parametrize("error", [ValueError, RecursionError])
+def test_nested_skill_decoder_errors_keep_the_file_pointer(monkeypatch, error):
+    from mission_control.domain.catalog import item_bodies
+
+    case = json.loads((Path(__file__).with_name("cases") / "body_skill.yaml").read_bytes())
+    item = read_item_file(json.dumps(case["item"]).encode())
+
+    def fail_front_matter(data):
+        raise error("nested YAML decoder failed")
+
+    monkeypatch.setattr(item_bodies, "read_document", fail_front_matter)
+    with pytest.raises(ItemRefused) as refused:
+        validate_body(item, False)
+    assert (refused.value.code, refused.value.reason, refused.value.detail["pointer"]) == (
+        "ITEM_BODY_INVALID",
+        "skill_file",
+        "/files/SKILL.md",
+    )
