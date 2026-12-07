@@ -8982,6 +8982,17 @@ entries:
   - ../../specs/mc/05-engine.md#s3-adds 05 3.2
   decided_by: null
   ruled_by: []
+- name: 'refusal codes: scoped coordinator discovery'
+  members:
+  - CATALOG_STAMP_CHANGED
+  words: The requested read view differs from the current authorized catalog projection.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in:
+  - ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
 - name: 'refusal codes: Session recorder'
   members:
   - ADDRESS_INVALID

@@ -3446,6 +3446,18 @@ entries:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
   decided_by: null
   ruled_by: []
+- name: put_scoped_principal
+  kind: function
+  purpose: Provision or repeat an immutable operation and catalog family grant for a fixture principal.
+  owner_module: Catalog
+  words: Provision both grant arrays on the principal row.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in:
+  - ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
 - name: pyproject.toml
   kind: other
   purpose: Holds Mission Control's deepagents pin

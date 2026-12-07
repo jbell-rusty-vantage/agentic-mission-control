@@ -4594,7 +4594,7 @@ entries:
   allowed_values: '`CHECK (footprint IS NULL OR jsonb_typeof(footprint) = ''object'')`'
   required: false
   default: null
-  set_by: null from every function of this version; 22's admission writes it ([O-08-3](#s19-open))
+  set_by: null from every function of this version; 22's admission writes it ([O-08-3](../../../specs/mc/08-agent-configuration.md#s19-open))
   layer_rule: null
   where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
   words: '| `footprint` | `jsonb` | null | `CHECK (footprint IS NULL OR jsonb_typeof(footprint) = ''object'')` |
@@ -6322,6 +6322,106 @@ entries:
   stated_in:
   - STREAMING-PROPOSAL.md#mechanics
   - DIRECTIVES.md#register SD-69
+- object: describe reply
+  name: body
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares body on describe reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: &id001
+  - ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  decided_by: &id002
+  - FV-D113
+  ruled_by:
+  - FV-D113
+- object: describe reply
+  name: component
+  type: object
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares component on describe reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: describe reply
+  name: omitted
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares omitted on describe reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: describe reply
+  name: stamp
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on describe reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: describe request
+  name: offset
+  type: integer
+  allowed_values: null
+  required: false
+  default: 0
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares offset on describe request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: describe request
+  name: ref
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares ref on describe request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: describe request
+  name: stamp
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on describe request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
 - object: digest
   name: null
   type: null
@@ -9841,7 +9941,7 @@ entries:
 - object: feature card grid cell
   name: (the cell's value)
   type: null
-  allowed_values: &id001
+  allowed_values: &id003
   - in
   - N:<reason>
   required: true
@@ -9996,7 +10096,7 @@ entries:
 - object: feature card grid cell
   name: value
   type: null
-  allowed_values: *id001
+  allowed_values: *id003
   required: null
   default: '?'
   set_by: John
@@ -10051,6 +10151,62 @@ entries:
   stated_in:
   - DIRECTIVES.md#register SD-91
   split_from: 'find reply . '
+- object: find reply
+  name: next
+  type: nullable string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares next on find reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find reply
+  name: results
+  type: array
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares results on find reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find reply
+  name: stamp
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on find reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find reply
+  name: total
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares total on find reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
 - object: find request
   name: null
   type: null
@@ -10066,6 +10222,90 @@ entries:
   note: 'How many lines a find returns; starting values. W-19: corrected (the lower bound "1" is not in the source).'
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#q-found SN-3
+- object: find request
+  name: after
+  type: optional string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares after on find request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find request
+  name: kind
+  type: optional string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares kind on find request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find request
+  name: limit
+  type: integer
+  allowed_values: null
+  required: false
+  default: 10
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares limit on find request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find request
+  name: provider
+  type: optional string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares provider on find request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find request
+  name: query
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares query on find request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: find request
+  name: stamp
+  type: optional string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on find request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
 - object: findable thing
   name: ref
   type: null
@@ -10373,6 +10613,20 @@ entries:
   ruled_by:
   - FV-D190
 - object: fit reply
+  name: stamp
+  type: optional string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on fit reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: fit reply
   name: table_version
   type: Hash
   allowed_values: null
@@ -10428,6 +10682,20 @@ entries:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s7-table 06 7.5
   decided_by: null
   ruled_by: []
+- object: fit request
+  name: stamp
+  type: optional string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Caller
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on fit request.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
 - object: FitLine
   name: outcome
   type: string
@@ -16799,6 +17067,76 @@ entries:
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#operations
   split_from: 'orient reply . '
+- object: orient reply
+  name: caller
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares caller on orient reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: orient reply
+  name: counts
+  type: array
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares counts on orient reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: orient reply
+  name: provider_table
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares provider_table on orient reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: orient reply
+  name: release
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares release on orient reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: orient reply
+  name: stamp
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  words: The scoped coordinator contract declares stamp on orient reply.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
 - object: origin (of a Knowledge Services call)
   name: (the unit's address)
   type: null
@@ -18125,6 +18463,20 @@ entries:
   - DIRECTIVES.md#register SD-135
   split_from: 'principal row . '
 - object: principal row
+  name: catalog_items
+  type: nullable text[]
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Installer
+  layer_rule: null
+  words: The scoped coordinator contract declares catalog_items on principal row.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
+- object: principal row
   name: created_at
   type: timestamptz
   allowed_values: null
@@ -18231,6 +18583,20 @@ entries:
     - principal row . principal kind
     why: 'One column: person, agent, run or service. actor_kind is today''s column (SD-45, R44), renamed by PG-1;
       the closed set is named ''principal kind''.'
+- object: principal row
+  name: operations
+  type: nullable text[]
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Installer
+  layer_rule: null
+  words: The scoped coordinator contract declares operations on principal row.
+  where: ../../specs/issues/21-search-navigation-and-authoring/MCB-136-first-coordinator-catalog-run.md#first-coordinator-operation-contracts
+  stated_in: *id001
+  decided_by: *id002
+  ruled_by:
+  - FV-D113
 - object: principal row
   name: revoked_at
   type: timestamptz
