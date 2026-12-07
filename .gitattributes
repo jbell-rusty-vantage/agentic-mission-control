@@ -1,4 +1,13 @@
 # Checksummed artifacts: digests are computed over LF bytes, so Windows checkouts must not convert them.
+packages/mission-control-db-contract/functions/*.sql text eol=lf
+packages/mission-control-db-contract/internal/*.sql text eol=lf
+packages/mission-control-db-contract/tables/*.sql text eol=lf
+packages/mission-control-db-contract/reads/*.sql text eol=lf
+packages/mission-control-db-contract/generated/** text eol=lf
+packages/mission-control-db-contract/versions/** text eol=lf
+src/mission_control/adapters/postgres/wrappers/*.py text eol=lf
+# Schema cuts 1.1.0 and 1.1.1 pin the declarations with their original final CRLF.
+packages/mission-control-db-contract/declarations.toml -text whitespace=trailing-space,cr-at-eol
 packages/mission-control-db-contract/component/** text eol=lf
 packages/mission-control-db-contract/runtime/** text eol=lf
 packages/mission-control-db-contract/releases/** text eol=lf
@@ -43,3 +52,5 @@ tests/fixtures/database_release/** text eol=lf
 canon/** -text
 # The planted trees of the Canon enforcer hold a canon/ and its SOURCE.toml with real hashes, too.
 tests/enforcers/canon/** -text
+# Compiler refusal fingerprints include the original bytes of the five invalid examples.
+tests/tables/compiler/fixtures/manifests/invalid_example_*.yaml text eol=lf
