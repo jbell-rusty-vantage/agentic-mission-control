@@ -6538,6 +6538,20 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#types 03 7.6
   decided_by: null
   ruled_by: []
+- name: outcomes of a hook run
+  members:
+  - observed
+  - refused
+  - rewrote
+  where: ../../specs/mc/08-agent-configuration.md#s7-events
+  words: What one run of a hook did, recorded in the outcome fact of hook_ran.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  - ../../specs/mc/08-agent-configuration.md#s7-events
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: outcomes of an audit row
   members:
   - sealed
@@ -11768,9 +11782,9 @@ entries:
   - DIRECTIVES.md#register SD-166
 - name: what a hook may do
   members:
-  - Observe an event of its session
-  - Refuse an action before it happens, with a reason
-  - Rewrite a tool call's input before it runs
+  - observe
+  - refuse
+  - rewrite
   - Add text for the model
   - Emit a declared signal
   - Place files for the agent
@@ -11781,6 +11795,10 @@ entries:
   words: A hook may | Bound
   stated_in:
   - EVENTS-AND-HOOKS-PROPOSAL.md#hook-may
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  - ../../specs/mc/08-agent-configuration.md#s7-events
+  ruled_by:
+  - FV-D205
 - name: what a hook may never do
   members:
   - Write an event or any record itself
