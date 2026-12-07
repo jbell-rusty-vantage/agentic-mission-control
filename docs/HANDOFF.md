@@ -18,6 +18,8 @@ On John's machine the receipt is `.ledger/codex/build/MCB-24/sdk-seal.json` unde
 
 The chapter 08 walk passed AC-1, 2, 5, 6, 7, 8 and 9. The AC-3 seal proof runs separately. Chapters 05 and 06 each passed the required AC-1 worker regression. On the same disposable stack, scripted F0 run `dec75e62-0503-5aef-8e29-a722e796c377` accepted both stages. Its receipt and transcript are under `.ledger/codex/build/MCB-24/baseline-f0/`. MCB-25 owns provider qualification and execution of the configured research stage. MCB-136 owns the clean coordinator and the alternate-source report.
 
+The [chapter 08 acceptance receipt](../evidence/acceptance/08-agent-configuration.json) records the implemented criteria on `fd28ba1493724b8b011d1ee7984afd13a70312e8`. All 17 parts of `./dev check --base 0e97ba3db66e361c7da0812aa7355d74a768b559` passed on that commit. The ledger holds the machine-readable check in `.ledger/codex/build/MCB-24/final-check.json`.
+
 ## MCB-23 · Catalog items through the API
 
 The API, MCP and `missionctl` share six catalog operations. Startup installs nine shipped items in PostgreSQL.

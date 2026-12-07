@@ -1,7 +1,7 @@
 {
   "key": "08-agent-configuration",
-  "commit": "a4c4891f7432a95f3bbc8ce9ed79f80841c1c096",
-  "at": "2026-12-07T05:19:26Z",
+  "commit": "fd28ba1493724b8b011d1ee7984afd13a70312e8",
+  "at": "2026-12-07T18:38:33Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
@@ -20,12 +20,12 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 93.841
+      "seconds": 101.87
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 28.011
+      "seconds": 30.747
     },
     {
       "id": "AC-3",
@@ -39,28 +39,28 @@
     },
     {
       "id": "AC-5",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 56.68
     },
     {
       "id": "AC-6",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 35.941
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 41.124
+      "seconds": 44.375
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 1.191
+      "seconds": 0.928
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 25.006
+      "seconds": 25.278
     },
     {
       "id": "AC-10",
