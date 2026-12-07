@@ -6,5 +6,6 @@ It is not a setting. A release serves a contract version `v` with
 """
 
 RELEASE = "dev"
-CONTRACT_MIN = (1, 0, 0)
+# Concurrent catalog puts require the fix in schema cut 1.1.1.
+CONTRACT_MIN = (1, 1, 1)
 CONTRACT_BELOW = (2, 0, 0)

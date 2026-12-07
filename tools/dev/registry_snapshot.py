@@ -15,6 +15,7 @@ from typing import Never
 
 from mission_control.application.authoring.authoring_operations import check_entry, validate_entry
 from mission_control.application.authoring.fit import fit_operation
+from mission_control.application.catalog.catalog_operations import catalog_entries
 from mission_control.application.engine.run_reads import run_read_entries
 from mission_control.application.launch.launch_operations import launch_entries
 from mission_control.application.record.entry_reads import entry_read_entries
@@ -39,6 +40,7 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
         check_entry(unbound),
         fit_operation(unbound),
         *launch_entries(unbound),
+        *catalog_entries(unbound),
         *run_read_entries(unbound),
         *entry_read_entries(unbound, unbound),
     )

@@ -1,0 +1,12 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "check:test@1",
+    "body": {
+      "samples": {
+        "good": [],
+        "bad": []
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+tools:
+  - {name: beta, description: Second, input_schema: {type: object}}
+  - {name: alpha, description: First, input_schema: {properties: {}, type: object}}
+addresses:
+  - ["127.0.0.1", false]
+  - ["::1", false]
+  - ["10.0.0.1", false]
+  - ["192.168.1.1", false]
+  - ["fd00::1", false]
+  - ["169.254.1.1", false]
+  - ["fe80::1", false]
+  - ["1.1.1.1", true]
+  - ["2606:4700:4700::1111", true]
+canonical: '[{"description":"First","input_schema":{"properties":{},"type":"object"},"name":"alpha"},{"description":"Second","input_schema":{"type":"object"},"name":"beta"}]'
+digest: sha256:31a36d91f69953cd6b2c1fdc2159f2810092310806b88ccb9048679ebda370bd

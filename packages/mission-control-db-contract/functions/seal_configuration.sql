@@ -10,6 +10,7 @@ DECLARE
   v_blob text;
   v_result jsonb;
   v_constraint text;
+  v_moved jsonb;
 BEGIN
   -- Guard 1.
   IF coalesce(p_hash, '') !~ c_hash OR coalesce(p_stable_hash, '') !~ c_hash
@@ -67,7 +68,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'lapses_at_too_late',
       DETAIL = json_build_object('lapses_at', p_lapses_at)::text;
   END IF;
-  -- Guard 8 is absent at build step 2.
+
 
   -- Write 0.
   PERFORM pg_advisory_xact_lock(hashtextextended(p_workflow_id::text, 4));
@@ -80,6 +81,14 @@ BEGIN
   WHERE c.run_id = p_run_id;
   IF v_result IS NOT NULL THEN
     RETURN v_result;
+  END IF;
+  -- Guard 8 follows the repeat test so a repeated submit keeps its first seal.
+  SELECT mission_control.lock_moved(mission_control.current_tenant(), p_owner, l.entries)
+    INTO STRICT v_moved FROM mission_control.lock l
+    WHERE l.tenant_id = mission_control.current_tenant() AND l.hash = p_lock_hash;
+  IF v_moved <> '[]'::jsonb THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC400', MESSAGE = 'CATALOG_MOVED',
+      DETAIL = json_build_object('reason', NULL, 'moved', v_moved)::text;
   END IF;
   -- Write 2.
   IF EXISTS (SELECT 1 FROM mission_control.approval WHERE short_code = p_short_code AND state = 'pending') THEN

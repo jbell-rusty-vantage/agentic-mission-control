@@ -1,0 +1,13 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "agent_profile:test@1",
+    "body": {
+      "instructions": [
+        "schema:other@1"
+      ]
+    }
+  },
+  "reason": "ref_kind",
+  "pointer": "/instructions/0"
+}

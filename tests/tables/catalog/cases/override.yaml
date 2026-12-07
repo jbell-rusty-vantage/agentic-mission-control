@@ -1,0 +1,30 @@
+{
+  "dirs": [
+    {
+      "instruction_part/brief@1.yaml": {
+        "ref": "instruction_part:brief@1",
+        "body": {
+          "text": "old"
+        }
+      }
+    },
+    {
+      "instruction_part/brief@1.yaml": {
+        "ref": "instruction_part:brief@1",
+        "body": {
+          "text": "new"
+        }
+      }
+    }
+  ],
+  "production": false,
+  "writes": [
+    [
+      "instruction_part:brief@1",
+      {
+        "text": "new"
+      },
+      true
+    ]
+  ]
+}

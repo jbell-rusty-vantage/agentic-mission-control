@@ -1,0 +1,11 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "transfer_profile:test@1",
+    "body": {
+      "inline_limit_bytes": 1,
+      "largest_index_line_bytes": 1,
+      "largest_digest_bytes": 1
+    }
+  }
+}

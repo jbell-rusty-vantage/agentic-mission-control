@@ -1,7 +1,7 @@
 ---
 type: Code Map
 title: Code map
-description: Module responsibilities, implementation paths and executable checks.
+description: Code map of the modules, their homes, roles and executable checks.
 tags: [implementation, code, tests, verification]
 ---
 # Code map
@@ -11,7 +11,7 @@ section for each module that is built: its home first among its paths.
 
 ## Operation registry
 
-The operation registry defines shapes and principals. Its versioned snapshot drives every generated surface and records what changed. The registry table and architecture acceptance walk verify those contracts.
+The operation registry implements entry validation and versioned snapshots. Each snapshot declares the request and reply shapes and allowed principals used to generate the API routes, MCP tools and CLI commands. The registry table verifies the snapshot, and the architecture acceptance walk exercises the generated surfaces.
 
 - Specification: `01-architecture`
 - Layer: domain
@@ -229,15 +229,35 @@ What an output's contract asks of a consumer, and whether a binding meets it
 - Tests: `tests/tables/contract_resolver/`
 - Verify: `./dev check`
 
-## Seed catalog
+## Catalog
 
-The catalog's reads over the item files of the seed directory, a stand-in for 08's Catalog until build step 3
+Read and author tenant catalog items, load the shipped versions at startup and approve pinned MCP tool definitions.
 
-- Specification: `03-manifest-and-compiler`
+- Specification: `08-agent-configuration`
 - Layer: application
-- Paths: `src/mission_control/application/authoring/seed_catalog.py`, `src/mission_control/application/authoring/seed_items/`
-- Tests: `tests/tables/compiler/`
+- Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_types.py`, `src/mission_control/application/catalog/catalog_operations.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
+- Tests: `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`
+- Verify: `./dev check`, `./dev accept 08-agent-configuration`
+
+## Catalog items
+
+Validate item bodies, named refs, lifecycle events and provider features before a version enters the catalog.
+
+- Specification: `08-agent-configuration`
+- Layer: domain
+- Paths: `src/mission_control/domain/catalog/catalog_items.py`, `src/mission_control/domain/catalog/`, `src/mission_control/domain/agents/agent_fragments.py`, `src/mission_control/domain/agents/lifecycle_events.py`, `src/mission_control/domain/agents/provider_features.py`
+- Tests: `tests/tables/item_rules/`, `tests/tables/provider_features/`
 - Verify: `./dev check`
+
+## Remote definitions
+
+Fetch a server's tool definitions for the catalog, validate them and hash their canonical representation.
+
+- Specification: `08-agent-configuration`
+- Layer: domain
+- Paths: `src/mission_control/domain/agents/remote_definitions.py`, `src/mission_control/adapters/mcp/`, `src/mission_control/application/ports/remote_server_port.py`
+- Tests: `tests/tables/remote_definitions/`, `tests/acceptance/test_08_agent_configuration.py`
+- Verify: `./dev check`, `./dev accept 08-agent-configuration`
 
 ## Launch
 

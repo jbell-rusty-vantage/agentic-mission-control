@@ -1,0 +1,14 @@
+manifest_version: 1
+workflow:
+  key: catalog-retirement
+  transfer: {profile: "transfer_profile:standard@1"}
+  stages:
+    - key: research
+      kind: agent
+      instruction: "Write the report."
+      environment:
+        provider: "provider:deep_agents@latest"
+        model: "model:ac-proof@1"
+        capabilities: ["skill:ac-old@1"]
+      outputs:
+        - {name: report, form: text, media_type: text/markdown}

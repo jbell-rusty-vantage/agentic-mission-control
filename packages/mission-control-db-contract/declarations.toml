@@ -507,3 +507,85 @@ tables = ["entry"]
 [read.blob_state]
 logins = ["mc_api", "mc_unit"]
 tables = ["blob"]
+
+[table.catalog_item]
+scope = "tenant"
+reason = ""
+
+[table.catalog_head]
+scope = "tenant"
+reason = ""
+
+[function.put_catalog_item]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.set_catalog_item_state]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.approve_item_definitions]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.read_catalog_items]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.resolve_latest_of]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.bump_catalog_generation]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.catalog_item_granted]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.catalog_version_key]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.resolve_catalog_ref]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.lock_moved]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[read.list_catalog_items]
+logins = ["mc_api"]
+tables = ["catalog_item"]

@@ -1,0 +1,9 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "schema:test@1",
+    "body": {
+      "document": {}
+    }
+  }
+}

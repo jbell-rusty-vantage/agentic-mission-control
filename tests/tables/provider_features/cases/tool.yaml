@@ -1,0 +1,9 @@
+{
+  "key": "tool_call_limit",
+  "params": {
+    "run_limit": 2
+  },
+  "valid": true,
+  "name": "ToolCallLimitMiddleware",
+  "tools": []
+}

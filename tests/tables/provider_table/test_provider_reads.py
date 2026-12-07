@@ -9,6 +9,7 @@ from uuid import UUID
 
 import pytest
 import yaml
+from tests.tables.compiler.file_catalog import SeedCatalog
 
 from mission_control.application.authoring.fit import FitRequest, make_fit
 from mission_control.application.authoring.provider_source import (
@@ -16,13 +17,13 @@ from mission_control.application.authoring.provider_source import (
     check_provider_runnable,
     read_provider_table,
 )
-from mission_control.application.authoring.seed_catalog import SeedCatalog
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.application.edge.startup import settings_refusals
 from mission_control.bootstrap.process_settings import read_settings
 from mission_control.bootstrap.provider_settings import configured_table
 from mission_control.bootstrap.serving import RefusedToStart
 from mission_control.domain.engine.compiler import Compiler, release_registries
+from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.search.provider_checks import PROVIDER_MAPPER, SESSION_CELLS
 from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
@@ -106,7 +107,7 @@ async def test_registered_cell_checks(case, tmp_path):
     compiler = Compiler(release_registries(), CelExpressionEvaluator())
     data = (FIXTURES / "manifests/f0.yaml").read_bytes()
     world = await WorldReader(compiler, SeedCatalog(FIXTURES / "seed_f0"), reader).for_draft(
-        data, "tenant", "owner"
+        data, "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
     )
     stage = compiler.compile(data, world, "draft").resolved.stages["scan"]
     check = {c.name: c for c in (PROVIDER_MAPPER, SESSION_CELLS)}[case["check"]]
@@ -134,11 +135,13 @@ def test_provider_runnable(case, tmp_path):
         ref = "deep_agents@0.7.44" if mutation == "unexpected_pin" else "extra@1"
         file.with_name(ref + ".yaml").write_text(f'ref: "provider:{ref}"\n')
     catalog, table = SeedCatalog(directory), read_provider_table(SHIPPED_PROVIDER_TABLE_DIR)
+    refs = [Ref(f"provider:{path.stem}") for path in file.parent.glob("*.yaml")]
+    providers = tuple(catalog.read_now(refs).items.values())
     if case["error"] is None:
-        check_provider_runnable(catalog, table)
+        check_provider_runnable(providers, table)
     else:
         with pytest.raises(ProviderTableError) as caught:
-            check_provider_runnable(catalog, table)
+            check_provider_runnable(providers, table)
         assert caught.value.code == case["error"]
 
 

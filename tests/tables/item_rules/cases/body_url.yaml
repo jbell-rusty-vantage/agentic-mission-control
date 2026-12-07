@@ -1,0 +1,12 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "mcp_server:test@1",
+    "body": {
+      "transport": "http",
+      "url": "http://example.com"
+    }
+  },
+  "reason": "url",
+  "pointer": "/url"
+}

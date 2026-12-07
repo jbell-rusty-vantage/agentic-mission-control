@@ -1,0 +1,2 @@
+ref: contract_profile:report@1
+body: {fields: {form: text, media_type: "text/markdown"}}

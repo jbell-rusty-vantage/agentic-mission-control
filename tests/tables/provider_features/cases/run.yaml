@@ -1,0 +1,8 @@
+{
+  "key": "tool_call_limit",
+  "params": {
+    "thread_limit": 1,
+    "run_limit": 2
+  },
+  "valid": false
+}

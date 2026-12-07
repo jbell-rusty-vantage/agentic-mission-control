@@ -18,6 +18,7 @@ __all__ = [
     "EntriesByKeyRow",
     "LastApprovedConfigurationRow",
     "LaunchViewRow",
+    "ListCatalogItemsRow",
     "LockByHashRow",
     "ProviderCheckpointGetRow",
     "ProviderCheckpointListRow",
@@ -210,6 +211,24 @@ class LaunchViewRow:
     decision_id: UUID
     decision_kind: str
     sponsor_id: UUID
+
+
+@dataclass(frozen=True)
+class ListCatalogItemsRow:
+    """A row of reads/list_catalog_items.sql."""
+
+    kind: str
+    item: str
+    version: str
+    version_key: str
+    ref: str
+    hash: str
+    state: str
+    admitted: bool
+    runnable: bool
+    publisher_id: UUID | None
+    created_at: datetime
+    newest: bool | None
 
 
 @dataclass(frozen=True)

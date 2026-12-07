@@ -1,0 +1,6 @@
+{
+  "group": "read",
+  "raw": "ref: provider:test@1\nstate: active\nadmitted: true\ngranted: true",
+  "document": "{\"body\":{},\"ref\":\"provider:test@1\"}",
+  "hash": "sha256:98bce6f5fbe61cac6f71af063b57e405c173a7859e42907bee4a08527a143157"
+}

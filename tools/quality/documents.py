@@ -52,7 +52,7 @@ def render_code_map(entries: list[dict[str, object]]) -> str:
         "---",
         "type: Code Map",
         "title: Code map",
-        "description: Module responsibilities, implementation paths and executable checks.",
+        "description: Code map of the modules, their homes, roles and executable checks.",
         "tags: [implementation, code, tests, verification]",
         "---",
         "# Code map",

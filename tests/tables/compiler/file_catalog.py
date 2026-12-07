@@ -1,17 +1,4 @@
-"""`SeedCatalog`: the stand-in for 08's Catalog reads at build step 2 (03, section 2, "The seed
-catalog"; FV-D174). It implements `CatalogReads` over a directory of item files, one YAML file for
-each version of an item at `<kind>/<id>@<version>.yaml`, and reads the directory at every call, so
-its answer follows the files. 08 takes it over at build step 3.
-
-Rules (section 2): 1. an item's hash is the hash of the canonical JSON of `{"body", "ref"}`;
-2. the generation is the hash of the sorted list of each item's `[ref, hash, state, admitted,
-runnable, granted]`; 3. `@latest` resolves to the highest version that is active and admitted, or
-else the highest; 4. every ref asked is a key of `resolved`, and `granted` is the file's; 5.
-`tool_definitions` and `footprint` are none; 6. an item file is read by the manifest's rules, and a
-bad file fails the read, naming it.
-
-The bootstrap selects `MC_SEED_DIR`, defaulting to the release's `SHIPPED_SEED_DIR`.
-"""
+"""File catalog for the compiler tables, including their synthetic state and grant cases."""
 
 from __future__ import annotations
 
@@ -27,23 +14,14 @@ from mission_control.domain.engine.compiler.compile_types import (
     CatalogItem,
     CatalogSlice,
     ItemState,
-    PrincipalId,
-    TenantId,
 )
 from mission_control.domain.engine.compiler.manifest_types import Ref, split_ref
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
+from mission_control.domain.surface.edge_types import PrincipalId, TenantId
 
 ITEM_KEYS = frozenset({"ref", "state", "admitted", "runnable", "granted", "body"})
 STATES: tuple[ItemState, ...] = get_args(ItemState)
 _REF = re.compile(REF_PATTERN)
-# The seed directory that ships with Mission Control (section 2, "What ships"): what `MC_SEED_DIR`
-# names in an installation, read by the bootstrap (01, 7.8).
-SHIPPED_SEED_DIR = Path(__file__).resolve().parent / "seed_items"
-
-
-class CatalogReadError(Exception):
-    """The seed directory cannot be read: a file whose path, form or `ref` breaks rule 6. The
-    World reader returns it as `WORLD_UNAVAILABLE`, `catalog`."""
 
 
 def order_version(version: str) -> tuple[tuple[int, int | str], ...]:
@@ -99,7 +77,7 @@ class SeedCatalog:
 
     def _read_all(self) -> dict[Ref, CatalogItem]:
         if not self.directory.is_dir():
-            raise CatalogReadError(f"{self.directory}: the seed directory does not exist")
+            raise ValueError(f"{self.directory}: the seed directory does not exist")
         items: dict[Ref, CatalogItem] = {}
         for file in sorted(p for p in self.directory.rglob("*") if p.is_file()):
             relative = file.relative_to(self.directory).as_posix()
@@ -115,33 +93,31 @@ class SeedCatalog:
             or not _REF.match(f"{kind}:{stem}")
             or stem.endswith("@latest")
         ):
-            raise CatalogReadError(f"{relative}: not a path `<kind>/<id>@<version>.yaml`")
+            raise ValueError(f"{relative}: not a path `<kind>/<id>@<version>.yaml`")
         parsed = read_document(file.read_bytes())
         if not isinstance(parsed, ParsedDocument):
-            raise CatalogReadError(f"{relative}: {parsed.what}")
+            raise ValueError(f"{relative}: {parsed.what}")
         value = parsed.value
         extra = sorted(set(value) - ITEM_KEYS)
         if extra:
-            raise CatalogReadError(f"{relative}: it holds the key {', '.join(extra)}")
+            raise ValueError(f"{relative}: it holds the key {', '.join(extra)}")
         ref = value.get("ref")
         if ref != f"{kind}:{stem}":
-            raise CatalogReadError(f"{relative}: its ref {ref!r} is not its path")
+            raise ValueError(f"{relative}: its ref {ref!r} is not its path")
         state = value.get("state", "active")
         if state not in STATES:
-            raise CatalogReadError(
-                f"{relative}: its state {state!r} is not one of {', '.join(STATES)}"
-            )
+            raise ValueError(f"{relative}: its state {state!r} is not one of {', '.join(STATES)}")
         flags = {}
         for key in ("admitted", "runnable", "granted"):
             flag = value.get(key, True)
             if not isinstance(flag, bool):
-                raise CatalogReadError(f"{relative}: its {key} is not true or false")
+                raise ValueError(f"{relative}: its {key} is not true or false")
             flags[key] = flag
         body = value.get("body", {})
         if body is None:
             body = {}
         if not isinstance(body, dict):
-            raise CatalogReadError(f"{relative}: its body is not a mapping")
+            raise ValueError(f"{relative}: its body is not a mapping")
         return CatalogItem(
             ref=Ref(ref),
             hash=hash_canonical({"body": body, "ref": ref}),

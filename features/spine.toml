@@ -51,7 +51,7 @@ key = "check"
 title = "Check a draft into a lock"
 what = "The manifest compiled against the seed catalog and the provider table: refusals, open items, warnings, and the lock of pinned references that submit must name."
 operations = ["check"]
-modules = ["Draft check", "World reader", "Seed catalog"]
+modules = ["Draft check", "World reader", "Catalog"]
 functions = ["record_check"]
 dev = ["./dev send tests/tables/compiler/fixtures/manifests/f0.yaml --input topic=\"agent SDKs\""]
 

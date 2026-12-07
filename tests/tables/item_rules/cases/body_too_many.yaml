@@ -1,0 +1,10 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "skill:test@1",
+    "body": {}
+  },
+  "reason": "too_many_files",
+  "pointer": "/files",
+  "file_count": 65
+}

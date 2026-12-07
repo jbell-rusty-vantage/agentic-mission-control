@@ -1,0 +1,13 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "skill:test@1",
+    "body": {
+      "files": {
+        "SKILL.md": "---\nname: test\ndescription: text\n---"
+      }
+    }
+  },
+  "reason": "skill_file",
+  "pointer": "/files/SKILL.md"
+}

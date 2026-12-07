@@ -1,0 +1,11 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "agent_profile:test@1",
+    "body": {
+      "instructions": [
+        "instruction_part:test@1"
+      ]
+    }
+  }
+}

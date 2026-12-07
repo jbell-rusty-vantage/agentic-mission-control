@@ -32,6 +32,7 @@ from mission_control.application.edge.startup import (
     snapshot_refusal,
 )
 from mission_control.domain.surface.edge_types import Hash, RegistrySnapshot
+from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 
 CASES = Path(__file__).resolve().parent / "cases"
 Case = dict[str, Any]
@@ -51,9 +52,9 @@ def build_snapshot(given: dict[str, str] | None) -> RegistrySnapshot | None:
 
 
 def run_version(case: Case) -> None:
-    refused = contract_range_refusal(
-        case["value"], case["what"], triple(case["minimum"]), triple(case["below"])
-    )
+    minimum = triple(case["minimum"]) if "minimum" in case else CONTRACT_MIN
+    below = triple(case["below"]) if "below" in case else CONTRACT_BELOW
+    refused = contract_range_refusal(case["value"], case["what"], minimum, below)
     if case.get("refused") is False:
         assert refused is None
         return

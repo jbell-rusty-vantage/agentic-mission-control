@@ -1,0 +1,2 @@
+ref: "mcp_server:fixture@1"
+body: {"transport":"http","url":"http://127.0.0.1:8791/mcp"}

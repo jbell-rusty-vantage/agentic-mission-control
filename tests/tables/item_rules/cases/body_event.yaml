@@ -1,0 +1,14 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "hook:test@1",
+    "body": {
+      "events": [
+        "other"
+      ],
+      "action": "observe"
+    }
+  },
+  "reason": "event_unknown",
+  "pointer": "/events/0"
+}

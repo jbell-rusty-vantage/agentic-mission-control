@@ -1,0 +1,15 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "hook:test@1",
+    "body": {
+      "events": [
+        "after_tool"
+      ],
+      "action": "refuse",
+      "reason": "halt"
+    }
+  },
+  "reason": "action_not_allowed",
+  "pointer": "/action"
+}

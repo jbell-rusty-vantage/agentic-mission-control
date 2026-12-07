@@ -1,0 +1,6 @@
+{
+  "group": "act",
+  "act": "retire",
+  "subject": 3,
+  "expected": "not_publisher"
+}

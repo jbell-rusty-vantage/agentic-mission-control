@@ -1,0 +1,21 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "model:test@1",
+    "body": {
+      "kind": "vendor",
+      "vendor": "openai",
+      "model": "test",
+      "max_input_tokens": 100,
+      "features": {
+        "tool_calling": "native",
+        "structured_output": "absent",
+        "image_inputs": "absent",
+        "reasoning_output": "native"
+      },
+      "key": "my-key"
+    }
+  },
+  "reason": "schema",
+  "pointer": "/key"
+}

@@ -1,0 +1,13 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "agent_profile:test@1",
+    "body": {
+      "settings": {
+        "other": 1
+      }
+    }
+  },
+  "reason": "unknown_setting",
+  "pointer": "/settings/other"
+}

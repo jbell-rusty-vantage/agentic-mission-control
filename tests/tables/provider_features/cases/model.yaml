@@ -1,0 +1,9 @@
+{
+  "key": "model_call_limit",
+  "params": {
+    "run_limit": 2
+  },
+  "valid": true,
+  "name": "ModelCallLimitMiddleware",
+  "tools": []
+}

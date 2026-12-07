@@ -1,0 +1,6 @@
+{
+  "group": "act",
+  "act": "approve",
+  "subject": 2,
+  "expected": "not_owner"
+}

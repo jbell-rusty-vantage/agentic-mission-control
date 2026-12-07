@@ -161,6 +161,8 @@ class LaunchGate:
             except ShortCodeTaken:
                 logger.info("short_code_taken request_id=%s", call.request_id)
                 continue
+            if isinstance(result, Refusal):
+                return (result,)
             if result.created:
                 plan = prepared.plan
                 return t.SubmitReply(

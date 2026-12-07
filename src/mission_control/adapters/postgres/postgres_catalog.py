@@ -1,0 +1,182 @@
+"""The scoped PostgreSQL catalog (08, sections 7.3 and 8)."""
+
+import asyncio
+import json
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from typing import Literal
+from uuid import UUID
+
+import asyncpg
+from pydantic import TypeAdapter
+
+from mission_control.adapters.postgres.scope import LoginPool, Scope
+from mission_control.adapters.postgres.wrappers import functions, reads
+from mission_control.application.ports.catalog_port import (
+    ActBy,
+    CatalogRead,
+    CatalogRefused,
+    DefinitionsResult,
+    ItemRow,
+    ListCursor,
+    PutResult,
+    StateResult,
+    StoredItem,
+)
+from mission_control.domain.agents.remote_definitions import definitions_hash as hash_definitions
+from mission_control.domain.catalog.catalog_items import ItemFile, ToolDefinition
+from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.launch.launch_ids import audit_row_id_for
+from mission_control.domain.surface.edge_types import JsonValue, PrincipalId, TenantId
+from mission_control.domain.surface.surface_generator import to_json
+
+
+@contextmanager
+def _catalog_guards() -> Iterator[None]:
+    try:
+        yield
+    except asyncpg.PostgresError as error:
+        if getattr(error, "sqlstate", None) not in {"MC801", "MC802", "MC803", "MC804", "MC805"}:
+            raise
+        detail = json.loads(error.detail)
+        raise CatalogRefused(error.message, detail.get("reason"), detail) from error
+
+
+def _act(
+    tenant: TenantId, operation: str, by: ActBy | None
+) -> tuple[UUID | None, UUID | None, JsonValue, JsonValue, str | None]:
+    if by is None:
+        return None, None, None, None, None
+    return (
+        audit_row_id_for(tenant, operation, by.request_id),
+        by.subject,
+        to_json(by.actor_chain),
+        to_json(by.authority),
+        by.request_id,
+    )
+
+
+class PostgresCatalog:
+    def __init__(self, pool: LoginPool) -> None:
+        self.pool = pool
+        self._scopes: dict[TenantId, Scope] = {}
+        self._scope_lock = asyncio.Lock()
+
+    async def _scope(self, tenant: TenantId) -> Scope:
+        if tenant in self._scopes:
+            return self._scopes[tenant]
+        async with self._scope_lock:
+            if tenant not in self._scopes:
+                application = await functions.tenant_application(self.pool, tenant)
+                self._scopes[tenant] = Scope(tenant, application)
+            return self._scopes[tenant]
+
+    async def read(self, tenant: TenantId, owner: PrincipalId, refs: Sequence[str]) -> CatalogRead:
+        with _catalog_guards():
+            result = await functions.read_catalog_items(
+                self.pool, await self._scope(tenant), tenant, owner, list(refs)
+            )
+        items = {}
+        for ref, values in result["items"].items():
+            values["publisher"] = values.pop("publisher_id")
+            items[Ref(ref)] = TypeAdapter(StoredItem).validate_python(values)
+        return CatalogRead(result["generation"], result["resolved"], items)
+
+    async def put(
+        self,
+        tenant: TenantId,
+        item: ItemFile,
+        admitted: bool,
+        by: ActBy | None,
+        replace: bool = False,
+    ) -> PutResult:
+        definitions = item.tool_definitions
+        with _catalog_guards():
+            result = await functions.put_catalog_item(
+                self.pool,
+                await self._scope(tenant),
+                tenant,
+                item.ref,
+                item.hash,
+                item.document.decode("utf-8"),
+                admitted,
+                item.runnable,
+                to_json(definitions),
+                hash_definitions(definitions) if definitions is not None else None,
+                *_act(tenant, "put_item", by),
+                replace,
+            )
+        return TypeAdapter(PutResult).validate_python(result)
+
+    async def set_state(
+        self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], by: ActBy
+    ) -> StateResult:
+        operation = "retire_item" if state == "retired" else "revoke_item"
+        with _catalog_guards():
+            result = await functions.set_catalog_item_state(
+                self.pool,
+                await self._scope(tenant),
+                tenant,
+                ref,
+                state,
+                *_act(tenant, operation, by),
+            )
+        return TypeAdapter(StateResult).validate_python(result)
+
+    async def approve_definitions(
+        self,
+        tenant: TenantId,
+        ref: Ref,
+        definitions: Sequence[ToolDefinition],
+        definitions_hash: Hash,
+        by: ActBy,
+    ) -> DefinitionsResult:
+        digest = hash_definitions(definitions)
+        if digest != definitions_hash:
+            raise ValueError("The definitions hash differs from the canonical definitions")
+        with _catalog_guards():
+            result = await functions.approve_item_definitions(
+                self.pool,
+                await self._scope(tenant),
+                tenant,
+                ref,
+                to_json(definitions),
+                digest,
+                *_act(tenant, "approve_definitions", by),
+            )
+        return TypeAdapter(DefinitionsResult).validate_python(result)
+
+    async def list(
+        self,
+        tenant: TenantId,
+        kind: str | None,
+        state: str | None,
+        after: ListCursor | None,
+        limit: int,
+    ) -> Sequence[ItemRow]:
+        rows = await reads.list_catalog_items(
+            self.pool,
+            await self._scope(tenant),
+            tenant,
+            kind,
+            state,
+            after.kind if after else None,
+            after.item if after else None,
+            after.version_key if after else None,
+            limit,
+        )
+        return [
+            TypeAdapter(ItemRow).validate_python(
+                {
+                    "ref": row.ref,
+                    "version_key": row.version_key,
+                    "state": row.state,
+                    "admitted": row.admitted,
+                    "runnable": row.runnable,
+                    "newest": row.newest,
+                    "publisher": row.publisher_id,
+                }
+            )
+            for row in rows
+        ]

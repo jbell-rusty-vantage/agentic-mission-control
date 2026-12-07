@@ -1,6 +1,7 @@
 applications = ["ai_engineer", "biotech"]
 
 [drivers]
+mcp = ["mcp"]
 postgres = ["asyncpg"]
 temporal = ["temporalio"]
 storage = ["aioboto3", "aiobotocore", "botocore"]

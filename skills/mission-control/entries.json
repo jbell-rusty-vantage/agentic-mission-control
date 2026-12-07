@@ -1,6 +1,11 @@
 {
   "entries": [
     {
+      "name": "approve_definitions",
+      "summary": "Pin what a remote MCP server serves now as its approved tool definitions.",
+      "command_line": "missionctl approve_definitions --ref <ref>"
+    },
+    {
       "name": "check",
       "summary": "Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock.",
       "command_line": "missionctl check <manifest>"
@@ -16,6 +21,11 @@
       "command_line": "missionctl list_entries --run-id <run_id>"
     },
     {
+      "name": "list_items",
+      "summary": "List catalog items by kind and state, one line for each version, in pages.",
+      "command_line": "missionctl list_items"
+    },
+    {
       "name": "list_units",
       "summary": "List a run's units in address order with status, wait reason, release result and seven times.",
       "command_line": "missionctl list_units --run-id <run_id>"
@@ -26,9 +36,24 @@
       "command_line": "missionctl open --run-id <run_id> --address <address>"
     },
     {
+      "name": "put_item",
+      "summary": "Put one version of a catalog item from an item file. A version that exists is never changed.",
+      "command_line": "missionctl put_item <document>"
+    },
+    {
+      "name": "retire_item",
+      "summary": "Retire one version of a catalog item. New drafts can no longer name it.",
+      "command_line": "missionctl retire_item --ref <ref>"
+    },
+    {
       "name": "revoke_approval",
       "summary": "Revoke an approval you or another person gave, so that it lets nothing start.",
       "command_line": "missionctl revoke_approval --approval-id <approval_id>"
+    },
+    {
+      "name": "revoke_item",
+      "summary": "Mark one version of a catalog item as revoked. No draft can be checked with it and no run sealed with it from then on.",
+      "command_line": "missionctl revoke_item --ref <ref>"
     },
     {
       "name": "revoke_principal",
@@ -39,6 +64,11 @@
       "name": "show_approval",
       "summary": "Show an approval's state, its short code and the link a person opens to answer it.",
       "command_line": "missionctl show_approval --approval-id <approval_id>"
+    },
+    {
+      "name": "show_item",
+      "summary": "Show one catalog item: its state, its hash and its body, within a budget of characters.",
+      "command_line": "missionctl show_item --ref <ref>"
     },
     {
       "name": "show_launch_plan",

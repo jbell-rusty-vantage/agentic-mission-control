@@ -78,8 +78,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.tables.compiler.file_catalog import SeedCatalog
 
-from mission_control.application.authoring.seed_catalog import SHIPPED_SEED_DIR, SeedCatalog
+from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR
 from mission_control.domain.engine.canonical_json import (
     decode_value,
     encode_value,

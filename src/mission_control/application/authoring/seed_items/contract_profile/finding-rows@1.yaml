@@ -1,0 +1,2 @@
+ref: contract_profile:finding-rows@1
+body: {fields: {form: collection, schema: "schema:finding-row@1"}}

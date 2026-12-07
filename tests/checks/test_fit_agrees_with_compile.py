@@ -8,6 +8,7 @@ from uuid import UUID
 
 import pytest
 import yaml
+from tests.tables.compiler.file_catalog import SeedCatalog
 
 from mission_control.application.authoring.fit import (
     FitLine,
@@ -17,7 +18,6 @@ from mission_control.application.authoring.fit import (
     make_fit,
 )
 from mission_control.application.authoring.provider_source import read_provider_table
-from mission_control.application.authoring.seed_catalog import SeedCatalog
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.expressions import CelExpressionEvaluator

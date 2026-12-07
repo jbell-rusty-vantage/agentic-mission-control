@@ -1,0 +1,10 @@
+{
+  "key": "tool_call_limit",
+  "params": {
+    "thread_limit": 3,
+    "tool_name": "read"
+  },
+  "valid": true,
+  "name": "ToolCallLimitMiddleware[read]",
+  "tools": []
+}

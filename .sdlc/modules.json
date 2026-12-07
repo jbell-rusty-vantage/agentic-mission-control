@@ -9,7 +9,7 @@
       "src/mission_control/domain/surface/local_operations.py",
       "src/mission_control/domain/surface/feature_keys.py"
     ],
-    "purpose": "The operation registry defines shapes and principals. Its versioned snapshot drives every generated surface and records what changed. The registry table and architecture acceptance walk verify those contracts.",
+    "purpose": "The operation registry implements entry validation and versioned snapshots. Each snapshot declares the request and reply shapes and allowed principals used to generate the API routes, MCP tools and CLI commands. The registry table verifies the snapshot, and the architecture acceptance walk exercises the generated surfaces.",
     "tests": ["tests/tables/operation_registry/", "tests/acceptance/test_01_architecture.py"],
     "verify": ["./dev check", "./dev accept 01-architecture"]
   },
@@ -288,16 +288,60 @@
     "verify": ["./dev check"]
   },
   {
-    "name": "Seed catalog",
-    "specification": "03-manifest-and-compiler",
+    "name": "Catalog",
+    "specification": "08-agent-configuration",
     "layer": "application",
     "paths": [
-      "src/mission_control/application/authoring/seed_catalog.py",
+      "src/mission_control/application/catalog/catalog.py",
+      "src/mission_control/application/catalog/catalog_types.py",
+      "src/mission_control/application/catalog/catalog_operations.py",
+      "src/mission_control/application/catalog/__init__.py",
+      "src/mission_control/adapters/postgres/postgres_catalog.py",
+      "src/mission_control/application/ports/catalog_port.py",
       "src/mission_control/application/authoring/seed_items/"
     ],
-    "purpose": "The catalog's reads over the item files of the seed directory, a stand-in for 08's Catalog until build step 3",
-    "tests": ["tests/tables/compiler/"],
-    "verify": ["./dev check"]
+    "purpose": "Read and author tenant catalog items, load the shipped versions at startup and approve pinned MCP tool definitions.",
+    "tests": ["tests/tables/catalog/", "tests/acceptance/test_08_agent_configuration.py"],
+    "verify": ["./dev check", "./dev accept 08-agent-configuration"]
+  },
+  {
+    "name": "Catalog items",
+    "specification": "08-agent-configuration",
+    "layer": "domain",
+    "paths": [
+      "src/mission_control/domain/catalog/catalog_items.py",
+      "src/mission_control/domain/catalog/",
+      "src/mission_control/domain/agents/agent_fragments.py",
+      "src/mission_control/domain/agents/lifecycle_events.py",
+      "src/mission_control/domain/agents/provider_features.py"
+    ],
+    "purpose": "Validate item bodies, named refs, lifecycle events and provider features before a version enters the catalog.",
+    "tests": [
+      "tests/tables/item_rules/",
+      "tests/tables/provider_features/"
+    ],
+    "verify": [
+      "./dev check"
+    ]
+  },
+  {
+    "name": "Remote definitions",
+    "specification": "08-agent-configuration",
+    "layer": "domain",
+    "paths": [
+      "src/mission_control/domain/agents/remote_definitions.py",
+      "src/mission_control/adapters/mcp/",
+      "src/mission_control/application/ports/remote_server_port.py"
+    ],
+    "purpose": "Fetch a server's tool definitions for the catalog, validate them and hash their canonical representation.",
+    "tests": [
+      "tests/tables/remote_definitions/",
+      "tests/acceptance/test_08_agent_configuration.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 08-agent-configuration"
+    ]
   },
   {
     "name": "Launch",

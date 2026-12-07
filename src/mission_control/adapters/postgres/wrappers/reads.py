@@ -252,6 +252,43 @@ async def launch_view(
     return [row_types.LaunchViewRow(**row) for row in rows]
 
 
+LIST_CATALOG_ITEMS = (
+    "-- 08-agent-configuration, section 8, Read `list_catalog_items.sql`: bounded keyset page.\n"
+    "-- parameters: p_tenant_id uuid, p_kind text, p_state text, p_after_kind text, p_after_item text, p_after_version_key text, p_limit integer\n"
+    "SELECT kind, item, version, version_key, ref, hash, state, admitted, runnable, publisher_id, created_at,\n"
+    "       (ref = mission_control.resolve_latest_of(tenant_id, kind, item)) AS newest\n"
+    "FROM mission_control.catalog_item\n"
+    "WHERE tenant_id = $1::uuid\n"
+    "  AND ($2::text IS NULL OR kind = $2::text)\n"
+    "  AND ($3::text IS NULL OR state = $3::text)\n"
+    '  AND ($4::text IS NULL OR (kind COLLATE "C", item COLLATE "C") > ($4::text, $5::text)\n'
+    '       OR (kind = $4::text AND item = $5::text AND version_key COLLATE "C" < $6::text COLLATE "C"))\n'
+    'ORDER BY kind COLLATE "C", item COLLATE "C", version_key COLLATE "C" DESC\n'
+    "LIMIT $7::integer"
+)
+
+
+async def list_catalog_items(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_kind: str | None,
+    p_state: str | None,
+    p_after_kind: str | None,
+    p_after_item: str | None,
+    p_after_version_key: str | None,
+    p_limit: int | None,
+) -> list[row_types.ListCatalogItemsRow]:
+    """reads/list_catalog_items.sql."""
+    rows = await run_read(
+        pool,
+        scope,
+        LIST_CATALOG_ITEMS,
+        (p_tenant_id, p_kind, p_state, p_after_kind, p_after_item, p_after_version_key, p_limit),
+    )
+    return [row_types.ListCatalogItemsRow(**row) for row in rows]
+
+
 LOCK_BY_HASH = (
     "-- 03-manifest-and-compiler, section 8, Read `lock_by_hash.sql`: one lock by its tenant and hash.\n"
     "-- parameters: tenant_id uuid, hash text\n"

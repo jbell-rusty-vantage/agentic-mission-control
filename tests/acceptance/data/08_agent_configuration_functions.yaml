@@ -1,0 +1,36 @@
+put:
+  ref: skill:ac8-put@1
+  invalid:
+    - {field: ref, value: "skill:ac8-put@latest", reason: ref}
+    - {field: ref, value: "unknown:ac8-put@1", reason: kind}
+    - {field: hash, value: null, reason: hash}
+    - {field: hash, value: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", reason: hash}
+    - {field: document, value: null, reason: document}
+    - {field: document, value: "{", reason: document}
+    - {field: document, value: '{"body":{},"ref":"skill:ac8-wrong-ref@1"}', reason: document}
+    - {field: document, value: '{"body":[],"ref":"$REF"}', reason: document}
+    - {field: document, value: '{"body":{},"ref":"$REF","extra":1}', reason: document}
+    - {field: document, value: '{"ref":"$REF"}', reason: document}
+    - {field: document, value: '[]', reason: document}
+    - {field: admitted, value: null, reason: flags}
+    - {field: runnable, value: null, reason: flags}
+    - {field: tool_definitions, value: [], reason: definitions}
+state:
+  ref: skill:ac8-state@1
+  transitions: [retired, retired, revoked, revoked]
+  changed: [true, false, true, false]
+approve:
+  ref: mcp_server:ac8-approve@1
+  definitions: [{name: lookup, description: Read an entry, input_schema: {type: object}}]
+  invalid_definitions: [null, {}, [false], [{}], [{name: 1, description: "", input_schema: {}}], [{name: x, description: "", input_schema: {}, extra: 1}]]
+read:
+  ref: skill:ac8-read@1
+  versions: ['1', '2', '3']
+lock_moved:
+  ref: skill:ac8-lock@1
+seal:
+  ref: skill:ac8-seal@1
+version_key:
+  cases: tests/tables/item_rules/cases/version_order.yaml
+tenant:
+  ref: skill:ac8-tenant@1

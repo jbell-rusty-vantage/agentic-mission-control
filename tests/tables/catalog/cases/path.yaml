@@ -1,0 +1,11 @@
+{
+  "dirs": [
+    {
+      "bad.yaml": {}
+    }
+  ],
+  "production": false,
+  "writes": [],
+  "reason": "path",
+  "bad": "bad.yaml"
+}

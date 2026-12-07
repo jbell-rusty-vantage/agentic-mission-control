@@ -1,0 +1,9 @@
+{
+  "key": "todo_list",
+  "params": {},
+  "valid": true,
+  "name": "TodoListMiddleware",
+  "tools": [
+    "write_todos"
+  ]
+}

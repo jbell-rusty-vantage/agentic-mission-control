@@ -242,10 +242,6 @@ path = ".mcp.json"
 step = 14
 owner = "02"
 
-[[waiting]]
-path = "packages/mission-control-db-contract/seeds/common/mc.storage.capability-bundles-1.0.0.json"
-step = 3
-owner = "08"
 
 [[waiting]]
 path = "packages/mission-control-db-contract/seeds/common/mc.storage.mission-payloads-1.0.0.json"
@@ -256,8 +252,3 @@ owner = "25"
 path = "skills-lock.json"
 step = 14
 owner = "02"
-
-[[waiting]]
-path = "src/mission_control/domain/capabilities/features/deep_agents.py"
-step = 3
-owner = "08"

@@ -1,0 +1,11 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "workflow_profile:test@1",
+    "body": {
+      "settings": {
+        "max_sessions": 1
+      }
+    }
+  }
+}

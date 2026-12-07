@@ -1,0 +1,15 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "hook:test@1",
+    "body": {
+      "events": [
+        "before_tool"
+      ],
+      "action": "observe",
+      "script": "hello"
+    }
+  },
+  "reason": "schema",
+  "pointer": "/script"
+}

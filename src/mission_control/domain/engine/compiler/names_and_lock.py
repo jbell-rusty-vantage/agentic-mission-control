@@ -30,7 +30,7 @@ from mission_control.domain.engine.compiler.fragment_places import (
 )
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, drop_version
-from mission_control.domain.engine.compiler.supply_links import linked_refs, rows
+from mission_control.domain.engine.compiler.supply_links import linked_refs
 
 
 def collect_named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
@@ -95,27 +95,9 @@ def collect_fragment_names(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
 
 
 def list_refs_named_by(item: CatalogItem) -> list[Ref]:
-    """The refs an item names, read through its typed view (7.6): a contract profile names its
-    `schema` and each check's `use`."""
-    if str(item.ref).startswith("workflow:"):
-        return [
-            Ref(ref)
-            for side in ("inputs", "exports")
-            for port in rows(item.body.get(side))
-            if isinstance(ref := port.get("schema"), str)
-        ]
-    if not str(item.ref).startswith("contract_profile:"):
-        return []
-    fields = item.body.get("fields")
-    if not isinstance(fields, dict):
-        return []
-    refs: list[Ref] = []
-    if isinstance(fields.get("schema"), str):
-        refs.append(Ref(fields["schema"]))
-    for check in fields.get("checks") or ():
-        if isinstance(check, dict) and isinstance(check.get("use"), str):
-            refs.append(Ref(check["use"]))
-    return refs
+    from mission_control.domain.catalog.item_bodies import named_refs
+
+    return list(named_refs(item))
 
 
 def collect_reached_refs(state: Compilation, written: Sequence[Ref]) -> list[Ref]:

@@ -1,0 +1,11 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "skill:test@1",
+    "body": {
+      "files": {
+        "SKILL.md": "---\nname: test\ndescription: A skill.\n---\nRead only."
+      }
+    }
+  }
+}

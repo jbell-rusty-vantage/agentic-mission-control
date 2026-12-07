@@ -36,7 +36,7 @@ its tests and the command that verifies it.
 
 `./dev up` starts, from `deployments/local/compose.yaml`, PostgreSQL (`127.0.0.1:55432`), Temporal
 (`127.0.0.1:7233`, with its own store) and object storage (`127.0.0.1:8333`). It runs the installer
-(schema 1.0.0, the first tenant, the owner's `missionctl` profile), then the four processes: api
+(latest local schema, the first tenant, the owner's `missionctl` profile), then the four processes: api
 `127.0.0.1:8700` (the HTTP API and `POST /mcp`), ingress `:8701`, scheduler `:8702` and work `:8703`. A
 port that is taken on a first run is replaced by the next free one, written into
 `deployments/local/.generated/local.env`, which holds every setting. Each process answers

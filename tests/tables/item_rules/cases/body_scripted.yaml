@@ -1,0 +1,12 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "model:test@1",
+    "body": {
+      "kind": "scripted"
+    }
+  },
+  "reason": "scripted",
+  "production": true,
+  "code": "SCRIPTED_MODEL_REFUSED"
+}

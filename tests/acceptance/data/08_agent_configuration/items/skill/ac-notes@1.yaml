@@ -1,0 +1,2 @@
+ref: "skill:ac-notes@1"
+body: {"files":{"SKILL.md":"---\nname: ac-notes\ndescription: Fixture skill.\n---\nRead this brief.\n","reference.md":"Fixture notes."}}

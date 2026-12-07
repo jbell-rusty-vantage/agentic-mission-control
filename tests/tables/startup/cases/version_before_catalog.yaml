@@ -1,0 +1,6 @@
+# The API must refuse this installed version before it attempts the catalog seed.
+group: version
+value: '1.0.0'
+what: api
+code: CONTRACT_VERSION_UNSERVED
+why: 'The database is at contract version `1.0.0`; this release serves `1.1.1` up to, not including, `2.0.0`.'

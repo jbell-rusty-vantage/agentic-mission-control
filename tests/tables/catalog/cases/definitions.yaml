@@ -1,0 +1,17 @@
+{
+  "dirs": [
+    {
+      "mcp_server/example@1.yaml": {
+        "ref": "mcp_server:example@1",
+        "body": {
+          "transport": "http",
+          "url": "https://example.com"
+        }
+      }
+    }
+  ],
+  "production": false,
+  "writes": [],
+  "reason": "definitions",
+  "bad": "mcp_server/example@1.yaml"
+}

@@ -119,6 +119,7 @@ def fill_registries(order: str) -> Any:
 
 
 def compile_in_child(order: str) -> None:
+    from tests.tables.compiler.file_catalog import SeedCatalog
     from tests.tables.compiler.test_compiler_table import (
         FIXTURES,
         gather_world,
@@ -126,7 +127,6 @@ def compile_in_child(order: str) -> None:
         write_seed,
     )
 
-    from mission_control.application.authoring.seed_catalog import SeedCatalog
     from mission_control.domain.engine.canonical_json import encode_value, write_canonical
     from mission_control.domain.engine.compiler import Compiler
     from mission_control.domain.engine.expressions import CelExpressionEvaluator

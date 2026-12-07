@@ -268,11 +268,13 @@ def acceptance_proof(
     expected_ids = {
         key: {f"AC-{i}" for i in range(1, count + 1)} for key, count in required.items()
     }
+    suites = {
+        path.stem.removeprefix("test_").replace("_", "-"): path
+        for path in (ROOT / "tests/acceptance").glob("test_*.py")
+    }
     if all_suites:
-        found = set()
-        for suite in (ROOT / "tests/acceptance").glob("test_*.py"):
-            key = suite.stem.removeprefix("test_").replace("_", "-")
-            found.add(key)
+        for key in sorted(suites.keys() & STEP_TWO_CRITERIA.keys()):
+            suite = suites[key]
             declared = read_declared_criteria(
                 ast.parse(suite.read_text(encoding="utf-8")), suite.name
             )
@@ -282,10 +284,12 @@ def acceptance_proof(
         if step == 2:
             problems.extend(
                 f"missing Step 2 acceptance suite for {key}"
-                for key in sorted(required.keys() - found)
+                for key in sorted(required.keys() - suites.keys())
             )
     if step == 2:
-        unexpected = reports.keys() - {f"{key}.json" for key in expected_ids}
+        # A later step's suite may report alongside the historical spine.
+        known_reports = {f"{key}.json" for key in suites.keys() | expected_ids.keys()}
+        unexpected = reports.keys() - known_reports
         problems.extend(f"unexpected acceptance report: {name}" for name in sorted(unexpected))
     for key, expected in expected_ids.items():
         name = f"{key}.json"

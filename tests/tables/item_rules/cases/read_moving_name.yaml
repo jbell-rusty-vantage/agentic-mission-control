@@ -1,0 +1,5 @@
+{
+  "group": "read",
+  "raw": "ref: schema:doc@latest",
+  "reason": "moving_name"
+}

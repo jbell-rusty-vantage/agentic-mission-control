@@ -8,6 +8,7 @@ from mission_control.domain.engine.compiler.registry.compiler_registries import 
 
 def release_registries(registries: CompilerRegistries | None = None) -> CompilerRegistries:
     # Load owner modules at composition time. They consume the public compiler types.
+    from mission_control.domain.catalog.catalog_codes import CATALOG_CODES
     from mission_control.domain.engine.run_codes import RUN_NOT_FOUND
     from mission_control.domain.engine.scheduler.join_reachable import (
         JOIN_REACHABLE,
@@ -23,7 +24,14 @@ def release_registries(registries: CompilerRegistries | None = None) -> Compiler
     from mission_control.domain.surface.edge_catalog import compiler_entries
 
     result = registries_of_03(registries)
-    for code in (*compiler_entries(), *PROVIDER_CODES, *LAUNCH_CODES, *RECORD_CODES, RUN_NOT_FOUND):
+    for code in (
+        *compiler_entries(),
+        *CATALOG_CODES,
+        *PROVIDER_CODES,
+        *LAUNCH_CODES,
+        *RECORD_CODES,
+        RUN_NOT_FOUND,
+    ):
         result.register_code(code)
     result.register_check(SESSION_CELLS)
     result.register_check(PROVIDER_MAPPER)

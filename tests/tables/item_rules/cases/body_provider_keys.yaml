@@ -1,0 +1,11 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "provider:test@1",
+    "body": {
+      "other": 1
+    }
+  },
+  "reason": "schema",
+  "pointer": "/other"
+}

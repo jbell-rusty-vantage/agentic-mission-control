@@ -1,0 +1,5 @@
+{
+  "group": "read",
+  "raw": "ref: schema:doc@1\nadmitted: false",
+  "reason": "key_not_allowed"
+}

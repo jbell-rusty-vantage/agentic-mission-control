@@ -23,7 +23,8 @@ repos:
       # Captured upstream skill bundles (tests/fixtures/skills) are verbatim bytes pinned by
       # digest: never rewritten or re-validated as authored files.
       - id: check-yaml
-        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/)
+        # AC-1 starts the API on this deliberately unparseable catalog seed.
+        exclude: ^(tests/fixtures/skills/|packages/mission-control-db-contract/bundle-sources/|canon/|tests/acceptance/data/08_agent_configuration/seed_bad/schema/bad@1\.yaml$)
       - id: check-json
         # tests/fixtures/knowledge_protocol mirrors the Knowledge Services K01 golden vectors byte for byte; one vector
         # deliberately carries a lone surrogate (a canonicalization refusal case) that this hook's parser rejects.

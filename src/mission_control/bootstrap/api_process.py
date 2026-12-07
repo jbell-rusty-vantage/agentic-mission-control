@@ -19,6 +19,8 @@ from importlib import resources
 from pathlib import Path
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
+from mission_control.adapters.mcp.mcp_server_client import McpServerClient
+from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
 from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
 from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
 from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
@@ -34,9 +36,11 @@ from mission_control.application.authoring.authoring_operations import (
 )
 from mission_control.application.authoring.draft_check import DraftCheck, NoWindowComposer
 from mission_control.application.authoring.fit import fit_entry
+from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.application.authoring.provider_source import check_provider_runnable
-from mission_control.application.authoring.seed_catalog import SHIPPED_SEED_DIR, SeedCatalog
 from mission_control.application.authoring.world_reader import WorldReader
+from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR, Catalog, ShippedInvalid
+from mission_control.application.catalog.catalog_operations import catalog_operations
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
@@ -54,6 +58,7 @@ from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.bootstrap.install import read_seed
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import (
     configured_table,
@@ -69,7 +74,7 @@ from mission_control.bootstrap.serving import (
     unreadable,
 )
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
-from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
 from mission_control.domain.launch.launch_types import LaunchSettings
@@ -129,6 +134,20 @@ def load_shipped() -> RegistrySnapshot | None:
         raise RefusedToStart(refusal, request_id=request_id) from None
 
 
+def has_scripted_model(directory: Path) -> bool:
+    """Preserve the production scripted-model refusal ahead of the general seed refusal."""
+    for path in sorted((directory / "model").glob("*.yaml")):
+        try:
+            document = read_document(path.read_bytes())
+        except OSError:
+            continue
+        if isinstance(document, ParsedDocument):
+            body = document.value.get("body")
+            if isinstance(body, dict) and body.get("kind") == "scripted":
+                return True
+    return False
+
+
 def compose_registry(
     sources: Callable[[], StatusSources],
     authoring: Sequence[OperationEntry],
@@ -158,30 +177,55 @@ class ApiProcess:
             PROCESS, settings, self.pool
         )
         compiler = Compiler(release_registries(), CelExpressionEvaluator())
-        catalog = SeedCatalog(Path(settings.values.get("MC_SEED_DIR", SHIPPED_SEED_DIR)))
+        installation = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
+        tenant, owner = installation.tenant_id, installation.owner_principal
+        catalog = Catalog(
+            PostgresCatalog(self.pool),
+            McpServerClient(production=settings.production),
+            settings.production,
+            owner,
+        )
         table = configured_table(PROCESS, settings, compiler.registries)
+        development_seed = (
+            settings.path("MC_SEED_DIR") if "MC_SEED_DIR" in settings.values else None
+        )
 
         async def scripted_model() -> Refusal | None:
-            if settings.production:
-                refs = [
-                    Ref("model:" + path.stem)
-                    for path in (catalog.directory / "model").glob("*.yaml")
-                ]
-                items = await asyncio.to_thread(catalog.read_now, refs)
-                if any(item.body.get("kind") == "scripted" for item in items.items.values()):
+            if settings.production and development_seed is not None:
+                if await asyncio.to_thread(has_scripted_model, development_seed):
                     return scripted_model_refusal(PROCESS, compiler.registries)
             return None
 
+        async def catalog_seed() -> Refusal | None:
+            directories = [SHIPPED_SEED_DIR]
+            try:
+                if development_seed is not None:
+                    if settings.production:
+                        raise ShippedInvalid(str(development_seed), "seed_in_production")
+                    directories.append(development_seed)
+                await catalog.load_shipped(tenant, directories)
+            except ShippedInvalid as error:
+                path, reason = str(error.path), error.reason
+            except Exception:
+                STARTUP_LOG.exception("Loading the catalog into PostgreSQL failed")
+                path, reason = "", "database"
+            else:
+                return None
+            refusal = operation_refusal(compiler.registries, "CATALOG_SEED_INVALID", reason, path)
+            return replace(refusal, what=f"The item file {path!r} cannot be loaded: {reason}.")
+
         async def provider_runnable() -> Refusal | None:
             try:
-                check_provider_runnable(catalog, table)
+                providers = await catalog.items_of_kind(tenant, owner, "provider")
+                check_provider_runnable(providers, table)
             except ProviderTableError as error:
                 return provider_start_refusal(compiler.registries, error).refusals[0]
             return None
 
         self.provider_checks = (
             NamedCheck("scripted_model", scripted_model),
-            NamedCheck("provider_runnable", provider_runnable),
+            NamedCheck("catalog_seed", catalog_seed, requires_prior_success=True),
+            NamedCheck("provider_runnable", provider_runnable, requires_prior_success=True),
         )
         world = WorldReader(compiler, catalog, ProviderTableReader(table))
         draft = DraftCheck(
@@ -222,6 +266,7 @@ class ApiProcess:
                 self.give_sources,
                 (
                     *make_authoring_operations(draft),
+                    *catalog_operations(catalog),
                     fit_entry(world, compiler, table),
                     *make_launch_operations(self.launch),
                     *entry_read_entries(record.list_entries, record.open_body),

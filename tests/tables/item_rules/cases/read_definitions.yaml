@@ -1,0 +1,5 @@
+{
+  "group": "read",
+  "raw": "ref: mcp_server:doc@1\ntool_definitions: [{name: foo}]",
+  "reason": "definitions"
+}

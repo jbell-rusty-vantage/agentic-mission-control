@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "cut_at": "2026-11-30T07:18:05Z",
+  "version": "1.1.1",
+  "cut_at": "2026-12-07T04:19:34Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -12,11 +12,11 @@
     },
     {
       "key": "02-code-organization-and-build-protocol",
-      "sha256": "61a8a618a10c63fc59d0e6eff01612b737dd9b302afba86022ba0833f41142c8"
+      "sha256": "d93b9ab4d69e02b20ea6f541606bcfd28f2c9f0bb6bf36c7df4ef2dacff595a0"
     },
     {
       "key": "03-manifest-and-compiler",
-      "sha256": "9f8a3fa8e5faf2932305a4045c923e2335876e2ab6a7263bfded3e2e2eb95fb2"
+      "sha256": "2f96bfc1d3a4b3f236f4cf089514cd578183569a48ab39463defb61f95a80dd5"
     },
     {
       "key": "04-launch",
@@ -24,21 +24,25 @@
     },
     {
       "key": "05-engine",
-      "sha256": "1455ce06a7155d01f4af531e32f62aaa2fdbb776690a9059c9c45d29f3ab2e0b"
+      "sha256": "7d27ed324c87622dd6c1903d22176451fa905131f0ae162ef9363d7591c3d5d0"
     },
     {
       "key": "06-provider-port-and-deep-agents-adapter",
-      "sha256": "550f9fcda64fbf2ef6c3cd25ed6164e1ef2980329398972c3d66f0d005d6129d"
+      "sha256": "f256e529a5305b472d1fe48da814977961a46110343650081241d506c89a231d"
     },
     {
       "key": "07-record",
-      "sha256": "9920b32e69339b9fa8d3d45fe5dbda4ad2e06a6bb0d25b4c50502c2cad78add5"
+      "sha256": "54be19537cba2c610668eb0ce4923d4888625620ddc90d7eaf939c58b06fd6ac"
+    },
+    {
+      "key": "08-agent-configuration",
+      "sha256": "84301125aff94eb68e41344e2a295509a911d2c94c66ba038bca9e1de5bff66b"
     }
   ],
   "sources": [
     {
       "path": "declarations.toml",
-      "sha256": "203d39432afb2abac25a5173f0de8f076cb33135e92cf529e1ef3b0508130869"
+      "sha256": "3c64130dd6f4eb4181458a07f6231ac868b10b9af99e67fce03baae16e7740ea"
     },
     {
       "path": "functions/append_entries.sql",
@@ -51,6 +55,10 @@
     {
       "path": "functions/approval_effective_state.sql",
       "sha256": "4b125b62042acbc388f0d05385fc01e92e9f129705d6bdce22300233434c4f18"
+    },
+    {
+      "path": "functions/approve_item_definitions.sql",
+      "sha256": "6b3cf796d510d2116e5562d59b10409e33da7edcc40c6d8b4fda92977bb092ad"
     },
     {
       "path": "functions/claim_hint.sql",
@@ -66,7 +74,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "e09671283adb471f47c95084a119e44a2fb0e2a799498b739d3e83406073b38f"
+      "sha256": "31dadb95b2869b1eeb80c4206be60b8a182fcb8934adf4c0f8526f680d083b2f"
     },
     {
       "path": "functions/copy_provider_thread.sql",
@@ -97,6 +105,10 @@
       "sha256": "99aaf2a5842ed62b158dcd081e1214a15300cd4104f38967a0b6863e450210a0"
     },
     {
+      "path": "functions/put_catalog_item.sql",
+      "sha256": "0ae3d8cd7cf304a0680458acdecd716cce44126fc6734a1f3fede5a6cbed636a"
+    },
+    {
       "path": "functions/put_principal.sql",
       "sha256": "f9c13ebad7321bc6bf48941b103edbde01ae32a713e55d541df10fb1225f5455"
     },
@@ -111,6 +123,10 @@
     {
       "path": "functions/read_capacity.sql",
       "sha256": "dc2fe58447b7d3c91384fc71fc2411968342f3a3bff73d8da78d64ef9090fe1b"
+    },
+    {
+      "path": "functions/read_catalog_items.sql",
+      "sha256": "a142781ce7def711873ef26e8f3c117ca10d573fff015a1b112e4e4d7dfb9f69"
     },
     {
       "path": "functions/record_alive.sql",
@@ -141,6 +157,10 @@
       "sha256": "1789c532e4271d6b5ccf0fd23ae939b7d4545a11df504b9239e25628bf9a9fdb"
     },
     {
+      "path": "functions/resolve_latest_of.sql",
+      "sha256": "4c5fd2056b5f438493c1822f78d1d7b520d3c6611c28cc1a6fb9709c0f895154"
+    },
+    {
       "path": "functions/revoke_approval.sql",
       "sha256": "6414a21c7d0904e41fa10f13c24a79fa5db55170907bae50685ac4d9fddc7ad5"
     },
@@ -150,7 +170,11 @@
     },
     {
       "path": "functions/seal_configuration.sql",
-      "sha256": "89afc273e6ed53a5cf8c7a7698185ea9a064fc6c6a8c051fcac8a128cb00ef1e"
+      "sha256": "791c7c68ba71366263a574af08aacbc120a401ec3ffc95f5ba1a703d9b667c22"
+    },
+    {
+      "path": "functions/set_catalog_item_state.sql",
+      "sha256": "cbe40b5144fbdc92737b4e30eab5aa0f13d95799abd50ccaf46f6e3d496b99b0"
     },
     {
       "path": "functions/settle_unit_attempt.sql",
@@ -181,6 +205,18 @@
       "sha256": "62e6d690bf06b486c77fb81e0a4f1852f4da73dcc1d91274984c9b98ddbe8dec"
     },
     {
+      "path": "internal/bump_catalog_generation.sql",
+      "sha256": "1ff59b836e7689482000723eb35d13d85e7fb3c24b53854dc0dfe98175da0314"
+    },
+    {
+      "path": "internal/catalog_item_granted.sql",
+      "sha256": "62bf8caa967681347b40e632fd60ff73f11aae97f6d6b391d72e5caa065e042c"
+    },
+    {
+      "path": "internal/catalog_version_key.sql",
+      "sha256": "035d3e335f2f351f62b700e145f9add758106aaf2494c6fca4d7fc680bb98cc9"
+    },
+    {
       "path": "internal/complete_run.sql",
       "sha256": "4f366b624d7cdbd53e38ae620860a7114f81627e44f4f4f69246706cddd6f71c"
     },
@@ -197,6 +233,10 @@
       "sha256": "afb339f2cf40c9c6fd5f747895563b8755de62c967254dae0d830ac71da2eb54"
     },
     {
+      "path": "internal/lock_moved.sql",
+      "sha256": "09ecde0aea097070cd4f71e867d0d638eba5fef64c497428d48ff6108b7e44b3"
+    },
+    {
       "path": "internal/mark_alive.sql",
       "sha256": "eac872478e1cb94466f99f1d27abd2fc0352188a403b1b2545f665178be21985"
     },
@@ -211,6 +251,10 @@
     {
       "path": "internal/record_lock.sql",
       "sha256": "cc2f137f46ff5d3150b824cfd591a0c1449b70291ff628fa795366808418abf9"
+    },
+    {
+      "path": "internal/resolve_catalog_ref.sql",
+      "sha256": "1b2687dc17eaf051473a5e09639849c88dbe08868319fb1d974cf498b564d70b"
     },
     {
       "path": "internal/take_positions.sql",
@@ -255,6 +299,10 @@
     {
       "path": "reads/launch_view.sql",
       "sha256": "95480faa9bf3aa623bf3f0e5a95165f6bbcf3f1e7f924e1cd4e4df3503f1e41f"
+    },
+    {
+      "path": "reads/list_catalog_items.sql",
+      "sha256": "404d77d304ce64461f22e2180d58c55ab5f84f2b6c980c31ab9c6949a5240192"
     },
     {
       "path": "reads/lock_by_hash.sql",
@@ -330,7 +378,7 @@
     },
     {
       "path": "tables/audit_row.sql",
-      "sha256": "4977bfad0a5112adfdfaedc821decd02cd7165d4ac37d489ed008e76c8d00d46"
+      "sha256": "2cb11efade05b1f5f4692d3afc200181eb9869527e0394b9b341087e7fece5e5"
     },
     {
       "path": "tables/blob.sql",
@@ -339,6 +387,14 @@
     {
       "path": "tables/blob_use.sql",
       "sha256": "bed30650dfd487efa9ade9859a7df8d9590e6d9746e471d2acc3767233aaddb6"
+    },
+    {
+      "path": "tables/catalog_head.sql",
+      "sha256": "e32112f2e4c75b592a51643b4242da8d3c19c072bcc011bc2d276937df191aa6"
+    },
+    {
+      "path": "tables/catalog_item.sql",
+      "sha256": "780ff54013f225b0016cd3cef69a46bf7acf6f41d4249a55bb48b106c9521882"
     },
     {
       "path": "tables/check_result.sql",
@@ -436,7 +492,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "229a00acb19af552ec8a5a70649b8a0d92bf39aecb9618d7ce2f5196f74cb5a3"
+      "sha256": "2e10981ec62d86b96187e8f6e8514af49acee8b7e1281ca17b1eccfd7b422e3f"
     },
     {
       "path": "generated/wrappers/__init__.py",
@@ -444,15 +500,15 @@
     },
     {
       "path": "generated/wrappers/functions.py",
-      "sha256": "be9261048e2d9a5f5bf9291c7675bad0f01e7f20efe0d9dda794da4f67844380"
+      "sha256": "367c2f182834d1a9a6e937665f6a29d663c95c1dc831169275237f6a86ee841a"
     },
     {
       "path": "generated/wrappers/reads.py",
-      "sha256": "faabe1591371a085920f8b5f74566b874d460abe8c2e16eb707514ddb7b09a51"
+      "sha256": "6f50ef4b4c644dfed3d665a2782576b779edcc6d8226ccb93ebfdf0687499969"
     },
     {
       "path": "generated/wrappers/row_types.py",
-      "sha256": "23852eefecf42ec1946c851f1978089b3f733329e4cde2c0433630dc8937fd1a"
+      "sha256": "d24d7b98e05e198831c6b7186b534b2dd266607b8af42f53d168ac501b765703"
     }
   ]
 }

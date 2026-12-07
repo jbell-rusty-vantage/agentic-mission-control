@@ -1,13 +1,13 @@
 {
   "key": "01-architecture",
-  "commit": "20d951c7a65d353dd058b2d064621baff73c5962",
-  "at": "2026-12-04T08:03:48Z",
+  "commit": "0e17b9d3757c62af0bfbd65fceb8c5af41c90456",
+  "at": "2026-12-07T04:27:59Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
     "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
     "temporal_server": "1.31.0",
-    "contract": "1.0.0",
+    "contract": "1.1.1",
     "providers": {
       "deepagents": "0.7.43",
       "langchain": "1.5.2",
@@ -20,72 +20,72 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 45.677
+      "seconds": 49.069
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 0.192
+      "seconds": 0.218
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 1.966
+      "seconds": 1.94
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 0.018
+      "seconds": 0.029
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 1.764
+      "seconds": 1.854
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 0.149
+      "seconds": 0.17
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 1.836
+      "seconds": 1.916
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 1.795
+      "seconds": 1.81
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 4.641
+      "seconds": 4.861
     },
     {
       "id": "AC-10",
       "outcome": "pass",
-      "seconds": 65.628
+      "seconds": 70.048
     },
     {
       "id": "AC-11",
       "outcome": "pass",
-      "seconds": 1.388
+      "seconds": 2.12
     },
     {
       "id": "AC-12",
       "outcome": "pass",
-      "seconds": 0.061
+      "seconds": 0.073
     },
     {
       "id": "AC-13",
       "outcome": "pass",
-      "seconds": 5.749
+      "seconds": 6.916
     },
     {
       "id": "AC-14",
       "outcome": "pass",
-      "seconds": 0.018
+      "seconds": 0.038
     }
   ]
 }

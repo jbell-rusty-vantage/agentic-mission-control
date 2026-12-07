@@ -1,0 +1,21 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "harness_profile:test@1",
+    "body": {
+      "settings": {
+        "provider": "provider:deep_agents@1"
+      },
+      "features": [
+        {
+          "key": "todo_list",
+          "params": {
+            "bad": 1
+          }
+        }
+      ]
+    }
+  },
+  "reason": "feature_params",
+  "pointer": "/features/0/params"
+}

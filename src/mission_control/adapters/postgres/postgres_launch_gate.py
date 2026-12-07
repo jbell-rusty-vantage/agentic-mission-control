@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -14,6 +14,7 @@ from pydantic import TypeAdapter
 
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
+from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import (
     ApprovalView,
@@ -84,7 +85,9 @@ class PostgresLaunchGate:
         )
         return Hash(rows[0].document_hash) if rows else None
 
-    async def seal(self, scope: LaunchScope, seal: SealArguments, call: CallContext) -> SealResult:
+    async def seal(
+        self, scope: LaunchScope, seal: SealArguments, call: CallContext
+    ) -> SealResult | Refusal:
         stable, hashes, per_run = seal.config.stable, seal.config.hashes, seal.config.per_run
         engine = per_run.sealed
         graph = {
@@ -136,6 +139,12 @@ class PostgresLaunchGate:
                 to_json(seal.audit_inputs),
             )
         except asyncpg.PostgresError as error:
+            if getattr(error, "sqlstate", None) == "MC400" and error.message == "CATALOG_MOVED":
+                moved = json.loads(error.detail)["moved"]
+                finding = operation_refusal(
+                    self.registries, "CATALOG_MOVED", document=stable.lock_hash
+                )
+                return replace(finding, what=", ".join(moved))
             if (
                 getattr(error, "sqlstate", None) == "MC499"
                 and getattr(error, "message", None) == "short_code_taken"

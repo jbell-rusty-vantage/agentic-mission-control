@@ -1,0 +1,8 @@
+{
+  "group": "read",
+  "raw": "ref: schema:doc@1\nbody: {document: ",
+  "suffix": "a",
+  "repeat_suffix": 1048576,
+  "end": "}",
+  "reason": "document_too_large"
+}

@@ -10,6 +10,42 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-23 · Catalog items through the API
+
+The API, MCP and `missionctl` share six catalog operations. Startup installs nine shipped items in PostgreSQL.
+The compiler reads their versions from that catalog, and launch checks them again when sealing a configuration.
+`approve_definitions` discovers tools using the pinned MCP 2.3.0 client. AC-6 belongs to MCB-24.
+[Operation and module map](../features/spine.md) · [Issue](https://linear.app/overtonbell/issue/OVE-268)
+
+**First proof.** The fresh 1.1.0 installation listed nine items. Putting `instruction_part:ac-brief@1`
+created generation 10. Showing it returned active and admitted with the same hash,
+`sha256:295819a3333c55eaf7e2baf515b2bee62473428e5cef582b7bc7a0620588ecf4`.
+Scripted F0 run `8bd3decd-d0af-5ff9-97f4-11f8a5800700` completed in two model turns at USD 0.
+The receipt reopened both accepted outputs. The 51 bytes of `scan.sdks` hashed to
+`66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc` and the 22 bytes of
+`summarize.summary` to `b09fdc97922ff820ec367f723a948cddbd9c07ce116ee8cfcc4c93058e7c0939`.
+The ledger holds the list, put, show and `first-evidence/receipt.json` under `.ledger/codex/build/MCB-23/`.
+Those receipts were taken on the working tree based on `0e17b9d3`.
+
+Run the following from the independent build clone in PowerShell. The wrapper verifies the Compose project
+and its volumes and selects the disposable client profile before every command.
+
+```powershell
+$run = '../../.ledger/codex/build/MCB-23/disposable.ps1'
+& $run .\dev.ps1 up --fresh
+& $run .\.venv\Scripts\missionctl.exe list_items --limit 25 --json
+& $run .\.venv\Scripts\missionctl.exe put_item tests/acceptance/data/08_agent_configuration/items/instruction_part/ac-brief@1.yaml --json
+& $run .\.venv\Scripts\missionctl.exe show_item --ref instruction_part:ac-brief@1 --json
+& $run .\dev.ps1 up --seed tests/tables/compiler/fixtures/seed_f0
+& $run .\dev.ps1 send tests/tables/compiler/fixtures/manifests/f0.yaml --input 'topic=agent SDKs'
+& $run .\dev.ps1 watch RUN_ID --timeout 120
+& $run .\dev.ps1 evidence RUN_ID --objective 'Verify both accepted scripted F0 outputs'
+```
+
+**Database correction.** Concurrent identical puts exposed a uniqueness error on contract 1.1.0.
+Local cut 1.1.1 handles both unique indexes. Forty concurrent two-connection trials verified one creation
+and one repeat in each trial. The catalog SQL walk also covers rollback and generation changes.
+
 ## MCB-16 · Codebase context: the feature map, the runners, the operability bench
 
 Closed 2026-12-04 by Claude Code (Opus 5.5 lead, Opus 5.5 sub-agents). A new agent can now start the stack,

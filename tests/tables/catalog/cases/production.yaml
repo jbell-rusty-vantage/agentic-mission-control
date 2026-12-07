@@ -1,0 +1,14 @@
+{
+  "dirs": [
+    {
+      "model/test@1.yaml": {
+        "ref": "model:test@1",
+        "body": {
+          "kind": "scripted"
+        }
+      }
+    }
+  ],
+  "production": true,
+  "writes": []
+}

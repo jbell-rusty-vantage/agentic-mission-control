@@ -274,11 +274,14 @@ ORDER BY 1, 2, 3, 4, 5, 6
 """
 
 
-def write_spine_fixture(folder: Path) -> None:
-    """The eight files a cut hashes, as fixture files: a walk's cut is thrown away with its clone,
-    so what it proves is the cut, not the hashes of the specifications."""
+def write_cut_specifications(folder: Path, package: Path) -> None:
+    """Stand in for the specifications named by the newest cut in the scratch clone."""
+    version = find_newest_version(package / "versions")
+    assert version is not None
+    manifest = json.loads((package / "versions" / version / "manifest.json").read_text("utf-8"))
     (folder / "mc").mkdir(parents=True, exist_ok=True)
-    for key in SPINE:
+    for entry in manifest["specifications"]:
+        key = entry["key"]
         (folder / "mc" / f"{key}.md").write_text(
             f"# {key}: a fixture of the walk\n", encoding="utf-8"
         )
@@ -478,8 +481,8 @@ def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone)
     """AC-6. Proves R-02-14, R-02-28; the order of schema.sql, steps 3 and 4 of the install, and
     rule 5 of the cut (SD-111)."""
     env = clone.env | {"DEV_POSTGRES_URL": find_superuser_url(ROOT)}
-    write_spine_fixture(Path(env["DEV_SPECS_DIR"]))
     package = clone.path / PACKAGE
+    write_cut_specifications(Path(env["DEV_SPECS_DIR"]), package)
 
     # Steps 1 and 2: generate twice on unchanged sources; the same bytes, and the committed ones.
     first = run_tool("generate", env=env, cwd=clone.path)

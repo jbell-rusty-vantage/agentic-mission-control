@@ -7,7 +7,7 @@ from typing import Literal, Protocol, cast
 from mission_control.application.authoring.draft_check import Blobs, Submission
 from mission_control.application.authoring.world_reader import CatalogReads
 from mission_control.domain.engine.canonical_json import Hash
-from mission_control.domain.engine.compiler.compile_types import Address, PrincipalId, TenantId
+from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.sealed_plan import InputRef
@@ -83,8 +83,8 @@ async def prepare_seal(
                 raise ValueError(f"stage {address} lacks an exact model reference")
             models[address] = Ref(model)
     items = await catalog.read_items(
-        TenantId(str(call.tenant)),
-        PrincipalId(str(call.subject)),
+        call.tenant,
+        call.subject,
         tuple(sorted(set(models.values()))),
     )
     locked = {entry.exact: entry.hash for entry in out.lock.entries.values()}

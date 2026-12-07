@@ -199,7 +199,16 @@ def find_ports_and_adapters(tree: Tree) -> Iterator[Violation]:
         stem = PurePosixPath(path).stem
         if stem in ("__init__", "faults") or "/" in path.removeprefix(PORTS + "/"):
             continue
-        if not stem.endswith("_port") or not holds_class(tree.parse(path), camel_case(stem)):
+        module_ast = tree.parse(path)
+        # Chapter 08 names the two independently implemented contracts in this port.
+        required = (
+            ("RemoteServerProbe", "RemoteToolCaller")
+            if stem == "remote_server_port"
+            else (camel_case(stem),)
+        )
+        if not stem.endswith("_port") or not all(
+            holds_class(module_ast, name) for name in required
+        ):
             module = stem.removesuffix("_port")
             yield Violation(
                 "pattern",

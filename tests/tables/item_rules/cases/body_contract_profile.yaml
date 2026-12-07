@@ -1,0 +1,11 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "contract_profile:test@1",
+    "body": {
+      "fields": {
+        "form": "text"
+      }
+    }
+  }
+}

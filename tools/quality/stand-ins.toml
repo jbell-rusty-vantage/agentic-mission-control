@@ -43,13 +43,19 @@ stands_in_for = "11's token counter, in check_ceilings (A4): the byte count divi
 specification = "01-architecture"
 ends_at_step = 3
 
-# MCB-8 (03's stand-in rows): the seed directory's items in place of 08's Catalog.
 [[standin]]
-name = "SeedCatalog"
-path = "src/mission_control/application/authoring/seed_catalog.py"
-stands_in_for = "08's Catalog reads: CatalogReads over the item files of the seed directory"
-specification = "03-manifest-and-compiler"
+name = "catalog_item_granted"
+path = "packages/mission-control-db-contract/internal/catalog_item_granted.sql"
+stands_in_for = "22's grant rows behind a catalog item's granted"
+specification = "08-agent-configuration"
 ends_at_step = 3
+
+[[standin]]
+name = "development_seed"
+path = "packages/mission-control-db-contract/functions/put_catalog_item.sql"
+stands_in_for = "the acceptance walks of build steps 1 and 2 putting their own items through put_item"
+specification = "08-agent-configuration"
+ends_at_step = 4
 
 # MCB-8: the agent kind's fragment holds the instruction only, until 08 gives it (O-03-20).
 [[standin]]

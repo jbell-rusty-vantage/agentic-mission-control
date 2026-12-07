@@ -1,0 +1,18 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "harness_profile:test@1",
+    "body": {
+      "settings": {
+        "provider": "provider:deep_agents@1"
+      },
+      "features": [
+        {
+          "key": "bad"
+        }
+      ]
+    }
+  },
+  "reason": "feature_unknown",
+  "pointer": "/features/0/key"
+}

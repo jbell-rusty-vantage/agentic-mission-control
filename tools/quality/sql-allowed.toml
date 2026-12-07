@@ -102,3 +102,13 @@ specification = "05-engine section 18.3"
 path = "tests/acceptance/engine_recovery_walks.py"
 reason = "Observe committed tick starts and unit settlement in the fixture tenant."
 specification = "05-engine section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/test_08_agent_configuration.py"
+reason = "08's walks read an effective run configuration's hash and a lock, call the catalog's internal functions and hold two connections at once on the admin connection"
+specification = "08-agent-configuration section 18"
+
+[[allowed]]
+path = "tests/acceptance/catalog_contract_walk.py"
+reason = "08 AC-8 and AC-9 exercise internal catalog functions, inspect audit rows and verify concurrent inserts."
+specification = "08-agent-configuration section 18.3"

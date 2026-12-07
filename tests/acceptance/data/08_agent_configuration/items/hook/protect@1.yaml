@@ -1,0 +1,2 @@
+ref: "hook:protect@1"
+body: {"events":["before_file_edit"],"action":"refuse","reason":"Nothing under /protected/ is written."}

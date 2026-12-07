@@ -41,6 +41,7 @@ dependencies = [
   # Exact: 05 and 06 record what this SDK version does (O-05-16, O-06-12 to O-06-16).
   "temporalio==1.34.0",
   "uvicorn[standard]>=0.35,<1",
+  "mcp==2.3.0",
 ]
 
 [project.scripts]
@@ -182,6 +183,8 @@ known-first-party = ["mission_control", "mission_control_db_contract"]
 "tests/acceptance/test_04_launch.py" = ["S608"]
 "tests/acceptance/launch_start_walks.py" = ["S608"]
 "tests/acceptance/test_07_record.py" = ["S608"]
+"tests/acceptance/test_08_agent_configuration.py" = ["S608"]
+"tests/acceptance/catalog_contract_walk.py" = ["S608"]
 "tests/acceptance/test_05_engine.py" = ["S608"]
 "tests/acceptance/provider_resume_walks.py" = ["S608"]
 "tests/acceptance/engine_paths.py" = ["S608"]
@@ -280,6 +283,7 @@ homes = [
   "drivers.postgres -> mission_control.adapters.postgres",
   "drivers.temporal -> mission_control.adapters.temporal",
   "drivers.storage -> mission_control.adapters.storage",
+  "drivers.mcp -> mission_control.adapters.mcp",
   "providers.*.packages -> mission_control.adapters.providers.*",
   "services.*.packages -> mission_control.adapters.services.*",
 ]

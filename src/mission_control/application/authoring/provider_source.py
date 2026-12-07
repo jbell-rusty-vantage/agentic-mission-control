@@ -1,8 +1,9 @@
-"""Load the process's selected Provider table, and compare its rows to the seed catalog."""
+"""Load the process's selected Provider table, and compare its rows to the catalog."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
-from mission_control.application.authoring.seed_catalog import SeedCatalog
+from mission_control.domain.engine.compiler.compile_types import CatalogItem
 from mission_control.domain.engine.compiler.manifest_types import Ref, split_ref
 from mission_control.domain.search.provider_table import (
     ProviderTable,
@@ -22,10 +23,9 @@ def read_provider_table(directory: Path) -> ProviderTable:
     return load_provider_table(files)
 
 
-def check_provider_runnable(catalog: SeedCatalog, table: ProviderTable) -> None:
+def check_provider_runnable(providers: Sequence[CatalogItem], table: ProviderTable) -> None:
     """Check both directions, including every catalog version (R-06-85)."""
-    refs = [Ref("provider:" + p.stem) for p in (catalog.directory / "provider").glob("*.yaml")]
-    items = catalog.read_now(refs).items
+    items = {item.ref: item for item in providers}
     for ref, item in items.items():
         key, version = split_ref(ref)
         row = table.row(key)

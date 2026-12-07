@@ -1,0 +1,2 @@
+ref: "schema:extra@1"
+body: {"document":{"type":"string"}}

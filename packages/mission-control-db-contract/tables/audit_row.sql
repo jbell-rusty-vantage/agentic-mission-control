@@ -13,7 +13,7 @@ CREATE TABLE mission_control.audit_row (
   -- reading: "the launch decision" names no foreign key; none is written
   decision_id uuid,
   -- reading: the six outcomes of build step 2 are a closed set; later specifications widen the CHECK
-  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked')),
+  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked', 'item_put', 'item_retired', 'item_revoked', 'definitions_approved')),
   inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'object'),
   -- reading: `{"text": <the outside user>, "evidence": <a hash>}`: an object whose text is a string and whose
   -- evidence matches the hash pattern

@@ -366,7 +366,7 @@ CREATE TABLE mission_control.audit_row (
   -- reading: "the launch decision" names no foreign key; none is written
   decision_id uuid,
   -- reading: the six outcomes of build step 2 are a closed set; later specifications widen the CHECK
-  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked')),
+  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked', 'item_put', 'item_retired', 'item_revoked', 'definitions_approved')),
   inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'object'),
   -- reading: `{"text": <the outside user>, "evidence": <a hash>}`: an object whose text is a string and whose
   -- evidence matches the hash pattern
@@ -447,6 +447,69 @@ CREATE POLICY tenant_isolation ON mission_control.blob_use FOR ALL
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
 CREATE POLICY installation_scope ON mission_control.blob_use FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.catalog_head (
+  tenant_id uuid NOT NULL,
+  generation bigint NOT NULL CHECK (generation >= 1),
+  changed_at timestamptz NOT NULL,
+  PRIMARY KEY (tenant_id),
+  CONSTRAINT catalog_head_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.catalog_head ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.catalog_head FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.catalog_head FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.catalog_head FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.catalog_item (
+  tenant_id uuid NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('schema', 'check', 'contract_profile', 'transfer_profile', 'provider', 'model', 'workflow', 'skill', 'mcp_server', 'hook', 'plugin', 'instruction_part', 'agent_profile', 'harness_profile', 'workflow_profile', 'content_type')),
+  item text NOT NULL CHECK (item ~ '^[a-z0-9][a-z0-9_-]{0,127}$'),
+  version text NOT NULL CHECK (version ~ '^(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' AND char_length(version) <= 64),
+  version_key text NOT NULL CHECK (version_key <> ''),
+  ref text NOT NULL CHECK (ref = kind || ':' || item || '@' || version),
+  hash text NOT NULL CHECK (hash ~ '^sha256:[0-9a-f]{64}$'),
+  document text NOT NULL CHECK (octet_length(document) <= 1048576),
+  state text NOT NULL CHECK (state IN ('active', 'retired', 'revoked')),
+  admitted boolean NOT NULL,
+  runnable boolean NOT NULL,
+  tool_definitions jsonb CHECK (tool_definitions IS NULL OR (kind = 'mcp_server' AND jsonb_typeof(tool_definitions) = 'array')),
+  definitions_hash text CHECK (definitions_hash ~ '^sha256:[0-9a-f]{64}$'),
+  definitions_changed_at timestamptz,
+  definitions_changed_by uuid,
+  footprint jsonb CHECK (jsonb_typeof(footprint) = 'object'),
+  publisher_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  state_changed_at timestamptz,
+  state_changed_by uuid,
+  CHECK ((tool_definitions IS NULL) = (definitions_hash IS NULL)),
+  CHECK ((state = 'active') = (state_changed_at IS NULL)),
+  PRIMARY KEY (tenant_id, kind, item, version),
+  CONSTRAINT catalog_item_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+CREATE UNIQUE INDEX catalog_item_ref_key ON mission_control.catalog_item (tenant_id, ref);
+CREATE INDEX catalog_item_order_idx ON mission_control.catalog_item (tenant_id, kind, item, version_key COLLATE "C");
+-- role: mc_owner
+ALTER TABLE mission_control.catalog_item ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.catalog_item FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.catalog_item FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.catalog_item FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -1208,6 +1271,39 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.blob_present FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.bump_catalog_generation(p_tenant_id uuid) RETURNS bigint
+LANGUAGE sql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+INSERT INTO mission_control.catalog_head (tenant_id, generation, changed_at) VALUES (p_tenant_id, 1, now())
+ON CONFLICT (tenant_id) DO UPDATE SET generation = catalog_head.generation + 1, changed_at = now()
+RETURNING generation;
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.bump_catalog_generation FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.catalog_item_granted(p_tenant_id uuid, p_principal_id uuid, p_kind text, p_item text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+SELECT true;
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_item_granted FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.catalog_version_key(p_version text) RETURNS text
+LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+BEGIN
+  IF p_version IS NULL OR char_length(p_version) > 64 OR p_version !~ '^(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'version_key', DETAIL = '{"reason":"version_key"}';
+  END IF;
+  RETURN (SELECT string_agg(CASE WHEN part ~ '^[0-9]+$' THEN '0' || lpad(length(part)::text, 3, '0') || part
+                                 ELSE '1' || part END, '.' ORDER BY n)
+          FROM unnest(string_to_array(p_version, '.')) WITH ORDINALITY AS parts(part, n));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_version_key FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.complete_run(p_run_id uuid, p_result text, p_accepted boolean) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -1518,6 +1614,27 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.decide_results FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.lock_moved(p_tenant_id uuid, p_owner_id uuid, p_entries jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF jsonb_typeof(p_entries) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'entries', DETAIL = '{"reason":"entries"}';
+  END IF;
+  RETURN (SELECT coalesce(jsonb_agg(e.key ORDER BY e.key COLLATE "C"), '[]'::jsonb)
+    FROM jsonb_each(p_entries) e
+    LEFT JOIN mission_control.catalog_item i ON i.tenant_id = p_tenant_id AND i.ref = e.value->>'exact'
+    WHERE mission_control.resolve_catalog_ref(p_tenant_id, e.value->>'written') IS DISTINCT FROM e.value->>'exact'
+       OR i.ref IS NULL OR i.hash IS DISTINCT FROM e.value->>'hash' OR i.state <> 'active'
+       OR NOT i.admitted OR NOT i.runnable OR NOT mission_control.catalog_item_granted(p_tenant_id, p_owner_id, i.kind, i.item));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.lock_moved FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.mark_alive(p_run_id uuid, p_address text, p_attempt integer,
                                            p_first_model_call boolean) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -1682,6 +1799,19 @@ END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.record_lock FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.resolve_catalog_ref(p_tenant_id uuid, p_ref text) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+BEGIN
+  IF p_ref ~ '^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@latest$' THEN
+    RETURN mission_control.resolve_latest_of(p_tenant_id, split_part(p_ref, ':', 1), split_part(split_part(p_ref, ':', 2), '@', 1));
+  END IF;
+  RETURN (SELECT ref FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.resolve_catalog_ref FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.take_positions(p_run_id uuid, p_count integer) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -2406,6 +2536,65 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.approval_effective_state FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.approve_item_definitions(p_tenant_id uuid, p_ref text, p_tool_definitions jsonb, p_definitions_hash text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_row mission_control.catalog_item%ROWTYPE;
+  v_changed boolean;
+  v_generation text;
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF p_ref IS NULL OR p_ref !~ '^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]{0,127}@(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' OR char_length(split_part(p_ref, '@', 2)) > 64 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'ref', 'ref', p_ref)::text;
+  END IF;
+    IF jsonb_typeof(p_tool_definitions) IS DISTINCT FROM 'array' OR p_definitions_hash IS NULL
+       OR p_definitions_hash !~ '^sha256:[0-9a-f]{64}$' THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
+    END IF;
+    IF EXISTS (SELECT FROM jsonb_array_elements(p_tool_definitions) d
+       WHERE CASE WHEN jsonb_typeof(d) <> 'object' THEN true ELSE
+         d - ARRAY['name', 'description', 'input_schema'] <> '{}'::jsonb
+         OR jsonb_typeof(d->'name') IS DISTINCT FROM 'string' OR jsonb_typeof(d->'description') IS DISTINCT FROM 'string'
+         OR jsonb_typeof(d->'input_schema') IS DISTINCT FROM 'object' END) THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
+    END IF;
+  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 5 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
+  END IF;
+  SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC803', MESSAGE = 'ITEM_NOT_FOUND', DETAIL = json_build_object('ref', p_ref)::text;
+  END IF;
+  IF v_row.kind <> 'mcp_server' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC805', MESSAGE = 'ITEM_KIND_MISMATCH', DETAIL = json_build_object('ref', p_ref, 'kind', v_row.kind)::text;
+  END IF;
+  IF v_row.state = 'revoked' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC804', MESSAGE = 'ITEM_STATE_REFUSED',
+      DETAIL = json_build_object('ref', p_ref, 'from', v_row.state, 'to', v_row.state)::text;
+  END IF;
+  v_changed := v_row.definitions_hash IS DISTINCT FROM p_definitions_hash;
+  IF v_changed THEN
+    UPDATE mission_control.catalog_item SET tool_definitions = p_tool_definitions,
+      definitions_hash = p_definitions_hash, definitions_changed_at = now(), definitions_changed_by = p_subject_id
+      WHERE tenant_id = p_tenant_id AND ref = p_ref;
+    PERFORM mission_control.write_audit_row(p_audit_id, 'approve_definitions', p_request_id, p_subject_id, p_actor_chain,
+        p_authority, NULL, NULL, NULL, 'definitions_approved', jsonb_build_object('ref', p_ref, 'definitions_hash', p_definitions_hash), NULL);
+    v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
+  ELSE
+    v_generation := coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text;
+  END IF;
+  RETURN jsonb_build_object('ref', p_ref, 'definitions_hash', p_definitions_hash, 'generation', v_generation, 'changed', v_changed);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.approve_item_definitions FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.claim_hint(p_run_id uuid, p_address text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -2485,7 +2674,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '1.0.0';
+  RETURN '1.1.1';
 END
 $$;
 -- role: mc_installation
@@ -2765,6 +2954,105 @@ END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.mark_blob_lost FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.put_catalog_item(p_tenant_id uuid, p_ref text, p_hash text, p_document text, p_admitted boolean, p_runnable boolean, p_tool_definitions jsonb, p_definitions_hash text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_replace boolean) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_kind text := split_part(p_ref, ':', 1);
+  v_item text := split_part(split_part(p_ref, ':', 2), '@', 1);
+  v_version text := split_part(p_ref, '@', 2);
+  v_document jsonb;
+  v_row mission_control.catalog_item%ROWTYPE;
+  v_created boolean;
+  v_generation text;
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF p_ref IS NULL OR p_ref !~ '^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]{0,127}@(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' OR char_length(split_part(p_ref, '@', 2)) > 64 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'ref', 'ref', p_ref)::text;
+  END IF;
+  IF v_kind NOT IN ('schema', 'check', 'contract_profile', 'transfer_profile', 'provider', 'model', 'workflow', 'skill', 'mcp_server', 'hook', 'plugin', 'instruction_part', 'agent_profile', 'harness_profile', 'workflow_profile', 'content_type') THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'kind', 'ref', p_ref)::text;
+  END IF;
+  IF p_hash IS NULL OR p_hash !~ '^sha256:[0-9a-f]{64}$' OR p_hash <> 'sha256:' || encode(sha256(convert_to(p_document, 'UTF8')), 'hex') THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'hash', 'ref', p_ref)::text;
+  END IF;
+  BEGIN
+    IF octet_length(p_document) <= 1048576 THEN
+      v_document := p_document::jsonb;
+    END IF;
+  EXCEPTION WHEN data_exception THEN
+    v_document := NULL;
+  END;
+  IF jsonb_typeof(v_document) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'document', 'ref', p_ref)::text;
+  END IF;
+  IF v_document - ARRAY['ref','body'] <> '{}'::jsonb OR v_document->>'ref' IS DISTINCT FROM p_ref
+     OR jsonb_typeof(v_document->'body') IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'document', 'ref', p_ref)::text;
+  END IF;
+  IF p_admitted IS NULL OR p_runnable IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'flags', 'ref', p_ref)::text;
+  END IF;
+  IF v_kind = 'mcp_server' THEN
+    IF jsonb_typeof(p_tool_definitions) IS DISTINCT FROM 'array' OR p_definitions_hash IS NULL
+       OR p_definitions_hash !~ '^sha256:[0-9a-f]{64}$' THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
+    END IF;
+    IF EXISTS (SELECT FROM jsonb_array_elements(p_tool_definitions) d
+       WHERE CASE WHEN jsonb_typeof(d) <> 'object' THEN true ELSE
+         d - ARRAY['name', 'description', 'input_schema'] <> '{}'::jsonb
+         OR jsonb_typeof(d->'name') IS DISTINCT FROM 'string' OR jsonb_typeof(d->'description') IS DISTINCT FROM 'string'
+         OR jsonb_typeof(d->'input_schema') IS DISTINCT FROM 'object' END) THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
+    END IF;
+  ELSIF p_tool_definitions IS NOT NULL OR p_definitions_hash IS NOT NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
+  END IF;
+  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) NOT IN (0, 5)
+     OR p_replace IS NULL OR (p_replace AND p_subject_id IS NOT NULL) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
+  END IF;
+  INSERT INTO mission_control.catalog_item (tenant_id, kind, item, version, version_key, ref, hash, document, state,
+      admitted, runnable, tool_definitions, definitions_hash, publisher_id)
+    VALUES (p_tenant_id, v_kind, v_item, v_version, mission_control.catalog_version_key(v_version), p_ref,
+      p_hash, p_document, 'active', p_admitted, p_runnable, p_tool_definitions, p_definitions_hash, p_subject_id)
+    -- Both unique indexes name the same version. A racing insert can encounter either.
+    ON CONFLICT DO NOTHING;
+  v_created := FOUND;
+  IF v_created THEN
+    IF p_subject_id IS NOT NULL THEN
+      PERFORM mission_control.write_audit_row(p_audit_id, 'put_item', p_request_id, p_subject_id, p_actor_chain,
+        p_authority, NULL, NULL, NULL, 'item_put', jsonb_build_object('ref', p_ref, 'hash', p_hash), NULL);
+    END IF;
+  ELSE
+    SELECT * INTO STRICT v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
+    IF p_replace AND (v_row.hash <> p_hash OR v_row.state <> 'active') THEN
+      UPDATE mission_control.catalog_item SET hash = p_hash, document = p_document, state = 'active',
+        state_changed_at = NULL, state_changed_by = NULL, admitted = p_admitted, runnable = p_runnable,
+        tool_definitions = p_tool_definitions, definitions_hash = p_definitions_hash WHERE tenant_id = p_tenant_id AND ref = p_ref;
+      v_created := true;
+    ELSIF v_row.hash <> p_hash THEN
+      RAISE EXCEPTION USING ERRCODE = 'MC802', MESSAGE = 'ITEM_VERSION_EXISTS', DETAIL = json_build_object('ref', p_ref, 'hash', v_row.hash)::text;
+    END IF;
+  END IF;
+  v_generation := CASE WHEN v_created THEN mission_control.bump_catalog_generation(p_tenant_id)::text ELSE coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text END;
+  RETURN jsonb_build_object('ref', p_ref, 'hash', p_hash, 'generation', v_generation, 'created', v_created);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.put_catalog_item FROM PUBLIC;
 -- role: mc_installation
 CREATE FUNCTION mission_control.put_principal(p_id uuid, p_tenant uuid, p_kind text, p_issuer text, p_subject text, p_expires_at timestamptz) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -3087,6 +3375,42 @@ END
 $$;
 -- role: mc_installation
 REVOKE EXECUTE ON FUNCTION mission_control.read_capacity FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.read_catalog_items(p_tenant_id uuid, p_owner_id uuid, p_refs text[]) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF p_refs IS NULL OR EXISTS (SELECT FROM unnest(p_refs) AS refs(ref) WHERE ref IS NULL) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'refs', 'ref', NULL)::text;
+  END IF;
+  IF cardinality(p_refs) > 2000 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'too_many', 'ref', NULL)::text;
+  END IF;
+  IF p_owner_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'owner', 'ref', NULL)::text;
+  END IF;
+  RETURN (WITH resolved AS MATERIALIZED (
+    SELECT ref, mission_control.resolve_catalog_ref(p_tenant_id, ref) AS exact FROM (SELECT DISTINCT unnest(p_refs) AS ref) refs
+  )
+  SELECT jsonb_build_object(
+    'generation', coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text,
+    'resolved', coalesce((SELECT jsonb_object_agg(ref, exact) FROM resolved), '{}'::jsonb),
+    'items', coalesce((SELECT jsonb_object_agg(i.ref, jsonb_build_object(
+      'ref', i.ref, 'hash', i.hash, 'state', i.state, 'admitted', i.admitted, 'runnable', i.runnable,
+      'granted', mission_control.catalog_item_granted(p_tenant_id, p_owner_id, i.kind, i.item),
+      'document', i.document, 'tool_definitions', i.tool_definitions, 'definitions_hash', i.definitions_hash,
+      'footprint', i.footprint, 'publisher_id', i.publisher_id))
+      FROM mission_control.catalog_item i WHERE i.tenant_id = p_tenant_id AND i.ref IN (SELECT exact FROM resolved)), '{}'::jsonb)));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.read_catalog_items FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.record_alive(p_run_id uuid, p_address text, p_attempt integer) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -3503,6 +3827,16 @@ $$;
 -- role: mc_installation
 REVOKE EXECUTE ON FUNCTION mission_control.report_capacity FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.resolve_latest_of(p_tenant_id uuid, p_kind text, p_item text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+SELECT ref FROM mission_control.catalog_item
+WHERE tenant_id = p_tenant_id AND kind = p_kind AND item = p_item
+ORDER BY (state = 'active' AND admitted) DESC, version_key COLLATE "C" DESC LIMIT 1;
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.resolve_latest_of FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.revoke_approval(p_approval_id uuid, p_reason text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -3633,6 +3967,7 @@ DECLARE
   v_blob text;
   v_result jsonb;
   v_constraint text;
+  v_moved jsonb;
 BEGIN
   -- Guard 1.
   IF coalesce(p_hash, '') !~ c_hash OR coalesce(p_stable_hash, '') !~ c_hash
@@ -3690,7 +4025,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC499', MESSAGE = 'lapses_at_too_late',
       DETAIL = json_build_object('lapses_at', p_lapses_at)::text;
   END IF;
-  -- Guard 8 is absent at build step 2.
+
 
   -- Write 0.
   PERFORM pg_advisory_xact_lock(hashtextextended(p_workflow_id::text, 4));
@@ -3703,6 +4038,14 @@ BEGIN
   WHERE c.run_id = p_run_id;
   IF v_result IS NOT NULL THEN
     RETURN v_result;
+  END IF;
+  -- Guard 8 follows the repeat test so a repeated submit keeps its first seal.
+  SELECT mission_control.lock_moved(mission_control.current_tenant(), p_owner, l.entries)
+    INTO STRICT v_moved FROM mission_control.lock l
+    WHERE l.tenant_id = mission_control.current_tenant() AND l.hash = p_lock_hash;
+  IF v_moved <> '[]'::jsonb THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC400', MESSAGE = 'CATALOG_MOVED',
+      DETAIL = json_build_object('reason', NULL, 'moved', v_moved)::text;
   END IF;
   -- Write 2.
   IF EXISTS (SELECT 1 FROM mission_control.approval WHERE short_code = p_short_code AND state = 'pending') THEN
@@ -3762,6 +4105,52 @@ END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.seal_configuration FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.set_catalog_item_state(p_tenant_id uuid, p_ref text, p_state text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_row mission_control.catalog_item%ROWTYPE;
+  v_changed boolean;
+  v_generation text;
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF p_ref IS NULL OR p_ref !~ '^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]{0,127}@(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' OR char_length(split_part(p_ref, '@', 2)) > 64 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'ref', 'ref', p_ref)::text;
+  END IF;
+  IF p_state IS NULL OR p_state NOT IN ('retired', 'revoked') THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'state', 'ref', p_ref)::text;
+  END IF;
+  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 5 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
+  END IF;
+  SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC803', MESSAGE = 'ITEM_NOT_FOUND', DETAIL = json_build_object('ref', p_ref)::text;
+  END IF;
+  IF v_row.state = 'revoked' AND p_state = 'retired' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC804', MESSAGE = 'ITEM_STATE_REFUSED',
+      DETAIL = json_build_object('ref', p_ref, 'from', v_row.state, 'to', p_state)::text;
+  END IF;
+  v_changed := v_row.state <> p_state;
+  IF v_changed THEN
+    UPDATE mission_control.catalog_item SET state = p_state, state_changed_at = now(), state_changed_by = p_subject_id
+      WHERE tenant_id = p_tenant_id AND ref = p_ref;
+    PERFORM mission_control.write_audit_row(p_audit_id, CASE WHEN p_state = 'retired' THEN 'retire_item' ELSE 'revoke_item' END, p_request_id, p_subject_id, p_actor_chain,
+        p_authority, NULL, NULL, NULL, 'item_' || p_state, jsonb_build_object('ref', p_ref), NULL);
+    v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
+  ELSE
+    v_generation := coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text;
+  END IF;
+  RETURN jsonb_build_object('ref', p_ref, 'state', p_state, 'generation', v_generation, 'changed', v_changed);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.set_catalog_item_state FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.settle_unit_attempt(p_run_id uuid, p_address text, p_attempt integer,
                                                     p_settlement text, p_saved_result jsonb,
@@ -3962,6 +4351,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION mission_control.tenant_application FROM PUBLIC;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.approval_effective_state TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.approve_item_definitions TO mc_api;
 -- role: mc_installation
 GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_api;
 -- role: mc_owner
@@ -3971,17 +4362,25 @@ GRANT EXECUTE ON FUNCTION mission_control.find_principal TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.mark_blob_lost TO mc_api;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.put_catalog_item TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.read_catalog_items TO mc_api;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.record_approval TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.record_blob TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.record_check TO mc_api;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.resolve_latest_of TO mc_api;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.revoke_approval TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.revoke_principal TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.seal_configuration TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.set_catalog_item_state TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.start_run TO mc_api;
 -- role: mc_installation
@@ -3992,6 +4391,8 @@ GRANT SELECT ON mission_control.accepted_head TO mc_api;
 GRANT SELECT ON mission_control.approval TO mc_api;
 -- role: mc_owner
 GRANT SELECT ON mission_control.blob TO mc_api;
+-- role: mc_owner
+GRANT SELECT ON mission_control.catalog_item TO mc_api;
 -- role: mc_owner
 GRANT SELECT ON mission_control.check_result TO mc_api;
 -- role: mc_owner

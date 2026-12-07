@@ -205,7 +205,6 @@ rule = "A read made by an agent has a bound and states its size. No read returns
 paths = [
     "src/mission_control/application/__init__.py",
     "src/mission_control/application/authoring/__init__.py",
-    "src/mission_control/application/authoring/seed_items/**",
     "src/mission_control/application/edge/local_dispatch.py",
     "src/mission_control/application/edge/operation_dispatcher.py",
     "src/mission_control/application/edge/owner_authority.py",
@@ -253,7 +252,6 @@ paths = [
     "src/mission_control/application/authoring/operation_refusal.py",
     "src/mission_control/application/authoring/fit.py",
     "src/mission_control/application/authoring/provider_source.py",
-    "src/mission_control/application/authoring/seed_catalog.py",
     "src/mission_control/application/authoring/world_reader.py",
     "src/mission_control/application/edge/edge_codes.py",
     "src/mission_control/application/edge/startup.py",
@@ -525,21 +523,63 @@ test = "tests/acceptance/test_01_architecture.py"
 state = "enforced"
 waiver = ""
 
-# 03 AC-4 checks actual subject, typed chain and authority, and AC-14 exercises the SQL guards. Other database acts retain their hold.
+# The act writers own this directive. Schema products and catalog reads carry no caller.
+# Keep the remaining launch/principal writers and their shared audit writer on hold.
 [[directive]]
 id = "SD-136"
 rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
-paths = ["packages/mission-control-db-contract/**"]
+paths = [
+    "packages/mission-control-db-contract/functions/put_principal.sql",
+    "packages/mission-control-db-contract/functions/record_approval.sql",
+    "packages/mission-control-db-contract/functions/revoke_approval.sql",
+    "packages/mission-control-db-contract/functions/revoke_principal.sql",
+    "packages/mission-control-db-contract/functions/start_run.sql",
+    "packages/mission-control-db-contract/internal/decide_launch.sql",
+    "packages/mission-control-db-contract/internal/write_audit_row.sql",
+]
 enforcer_kind = "types"
 enforcer = ""
 test = ""
 state = "unenforced"
 waiver = ""
 
+# 04 AC-1 reads back submit's agent, owner, authority and request-bound ID after sealing.
 [[directive]]
 id = "SD-136"
 rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
 paths = [
+    "packages/mission-control-db-contract/functions/seal_configuration.sql",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 04-launch"
+test = "tests/acceptance/test_04_launch.py"
+state = "enforced"
+waiver = ""
+
+# 08 AC-9 reads the four catalog acts, including an agent put for the owner and their repeats.
+[[directive]]
+id = "SD-136"
+rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
+paths = [
+    "packages/mission-control-db-contract/functions/approve_item_definitions.sql",
+    "packages/mission-control-db-contract/functions/put_catalog_item.sql",
+    "packages/mission-control-db-contract/functions/set_catalog_item_state.sql",
+    "packages/mission-control-db-contract/tables/audit_row.sql",
+    "src/mission_control/application/catalog/catalog.py",
+    "src/mission_control/adapters/postgres/postgres_catalog.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-136"
+rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
+paths = [
+    "packages/mission-control-db-contract/functions/record_check.sql",
+    "packages/mission-control-db-contract/tables/check_result.sql",
     "src/mission_control/domain/surface/edge_types.py",
     "src/mission_control/adapters/postgres/postgres_check_results.py",
 ]
@@ -888,5 +928,80 @@ paths = ["tools/record/paid_transcript.py", "evidence/paid-runs/**", "evidence/s
 enforcer_kind = "test"
 enforcer = "pytest tests/checks/test_paid_transcript.py"
 test = "tests/checks/test_paid_transcript.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-4"
+rule = "A key or secret never enters a sandbox or a context window"
+paths = ["src/mission_control/domain/catalog/item_bodies.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-13"
+rule = "Every run records the exact versions of what it loaded: sandbox recipe, memory, skills, model, catalog items by digest. Limit stated by SD-97 on 2026-11-23 (FV-D113 SN-46): for a remote MCP server the pin covers its tool definitions, not its behaviour"
+paths = ["packages/mission-control-db-contract/functions/put_catalog_item.sql", "src/mission_control/domain/agents/remote_definitions.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-59"
+rule = "Nothing that shapes a run is resolved after its configuration is sealed"
+paths = ["packages/mission-control-db-contract/functions/seal_configuration.sql", "packages/mission-control-db-contract/internal/lock_moved.sql"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-94"
+rule = "A definition names what it uses. A search is never a field of a manifest, and a moving name is resolved once, into the lock that submit seals"
+paths = ["packages/mission-control-db-contract/internal/resolve_catalog_ref.sql", "packages/mission-control-db-contract/functions/read_catalog_items.sql"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-164"
+rule = "A zero-cost run uses the same processes as a deployment. Only models and provider APIs are replaced, by a declared component the record names, and an installation marked for production refuses it. Extends SD-122"
+paths = ["src/mission_control/bootstrap/api_process.py", "src/mission_control/domain/catalog/item_bodies.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-176"
+rule = "Nothing of one tenant can be read, started or paid for from another: rows, objects, sandboxes, keys and streams, each with a test that fails when the line is crossed"
+paths = ["packages/mission-control-db-contract/functions/*catalog*.sql", "packages/mission-control-db-contract/internal/lock_moved.sql"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = [
+    "src/mission_control/application/authoring/seed_items/**",
+    "src/mission_control/application/catalog/**",
+    "src/mission_control/application/ports/catalog_port.py",
+    "src/mission_control/application/ports/remote_server_port.py",
+]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
 state = "enforced"
 waiver = ""

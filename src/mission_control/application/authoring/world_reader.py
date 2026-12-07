@@ -19,12 +19,14 @@ from mission_control.domain.engine.compiler.compile_types import (
 )
 from mission_control.domain.engine.compiler.compiler import Compiler
 from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.surface.edge_types import PrincipalId as CatalogOwner
+from mission_control.domain.surface.edge_types import TenantId as CatalogTenant
 from mission_control.release import RELEASE
 
 
 class CatalogReads(Protocol):
     async def read_items(
-        self, tenant: TenantId, owner: PrincipalId, refs: Sequence[Ref]
+        self, tenant: CatalogTenant, owner: CatalogOwner, refs: Sequence[Ref]
     ) -> CatalogSlice: ...
 
 
@@ -87,8 +89,16 @@ class WorldReader:
     ) -> CompileWorld:
         return await self._world(document, tenant, owner, lock, host, False)
 
+    async def _catalog(
+        self, tenant: TenantId, owner: PrincipalId, refs: Sequence[Ref]
+    ) -> CatalogSlice:
+        return await _read(
+            "catalog",
+            self.catalog.read_items(CatalogTenant(UUID(tenant)), CatalogOwner(UUID(owner)), refs),
+        )
+
     async def _head(self, tenant: TenantId, owner: PrincipalId) -> WorldRead:
-        catalog = await _read("catalog", self.catalog.read_items(tenant, owner, ()))
+        catalog = await self._catalog(tenant, owner, ())
         table = await _read("provider_table", self.providers.read_cells(()))
         return WorldRead(RELEASE, catalog.generation, table.version)
 
@@ -110,9 +120,7 @@ class WorldReader:
                 )
                 current = None
                 if lock is not None and host is None:
-                    current = await _read(
-                        "catalog", self.catalog.read_items(tenant, owner, tuple(lock.entries))
-                    )
+                    current = await self._catalog(tenant, owner, tuple(lock.entries))
                     if current.generation != head.catalog_generation:
                         raise WorldUnavailable("changing")
                 world = CompileWorld(
@@ -171,7 +179,7 @@ class WorldReader:
         items = dict(world.items)
         catalog = world.catalog
         if refs:
-            found = await _read("catalog", self.catalog.read_items(world.tenant, world.owner, refs))
+            found = await self._catalog(world.tenant, world.owner, refs)
             if found.generation != world.read_at.catalog_generation:
                 raise WorldUnavailable("changing")
             items.update((item.hash, item) for item in found.items.values())

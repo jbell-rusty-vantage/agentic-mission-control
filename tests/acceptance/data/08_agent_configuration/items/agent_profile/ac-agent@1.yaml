@@ -1,0 +1,2 @@
+ref: "agent_profile:ac-agent@1"
+body: {"instructions":["instruction_part:ac-brief@1"],"settings":{"capabilities":["skill:ac-notes@1"],"hooks":[{"use":"hook:protect@1","on":"before_file_edit","match":"/protected/*"}]}}

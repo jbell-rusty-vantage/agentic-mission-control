@@ -1,0 +1,20 @@
+{
+  "dirs": [
+    {
+      "instruction_part/brief@1.yaml": {
+        "ref": "instruction_part:brief@1",
+        "body": {
+          "text": "good"
+        }
+      },
+      "schema/invalid@1.yaml": {
+        "ref": "schema:invalid@1",
+        "body": {}
+      }
+    }
+  ],
+  "production": false,
+  "writes": [],
+  "reason": "schema",
+  "bad": "schema/invalid@1.yaml"
+}

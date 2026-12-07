@@ -52,6 +52,7 @@ Reader = ProcessName | Literal["install"]
 class NamedCheck:
     name: str
     check: StartupCheck
+    requires_prior_success: bool = False
 
 
 class NamedLogin(Protocol):
@@ -347,6 +348,8 @@ async def startup_checks(
         if refused is not None:
             refusals.append(refused)
     for named in checks:
+        if refusals and named.requires_prior_success:
+            continue
         refused = await named.check()
         if refused is not None:
             refusals.append(refused)

@@ -70,6 +70,38 @@ async def approval_effective_state(
     )
 
 
+async def approve_item_definitions(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_ref: str | None,
+    p_tool_definitions: JsonValue | None,
+    p_definitions_hash: str | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+) -> Any:
+    """functions/approve_item_definitions.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "approve_item_definitions",
+        (
+            p_tenant_id,
+            p_ref,
+            p_tool_definitions,
+            p_definitions_hash,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
+        ),
+    )
+
+
 async def claim_hint(
     pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_address: str | None
 ) -> Any:
@@ -162,6 +194,48 @@ async def mark_blob_lost(pool: LoginPool, scope: Scope, p_hash: str | None) -> A
     return await call_function(pool, scope, "mark_blob_lost", (p_hash,))
 
 
+async def put_catalog_item(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_ref: str | None,
+    p_hash: str | None,
+    p_document: str | None,
+    p_admitted: bool | None,
+    p_runnable: bool | None,
+    p_tool_definitions: JsonValue | None,
+    p_definitions_hash: str | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+    p_replace: bool | None,
+) -> Any:
+    """functions/put_catalog_item.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "put_catalog_item",
+        (
+            p_tenant_id,
+            p_ref,
+            p_hash,
+            p_document,
+            p_admitted,
+            p_runnable,
+            p_tool_definitions,
+            p_definitions_hash,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
+            p_replace,
+        ),
+    )
+
+
 async def put_principal(
     pool: LoginPool,
     p_id: UUID | None,
@@ -252,6 +326,17 @@ async def put_provider_checkpoint_writes(
 async def read_capacity(pool: LoginPool) -> Any:
     """functions/read_capacity.sql, installation-scoped."""
     return await call_installation_function(pool, "read_capacity", ())
+
+
+async def read_catalog_items(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_owner_id: UUID | None,
+    p_refs: list[str] | None,
+) -> Any:
+    """functions/read_catalog_items.sql."""
+    return await call_function(pool, scope, "read_catalog_items", (p_tenant_id, p_owner_id, p_refs))
 
 
 async def record_alive(
@@ -426,6 +511,13 @@ async def report_capacity(
     )
 
 
+async def resolve_latest_of(
+    pool: LoginPool, scope: Scope, p_tenant_id: UUID | None, p_kind: str | None, p_item: str | None
+) -> Any:
+    """functions/resolve_latest_of.sql."""
+    return await call_function(pool, scope, "resolve_latest_of", (p_tenant_id, p_kind, p_item))
+
+
 async def revoke_approval(
     pool: LoginPool,
     scope: Scope,
@@ -557,6 +649,36 @@ async def seal_configuration(
             p_authority,
             p_request_id,
             p_audit_inputs,
+        ),
+    )
+
+
+async def set_catalog_item_state(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_ref: str | None,
+    p_state: str | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+) -> Any:
+    """functions/set_catalog_item_state.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "set_catalog_item_state",
+        (
+            p_tenant_id,
+            p_ref,
+            p_state,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
         ),
     )
 

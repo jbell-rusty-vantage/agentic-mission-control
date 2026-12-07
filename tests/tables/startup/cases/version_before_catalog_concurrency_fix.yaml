@@ -1,0 +1,6 @@
+# 1.1.0 can report a unique violation when two connections put an identical item.
+group: version
+value: '1.1.0'
+what: api
+code: CONTRACT_VERSION_UNSERVED
+why: 'The database is at contract version `1.1.0`; this release serves `1.1.1` up to, not including, `2.0.0`.'

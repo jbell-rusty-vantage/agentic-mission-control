@@ -5,11 +5,11 @@ from pathlib import Path
 from shutil import copytree
 
 import pytest
+from tests.tables.compiler.file_catalog import SeedCatalog
 
 from mission_control.application.authoring.provider_source import (
     read_provider_table,
 )
-from mission_control.application.authoring.seed_catalog import SeedCatalog
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.compiler.authoring_requests import (
@@ -34,7 +34,9 @@ async def test_world_for_lock_reads_current_names_and_exact_bodies(tmp_path):
     assert absent.cells == {"provider:unknown": None} and not absent.subsets
     reader = WorldReader(compiler, SeedCatalog(seed), providers)
     data = (FILES / "manifests/f0.yaml").read_bytes()
-    world = await reader.for_draft(data, "tenant", "owner")
+    world = await reader.for_draft(
+        data, "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
+    )
     lock = compiler.compile(data, world, "draft").lock
     assert lock is not None
     (seed / "model/default@2.yaml").write_text('ref: "model:default@2"\n')

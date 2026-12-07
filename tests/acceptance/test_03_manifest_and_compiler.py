@@ -1,4 +1,4 @@
-"""03 §18.2 on the real local API, with the step-2 catalog and qualified test table."""
+"""03 §18.2 on the real local API, with the PostgreSQL catalog and qualified test table."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import shutil
 from collections.abc import Iterator
 from copy import deepcopy
 from pathlib import Path
-from uuid import UUID, uuid5
+from uuid import UUID, uuid4, uuid5
 
 import httpx
 import pytest
@@ -203,15 +203,17 @@ def test_ac_6_repeat_and_move_generation(seed: Path) -> None:
     first = check(manifest)
     second = check(manifest, workflow_id=first["workflow_id"])
     assert first["check_result"] == second["check_result"]
-    stray = seed / "model/unread@1.yaml"
-    try:
-        stray.write_text('ref: "model:unread@1"\nbody: {}\n', encoding="utf-8")
-        third = check(manifest, workflow_id=first["workflow_id"])
-        assert third["check_result"] != first["check_result"]
-        assert third["read_at"]["catalog_generation"] != first["read_at"]["catalog_generation"]
-        assert third["lock"] == first["lock"] and asyncio.run(stored(first))[1]
-    finally:
-        stray.unlink(missing_ok=True)
+    ref = f"instruction_part:unread-{uuid4().hex}@1"
+    path = seed.parent / "unread.yaml"
+    path.write_text(
+        yaml.safe_dump({"ref": ref, "body": {"text": "One instruction."}}), encoding="utf-8"
+    )
+    put = missionctl("put_item", str(path), "--json")
+    assert put.returncode == 0 and json.loads(put.stdout)["reply"]["created"], put.stdout
+    third = check(manifest, workflow_id=first["workflow_id"])
+    assert third["check_result"] != first["check_result"]
+    assert third["read_at"]["catalog_generation"] != first["read_at"]["catalog_generation"]
+    assert third["lock"] == first["lock"] and asyncio.run(stored(first))[1]
 
 
 def test_ac_11_fit_agrees_across_surfaces(seed: Path) -> None:
@@ -277,38 +279,22 @@ def test_ac_14_tenant_and_write_guards(seed: Path) -> None:
     check_result_database_walk()
 
 
-def test_ac_15_unavailable_seed_and_store(seed: Path) -> None:
+def test_ac_15_invalid_seed_startup_and_unavailable_store(seed: Path) -> None:
     broken = seed / "schema/broken@1.yaml"
-    manifest = F0.read_bytes()
+    log = ROOT / "deployments/local/.generated/logs/api.log"
+    offset = log.stat().st_size
     try:
         broken.write_bytes(b"ref: [\n")
-        refused = api("check", manifest)
-        assert refused.status_code == 503 and "retry-after" in refused.headers
-        fault = refused.json()["refusals"][0]
-        assert (
-            fault["code"],
-            fault["reason"],
-            fault["kind"],
-            fault["retry_safe"],
-            fault["where"],
-        ) == ("WORLD_UNAVAILABLE", "catalog", "passing", True, "")
-        cli = missionctl("check", str(F0), "--json")
-        assert json.loads(cli.stdout)["refusals"][0]["kind"] == "needs_person"
-        env = read_env()
-        message = {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {"name": "check", "arguments": {"manifest": manifest.decode()}},
-        }
-        tool = mcp(env, message, owner_token(env)).json()["result"]
-        assert (
-            tool["isError"] and tool["structuredContent"]["refusals"][0]["kind"] == "needs_person"
-        )
-
+        failed = run_dev("restart", "api", "--set", f"MC_SEED_DIR={seed}")
+        assert failed.returncode != 0
+        with log.open("rb") as stream:
+            stream.seek(offset)
+            output = stream.read().decode("utf-8")
+        assert "CATALOG_SEED_INVALID" in output and broken.name in output, output
     finally:
         broken.unlink(missing_ok=True)
-    assert check(manifest)["outcome"] == "passed"
+        restart(seed)
+    assert check(F0.read_bytes())["outcome"] == "passed"
     stopped_store_walk()
 
 
@@ -425,15 +411,17 @@ def test_ac_8_revision_mismatch(seed: Path) -> None:
 def test_ac_9_retired_item(seed: Path) -> None:
     doc = F0.read_bytes()
     checked = check(doc)
-    item = seed / "schema/sdk-list@1.yaml"
-    before = item.read_bytes()
+    ref = "schema:sdk-list@1"
     try:
-        item.write_bytes(before + b"\nstate: retired\n")
+        retired = missionctl("retire_item", "--ref", ref, "--json")
+        assert retired.returncode == 0 and json.loads(retired.stdout)["reply"]["changed"], (
+            retired.stdout
+        )
         refusal = assert_unsealed(submit(doc, checked), "CATALOG_MOVED")
         assert "schema:sdk-list@1" in refusal["what"] and "retired" in refusal["what"]
         assert "sha256:" in refusal["what"]
     finally:
-        item.write_bytes(before)
+        restart(seed)
 
 
 def test_ac_10_provider_cell_lost_qualification(seed: Path, tmp_path: Path) -> None:

@@ -1,0 +1,6 @@
+{
+  "group": "read",
+  "raw": "ref: schema:doc@1",
+  "path": "schema/doc@2.yaml",
+  "reason": "path"
+}

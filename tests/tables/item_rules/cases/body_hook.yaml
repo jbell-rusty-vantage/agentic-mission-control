@@ -1,0 +1,12 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "hook:test@1",
+    "body": {
+      "action": "observe",
+      "events": [
+        "after_turn"
+      ]
+    }
+  }
+}

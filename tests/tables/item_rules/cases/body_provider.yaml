@@ -1,0 +1,7 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "provider:test@1",
+    "body": {}
+  }
+}

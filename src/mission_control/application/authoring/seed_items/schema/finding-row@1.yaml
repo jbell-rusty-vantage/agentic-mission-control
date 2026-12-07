@@ -1,0 +1,2 @@
+ref: schema:finding-row@1
+body: {document: {type: object, properties: {finding: {type: string}, evidence: {type: array, items: {type: object, properties: {source: {type: string}, quote: {type: string}}, required: [source], additionalProperties: false}}}, required: [finding, evidence], additionalProperties: false}}

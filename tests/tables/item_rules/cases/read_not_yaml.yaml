@@ -1,0 +1,5 @@
+{
+  "group": "read",
+  "raw": "ref: 1\nref: 2",
+  "reason": "not_yaml"
+}
