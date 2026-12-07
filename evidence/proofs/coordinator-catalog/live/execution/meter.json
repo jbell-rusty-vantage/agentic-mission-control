@@ -1,0 +1,276 @@
+{
+  "run_id": "05ba4527-ff37-58b5-ae45-19f78a1b6817",
+  "account_credit_snapshot": {
+    "Tavily": 287,
+    "Firecrawl": 7281
+  },
+  "attempts": [
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/discover",
+      "tool": "model",
+      "guard_usd": 0.009494,
+      "input_tokens": 4337,
+      "cached_input_tokens": 0,
+      "output_tokens": 82,
+      "model_usd": 0.00362175
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/discover",
+      "tool": "model",
+      "guard_usd": 0.010918,
+      "input_tokens": 4514,
+      "cached_input_tokens": 4224,
+      "output_tokens": 189,
+      "model_usd": 0.0013848
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/discover",
+      "tool": "model",
+      "guard_usd": 0.011098,
+      "input_tokens": 4754,
+      "cached_input_tokens": 4480,
+      "output_tokens": 159,
+      "model_usd": 0.001257
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/discover",
+      "tool": "model",
+      "guard_usd": 0.010382,
+      "input_tokens": 5001,
+      "cached_input_tokens": 4608,
+      "output_tokens": 38,
+      "model_usd": 0.00081135
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/discover",
+      "tool": "model",
+      "guard_usd": 0.01252,
+      "input_tokens": 5065,
+      "cached_input_tokens": 4864,
+      "output_tokens": 239,
+      "model_usd": 0.0015910499999999999
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/report",
+      "tool": "model",
+      "guard_usd": 0.00992,
+      "input_tokens": 4490,
+      "cached_input_tokens": 0,
+      "output_tokens": 94,
+      "model_usd": 0.0037905
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/report",
+      "tool": "model",
+      "guard_usd": 0.00971,
+      "input_tokens": 4695,
+      "cached_input_tokens": 4352,
+      "output_tokens": 32,
+      "model_usd": 0.0007276499999999999
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/report",
+      "tool": "model",
+      "guard_usd": 0.015734,
+      "input_tokens": 4917,
+      "cached_input_tokens": 4608,
+      "output_tokens": 590,
+      "model_usd": 0.0032323499999999997
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/report",
+      "tool": "model",
+      "guard_usd": 0.017436,
+      "input_tokens": 5618,
+      "cached_input_tokens": 4864,
+      "output_tokens": 620,
+      "model_usd": 0.0037203
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/report",
+      "tool": "model",
+      "guard_usd": 0.015014,
+      "input_tokens": 6392,
+      "cached_input_tokens": 5504,
+      "output_tokens": 223,
+      "model_usd": 0.0020823
+    },
+    {
+      "stage": "466c32fc-7a71-58be-a8c3-dc548536cb89/report",
+      "tool": "model",
+      "guard_usd": 0.017412,
+      "input_tokens": 6641,
+      "cached_input_tokens": 6272,
+      "output_tokens": 413,
+      "model_usd": 0.00260565
+    },
+    {
+      "stage": "discover",
+      "tool": "model",
+      "guard_usd": 0.009262,
+      "input_tokens": 4466,
+      "cached_input_tokens": 0,
+      "output_tokens": 33,
+      "model_usd": 0.003498
+    },
+    {
+      "stage": "discover",
+      "tool": "model",
+      "guard_usd": 0.010334,
+      "input_tokens": 4652,
+      "cached_input_tokens": 4352,
+      "output_tokens": 103,
+      "model_usd": 0.0010149
+    },
+    {
+      "stage": "discover",
+      "tool": "model",
+      "guard_usd": 0.011334,
+      "input_tokens": 4872,
+      "cached_input_tokens": 4608,
+      "output_tokens": 159,
+      "model_usd": 0.0012591
+    },
+    {
+      "stage": "discover",
+      "tool": "tavily_search",
+      "guard_usd": 0.008
+    },
+    {
+      "stage": "discover",
+      "tool": "tavily_search",
+      "guard_usd": 0.008
+    },
+    {
+      "stage": "discover",
+      "tool": "tavily_search",
+      "guard_usd": 0.008
+    },
+    {
+      "stage": "discover",
+      "tool": "model",
+      "guard_usd": 0.016306,
+      "input_tokens": 7638,
+      "cached_input_tokens": 4736,
+      "output_tokens": 103,
+      "model_usd": 0.0029952
+    },
+    {
+      "stage": "discover",
+      "tool": "model",
+      "guard_usd": 0.018106,
+      "input_tokens": 7858,
+      "cached_input_tokens": 7552,
+      "output_tokens": 239,
+      "model_usd": 0.0018714
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.009518,
+      "input_tokens": 4599,
+      "cached_input_tokens": 0,
+      "output_tokens": 32,
+      "model_usd": 0.00359325
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.010522,
+      "input_tokens": 4821,
+      "cached_input_tokens": 4480,
+      "output_tokens": 88,
+      "model_usd": 0.00098775
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.014578,
+      "input_tokens": 5014,
+      "cached_input_tokens": 4736,
+      "output_tokens": 455,
+      "model_usd": 0.0026111999999999997
+    },
+    {
+      "stage": "read",
+      "tool": "firecrawl_scrape",
+      "guard_usd": 0.005
+    },
+    {
+      "stage": "read",
+      "tool": "firecrawl_scrape",
+      "guard_usd": 0.005
+    },
+    {
+      "stage": "read",
+      "tool": "firecrawl_scrape",
+      "guard_usd": 0.005
+    },
+    {
+      "stage": "read",
+      "tool": "firecrawl_scrape",
+      "guard_usd": 0.005
+    },
+    {
+      "stage": "read",
+      "tool": "firecrawl_scrape",
+      "guard_usd": 0.005
+    },
+    {
+      "stage": "read",
+      "tool": "firecrawl_scrape",
+      "guard_usd": 0.005
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.045942,
+      "input_tokens": 22726,
+      "cached_input_tokens": 4864,
+      "output_tokens": 49,
+      "model_usd": 0.013981799999999999
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.046742,
+      "input_tokens": 22931,
+      "cached_input_tokens": 22656,
+      "output_tokens": 88,
+      "model_usd": 0.00230145
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.047128,
+      "input_tokens": 23124,
+      "cached_input_tokens": 22784,
+      "output_tokens": 88,
+      "model_usd": 0.0023598
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.052084,
+      "input_tokens": 23317,
+      "cached_input_tokens": 23040,
+      "output_tokens": 545,
+      "model_usd": 0.00438825
+    },
+    {
+      "stage": "read",
+      "tool": "model",
+      "guard_usd": 0.053386,
+      "input_tokens": 23888,
+      "cached_input_tokens": 23168,
+      "output_tokens": 561,
+      "model_usd": 0.0048021
+    }
+  ],
+  "cumulative_guard_usd": 0.53888,
+  "cumulative_model_usd_at_published_rates": 0.0704889,
+  "account_credit_deltas": {
+    "Tavily": 0,
+    "Firecrawl": 0
+  }
+}

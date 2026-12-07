@@ -1,0 +1,140 @@
+{
+  "run_id": "05ba4527-ff37-58b5-ae45-19f78a1b6817",
+  "verified_citations": [
+    {
+      "sdk": "openai",
+      "source_id": "openai-1",
+      "url": "https://packagetrack.dev/pypi/openai",
+      "observed": {
+        "tavily_search": {
+          "address": "discover/attempt:1/session:1/entry:43",
+          "body_hash": "sha256:5cd85b5b84d7375147cc056d3ed2230be7b6946d8480c8382840b5d2aab2f8fe",
+          "vendor_response_hash": "sha256:78cc6134b259bfacdeac692a41ab53b6160b4fc56dc093f51496f1d95907041d"
+        },
+        "firecrawl_scrape": {
+          "address": "read/attempt:1/session:1/entry:43",
+          "body_hash": "sha256:1ff99c883f34afb5dec1d3bb75c17c1755a9d3b8a493cdb36d5b87be674b79df",
+          "vendor_response_hash": "sha256:3cd1655426f7d90f7471c339fb441d0cdcadd0fb1f5b391705fc7039240ee874"
+        }
+      }
+    },
+    {
+      "sdk": "openai",
+      "source_id": "openai-2",
+      "url": "https://pypi.org/org/openai",
+      "observed": {
+        "tavily_search": {
+          "address": "discover/attempt:1/session:1/entry:43",
+          "body_hash": "sha256:5cd85b5b84d7375147cc056d3ed2230be7b6946d8480c8382840b5d2aab2f8fe",
+          "vendor_response_hash": "sha256:78cc6134b259bfacdeac692a41ab53b6160b4fc56dc093f51496f1d95907041d"
+        },
+        "firecrawl_scrape": {
+          "address": "read/attempt:1/session:1/entry:44",
+          "body_hash": "sha256:9cf7e1c0c76f64d3d7c5954b73f92f354cf75a4e18715e9f46d858b61b8a1ee9",
+          "vendor_response_hash": "sha256:075d5daba635baf4c7d3e2d908f78db5f214cca57b3a48b44597dcb1a86852bc"
+        }
+      }
+    },
+    {
+      "sdk": "anthropic",
+      "source_id": "anthropic-1",
+      "url": "https://anthropic.com/partner/aws-sdk-python",
+      "observed": {
+        "tavily_search": {
+          "address": "discover/attempt:1/session:1/entry:44",
+          "body_hash": "sha256:b2736018f19e6c054641689c67ffe79fbcd3f97b9c88b2126e9a508d66296589",
+          "vendor_response_hash": "sha256:f84c153e4c72b9988bd09e72864f3536e58f2ad49ac6f302fdab11e1dec5f5b9"
+        },
+        "firecrawl_scrape": {
+          "address": "read/attempt:1/session:1/entry:45",
+          "body_hash": "sha256:4b951372aa324befa04c9184b49089c026a468ed87c00ab73d837f46cff8a288",
+          "vendor_response_hash": "sha256:c53268e2d537a5828901cbbfe19c3a38bdaaa0acc5c3f98e3a6ab74471e2c51d"
+        }
+      }
+    },
+    {
+      "sdk": "anthropic",
+      "source_id": "anthropic-2",
+      "url": "https://www.anthropic.com/partner/vertex-sdk-python",
+      "observed": {
+        "tavily_search": {
+          "address": "discover/attempt:1/session:1/entry:44",
+          "body_hash": "sha256:b2736018f19e6c054641689c67ffe79fbcd3f97b9c88b2126e9a508d66296589",
+          "vendor_response_hash": "sha256:f84c153e4c72b9988bd09e72864f3536e58f2ad49ac6f302fdab11e1dec5f5b9"
+        },
+        "firecrawl_scrape": {
+          "address": "read/attempt:1/session:1/entry:46",
+          "body_hash": "sha256:3bdf7ec20d48982f0c404d1527080303235eb2322c233b815f1844729faf70e4",
+          "vendor_response_hash": "sha256:c7b03ec67bcbb7de74419a01a729b39ad17207026333e43a54fdf838debac405"
+        }
+      }
+    },
+    {
+      "sdk": "temporal",
+      "source_id": "temporal-1",
+      "url": "https://pypi.org/project/TIME-python/0.0.2",
+      "observed": {
+        "tavily_search": {
+          "address": "discover/attempt:1/session:1/entry:45",
+          "body_hash": "sha256:8f11ad5bf480045dc57bb3acf612206307da77087264d074399d5a2ad769e5af",
+          "vendor_response_hash": "sha256:2d2f7667aed40626f8115363837f286254277a0b54a1bc4ed932dc76eec08be8"
+        },
+        "firecrawl_scrape": {
+          "address": "read/attempt:1/session:1/entry:47",
+          "body_hash": "sha256:e1500520b7e70b29eaea88dab094b501bbe72ae8cc23fe8e85918430f65b1616",
+          "vendor_response_hash": "sha256:abe56b8c0896a97256b00b0e2374e2fec97311c5406f8a0155fafd1e1011027d"
+        }
+      }
+    },
+    {
+      "sdk": "temporal",
+      "source_id": "temporal-2",
+      "url": "https://github.com/korniichuk/temporal-python-summit-2024",
+      "observed": {
+        "tavily_search": {
+          "address": "discover/attempt:1/session:1/entry:45",
+          "body_hash": "sha256:8f11ad5bf480045dc57bb3acf612206307da77087264d074399d5a2ad769e5af",
+          "vendor_response_hash": "sha256:2d2f7667aed40626f8115363837f286254277a0b54a1bc4ed932dc76eec08be8"
+        },
+        "firecrawl_scrape": {
+          "address": "read/attempt:1/session:1/entry:48",
+          "body_hash": "sha256:fbf9f0a28c49fd4d9dc959826adaa855fd3501dd5fdfe30e6046fd1e4628763a",
+          "vendor_response_hash": "sha256:9d14d819ea9ca941a37bcf42d48574fd791ca08e328146f9225adef7486b4216"
+        }
+      }
+    }
+  ],
+  "delivery": [
+    {
+      "items": [
+        {
+          "binding": "sources",
+          "hash": "sha256:d7a33eb09e9949032b68320074b40baf8f69445565a94af10aaa976b5f71a183",
+          "media_type": "application/json",
+          "output": "sources",
+          "path": null,
+          "placement": "inline",
+          "select": null,
+          "size": 584,
+          "source": "discover",
+          "source_hash": null,
+          "source_size": null
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "address": "discover/attempt:1/session:1/entry:21",
+      "skill": "skill:tavily-release-search@1"
+    },
+    {
+      "address": "read/attempt:1/session:1/entry:21",
+      "skill": "skill:firecrawl-release-reading@1"
+    }
+  ],
+  "native_todo_state_changes": {
+    "read": 3,
+    "discover": 2
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "reply": {
+    "run_id": "05ba4527-ff37-58b5-ae45-19f78a1b6817",
+    "configuration_hash": "sha256:6803e08c2b6a8efd706c4a9f87896474478ab7ec75a3b4d16191f6dc3849dc49",
+    "plan_hash": "sha256:91cf6c934fe96bcb5f13c993d281846ca0f6778b9b677019ebc4a3ca4516ff77",
+    "renderer_version": 1,
+    "size": 1516,
+    "left_out": [],
+    "changed": [
+      {
+        "kind": "keys",
+        "result": "wider",
+        "items": [],
+        "first_approval": true
+      },
+      {
+        "kind": "hosts",
+        "result": "wider",
+        "items": [],
+        "first_approval": true
+      },
+      {
+        "kind": "effects",
+        "result": "wider",
+        "items": [],
+        "first_approval": true
+      },
+      {
+        "kind": "publication_targets",
+        "result": "wider",
+        "items": [],
+        "first_approval": true
+      },
+      {
+        "kind": "providers_and_models",
+        "result": "wider",
+        "items": [
+          {
+            "item": "discover model",
+            "change": "added",
+            "old": null,
+            "new": "model:live-release-worker@1"
+          },
+          {
+            "item": "discover provider",
+            "change": "added",
+            "old": null,
+            "new": "provider:deep_agents@0.7.43"
+          },
+          {
+            "item": "read model",
+            "change": "added",
+            "old": null,
+            "new": "model:live-release-worker@1"
+          },
+          {
+            "item": "read provider",
+            "change": "added",
+            "old": null,
+            "new": "provider:deep_agents@0.7.43"
+          }
+        ],
+        "first_approval": true
+      },
+      {
+        "kind": "budget",
+        "result": "wider",
+        "items": [],
+        "first_approval": true
+      },
+      {
+        "kind": "data_class",
+        "result": "wider",
+        "items": [],
+        "first_approval": true
+      }
+    ],
+    "brief": [],
+    "stages": [
+      {
+        "address": "discover",
+        "kind": "agent",
+        "provider": "provider:deep_agents@0.7.43",
+        "model": "model:live-release-worker@1",
+        "new": [
+          "provider",
+          "model"
+        ]
+      },
+      {
+        "address": "read",
+        "kind": "agent",
+        "provider": "provider:deep_agents@0.7.43",
+        "model": "model:live-release-worker@1",
+        "new": [
+          "provider",
+          "model"
+        ]
+      }
+    ],
+    "leaves": [
+      "Stage `discover` calls the MCP server `mcp_server:tavily@1` at `mcp.tavily.com`: tool calls and their arguments are sent there.",
+      "Stage `read` calls the MCP server `mcp_server:firecrawl@1` at `mcp.firecrawl.dev`: tool calls and their arguments are sent there."
+    ],
+    "budget_and_forecast": [],
+    "rules_and_hooks": [],
+    "schedule": [],
+    "hash": [
+      {
+        "configuration_hash": "sha256:6803e08c2b6a8efd706c4a9f87896474478ab7ec75a3b4d16191f6dc3849dc49",
+        "short": "6803e08c2b6a"
+      }
+    ]
+  }
+}

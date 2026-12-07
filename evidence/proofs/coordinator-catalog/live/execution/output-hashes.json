@@ -1,0 +1,25 @@
+{
+  "run_id": "05ba4527-ff37-58b5-ae45-19f78a1b6817",
+  "outputs": [
+    {
+      "stage": "discover",
+      "name": "sources",
+      "address": "discover/attempt:1/session:1/entry:80",
+      "recorded_hash": "sha256:d7a33eb09e9949032b68320074b40baf8f69445565a94af10aaa976b5f71a183",
+      "recorded_size": 584,
+      "opened_hash": "sha256:d7a33eb09e9949032b68320074b40baf8f69445565a94af10aaa976b5f71a183",
+      "opened_size": 584,
+      "matches": true
+    },
+    {
+      "stage": "read",
+      "name": "report",
+      "address": "read/attempt:1/session:1/entry:130",
+      "recorded_hash": "sha256:102fd452e409ca708f6b3d27a3bbaf092eecd6971ab5fceb11b680bf4172420f",
+      "recorded_size": 2161,
+      "opened_hash": "sha256:102fd452e409ca708f6b3d27a3bbaf092eecd6971ab5fceb11b680bf4172420f",
+      "opened_size": 2161,
+      "matches": true
+    }
+  ]
+}

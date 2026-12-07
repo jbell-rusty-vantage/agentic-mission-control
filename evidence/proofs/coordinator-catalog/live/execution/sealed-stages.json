@@ -1,0 +1,13 @@
+{
+  "run_id": "05ba4527-ff37-58b5-ae45-19f78a1b6817",
+  "stages": {
+    "read": {
+      "configuration_hash": "sha256:836287b20cdd315be2edf0358c670b3fce9c1d16cddd07e655156febfb9959b4",
+      "tool": "firecrawl_scrape"
+    },
+    "discover": {
+      "configuration_hash": "sha256:7794f0a4d58d12f50963f4a2a8218c69919b183653d47ce1e2867ca5e76f3e56",
+      "tool": "tavily_search"
+    }
+  }
+}

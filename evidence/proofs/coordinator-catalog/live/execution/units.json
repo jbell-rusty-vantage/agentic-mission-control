@@ -1,0 +1,42 @@
+[
+  {
+    "address": "discover",
+    "kind": "agent",
+    "status": "accepted",
+    "held": false,
+    "attempt": 1,
+    "wait_reason": null,
+    "wait_detail": null,
+    "release_result": "release",
+    "reason": null,
+    "reason_detail": null,
+    "settlement": "complete",
+    "ready_at": "2026-12-07T21:49:55.287327+00:00",
+    "admitted_at": "2026-12-07T21:49:55.287327+00:00",
+    "start_requested_at": "2026-12-07T21:49:55.287327+00:00",
+    "session_started_at": "2026-12-07T21:49:57.078262+00:00",
+    "first_model_call_at": "2026-12-07T21:49:58.590040+00:00",
+    "settled_at": "2026-12-07T21:50:13.422459+00:00",
+    "decided_at": "2026-12-07T21:50:13.760041+00:00"
+  },
+  {
+    "address": "read",
+    "kind": "agent",
+    "status": "accepted",
+    "held": false,
+    "attempt": 1,
+    "wait_reason": null,
+    "wait_detail": null,
+    "release_result": "release",
+    "reason": null,
+    "reason_detail": null,
+    "settlement": "complete",
+    "ready_at": "2026-12-07T21:50:13.760041+00:00",
+    "admitted_at": "2026-12-07T21:50:13.760041+00:00",
+    "start_requested_at": "2026-12-07T21:50:13.760041+00:00",
+    "session_started_at": "2026-12-07T21:50:14.998176+00:00",
+    "first_model_call_at": "2026-12-07T21:50:16.664083+00:00",
+    "settled_at": "2026-12-07T21:50:49.535819+00:00",
+    "decided_at": "2026-12-07T21:50:49.825254+00:00"
+  }
+]

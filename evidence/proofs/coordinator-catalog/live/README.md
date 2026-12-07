@@ -1,5 +1,7 @@
 # Retained catalog and two-stage SDK research submission
 
+The [accepted live run and factual audit](execution/README.md) cover the subsequent launch, its corrected execution and the reopened release findings.
+
 Run `466c32fc-7a71-58be-a8c3-dc548536cb89` was submitted to John's retained `belllabs-local` installation. The MCP and installed CLI callers independently selected 16 identical immutable pins. Their checks produced the same lock. The two pinned Deep Agents graphs were materialized from the sealed configurations. These receipts capture the submission-time state, when the run was awaiting person approval. [Submission](caller-mcp/submission.json) · [Workflow](caller-mcp/submitted-manifest.yaml) · [Sealed stage hashes](sealed-stages.json) · [Graph placements](preflight-placements.json)
 
 | Evidence | Observed result |

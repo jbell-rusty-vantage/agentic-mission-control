@@ -1,0 +1,46 @@
+{
+  "sdks": [
+    {
+      "assessment": "Agreement is partial because the two sources point to different evidence types. The Packagetrack page reports the OpenAI package latest stable version as 3.66.0, with last release today on 07 Dec 2026, indicating a stable release channel. The PyPI organization page confirms the openai project exists and was last released about 2 hours ago, but it does not expose a concrete version or release date in the retrieved markdown for the package itself, so version/date agreement cannot be fully verified from that page alone.",
+      "citations": [
+        {
+          "source_id": "openai-1",
+          "url": "https://packagetrack.dev/pypi/openai"
+        },
+        {
+          "source_id": "openai-2",
+          "url": "https://pypi.org/org/openai"
+        }
+      ],
+      "sdk": "openai"
+    },
+    {
+      "assessment": "Agreement is partial. The PyPI project page clearly identifies anthropic 2.18.0 as the current release and provides a release date in the retrieved markdown. However, the retrieved markdown from the Anthropic partner pages did not expose a release version, date, or release channel for a Python SDK release, so they do not provide comparable release evidence in the captured content. Because of that, there is no direct cross-page confirmation or contradiction on version/date/channel.",
+      "citations": [
+        {
+          "source_id": "anthropic-1",
+          "url": "https://anthropic.com/partner/aws-sdk-python"
+        },
+        {
+          "source_id": "anthropic-2",
+          "url": "https://www.anthropic.com/partner/vertex-sdk-python"
+        }
+      ],
+      "sdk": "anthropic"
+    },
+    {
+      "assessment": "The sources disagree or are not directly comparable. The PyPI TIME-python page is a package release page for TIME-python 0.0.2, released Jun 7, 2022, on PyPI. The GitHub repository page is not a release page and explicitly shows no releases published; it instead documents a sample project that installs temporalio and contains workflow instructions. It therefore does not provide a matching SDK release version/date/channel for comparison. This is missing-evidence rather than a direct contradiction on the same release event.",
+      "citations": [
+        {
+          "source_id": "temporal-1",
+          "url": "https://pypi.org/project/TIME-python/0.0.2"
+        },
+        {
+          "source_id": "temporal-2",
+          "url": "https://github.com/korniichuk/temporal-python-summit-2024"
+        }
+      ],
+      "sdk": "temporal"
+    }
+  ]
+}

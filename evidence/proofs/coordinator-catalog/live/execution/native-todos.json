@@ -1,0 +1,126 @@
+{
+  "read": [
+    {
+      "position": 100,
+      "checkpoint_id": "1f1f2882-fcda-67fe-bfff-05f4064ffec0",
+      "todos": []
+    },
+    {
+      "position": 132,
+      "checkpoint_id": "1f1f2883-16a7-6498-8018-c975a978ce46",
+      "todos": [
+        {
+          "content": "Review transferred source URLs and plan verification checks",
+          "status": "in_progress"
+        },
+        {
+          "content": "Scrape each distinct HTTPS URL with Firecrawl using the required parameters",
+          "status": "pending"
+        },
+        {
+          "content": "Compare version, date, and release channel across retrieved pages",
+          "status": "pending"
+        },
+        {
+          "content": "Prepare cited report with exact source IDs and URLs",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "position": 179,
+      "checkpoint_id": "1f1f2883-8c9c-67ef-8039-c464f06894c1",
+      "todos": [
+        {
+          "content": "Review transferred source URLs and plan verification checks",
+          "status": "completed"
+        },
+        {
+          "content": "Scrape each distinct HTTPS URL with Firecrawl using the required parameters",
+          "status": "completed"
+        },
+        {
+          "content": "Compare version, date, and release channel across retrieved pages",
+          "status": "in_progress"
+        },
+        {
+          "content": "Prepare cited report with exact source IDs and URLs",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "position": 193,
+      "checkpoint_id": "1f1f2883-a722-6c30-8044-08385e577f89",
+      "todos": [
+        {
+          "content": "Review transferred source URLs and plan verification checks",
+          "status": "completed"
+        },
+        {
+          "content": "Scrape each distinct HTTPS URL with Firecrawl using the required parameters",
+          "status": "completed"
+        },
+        {
+          "content": "Compare version, date, and release channel across retrieved pages",
+          "status": "completed"
+        },
+        {
+          "content": "Prepare cited report with exact source IDs and URLs",
+          "status": "in_progress"
+        }
+      ]
+    }
+  ],
+  "discover": [
+    {
+      "position": 11,
+      "checkpoint_id": "1f1f2882-507b-6a0b-bfff-73c3eed30a16",
+      "todos": []
+    },
+    {
+      "position": 43,
+      "checkpoint_id": "1f1f2882-75f2-6cd9-8018-0438cf44779b",
+      "todos": [
+        {
+          "content": "Research OpenAI Python release evidence (official GitHub releases + PyPI history)",
+          "status": "in_progress"
+        },
+        {
+          "content": "Research Anthropic Python release evidence (official GitHub releases + PyPI history)",
+          "status": "pending"
+        },
+        {
+          "content": "Research Temporal Python release evidence (official GitHub releases + PyPI history)",
+          "status": "pending"
+        },
+        {
+          "content": "Compile exact HTTPS URLs and submit named sources output",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "position": 73,
+      "checkpoint_id": "1f1f2882-afc0-6eb8-802e-1af8b97af88b",
+      "todos": [
+        {
+          "content": "Research OpenAI Python release evidence (official GitHub releases + PyPI history)",
+          "status": "completed"
+        },
+        {
+          "content": "Research Anthropic Python release evidence (official GitHub releases + PyPI history)",
+          "status": "completed"
+        },
+        {
+          "content": "Research Temporal Python release evidence (official GitHub releases + PyPI history)",
+          "status": "completed"
+        },
+        {
+          "content": "Compile exact HTTPS URLs and submit named sources output",
+          "status": "in_progress"
+        }
+      ]
+    }
+  ]
+}

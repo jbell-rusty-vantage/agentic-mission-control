@@ -1,0 +1,98 @@
+[
+  {
+    "journal_address": "discover/attempt:1/session:1/entry:43",
+    "vendor_response_hash": "sha256:78cc6134b259bfacdeac692a41ab53b6160b4fc56dc093f51496f1d95907041d",
+    "bytes": 2452,
+    "provider_file": null
+  },
+  {
+    "journal_address": "discover/attempt:1/session:1/entry:44",
+    "vendor_response_hash": "sha256:f84c153e4c72b9988bd09e72864f3536e58f2ad49ac6f302fdab11e1dec5f5b9",
+    "bytes": 2613,
+    "provider_file": null
+  },
+  {
+    "journal_address": "discover/attempt:1/session:1/entry:45",
+    "vendor_response_hash": "sha256:2d2f7667aed40626f8115363837f286254277a0b54a1bc4ed932dc76eec08be8",
+    "bytes": 2578,
+    "provider_file": null
+  },
+  {
+    "journal_address": "read/attempt:1/session:1/entry:43",
+    "vendor_response_hash": "sha256:3cd1655426f7d90f7471c339fb441d0cdcadd0fb1f5b391705fc7039240ee874",
+    "bytes": 91296,
+    "provider_file": "/large_tool_results/call_uB73zIw6We01X4KxFCDhWLbL",
+    "page_metadata": {
+      "sourceURL": "https://packagetrack.dev/pypi/openai",
+      "url": "https://packagetrack.dev/pypi/openai",
+      "title": "openai changelog and release notes | PyPI",
+      "statusCode": 200,
+      "creditsUsed": 1
+    }
+  },
+  {
+    "journal_address": "read/attempt:1/session:1/entry:44",
+    "vendor_response_hash": "sha256:075d5daba635baf4c7d3e2d908f78db5f214cca57b3a48b44597dcb1a86852bc",
+    "bytes": 9431,
+    "provider_file": null,
+    "page_metadata": {
+      "sourceURL": "https://pypi.org/org/openai",
+      "url": "https://pypi.org/org/openai/",
+      "title": "Profile of OpenAI · PyPI",
+      "statusCode": 200,
+      "creditsUsed": 1
+    }
+  },
+  {
+    "journal_address": "read/attempt:1/session:1/entry:45",
+    "vendor_response_hash": "sha256:c53268e2d537a5828901cbbfe19c3a38bdaaa0acc5c3f98e3a6ab74471e2c51d",
+    "bytes": 89748,
+    "provider_file": "/large_tool_results/call_jHfvAMx8G5uVoXsGYYnqVNl0",
+    "page_metadata": {
+      "sourceURL": "https://anthropic.com/partner/aws-sdk-python",
+      "url": "https://pypi.org/project/anthropic/",
+      "title": "anthropic · PyPI",
+      "statusCode": 200,
+      "creditsUsed": 1
+    }
+  },
+  {
+    "journal_address": "read/attempt:1/session:1/entry:46",
+    "vendor_response_hash": "sha256:c7b03ec67bcbb7de74419a01a729b39ad17207026333e43a54fdf838debac405",
+    "bytes": 88272,
+    "provider_file": "/large_tool_results/call_hoPWSbWq8zWiRfsr6MqYvRDK",
+    "page_metadata": {
+      "sourceURL": "https://www.anthropic.com/partner/vertex-sdk-python",
+      "url": "https://pypi.org/project/anthropic/",
+      "title": "anthropic · PyPI",
+      "statusCode": 200,
+      "creditsUsed": 1
+    }
+  },
+  {
+    "journal_address": "read/attempt:1/session:1/entry:47",
+    "vendor_response_hash": "sha256:abe56b8c0896a97256b00b0e2374e2fec97311c5406f8a0155fafd1e1011027d",
+    "bytes": 17665,
+    "provider_file": null,
+    "page_metadata": {
+      "sourceURL": "https://pypi.org/project/TIME-python/0.0.2",
+      "url": "https://pypi.org/project/TIME-python/0.0.2/",
+      "title": "TIME-python · PyPI",
+      "statusCode": 200,
+      "creditsUsed": 1
+    }
+  },
+  {
+    "journal_address": "read/attempt:1/session:1/entry:48",
+    "vendor_response_hash": "sha256:9d14d819ea9ca941a37bcf42d48574fd791ca08e328146f9225adef7486b4216",
+    "bytes": 15848,
+    "provider_file": null,
+    "page_metadata": {
+      "sourceURL": "https://github.com/korniichuk/temporal-python-summit-2024",
+      "url": "https://github.com/korniichuk/temporal-python-summit-2024",
+      "title": "GitHub - korniichuk/temporal-python-summit-2024: Temporal: Bulletproof Workflows · GitHub",
+      "statusCode": 200,
+      "creditsUsed": 1
+    }
+  }
+]

@@ -1,0 +1,289 @@
+{
+  "issue": "OVE-324",
+  "completed_utc": "2026-12-07T21:52:15.993778+00:00",
+  "runtime_base": "a909c292dca95db3572ae2e2db21ce5a88f80293",
+  "snapshot_sha256": "sha256:bcead5e1a4943583d57107f8cd47669c2b18ef11a6eede4ed7b57317093b7995",
+  "schema_sha256": "sha256:d9bfd9165f1516992316a143c4550c48431031a577aaa3a5b81a2f7f01076516",
+  "changed_code_since_preliminary_115": {
+    "tests/checks/test_live_research_budget.py": "c05c519c3069800a97c2f3a53f500b6f330c4db497705c5dd491da8fc20c71a8",
+    "tools/dev/fresh_catalog_caller_replay.py": "55299d6de09ed9114a9e354a522bd339bf1413af25f99ab14118103f2b02d559",
+    "tools/dev/live_research_worker.py": "59eb16d46cf85dd93454a8ff7b23e68229da0e2fa9589277c36282a2273c5377",
+    "tools/dev/seed_live_catalog.py": "18d290b55aff52c6ff4d33ef02af1b7798261478a7eb87e81535410e0c8351a3",
+    "src/mission_control/adapters/postgres/postgres_catalog.py": "cea6700f6e02ffcb676cdf08eeb8243f5e592966f3b4f74e9e1b065d66b7ca91",
+    "src/mission_control/application/catalog/catalog.py": "56272b3864754c432878894e02966a58cd2e5d4409e9d09e8dda3479c11406f3",
+    "src/mission_control/application/ports/catalog_port.py": "affb143a01762d1941e152d8e1ec934fafb57dc5931921544f9c2475d922bf74",
+    "tests/tables/catalog/test_navigation.py": "4edb0afc3ccecc9dd70c0bacc9c0c886f028099ba8bc1b93d4d3731230d6a545",
+    "tools/dev/catalog_mcp_proof.py": "9b4ab9395711aa46a4af11b8acdd8207a17395edf06e7fe7849b24ba8eeaf661"
+  },
+  "qualification_scope": "Frozen source captured before the replacement live worker guard. Scripted model and local vendor-shaped services for integration and recovery.",
+  "environment": {
+    "python": "3.13.18",
+    "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "temporal_server": "1.31.0",
+    "contract": "1.1.5",
+    "providers": {
+      "anthropic": "0.120.2",
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "langchain-anthropic": "1.7.13",
+      "langchain-core": "1.8.5",
+      "langchain-openai": "1.8.5",
+      "langgraph": "1.2.24"
+    }
+  },
+  "independent_project": "mc-disposable-f8fca10e-ec49-4539-8cd8-45c0d8ace5be",
+  "started_utc": "2026-12-07T21:36:32.275973+00:00",
+  "suite_commands": {
+    "chapter08": "./dev accept 08-agent-configuration",
+    "recovery": "./dev disposable proof",
+    "focused": "pytest -q tests/checks/test_live_research_budget.py tests/checks/test_live_research_catalog.py tests/tables/catalog tests/tables/startup tests/tables/compiler",
+    "mcp": "python tools/dev/catalog_mcp_proof.py",
+    "upgrade": "mc-db-contract prove-upgrade"
+  },
+  "step_results": [
+    {
+      "step": "registry",
+      "exit": 0,
+      "seconds": 11.1
+    },
+    {
+      "step": "up",
+      "exit": 0,
+      "seconds": 87.0
+    },
+    {
+      "step": "versions",
+      "exit": 0,
+      "seconds": 1.9
+    },
+    {
+      "step": "chapter08",
+      "exit": 0,
+      "seconds": 668.7
+    },
+    {
+      "step": "recovery",
+      "exit": 0,
+      "seconds": 129.3
+    },
+    {
+      "step": "down",
+      "exit": 0,
+      "seconds": 14.0
+    },
+    {
+      "step": "model-budget-catalog-compiler",
+      "exit": 0,
+      "seconds": 39.7
+    },
+    {
+      "step": "mcp-parity",
+      "exit": 0,
+      "seconds": 17.6
+    },
+    {
+      "step": "upgrade-matrix",
+      "exit": 0,
+      "seconds": 16.4
+    }
+  ],
+  "chapter_08": {
+    "criteria": [
+      {
+        "id": "AC-1",
+        "outcome": "pass",
+        "seconds": 175.921
+      },
+      {
+        "id": "AC-2",
+        "outcome": "pass",
+        "seconds": 39.448
+      },
+      {
+        "id": "AC-3",
+        "outcome": "pass",
+        "seconds": 239.656
+      },
+      {
+        "id": "AC-4",
+        "outcome": "pass",
+        "seconds": 61.702
+      },
+      {
+        "id": "AC-5",
+        "outcome": "pass",
+        "seconds": 38.547
+      },
+      {
+        "id": "AC-6",
+        "outcome": "pass",
+        "seconds": 17.623
+      },
+      {
+        "id": "AC-7",
+        "outcome": "pass",
+        "seconds": 47.433
+      },
+      {
+        "id": "AC-8",
+        "outcome": "pass",
+        "seconds": 1.198
+      },
+      {
+        "id": "AC-9",
+        "outcome": "pass",
+        "seconds": 28.742
+      },
+      {
+        "id": "AC-10",
+        "outcome": "not_built",
+        "seconds": 0
+      },
+      {
+        "id": "AC-11",
+        "outcome": "not_built",
+        "seconds": 0
+      },
+      {
+        "id": "AC-12",
+        "outcome": "not_built",
+        "seconds": 0
+      }
+    ],
+    "summary": "11 passed in 657.91s (0:10:57)"
+  },
+  "recovery": {
+    "summary": "1 passed in 123.75s (0:02:03)",
+    "crash_proof": {
+      "case": "ac-2",
+      "run": "6294b597-0927-5cf6-8d67-e58e3ca53500",
+      "checkpoint": {
+        "thread_id": "b0a27e7a-57e9-5ae4-80e3-84c2221c78e8",
+        "checkpoint_ns": "",
+        "checkpoint_id": "1f1f2882-870a-6a3e-8003-dacf2aa8cdd8"
+      },
+      "before_gaps": [],
+      "after_gaps": [],
+      "model": [
+        "model_call:1//4/0",
+        1
+      ],
+      "tool": [
+        "tool_call:call_1_0",
+        1
+      ],
+      "output": [
+        "submission:call_1_0",
+        "sha256:66a659cfbdb441640d4a20ba36f330838f3391a9993eaeed2d260c1aa4e61dcc"
+      ],
+      "replies": [
+        [
+          "message:mc:reply:b0a27e7a-57e9-5ae4-80e3-84c2221c78e8:1",
+          1
+        ]
+      ]
+    }
+  },
+  "focused": {
+    "summary": "236 passed in 23.84s",
+    "upgrades": [
+      "1.0.0 -> 1.1.5: existing history, grants, current schema and retry passed",
+      "1.1.0 -> 1.1.5: existing history, grants, current schema and retry passed",
+      "1.1.1 -> 1.1.5: existing history, grants, current schema and retry passed",
+      "1.1.2 -> 1.1.5: existing history, grants, current schema and retry passed",
+      "1.1.3 -> 1.1.5: existing history, grants, current schema and retry passed",
+      "1.1.4 -> 1.1.5: existing history, grants, current schema and retry passed"
+    ],
+    "signed_mcp": {
+      "parity_scenarios": 7,
+      "scope": "private sibling; unique repeated feature ref; blocked unlisted server tool; normalized Unicode; cursor order; immutable pins",
+      "fixture_run": "db4c1596-6579-53da-839f-a0bb2968a623",
+      "fixture_state": "pending"
+    }
+  },
+  "operator_evidence_folder": "tmp/ove324-accept-final-evidence",
+  "artifact_sha256": {
+    "snapshot.json": "sha256:bcead5e1a4943583d57107f8cd47669c2b18ef11a6eede4ed7b57317093b7995",
+    "changes-from-115.json": "sha256:0e2e7121664654cca39130e3a513ceea24ef73521f20700395719323670e5ad4",
+    "versions.log": "sha256:03273eef85e7a3914253997951c2fc4f1e5bce45e94274da2a7fc0124cce1174",
+    "chapter08.log": "sha256:2fda77468cde8426fd8b76cfb74ac69336e13a775a5ea7187ba2c9951169e909",
+    "recovery.log": "sha256:304612175e322f061e1feb5929f181c6203fb92657d43aac550b975a4b8b21e1",
+    "model-budget-catalog-compiler.log": "sha256:57d444fe852e3d1a93eff9faed6794060b4f49d0287e7f95568768a28e3e9411",
+    "mcp-parity.log": "sha256:b709a5f3e9bae3a7e56fb33c10197bdc39fe951b9f5f67a961686410c5e56ba6",
+    "upgrade-matrix.log": "sha256:dc3b4d1268e5ae696bed8400da8a52210be1caf47301edd6cbab90590d651aa9",
+    "result.json": "sha256:efa0ee04ea8dec3c798cee4b41286251a3a45f352acbb917558357931d9e1009",
+    "down.log": "sha256:cc888ec58aa25e3766008c20298f64946273de61111366c2d1227a77fe061215"
+  },
+  "preliminary_runs": {
+    "ove324-accept-evidence": {
+      "project": "mc-disposable-19380591-de58-46d3-bc24-d15b8179ebeb",
+      "steps": [
+        {
+          "step": "registry",
+          "exit": 0,
+          "seconds": 4.2
+        },
+        {
+          "step": "up",
+          "exit": 0,
+          "seconds": 69.2
+        },
+        {
+          "step": "versions",
+          "exit": 0,
+          "seconds": 2.1
+        },
+        {
+          "step": "chapter08",
+          "exit": 0,
+          "seconds": 745.3
+        },
+        {
+          "step": "recovery",
+          "exit": 0,
+          "seconds": 131.4
+        },
+        {
+          "step": "down",
+          "exit": 0,
+          "seconds": 14.8
+        }
+      ]
+    },
+    "ove324-accept-115-evidence": {
+      "project": "mc-disposable-eb1d28ff-e0e5-43d6-8a1d-439a48a46683",
+      "steps": [
+        {
+          "step": "registry",
+          "exit": 0,
+          "seconds": 11.4
+        },
+        {
+          "step": "up",
+          "exit": 0,
+          "seconds": 66.9
+        },
+        {
+          "step": "versions",
+          "exit": 0,
+          "seconds": 1.7
+        },
+        {
+          "step": "chapter08",
+          "exit": 0,
+          "seconds": 705.4
+        },
+        {
+          "step": "recovery",
+          "exit": 0,
+          "seconds": 192.3
+        },
+        {
+          "step": "down",
+          "exit": 0,
+          "seconds": 19.0
+        }
+      ]
+    }
+  }
+}

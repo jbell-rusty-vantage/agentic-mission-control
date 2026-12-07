@@ -1,0 +1,27 @@
+{
+  "run_id": "05ba4527-ff37-58b5-ae45-19f78a1b6817",
+  "workflow_id": "abd369b5-2794-5c01-ae64-a6fe63a257b4",
+  "status": "ended",
+  "result": "completed",
+  "accepted": true,
+  "created_at": "2026-12-07T21:43:16.187013+00:00",
+  "started_at": "2026-12-07T21:49:54.803047+00:00",
+  "ended_at": "2026-12-07T21:50:49.825254+00:00",
+  "position": 234,
+  "units": {
+    "ready": 0,
+    "failed": 0,
+    "paused": 0,
+    "blocked": 0,
+    "running": 0,
+    "skipped": 0,
+    "waiting": 0,
+    "accepted": 2,
+    "rejected": 0,
+    "cancelled": 0,
+    "invalidated": 0
+  },
+  "waiting": {},
+  "last_tick_at": "2026-12-07T21:50:49.782151+00:00",
+  "ticks": 3
+}
