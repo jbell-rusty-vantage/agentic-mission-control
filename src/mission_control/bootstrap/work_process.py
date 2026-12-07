@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
 
-from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
@@ -39,6 +38,7 @@ from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
 from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
+from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.record.redaction import load_redaction_patterns
 from mission_control.domain.surface.edge_types import ProcessName, Refusal
@@ -83,7 +83,7 @@ async def serve(settings: ProcessSettings) -> int:
         logging.getLogger("mission_control.record"),
         registries,
     )
-    remote = McpServerClient(production=settings.production)
+    remote = vendor_mcp_client(settings.production)
     adapter = DeepAgentsAdapter(
         custody, CheckpointStore(pool, custody), settings.production, remote
     )

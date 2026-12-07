@@ -185,7 +185,8 @@
     "paths": [
       "src/mission_control/bootstrap/api_process.py",
       "src/mission_control/bootstrap/serving.py",
-      "src/mission_control/bootstrap/process_settings.py"
+      "src/mission_control/bootstrap/process_settings.py",
+      "src/mission_control/bootstrap/vendor_mcp.py"
     ],
     "purpose": "The process that holds every surface; with the start-up and serving shared by the four processes, and the settings they read",
     "tests": ["tests/tables/startup/", "tests/acceptance/test_01_architecture.py"],

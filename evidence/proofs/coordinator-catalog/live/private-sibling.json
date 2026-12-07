@@ -1,0 +1,29 @@
+{
+  "put": {
+    "ref": "schema:private-live-report@1",
+    "hash": "sha256:96bfdd44e201644607e5e82fc6f474ee7658a5dd39da7ab28729d0cb87f70de8",
+    "generation": "c103548d251a9f679ee21d009d12dc2d6c37fbe2b0217a0205f5dcaab12e64ef",
+    "created": true
+  },
+  "visible_search": {
+    "stamp": "d043b899bb4f202c399578bcce58dd1a0c6948c70003a861538a8cf98a854849",
+    "results": [
+      {
+        "ref": "schema:live-release-report@1",
+        "line": "Cited SDK release report \u2014 ",
+        "basis": "exact title",
+        "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+        "definitions_hash": null
+      },
+      {
+        "ref": "schema:live-release-sources@1",
+        "line": "SDK release sources \u2014 ",
+        "basis": "release sdk",
+        "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+        "definitions_hash": null
+      }
+    ],
+    "total": 2,
+    "next": null
+  }
+}

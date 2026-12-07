@@ -196,6 +196,25 @@ async def find_principal(pool: LoginPool, p_issuer: str | None, p_subject: str |
     return await call_installation_function(pool, "find_principal", (p_issuer, p_subject))
 
 
+async def index_catalog_projection(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_principal_id: UUID | None,
+    p_ref: str | None,
+    p_hash: str | None,
+    p_definitions_hash: str | None,
+    p_entries: JsonValue | None,
+) -> Any:
+    """functions/index_catalog_projection.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "index_catalog_projection",
+        (p_tenant_id, p_principal_id, p_ref, p_hash, p_definitions_hash, p_entries),
+    )
+
+
 async def load_state(
     pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_scope: str | None
 ) -> Any:
@@ -206,6 +225,19 @@ async def load_state(
 async def mark_blob_lost(pool: LoginPool, scope: Scope, p_hash: str | None) -> Any:
     """functions/mark_blob_lost.sql."""
     return await call_function(pool, scope, "mark_blob_lost", (p_hash,))
+
+
+async def navigate_catalog(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_principal_id: UUID | None,
+    p_request: JsonValue | None,
+) -> Any:
+    """functions/navigate_catalog.sql."""
+    return await call_function(
+        pool, scope, "navigate_catalog", (p_tenant_id, p_principal_id, p_request)
+    )
 
 
 async def put_catalog_item(

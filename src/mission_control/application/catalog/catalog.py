@@ -1,7 +1,7 @@
 """Catalog reads, authored writes and the validated startup load (08, A1–A3)."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -43,6 +43,7 @@ from mission_control.domain.catalog.catalog_items import (
     version_key,
     with_definitions,
 )
+from mission_control.domain.catalog.component_discovery import discoverable, projection
 from mission_control.domain.catalog.item_bodies import server_address, validate_body
 from mission_control.domain.engine.canonical_json import write_canonical
 from mission_control.domain.engine.compiler.compile_types import CatalogItem, CatalogSlice
@@ -87,6 +88,20 @@ def _body(row: StoredItem) -> dict[str, JsonValue]:
     return body
 
 
+def _catalog_item(row: StoredItem) -> CatalogItem:
+    return CatalogItem(
+        row.ref,
+        row.hash,
+        row.state,
+        row.admitted,
+        row.runnable,
+        row.granted,
+        _body(row),
+        lock_definitions(row.tool_definitions) if row.tool_definitions is not None else None,
+        row.footprint,
+    )
+
+
 def act_by(call: CallContext) -> ActBy:
     return ActBy(call.subject, call.actor_chain, call.authority, call.request_id)
 
@@ -107,27 +122,40 @@ class Catalog:
         self.production = production
         self.owner = owner
 
+    async def navigate(
+        self, tenant: TenantId, principal: PrincipalId, request: Mapping[str, object]
+    ) -> Mapping[str, object]:
+        missed = 0
+        while True:
+            page = await self.port.navigate(tenant, principal, request)
+            missing = page.get("missing")
+            if not isinstance(missing, list):
+                return page
+            read = await self.port.read(tenant, principal, missing)
+            indexed = False
+            for stored in read.items.values():
+                row = _catalog_item(stored)
+                if not discoverable(row):
+                    continue
+                pin = (row.tool_definitions or {}).get("hash")
+                if pin != stored.definitions_hash:
+                    raise CatalogDefect("stored tool definitions differ from their pin", row.ref)
+                written = await self.port.index_projection(
+                    tenant, principal, row.ref, row.hash, stored.definitions_hash, projection(row)
+                )
+                indexed = indexed or written
+            # Revocation or a concurrent publisher can move a pin after it was read. Each
+            # retry asks PostgreSQL for a new scoped snapshot; an unchanged ref can have a new pin.
+            missed = 0 if indexed else missed + 1
+            if missed >= 3:
+                raise CatalogRefused("CATALOG_STAMP_CHANGED", None, {"pointer": "/stamp"})
+
     async def read_items(
         self, tenant: TenantId, owner: PrincipalId, refs: Sequence[Ref]
     ) -> CatalogSlice:
         asked = list(dict.fromkeys(refs))
         read = await self.port.read(tenant, owner, asked)
-        items = {
-            row.ref: CatalogItem(
-                row.ref,
-                row.hash,
-                row.state,
-                row.admitted,
-                row.runnable,
-                row.granted,
-                _body(row),
-                lock_definitions(row.tool_definitions)
-                if row.tool_definitions is not None
-                else None,
-                row.footprint,
-            )
-            for row in read.items.values()
-        }
+        items = {row.ref: _catalog_item(row) for row in read.items.values()}
         return CatalogSlice(read.generation, {r: read.resolved[r] for r in asked}, items)
 
     async def _served(self, call: CallContext, file: ItemFile) -> tuple[ToolDefinition, ...]:

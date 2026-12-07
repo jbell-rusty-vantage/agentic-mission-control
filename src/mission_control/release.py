@@ -6,6 +6,6 @@ It is not a setting. A release serves a contract version `v` with
 """
 
 RELEASE = "dev"
-# Concurrent provisioning of scoped principals requires the 1.1.3 contract.
-CONTRACT_MIN = (1, 1, 3)
+# Scoped database catalog navigation requires contract 1.1.5.
+CONTRACT_MIN = (1, 1, 5)
 CONTRACT_BELOW = (2, 0, 0)

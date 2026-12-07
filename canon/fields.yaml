@@ -4845,6 +4845,86 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- object: catalog projection
+  name: definitions_hash
+  type: text
+  allowed_values: null
+  required: false
+  default: null
+  set_by: Catalog
+  layer_rule: null
+  words: Hash of approved remote definitions when present.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
+- object: catalog projection
+  name: entries
+  type: jsonb
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Catalog
+  layer_rule: null
+  words: Array of normalized component descriptions and ranking terms.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
+- object: catalog projection
+  name: hash
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Catalog
+  layer_rule: null
+  words: Hash of the immutable catalog document.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
+- object: catalog projection
+  name: ref
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Catalog
+  layer_rule: null
+  words: Exact versioned catalog reference.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
+- object: catalog projection
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Catalog
+  layer_rule: null
+  words: Tenant owning the admitted item.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
 - object: ceiling
   name: null
   type: null

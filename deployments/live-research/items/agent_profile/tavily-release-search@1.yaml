@@ -1,0 +1,7 @@
+ref: agent_profile:tavily-release-search@1
+body:
+  settings:
+    model: model:live-release-worker@1
+    capabilities:
+      - skill:tavily-release-search@1
+      - mcp_server:tavily@1

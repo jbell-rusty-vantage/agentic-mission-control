@@ -1,0 +1,56 @@
+[
+  {
+    "ref": "contract_profile:dataset@1",
+    "hash": "sha256:b1dc69c553647950e06e71542d84e7eef3deaab407edf1f22b9e56d3e958ff58",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "contract_profile:file-bundle@1",
+    "hash": "sha256:be3e704906644b5a8600cf08bb817aa7e1261fc83613b4227fac48c3ed4651a2",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "contract_profile:finding-rows@1",
+    "hash": "sha256:78046d8a251d4fb984044735e16e294fd58910ad4c5b88b536eb25ee7a531721",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "contract_profile:report@1",
+    "hash": "sha256:5ade734198c60b9c7c74c24793f15a7cff5c2ba4987c0ffdaa42bbc8c2cb40ae",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "model:default@1",
+    "hash": "sha256:12fb21137b280526d62e6663acb7aecebcf2dbc5a6c1c9eddbb3b6d3fe0e1e03",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "provider:deep_agents@0.7.43",
+    "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "schema:finding-row@1",
+    "hash": "sha256:23c438be178944eb9ed2423df6679321a702d3d178c8bd2abcdfb06e64016eae",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "schema:text@1",
+    "hash": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2",
+    "state": "active",
+    "admitted": true
+  },
+  {
+    "ref": "transfer_profile:standard@1",
+    "hash": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4",
+    "state": "active",
+    "admitted": true
+  }
+]

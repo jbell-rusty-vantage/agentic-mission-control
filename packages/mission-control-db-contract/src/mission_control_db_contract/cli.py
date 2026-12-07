@@ -32,7 +32,9 @@ from mission_control_db_contract.errors import ContractError
 from mission_control_db_contract.generate import copy_wrappers, generate, read_manifest
 from mission_control_db_contract.install import find_package_root
 from mission_control_db_contract.prove import prove, prove_generated
+from mission_control_db_contract.prove_upgrade import prove_upgrade
 from mission_control_db_contract.sources import read_source_version, read_sources
+from mission_control_db_contract.upgrade import upgrade
 
 
 def find_repository(root: Path) -> Path | None:
@@ -50,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     sub = parser.add_subparsers(dest="verb", required=True)
     root_help = "the package's root (default: this package's, in a clone)"
+    sub.add_parser("prove-upgrade", help="prove all supported upgrades on disposable databases")
+    sub.add_parser("upgrade", help="upgrade the configured local stack to 1.1.5, preserving data")
     p_generate = sub.add_parser("generate", help="the sources into generated/")
     p_generate.add_argument("--root", type=Path, help=root_help)
     p_cut = sub.add_parser("cut", help="cut a schema version")
@@ -96,6 +100,13 @@ def find_root(given: Path | None) -> Path:
 
 
 def run(args: argparse.Namespace) -> list[str]:
+    if args.verb == "prove-upgrade":
+        prove_upgrade(find_root(None))
+        return []
+    if args.verb == "upgrade":
+        with psycopg.connect(find_admin_url(Path.cwd()), autocommit=True) as connection:
+            print(upgrade(connection))
+        return []
     if args.verb == "prove" and args.generated is not None:
         return prove_generated(args.generated.resolve())
     root = find_root(args.root)

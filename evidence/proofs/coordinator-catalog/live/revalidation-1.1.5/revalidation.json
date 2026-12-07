@@ -1,0 +1,505 @@
+{
+  "method": "operator replay of original independent caller observations",
+  "source_trace_sha256": {
+    "coordinator-mcp.jsonl": "fbde4cf445fef45f2e94b7a1bc549cb6f10c55bc545172153bc21e0b95e340a9",
+    "missionctl.jsonl": "e735b3afee9af8d443e500f6b1d9fa55be5a27bc270ceb926447edd0a09afc4e"
+  },
+  "original_stamp": "d043b899bb4f202c399578bcce58dd1a0c6948c70003a861538a8cf98a854849",
+  "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+  "visibility": {
+    "mcp": {
+      "removed": [
+        "mcp_server:firecrawl@1#tool/alexandria_library_read"
+      ],
+      "sibling_search": {
+        "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+        "results": [
+          {
+            "ref": "schema:live-release-report@1",
+            "line": "Cited SDK release report \u2014 ",
+            "basis": "exact title",
+            "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+            "definitions_hash": null
+          },
+          {
+            "ref": "schema:live-release-sources@1",
+            "line": "SDK release sources \u2014 ",
+            "basis": "release sdk",
+            "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+            "definitions_hash": null
+          }
+        ],
+        "total": 2,
+        "next": null
+      },
+      "private_describe_refusal": "ITEM_NOT_FOUND"
+    },
+    "cli": {
+      "removed": [
+        "mcp_server:firecrawl@1#tool/alexandria_library_read"
+      ],
+      "sibling_search": {
+        "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+        "results": [
+          {
+            "ref": "schema:live-release-report@1",
+            "line": "Cited SDK release report \u2014 ",
+            "basis": "exact title",
+            "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+            "definitions_hash": null
+          },
+          {
+            "ref": "schema:live-release-sources@1",
+            "line": "SDK release sources \u2014 ",
+            "basis": "release sdk",
+            "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+            "definitions_hash": null
+          }
+        ],
+        "total": 2,
+        "next": null
+      },
+      "private_describe_refusal": "ITEM_NOT_FOUND"
+    }
+  },
+  "original_submission": {
+    "caller": "1abce778-443d-54b2-9001-162f1960c17f",
+    "check_result": "1e69e322-821d-406d-916f-27f239921075",
+    "lock_hash": "sha256:2e04fe17c99a6e7838656fe8f3fe620bdaeea166e18cbbcd7ed8317431e1a85c",
+    "workflow_id": "32328e73-3fc8-52c7-99b6-cea82c09ab88",
+    "run_id": "466c32fc-7a71-58be-a8c3-dc548536cb89",
+    "approval_id": "eaeee56e-e35d-57c7-ad58-74cfd6577a91",
+    "approval_state": "pending",
+    "configuration_hash": "sha256:7600de72a20b217aa4a371ba3dff30ca4b6c60064948d2a8c392579f951126eb"
+  },
+  "candidate_pages": {
+    "workflow_profile": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "workflow_profile:live-release-research@1",
+          "line": "live-release-research \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:bab8176f552bef6d421477e357e92b673cac5ca45997fd1d1fdc4d45796c61da",
+          "definitions_hash": null
+        }
+      ],
+      "total": 1,
+      "next": null
+    },
+    "transfer_profile": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "transfer_profile:live-release-sources@1",
+          "line": "live-release-sources \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:70611b11b377e79bb01b66f914994a807acf85dc64d35cd39ec74f98aa1d246e",
+          "definitions_hash": null
+        },
+        {
+          "ref": "transfer_profile:standard@1",
+          "line": "standard \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4",
+          "definitions_hash": null
+        }
+      ],
+      "total": 2,
+      "next": null
+    },
+    "harness_profile": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "harness_profile:release-todo-list@1",
+          "line": "release-todo-list \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+          "definitions_hash": null
+        }
+      ],
+      "total": 1,
+      "next": null
+    },
+    "agent_profile": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "agent_profile:firecrawl-release-reading@1",
+          "line": "firecrawl-release-reading \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:9d2c7e695c3e8877c1bb0faab6561594adbd27a0256e23012e4f792dd640e847",
+          "definitions_hash": null
+        },
+        {
+          "ref": "agent_profile:tavily-release-search@1",
+          "line": "tavily-release-search \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:ccac8111a59b7f366de5ec361a2339e96098b2778a721daf2ec2f1ba4ee21627",
+          "definitions_hash": null
+        }
+      ],
+      "total": 2,
+      "next": null
+    },
+    "tool": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "mcp_server:firecrawl@1#tool/firecrawl_scrape",
+          "line": "firecrawl_scrape \u2014 Scrape one URL and return its content: markdown by default, or HTML, links, screenshots or branding data. Use it when the request identifies a page and needs it",
+          "basis": "browse",
+          "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+          "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+        },
+        {
+          "ref": "mcp_server:tavily@1#tool/tavily_search",
+          "line": "tavily_search \u2014 Search the web for current information on any topic. Use for news, facts, or data beyond your knowledge cutoff, and before answering any question about specific",
+          "basis": "browse",
+          "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+          "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+        }
+      ],
+      "total": 2,
+      "next": null
+    },
+    "feature": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "harness_profile:release-todo-list@1#feature/model_call_limit",
+          "line": "model_call_limit \u2014 Cap model requests per run or thread.",
+          "basis": "browse",
+          "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+          "definitions_hash": null
+        },
+        {
+          "ref": "harness_profile:release-todo-list@1#feature/todo_list",
+          "line": "todo_list \u2014 Plan work and track progress with a task checklist.",
+          "basis": "browse",
+          "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+          "definitions_hash": null
+        },
+        {
+          "ref": "harness_profile:release-todo-list@1#feature/tool_call_limit",
+          "line": "tool_call_limit \u2014 Limit tool calls per run or thread, optionally for a named tool.",
+          "basis": "browse",
+          "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+          "definitions_hash": null
+        }
+      ],
+      "total": 3,
+      "next": null
+    },
+    "schema": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "schema:finding-row@1",
+          "line": "finding-row \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:23c438be178944eb9ed2423df6679321a702d3d178c8bd2abcdfb06e64016eae",
+          "definitions_hash": null
+        },
+        {
+          "ref": "schema:live-release-report@1",
+          "line": "Cited SDK release report \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+          "definitions_hash": null
+        },
+        {
+          "ref": "schema:live-release-sources@1",
+          "line": "SDK release sources \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+          "definitions_hash": null
+        },
+        {
+          "ref": "schema:text@1",
+          "line": "text \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:c691de6be4d3343f9fa82d88fc5039e5b16e70df7092be2ef4f6bc29634d38c2",
+          "definitions_hash": null
+        }
+      ],
+      "total": 4,
+      "next": null
+    },
+    "skill": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "skill:firecrawl-release-reading@1",
+          "line": "firecrawl-release-reading \u2014 Read SDK release pages with live Firecrawl and reconcile claims by source ID.",
+          "basis": "browse",
+          "hash": "sha256:b4dd02f449199188d2488cc580c40ed386795fb160a1414ddbf51bd4529a1849",
+          "definitions_hash": null
+        },
+        {
+          "ref": "skill:tavily-release-search@1",
+          "line": "tavily-release-search \u2014 Discover SDK release evidence with live Tavily search.",
+          "basis": "browse",
+          "hash": "sha256:8b947b8e987a48574ecf68c18b6928429820ca9c331ef74aadb7ad4235bdcf51",
+          "definitions_hash": null
+        }
+      ],
+      "total": 2,
+      "next": null
+    },
+    "mcp_server": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "mcp_server:firecrawl@1",
+          "line": "firecrawl \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+          "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+        },
+        {
+          "ref": "mcp_server:tavily@1",
+          "line": "tavily \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+          "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+        }
+      ],
+      "total": 2,
+      "next": null
+    },
+    "contract_profile": {
+      "stamp": "8133d4ad2eadb6bb7db7ca2395b127529a6778cf27d016a6dca745799ce676aa",
+      "results": [
+        {
+          "ref": "contract_profile:dataset@1",
+          "line": "dataset \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:b1dc69c553647950e06e71542d84e7eef3deaab407edf1f22b9e56d3e958ff58",
+          "definitions_hash": null
+        },
+        {
+          "ref": "contract_profile:file-bundle@1",
+          "line": "file-bundle \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:be3e704906644b5a8600cf08bb817aa7e1261fc83613b4227fac48c3ed4651a2",
+          "definitions_hash": null
+        },
+        {
+          "ref": "contract_profile:finding-rows@1",
+          "line": "finding-rows \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:78046d8a251d4fb984044735e16e294fd58910ad4c5b88b536eb25ee7a531721",
+          "definitions_hash": null
+        },
+        {
+          "ref": "contract_profile:live-release-report@1",
+          "line": "live-release-report \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:113323ad5f4a1234949564c150ae766760495d5a8f373a4f4603907826bb627d",
+          "definitions_hash": null
+        },
+        {
+          "ref": "contract_profile:live-release-sources@1",
+          "line": "live-release-sources \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:c60ab1237bc51479429bb1d4875bc401c37cf276551f2af3f8c1d7c63e70a89b",
+          "definitions_hash": null
+        },
+        {
+          "ref": "contract_profile:report@1",
+          "line": "report \u2014 ",
+          "basis": "browse",
+          "hash": "sha256:5ade734198c60b9c7c74c24793f15a7cff5c2ba4987c0ffdaa42bbc8c2cb40ae",
+          "definitions_hash": null
+        }
+      ],
+      "total": 6,
+      "next": null
+    }
+  },
+  "common_descriptions": [
+    "agent_profile:firecrawl-release-reading@1",
+    "agent_profile:tavily-release-search@1",
+    "contract_profile:dataset@1",
+    "contract_profile:live-release-report@1",
+    "contract_profile:live-release-sources@1",
+    "harness_profile:release-todo-list@1",
+    "harness_profile:release-todo-list@1#feature/model_call_limit",
+    "harness_profile:release-todo-list@1#feature/todo_list",
+    "harness_profile:release-todo-list@1#feature/tool_call_limit",
+    "mcp_server:firecrawl@1",
+    "mcp_server:firecrawl@1#tool/firecrawl_scrape",
+    "mcp_server:tavily@1",
+    "mcp_server:tavily@1#tool/tavily_search",
+    "model:live-release-worker@1",
+    "provider:deep_agents@0.7.43",
+    "schema:finding-row@1",
+    "schema:live-release-report@1",
+    "schema:live-release-sources@1",
+    "skill:firecrawl-release-reading@1",
+    "skill:tavily-release-search@1",
+    "transfer_profile:live-release-sources@1",
+    "workflow_profile:live-release-research@1"
+  ],
+  "mcp_check": {
+    "workflow_id": "bc79deb5-ec6b-587f-a50e-ff775b4361e0",
+    "lock_hash": "sha256:2e04fe17c99a6e7838656fe8f3fe620bdaeea166e18cbbcd7ed8317431e1a85c",
+    "stages": [
+      "discover",
+      "report"
+    ],
+    "manifest": "{\"manifest_version\":1,\"workflow\":{\"key\":\"python-sdk-release-evidence\",\"purpose\":\"analysis\",\"workflow_profile\":\"workflow_profile:live-release-research@1\",\"transfer\":{\"profile\":\"transfer_profile:live-release-sources@1\"},\"stages\":[{\"key\":\"discover\",\"kind\":\"agent\",\"agent_profile\":\"agent_profile:tavily-release-search@1\",\"harness_profile\":\"harness_profile:release-todo-list@1\",\"environment\":{\"capabilities\":[\"skill:tavily-release-search@1\",\"mcp_server:tavily@1\"]},\"instruction\":\"Follow the search skill for OpenAI Python (openai), Anthropic Python (anthropic), and Temporal Python (temporalio). Seek official tagged releases and registry release history for each. Preserve the exact selected URLs and assign unique source IDs.\",\"outputs\":[{\"name\":\"sources\",\"profile\":\"contract_profile:live-release-sources@1\",\"schema\":\"schema:live-release-sources@1\",\"form\":\"structured\",\"max_bytes\":16384,\"required\":true}]},{\"key\":\"report\",\"kind\":\"agent\",\"agent_profile\":\"agent_profile:firecrawl-release-reading@1\",\"harness_profile\":\"harness_profile:release-todo-list@1\",\"environment\":{\"capabilities\":[\"skill:firecrawl-release-reading@1\",\"mcp_server:firecrawl@1\"]},\"instruction\":\"Follow the reading skill. Read each selected page for OpenAI, Anthropic and Temporal Python SDKs. Attribute versions, release dates and channels to the original source IDs. Explain discrepancies, distinguishing upload and tag dates or prereleases where evidenced. State missing evidence.\",\"after\":[\"discover\"],\"inputs\":[{\"name\":\"sources\",\"from\":\"discover.sources\",\"needs\":{\"form\":\"structured\",\"fields\":[\"sources\"],\"max_bytes\":16384},\"placement\":\"inline\"}],\"outputs\":[{\"name\":\"report\",\"profile\":\"contract_profile:live-release-report@1\",\"schema\":\"schema:live-release-report@1\",\"form\":\"structured\",\"max_bytes\":16384,\"required\":true}]}]}}",
+    "pins": {
+      "agent_profile:firecrawl-release-reading@1": {
+        "hash": "sha256:9d2c7e695c3e8877c1bb0faab6561594adbd27a0256e23012e4f792dd640e847",
+        "definitions_hash": null
+      },
+      "agent_profile:tavily-release-search@1": {
+        "hash": "sha256:ccac8111a59b7f366de5ec361a2339e96098b2778a721daf2ec2f1ba4ee21627",
+        "definitions_hash": null
+      },
+      "contract_profile:live-release-report@1": {
+        "hash": "sha256:113323ad5f4a1234949564c150ae766760495d5a8f373a4f4603907826bb627d",
+        "definitions_hash": null
+      },
+      "contract_profile:live-release-sources@1": {
+        "hash": "sha256:c60ab1237bc51479429bb1d4875bc401c37cf276551f2af3f8c1d7c63e70a89b",
+        "definitions_hash": null
+      },
+      "harness_profile:release-todo-list@1": {
+        "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+        "definitions_hash": null
+      },
+      "harness_profile:release-todo-list@1#feature/todo_list": {
+        "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+        "definitions_hash": null
+      },
+      "mcp_server:firecrawl@1": {
+        "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+        "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+      },
+      "mcp_server:firecrawl@1#tool/firecrawl_scrape": {
+        "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+        "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+      },
+      "mcp_server:tavily@1": {
+        "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+        "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+      },
+      "mcp_server:tavily@1#tool/tavily_search": {
+        "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+        "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+      },
+      "schema:live-release-report@1": {
+        "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+        "definitions_hash": null
+      },
+      "schema:live-release-sources@1": {
+        "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+        "definitions_hash": null
+      },
+      "skill:firecrawl-release-reading@1": {
+        "hash": "sha256:b4dd02f449199188d2488cc580c40ed386795fb160a1414ddbf51bd4529a1849",
+        "definitions_hash": null
+      },
+      "skill:tavily-release-search@1": {
+        "hash": "sha256:8b947b8e987a48574ecf68c18b6928429820ca9c331ef74aadb7ad4235bdcf51",
+        "definitions_hash": null
+      },
+      "transfer_profile:live-release-sources@1": {
+        "hash": "sha256:70611b11b377e79bb01b66f914994a807acf85dc64d35cd39ec74f98aa1d246e",
+        "definitions_hash": null
+      },
+      "workflow_profile:live-release-research@1": {
+        "hash": "sha256:bab8176f552bef6d421477e357e92b673cac5ca45997fd1d1fdc4d45796c61da",
+        "definitions_hash": null
+      }
+    }
+  },
+  "cli_check": {
+    "workflow_id": "a0203550-89ec-5e20-a32e-5c7d65c3bbaa",
+    "lock_hash": "sha256:2e04fe17c99a6e7838656fe8f3fe620bdaeea166e18cbbcd7ed8317431e1a85c",
+    "stages": [
+      "discover",
+      "report"
+    ],
+    "manifest": "{\n  \"manifest_version\": 1,\n  \"workflow\": {\n    \"key\": \"python-sdk-release-evidence\",\n    \"purpose\": \"analysis\",\n    \"workflow_profile\": \"workflow_profile:live-release-research@1\",\n    \"transfer\": {\n      \"profile\": \"transfer_profile:live-release-sources@1\"\n    },\n    \"stages\": [\n      {\n        \"key\": \"discover\",\n        \"kind\": \"agent\",\n        \"agent_profile\": \"agent_profile:tavily-release-search@1\",\n        \"harness_profile\": \"harness_profile:release-todo-list@1\",\n        \"environment\": {\n          \"capabilities\": [\n            \"skill:tavily-release-search@1\",\n            \"mcp_server:tavily@1\"\n          ]\n        },\n        \"instruction\": \"Use write_todos and the Tavily release search skill. Search once per Python SDK (OpenAI openai, Anthropic anthropic, Temporal temporalio) with tavily_search, basic depth and max_results 2. Seek two distinct official release pages per SDK, ideally upstream tags and PyPI release history. Preserve exact returned HTTPS URLs and assign a unique source ID per SDK and URL.\",\n        \"outputs\": [\n          {\n            \"name\": \"sources\",\n            \"required\": true,\n            \"form\": \"structured\",\n            \"profile\": \"contract_profile:live-release-sources@1\",\n            \"schema\": \"schema:live-release-sources@1\",\n            \"max_bytes\": 16384\n          }\n        ]\n      },\n      {\n        \"key\": \"report\",\n        \"kind\": \"agent\",\n        \"agent_profile\": \"agent_profile:firecrawl-release-reading@1\",\n        \"harness_profile\": \"harness_profile:release-todo-list@1\",\n        \"environment\": {\n          \"capabilities\": [\n            \"skill:firecrawl-release-reading@1\",\n            \"mcp_server:firecrawl@1\"\n          ]\n        },\n        \"instruction\": \"Use write_todos and the Firecrawl release reading skill. Read every exact transferred URL with firecrawl_scrape (maxAge 0). For OpenAI, Anthropic and Temporal Python SDKs compare release version, date and channel. Attribute claims to source IDs. Distinguish publication from tagging dates and stable from prerelease. Explain differences only where supported, identify agreement and missing evidence, and preserve IDs and URLs verbatim for pages actually retrieved.\",\n        \"after\": [\n          \"discover\"\n        ],\n        \"inputs\": [\n          {\n            \"name\": \"sources\",\n            \"from\": \"discover.sources\",\n            \"required\": true,\n            \"needs\": {\n              \"form\": \"structured\",\n              \"fields\": [\n                \"sources\"\n              ],\n              \"max_bytes\": 16384\n            },\n            \"placement\": \"inline\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"name\": \"report\",\n            \"required\": true,\n            \"form\": \"structured\",\n            \"profile\": \"contract_profile:live-release-report@1\",\n            \"schema\": \"schema:live-release-report@1\",\n            \"max_bytes\": 16384\n          }\n        ]\n      }\n    ]\n  }\n}",
+    "pins": {
+      "agent_profile:firecrawl-release-reading@1": {
+        "hash": "sha256:9d2c7e695c3e8877c1bb0faab6561594adbd27a0256e23012e4f792dd640e847",
+        "definitions_hash": null
+      },
+      "agent_profile:tavily-release-search@1": {
+        "hash": "sha256:ccac8111a59b7f366de5ec361a2339e96098b2778a721daf2ec2f1ba4ee21627",
+        "definitions_hash": null
+      },
+      "contract_profile:live-release-report@1": {
+        "hash": "sha256:113323ad5f4a1234949564c150ae766760495d5a8f373a4f4603907826bb627d",
+        "definitions_hash": null
+      },
+      "contract_profile:live-release-sources@1": {
+        "hash": "sha256:c60ab1237bc51479429bb1d4875bc401c37cf276551f2af3f8c1d7c63e70a89b",
+        "definitions_hash": null
+      },
+      "harness_profile:release-todo-list@1": {
+        "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+        "definitions_hash": null
+      },
+      "harness_profile:release-todo-list@1#feature/todo_list": {
+        "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+        "definitions_hash": null
+      },
+      "mcp_server:firecrawl@1": {
+        "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+        "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+      },
+      "mcp_server:firecrawl@1#tool/firecrawl_scrape": {
+        "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+        "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+      },
+      "mcp_server:tavily@1": {
+        "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+        "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+      },
+      "mcp_server:tavily@1#tool/tavily_search": {
+        "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+        "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+      },
+      "schema:live-release-report@1": {
+        "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+        "definitions_hash": null
+      },
+      "schema:live-release-sources@1": {
+        "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+        "definitions_hash": null
+      },
+      "skill:firecrawl-release-reading@1": {
+        "hash": "sha256:b4dd02f449199188d2488cc580c40ed386795fb160a1414ddbf51bd4529a1849",
+        "definitions_hash": null
+      },
+      "skill:tavily-release-search@1": {
+        "hash": "sha256:8b947b8e987a48574ecf68c18b6928429820ca9c331ef74aadb7ad4235bdcf51",
+        "definitions_hash": null
+      },
+      "transfer_profile:live-release-sources@1": {
+        "hash": "sha256:70611b11b377e79bb01b66f914994a807acf85dc64d35cd39ec74f98aa1d246e",
+        "definitions_hash": null
+      },
+      "workflow_profile:live-release-research@1": {
+        "hash": "sha256:bab8176f552bef6d421477e357e92b673cac5ca45997fd1d1fdc4d45796c61da",
+        "definitions_hash": null
+      }
+    }
+  },
+  "allowed_tools": [
+    "mcp_server:firecrawl@1#tool/firecrawl_scrape",
+    "mcp_server:tavily@1#tool/tavily_search"
+  ],
+  "unique_features": [
+    "harness_profile:release-todo-list@1#feature/model_call_limit",
+    "harness_profile:release-todo-list@1#feature/todo_list",
+    "harness_profile:release-todo-list@1#feature/tool_call_limit"
+  ]
+}

@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Literal
 from uuid import UUID
@@ -71,6 +71,37 @@ class PostgresCatalog:
                 application = await functions.tenant_application(self.pool, tenant)
                 self._scopes[tenant] = Scope(tenant, application)
             return self._scopes[tenant]
+
+    async def navigate(
+        self, tenant: TenantId, principal: PrincipalId, request: Mapping[str, object]
+    ) -> Mapping[str, object]:
+        with _catalog_guards():
+            result = await functions.navigate_catalog(
+                self.pool, await self._scope(tenant), tenant, principal, to_json(request)
+            )
+        return TypeAdapter(dict[str, object]).validate_python(result)
+
+    async def index_projection(
+        self,
+        tenant: TenantId,
+        principal: PrincipalId,
+        ref: Ref,
+        digest: Hash,
+        definitions_hash: str | None,
+        entries: Sequence[Mapping[str, object]],
+    ) -> bool:
+        with _catalog_guards():
+            result = await functions.index_catalog_projection(
+                self.pool,
+                await self._scope(tenant),
+                tenant,
+                principal,
+                ref,
+                digest,
+                definitions_hash,
+                {"version": 2, "entries": to_json(entries)},
+            )
+        return bool(result)
 
     async def granted(self, tenant: TenantId, principal: PrincipalId, kind: str, item: str) -> bool:
         return bool(

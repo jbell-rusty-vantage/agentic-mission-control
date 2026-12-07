@@ -1,0 +1,3 @@
+Research three SDKs, explain where the release evidence conflicts, and produce a report that keeps the source IDs.
+
+Use the Python SDKs for OpenAI, Anthropic, and Temporal. Discover release sources in the first stage, then read the selected pages in a second stage and carry the source IDs into the report.

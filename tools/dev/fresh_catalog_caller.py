@@ -6,6 +6,7 @@ import hmac
 import http.client
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,9 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from fresh_catalog_caller_cli import terminal
+from fresh_catalog_caller_compare import compare, verify_cli
 
 IMAGE = "mc-codex-fixture:0.172.0"
 MODEL = "gpt-6.2-astra"
@@ -57,7 +61,7 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2), encoding="utf-8")
 
 
-def witness(port, token, destination):
+def witness(endpoint, token, destination):
     """Record the client's actual MCP messages. Only the fixed upstream builds replies."""
     gate = threading.Lock()
 
@@ -81,9 +85,16 @@ def witness(port, token, destination):
                 for key, val in self.headers.items()
                 if key.lower() not in {"host", "connection", "content-length"}
             }
-            upstream = http.client.HTTPConnection("127.0.0.1", port, timeout=90)
+            transport = (
+                http.client.HTTPSConnection
+                if endpoint.scheme == "https"
+                else http.client.HTTPConnection
+            )
+            upstream = transport(endpoint.hostname, endpoint.port, timeout=90)
             try:
-                upstream.request(self.command, "/mcp", body=payload, headers=headers)
+                upstream.request(
+                    self.command, endpoint.path.rstrip("/") + "/mcp", body=payload, headers=headers
+                )
                 response = upstream.getresponse()
                 result = response.read()
                 entry = {
@@ -180,37 +191,44 @@ def verify(trace):
     )
 
 
-def launch(skill, profile, out, brief, cli_cache, timeout):
+def launch(skill, profile, out, brief, cli_cache, timeout, surface, executable, two_stage):
     auth = json.loads(profile.read_bytes())
     endpoint = urlsplit(auth["server"])
     if (
         auth["kind"] != "agent"
-        or endpoint.scheme != "http"
-        or endpoint.hostname != "127.0.0.1"
+        or not endpoint.hostname
+        or not (
+            endpoint.scheme == "https"
+            or (endpoint.scheme == "http" and endpoint.hostname == "127.0.0.1")
+        )
         or endpoint.query
         or endpoint.fragment
-        or not endpoint.port
         or endpoint.username
         or endpoint.password
-        or endpoint.path.strip("/")
     ):
-        raise ValueError("A scoped agent profile for the disposable installation is required")
+        raise ValueError("An agent profile for a loopback HTTP or HTTPS installation is required")
     service = auth["server"].rstrip("/") + "/mcp"
     token = auth["token"]
-    initialize = rpc(
-        service,
-        token,
-        "initialize",
-        {
-            "protocolVersion": "2025-03-26",
-            "capabilities": {},
-            "clientInfo": {"name": "operator-preflight", "version": "1"},
-        },
-    )
-    listing = rpc(service, token, "tools/list", {})
-    names = {tool["name"] for tool in listing["tools"]}
-    if not REQUIRED <= names <= ALLOWED:
-        raise RuntimeError(f"Unexpected coordinator operation scope: {sorted(names)}")
+    if surface == "mcp":
+        initialize = rpc(
+            service,
+            token,
+            "initialize",
+            {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "operator-preflight", "version": "1"},
+            },
+        )
+        listing = rpc(service, token, "tools/list", {})
+        names = {tool["name"] for tool in listing["tools"]}
+        if not REQUIRED <= names <= ALLOWED:
+            raise RuntimeError(f"Unexpected coordinator operation scope: {sorted(names)}")
+    else:
+        if not executable or not executable.is_file():
+            raise ValueError("Supply --missionctl with the installed missionctl executable")
+        initialize = {"terminal": "installed missionctl", "executable": str(executable)}
+        names = {"missionctl"}
     out.mkdir(parents=True, exist_ok=False)
     write_json(out / "preflight.json", {"initialize": initialize, "tools": sorted(names)})
     # The installed skill and its generated schema are the only accompanying authoring material.
@@ -221,8 +239,19 @@ def launch(skill, profile, out, brief, cli_cache, timeout):
     ]
     body = "\n\n".join(path.read_text(encoding="utf-8") for path in files)
     prompt = brief + "\n\n<installed_skill>\n" + body + "\n</installed_skill>"
+    if two_stage:
+        prompt += "\nFollow the two-stage discovery comparison procedure in the installed skill."
     name = "mc-caller-" + uuid.uuid4().hex
-    observer = witness(endpoint.port, token, out / "coordinator-mcp.jsonl")
+    if surface == "cli":
+        home = skill.parents[1]
+        folder = home / ".missionctl"
+        folder.mkdir()
+        shutil.copyfile(profile, folder / "caller.json")
+        token = uuid.uuid4().hex
+        observer = terminal(executable, home, token, out / "missionctl.jsonl", auth["token"])
+        prompt += "\nUse the missionctl terminal for all operations. Stop after a passing check."
+    else:
+        observer = witness(endpoint, token, out / "coordinator-mcp.jsonl")
     relay_port = observer.server_address[1]
     cmd = [
         "docker",
@@ -289,6 +318,8 @@ def launch(skill, profile, out, brief, cli_cache, timeout):
             "workspace": "/work",
             "ephemeral": True,
             "brief": brief,
+            "surface": surface,
+            "two_stage": two_stage,
             "disabled": DISABLE,
             "skill": {
                 str(p.relative_to(skill)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files
@@ -322,7 +353,10 @@ def launch(skill, profile, out, brief, cli_cache, timeout):
             serving.join()
     if result.returncode:
         return result.returncode
-    write_json(out / "submission.json", verify(out / "coordinator-mcp.jsonl"))
+    if surface == "cli":
+        write_json(out / "checked.json", verify_cli(out / "missionctl.jsonl"))
+    else:
+        write_json(out / "submission.json", verify(out / "coordinator-mcp.jsonl"))
     return 0
 
 
@@ -331,14 +365,32 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(dest="action", required=True)
     verify_cmd = sub.add_parser("verify", help="Verify an existing caller MCP trace offline")
     verify_cmd.add_argument("trace", type=Path)
+    comparison = sub.add_parser("compare", help="Compare two independent caller traces offline")
+    comparison.add_argument("mcp", type=Path)
+    comparison.add_argument("cli", type=Path)
     run = sub.add_parser("run", help="Launch one fresh caller on the configured Codex account")
+    run.add_argument(
+        "--two-stage",
+        action="store_true",
+        help="Exercise the skill’s two-stage discovery comparison procedure",
+    )
+    run.add_argument("--surface", choices=("cli", "mcp"), default="mcp")
+    run.add_argument(
+        "--missionctl",
+        type=Path,
+        default=Path(sys.executable).with_name(
+            "missionctl.exe" if os.name == "nt" else "missionctl"
+        ),
+    )
     run.add_argument("--profile", required=True, type=Path)
     run.add_argument("--out", required=True, type=Path)
     run.add_argument("--brief-file", required=True, type=Path)
     run.add_argument("--codex-auth", type=Path, default=Path.home() / ".codex/auth.json")
     run.add_argument("--timeout-seconds", type=int, default=1200)
     args = parser.parse_args()
-    if args.action == "verify":
+    if args.action == "compare":
+        print(json.dumps(compare(args.mcp, args.cli, verify(args.mcp)), indent=2))
+    elif args.action == "verify":
         print(json.dumps(verify(args.trace), indent=2))
     else:
         if args.timeout_seconds <= 0:
@@ -368,5 +420,8 @@ if __name__ == "__main__":
                     args.brief_file.read_text(encoding="utf-8"),
                     args.codex_auth.resolve(),
                     args.timeout_seconds,
+                    args.surface,
+                    args.missionctl.resolve(),
+                    args.two_stage or args.surface == "cli",
                 )
             )

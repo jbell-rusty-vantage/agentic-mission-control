@@ -1,0 +1,12 @@
+ref: harness_profile:release-todo-list@1
+body:
+  settings:
+    provider: provider:deep_agents@0.7.43
+  features:
+    - key: todo_list
+    - key: model_call_limit
+      params: {run_limit: 12}
+    - key: tool_call_limit
+      params: {tool_name: mcp__tavily__tavily_search, run_limit: 3}
+    - key: tool_call_limit
+      params: {tool_name: mcp__firecrawl__firecrawl_scrape, run_limit: 6}

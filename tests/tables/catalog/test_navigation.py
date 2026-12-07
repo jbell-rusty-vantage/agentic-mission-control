@@ -1,33 +1,23 @@
-"""A coordinator can inspect and reopen an authorized, ranked selection."""
+"""The offline projection preserves description bytes and the ranker sees only eligible rows."""
 
+import json
 from dataclasses import replace
 
 import pytest
 
-from mission_control.application.catalog.navigation import DescribeRequest, FindRequest, Navigation
-from mission_control.application.ports.catalog_port import CatalogRefused
-from mission_control.domain.engine.compiler.compile_types import CatalogItem, CatalogSlice
-from mission_control.domain.surface.edge_types import Actor, CallContext
-
-
-class VisibleCatalog:
-    def __init__(self, items):
-        self.items = {row.ref: row for row in items}
-        self.generation = "one"
-
-    async def read_items(self, tenant, principal, refs):
-        return CatalogSlice(self.generation, {}, {ref: self.items[ref] for ref in refs})
-
-    async def items_of_kind(self, tenant, principal, kind):
-        return [item for item in self.items.values() if item.ref.partition(":")[0] == kind]
+from mission_control.application.catalog.catalog import Catalog
+from mission_control.application.ports.catalog_port import CatalogRead, StoredItem
+from mission_control.domain.agents.remote_definitions import definitions_hash
+from mission_control.domain.catalog.catalog_items import ToolDefinition
+from mission_control.domain.catalog.component_discovery import components, projection, ranked
+from mission_control.domain.engine.compiler.compile_types import CatalogItem
 
 
 def item(ref, body):
     return CatalogItem(ref, "immutable-" + ref, "active", True, True, True, body)
 
 
-@pytest.mark.asyncio
-async def test_coordinator_compares_contracts_and_reopens_exact_feature_after_drift():
+def test_exact_feature_body_and_unicode_terms_are_projected_once():
     harness = item(
         "harness_profile:worker@1",
         {
@@ -38,55 +28,27 @@ async def test_coordinator_compares_contracts_and_reopens_exact_feature_after_dr
             ],
         },
     )
-    plain = item(
-        "schema:notes@1",
-        {"document": {"title": "Release notes", "description": "Plain text summary"}},
+    feature = next(p for p in projection(harness) if p["component"]["title"] == "model_call_limit")
+    assert feature["body"] == '{"key":"model_call_limit","params":{"run_limit":12}}'
+    assert feature["terms"] == [
+        "call",
+        "cap",
+        "limit",
+        "model",
+        "or",
+        "per",
+        "requests",
+        "run",
+        "thread",
+    ]
+    schema = item(
+        "schema:unicode@1", {"document": {"title": "Ｓtraße café", "description": "Ångström"}}
     )
-    cited = item(
-        "schema:sources@1",
-        {
-            "document": {
-                "title": "Release findings",
-                "description": "Cited summary with source identifiers",
-                "required": ["source_ids"],
-            }
-        },
-    )
-    catalog = VisibleCatalog([harness, plain, cited])
-    nav = Navigation(catalog, "table-1")
-    call = CallContext(
-        "tenant",
-        "local",
-        "owner",
-        (Actor("coordinator", "agent"),),
-        {"grant": "scoped"},
-        "discovery",
-        "mcp",
-        None,
-    )
-    request = FindRequest("release summary with source identifiers", "schema", limit=1)
-    first = await nav.find(call, request)
-    assert first.total == 2 and first.results[0].ref == cited.ref
-    second = await nav.find(call, replace(request, stamp=first.stamp, after=first.next))
-    assert second.results[0].ref == plain.ref and second.next is None
-    contract = await nav.describe(call, DescribeRequest(first.results[0].ref, first.stamp))
-    assert '"required":["source_ids"]' in contract.body
-    features = await nav.find(call, FindRequest("cap requests per run", "feature"))
-    assert [row.ref for row in features.results] == [harness.ref + "#feature/model_call_limit"]
-    ref = features.results[0].ref
-    old = await nav.describe(call, DescribeRequest(ref, features.stamp))
-    assert '"run_limit":12' in old.body and "todo_list" not in old.body
-    catalog.generation = "two"
-    with pytest.raises(CatalogRefused, match="CATALOG_STAMP_CHANGED"):
-        await nav.describe(call, DescribeRequest(ref, old.stamp))
-    refreshed = await nav.find(call, FindRequest(ref))
-    reopened = await nav.describe(call, DescribeRequest(ref, refreshed.stamp))
-    assert reopened.stamp != old.stamp and reopened.component == old.component
-    assert refreshed.results[0].hash == old.component.hash
-    assert reopened.body == old.body
+    assert projection(schema)[0]["terms"] == ["café", "strasse", "ångström"]
+    assert json.loads(projection(schema)[0]["body"]) == schema.body
+    assert ranked(components([schema]), "STRASSE café", "schema")[0][1] == "exact title"
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "ineligible",
     [
@@ -96,29 +58,52 @@ async def test_coordinator_compares_contracts_and_reopens_exact_feature_after_dr
         {"state": "retired"},
     ],
 )
-async def test_describe_rechecks_eligibility_after_ranking(ineligible):
+def test_ineligible_items_produce_no_discovery_rows(ineligible):
     original = item("schema:release@1", {"document": {"title": "SDK release"}})
-    replacement = replace(original, **ineligible)
+    assert projection(replace(original, **ineligible)) == []
 
-    class ChangedCatalog(VisibleCatalog):
-        async def read_items(self, tenant, principal, refs):
-            result = await super().read_items(tenant, principal, refs)
-            if original.ref in refs:
-                return replace(result, items={original.ref: replacement})
-            return result
 
-    nav = Navigation(ChangedCatalog([original]), "table")
-    call = CallContext(
-        "tenant",
-        "local",
-        "owner",
-        (Actor("coordinator", "agent"),),
-        {"grant": "scoped"},
-        "discovery",
-        "mcp",
-        None,
-    )
-    found = await nav.find(call, FindRequest("SDK release", "schema"))
-    assert [row.ref for row in found.results] == [original.ref]
-    with pytest.raises(CatalogRefused, match="ITEM_NOT_FOUND"):
-        await nav.describe(call, DescribeRequest(original.ref, found.stamp))
+@pytest.mark.asyncio
+async def test_same_ref_reprojects_current_definition_pin_after_losing_compare_and_set():
+    ref = "mcp_server:changing@1"
+    old = (ToolDefinition("tool", "old", {}),)
+    new = (ToolDefinition("tool", "new", {}),)
+    pins = [definitions_hash(d) for d in (old, new)]
+
+    class CompetingPublisher:
+        def __init__(self):
+            self.indexed = []
+
+        async def navigate(self, tenant, principal, request):
+            if len(self.indexed) < 2:
+                return {"missing": [ref]}
+            return {"generation": "new", "reply": {}}
+
+        async def read(self, tenant, principal, refs):
+            idx = len(self.indexed)
+            stored = StoredItem(
+                ref,
+                "digest",
+                "active",
+                True,
+                True,
+                True,
+                json.dumps({"ref": ref, "body": {}}).encode(),
+                (old, new)[idx],
+                pins[idx],
+                None,
+                None,
+            )
+            return CatalogRead(str(idx), {ref: ref}, {ref: stored})
+
+        async def index_projection(self, tenant, principal, exact, digest, pin, entries):
+            self.indexed.append(pin)
+            return len(self.indexed) == 2
+
+    port = CompetingPublisher()
+    catalog = Catalog(port, None, False, "principal")
+    assert await catalog.navigate("tenant", "principal", {"mode": "orient"}) == {
+        "generation": "new",
+        "reply": {},
+    }
+    assert port.indexed == pins

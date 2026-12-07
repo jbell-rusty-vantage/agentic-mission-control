@@ -23,12 +23,16 @@ from mission_control.adapters.local.local_issuer_keys import (
     mint_credential,
     public_key_set,
 )
+from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_blob_custody import PostgresBlobCustody
 from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.bootstrap import api_process as api
 from mission_control.bootstrap import install
+from mission_control.domain.catalog.catalog_items import ITEM_KINDS
+from mission_control.domain.catalog.component_discovery import components
+from mission_control.domain.catalog.component_discovery import ranked as offline_ranked
 from mission_control_db_contract.disposable import disposable_database, replace_database
 from mission_control_db_contract.install import install_from
 
@@ -68,6 +72,42 @@ async def listening(app):
         finally:
             server.should_exit = True
             await task
+
+
+async def compare_offline(catalog, tenant, principal, call):
+    rows = []
+    for kind in ITEM_KINDS:
+        rows.extend(await catalog.items_of_kind(tenant, principal, kind))
+    entries = components(rows)
+    scenarios = (
+        ("", None, None),
+        ("ＳＤＫ release evidence", "schema", None),
+        ("release", None, None),
+        ("schema:visible@1", None, None),
+        ("provider:deep_agents@0.7.43", "feature", "PROVIDER deep_agents 0.7.43"),
+        ("  ", "tool", None),
+        ("ß🚀", None, None),
+    )
+    for query, kind, provider in scenarios:
+        expected = offline_ranked(entries, query, kind, provider)
+        args = {"query": query, "limit": 3}
+        if kind is not None:
+            args["kind"] = kind
+        if provider is not None:
+            args["provider"] = provider
+        matches = []
+        while True:
+            page = await call("find", args)
+            assert page["total"] == len(expected)
+            matches.extend(
+                (r["ref"], r["basis"], r["hash"], r["definitions_hash"]) for r in page["results"]
+            )
+            if page["next"] is None:
+                break
+            assert page["next"] != args.get("after")
+            args.update(stamp=page["stamp"], after=page["next"])
+        assert matches == [(r.ref, b, r.hash, r.definitions_hash) for r, b in expected]
+    return len(scenarios)
 
 
 async def walk(connection, objects):
@@ -133,7 +173,7 @@ async def walk(connection, objects):
             other_tenant, coordinator, ["schema:visible@1"]
         )
         assert foreign.resolved["schema:visible@1"] is None and not foreign.items
-        catalog = api.Catalog(api.PostgresCatalog(pool), api.McpServerClient(False), False, owner)
+        catalog = api.Catalog(api.PostgresCatalog(pool), McpServerClient(False), False, owner)
         await catalog.load_shipped(tenant, [FIXTURE / "seed_f0"])
         compiler = api.Compiler(api.release_registries(), api.CelExpressionEvaluator())
         table = read_provider_table(ROOT / "src/mission_control/domain/search/table_data")
@@ -151,7 +191,7 @@ async def walk(connection, objects):
             api.PostgresLaunchGate(pool, compiler.registries),
             None,
             api.SystemClock(),
-            api.LaunchSettings("fixture", "http://fixture", "dev", "1.1.3", api.CURRENT_SCHEDULER),
+            api.LaunchSettings("fixture", "http://fixture", "dev", "1.1.5", api.CURRENT_SCHEDULER),
         )
         entries = (
             *api.catalog_operations(catalog, str(table.version)),
@@ -220,6 +260,11 @@ async def walk(connection, objects):
             """Read release evidence with its source identifiers."""
             return collection
 
+        @reader.tool()
+        def unlisted() -> str:
+            """A served tool the publisher did not allow in this item."""
+            return "unlisted"
+
         async with (
             listening(server) as origin,
             listening(reader.streamable_http_app(stateless_http=True)) as remote,
@@ -262,14 +307,36 @@ async def walk(connection, objects):
             await publish("visible", "owner")
             fixtures = ROOT / "tests/acceptance/data/08_agent_configuration/sdk_research/items"
             for ref in ("skill/conflict-report@1", "harness_profile/release-worker@1"):
-                await call(
-                    "put_item", {"document": (fixtures / (ref + ".yaml")).read_text()}, "owner"
-                )
+                source = (fixtures / (ref + ".yaml")).read_text()
+                if ref.startswith("harness_profile/"):
+                    source += (
+                        "\n  - key: tool_call_limit\n    params: {tool_name: lookup, run_limit: 2}"
+                        "\n  - key: tool_call_limit\n    params:"
+                        " {tool_name: second, run_limit: 1}\n"
+                    )
+                await call("put_item", {"document": source}, "owner")
             document = {
                 "ref": "mcp_server:reader@1",
-                "body": {"transport": "http", "url": remote + "/mcp"},
+                "body": {"transport": "http", "url": remote + "/mcp", "tools": ["lookup"]},
             }
             await call("put_item", {"document": json.dumps(document)}, "owner")
+            features = await call("find", {"query": "tool_call_limit", "kind": "feature"})
+            limits = [
+                x for x in features["results"] if x["ref"].endswith("#feature/tool_call_limit")
+            ]
+            assert len(limits) == 1
+            grouped = await call("describe", {"ref": limits[0]["ref"], "stamp": features["stamp"]})
+            assert [x["params"]["tool_name"] for x in json.loads(grouped["body"])] == [
+                "lookup",
+                "second",
+            ]
+            unlisted = "mcp_server:reader@1#tool/unlisted"
+            excluded = await call("find", {"query": "unlisted", "kind": "tool"})
+            assert excluded["total"] == 0
+            refused = await call(
+                "describe", {"ref": unlisted, "stamp": excluded["stamp"]}, refused=True
+            )
+            assert refused[0]["code"] == "ITEM_NOT_FOUND"
             inspected = {}
             for query, kind in (
                 ("release evidence", "tool"),
@@ -293,6 +360,7 @@ async def walk(connection, objects):
             ranked = await call("find", {"query": "SDK release evidence"})
             assert ranked["results"][0]["ref"] == "schema:visible@1", ranked
             await publish("private", "publisher")
+            parity_cases = await compare_offline(catalog, tenant, coordinator, call)
             assert before == await call("orient")
             assert fit_before_private == await call("fit", fit_args)
             assert hidden_fit == await call("fit", {**fit_args, "manifest": manifest_hidden})
@@ -341,6 +409,7 @@ async def walk(connection, objects):
                 json.dumps(
                     {
                         "listed": listed,
+                        "offline_parity_cases": parity_cases,
                         "stamp": before["stamp"],
                         "visible": ranked["total"],
                         "selection": opened["component"],
@@ -364,5 +433,5 @@ if __name__ == "__main__":
     if not os.environ.get("DEV_POSTGRES_URL"):
         raise SystemExit("DEV_POSTGRES_URL must point to a disposable PostgreSQL cluster")
     with disposable_database(CONTRACT) as connection, TemporaryDirectory() as temporary:
-        install_from(connection, {}, CONTRACT / "generated", "1.1.3")
+        install_from(connection, {}, CONTRACT / "generated", "1.1.5")
         asyncio.run(walk(connection, Path(temporary)))

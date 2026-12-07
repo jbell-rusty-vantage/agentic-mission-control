@@ -1,0 +1,7 @@
+ref: mcp_server:firecrawl@1
+body:
+  transport: http
+  url: https://mcp.firecrawl.dev/v2/mcp
+  headers:
+    Authorization: firecrawl_scrape_key
+  tools: [firecrawl_scrape]

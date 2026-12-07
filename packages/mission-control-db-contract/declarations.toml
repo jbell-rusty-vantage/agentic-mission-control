@@ -596,3 +596,21 @@ reason = "The installer provisions the principal and its grants together"
 logins = []
 reads = ["principal"]
 writes = {principal = ["update"]}
+
+[table.catalog_projection]
+scope = "tenant"
+reason = ""
+
+[function.index_catalog_projection]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.navigate_catalog]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}

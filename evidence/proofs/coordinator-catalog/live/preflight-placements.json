@@ -1,0 +1,346 @@
+{
+  "report": [
+    {
+      "part": "instruction",
+      "where": "system_prompt",
+      "hash": "sha256:5d85bbb98b918c830e7b2cc7f0eacff6c585a53af0998e5cf3414732c3f85da7"
+    },
+    {
+      "part": "tool:ls",
+      "where": "tools",
+      "hash": "sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea"
+    },
+    {
+      "part": "tool:read_file",
+      "where": "tools",
+      "hash": "sha256:4fb6dc5eb61ecac582c95253bf4b8c6f7a0e1ace2e7e052dea3dbcf1cb72c1a5"
+    },
+    {
+      "part": "tool:write_file",
+      "where": "tools",
+      "hash": "sha256:63507ab22d2f47a8a6c2f093a18bcda9b40189786229a2c7dd3266c011bfe0cd"
+    },
+    {
+      "part": "tool:edit_file",
+      "where": "tools",
+      "hash": "sha256:9ee4383d406c3120693f4750bafbba9f8e6ca5e205d30878e980465f1a52e9af"
+    },
+    {
+      "part": "tool:delete",
+      "where": "tools",
+      "hash": "sha256:e9d3151e00b7bc21219af57c28301725407c5a5732c8c87dd7fa77c4467b400e"
+    },
+    {
+      "part": "tool:glob",
+      "where": "tools",
+      "hash": "sha256:47cdddd9d3512887ffdd82b6b467748f5d8fbd27e8e7d73428d6563f348b57f4"
+    },
+    {
+      "part": "tool:grep",
+      "where": "tools",
+      "hash": "sha256:a09f9ce4048528b8d6b058b25b38afcfb29614a6ddc0e7ddc5db685c4b0bbfb7"
+    },
+    {
+      "part": "tool:submit_output",
+      "where": "tools",
+      "hash": "sha256:c663233bc87a95c0ed05502e08ba9261e29ebb087290be168c9ce8f5e318e5d9"
+    },
+    {
+      "part": "tool:write_todos",
+      "where": "tools",
+      "hash": "sha256:46d4065e6c5e9b80b4698c6adad07decf2ef499ceebdcdb184890acf4d1248b3"
+    },
+    {
+      "part": "tool:mcp__firecrawl__firecrawl_scrape",
+      "where": "tools",
+      "hash": "sha256:af3c355b02af2a4b5419e4ba73b71bcb2a0c7d31cffc4bb84a2dd46cab6f2160"
+    },
+    {
+      "part": "middleware:FilesystemMiddleware",
+      "where": "middleware",
+      "hash": "sha256:7514aa5e9ae562c7d26c0b7015bc55fe8d2589af5fe192d8e33de84b544730b3"
+    },
+    {
+      "part": "middleware:_ParentNotifierMiddleware",
+      "where": "middleware",
+      "hash": "sha256:fffdf7b9ed5b6ac97089f52e89f72d9dca2af032e4918ee9c3ce078452896234"
+    },
+    {
+      "part": "middleware:SummarizationMiddleware",
+      "where": "middleware",
+      "hash": "sha256:57d603baa6d8e5bb8f2b9ba63e3153cd330ffe988b95a2a61ad97b58ebf76bf3"
+    },
+    {
+      "part": "middleware:PatchToolCallsMiddleware",
+      "where": "middleware",
+      "hash": "sha256:a37356a69c87575601cef2e3c37016f1e6e6b7d1f80539e228e8b2c7396881b6"
+    },
+    {
+      "part": "middleware:CommandBoundaryMiddleware",
+      "where": "middleware",
+      "hash": "sha256:ec3eee877d97754a9a340a95c9f2d5a55a9abe3e82c9d835589e81f44ab0b18e"
+    },
+    {
+      "part": "middleware:RecorderMiddleware",
+      "where": "middleware",
+      "hash": "sha256:5e80a58d55878119c51c28baff25cd5fc40df37eaac1b953e6929ea23bc67db4"
+    },
+    {
+      "part": "middleware:BudgetMiddleware",
+      "where": "middleware",
+      "hash": "sha256:a06b03ff0ff1df69841dc4f68d0e13a8983102c05cacc0fe59425dcd342a65ea"
+    },
+    {
+      "part": "middleware:ToolApprovalMiddleware",
+      "where": "middleware",
+      "hash": "sha256:3b5be9a65d992ed98711b2e2f9360fb1df180a45811ac3198080633105589908"
+    },
+    {
+      "part": "middleware:SubagentCeilingMiddleware",
+      "where": "middleware",
+      "hash": "sha256:5f51fc220a51b7d803012cb5fcaec02a044e2e7ab7cbea291e02f44b1f1405ae"
+    },
+    {
+      "part": "middleware:SubmitMiddleware",
+      "where": "middleware",
+      "hash": "sha256:8890ffd51166ae17b0fe99b085505c6ae0a47033a91306fd1f9c8651f4c0cd4c"
+    },
+    {
+      "part": "middleware:TodoListMiddleware",
+      "where": "middleware",
+      "hash": "sha256:8e58a98a7a50a6fb5982f1e0960cfb6093d649b4226c15628389ed33ebe9c700"
+    },
+    {
+      "part": "middleware:ModelCallLimitMiddleware",
+      "where": "middleware",
+      "hash": "sha256:7917fb90bfe0eb3cafeae376719b3879e35341c268235a74e92607aa5fb7e1c2"
+    },
+    {
+      "part": "middleware:ToolCallLimitMiddleware[mcp__tavily__tavily_search]",
+      "where": "middleware",
+      "hash": "sha256:65cc3d52acaad421132f740ff44ce7f46c129e0bcd91ee5fb8070f30a3a1d56c"
+    },
+    {
+      "part": "middleware:ToolCallLimitMiddleware[mcp__firecrawl__firecrawl_scrape]",
+      "where": "middleware",
+      "hash": "sha256:9eec8cd61a105e0b4b0684bd0afca216b3601d675d0f829192766d356933003b"
+    },
+    {
+      "part": "middleware:SkillsMiddleware",
+      "where": "middleware",
+      "hash": "sha256:ff401c6a0175aae4bea0cc2cc5710dbc5f4f984b7264edae512e6a22a2fc0ad7"
+    },
+    {
+      "part": "middleware:AnthropicPromptCachingMiddleware",
+      "where": "middleware",
+      "hash": "sha256:a6f38e3ce13a5a96813356b8955c24d3298025cef90abc869e0f984a6819c9aa"
+    },
+    {
+      "part": "middleware:UnsupportedContentMiddleware",
+      "where": "middleware",
+      "hash": "sha256:b9d6de99c343663e1158122bae175364d26ea3ab76f20236c519e31c248ae7fc"
+    },
+    {
+      "part": "middleware:ModelRefusalMiddleware",
+      "where": "middleware",
+      "hash": "sha256:8c95e23a78a3ae068d80a46a648dff1c87b1d8c7a5a1fb420645b5e3f65b091d"
+    },
+    {
+      "part": "skill:skill:firecrawl-release-reading@1",
+      "where": "backend",
+      "hash": "sha256:b4dd02f449199188d2488cc580c40ed386795fb160a1414ddbf51bd4529a1849"
+    },
+    {
+      "part": "mcp:mcp_server:firecrawl@1",
+      "where": "tools",
+      "hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf"
+    },
+    {
+      "part": "model",
+      "where": "model",
+      "hash": "sha256:435d42b3831a0ce040ce57f2f01d4ad5004a89d1f6e8ac33051b6110c5a1afa5"
+    },
+    {
+      "part": "harness_profile",
+      "where": "harness_profile",
+      "hash": "sha256:8cc8b02d39256fa6c4c3cbe5ab4582d6580e6646d23b9e762a409b0a62222eed"
+    },
+    {
+      "part": "backend",
+      "where": "backend",
+      "hash": "sha256:bccc4b267fc7473aecc33821be01ff3cebdd3ece4b3482982326cb0ba47b17f2"
+    }
+  ],
+  "discover": [
+    {
+      "part": "instruction",
+      "where": "system_prompt",
+      "hash": "sha256:954ab0b33f099fa4ecb87683a639c3dd34a780e4ad9dd9862e4005b278189005"
+    },
+    {
+      "part": "tool:ls",
+      "where": "tools",
+      "hash": "sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea"
+    },
+    {
+      "part": "tool:read_file",
+      "where": "tools",
+      "hash": "sha256:4fb6dc5eb61ecac582c95253bf4b8c6f7a0e1ace2e7e052dea3dbcf1cb72c1a5"
+    },
+    {
+      "part": "tool:write_file",
+      "where": "tools",
+      "hash": "sha256:63507ab22d2f47a8a6c2f093a18bcda9b40189786229a2c7dd3266c011bfe0cd"
+    },
+    {
+      "part": "tool:edit_file",
+      "where": "tools",
+      "hash": "sha256:9ee4383d406c3120693f4750bafbba9f8e6ca5e205d30878e980465f1a52e9af"
+    },
+    {
+      "part": "tool:delete",
+      "where": "tools",
+      "hash": "sha256:e9d3151e00b7bc21219af57c28301725407c5a5732c8c87dd7fa77c4467b400e"
+    },
+    {
+      "part": "tool:glob",
+      "where": "tools",
+      "hash": "sha256:47cdddd9d3512887ffdd82b6b467748f5d8fbd27e8e7d73428d6563f348b57f4"
+    },
+    {
+      "part": "tool:grep",
+      "where": "tools",
+      "hash": "sha256:a09f9ce4048528b8d6b058b25b38afcfb29614a6ddc0e7ddc5db685c4b0bbfb7"
+    },
+    {
+      "part": "tool:submit_output",
+      "where": "tools",
+      "hash": "sha256:21ddb2635294bb77c76bc00c893c8a1feca22e3aa685ddcb93414950bb46b6ad"
+    },
+    {
+      "part": "tool:write_todos",
+      "where": "tools",
+      "hash": "sha256:46d4065e6c5e9b80b4698c6adad07decf2ef499ceebdcdb184890acf4d1248b3"
+    },
+    {
+      "part": "tool:mcp__tavily__tavily_search",
+      "where": "tools",
+      "hash": "sha256:d2a01f2a40b92ef21fe5b081d7c4afeb8cf4c260f769ee1f4441a86b6c5f365f"
+    },
+    {
+      "part": "middleware:FilesystemMiddleware",
+      "where": "middleware",
+      "hash": "sha256:7514aa5e9ae562c7d26c0b7015bc55fe8d2589af5fe192d8e33de84b544730b3"
+    },
+    {
+      "part": "middleware:_ParentNotifierMiddleware",
+      "where": "middleware",
+      "hash": "sha256:fffdf7b9ed5b6ac97089f52e89f72d9dca2af032e4918ee9c3ce078452896234"
+    },
+    {
+      "part": "middleware:SummarizationMiddleware",
+      "where": "middleware",
+      "hash": "sha256:57d603baa6d8e5bb8f2b9ba63e3153cd330ffe988b95a2a61ad97b58ebf76bf3"
+    },
+    {
+      "part": "middleware:PatchToolCallsMiddleware",
+      "where": "middleware",
+      "hash": "sha256:a37356a69c87575601cef2e3c37016f1e6e6b7d1f80539e228e8b2c7396881b6"
+    },
+    {
+      "part": "middleware:CommandBoundaryMiddleware",
+      "where": "middleware",
+      "hash": "sha256:ec3eee877d97754a9a340a95c9f2d5a55a9abe3e82c9d835589e81f44ab0b18e"
+    },
+    {
+      "part": "middleware:RecorderMiddleware",
+      "where": "middleware",
+      "hash": "sha256:5e80a58d55878119c51c28baff25cd5fc40df37eaac1b953e6929ea23bc67db4"
+    },
+    {
+      "part": "middleware:BudgetMiddleware",
+      "where": "middleware",
+      "hash": "sha256:a06b03ff0ff1df69841dc4f68d0e13a8983102c05cacc0fe59425dcd342a65ea"
+    },
+    {
+      "part": "middleware:ToolApprovalMiddleware",
+      "where": "middleware",
+      "hash": "sha256:3b5be9a65d992ed98711b2e2f9360fb1df180a45811ac3198080633105589908"
+    },
+    {
+      "part": "middleware:SubagentCeilingMiddleware",
+      "where": "middleware",
+      "hash": "sha256:5f51fc220a51b7d803012cb5fcaec02a044e2e7ab7cbea291e02f44b1f1405ae"
+    },
+    {
+      "part": "middleware:SubmitMiddleware",
+      "where": "middleware",
+      "hash": "sha256:8890ffd51166ae17b0fe99b085505c6ae0a47033a91306fd1f9c8651f4c0cd4c"
+    },
+    {
+      "part": "middleware:TodoListMiddleware",
+      "where": "middleware",
+      "hash": "sha256:8e58a98a7a50a6fb5982f1e0960cfb6093d649b4226c15628389ed33ebe9c700"
+    },
+    {
+      "part": "middleware:ModelCallLimitMiddleware",
+      "where": "middleware",
+      "hash": "sha256:7917fb90bfe0eb3cafeae376719b3879e35341c268235a74e92607aa5fb7e1c2"
+    },
+    {
+      "part": "middleware:ToolCallLimitMiddleware[mcp__tavily__tavily_search]",
+      "where": "middleware",
+      "hash": "sha256:65cc3d52acaad421132f740ff44ce7f46c129e0bcd91ee5fb8070f30a3a1d56c"
+    },
+    {
+      "part": "middleware:ToolCallLimitMiddleware[mcp__firecrawl__firecrawl_scrape]",
+      "where": "middleware",
+      "hash": "sha256:9eec8cd61a105e0b4b0684bd0afca216b3601d675d0f829192766d356933003b"
+    },
+    {
+      "part": "middleware:SkillsMiddleware",
+      "where": "middleware",
+      "hash": "sha256:ff401c6a0175aae4bea0cc2cc5710dbc5f4f984b7264edae512e6a22a2fc0ad7"
+    },
+    {
+      "part": "middleware:AnthropicPromptCachingMiddleware",
+      "where": "middleware",
+      "hash": "sha256:a6f38e3ce13a5a96813356b8955c24d3298025cef90abc869e0f984a6819c9aa"
+    },
+    {
+      "part": "middleware:UnsupportedContentMiddleware",
+      "where": "middleware",
+      "hash": "sha256:b9d6de99c343663e1158122bae175364d26ea3ab76f20236c519e31c248ae7fc"
+    },
+    {
+      "part": "middleware:ModelRefusalMiddleware",
+      "where": "middleware",
+      "hash": "sha256:8c95e23a78a3ae068d80a46a648dff1c87b1d8c7a5a1fb420645b5e3f65b091d"
+    },
+    {
+      "part": "skill:skill:tavily-release-search@1",
+      "where": "backend",
+      "hash": "sha256:8b947b8e987a48574ecf68c18b6928429820ca9c331ef74aadb7ad4235bdcf51"
+    },
+    {
+      "part": "mcp:mcp_server:tavily@1",
+      "where": "tools",
+      "hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+    },
+    {
+      "part": "model",
+      "where": "model",
+      "hash": "sha256:435d42b3831a0ce040ce57f2f01d4ad5004a89d1f6e8ac33051b6110c5a1afa5"
+    },
+    {
+      "part": "harness_profile",
+      "where": "harness_profile",
+      "hash": "sha256:8cc8b02d39256fa6c4c3cbe5ab4582d6580e6646d23b9e762a409b0a62222eed"
+    },
+    {
+      "part": "backend",
+      "where": "backend",
+      "hash": "sha256:bccc4b267fc7473aecc33821be01ff3cebdd3ece4b3482982326cb0ba47b17f2"
+    }
+  ]
+}

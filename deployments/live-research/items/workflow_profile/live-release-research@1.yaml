@@ -1,0 +1,4 @@
+ref: workflow_profile:live-release-research@1
+body:
+  settings:
+    transfer.profile: transfer_profile:live-release-sources@1

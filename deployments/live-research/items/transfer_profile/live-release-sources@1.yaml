@@ -1,0 +1,5 @@
+ref: transfer_profile:live-release-sources@1
+body:
+  inline_limit_bytes: 16384
+  largest_digest_bytes: 2048
+  largest_index_line_bytes: 512

@@ -43,7 +43,7 @@ def _cause(exc: Exception) -> ProbeFailed:
 @dataclass(frozen=True)
 class McpServerClient:
     production: bool
-    resolve_secret: Callable[[TenantId, str], str | None] | None = None
+    resolve_secret: Callable[[TenantId, str, str, str], str | None] | None = None
 
     @asynccontextmanager
     async def _connect(
@@ -53,7 +53,11 @@ class McpServerClient:
             async with asyncio.timeout(PROBE_SECONDS):
                 values = {}
                 for header, name in headers.items():
-                    value = self.resolve_secret(tenant, name) if self.resolve_secret else None
+                    value = (
+                        self.resolve_secret(tenant, url, header, name)
+                        if self.resolve_secret
+                        else None
+                    )
                     if not value:
                         raise ProbeFailed("secret")
                     values[header] = value

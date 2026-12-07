@@ -1,0 +1,13 @@
+{
+  "run_id": "466c32fc-7a71-58be-a8c3-dc548536cb89",
+  "stages": {
+    "report": {
+      "configuration_hash": "sha256:f803606bee8735592f9b27a1a26b74b8eee8f4aa9420efda43b1266f1b8dea8d",
+      "tool": "firecrawl_scrape"
+    },
+    "discover": {
+      "configuration_hash": "sha256:b1d2e762c309fe750d0d6ec3b93cc52baf655089c1abec4da1b1e8b6ea9f3539",
+      "tool": "tavily_search"
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "api": "http://127.0.0.1:8740",
+  "profile": "belllabs-local-publisher-live-catalog",
+  "items": [
+    {
+      "ref": "mcp_server:firecrawl@1",
+      "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+      "generation": "adbb82a1e19b8eff207edc5ea1f698087eee8a170dc462de34076283ba7941fa",
+      "status": "created"
+    },
+    {
+      "ref": "mcp_server:tavily@1",
+      "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+      "generation": "c0b0c3d03be32ff2676a1f0cf52868a4666d92f49963806b3f221c71b1909166",
+      "status": "created"
+    },
+    {
+      "ref": "agent_profile:firecrawl-release-reading@1",
+      "hash": "sha256:9d2c7e695c3e8877c1bb0faab6561594adbd27a0256e23012e4f792dd640e847",
+      "generation": "fc095e03c6b4af4b138093b3aba0e96b36d03ff8d9c1270e1e799796b956ba0f",
+      "status": "created"
+    },
+    {
+      "ref": "agent_profile:tavily-release-search@1",
+      "hash": "sha256:ccac8111a59b7f366de5ec361a2339e96098b2778a721daf2ec2f1ba4ee21627",
+      "generation": "6b487b29375434d18ffc584a7cea64cc49070daaddc64c0c0f1463bac594b20c",
+      "status": "created"
+    },
+    {
+      "ref": "contract_profile:live-release-report@1",
+      "hash": "sha256:113323ad5f4a1234949564c150ae766760495d5a8f373a4f4603907826bb627d",
+      "generation": "f3e357d0e2d68a282032b52c0593ff86cac31ae5460e4b4637fd6ca9c8b3b2ad",
+      "status": "created"
+    },
+    {
+      "ref": "contract_profile:live-release-sources@1",
+      "hash": "sha256:c60ab1237bc51479429bb1d4875bc401c37cf276551f2af3f8c1d7c63e70a89b",
+      "generation": "fc4066aaa4cff815f6c62364c89a29458821ad58687639d3e0a7107dd81e3031",
+      "status": "created"
+    },
+    {
+      "ref": "harness_profile:release-todo-list@1",
+      "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+      "generation": "144895740d38698c1457ec45400961c4428d9bcab16e104d14f17fff1e435d63",
+      "status": "created"
+    },
+    {
+      "ref": "model:live-release-worker@1",
+      "hash": "sha256:25f27136dfa3d08cf978c95434e8b8f60c61997d3b7395eb8eaac309c73666ad",
+      "generation": "0a47f093920cbbdb2e7568a0fb2f5b2715139f24a119f1674654e0b114c46888",
+      "status": "created"
+    },
+    {
+      "ref": "schema:live-release-report@1",
+      "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+      "generation": "1c0357e0483b78a759a36b50661821bd2a34db39e5c7104f35bf8e4d4f780631",
+      "status": "created"
+    },
+    {
+      "ref": "schema:live-release-sources@1",
+      "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+      "generation": "c3c21d8b39507b784ef9d8208625622de26e1677cd34c6db8a0d8e82a9cb0429",
+      "status": "created"
+    },
+    {
+      "ref": "skill:firecrawl-release-reading@1",
+      "hash": "sha256:b4dd02f449199188d2488cc580c40ed386795fb160a1414ddbf51bd4529a1849",
+      "generation": "f86aa79b455633664c5cc5278d1f69a71e09c701db3f2eeca92d598beae7aa4f",
+      "status": "created"
+    },
+    {
+      "ref": "skill:tavily-release-search@1",
+      "hash": "sha256:8b947b8e987a48574ecf68c18b6928429820ca9c331ef74aadb7ad4235bdcf51",
+      "generation": "a5de293ee9cb3deb5883762143263a33242ff560ceed8c6fca6cdfc042b6acd8",
+      "status": "created"
+    },
+    {
+      "ref": "transfer_profile:live-release-sources@1",
+      "hash": "sha256:70611b11b377e79bb01b66f914994a807acf85dc64d35cd39ec74f98aa1d246e",
+      "generation": "d03d43c0ce3dd3ca480a14292fbc30a5f1b24fa2f377be4b201b49f9c75e4097",
+      "status": "created"
+    },
+    {
+      "ref": "workflow_profile:live-release-research@1",
+      "hash": "sha256:bab8176f552bef6d421477e357e92b673cac5ca45997fd1d1fdc4d45796c61da",
+      "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+      "status": "created"
+    }
+  ],
+  "readback": {
+    "api": "http://127.0.0.1:8740",
+    "profile": "belllabs-local-publisher-live-catalog",
+    "items": [
+      {
+        "ref": "mcp_server:firecrawl@1",
+        "hash": "sha256:94bb3383cc08098eb13764d36d62a99d305619ae7d74b923e90fb8fda034c561",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted",
+        "definitions_hash": "sha256:8995d877081f24dbd385e4a69518b03209bedd160a706ec2e24d892d8b145bbf",
+        "allowed_tools": [
+          "firecrawl_scrape"
+        ]
+      },
+      {
+        "ref": "mcp_server:tavily@1",
+        "hash": "sha256:1382d02ee44484f0d7d1eda4715e0563e455ccc6c0ce7f2fed4b50189eaf907e",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted",
+        "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
+        "allowed_tools": [
+          "tavily_search"
+        ]
+      },
+      {
+        "ref": "agent_profile:firecrawl-release-reading@1",
+        "hash": "sha256:9d2c7e695c3e8877c1bb0faab6561594adbd27a0256e23012e4f792dd640e847",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "agent_profile:tavily-release-search@1",
+        "hash": "sha256:ccac8111a59b7f366de5ec361a2339e96098b2778a721daf2ec2f1ba4ee21627",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "contract_profile:live-release-report@1",
+        "hash": "sha256:113323ad5f4a1234949564c150ae766760495d5a8f373a4f4603907826bb627d",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "contract_profile:live-release-sources@1",
+        "hash": "sha256:c60ab1237bc51479429bb1d4875bc401c37cf276551f2af3f8c1d7c63e70a89b",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "harness_profile:release-todo-list@1",
+        "hash": "sha256:3f103c075b5190ca026230e85987809bd266ce45a986431cf8efe497bc8bdb6d",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "model:live-release-worker@1",
+        "hash": "sha256:25f27136dfa3d08cf978c95434e8b8f60c61997d3b7395eb8eaac309c73666ad",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "schema:live-release-report@1",
+        "hash": "sha256:e8601a2812ef42f37b2c20e9f0813d2cc273e51fb07e9324b016b75bdfbbfef3",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "schema:live-release-sources@1",
+        "hash": "sha256:ad57d7a458c65d76150ac614331bd7d0cab9051ee295fc48c7d303bcf31ae3a7",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "skill:firecrawl-release-reading@1",
+        "hash": "sha256:b4dd02f449199188d2488cc580c40ed386795fb160a1414ddbf51bd4529a1849",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "skill:tavily-release-search@1",
+        "hash": "sha256:8b947b8e987a48574ecf68c18b6928429820ca9c331ef74aadb7ad4235bdcf51",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "transfer_profile:live-release-sources@1",
+        "hash": "sha256:70611b11b377e79bb01b66f914994a807acf85dc64d35cd39ec74f98aa1d246e",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      },
+      {
+        "ref": "workflow_profile:live-release-research@1",
+        "hash": "sha256:bab8176f552bef6d421477e357e92b673cac5ca45997fd1d1fdc4d45796c61da",
+        "generation": "5ccfb9342730a8f649462f35b5dab49019be9ca4794823b9795a7eee07929014",
+        "status": "admitted"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+ref: mcp_server:tavily@1
+body:
+  transport: http
+  url: https://mcp.tavily.com/mcp/
+  headers:
+    Authorization: tavily_search_key
+  tools: [tavily_search]

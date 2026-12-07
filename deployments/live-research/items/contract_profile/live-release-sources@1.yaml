@@ -1,0 +1,6 @@
+ref: contract_profile:live-release-sources@1
+body:
+  fields:
+    form: structured
+    schema: schema:live-release-sources@1
+    max_bytes: 16384

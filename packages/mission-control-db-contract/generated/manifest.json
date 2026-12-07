@@ -1,6 +1,6 @@
 {
-  "version": "1.1.3",
-  "cut_at": "2026-12-07T19:31:41Z",
+  "version": "1.1.5",
+  "cut_at": "2026-12-07T21:19:11Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -46,7 +46,7 @@
   "sources": [
     {
       "path": "declarations.toml",
-      "sha256": "2da3f97308592d9a527d4c45a7c59029ee23b2a6cfc943df4bc22cc4787e9339"
+      "sha256": "6ed51ab98ebcd33249973a3f3ea36a3dd522efdc9e642d481847863d39e00ecf"
     },
     {
       "path": "functions/append_entries.sql",
@@ -82,7 +82,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "56c82e02cb6328a9e6f473635a8ea939bdd73c16ac80cf61b52ffebf135e7b26"
+      "sha256": "0daf3972b442629b4d0c9eeac67c9cdd383f886a351054b8443b2133dd4d751e"
     },
     {
       "path": "functions/copy_provider_thread.sql",
@@ -105,12 +105,20 @@
       "sha256": "2e0fecd6d00a4f1d5bd36a9a85f4a14ed8dabf2bf0b23bd2ff1a559182274364"
     },
     {
+      "path": "functions/index_catalog_projection.sql",
+      "sha256": "40946acf28b7ccc3636ebbd25c13c92addc376122159d71ec8ea3c113dab5d4c"
+    },
+    {
       "path": "functions/load_state.sql",
       "sha256": "06b45a602d897052a353dece1caba3eeaf600b2dda3855a0dc8854d5021bb85c"
     },
     {
       "path": "functions/mark_blob_lost.sql",
       "sha256": "99aaf2a5842ed62b158dcd081e1214a15300cd4104f38967a0b6863e450210a0"
+    },
+    {
+      "path": "functions/navigate_catalog.sql",
+      "sha256": "b2e86823bf591629a9c4fa758b9ccb68fa1cd613ea09e55eb49ec39060896526"
     },
     {
       "path": "functions/put_catalog_item.sql",
@@ -405,6 +413,10 @@
       "sha256": "780ff54013f225b0016cd3cef69a46bf7acf6f41d4249a55bb48b106c9521882"
     },
     {
+      "path": "tables/catalog_projection.sql",
+      "sha256": "6ce37adf9c5410cd6defac393295d9e72bf28a1d439572feb619dae00a7bbb37"
+    },
+    {
       "path": "tables/check_result.sql",
       "sha256": "7fa59a866b31be23531d424ff48e3dccc659f4b384995cc306580f7d31a1c415"
     },
@@ -500,7 +512,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "7ce510b9f35d6270f6cff9cd35ac7204b36aa5e2eedc8a04339d8df57e563a62"
+      "sha256": "d9bfd9165f1516992316a143c4550c48431031a577aaa3a5b81a2f7f01076516"
     },
     {
       "path": "generated/wrappers/__init__.py",
@@ -508,7 +520,7 @@
     },
     {
       "path": "generated/wrappers/functions.py",
-      "sha256": "81733a2000c3653142f7cdce9a3afb45211590556a9fd3f49881b2da6599b7e0"
+      "sha256": "78058e584da586e226c8ee92981d89a0b43ab4c99107f373309e45c86a669643"
     },
     {
       "path": "generated/wrappers/reads.py",

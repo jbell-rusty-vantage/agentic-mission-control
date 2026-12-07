@@ -1,0 +1,14 @@
+ref: skill:tavily-release-search@1
+body:
+  files:
+    SKILL.md: |
+      ---
+      name: tavily-release-search
+      description: Discover SDK release evidence with live Tavily search.
+      ---
+      Use write_todos to track the three requested SDKs. For each SDK, call tavily_search once
+      with query, search_depth: basic and max_results: 2. Prefer official changelogs, release
+      tags and registries. Select HTTPS pages only and keep the exact returned URLs.
+      Give each SDK and URL pair a unique source ID. Include the SDK, source ID and URL
+      in the named sources output. An error or missing result supplies no evidence.
+      Update the checklist and submit the sources output through the named contract.

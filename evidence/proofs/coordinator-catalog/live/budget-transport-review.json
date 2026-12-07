@@ -1,0 +1,59 @@
+{
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "max_completion_tokens": 2048,
+      "tier": "default",
+      "stream": false
+    },
+    {
+      "path": "/v1/chat/completions",
+      "max_completion_tokens": 2048,
+      "tier": "default",
+      "stream": false
+    },
+    {
+      "path": "/v1/chat/completions",
+      "max_completion_tokens": 2048,
+      "tier": "default",
+      "stream": true
+    },
+    {
+      "path": "/v1/chat/completions",
+      "max_completion_tokens": 2048,
+      "tier": "default",
+      "stream": true
+    }
+  ],
+  "rows": [
+    [
+      820480,
+      106,
+      "{\"prompt_tokens\": 43, \"completion_tokens\": 2, \"total_tokens\": 45}"
+    ],
+    [
+      820480,
+      106,
+      "{\"prompt_tokens\": 43, \"completion_tokens\": 2, \"total_tokens\": 45}"
+    ],
+    [
+      820480,
+      106,
+      "{\"prompt_tokens\": 43, \"completion_tokens\": 2, \"total_tokens\": 45}"
+    ],
+    [
+      820480,
+      106,
+      "{\"prompt_tokens\": 43, \"completion_tokens\": 2, \"total_tokens\": 45}"
+    ]
+  ],
+  "guarded_scrape_dispatched": 1,
+  "refused": [
+    "untransferred URL",
+    "no transfer",
+    "paid format",
+    "Anthropic",
+    "gateway",
+    "scripted"
+  ]
+}

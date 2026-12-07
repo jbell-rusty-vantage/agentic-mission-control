@@ -19,7 +19,6 @@ from importlib import resources
 from pathlib import Path
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
-from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
 from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
 from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
@@ -74,6 +73,7 @@ from mission_control.bootstrap.serving import (
     startup_of,
     unreadable,
 )
+from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
@@ -182,7 +182,7 @@ class ApiProcess:
         tenant, owner = installation.tenant_id, installation.owner_principal
         catalog = Catalog(
             PostgresCatalog(self.pool),
-            McpServerClient(production=settings.production),
+            vendor_mcp_client(settings.production),
             settings.production,
             owner,
         )

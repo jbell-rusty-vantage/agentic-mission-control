@@ -754,6 +754,18 @@ entries:
   words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog_projection
+  kind: table
+  purpose: Cache normalized component descriptions for an immutable item and its approved remote definitions.
+  owner_module: Catalog
+  words: Cache normalized component descriptions for an immutable item and its approved remote definitions.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
 - name: catalog row (provider overhead)
   kind: other
   purpose: Holds a provider's own text and overhead per version and model
@@ -1886,6 +1898,18 @@ entries:
   - EVALUATION-PROPOSAL.md#cases
   split_from: index
   dispute: D-6
+- name: index_catalog_projection
+  kind: function
+  purpose: Populate the catalog projection after checking the caller grant and both immutable hashes.
+  owner_module: Catalog
+  words: Populate the catalog projection after checking the caller grant and both immutable hashes.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
 - name: index.jsonl
   kind: other
   purpose: One line per thing, one thing per line. Search it. Never read it whole
@@ -2803,6 +2827,18 @@ entries:
   words: topics/ edges-and-activation.md, boundary-and-placement.md, contracts-and-acceptance.md, ...
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: navigate_catalog
+  kind: function
+  purpose: Return a bounded page of eligible admitted components from a scoped snapshot in deterministic order.
+  owner_module: Catalog
+  words: Return a bounded page of eligible admitted components from a scoped snapshot in deterministic order.
+  where: ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  stated_in:
+  - ../../specs/issues/COORDINATOR-CATALOG-MISSION.md#persistent-catalog-retrieval
+  decided_by:
+  - FV-D113
+  ruled_by:
+  - FV-D113
 - name: next_wake
   kind: other
   purpose: The run's next wake time, through which the Scheduler owns a condition's clock

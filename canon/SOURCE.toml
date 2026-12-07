@@ -1,13 +1,13 @@
 # canon/SOURCE.toml: written by ./dev canon pull. Never edited by hand.
-commit = "cdb01aed4c44342d45e09aebaf25f1f85b00d525"
-date = "2026-12-07T14:58:52-05:00"
+commit = "b6be9338b2f929158878e44c152600d716ffd967"
+date = "2026-12-07T16:21:45-05:00"
 
 [files]
 "cards.yaml" = "sha256:252e47d6390926fb5878421322fc5525a7924c3df2a07817ae68cf83d6e6703d"
 "closed-sets.yaml" = "sha256:54e3d9590bc8c1b73038cd8acc33a48c351fd167502f9136d60ecd6819c1149f"
-"data.yaml" = "sha256:c1f122168ad593e1acd814d25002cc072345135a432254a59147cbe1beed0826"
+"data.yaml" = "sha256:0058bcebaec1802a3e6177c562762ffd06755049f78bfcaca10d1be5c0210001"
 "events.yaml" = "sha256:9455e139c51ea00fc2de8ad62718d867cc04e2dd9fe5a0297bd2bc0957c367e7"
-"fields.yaml" = "sha256:2a4877348222b15a389dd27c8ff336b0650b8092f8c8993f7afce8bfa6a78c0e"
+"fields.yaml" = "sha256:78b00dc7778635ad4b51d947c3f9a6bf54db9b94b538dbb745879f391c75b1e7"
 "glossary.yaml" = "sha256:401d69ee1ba586c97f9601a607f696bb287a50df0a303233bd7d0b377ebcc4af"
 "modules.yaml" = "sha256:48eec6f38d8a5cfebfa333ac514de69133b1458ed79dd213dddeaa828975c9d7"
 "objects.map.yaml" = "sha256:2119a80b0518c396a7d2b24d7cc31cdf93e84350a455e248d9d37c77a1146158"
