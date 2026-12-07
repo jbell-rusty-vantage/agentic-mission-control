@@ -114,7 +114,9 @@ def run_tests(uv: str, file: Path, tests: list[str]) -> dict[str, tuple[bool, fl
     results: dict[str, tuple[bool, float]] = {}
     for case in tree.iter("testcase"):
         failed = any(child.tag in {"failure", "error", "skipped"} for child in case)
-        results[case.get("name", "")] = (not failed, float(case.get("time", "0")))
+        name = case.get("name", "").partition("[")[0]
+        passed, seconds = results.get(name, (True, 0.0))
+        results[name] = (passed and not failed, seconds + float(case.get("time", "0")))
     return results
 
 

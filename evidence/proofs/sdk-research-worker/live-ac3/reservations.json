@@ -1,0 +1,37 @@
+{
+  "run_id": "da335814-3968-5093-9e48-f968593d8610",
+  "attempts": [
+    [
+      "research",
+      1,
+      1,
+      8
+    ],
+    [
+      "research",
+      1,
+      1,
+      17
+    ],
+    [
+      "research",
+      1,
+      1,
+      26
+    ],
+    [
+      "research",
+      1,
+      1,
+      35
+    ],
+    [
+      "research",
+      1,
+      1,
+      44
+    ]
+  ],
+  "usd_per_attempt_upper_bound": "0.32",
+  "total_usd_upper_bound": "1.6"
+}

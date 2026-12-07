@@ -1,0 +1,136 @@
+{
+  "checkout_commit": "f07a24c92c6a53505498f0e373ff77a88e135156",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "model_body_hash": "sha256:93a7ecd4a8c6de7dfe3c96e9695b9729e078ff0df76462a8944e453ba79e77a7",
+  "ac3_checks": {
+    "skill_read": true,
+    "skill_load_record": true,
+    "todo": true,
+    "lookup": true,
+    "write_refused": true,
+    "hook_record": true
+  },
+  "session_model_hashes": {
+    "research/attempt:1/session:1": "sha256:93a7ecd4a8c6de7dfe3c96e9695b9729e078ff0df76462a8944e453ba79e77a7"
+  },
+  "run": {
+    "run_id": "da335814-3968-5093-9e48-f968593d8610",
+    "workflow_id": "d89db674-172b-5f4a-886f-a5623edf6066",
+    "status": "ended",
+    "result": "completed",
+    "accepted": true,
+    "created_at": "2026-12-07T19:30:29.655907+00:00",
+    "started_at": "2026-12-07T19:40:52.441310+00:00",
+    "ended_at": "2026-12-07T19:41:10.139986+00:00",
+    "position": 86,
+    "units": {
+      "ready": 0,
+      "failed": 0,
+      "paused": 0,
+      "blocked": 0,
+      "running": 0,
+      "skipped": 0,
+      "waiting": 0,
+      "accepted": 1,
+      "rejected": 0,
+      "cancelled": 0,
+      "invalidated": 0
+    },
+    "waiting": {},
+    "last_tick_at": "2026-12-07T19:41:10.077073+00:00",
+    "ticks": 2
+  },
+  "units": {
+    "run_id": "da335814-3968-5093-9e48-f968593d8610",
+    "units": [
+      {
+        "address": "research",
+        "kind": "agent",
+        "status": "accepted",
+        "held": false,
+        "attempt": 1,
+        "wait_reason": null,
+        "wait_detail": null,
+        "release_result": "release",
+        "reason": null,
+        "reason_detail": null,
+        "settlement": "complete",
+        "ready_at": "2026-12-07T19:40:53.918170+00:00",
+        "admitted_at": "2026-12-07T19:40:53.918170+00:00",
+        "start_requested_at": "2026-12-07T19:40:53.918170+00:00",
+        "session_started_at": "2026-12-07T19:40:56.297138+00:00",
+        "first_model_call_at": "2026-12-07T19:40:58.138109+00:00",
+        "settled_at": "2026-12-07T19:41:09.754038+00:00",
+        "decided_at": "2026-12-07T19:41:10.139986+00:00"
+      }
+    ],
+    "next": null
+  },
+  "recorded_totals": {
+    "input_tokens": 18810,
+    "output_tokens": 353,
+    "cache_read_tokens": 14336,
+    "cache_write_tokens": 0,
+    "reasoning_tokens": 0
+  },
+  "recorded_usd": "0.0060192",
+  "whole_run_priced_from_record": true,
+  "http_attempts": 5,
+  "whole_run_upper_bound_usd": "1.6",
+  "unreconciled_reservations": [],
+  "missing_or_ambiguous_calls": [],
+  "closed_model_calls": [
+    {
+      "address": "research/attempt:1/session:1/entry:13",
+      "key": "model_call:1//8/0",
+      "input_tokens": 3476,
+      "output_tokens": 121,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    {
+      "address": "research/attempt:1/session:1/entry:27",
+      "key": "model_call:1//17/0",
+      "input_tokens": 3729,
+      "output_tokens": 22,
+      "cache_read_tokens": 3328,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    {
+      "address": "research/attempt:1/session:1/entry:39",
+      "key": "model_call:1//26/0",
+      "input_tokens": 3772,
+      "output_tokens": 28,
+      "cache_read_tokens": 3584,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    {
+      "address": "research/attempt:1/session:1/entry:52",
+      "key": "model_call:1//35/0",
+      "input_tokens": 3832,
+      "output_tokens": 76,
+      "cache_read_tokens": 3712,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    {
+      "address": "research/attempt:1/session:1/entry:64",
+      "key": "model_call:1//44/0",
+      "input_tokens": 4001,
+      "output_tokens": 106,
+      "cache_read_tokens": 3712,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0
+    }
+  ],
+  "turn_ended_rows": 0,
+  "standard_usd_per_million": {
+    "input": "0.75",
+    "cached_input": "0.075",
+    "output": "4.50"
+  },
+  "price_source": "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+}
