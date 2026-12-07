@@ -106,6 +106,7 @@ async def assert_no_history_bodies(walk, run, forbidden):
 
 def verify_f0(walk, seal):
     pins = tomllib.loads((PACKAGE / "pins.toml").read_text())["pins"]
+    assert len(pins) == 10
     expected = {
         "scan": write_canonical({"sdk_count": 1, "sdks": [{"name": "x", "version": "1"}]}),
         "summarize": b"One SDK: x, version 1.",

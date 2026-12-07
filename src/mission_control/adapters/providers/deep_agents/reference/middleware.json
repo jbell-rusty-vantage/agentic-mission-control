@@ -1,1 +1,1 @@
-["FilesystemMiddleware", "_ParentNotifierMiddleware", "<window_keeper>", "PatchToolCallsMiddleware", "<mission_control>", "AnthropicPromptCachingMiddleware", "UnsupportedContentMiddleware", "ModelRefusalMiddleware"]
+["FilesystemMiddleware", "_ParentNotifierMiddleware", "<window_keeper>", "PatchToolCallsMiddleware", "<mission_control>", "<skills>", "AnthropicPromptCachingMiddleware", "UnsupportedContentMiddleware", "ModelRefusalMiddleware"]

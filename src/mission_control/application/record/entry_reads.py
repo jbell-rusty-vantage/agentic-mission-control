@@ -23,6 +23,7 @@ from mission_control.domain.record.entry_body import is_text
 from mission_control.domain.record.entry_types import (
     AbandonReason,
     BodyPointer,
+    CatalogUse,
     EntryActor,
     EntryRow,
     EntryState,
@@ -56,6 +57,7 @@ class EntryLine:
     time: datetime
     actor: EntryActor
     facts: Mapping[str, JsonValue]
+    uses: tuple[CatalogUse, ...]
     body: BodyPointer | None
     excerpt: str | None
     trust: Trust
@@ -82,6 +84,7 @@ def _line(row: EntryRow, patterns: RedactionPatterns) -> EntryLine:
         row.time,
         row.actor,
         row.facts,
+        row.uses,
         row.body,
         redact(row.excerpt, patterns) if row.excerpt is not None else None,
         row.trust,

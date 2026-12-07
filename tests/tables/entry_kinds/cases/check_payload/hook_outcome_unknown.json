@@ -1,0 +1,8 @@
+{
+  "kind": "hook_ran",
+  "body": "content",
+  "set": {
+    "outcome": "unknown"
+  },
+  "error": "fact_type"
+}

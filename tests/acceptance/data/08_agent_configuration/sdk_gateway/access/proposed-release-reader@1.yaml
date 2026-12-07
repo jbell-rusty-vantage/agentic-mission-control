@@ -1,0 +1,9 @@
+ref: skill:proposed-release-reader@1
+body:
+  files:
+    SKILL.md: |
+      ---
+      name: proposed-release-reader
+      description: Read proposed SDK release evidence.
+      ---
+      Collect the release version and source ID from each supplied reference.

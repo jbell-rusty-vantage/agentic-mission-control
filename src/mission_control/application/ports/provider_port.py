@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     )
     from mission_control.domain.engine.session_wire import DriveKind, SessionEnd
     from mission_control.domain.engine.unit_wire import UnitRef
-    from mission_control.domain.record.entry_types import EntryKey, EntryRow
+    from mission_control.domain.record.entry_types import CatalogUse, EntryKey, EntryRow
 
 # Later contracts supply inhabitants for these capabilities. Step two has none.
 type Receipt = Never
@@ -244,7 +244,8 @@ class ReleaseRead(Protocol):
 
 
 class ProviderRefused(Exception):
-    def __init__(self, code: str, reason: str = "") -> None:
+    def __init__(self, code: str, reason: str = "", *, uses: tuple[CatalogUse, ...] = ()) -> None:
+        self.uses = uses
         self.code = code
         self.reason = reason
         super().__init__(code, reason)

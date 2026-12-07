@@ -1,0 +1,13 @@
+ref: agent_profile:release-alternate@1
+body:
+  instructions:
+  - instruction_part:source-evidence@1
+  settings:
+    model: model:release-gateway@1
+    capabilities:
+    - skill:conflict-report@1
+    - mcp_server:release-corrections@1
+    hooks:
+    - use: hook:protect-releases@1
+      'on': before_file_edit
+      match: /sources/*

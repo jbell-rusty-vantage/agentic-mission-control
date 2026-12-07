@@ -1,6 +1,7 @@
 """Canonical remote tool definitions held by catalog items and configuration locks."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from ipaddress import ip_address
 from typing import Literal
 
@@ -9,6 +10,9 @@ from mission_control.domain.engine.canonical_json import Hash, hash_bytes, write
 from mission_control.domain.json_value import JsonValue
 
 type ProbeReason = Literal["unreachable", "not_mcp", "secret", "private_host", "too_many"]
+
+
+PROBE_SECONDS = 20
 
 
 class ProbeFailed(Exception):
@@ -54,3 +58,38 @@ def read_lock_definitions(value: Mapping[str, JsonValue]) -> tuple[ToolDefinitio
     if value != lock_definitions(definitions):
         raise ValueError("invalid definitions order or hash")
     return definitions
+
+
+@dataclass(frozen=True)
+class DefinitionsDifference:
+    added: tuple[str, ...]
+    removed: tuple[str, ...]
+    changed: tuple[str, ...]
+
+    @property
+    def empty(self) -> bool:
+        return not (self.added or self.removed or self.changed)
+
+
+def compare_definitions(
+    pinned: Sequence[ToolDefinition], served: Sequence[ToolDefinition]
+) -> DefinitionsDifference:
+    approved = {tool.name: tool for tool in pinned}
+    names: set[str] = set()
+    changed: set[str] = set()
+    for tool in served:
+        previous = approved.get(tool.name)
+        if tool.name in names or (
+            previous is not None
+            and (
+                previous.description != tool.description
+                or write_canonical(previous.input_schema) != write_canonical(tool.input_schema)
+            )
+        ):
+            changed.add(tool.name)
+        names.add(tool.name)
+    return DefinitionsDifference(
+        tuple(sorted(names - approved.keys())),
+        tuple(sorted(approved.keys() - names)),
+        tuple(sorted(changed)),
+    )

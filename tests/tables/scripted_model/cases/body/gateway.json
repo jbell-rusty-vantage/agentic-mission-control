@@ -3,7 +3,7 @@
     "kind": "gateway"
   },
   "refused": [
-    "MODEL_KIND_NOT_BUILT",
-    "gateway"
+    "SCRIPT_INVALID",
+    "base_url"
   ]
 }

@@ -112,3 +112,8 @@ specification = "08-agent-configuration section 18"
 path = "tests/acceptance/catalog_contract_walk.py"
 reason = "08 AC-8 and AC-9 exercise internal catalog functions, inspect audit rows and verify concurrent inserts."
 specification = "08-agent-configuration section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/sdk_gateway_walk.py"
+reason = "The owner-side research fixture reopens the run-bound sealed configuration and lock and checks the publishing actor and admission from fixture audit rows."
+specification = "08-agent-configuration section 18.3 and the coordinator catalog mission"

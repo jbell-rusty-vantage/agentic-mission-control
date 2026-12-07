@@ -15,6 +15,7 @@ from mission_control.application.engine.session_collaborators import (
     UnmeteredBudget,
     gate_gone,
 )
+from mission_control.application.engine.session_definitions import check_session_definitions
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.ports.provider_port import (
     BudgetAccount,
@@ -29,6 +30,7 @@ from mission_control.application.ports.provider_port import (
     TurnUncertain,
     WindowKeeper,
 )
+from mission_control.application.ports.remote_server_port import RemoteServerProbe
 from mission_control.application.ports.run_ledger_port import LedgerRefusal
 from mission_control.application.record.blob_custody import BlobCustody, BlobLost
 from mission_control.application.record.session_recorder import RecordSink, SessionRecorder
@@ -92,12 +94,14 @@ class SessionActivities:
         record: SessionRecorder,
         custody: BlobCustody,
         pins: Mapping[str, str],
+        probe: RemoteServerProbe | None = None,
     ) -> None:
         self.providers = providers
         self.units = units
         self.table = table
         self.record = record
         self.custody = custody
+        self.probe = probe
         self.pins = pins
         self.releases = NoReleaseRead()
 
@@ -153,6 +157,7 @@ class SessionActivities:
         await sink.open_and_close(
             "fault",
             (state.session, "", 0, "refused"),
+            uses=error.uses,
             facts={"kind": "refused", "code": error.code, "reason": error.reason},
         )
         await sink.flush()
@@ -164,6 +169,12 @@ class SessionActivities:
         try:
             cfg = await self.configuration(state)
             state = replace(state, provider=cfg.provider)
+            if not isinstance(cfg, HistoricalStageConfiguration) and cfg.mcp_servers:
+                if self.probe is None:
+                    raise ProviderRefused("CONFIGURATION_CHANGED", "probe")
+                await check_session_definitions(
+                    cfg.mcp_servers, TenantId(state.unit.tenant), self.probe
+                )
             adapter, spec, _ = await self.materialize(state, cfg)
             return await self.record_start(state, cfg, adapter, spec)
         except ProviderRefused as error:

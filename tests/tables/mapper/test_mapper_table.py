@@ -10,7 +10,6 @@ from tests.conformance.providers.test_scripted_submission import case as graph_c
 from tests.conformance.providers.test_scripted_submission import drive
 
 from mission_control.adapters.providers.deep_agents.mapper import StreamMapper, tool_kind
-from mission_control.domain.record.entry_kinds import ENTRY_KINDS
 
 CASES = Path(__file__).parent / "cases"
 
@@ -21,10 +20,6 @@ CASES = Path(__file__).parent / "cases"
 async def test_stream_row(row):
     if "tools" in row:
         assert {name: tool_kind(name) for name in row["tools"]} == row["tools"]
-        return
-    if "deferred" in row:
-        for name, owner in row["deferred"].items():
-            assert not ENTRY_KINDS[name].built and ENTRY_KINDS[name].owner == owner
         return
     sink = AsyncMock()
     mapper = StreamMapper(sink)

@@ -21,10 +21,12 @@ from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.provider_port import (
     DriveContext,
     DriveResult,
+    ProviderRefused,
     SessionRef,
     SessionSpec,
     TurnUncertain,
 )
+from mission_control.domain.agents.agent_configuration import EffectiveAgentConfig
 from mission_control.domain.engine.session_wire import DriveKind, ResumeClass
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.entry_kinds import fault_fingerprint
@@ -70,6 +72,16 @@ async def _input(
     first = f"mc:opening:{unit.attempt}:{session.session}"
     if klass == "not_started":
         text, files = await opening(run.custody, session, ctx.delivery)
+        if any(path.startswith("/skills/") for path in files):
+            raise ProviderRefused("CONFIGURATION_CHANGED", "composition")
+        if isinstance(run.cfg, EffectiveAgentConfig):
+            for skill in run.cfg.skills:
+                for path, content in skill.files.items():
+                    files[f"/skills/{skill.name}/{path}"] = {
+                        "content": content,
+                        "encoding": "utf-8",
+                    }
+        run.first_input = True
         return {
             "messages": [await _record_input(ctx, run.custody, unit, first, text)],
             "files": files,
@@ -320,7 +332,9 @@ async def drive(
     if session != spec.ref:
         spec = replace(spec, ref=session, session=session.session, unit=session.unit)
     run = RunContext(ctx, spec, custody, RunControl(), graph.mc_config)
-    mapper = StreamMapper(ctx.record, namespace)
+    mapper = StreamMapper(
+        ctx.record, namespace, run.cfg.skills if isinstance(run.cfg, EffectiveAgentConfig) else ()
+    )
     ctx.record.batch.owner = (thread, ctx.driver)
     with tracing_context(enabled=False):
         # Recovery may need to traverse many durable checkpoints before the stream starts.

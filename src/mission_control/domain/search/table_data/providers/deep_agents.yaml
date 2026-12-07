@@ -87,14 +87,18 @@ cells:
   hook_fail_closed:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_fail_closed"
+    run: "evidence/deep_agents/hook_fail_closed.json"
+    at: "2026-12-07"
     detail: "A hook is code in the work process; one that raises refuses where its point can refuse."
   hook_sources_shut:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_sources_shut"
+    run: "evidence/deep_agents/hook_sources_shut.json"
+    at: "2026-12-07"
     detail: "The package runs no hook the adapter does not pass; the entry-point group of harness profiles must be empty."
   list_loaded_hooks:
     level: absent
@@ -405,9 +409,11 @@ cells:
   skills:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
-    detail: "The package's skills middleware; not given at step 2."
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/skills"
+    run: "evidence/deep_agents/skills.json"
+    at: "2026-12-07"
+    detail: "The package reads approved skill files mounted under /skills/."
   plugins:
     level: absent
     stability: ga
@@ -423,15 +429,19 @@ cells:
   mcp_servers:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/mcp_servers"
+    run: "evidence/deep_agents/mcp_servers.json"
+    at: "2026-12-07"
     route: "host"
     detail: "Calls start in the work process."
   remote_mcp_comparison:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/remote_mcp_comparison"
+    run: "evidence/deep_agents/remote_mcp_comparison.json"
+    at: "2026-12-07"
     route: "host"
     detail: "Compared in the work process."
   knowledge_gateway_tools:
@@ -560,21 +570,91 @@ cells:
     proof_state: documented
     at: "2026-11-28"
     detail: "For the hosted Mission Control agent only: its session is run again with the notice as a new message."
-  hook_at_before_session:    {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_session:
+    level: emulated
+    route: enforce
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_before_session"
+    run: "evidence/deep_agents/hook_at_before_session.json"
+    at: "2026-12-07"
   hook_at_after_session:     {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
   hook_at_before_prompt:     {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_before_model:      {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_after_model:       {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_before_tool:       {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_after_tool:        {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_model:
+    level: emulated
+    route: enforce
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_before_model"
+    run: "evidence/deep_agents/hook_at_before_model.json"
+    at: "2026-12-07"
+  hook_at_after_model:
+    level: emulated
+    route: observe
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_after_model"
+    run: "evidence/deep_agents/hook_at_after_model.json"
+    at: "2026-12-07"
+  hook_at_before_tool:
+    level: emulated
+    route: enforce
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_before_tool"
+    run: "evidence/deep_agents/hook_at_before_tool.json"
+    at: "2026-12-07"
+  hook_at_after_tool:
+    level: emulated
+    route: observe
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_after_tool"
+    run: "evidence/deep_agents/hook_at_after_tool.json"
+    at: "2026-12-07"
   hook_at_before_shell:      {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
   hook_at_after_shell:       {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_before_mcp:        {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_after_mcp:         {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_before_file_edit:  {level: emulated, route: enforce, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_after_file_edit:   {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_before_mcp:
+    level: emulated
+    route: enforce
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_before_mcp"
+    run: "evidence/deep_agents/hook_at_before_mcp.json"
+    at: "2026-12-07"
+  hook_at_after_mcp:
+    level: emulated
+    route: observe
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_after_mcp"
+    run: "evidence/deep_agents/hook_at_after_mcp.json"
+    at: "2026-12-07"
+  hook_at_before_file_edit:
+    level: emulated
+    route: enforce
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_before_file_edit"
+    run: "evidence/deep_agents/hook_at_before_file_edit.json"
+    at: "2026-12-07"
+  hook_at_after_file_edit:
+    level: emulated
+    route: observe
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_after_file_edit"
+    run: "evidence/deep_agents/hook_at_after_file_edit.json"
+    at: "2026-12-07"
   hook_at_before_compaction: {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
   hook_at_after_compaction:  {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
   hook_at_before_subagent:   {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
   hook_at_after_subagent:    {level: absent, stability: ga, proof_state: documented, at: "2026-12-08"}
-  hook_at_after_turn:        {level: emulated, route: observe, stability: ga, proof_state: documented, at: "2026-12-08"}
+  hook_at_after_turn:
+    level: emulated
+    route: observe
+    stability: ga
+    proof_state: qualified
+    suite: "tests/conformance/deep_agents/hook_at_after_turn"
+    run: "evidence/deep_agents/hook_at_after_turn.json"
+    at: "2026-12-07"

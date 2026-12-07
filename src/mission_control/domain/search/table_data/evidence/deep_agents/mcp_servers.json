@@ -1,0 +1,18 @@
+{
+  "case_set": "tests/conformance/deep_agents/mcp_servers",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "mcp_servers",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "loopback_call",
+      "input_hash": "sha256:4bffff7a6c745fcf3048ce2abc3e32ae532548de74194aa51d7718ca34f1d05a",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:83ad9086e18c4f9b159d16e08f519102cbd44c5ef11b6c74d63a56a8c1fb044a"
+  },
+  "ran_at": "2026-12-07T19:19:16.768813+00:00"
+}

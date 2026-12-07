@@ -34,6 +34,7 @@ from mission_control.application.ports.provider_port import (
     SnapshotRef,
     TokenCount,
 )
+from mission_control.application.ports.remote_server_port import RemoteToolCaller
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration
 from mission_control.domain.engine.canonical_json import write_canonical
 from mission_control.domain.engine.sealed_plan import SealedPlan
@@ -54,7 +55,7 @@ from .drive import drive
 from .graph_surface import DeepAgentGraph
 from .kernel.keeper_slot import compact, count_text
 from .materializer import materialize
-from .model_factory import VendorModel
+from .model_factory import ModelCache
 from .run_context import CURRENT_RUN
 
 if TYPE_CHECKING:
@@ -64,7 +65,13 @@ if TYPE_CHECKING:
 class DeepAgentsAdapter:
     pin = ProviderPin("provider:deep_agents", "0.7.43")
 
-    def __init__(self, custody: BlobBytes, store: CheckpointStore, production: bool) -> None:
+    def __init__(
+        self,
+        custody: BlobBytes,
+        store: CheckpointStore,
+        production: bool,
+        caller: RemoteToolCaller | None = None,
+    ) -> None:
         if entry_points(group="deepagents.harness_profiles"):
             raise ProviderRefused("PROVIDER_DRIFT", "profile_source")
         register_harness_profile(
@@ -73,14 +80,16 @@ class DeepAgentsAdapter:
         )
         self.custody = custody
         self.store = store
+        self.caller = caller
 
         self.production = production
-        self._vendor_models: dict[str, VendorModel] = {}
+        self._vendor_models: ModelCache = {}
 
     async def aclose(self) -> None:
         for model in self._vendor_models.values():
-            model.root_client.close()
-            await model.root_async_client.close()
+            assert model.http_client is not None and model.http_async_client is not None
+            model.http_client.close()
+            await model.http_async_client.aclose()
         self._vendor_models.clear()
 
     async def materialize(
@@ -92,7 +101,15 @@ class DeepAgentsAdapter:
         session: int,
     ) -> SessionSpec:
         spec = materialize(
-            self.pin, cfg, comp, unit, session, self.store, self.production, self._vendor_models
+            self.pin,
+            cfg,
+            comp,
+            unit,
+            session,
+            self.store,
+            self.production,
+            self._vendor_models,
+            self.caller,
         )
         vars(spec.native)["mc_config"] = cfg
         return spec

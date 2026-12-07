@@ -75,6 +75,23 @@ relay = _kind(
 
 _BUILT = (
     _kind(
+        "skill_loaded",
+        "context",
+        "agent",
+        ("call_id",),
+        _facts("open", skill="string", call_id="string"),
+        owner="08",
+    ),
+    _kind(
+        "reasoning",
+        "talk",
+        "agent",
+        ("message_id",),
+        _facts("open", message_id="string") + _facts("close", chars="integer"),
+        body_close="content",
+        owner="08",
+    ),
+    _kind(
         "session_started",
         "lifecycle",
         "engine",
@@ -218,11 +235,30 @@ _BUILT = (
             owed="array",
         ),
     ),
+    _kind(
+        "hook_ran",
+        "lifecycle",
+        "hook",
+        ("scope", "event", "hook", "index"),
+        (
+            *_facts(
+                "open",
+                scope="string",
+                index="integer",
+                event="string",
+                hook="string",
+                outcome="string",
+            ),
+            FactSpec("subject", "string_or_null", "open", True, False),
+            FactSpec("reason", "string_or_null", "open", True, False),
+        ),
+        body_open="content",
+        owner="08-agent-configuration",
+    ),
     relay,
 )
 
 _UNBUILT: tuple[tuple[Family, str, str], ...] = (
-    ("talk", "08", "reasoning"),
     ("tools", "10", "shell file_read file_edit"),
     ("tools", "08", "web_search web_read"),
     ("tools", "23", "knowledge_read knowledge_write"),
@@ -230,9 +266,8 @@ _UNBUILT: tuple[tuple[Family, str, str], ...] = (
     ("people", "14", "request approval"),
     ("people", "11", "addition"),
     ("context", "13", "input_opened"),
-    ("context", "08", "skill_loaded memory_opened"),
+    ("context", "08", "memory_opened"),
     ("context", "11", "compaction checklist"),
-    ("lifecycle", "08", "hook_ran"),
     ("artifacts", "13", "artifact"),
 )
 ENTRY_KINDS: Mapping[str, KindSpec] = MappingProxyType(

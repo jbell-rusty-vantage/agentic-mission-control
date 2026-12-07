@@ -127,5 +127,16 @@
     "open": {
       "to_session": 3
     }
+  },
+  "hook_ran": {
+    "open": {
+      "scope": "1/2",
+      "event": "before_model",
+      "index": 0,
+      "hook": "hook:sample@1",
+      "outcome": "observed",
+      "subject": null,
+      "reason": null
+    }
   }
 }

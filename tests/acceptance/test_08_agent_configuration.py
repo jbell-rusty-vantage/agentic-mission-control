@@ -38,9 +38,9 @@ CRITERIA = (
     "AC-7",
     "AC-8",
     "AC-9",
-    "AC-10",
-    "AC-11",
-    "AC-12",
+    "AC-10",  # MCB-28: a named secret in a remote MCP header.
+    "AC-11",  # MCB-29: a before_shell hook refuses a real backend command.
+    "AC-12",  # MCB-36: only an item publisher or the owner may retire it.
 )
 DATA = ROOT / "tests/acceptance/data/08_agent_configuration"
 
@@ -154,17 +154,6 @@ def test_ac_2_put_show_repeat_and_refuse():
             assert refusal["where"] == "/colour"
 
 
-@pytest.fixture
-def catalog_table():
-    folder = DATA / "provider_table"
-    started = run_dev("restart", "api", "--set", f"MC_PROVIDER_TABLE_DIR={folder}")
-    try:
-        assert started.returncode == 0, started.stderr
-        yield
-    finally:
-        restart()
-
-
 def seed_ac3():
     for path in (
         "instruction_part/ac-brief@1.yaml",
@@ -208,7 +197,7 @@ def sealed_stage(manifest, expected_lock=None):
     )
 
 
-def test_ac_3_checked_and_sealed_configuration(fixture_server, catalog_table):
+def test_ac_3_checked_and_sealed_configuration(fixture_server):
     seed_ac3()
     _, plan, cfg = sealed_stage("ac3.yaml")
     assert "127.0.0.1" in json.dumps(plan["leaves"])
@@ -233,7 +222,23 @@ def test_ac_3_checked_and_sealed_configuration(fixture_server, catalog_table):
     assert cfg["mcp_servers"][0]["tools"] == ["lookup"]
 
 
-def test_ac_3_sdk_research_seal(catalog_table):
+def test_ac_3_worker_record(fixture_server):
+    from tests.acceptance.configured_worker_walk import assert_worker_run, run_ac3
+
+    seed_ac3()
+    out = find_generated_folder(ROOT) / "runs"
+    seal = run_ac3(out)
+    assert_worker_run(out, seal, shown("mcp_server:fixture@1")["definitions_hash"])
+
+
+def test_ac_4_remote_definition_recovery(fixture_server):
+    from tests.acceptance.configured_worker_walk import changed_definitions
+
+    seed_ac3()
+    changed_definitions(fixture_server, find_generated_folder(ROOT) / "runs")
+
+
+def test_ac_3_sdk_research_seal():
     from tests.acceptance import sdk_research_walk
 
     folder = DATA / "sdk_research"
@@ -264,7 +269,7 @@ def test_ac_3_sdk_research_seal(catalog_table):
         with database(read_env()) as conn:
             (postgres,) = conn.execute("SHOW server_version").fetchone()
         db_contract = held_contract_version(read_env())
-        table_dir = DATA / "provider_table"
+        table_dir = Path(read_env()["MC_PROVIDER_TABLE_DIR"])
         table_files = {
             path.relative_to(table_dir).as_posix(): "sha256:"
             + sha256(path.read_bytes()).hexdigest()
@@ -300,7 +305,7 @@ def test_ac_3_sdk_research_seal(catalog_table):
         )
 
 
-def test_ac_5_refused_widening_dropped_and_optional_hooks(fixture_server, catalog_table):
+def test_ac_5_refused_widening_dropped_and_optional_hooks(fixture_server):
     seed_ac3()
     put("hook/watch@1.yaml")
     widened = command("check", DATA / "manifests/ac5-widened.yaml")
@@ -320,7 +325,7 @@ def test_ac_5_refused_widening_dropped_and_optional_hooks(fixture_server, catalo
     assert command("check", DATA / "manifests/ac5-compaction-optional.yaml")["outcome"] == "passed"
 
 
-def test_ac_6_retired_capability_and_latest(catalog_table):
+def test_ac_6_retired_capability_and_latest():
     put("model/ac-proof@1.yaml")
     put("skill/ac-old@1.yaml")
     manifest = DATA / "manifests/ac6.yaml"

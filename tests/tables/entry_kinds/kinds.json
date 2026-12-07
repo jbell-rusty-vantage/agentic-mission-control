@@ -12,7 +12,7 @@
   "output_refused": true,
   "session_ended": true,
   "relay": true,
-  "reasoning": false,
+  "reasoning": true,
   "shell": false,
   "file_read": false,
   "file_edit": false,
@@ -25,10 +25,10 @@
   "approval": false,
   "addition": false,
   "input_opened": false,
-  "skill_loaded": false,
+  "skill_loaded": true,
   "memory_opened": false,
   "compaction": false,
   "checklist": false,
-  "hook_ran": false,
+  "hook_ran": true,
   "artifact": false
 }

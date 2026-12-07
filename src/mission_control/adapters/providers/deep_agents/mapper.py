@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from time import monotonic_ns
 from typing import TYPE_CHECKING, Any
@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING, Any
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolCall, ToolMessage
 
 from mission_control.application.ports.provider_port import PointHandle
+from mission_control.domain.agents.agent_configuration import ConfigSkill
 from mission_control.domain.engine.canonical_json import write_canonical
-from mission_control.domain.record.entry_types import Content
+from mission_control.domain.record.entry_types import CatalogUse, Content
 
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
@@ -37,13 +38,18 @@ def tool_kind(name: str) -> str:
 class PendingCall:
     kind: str
     started: int
+    tool: str
     arguments: dict[str, Any] | None = None
 
 
 class StreamMapper:
-    def __init__(self, sink: RecordSink, namespace: str = "") -> None:
+    def __init__(
+        self, sink: RecordSink, namespace: str = "", skills: Sequence[ConfigSkill] = ()
+    ) -> None:
         self.sink = sink
         self.namespace = namespace
+        self.skills = {f"/skills/{s.name}/SKILL.md": s for s in skills}
+        self.reasoning: set[str] = set()
         self.pending: set[str] = set()
         self.calls: dict[str, PendingCall] = {}
         self.point: PointHandle | None = None
@@ -54,7 +60,7 @@ class StreamMapper:
         if identity not in self.calls:
             kind = tool_kind(tool)
             await self.sink.open(kind, (identity,), facts={"call_id": identity, "tool": tool})
-            self.calls[identity] = PendingCall(kind, monotonic_ns())
+            self.calls[identity] = PendingCall(kind, monotonic_ns(), tool)
         return self.calls[identity]
 
     async def pending_call(self, call: ToolCall) -> None:
@@ -63,7 +69,23 @@ class StreamMapper:
             pending.arguments = call["args"]
 
     async def close_message(self, message: AIMessage) -> None:
-        if not message.id or message.id not in self.pending or isinstance(message, AIMessageChunk):
+        if not message.id or isinstance(message, AIMessageChunk):
+            return
+        reason = "".join(
+            b.get("reasoning", "") for b in message.content_blocks if b["type"] == "reasoning"
+        )
+        if reason or message.id in self.reasoning:
+            if message.id not in self.reasoning:
+                await self.sink.open("reasoning", (message.id,), facts={"message_id": message.id})
+            await self.sink.close(
+                "reasoning",
+                (message.id,),
+                facts={"chars": len(reason)},
+                body=Content(reason.encode(), "text/plain; charset=utf-8"),
+            )
+            self.reasoning.discard(message.id)
+
+        if message.id not in self.pending:
             return
         text = "".join(
             block["text"] if block["type"] == "text" else block.get("refusal", "")
@@ -92,9 +114,10 @@ class StreamMapper:
                     pending = self.calls.pop(message.tool_call_id, None)
                     if pending is None:
                         continue
-                    payload = write_canonical(
-                        {"arguments": pending.arguments, "result": message.content}
+                    arguments = message.response_metadata.get(
+                        "mc_effective_arguments", pending.arguments
                     )
+                    payload = write_canonical({"arguments": arguments, "result": message.content})
                     await self.sink.close(
                         pending.kind,
                         (message.tool_call_id,),
@@ -104,6 +127,17 @@ class StreamMapper:
                         },
                         body=Content(payload, "application/json"),
                     )
+
+                    if pending.tool == "read_file" and message.status != "error":
+                        path = (arguments or {}).get("file_path")
+                        skill = self.skills.get(path) if isinstance(path, str) else None
+                        if skill:
+                            await self.sink.open_and_close(
+                                "skill_loaded",
+                                (message.tool_call_id,),
+                                facts={"skill": skill.ref, "call_id": message.tool_call_id},
+                                uses=(CatalogUse(skill.ref, skill.hash),),
+                            )
 
     async def part(self, part: Mapping[str, Any]) -> None:
         data = part["data"]
@@ -127,6 +161,11 @@ class StreamMapper:
             chunk, _metadata = data
             if not isinstance(chunk, AIMessageChunk) or not chunk.id:
                 return
+            if chunk.id not in self.reasoning and any(
+                b["type"] == "reasoning" for b in chunk.content_blocks
+            ):
+                await self.sink.open("reasoning", (chunk.id,), facts={"message_id": chunk.id})
+                self.reasoning.add(chunk.id)
             for fragment in chunk.tool_call_chunks:
                 identity, name = fragment.get("id"), fragment.get("name")
                 if identity and name:

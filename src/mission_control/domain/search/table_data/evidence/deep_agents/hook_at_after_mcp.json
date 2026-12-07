@@ -1,0 +1,18 @@
+{
+  "case_set": "tests/conformance/deep_agents/hook_at_after_mcp",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "hook_at_after_mcp",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "observe",
+      "input_hash": "sha256:a2a11eada3c28b11811042730f4163b77a82f077ba31339caa71a6d9bf280bd0",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:259a4f297fdd1354ea9f6ab3eb55c9e5a9cbe5038f0c3cdb9761d8be24693a63"
+  },
+  "ran_at": "2026-12-07T19:19:15.481078+00:00"
+}

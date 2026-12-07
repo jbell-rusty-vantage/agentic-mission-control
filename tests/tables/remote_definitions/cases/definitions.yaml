@@ -13,3 +13,41 @@ addresses:
   - ["2606:4700:4700::1111", true]
 canonical: '[{"description":"First","input_schema":{"properties":{},"type":"object"},"name":"alpha"},{"description":"Second","input_schema":{"type":"object"},"name":"beta"}]'
 digest: sha256:31a36d91f69953cd6b2c1fdc2159f2810092310806b88ccb9048679ebda370bd
+definitions:
+  a: {name: a, description: A, input_schema: {type: object, properties: {q: {type: string}}}}
+  a_reordered: {name: a, description: A, input_schema: {properties: {q: {type: string}}, type: object}}
+  a_changed: {name: a, description: A, input_schema: {type: object, properties: {q: {type: number}}}}
+  b: {name: b, description: B, input_schema: {}}
+  b_changed: {name: b, description: Another, input_schema: {}}
+  c: {name: c, description: C, input_schema: {}}
+  d: {name: d, description: D, input_schema: {}}
+  e: {name: e, description: E, input_schema: {}}
+  f: {name: f, description: F, input_schema: {}}
+comparisons:
+  - {case: schema keys reordered, pinned: [a], served: [a_reordered]}
+  - {case: description only, pinned: [b], served: [b_changed], changed: [b]}
+  - {case: served twice, pinned: [a], served: [a, a], changed: [a]}
+  - case: sorted differences
+    pinned: [d, c, b, a]
+    served: [f, e, b_changed, a_changed]
+    added: [e, f]
+    removed: [c, d]
+    changed: [a, b]
+tool_results:
+  - case: ordered blocks
+    wire:
+      isError: false
+      content:
+        - {type: text, text: "first line"}
+        - {type: image, mimeType: "image/png", data: "aW1hZ2U="}
+        - {type: text, text: "last line"}
+    text: |-
+      first line
+      [image]
+      last line
+  - case: server error
+    wire: {isError: true, content: [{type: text, text: "Unavailable"}]}
+    text: Unavailable
+  - case: empty reply
+    wire: {isError: false, content: []}
+    text: ""

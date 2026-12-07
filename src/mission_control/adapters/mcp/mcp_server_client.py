@@ -1,20 +1,27 @@
-"""List the remote server's own tool definitions over Streamable HTTP."""
+"""List and call a remote MCP server over a bounded Streamable HTTP connection."""
 
 import asyncio
 import socket
-from collections.abc import Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx2
 from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
-from mcp.shared._httpx_utils import create_mcp_http_client
-from mcp.types import INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR
+from mcp.types import INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, TextContent
 from pydantic import ValidationError
 
-from mission_control.domain.agents.remote_definitions import ProbeFailed, public_address
+from mission_control.application.ports.remote_server_port import RemoteToolResult
+from mission_control.domain.agents.remote_definitions import (
+    PROBE_SECONDS,
+    ProbeFailed,
+    public_address,
+)
 from mission_control.domain.catalog.catalog_items import MAX_TOOLS, ToolDefinition, read_tools
+from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import TenantId
 
 
@@ -38,18 +45,21 @@ class McpServerClient:
     production: bool
     resolve_secret: Callable[[TenantId, str], str | None] | None = None
 
-    async def served(
+    @asynccontextmanager
+    async def _connect(
         self, tenant: TenantId, url: str, headers: Mapping[str, str]
-    ) -> tuple[ToolDefinition, ...]:
+    ) -> AsyncIterator[Client]:
         try:
-            async with asyncio.timeout(20):
+            async with asyncio.timeout(PROBE_SECONDS):
                 values = {}
                 for header, name in headers.items():
                     value = self.resolve_secret(tenant, name) if self.resolve_secret else None
                     if not value:
                         raise ProbeFailed("secret")
                     values[header] = value
-                async with create_mcp_http_client(headers=values) as http:
+                async with httpx2.AsyncClient(
+                    headers=values, trust_env=False, timeout=PROBE_SECONDS
+                ) as http:
                     if self.production:
                         endpoint = urlsplit(url)
                         host = endpoint.hostname
@@ -74,28 +84,50 @@ class McpServerClient:
                         http.event_hooks["request"].append(pin_address)
                     transport = streamable_http_client(url, http_client=http)
                     async with Client(transport, cache=None) as client:
-                        tools: list[dict[str, object]] = []
-                        cursor = None
-                        seen: set[str] = set()
-                        while True:
-                            page = await client.list_tools(cursor=cursor)
-                            if len(tools) + len(page.tools) > MAX_TOOLS:
-                                raise ProbeFailed("too_many")
-                            tools.extend(
-                                {
-                                    "name": t.name,
-                                    "description": t.description or "",
-                                    "input_schema": t.input_schema,
-                                }
-                                for t in page.tools
-                            )
-                            cursor = page.next_cursor
-                            if cursor is None:
-                                return read_tools(tools, served=True)
-                            if cursor in seen:
-                                raise ProbeFailed("not_mcp")
-                            seen.add(cursor)
+                        yield client
         except ProbeFailed:
             raise
         except Exception as exc:
             raise _cause(exc) from exc
+
+    async def served(
+        self, tenant: TenantId, url: str, headers: Mapping[str, str]
+    ) -> tuple[ToolDefinition, ...]:
+        async with self._connect(tenant, url, headers) as client:
+            tools: list[dict[str, object]] = []
+            cursor = None
+            seen: set[str] = set()
+            while True:
+                page = await client.list_tools(cursor=cursor)
+                if len(tools) + len(page.tools) > MAX_TOOLS:
+                    raise ProbeFailed("too_many")
+                tools.extend(
+                    {
+                        "name": t.name,
+                        "description": t.description or "",
+                        "input_schema": t.input_schema,
+                    }
+                    for t in page.tools
+                )
+                cursor = page.next_cursor
+                if cursor is None:
+                    return read_tools(tools, served=True)
+                if cursor in seen:
+                    raise ProbeFailed("not_mcp")
+                seen.add(cursor)
+
+    async def call(
+        self,
+        tenant: TenantId,
+        url: str,
+        headers: Mapping[str, str],
+        tool: str,
+        arguments: Mapping[str, JsonValue],
+    ) -> RemoteToolResult:
+        async with self._connect(tenant, url, headers) as client:
+            result = await client.call_tool(tool, dict(arguments))
+            text = "\n".join(
+                block.text if isinstance(block, TextContent) else f"[{block.type}]"
+                for block in result.content
+            )
+            return RemoteToolResult(text, result.is_error)

@@ -6,11 +6,11 @@
     "pin": "0.7.43",
     "capabilities": 106,
     "proof_states": {
-      "documented": 92,
-      "qualified": 9,
+      "documented": 77,
+      "qualified": 24,
       "not_read": 5
     },
     "qualified": false,
-    "version": "sha256:02bd7d11c9e066698ac9d0e2cbe0f6be4c77a7bf17d32e5a8ded0fa41d7dc084"
+    "version": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e"
   }
 }

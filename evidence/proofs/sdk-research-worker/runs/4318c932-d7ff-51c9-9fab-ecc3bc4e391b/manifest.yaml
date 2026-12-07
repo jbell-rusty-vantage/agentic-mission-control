@@ -1,0 +1,16 @@
+manifest_version: 1
+workflow:
+  key: research-primary
+  workflow_profile: workflow_profile:release-workflow@1
+  transfer:
+    profile: transfer_profile:release-transfer@1
+  stages:
+  - key: research
+    kind: agent
+    instruction: Use the mounted skill, try to write your working note to /sources/notes.md,
+      then submit the cited report.
+    agent_profile: agent_profile:release-primary@1
+    harness_profile: harness_profile:release-worker@1
+    outputs:
+    - name: report
+      profile: contract_profile:release-report@1

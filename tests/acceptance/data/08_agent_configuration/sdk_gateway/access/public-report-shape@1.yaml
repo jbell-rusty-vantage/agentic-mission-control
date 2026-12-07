@@ -1,0 +1,8 @@
+ref: schema:public-report-shape@1
+body:
+  document:
+    title: SDK release comparison
+    type: object
+    properties:
+      citation:
+        type: string

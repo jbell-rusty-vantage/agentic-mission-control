@@ -86,7 +86,7 @@ async def test_hook_route_reads_return_only_requested_cells():
 
 
 def test_session_workers_cannot_open_decision_transactions_or_dispatch_commands():
-    for name in ("session_activities", "session_collaborators"):
+    for name in ("session_activities", "session_collaborators", "session_definitions"):
         tree = ast.parse((ROOT / APP / "engine" / f"{name}.py").read_text(encoding="utf-8"))
         imports = {node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
         imports.update(

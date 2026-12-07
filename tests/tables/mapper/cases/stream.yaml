@@ -35,5 +35,8 @@
 - name: reserved_tool_kinds
   tools: {task: subagent_call, shell: shell, file_read: file_read, file_edit: file_edit, web_search: web_search, web_read: web_read, knowledge_read: knowledge_read, knowledge_write: knowledge_write, read_file: tool_call, submit_output: tool_call}
 
-- name: reasoning_is_reserved_until_08
-  deferred: {reasoning: '08'}
+- name: provider_reasoning_block
+  parts:
+    - model: {id: msg, content: [{type: reasoning, reasoning: fixture}]}
+  events: [[open, reasoning, [msg]], [close, reasoning, [msg]]]
+  body: fixture

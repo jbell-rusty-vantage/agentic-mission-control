@@ -9,6 +9,7 @@ description = "Governed mission execution with Temporal and bounded agent cognit
 requires-python = ">=3.12"
 dependencies = [
   "aioboto3>=15,<16",
+  "anthropic==0.120.2",
   "aiobotocore>=2.25.1,<2.26",
   "aiohttp>=3.9,<4",
   "asyncpg>=0.30,<1",
@@ -16,6 +17,7 @@ dependencies = [
   "cel-expr-python==0.1.4",
   "deepagents==0.7.43",
   "httpx>=0.28,<1",
+  "httpx2==2.17.0",
   "joserfc>=1.7.4",
   "jsonpointer>=3,<4",
   "jsonschema>=4.26.0",
@@ -185,6 +187,7 @@ known-first-party = ["mission_control", "mission_control_db_contract"]
 "tests/acceptance/test_07_record.py" = ["S608"]
 "tests/acceptance/test_08_agent_configuration.py" = ["S608"]
 "tests/acceptance/catalog_contract_walk.py" = ["S608"]
+"tests/acceptance/sdk_gateway_walk.py" = ["S608"]
 "tests/acceptance/test_05_engine.py" = ["S608"]
 "tests/acceptance/provider_resume_walks.py" = ["S608"]
 "tests/acceptance/engine_paths.py" = ["S608"]
@@ -351,7 +354,6 @@ langgraph-checkpoint-postgres = "langgraph"
 DEP004 = ["mission_control_db_contract"]
 # Loaded rather than imported: a provider route's model package, the ASGI server, and the form parser Starlette loads.
 DEP002 = [
-  "langchain-anthropic",
   "python-multipart",
   "uvicorn",
 ]

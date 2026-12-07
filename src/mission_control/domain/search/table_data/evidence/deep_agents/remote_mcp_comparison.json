@@ -1,0 +1,28 @@
+{
+  "case_set": "tests/conformance/deep_agents/remote_mcp_comparison",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "remote_mcp_comparison",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "identical",
+      "input_hash": "sha256:494a7c6c50cf8d4e07e86ba4233a8e0bba16e0b08fc440848ce7bc7523de02ce",
+      "outcome": "passed"
+    },
+    {
+      "name": "added",
+      "input_hash": "sha256:33effb644ba4e73add91d57322e095844bc87970f37512fb6a7ffc0903ba63ed",
+      "outcome": "passed"
+    },
+    {
+      "name": "restored",
+      "input_hash": "sha256:9d27ca8359ab93eacfa9000b45d736feb9b80cbbda83092cbe71868e8168976e",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:c63e9c4dcc02d4b8fa939e9aa1c913c219f229d37fce758423d2d71b864d8f6f"
+  },
+  "ran_at": "2026-12-07T19:19:16.850410+00:00"
+}

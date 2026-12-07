@@ -18,6 +18,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev gate STEP --issue MCB-N        the step gate (A10): six lines; exit 3 while its review waits
   ./dev docs [--check] [--snapshot]    the generated documents, and the registry's snapshot
   ./dev disposable up|status|proof|down  isolated scripted recovery in a dedicated clone
+  ./dev sdk-fixture serve|seed|submit|approve-start|verify|compare  exercise the research catalog
   ./dev context MCB-N                  an issue's goal, acceptance and governing answers
   ./dev aieng profile|temporal|db|artifact  AI Engineer's cloud targets, read-only
   ./dev up [--fresh] [--seed DIR] | down
@@ -450,6 +451,11 @@ def main() -> int:
     sub.add_parser(
         "disposable", help="operate a dedicated stack and verify recovery", add_help=False
     )
+    sub.add_parser(
+        "sdk-fixture",
+        help="seed the research catalog and run its local SDK fixtures",
+        add_help=False,
+    )
     for name, text in {**STACK_COMMANDS, **RUN_COMMANDS}.items():
         sub.add_parser(name, help=text, add_help=False)
     sub.add_parser(
@@ -462,6 +468,8 @@ def main() -> int:
         return run_in_environment([str(STACK.with_name("aieng_cloud.py")), *argv[1:]])
     if argv and argv[0] == "disposable":
         return run_in_environment([str(STACK.with_name("disposable_stack.py")), *argv[1:]])
+    if argv and argv[0] == "sdk-fixture":
+        return run_in_environment(["-m", "tests.acceptance.sdk_gateway_walk", *argv[1:]])
     if argv and argv[0] in STACK_COMMANDS:
         return run_in_environment([str(STACK), *argv])
     if argv and argv[0] in RUN_COMMANDS:

@@ -10,6 +10,14 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-25 · The configured worker reads the selected source
+
+John approved run `4318c932-d7ff-51c9-9fab-ecc3bc4e391b` after seeing the normal API launch plan. Deep Agents loaded the mounted skill, used the selected MCP reader, refused a write under `/sources/` and submitted its structured report. The original matrix cited AS-M04 for preview and conflicted with AS-R17. The alternate reader returned AS-M11, which confirmed stable. Both outputs reopened with matching hashes. A third run searched an index before reading the corrected collection. All three worker fixtures used local synthetic releases and the pinned provider SDK against a local gateway. Total external provider spend for these fixtures was USD 0. [Side-by-side owner report](../evidence/proofs/sdk-research-worker/comparison.html)
+
+Use `./dev sdk-fixture serve` to start the loopback sources and gateway, then `./dev sdk-fixture seed` with the disposable installation's owner profile. The seed repeats each put and checks the immutable ref, hash and catalog generation. Separate submit, person approval, start and verify commands preserve the workflow's approval boundary. [Operator commands](../tests/acceptance/data/08_agent_configuration/sdk_gateway/README.md)
+
+The first two runs exercised the milestone's qualification-table copy. The held-out rerun used the release table. An earlier held-out run produced an accepted report but omitted the intended index lookup because the old fixture gateway was still running. Restarting the gateway and repeating the full submission produced the recorded search-to-read chain. MCB-136 owns fresh coordinator selection and submission. [MCB-25](https://linear.app/overtonbell/issue/OVE-270)
+
 ## MCB-24 · Check and reopen a catalog-backed agent stage
 
 The research fixture installs its skills, profiles, model, guard and source servers through the catalog API. It checks a one-stage workflow, submits it for approval and reopens the stored configuration by digest. Run `9a9e1c47-16bf-53ec-98d0-6d9d0af65e6b` carried `skill:conflict-report@1` and `mcp_server:release-reader@1` into the research stage. The launch plan shows the reader host and the file-edit refusal. The reopened configuration identifies the layer that selected each setting and the two harness features. The compiler lock includes the output contract, schema, check and transfer profile. [Reproduction and fixture data](../tests/acceptance/data/08_agent_configuration/sdk_research/README.md) · [Issue](https://linear.app/overtonbell/issue/OVE-269)

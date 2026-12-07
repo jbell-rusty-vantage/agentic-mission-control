@@ -1,4 +1,4 @@
-"""The session record's entry key and payload cases (07 §18.4)."""
+"""The session record's entry key and payload cases (07 Â§18.4)."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def test_entry_kinds(path: Path) -> None:
             del facts[case["remove"]]
         facts.update(case.get("set", {}))
         for field, size in case.get("repeat_string", {}).items():
-            facts[field] = "é" * size
+            facts[field] = "Ã©" * size
         if "gap_keys" in case:
             count, chars = case["gap_keys"]
             facts["gap"] = ["x" * chars] * count
@@ -60,7 +60,10 @@ def test_registry() -> None:
     expected = json.loads((ROOT / "kinds.json").read_bytes())
     assert {name: kind.built for name, kind in ENTRY_KINDS.items()} == expected
     assert len({kind.family for kind in ENTRY_KINDS.values()}) == 9
-    assert all(
-        kind.version == 1 and all(fact.exact for fact in kind.facts)
+    assert all(kind.version == 1 for kind in ENTRY_KINDS.values())
+    assert {
+        (kind.kind, fact.name)
         for kind in ENTRY_KINDS.values()
-    )
+        for fact in kind.facts
+        if not fact.exact
+    } == {("hook_ran", "subject"), ("hook_ran", "reason")}

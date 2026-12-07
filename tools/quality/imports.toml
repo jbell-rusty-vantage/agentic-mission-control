@@ -20,4 +20,4 @@ cel = ["cel_expr_python"]
 # Only src/mission_control/adapters/providers/deep_agents/ imports these; only
 # bootstrap/work_process.py and adapters/providers/conformance/ import that folder (06; O-02-8).
 [providers.deep_agents]
-packages = ["deepagents", "langchain", "langchain_core", "langgraph", "langchain_openai"]
+packages = ["deepagents", "langchain", "langchain_core", "langgraph", "langchain_openai", "langchain_anthropic", "anthropic"]

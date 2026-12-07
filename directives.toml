@@ -151,6 +151,7 @@ rule = "A command is accepted once, by its request id, in the database, before t
 paths = [
     "src/mission_control/application/engine/session_activities.py",
     "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/engine/session_definitions.py",
     "src/mission_control/application/engine/__init__.py",
     "src/mission_control/application/engine/run_reads.py",
 ]
@@ -192,6 +193,7 @@ rule = "A read made by an agent has a bound and states its size. No read returns
 paths = [
     "src/mission_control/application/engine/session_activities.py",
     "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/engine/session_definitions.py",
     "src/mission_control/application/ports/provider_port.py",
     "src/mission_control/application/authoring/hook_routes.py",
     "src/mission_control/application/edge/request_parse.py",
@@ -414,6 +416,7 @@ rule = "No bytes are read or written, and no other service is called, inside a d
 paths = [
     "src/mission_control/application/engine/session_activities.py",
     "src/mission_control/application/engine/session_collaborators.py",
+    "src/mission_control/application/engine/session_definitions.py",
     "src/mission_control/application/engine/__init__.py",
     "src/mission_control/application/engine/run_reads.py",
 ]
@@ -1054,5 +1057,75 @@ paths = ["src/mission_control/domain/agents/agent_configuration.py"]
 enforcer_kind = "types"
 enforcer = "./dev check"
 test = "tests/tables/agent_configuration"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-46"
+rule = "A hook acts on its own session only. It reaches anything else only as a declared signal, and it never writes the journal, holds a secret or runs model work"
+paths = ["src/mission_control/adapters/providers/deep_agents/kernel/catalog_hooks.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-47"
+rule = "Hook code that Mission Control did not attach does not run in a workflow's session"
+paths = ["src/mission_control/adapters/providers/deep_agents/features.py", "src/mission_control/adapters/providers/deep_agents/reference/middleware.json"]
+enforcer_kind = "runtime"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/conformance/deep_agents/hook_sources_shut"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-97"
+rule = "A pin fixes what Mission Control holds a copy of. A remote server's pinned definitions are compared with what it serves when a session starts, and a difference refuses the session. States the limit of SD-13. **Sharpened by SD-146** on 2026-11-25 (FV-D134 PG-36): compared as served to the workflow's own credential"
+paths = ["src/mission_control/domain/agents/remote_definitions.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/remote_definitions"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-97"
+rule = "A pin fixes what Mission Control holds a copy of. A remote server's pinned definitions are compared with what it serves when a session starts, and a difference refuses the session. States the limit of SD-13. **Sharpened by SD-146** on 2026-11-25 (FV-D134 PG-36): compared as served to the workflow's own credential"
+paths = ["src/mission_control/application/engine/session_activities.py", "src/mission_control/adapters/mcp/mcp_server_client.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-147"
+rule = "Every outside item a session loads comes from custody. A provider's own update paths are off in Mission Control's sessions. Applies SD-13 and SD-47"
+paths = ["src/mission_control/adapters/providers/deep_agents/mcp_tools.py", "src/mission_control/adapters/providers/deep_agents/materializer.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/conformance/deep_agents/skills"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-64"
+rule = "Every run records the hash of every harness component it ran with, down to instruction sections, tool descriptions, hooks and profiles"
+paths = ["src/mission_control/adapters/providers/deep_agents/kernel/catalog_hooks.py", "src/mission_control/adapters/providers/deep_agents/features.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/acceptance/test_08_agent_configuration.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-85"
+rule = "The tool list and the model of a session are fixed at its admission"
+paths = ["src/mission_control/adapters/providers/deep_agents/mcp_tools.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 08-agent-configuration"
+test = "tests/conformance/deep_agents/mcp_servers"
 state = "enforced"
 waiver = ""

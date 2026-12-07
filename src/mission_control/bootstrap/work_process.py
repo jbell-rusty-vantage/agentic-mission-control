@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
 
+from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
@@ -58,6 +59,7 @@ async def serve(settings: ProcessSettings) -> int:
 
     configure(
         ModelSettings(
+            anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY"),
             openai_api_key=os.environ.get("OPENAI_API_KEY"),
             hold_dir=settings.values.get("MC_HOLD_DIR"),
         )
@@ -81,7 +83,10 @@ async def serve(settings: ProcessSettings) -> int:
         logging.getLogger("mission_control.record"),
         registries,
     )
-    adapter = DeepAgentsAdapter(custody, CheckpointStore(pool, custody), settings.production)
+    remote = McpServerClient(production=settings.production)
+    adapter = DeepAgentsAdapter(
+        custody, CheckpointStore(pool, custody), settings.production, remote
+    )
     pins = tomllib.loads(
         (files("mission_control.adapters.providers.deep_agents") / "pins.toml").read_text()
     )["pins"]
@@ -89,7 +94,9 @@ async def serve(settings: ProcessSettings) -> int:
     units = UnitServices(ledger, recorder)
     unit_acts = UnitActivities(units)
     sessions = SessionActivityRegistrations(
-        SessionActivities({adapter.pin.provider: adapter}, units, table, recorder, custody, pins)
+        SessionActivities(
+            {adapter.pin.provider: adapter}, units, table, recorder, custody, pins, remote
+        )
     )
     slots = int(settings.text("MC_AGENT_SLOTS"))
     running = RunningActivities()

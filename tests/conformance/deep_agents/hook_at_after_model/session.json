@@ -1,0 +1,3666 @@
+{
+  "cell": "hook_at_after_model",
+  "pin": "0.7.43",
+  "sessions": {
+    "observe": {
+      "inputs": {
+        "hooks": [
+          {
+            "ref": "hook:after-model@1",
+            "hash": "sha256:90ed69662032a463a3634885e01ffbec624a4c7124143d3bff09b610542226a6",
+            "on": "after_model",
+            "match": null,
+            "action": "observe",
+            "reason": null,
+            "patch": null,
+            "time_bound_seconds": 1,
+            "required": true,
+            "set_by": "stage"
+          }
+        ],
+        "replies": [
+          {
+            "tool_calls": [
+              {
+                "name": "mcp__lookup__lookup",
+                "args": {
+                  "query": "L-42"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "pin": "0.7.43",
+      "model_requests": [
+        [
+          {
+            "content": [
+              {
+                "type": "text",
+                "text": "The standing instruction."
+              },
+              {
+                "type": "text",
+                "text": "\n\n## Skills System\n\nYou have access to a skills library that provides specialized capabilities and domain knowledge.\n\n**Skills Skills**: `/skills/` (higher priority)\n\nSources labeled \"Deepagents\" are specific to this agent tool; sources labeled \"Agents\" are shared across all agent tools on this machine.\n\n**Available Skills:**\n\n- **observe**: Probe skill\n  -> Read `/skills/observe/SKILL.md` for full instructions\n\n**How to Use Skills (Progressive Disclosure):**\n\nSkills follow a **progressive disclosure** pattern - you see their name and description above, but only read full instructions when needed:\n\n1. **Recognize when a skill applies**: Check if the user's task matches a skill's description\n2. **Read the skill's full instructions**: Use `read_file` on the path shown in the skill list above.\n    Pass `limit=1000` since the default of 100 lines is too small for most skill files.\n3. **Follow the skill's instructions**: SKILL.md contains step-by-step workflows, best practices, and examples\n4. **Access supporting files**: Skills may include helper scripts, configs, or reference docs - use absolute paths\n\n**When to Use Skills:**\n\n- User's request matches a skill's domain (e.g., \"research X\" -> web-research skill)\n- You need specialized knowledge or structured workflows\n- A skill provides proven patterns for complex tasks\n\n**Executing Skill Scripts:**\nSkills may contain Python scripts or other executable files. Always use absolute paths from the skill list.\n\n**Example Workflow:**\n\nUser: \"Can you research the latest developments in quantum computing?\"\n\n1. Check available skills -> See \"web-research\" skill with its path\n2. Read the full skill file: `read_file(file_path=\"...\", limit=1000)`\n3. Follow the skill's research workflow (search -> organize -> synthesize)\n4. Use any helper scripts with absolute paths\n\nRemember: Skills make you more capable and consistent. When in doubt, check if a skill exists for the task!"
+              }
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "system",
+            "name": null,
+            "id": null
+          },
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:1"
+          }
+        ],
+        [
+          {
+            "content": [
+              {
+                "type": "text",
+                "text": "The standing instruction."
+              },
+              {
+                "type": "text",
+                "text": "\n\n## Skills System\n\nYou have access to a skills library that provides specialized capabilities and domain knowledge.\n\n**Skills Skills**: `/skills/` (higher priority)\n\nSources labeled \"Deepagents\" are specific to this agent tool; sources labeled \"Agents\" are shared across all agent tools on this machine.\n\n**Available Skills:**\n\n- **observe**: Probe skill\n  -> Read `/skills/observe/SKILL.md` for full instructions\n\n**How to Use Skills (Progressive Disclosure):**\n\nSkills follow a **progressive disclosure** pattern - you see their name and description above, but only read full instructions when needed:\n\n1. **Recognize when a skill applies**: Check if the user's task matches a skill's description\n2. **Read the skill's full instructions**: Use `read_file` on the path shown in the skill list above.\n    Pass `limit=1000` since the default of 100 lines is too small for most skill files.\n3. **Follow the skill's instructions**: SKILL.md contains step-by-step workflows, best practices, and examples\n4. **Access supporting files**: Skills may include helper scripts, configs, or reference docs - use absolute paths\n\n**When to Use Skills:**\n\n- User's request matches a skill's domain (e.g., \"research X\" -> web-research skill)\n- You need specialized knowledge or structured workflows\n- A skill provides proven patterns for complex tasks\n\n**Executing Skill Scripts:**\nSkills may contain Python scripts or other executable files. Always use absolute paths from the skill list.\n\n**Example Workflow:**\n\nUser: \"Can you research the latest developments in quantum computing?\"\n\n1. Check available skills -> See \"web-research\" skill with its path\n2. Read the full skill file: `read_file(file_path=\"...\", limit=1000)`\n3. Follow the skill's research workflow (search -> organize -> synthesize)\n4. Use any helper scripts with absolute paths\n\nRemember: Skills make you more capable and consistent. When in doubt, check if a skill exists for the task!"
+              }
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "system",
+            "name": null,
+            "id": null
+          },
+          {
+            "content": "No inputs.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:1"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+            "tool_calls": [
+              {
+                "name": "mcp__lookup__lookup",
+                "args": {
+                  "query": "L-42"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "fixture: L-42",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "mcp__lookup__lookup",
+            "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      ],
+      "model_replies": [
+        {
+          "chunks": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+              "tool_calls": [
+                {
+                  "name": "mcp__lookup__lookup",
+                  "args": {
+                    "query": "L-42"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [
+                {
+                  "name": "mcp__lookup__lookup",
+                  "args": "{\"query\": \"L-42\"}",
+                  "id": "call_1_0",
+                  "index": 0,
+                  "type": "tool_call_chunk"
+                }
+              ],
+              "chunk_position": null
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              },
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            }
+          ]
+        },
+        {
+          "chunks": [
+            {
+              "content": "complete",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              },
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            }
+          ]
+        }
+      ],
+      "stream_parts": [
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-679f-6901-bfff-061fe4cbe70b"
+              }
+            },
+            "parent_config": null,
+            "values": {
+              "messages": [],
+              "files": {},
+              "pinned_skills": []
+            },
+            "metadata": {
+              "source": "input",
+              "step": -1,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  0,
+                  1
+                ],
+                "files": [
+                  0,
+                  1
+                ]
+              }
+            },
+            "next": [
+              "__start__"
+            ],
+            "tasks": [
+              {
+                "id": "a7405c4a-9c26-fafe-f0d5-7bcc402aa2d2",
+                "name": "__start__",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "values",
+          "ns": [],
+          "data": {
+            "messages": [
+              {
+                "content": "No inputs.",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "human",
+                "name": null,
+                "id": "mc:opening:1:1"
+              }
+            ],
+            "files": {
+              "/skills/observe/SKILL.md": {
+                "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                "encoding": "utf-8"
+              }
+            },
+            "pinned_skills": []
+          },
+          "interrupts": []
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a1-657a-8000-0fb7a86e0f1d"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-679f-6901-bfff-061fe4cbe70b"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 0,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  2
+                ],
+                "files": [
+                  1,
+                  2
+                ]
+              }
+            },
+            "next": [
+              "PatchToolCallsMiddleware.before_agent"
+            ],
+            "tasks": [
+              {
+                "id": "c99ec2b8-3e30-e7ae-7091-a8982c595562",
+                "name": "PatchToolCallsMiddleware.before_agent",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "PatchToolCallsMiddleware.before_agent": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a3-64e7-8001-87eb8e6310f7"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a1-657a-8000-0fb7a86e0f1d"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 1,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  3
+                ],
+                "files": [
+                  1,
+                  3
+                ]
+              }
+            },
+            "next": [
+              "CatalogHooksMiddleware.before_agent"
+            ],
+            "tasks": [
+              {
+                "id": "9f13b104-d54c-cd4d-0a50-fca3c1ccbf10",
+                "name": "CatalogHooksMiddleware.before_agent",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "CatalogHooksMiddleware.before_agent": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a4-6fbd-8002-1c1a3332e8f4"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a3-64e7-8001-87eb8e6310f7"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 2,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  4
+                ],
+                "files": [
+                  1,
+                  4
+                ]
+              }
+            },
+            "next": [
+              "SkillsMiddleware.before_agent"
+            ],
+            "tasks": [
+              {
+                "id": "2e4d6dad-b394-7ea7-43d1-219e66622a15",
+                "name": "SkillsMiddleware.before_agent",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "SkillsMiddleware.before_agent": {
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": []
+            }
+          }
+        },
+        {
+          "type": "values",
+          "ns": [],
+          "data": {
+            "messages": [
+              {
+                "content": "No inputs.",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "human",
+                "name": null,
+                "id": "mc:opening:1:1"
+              }
+            ],
+            "files": {
+              "/skills/observe/SKILL.md": {
+                "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                "encoding": "utf-8"
+              }
+            },
+            "pinned_skills": [],
+            "skills_metadata": [
+              {
+                "name": "observe",
+                "description": "Probe skill",
+                "path": "/skills/observe/SKILL.md",
+                "metadata": {},
+                "license": null,
+                "compatibility": null,
+                "allowed_tools": []
+              }
+            ],
+            "skills_load_errors": []
+          },
+          "interrupts": []
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a9-6143-8003-b94dd8be4c55"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a4-6fbd-8002-1c1a3332e8f4"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 3,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  5
+                ],
+                "files": [
+                  1,
+                  5
+                ]
+              }
+            },
+            "next": [
+              "CommandBoundaryMiddleware.before_model"
+            ],
+            "tasks": [
+              {
+                "id": "b9487d70-49bf-19e9-0a25-ed26d539ecba",
+                "name": "CommandBoundaryMiddleware.before_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "CommandBoundaryMiddleware.before_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67ab-614c-8004-4b2896f199d8"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67a9-6143-8003-b94dd8be4c55"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 4,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  6
+                ],
+                "files": [
+                  1,
+                  6
+                ]
+              }
+            },
+            "next": [
+              "SubmitMiddleware.before_model"
+            ],
+            "tasks": [
+              {
+                "id": "479cd2b3-0d53-b666-c12d-7529703d7f54",
+                "name": "SubmitMiddleware.before_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "SubmitMiddleware.before_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67ad-61d1-8005-11e3897496a5"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67ab-614c-8004-4b2896f199d8"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 5,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  7
+                ],
+                "files": [
+                  1,
+                  7
+                ]
+              }
+            },
+            "next": [
+              "SkillsMiddleware.before_model"
+            ],
+            "tasks": [
+              {
+                "id": "faf66fe2-4039-f558-cd92-69b487aa3830",
+                "name": "SkillsMiddleware.before_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "SkillsMiddleware.before_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67af-6488-8006-3d4ea9b2adf3"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67ad-61d1-8005-11e3897496a5"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": []
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 6,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  1,
+                  8
+                ],
+                "files": [
+                  1,
+                  8
+                ]
+              }
+            },
+            "next": [
+              "model"
+            ],
+            "tasks": [
+              {
+                "id": "15373c1c-a3fe-9e40-1c76-a59b69b904d9",
+                "name": "model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "messages",
+          "ns": [],
+          "data": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+              "tool_calls": [
+                {
+                  "name": "mcp__lookup__lookup",
+                  "args": {
+                    "query": "L-42"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [
+                {
+                  "name": "mcp__lookup__lookup",
+                  "args": "{\"query\": \"L-42\"}",
+                  "id": "call_1_0",
+                  "index": 0,
+                  "type": "tool_call_chunk"
+                }
+              ],
+              "chunk_position": null
+            },
+            {
+              "ls_integration": "langchain_chat_model",
+              "lc_agent_name": "scan",
+              "lc_versions": {
+                "deepagents": "0.7.43",
+                "langchain-core": "1.8.5",
+                "langchain": "1.5.2"
+              },
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "langgraph_step": 7,
+              "langgraph_node": "model",
+              "langgraph_triggers": [
+                "branch:to:model"
+              ],
+              "langgraph_path": [
+                "__pregel_pull",
+                "model"
+              ],
+              "langgraph_checkpoint_ns": "model:15373c1c-a3fe-9e40-1c76-a59b69b904d9",
+              "checkpoint_ns": "model:15373c1c-a3fe-9e40-1c76-a59b69b904d9",
+              "ls_provider": "mission_control",
+              "ls_model_type": "chat",
+              "ls_model_name": "scripted"
+            }
+          ]
+        },
+        {
+          "type": "messages",
+          "ns": [],
+          "data": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              },
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            },
+            {
+              "ls_integration": "langchain_chat_model",
+              "lc_agent_name": "scan",
+              "lc_versions": {
+                "deepagents": "0.7.43",
+                "langchain-core": "1.8.5",
+                "langchain": "1.5.2"
+              },
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "langgraph_step": 7,
+              "langgraph_node": "model",
+              "langgraph_triggers": [
+                "branch:to:model"
+              ],
+              "langgraph_path": [
+                "__pregel_pull",
+                "model"
+              ],
+              "langgraph_checkpoint_ns": "model:15373c1c-a3fe-9e40-1c76-a59b69b904d9",
+              "checkpoint_ns": "model:15373c1c-a3fe-9e40-1c76-a59b69b904d9",
+              "ls_provider": "mission_control",
+              "ls_model_type": "chat",
+              "ls_model_name": "scripted"
+            }
+          ]
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "model": {
+              "messages": [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "_skill_tools_disclosed": {}
+            }
+          }
+        },
+        {
+          "type": "values",
+          "ns": [],
+          "data": {
+            "messages": [
+              {
+                "content": "No inputs.",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "human",
+                "name": null,
+                "id": "mc:opening:1:1"
+              },
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {
+                  "normalized_finish_reason": "tool_calls"
+                },
+                "type": "ai",
+                "name": "scan",
+                "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                "tool_calls": [
+                  {
+                    "name": "mcp__lookup__lookup",
+                    "args": {
+                      "query": "L-42"
+                    },
+                    "id": "call_1_0",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": {
+                  "input_tokens": 0,
+                  "output_tokens": 0,
+                  "total_tokens": 0
+                }
+              }
+            ],
+            "files": {
+              "/skills/observe/SKILL.md": {
+                "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                "encoding": "utf-8"
+              }
+            },
+            "pinned_skills": [],
+            "skills_metadata": [
+              {
+                "name": "observe",
+                "description": "Probe skill",
+                "path": "/skills/observe/SKILL.md",
+                "metadata": {},
+                "license": null,
+                "compatibility": null,
+                "allowed_tools": []
+              }
+            ],
+            "skills_load_errors": [],
+            "_skill_tools_disclosed": {}
+          },
+          "interrupts": []
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67c2-6224-8007-e12cb0034f4f"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67af-6488-8006-3d4ea9b2adf3"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 7,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  2,
+                  9
+                ],
+                "files": [
+                  1,
+                  9
+                ]
+              }
+            },
+            "next": [
+              "RecorderMiddleware.after_model"
+            ],
+            "tasks": [
+              {
+                "id": "312457b9-d4d2-617b-41eb-30df4266f257",
+                "name": "RecorderMiddleware.after_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "RecorderMiddleware.after_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67c4-6876-8008-8ccb8fb1b764"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67c2-6224-8007-e12cb0034f4f"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 8,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  2,
+                  10
+                ],
+                "files": [
+                  1,
+                  10
+                ]
+              }
+            },
+            "next": [
+              "tools"
+            ],
+            "tasks": [
+              {
+                "id": "4b7e4b2d-77ba-f635-1b17-906ed09d1971",
+                "name": "tools",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "messages",
+          "ns": [],
+          "data": [
+            {
+              "content": "fixture: L-42",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "mcp__lookup__lookup",
+              "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "ls_integration": "deepagents",
+              "lc_agent_name": "scan",
+              "lc_versions": {
+                "deepagents": "0.7.43"
+              },
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "langgraph_step": 9,
+              "langgraph_node": "tools",
+              "langgraph_triggers": [
+                "__pregel_push"
+              ],
+              "langgraph_path": [
+                "__pregel_push",
+                0,
+                false
+              ],
+              "langgraph_checkpoint_ns": "tools:4b7e4b2d-77ba-f635-1b17-906ed09d1971"
+            }
+          ]
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "tools": {
+              "messages": [
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "values",
+          "ns": [],
+          "data": {
+            "messages": [
+              {
+                "content": "No inputs.",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "human",
+                "name": null,
+                "id": "mc:opening:1:1"
+              },
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {
+                  "normalized_finish_reason": "tool_calls"
+                },
+                "type": "ai",
+                "name": "scan",
+                "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                "tool_calls": [
+                  {
+                    "name": "mcp__lookup__lookup",
+                    "args": {
+                      "query": "L-42"
+                    },
+                    "id": "call_1_0",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": {
+                  "input_tokens": 0,
+                  "output_tokens": 0,
+                  "total_tokens": 0
+                }
+              },
+              {
+                "content": "fixture: L-42",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "tool",
+                "name": "mcp__lookup__lookup",
+                "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                "tool_call_id": "call_1_0",
+                "artifact": null,
+                "status": "success"
+              }
+            ],
+            "files": {
+              "/skills/observe/SKILL.md": {
+                "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                "encoding": "utf-8"
+              }
+            },
+            "pinned_skills": [],
+            "skills_metadata": [
+              {
+                "name": "observe",
+                "description": "Probe skill",
+                "path": "/skills/observe/SKILL.md",
+                "metadata": {},
+                "license": null,
+                "compatibility": null,
+                "allowed_tools": []
+              }
+            ],
+            "skills_load_errors": [],
+            "_skill_tools_disclosed": {}
+          },
+          "interrupts": []
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67f8-60c0-8009-b5be9e31e01d"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67c4-6876-8008-8ccb8fb1b764"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 9,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  3,
+                  11
+                ],
+                "files": [
+                  1,
+                  11
+                ]
+              }
+            },
+            "next": [
+              "CommandBoundaryMiddleware.before_model"
+            ],
+            "tasks": [
+              {
+                "id": "da43dddb-335f-d8df-7ec1-80e0a6b2587d",
+                "name": "CommandBoundaryMiddleware.before_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "CommandBoundaryMiddleware.before_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67fa-65d6-800a-ee5dcf363505"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67f8-60c0-8009-b5be9e31e01d"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 10,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  3,
+                  12
+                ],
+                "files": [
+                  1,
+                  12
+                ]
+              }
+            },
+            "next": [
+              "SubmitMiddleware.before_model"
+            ],
+            "tasks": [
+              {
+                "id": "ea03f812-8a99-69ec-2fb5-a97f746a5391",
+                "name": "SubmitMiddleware.before_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "SubmitMiddleware.before_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67fc-6624-800b-d30c34790412"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67fa-65d6-800a-ee5dcf363505"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 11,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  3,
+                  13
+                ],
+                "files": [
+                  1,
+                  13
+                ]
+              }
+            },
+            "next": [
+              "SkillsMiddleware.before_model"
+            ],
+            "tasks": [
+              {
+                "id": "ef4f0d79-ef92-a0e2-cc88-d37ff2f64202",
+                "name": "SkillsMiddleware.before_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "SkillsMiddleware.before_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67fe-6331-800c-bc7443dcbf7f"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67fc-6624-800b-d30c34790412"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 12,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  3,
+                  14
+                ],
+                "files": [
+                  1,
+                  14
+                ]
+              }
+            },
+            "next": [
+              "model"
+            ],
+            "tasks": [
+              {
+                "id": "a777cc51-cefe-c4e1-74a9-147d14368b70",
+                "name": "model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "messages",
+          "ns": [],
+          "data": [
+            {
+              "content": "complete",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            },
+            {
+              "ls_integration": "langchain_chat_model",
+              "lc_agent_name": "scan",
+              "lc_versions": {
+                "deepagents": "0.7.43",
+                "langchain-core": "1.8.5",
+                "langchain": "1.5.2"
+              },
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "langgraph_step": 13,
+              "langgraph_node": "model",
+              "langgraph_triggers": [
+                "branch:to:model"
+              ],
+              "langgraph_path": [
+                "__pregel_pull",
+                "model"
+              ],
+              "langgraph_checkpoint_ns": "model:a777cc51-cefe-c4e1-74a9-147d14368b70",
+              "checkpoint_ns": "model:a777cc51-cefe-c4e1-74a9-147d14368b70",
+              "ls_provider": "mission_control",
+              "ls_model_type": "chat",
+              "ls_model_name": "scripted"
+            }
+          ]
+        },
+        {
+          "type": "messages",
+          "ns": [],
+          "data": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              },
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            },
+            {
+              "ls_integration": "langchain_chat_model",
+              "lc_agent_name": "scan",
+              "lc_versions": {
+                "deepagents": "0.7.43",
+                "langchain-core": "1.8.5",
+                "langchain": "1.5.2"
+              },
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "langgraph_step": 13,
+              "langgraph_node": "model",
+              "langgraph_triggers": [
+                "branch:to:model"
+              ],
+              "langgraph_path": [
+                "__pregel_pull",
+                "model"
+              ],
+              "langgraph_checkpoint_ns": "model:a777cc51-cefe-c4e1-74a9-147d14368b70",
+              "checkpoint_ns": "model:a777cc51-cefe-c4e1-74a9-147d14368b70",
+              "ls_provider": "mission_control",
+              "ls_model_type": "chat",
+              "ls_model_name": "scripted"
+            }
+          ]
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "model": {
+              "messages": [
+                {
+                  "content": "complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "stop"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "_skill_tools_disclosed": {}
+            }
+          }
+        },
+        {
+          "type": "values",
+          "ns": [],
+          "data": {
+            "messages": [
+              {
+                "content": "No inputs.",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "human",
+                "name": null,
+                "id": "mc:opening:1:1"
+              },
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {
+                  "normalized_finish_reason": "tool_calls"
+                },
+                "type": "ai",
+                "name": "scan",
+                "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                "tool_calls": [
+                  {
+                    "name": "mcp__lookup__lookup",
+                    "args": {
+                      "query": "L-42"
+                    },
+                    "id": "call_1_0",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": {
+                  "input_tokens": 0,
+                  "output_tokens": 0,
+                  "total_tokens": 0
+                }
+              },
+              {
+                "content": "fixture: L-42",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "tool",
+                "name": "mcp__lookup__lookup",
+                "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                "tool_call_id": "call_1_0",
+                "artifact": null,
+                "status": "success"
+              },
+              {
+                "content": "complete",
+                "additional_kwargs": {},
+                "response_metadata": {
+                  "normalized_finish_reason": "stop"
+                },
+                "type": "ai",
+                "name": "scan",
+                "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": {
+                  "input_tokens": 0,
+                  "output_tokens": 0,
+                  "total_tokens": 0
+                }
+              }
+            ],
+            "files": {
+              "/skills/observe/SKILL.md": {
+                "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                "encoding": "utf-8"
+              }
+            },
+            "pinned_skills": [],
+            "skills_metadata": [
+              {
+                "name": "observe",
+                "description": "Probe skill",
+                "path": "/skills/observe/SKILL.md",
+                "metadata": {},
+                "license": null,
+                "compatibility": null,
+                "allowed_tools": []
+              }
+            ],
+            "skills_load_errors": [],
+            "_skill_tools_disclosed": {}
+          },
+          "interrupts": []
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-680e-657c-800d-1c340661eb3a"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-67fe-6331-800c-bc7443dcbf7f"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                },
+                {
+                  "content": "complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "stop"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 13,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  4,
+                  15
+                ],
+                "files": [
+                  1,
+                  15
+                ]
+              }
+            },
+            "next": [
+              "RecorderMiddleware.after_model"
+            ],
+            "tasks": [
+              {
+                "id": "33a6a557-a360-767f-6769-dfb963798beb",
+                "name": "RecorderMiddleware.after_model",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "RecorderMiddleware.after_model": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-6811-6112-800e-91f6a554886e"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-680e-657c-800d-1c340661eb3a"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                },
+                {
+                  "content": "complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "stop"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 14,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  4,
+                  16
+                ],
+                "files": [
+                  1,
+                  16
+                ]
+              }
+            },
+            "next": [
+              "_ParentNotifierMiddleware.after_agent"
+            ],
+            "tasks": [
+              {
+                "id": "54479200-db67-8b54-51f4-50006438973b",
+                "name": "_ParentNotifierMiddleware.after_agent",
+                "interrupts": [],
+                "state": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "updates",
+          "ns": [],
+          "data": {
+            "_ParentNotifierMiddleware.after_agent": null
+          }
+        },
+        {
+          "type": "checkpoints",
+          "ns": [],
+          "data": {
+            "config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-6813-662a-800f-8a90a86f6fb5"
+              }
+            },
+            "parent_config": {
+              "configurable": {
+                "checkpoint_ns": "",
+                "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+                "checkpoint_id": "1f1f2731-6811-6112-800e-91f6a554886e"
+              }
+            },
+            "values": {
+              "messages": [
+                {
+                  "content": "No inputs.",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "human",
+                  "name": null,
+                  "id": "mc:opening:1:1"
+                },
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "tool_calls"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+                  "tool_calls": [
+                    {
+                      "name": "mcp__lookup__lookup",
+                      "args": {
+                        "query": "L-42"
+                      },
+                      "id": "call_1_0",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                },
+                {
+                  "content": "fixture: L-42",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "tool",
+                  "name": "mcp__lookup__lookup",
+                  "id": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0",
+                  "tool_call_id": "call_1_0",
+                  "artifact": null,
+                  "status": "success"
+                },
+                {
+                  "content": "complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {
+                    "normalized_finish_reason": "stop"
+                  },
+                  "type": "ai",
+                  "name": "scan",
+                  "id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0
+                  }
+                }
+              ],
+              "files": {
+                "/skills/observe/SKILL.md": {
+                  "content": "---\nname: observe\ndescription: Probe skill\n---\nUse source L-42.",
+                  "encoding": "utf-8"
+                }
+              },
+              "pinned_skills": [],
+              "skills_metadata": [
+                {
+                  "name": "observe",
+                  "description": "Probe skill",
+                  "path": "/skills/observe/SKILL.md",
+                  "metadata": {},
+                  "license": null,
+                  "compatibility": null,
+                  "allowed_tools": []
+                }
+              ],
+              "skills_load_errors": [],
+              "_skill_tools_disclosed": {}
+            },
+            "metadata": {
+              "source": "loop",
+              "step": 15,
+              "parents": {},
+              "counters_since_delta_snapshot": {
+                "messages": [
+                  4,
+                  17
+                ],
+                "files": [
+                  1,
+                  17
+                ]
+              }
+            },
+            "next": [],
+            "tasks": []
+          }
+        }
+      ],
+      "entries": [
+        {
+          "op": "open",
+          "kind": "message",
+          "key": "message:mc:opening:1:1",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.744408+00:00",
+          "actor": {
+            "kind": "engine",
+            "ref": null
+          },
+          "facts": {
+            "message_id": "mc:opening:1:1",
+            "role": "system"
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "message:mc:opening:1:1",
+          "kind": "message",
+          "facts": {
+            "chars": 10
+          },
+          "body": {
+            "hash": "sha256:d4c7a8cde10bf6f2f8f87d29fef63591c7d074d71e005c37152afa80b671e226",
+            "size": 10,
+            "media_type": "text/plain",
+            "inline": null,
+            "excerpt": null,
+            "not_kept": false
+          },
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-679f-6901-bfff-061fe4cbe70b",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.745292+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-679f-6901-bfff-061fe4cbe70b"
+            },
+            "step": -1,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-679f-6901-bfff-061fe4cbe70b",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67a1-657a-8000-0fb7a86e0f1d",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.745950+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67a1-657a-8000-0fb7a86e0f1d"
+            },
+            "step": 0,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67a1-657a-8000-0fb7a86e0f1d",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67a3-64e7-8001-87eb8e6310f7",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.746716+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67a3-64e7-8001-87eb8e6310f7"
+            },
+            "step": 1,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67a3-64e7-8001-87eb8e6310f7",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67a4-6fbd-8002-1c1a3332e8f4",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.747414+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67a4-6fbd-8002-1c1a3332e8f4"
+            },
+            "step": 2,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67a4-6fbd-8002-1c1a3332e8f4",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67a9-6143-8003-b94dd8be4c55",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.749171+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67a9-6143-8003-b94dd8be4c55"
+            },
+            "step": 3,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67a9-6143-8003-b94dd8be4c55",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67ab-614c-8004-4b2896f199d8",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.749908+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67ab-614c-8004-4b2896f199d8"
+            },
+            "step": 4,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67ab-614c-8004-4b2896f199d8",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67ad-61d1-8005-11e3897496a5",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.750863+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67ad-61d1-8005-11e3897496a5"
+            },
+            "step": 5,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67ad-61d1-8005-11e3897496a5",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67af-6488-8006-3d4ea9b2adf3",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.751723+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67af-6488-8006-3d4ea9b2adf3"
+            },
+            "step": 6,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67af-6488-8006-3d4ea9b2adf3",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "model_call",
+          "key": "model_call:1//7/0",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.753911+00:00",
+          "actor": {
+            "kind": "agent",
+            "ref": null
+          },
+          "facts": {
+            "namespace": "",
+            "step": 7,
+            "ordinal": 0,
+            "model": "model:default@1",
+            "tools_hash": "sha256:9017584f38aa9cd2797ffee74fe26530da6827943d137a4950ee2d9a32fed1d9",
+            "history_count": 1,
+            "history_last": "mc:opening:1:1"
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "open",
+          "kind": "tool_call",
+          "key": "tool_call:call_1_0",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.756233+00:00",
+          "actor": {
+            "kind": "agent",
+            "ref": null
+          },
+          "facts": {
+            "call_id": "call_1_0",
+            "tool": "mcp__lookup__lookup"
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "open",
+          "kind": "message",
+          "key": "message:mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.756288+00:00",
+          "actor": {
+            "kind": "agent",
+            "ref": null
+          },
+          "facts": {
+            "message_id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+            "role": "agent"
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "open",
+          "kind": "hook_ran",
+          "key": "hook_ran:1%2F%2F7%2F0/after_model/hook:after-model@1/0",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.757268+00:00",
+          "actor": {
+            "kind": "hook",
+            "ref": "hook:after-model@1"
+          },
+          "facts": {
+            "scope": "1//7/0",
+            "index": 0,
+            "event": "after_model",
+            "hook": "hook:after-model@1",
+            "outcome": "observed",
+            "subject": "model:default@1",
+            "reason": null
+          },
+          "body": {
+            "hash": "sha256:1510fc60ef116c399def08435dabb6b5cb03cfad053e97c7f88a762dbdde06ee",
+            "size": 28,
+            "media_type": "application/json",
+            "inline": "eyJhZnRlciI6bnVsbCwiYmVmb3JlIjpudWxsfQ==",
+            "excerpt": "{\"after\":null,\"before\":null}",
+            "not_kept": false
+          },
+          "uses": [
+            {
+              "ref": "hook:after-model@1",
+              "hash": "sha256:90ed69662032a463a3634885e01ffbec624a4c7124143d3bff09b610542226a6"
+            }
+          ],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "hook_ran:1%2F%2F7%2F0/after_model/hook:after-model@1/0",
+          "kind": "hook_ran",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "close",
+          "key": "model_call:1//7/0",
+          "kind": "model_call",
+          "facts": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0,
+            "tokens_by_source": {
+              "model": 0
+            },
+            "finish_reason": "tool_calls",
+            "duration_ms": 3
+          },
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "close",
+          "key": "message:mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:1",
+          "kind": "message",
+          "facts": {
+            "chars": 0
+          },
+          "body": {
+            "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "size": 0,
+            "media_type": "text/plain",
+            "inline": "",
+            "excerpt": "",
+            "not_kept": false
+          },
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67c2-6224-8007-e12cb0034f4f",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.759482+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67c2-6224-8007-e12cb0034f4f"
+            },
+            "step": 7,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67c2-6224-8007-e12cb0034f4f",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67c4-6876-8008-8ccb8fb1b764",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.760348+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67c4-6876-8008-8ccb8fb1b764"
+            },
+            "step": 8,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67c4-6876-8008-8ccb8fb1b764",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "close",
+          "key": "tool_call:call_1_0",
+          "kind": "tool_call",
+          "facts": {
+            "status": "ok",
+            "duration_ms": 24
+          },
+          "body": {
+            "hash": "sha256:b7c96acfed1758729846b513cfd14b6c42cd26f396e29803c0562504981adada",
+            "size": 55,
+            "media_type": "application/json",
+            "inline": "eyJhcmd1bWVudHMiOnsicXVlcnkiOiJMLTQyIn0sInJlc3VsdCI6ImZpeHR1cmU6IEwtNDIifQ==",
+            "excerpt": "{\"arguments\":{\"query\":\"L-42\"},\"result\":\"fixture: L-42\"}",
+            "not_kept": false
+          },
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67f8-60c0-8009-b5be9e31e01d",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.781597+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67f8-60c0-8009-b5be9e31e01d"
+            },
+            "step": 9,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67f8-60c0-8009-b5be9e31e01d",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67fa-65d6-800a-ee5dcf363505",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.782425+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67fa-65d6-800a-ee5dcf363505"
+            },
+            "step": 10,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67fa-65d6-800a-ee5dcf363505",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67fc-6624-800b-d30c34790412",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.783229+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67fc-6624-800b-d30c34790412"
+            },
+            "step": 11,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67fc-6624-800b-d30c34790412",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-67fe-6331-800c-bc7443dcbf7f",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.783995+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-67fe-6331-800c-bc7443dcbf7f"
+            },
+            "step": 12,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-67fe-6331-800c-bc7443dcbf7f",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "model_call",
+          "key": "model_call:1//13/0",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.785218+00:00",
+          "actor": {
+            "kind": "agent",
+            "ref": null
+          },
+          "facts": {
+            "namespace": "",
+            "step": 13,
+            "ordinal": 0,
+            "model": "model:default@1",
+            "tools_hash": "sha256:9017584f38aa9cd2797ffee74fe26530da6827943d137a4950ee2d9a32fed1d9",
+            "history_count": 3,
+            "history_last": "c037e4f1-eb58-4d13-b2b4-2ac96e5dcdc0"
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "open",
+          "kind": "message",
+          "key": "message:mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.787428+00:00",
+          "actor": {
+            "kind": "agent",
+            "ref": null
+          },
+          "facts": {
+            "message_id": "mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+            "role": "agent"
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "open",
+          "kind": "hook_ran",
+          "key": "hook_ran:1%2F%2F13%2F0/after_model/hook:after-model@1/0",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.788479+00:00",
+          "actor": {
+            "kind": "hook",
+            "ref": "hook:after-model@1"
+          },
+          "facts": {
+            "scope": "1//13/0",
+            "index": 0,
+            "event": "after_model",
+            "hook": "hook:after-model@1",
+            "outcome": "observed",
+            "subject": "model:default@1",
+            "reason": null
+          },
+          "body": {
+            "hash": "sha256:1510fc60ef116c399def08435dabb6b5cb03cfad053e97c7f88a762dbdde06ee",
+            "size": 28,
+            "media_type": "application/json",
+            "inline": "eyJhZnRlciI6bnVsbCwiYmVmb3JlIjpudWxsfQ==",
+            "excerpt": "{\"after\":null,\"before\":null}",
+            "not_kept": false
+          },
+          "uses": [
+            {
+              "ref": "hook:after-model@1",
+              "hash": "sha256:90ed69662032a463a3634885e01ffbec624a4c7124143d3bff09b610542226a6"
+            }
+          ],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "hook_ran:1%2F%2F13%2F0/after_model/hook:after-model@1/0",
+          "kind": "hook_ran",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "close",
+          "key": "model_call:1//13/0",
+          "kind": "model_call",
+          "facts": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0,
+            "tokens_by_source": {
+              "model": 0
+            },
+            "finish_reason": "stop",
+            "duration_ms": 3
+          },
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "turn_ended",
+          "key": "turn_ended:1//13",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.789025+00:00",
+          "actor": {
+            "kind": "agent",
+            "ref": null
+          },
+          "facts": {
+            "namespace": "",
+            "step": 13,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "reasoning_tokens": 0
+            }
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "turn_ended:1//13",
+          "kind": "turn_ended",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "close",
+          "key": "message:mc:reply:6fdeda62-9bf8-5836-8c19-36cb5790d0cc:2",
+          "kind": "message",
+          "facts": {
+            "chars": 8
+          },
+          "body": {
+            "hash": "sha256:eebbf6457e46a7f63acdf9b97390f790ba443d60cfa44b607da7e5c40aa1cc1d",
+            "size": 8,
+            "media_type": "text/plain",
+            "inline": "Y29tcGxldGU=",
+            "excerpt": "complete",
+            "not_kept": false
+          },
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-680e-657c-800d-1c340661eb3a",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.790757+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-680e-657c-800d-1c340661eb3a"
+            },
+            "step": 13,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-680e-657c-800d-1c340661eb3a",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-6811-6112-800e-91f6a554886e",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.791791+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-6811-6112-800e-91f6a554886e"
+            },
+            "step": 14,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-6811-6112-800e-91f6a554886e",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        },
+        {
+          "op": "open",
+          "kind": "point",
+          "key": "point:/1f1f2731-6813-662a-800f-8a90a86f6fb5",
+          "version": 1,
+          "time": "2026-12-07T19:19:13.792697+00:00",
+          "actor": {
+            "kind": "provider",
+            "ref": "provider:deep_agents"
+          },
+          "facts": {
+            "kind": "provider_checkpoint",
+            "handle": {
+              "thread_id": "6fdeda62-9bf8-5836-8c19-36cb5790d0cc",
+              "checkpoint_ns": "",
+              "checkpoint_id": "1f1f2731-6813-662a-800f-8a90a86f6fb5"
+            },
+            "step": 15,
+            "snapshot": null
+          },
+          "body": null,
+          "uses": [],
+          "after_point": null,
+          "cause": null,
+          "trust": "inside",
+          "level": null,
+          "level_note": null,
+          "terms": null,
+          "filled_in": false,
+          "data_class": null
+        },
+        {
+          "op": "close",
+          "key": "point:/1f1f2731-6813-662a-800f-8a90a86f6fb5",
+          "kind": "point",
+          "facts": {},
+          "body": null,
+          "trust": null,
+          "terms": null,
+          "reopened": null
+        }
+      ],
+      "remote_calls": [
+        [
+          "lookup",
+          {
+            "query": "L-42"
+          }
+        ]
+      ]
+    }
+  }
+}

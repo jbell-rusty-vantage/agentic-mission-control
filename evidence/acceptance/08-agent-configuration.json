@@ -1,7 +1,7 @@
 {
   "key": "08-agent-configuration",
-  "commit": "fd28ba1493724b8b011d1ee7984afd13a70312e8",
-  "at": "2026-12-07T18:38:33Z",
+  "commit": "f07a24c92c6a53505498f0e373ff77a88e135156",
+  "at": "2026-12-07T19:26:29Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
@@ -9,8 +9,10 @@
     "temporal_server": "1.31.0",
     "contract": "1.1.1",
     "providers": {
+      "anthropic": "0.120.2",
       "deepagents": "0.7.43",
       "langchain": "1.5.2",
+      "langchain-anthropic": "1.7.13",
       "langchain-core": "1.8.5",
       "langchain-openai": "1.8.5",
       "langgraph": "1.2.24"
@@ -20,47 +22,47 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 101.87
+      "seconds": 116.481
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 30.747
+      "seconds": 32.779
     },
     {
       "id": "AC-3",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 261.807
     },
     {
       "id": "AC-4",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 67.759
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 56.68
+      "seconds": 43.863
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 35.941
+      "seconds": 20.614
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 44.375
+      "seconds": 64.569
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 0.928
+      "seconds": 2.164
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 25.278
+      "seconds": 40.965
     },
     {
       "id": "AC-10",

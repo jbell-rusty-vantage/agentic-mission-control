@@ -93,3 +93,50 @@ def test_work_startup_rejects_factory_that_permits_scripted_in_production(monkey
         model_factory.scripted_model_check(True)
     faulty_factory.assert_called_once_with(SELF_TEST_BODY, "default", True)
     assert refused.value.code == "SCRIPTED_MODEL_REFUSED"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reverse", [False, True])
+async def test_sealed_vendors_are_distinct_and_ignore_ambient_headers(monkeypatch, reverse):
+    import httpx
+
+    monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "X-Ambient: marker")
+    monkeypatch.setattr(
+        model_factory_module,
+        "SETTINGS",
+        ModelSettings(openai_api_key="test", anthropic_api_key="test"),
+    )
+    cache = {}
+    bodies = [
+        {"kind": "vendor", "vendor": "anthropic", "model": "m"},
+        {"kind": "vendor", "vendor": "openai", "model": "anthropic|m"},
+    ]
+    sample = case([])
+    sample.adapter._vendor_models = cache
+    models = {
+        body["vendor"]: model_factory_module.model_factory(body, "scan", True, vendor_models=cache)
+        for body in (reversed(bodies) if reverse else bodies)
+    }
+    assert isinstance(models["anthropic"], model_factory_module.AnthropicModel)
+    assert isinstance(models["openai"], model_factory_module.VendorModel)
+    requests = []
+
+    def reply(transport, request):
+        requests.append(request)
+        return httpx.Response(200, json={"data": [], "has_more": False})
+
+    async def async_reply(transport, request):
+        return reply(transport, request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", reply)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", async_reply)
+    try:
+        models["anthropic"]._client.models.list()
+        await models["anthropic"]._async_client.models.list()
+        assert len(requests) == 2
+        assert all(
+            "X-Ambient" not in req.headers and req.headers["x-api-key"] == "test"
+            for req in requests
+        )
+    finally:
+        await sample.adapter.aclose()

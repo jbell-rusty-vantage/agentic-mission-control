@@ -1,0 +1,28 @@
+{
+  "case_set": "tests/conformance/deep_agents/hook_at_before_file_edit",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "hook_at_before_file_edit",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "observe",
+      "input_hash": "sha256:898371ca9447ad1647774c7c429092bb9cc686779132f584b9ae9e6619dbbcef",
+      "outcome": "passed"
+    },
+    {
+      "name": "rewrite",
+      "input_hash": "sha256:db2b25e687a7a11b464451bffcd26337f949c34826a1cef481761827423d97a9",
+      "outcome": "passed"
+    },
+    {
+      "name": "refuse",
+      "input_hash": "sha256:cdd6e8ed365d65a3b6b0c077a3e0e5a2c12c57dfd0dd00a3d9e8e67c8eeb4f28",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:b8dcca0113650cd8cea058e35d6bf05b47b96b818ecd6b672bade838412485c8"
+  },
+  "ran_at": "2026-12-07T19:19:16.008776+00:00"
+}

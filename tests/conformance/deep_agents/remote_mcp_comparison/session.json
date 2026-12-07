@@ -1,0 +1,246 @@
+{
+  "cell": "remote_mcp_comparison",
+  "pin": "0.7.43",
+  "sessions": {
+    "identical": {
+      "inputs": {
+        "switch": "identical",
+        "sealed": {
+          "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+          "tools": [
+            {
+              "description": "Look up a fixture query.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "lookupArguments"
+              },
+              "name": "lookup"
+            }
+          ]
+        }
+      },
+      "served": {
+        "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+        "tools": [
+          {
+            "description": "Look up a fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookupArguments"
+            },
+            "name": "lookup"
+          }
+        ]
+      },
+      "sealed": {
+        "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+        "tools": [
+          {
+            "description": "Look up a fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookupArguments"
+            },
+            "name": "lookup"
+          }
+        ]
+      }
+    },
+    "added": {
+      "inputs": {
+        "switch": "added",
+        "sealed": {
+          "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+          "tools": [
+            {
+              "description": "Look up a fixture query.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "lookupArguments"
+              },
+              "name": "lookup"
+            }
+          ]
+        }
+      },
+      "served": {
+        "hash": "sha256:3ef508acea48d30176f40f1f1ef45f977921e33e22f9ebf2de46b814d6271534",
+        "tools": [
+          {
+            "description": "Look up a fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookupArguments"
+            },
+            "name": "lookup"
+          },
+          {
+            "description": "Look up another fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookup_moreArguments"
+            },
+            "name": "lookup_more"
+          }
+        ]
+      },
+      "sealed": {
+        "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+        "tools": [
+          {
+            "description": "Look up a fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookupArguments"
+            },
+            "name": "lookup"
+          }
+        ]
+      },
+      "refusal": {
+        "code": "REMOTE_DEFINITIONS_CHANGED",
+        "reason": "added",
+        "uses": [
+          {
+            "ref": "mcp_server:lookup@1",
+            "hash": "sha256:38c0e144c051f35df06848859dabfca2570bc653ae7689fd5727e5d7ac703e84"
+          }
+        ]
+      }
+    },
+    "restored": {
+      "inputs": {
+        "switch": "restored",
+        "sealed": {
+          "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+          "tools": [
+            {
+              "description": "Look up a fixture query.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "lookupArguments"
+              },
+              "name": "lookup"
+            }
+          ]
+        }
+      },
+      "served": {
+        "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+        "tools": [
+          {
+            "description": "Look up a fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookupArguments"
+            },
+            "name": "lookup"
+          }
+        ]
+      },
+      "sealed": {
+        "hash": "sha256:c03591b77b31afc92df6976fff8bcdffb02d39c7fd6a317801b756a7746efbed",
+        "tools": [
+          {
+            "description": "Look up a fixture query.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "lookupArguments"
+            },
+            "name": "lookup"
+          }
+        ]
+      }
+    }
+  }
+}

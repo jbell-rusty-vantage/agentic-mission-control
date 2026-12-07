@@ -1,0 +1,23 @@
+{
+  "case_set": "tests/conformance/deep_agents/hook_fail_closed",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "hook_fail_closed",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "raises",
+      "input_hash": "sha256:29e0f38748058be1fe0e6fadfc04d3a513b3dfcc3f10d3f473ec19849467fc21",
+      "outcome": "passed"
+    },
+    {
+      "name": "timeout",
+      "input_hash": "sha256:713a3c0b2ec3e6b9887f5c3cb50a96f87070785f00e8aa7237c0cd01036f5909",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:39620b8802e1b0b2a24bd7e0a8439f732ffabf74fed4333c073fd0e8ae6989d4"
+  },
+  "ran_at": "2026-12-07T19:19:18.399008+00:00"
+}

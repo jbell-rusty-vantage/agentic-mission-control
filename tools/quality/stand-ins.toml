@@ -274,10 +274,3 @@ path = "src/mission_control/adapters/providers/deep_agents/model_factory.py"
 stands_in_for = "10's resolution of keys"
 specification = "06-provider-port-and-deep-agents-adapter"
 ends_at_step = 3
-
-[[standin]]
-name = "MCB-24 test provider table"
-path = "tests/acceptance/data/08_agent_configuration/provider_table/providers/deep_agents.yaml"
-stands_in_for = "The six MCB-25 qualified cells used to exercise checking and sealing before worker qualification"
-specification = "08-agent-configuration"
-ends_at_step = 3

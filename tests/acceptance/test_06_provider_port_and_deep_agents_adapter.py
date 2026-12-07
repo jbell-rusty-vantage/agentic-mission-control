@@ -7,6 +7,7 @@ from pathlib import Path
 from time import sleep
 from uuid import UUID
 
+import pytest
 import yaml
 from tests.acceptance import provider_walks
 from tests.acceptance.engine_walk import completed_f0
@@ -16,6 +17,7 @@ from tests.acceptance.test_03_manifest_and_compiler import FIXTURES
 from tests.conformance.deep_agents.adapter.sdk_cases import verify_sdk_cases
 from tests.conformance.deep_agents.case_sets import run_case
 from tests.conformance.deep_agents.checkpoint_cases import checkpoint_groups
+from tests.conformance.deep_agents.configured_cells import CELLS, qualify
 from tests.conformance.deep_agents.crash_cells import verify_crash_cells
 from tests.conformance.deep_agents.drive_kinds import verify_drive_kinds
 from tests.conformance.deep_agents.environment_case import verify_environment
@@ -154,3 +156,8 @@ def test_ac_7_injected_tool_close_loss():
     from tests.conformance.deep_agents.adapter.injected_tool_close_loss.suite import verify
 
     verify()
+
+
+@pytest.mark.parametrize("cell", CELLS)
+def test_ac_7_configured_worker_cells(cell):
+    asyncio.run(qualify(only=cell))

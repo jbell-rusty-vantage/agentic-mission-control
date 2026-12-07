@@ -1,0 +1,10 @@
+{
+  "run_id": "4318c932-d7ff-51c9-9fab-ecc3bc4e391b",
+  "approval_id": "41d173cb-1462-5d06-b4a2-07887e30d2a8",
+  "configuration_hash": "sha256:028ca2ceddadcc71a4c40f625001b14e8d13cbde07c3766f0c81ecd8b4f29397",
+  "plan_hash": "sha256:c97208ba17d77b16107183536d28a61dd84c65b69bd9e2075247e5ce7ec7f81f",
+  "decision_source": "Owner response to the run-specific approval question in this chat",
+  "answer": "Approve and start this run",
+  "expected_external_spend_usd": 0,
+  "authorized_fixture_ceiling_usd": 2
+}

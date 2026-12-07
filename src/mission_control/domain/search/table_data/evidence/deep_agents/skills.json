@@ -1,0 +1,18 @@
+{
+  "case_set": "tests/conformance/deep_agents/skills",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "skills",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "sealed_skill_read",
+      "input_hash": "sha256:9abf4f44f8471207f7407c9b43f965a85a99338209863ce2737511d60284aa21",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:19f92a44769e636b2ce32d5594d1ba1e6a224286f885c736b29506c08db95443"
+  },
+  "ran_at": "2026-12-07T19:19:16.576038+00:00"
+}

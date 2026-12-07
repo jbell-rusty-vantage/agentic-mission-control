@@ -1,0 +1,14 @@
+ref: agent_profile:release-indexed@1
+body:
+  instructions:
+  - instruction_part:source-evidence@1
+  settings:
+    model: model:release-gateway@1
+    capabilities:
+    - skill:release-search@1
+    - mcp_server:release-search@1
+    - mcp_server:release-corrections@1
+    hooks:
+    - use: hook:protect-releases@1
+      'on': before_file_edit
+      match: /sources/*

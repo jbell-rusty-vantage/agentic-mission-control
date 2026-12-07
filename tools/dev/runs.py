@@ -349,6 +349,7 @@ def record(
                 "kind": row["kind"],
                 "state": row["state"],
                 "facts": row["facts"],
+                "uses": row.get("uses", []),
                 "body": None
                 if body is None
                 else {k: body.get(k) for k in ("state", "hash", "size")},

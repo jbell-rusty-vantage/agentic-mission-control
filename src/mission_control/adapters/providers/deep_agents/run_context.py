@@ -18,6 +18,7 @@ class RunContext:
     custody: BlobBytes
     control: RunControl
     cfg: WorkerConfiguration
+    first_input: bool = False
     end: SessionEnd = "complete"
     window: dict[str, str] | None = None
 

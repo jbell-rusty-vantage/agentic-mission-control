@@ -1,0 +1,18 @@
+{
+  "case_set": "tests/conformance/deep_agents/hook_at_after_model",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "hook_at_after_model",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "observe",
+      "input_hash": "sha256:2ed3aabb44deaba1bd174a6771225781be33c106052a787ef3559b71be258af5",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:becd5effde8a247d952e523907acbeabf9f68b1608413e020ce41a4e218526a7"
+  },
+  "ran_at": "2026-12-07T19:19:13.810516+00:00"
+}

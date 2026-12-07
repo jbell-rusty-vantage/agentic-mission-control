@@ -1,0 +1,9 @@
+{
+  "body": {
+    "kind": "gateway",
+    "model": "fixture-model",
+    "base_url": "https://fixture.invalid/v1"
+  },
+  "vendor_name": "fixture-model",
+  "base_url": "https://fixture.invalid/v1/"
+}

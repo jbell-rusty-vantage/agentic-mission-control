@@ -455,7 +455,7 @@ Prepare, deliver, drive and close one recorded agent session through the provide
 
 - Specification: `06-provider-port-and-deep-agents-adapter`
 - Layer: application
-- Paths: `src/mission_control/application/engine/session_activities.py`, `src/mission_control/application/engine/session_collaborators.py`
+- Paths: `src/mission_control/application/engine/session_activities.py`, `src/mission_control/application/engine/session_collaborators.py`, `src/mission_control/application/engine/session_definitions.py`
 - Tests: `tests/conformance/deep_agents/`, `tests/conformance/providers/test_scripted_submission.py`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
 - Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
 

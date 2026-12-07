@@ -1,0 +1,23 @@
+{
+  "case_set": "tests/conformance/deep_agents/hook_sources_shut",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "hook_sources_shut",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "ambient_profile",
+      "input_hash": "sha256:c168e7701043da73a9d91e77a43d0688f2fb6b0a608cf50e67ad70d541aaa821",
+      "outcome": "passed"
+    },
+    {
+      "name": "sealed_hooks",
+      "input_hash": "sha256:823c05fec267a650da33de34079d23e9c41f05ba499e0de4fec3cfe79e1d098e",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "recording": "sha256:4dfa65dcc66f94af3a642627881571d35ae562516d3881b1b62892397013d3ce"
+  },
+  "ran_at": "2026-12-07T19:19:17.052966+00:00"
+}

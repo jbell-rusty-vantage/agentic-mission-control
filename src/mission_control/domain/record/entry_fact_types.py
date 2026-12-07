@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import math
 import re
+from typing import get_args
 
+from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS, HookOutcome
 from mission_control.domain.record.entry_types import FactType
 from mission_control.domain.surface.edge_types import JsonValue
 
 _STRINGS = {
+    ("hook_ran", "event"): set(LIFECYCLE_EVENTS),
+    ("hook_ran", "outcome"): set(get_args(HookOutcome)),
     ("message", "role"): {"person", "agent", "system"},
     ("tool_call", "status"): {"ok", "error"},
     ("point", "kind"): {"turn_end", "tool_end", "subagent_end", "provider_checkpoint"},

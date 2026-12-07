@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.base import LangSmithParams
 from langchain_openai import ChatOpenAI
 from openai import AsyncOpenAI, OpenAI
@@ -24,6 +25,7 @@ class ModelSettings:
 
     openai_api_key: str | None = None
     hold_dir: str | None = None
+    anthropic_api_key: str | None = None
 
 
 SETTINGS = ModelSettings()
@@ -40,11 +42,20 @@ class VendorModel(ChatOpenAI):
         return {**super()._get_ls_params(stop=stop, **kwargs), "ls_provider": "mission_control"}
 
 
-def _vendor_model(name: str) -> VendorModel:
+class AnthropicModel(ChatAnthropic):
+    def _get_ls_params(self, stop: list[str] | None = None, **kwargs: Any) -> LangSmithParams:
+        return {**super()._get_ls_params(stop=stop, **kwargs), "ls_provider": "mission_control"}
+
+
+ConfiguredModel = VendorModel | AnthropicModel
+ModelCache = dict[tuple[str, str | None, str], ConfiguredModel]
+
+
+def _vendor_model(name: str, gateway: str | None = None) -> VendorModel:
     # Build both transports explicitly: SDK and LangChain defaults otherwise consult
     # environment-selected proxies, organizations, gateway headers and base URLs.
-    host = "https://api.openai.com/v1"
-    key = SETTINGS.openai_api_key
+    host = gateway or "https://api.openai.com/v1"
+    key = "gateway" if gateway else SETTINGS.openai_api_key
     if key is None:
         raise KeyError("OPENAI_API_KEY")  # as the environment's own lookup failed before 02, 7.2
     sync_transport = httpx.Client(trust_env=False)
@@ -99,20 +110,48 @@ def model_factory(
     stage: str,
     production: bool,
     *,
-    vendor_models: dict[str, VendorModel] | None = None,
-) -> VendorModel | ScriptedChatModel:
+    vendor_models: ModelCache | None = None,
+) -> ConfiguredModel | ScriptedChatModel:
     kind = body.get("kind")
     if ":" in str(body.get("model_name", body.get("model", ""))):
         raise ProviderRefused("PROVIDER_DRIFT", "model_name")
-    if kind == "vendor" and body.get("vendor") == "openai":
+    if kind == "vendor" and body.get("vendor") == "anthropic":
+        name = body.get("model")
+        if not isinstance(name, str):
+            raise ProviderRefused("SCRIPT_INVALID", "model")
+        if not SETTINGS.anthropic_api_key:
+            raise KeyError("ANTHROPIC_API_KEY")
+        cache_key: tuple[str, str | None, str] = ("anthropic", None, name)
+        if vendor_models is not None and cache_key in vendor_models:
+            return vendor_models[cache_key]
+        anthropic = AnthropicModel(
+            model=name,
+            api_key=SecretStr(SETTINGS.anthropic_api_key),
+            base_url="https://api.anthropic.com",
+            max_retries=0,
+            http_client=httpx.Client(trust_env=False),
+            http_async_client=httpx.AsyncClient(trust_env=False),
+        )
+        # The pinned SDK merges ANTHROPIC_CUSTOM_HEADERS even with explicit transports.
+        for client in (anthropic._client, anthropic._async_client):
+            client._custom_headers = {}
+        if vendor_models is not None:
+            vendor_models[cache_key] = anthropic
+        return anthropic
+    if kind == "gateway" or (kind == "vendor" and body.get("vendor") == "openai"):
+        gateway = body.get("base_url") if kind == "gateway" else None
+        if kind == "gateway" and (not isinstance(gateway, str) or not gateway):
+            raise ProviderRefused("SCRIPT_INVALID", "base_url")
+        endpoint = gateway if isinstance(gateway, str) else None
         name = body.get("model")
         if not isinstance(name, str):
             raise ProviderRefused("SCRIPT_INVALID", "model")
         if vendor_models is None:
-            return _vendor_model(name)
-        if name not in vendor_models:
-            vendor_models[name] = _vendor_model(name)
-        return vendor_models[name]
+            return _vendor_model(name, endpoint)
+        cache_key = ("gateway" if endpoint else "openai", endpoint, name)
+        if cache_key not in vendor_models:
+            vendor_models[cache_key] = _vendor_model(name, endpoint)
+        return vendor_models[cache_key]
     if kind != "scripted":
         raise ProviderRefused("MODEL_KIND_NOT_BUILT", str(kind))
     if production:

@@ -37,6 +37,8 @@ def test_case(path, monkeypatch):
                     model.model_name == case["vendor_name"]
                     and model._get_ls_params()["ls_provider"] == "mission_control"
                 )
+                if "base_url" in case:
+                    assert str(model.root_async_client.base_url) == case["base_url"]
             finally:
                 model.root_client.close()
                 asyncio.run(model.root_async_client.close())

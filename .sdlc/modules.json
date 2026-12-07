@@ -648,7 +648,8 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/engine/session_activities.py",
-      "src/mission_control/application/engine/session_collaborators.py"
+      "src/mission_control/application/engine/session_collaborators.py",
+      "src/mission_control/application/engine/session_definitions.py"
     ],
     "purpose": "Prepare, deliver, drive and close one recorded agent session through the provider port, with the five step 2 collaborators of the drive context",
     "tests": [
