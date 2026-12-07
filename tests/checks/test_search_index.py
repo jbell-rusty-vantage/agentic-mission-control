@@ -104,6 +104,7 @@ def make_tree(folder: Path, canon: bool = True) -> Path:
     write(tree / "docs" / "HANDOFF.md", HANDOFF)
     write(tree / "AGENTS.md", GUIDE)
     write(tree / "src" / "adapters" / "AGENTS.md", FOLDER_GUIDE)
+    write(tree / ".scratch" / "walk" / "clone" / "AGENTS.md", GUIDE)
     write(tree / "tests" / "fixtures" / "AGENTS.md", "# A fixture's guide, not read\n")
     if canon:
         write(tree / "canon" / "closed-sets.yaml", CLOSED_SETS)
@@ -148,7 +149,9 @@ def test_the_index_ranks_as_memory_does(search: Any, tmp_path: Path) -> None:
         "src/adapters/AGENTS.md",
         "canon/closed-sets.yaml#blob states",
     }
-    assert "tests/fixtures/AGENTS.md" not in {d.path for d in docs}
+    assert {"tests/fixtures/AGENTS.md", ".scratch/walk/clone/AGENTS.md"}.isdisjoint(
+        d.path for d in docs
+    )
     assert_same_both_ways(search, tree)
 
 

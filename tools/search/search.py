@@ -82,6 +82,7 @@ GUIDE_SKIP_NAMES = {
     "__pycache__",
     ".claude",
     ".generated",
+    ".scratch",
     "fixtures",
     "data",
     "enforcers",

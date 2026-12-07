@@ -2,9 +2,9 @@
 
 Run by `./dev accept 02-code-organization-and-build-protocol`. A walk that changes a file or makes a
 commit does it in a scratch clone of the head, after `./dev setup`, and never in the working clone
-(18.1); `DEV_LEDGER_DIR` and `DEV_SPECS_DIR` point at temporary folders, so that the hooks of the
-scratch clone write nothing into the real ledger. Only the criteria `tests/acceptance/built.toml`
-lists are walked; the others are `not_built` until the issue that closes them.
+(18.1). Scratch hooks use a private ledger and the standalone check corpus. The two walks that
+write specifications supply their own temporary specifications folder. The runner walks the criteria
+listed in `tests/acceptance/built.toml`.
 """
 
 from __future__ import annotations
@@ -128,11 +128,9 @@ def clone() -> Iterator[Clone]:
     folder = Path(tempfile.mkdtemp(prefix="accept-02-", dir=scratch_root))
     side = Path(tempfile.mkdtemp(prefix="accept-02-side-"))
     (side / "ledger").mkdir()
-    (side / "specs").mkdir()
-    env = {k: v for k, v in os.environ.items() if k not in {"VIRTUAL_ENV", "CI"}}
+    env = {k: v for k, v in os.environ.items() if k not in {"VIRTUAL_ENV", "CI", "DEV_SPECS_DIR"}}
     env |= {
         "DEV_LEDGER_DIR": str(side / "ledger"),
-        "DEV_SPECS_DIR": str(side / "specs"),
         "DEV_AGENT": "claude",
         "DEV_SECOND_PASS": "off",
         "GIT_AUTHOR_NAME": "acceptance walk",
@@ -477,12 +475,14 @@ def test_ac_5_the_contract_check_on_the_stack_and_on_each_planted_package() -> N
         assert broken.stdout == (package / "expected.txt").read_text(encoding="utf-8")
 
 
-def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(clone: Clone) -> None:
+def test_ac_6_generate_gives_the_same_bytes_twice_and_prove_passes(
+    clone: Clone, tmp_path: Path
+) -> None:
     """AC-6. Proves R-02-14, R-02-28; the order of schema.sql, steps 3 and 4 of the install, and
     rule 5 of the cut (SD-111)."""
-    env = clone.env | {"DEV_POSTGRES_URL": find_superuser_url(ROOT)}
+    env = clone.env | {"DEV_POSTGRES_URL": find_superuser_url(ROOT), "DEV_SPECS_DIR": str(tmp_path)}
     package = clone.path / PACKAGE
-    write_cut_specifications(Path(env["DEV_SPECS_DIR"]), package)
+    write_cut_specifications(tmp_path, package)
 
     # Steps 1 and 2: generate twice on unchanged sources; the same bytes, and the committed ones.
     first = run_tool("generate", env=env, cwd=clone.path)
@@ -1096,13 +1096,6 @@ BASELINE = "tools/quality/directives-baseline.json"
 WAIVER = "FV-D1"  # a decision id of the form A7 asks; the walk's, in a scratch clone only
 
 
-def write_docs(clone: Clone) -> subprocess.CompletedProcess[str]:
-    """`./dev docs` in the clone without `DEV_SPECS_DIR`: the fixture's specifications folder is
-    empty, and with it set `./dev docs` checks the provenance page's ids against it (00, A4)."""
-    env = {k: v for k, v in clone.env.items() if k != "DEV_SPECS_DIR"}
-    return run_dev("docs", env=env, cwd=clone.path)
-
-
 def choose_touched(clone: Clone) -> tuple[dict[str, object], str]:
     """An unenforced row, and a tracked file only that row of all the unenforced ones governs, by
     the rule's own reading of 5.1's globs (`directives.glob_to_regex`)."""
@@ -1155,7 +1148,7 @@ def test_ac_9_a_change_touches_the_paths_of_an_unenforced_directive(clone: Clone
         baseline = json.loads((clone.path / BASELINE).read_text(encoding="utf-8"))
         lowered = json.dumps({"unenforced": baseline["unenforced"] - 1}) + "\n"
         (clone.path / BASELINE).write_text(lowered, encoding="utf-8", newline="\n")
-        written = write_docs(clone)
+        written = clone.dev("docs")
         assert written.returncode == 0, written.stdout + written.stderr
         clone.run_git("add", DIRECTIVES, BASELINE, "AGENTS.md")
         message = f"walk: waive {row['id']}\n\nRefs: MCB-6\n"
@@ -1230,7 +1223,7 @@ def test_ac_10_a_home_without_its_entry_and_a_code_map_left_stale(clone: Clone) 
         assert stale.stdout.splitlines() == [map_line], stale.stdout
 
         # Step 3: `./dev docs`, then the check passes.
-        written = write_docs(clone)
+        written = clone.dev("docs")
         assert written.returncode == 0, written.stdout + written.stderr
         fresh = clone.dev("docs", "--check")
         assert fresh.returncode == 0, fresh.stdout + fresh.stderr
@@ -1272,10 +1265,11 @@ def write_walk_workspace(specs: Path) -> str:
     return text
 
 
-def test_ac_11_dev_review_writes_the_three_briefs(clone: Clone) -> None:
+def test_ac_11_dev_review_writes_the_three_briefs(clone: Clone, tmp_path: Path) -> None:
     """AC-11. `./dev review` writes the three briefs. Proves R-02-42, R-02-54, R-02-56; the briefs
     of R-02-41."""
-    specs, ledger = Path(clone.env["DEV_SPECS_DIR"]), Path(clone.env["DEV_LEDGER_DIR"])
+    specs, ledger = tmp_path, Path(clone.env["DEV_LEDGER_DIR"])
+    clone.env["DEV_SPECS_DIR"] = str(specs)
     issue_text = write_walk_workspace(specs)
     commits = []
     try:
