@@ -1,13 +1,13 @@
 {
   "key": "08-agent-configuration",
-  "commit": "0e17b9d3757c62af0bfbd65fceb8c5af41c90456",
-  "at": "2026-12-07T04:25:09Z",
+  "commit": "a4c4891f7432a95f3bbc8ce9ed79f80841c1c096",
+  "at": "2026-12-07T05:19:26Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
     "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
     "temporal_server": "1.31.0",
-    "contract": "1.1.0",
+    "contract": "1.1.1",
     "providers": {
       "deepagents": "0.7.43",
       "langchain": "1.5.2",
@@ -20,12 +20,12 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 108.555
+      "seconds": 93.841
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 32.282
+      "seconds": 28.011
     },
     {
       "id": "AC-3",
@@ -50,17 +50,17 @@
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 45.418
+      "seconds": 41.124
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 1.405
+      "seconds": 1.191
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 20.731
+      "seconds": 25.006
     },
     {
       "id": "AC-10",

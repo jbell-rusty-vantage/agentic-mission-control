@@ -46,6 +46,34 @@ $run = '../../.ledger/codex/build/MCB-23/disposable.ps1'
 Local cut 1.1.1 handles both unique indexes. Forty concurrent two-connection trials verified one creation
 and one repeat in each trial. The catalog SQL walk also covers rollback and generation changes.
 
+**Implementation and checks.** [Runtime 0879b2b8](https://github.com/jbell-rusty-vantage/agentic-mission-control/commit/0879b2b82915b6e8ca04fce8957fdfd315797b58)
+uses the source canon at [ebccead9](https://github.com/jbell-rusty-vantage/ai-eng-mc-ks-specifications/commit/ebccead944dd255945c60f33599b32f10d0cf4a3).
+The runtime requires local contract 1.1.1. The full offline check passed against the pre-issue base.
+[Review follow-up a4c4891f](https://github.com/jbell-rusty-vantage/agentic-mission-control/commit/a4c4891f7432a95f3bbc8ce9ed79f80841c1c096)
+checks all 2,001 returned provider versions, rejects a generation change between batches and
+verifies the structured refusal for both nested skill decoder failures.
+
+The three independent reviews closed nine findings. The SQL walk reopens the replacement bytes and
+checks rollback after a refused audit write. The MCP tests exercise an oversized tool definition and
+a duplicate name across pages. The final testing reviewer ran 77 table cases successfully.
+
+On `a4c4891f`, chapter 08 passed AC-1, AC-2, AC-7, AC-8 and AC-9. AC-9 verifies tenant, subject,
+actor chain, authority and request identity for put, retire, approve and revoke, and checks that repeats
+leave the audit row count unchanged. Chapter 03 passed all 18 implemented criteria, including the
+changed AC-6, AC-9 and AC-15. The architecture, launch, engine, provider and record suites passed
+14, 12, 12, 9 and 11 criteria. Reproduce each with `& $run .\dev.ps1 accept SUITE` using the keys
+in the [acceptance folder](../evidence/acceptance/). Run `.\dev.ps1 check` from the configured build clone.
+
+[Windows checkout fix bdeb7e5a](https://github.com/jbell-rusty-vantage/agentic-mission-control/commit/bdeb7e5aec0b1262fc04af45de4732333dc078c9)
+preserves the bytes used for contract hashes and compiler refusal fingerprints. A fresh checkout with
+automatic newline conversion enabled reproduced all 111 source hashes, six generated hashes and
+five affected compiler examples. [b3900847](https://github.com/jbell-rusty-vantage/agentic-mission-control/commit/b3900847084fba8e6f71b91a5e0059550d42af0c)
+also preserves generated navigation files, isolates the build-protocol walk's synthetic specifications
+and excludes temporary clones from guide search. The final build-protocol walk passed all 13 criteria
+(14 tests) on that commit. Across chapters 01–08, 94 criteria passed with zero failures. The eight
+deferred criteria remain with their assigned issues. The [source issue](https://linear.app/overtonbell/issue/OVE-268)
+records the final push check. MCB-24 owns the profile-layer work, including chapter 08 AC-6.
+
 ## MCB-16 · Codebase context: the feature map, the runners, the operability bench
 
 Closed 2026-12-04 by Claude Code (Opus 5.5 lead, Opus 5.5 sub-agents). A new agent can now start the stack,

@@ -1,13 +1,13 @@
 {
   "key": "03-manifest-and-compiler",
-  "commit": "0e17b9d3757c62af0bfbd65fceb8c5af41c90456",
-  "at": "2026-12-07T04:21:01Z",
+  "commit": "a4c4891f7432a95f3bbc8ce9ed79f80841c1c096",
+  "at": "2026-12-07T05:21:54Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
     "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
     "temporal_server": "1.31.0",
-    "contract": "1.1.0",
+    "contract": "1.1.1",
     "providers": {
       "deepagents": "0.7.43",
       "langchain": "1.5.2",
@@ -20,77 +20,77 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 26.566
+      "seconds": 22.296
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 0.345
+      "seconds": 0.281
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 0.21
+      "seconds": 0.196
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 1.036
+      "seconds": 0.821
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 0.27
+      "seconds": 0.205
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 3.417
+      "seconds": 2.321
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 0.778
+      "seconds": 0.648
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 0.382
+      "seconds": 0.371
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 14.026
+      "seconds": 11.092
     },
     {
       "id": "AC-10",
       "outcome": "pass",
-      "seconds": 28.663
+      "seconds": 18.146
     },
     {
       "id": "AC-11",
       "outcome": "pass",
-      "seconds": 2.985
+      "seconds": 2.247
     },
     {
       "id": "AC-12",
       "outcome": "pass",
-      "seconds": 3.761
+      "seconds": 3.256
     },
     {
       "id": "AC-13",
       "outcome": "pass",
-      "seconds": 4.604
+      "seconds": 3.389
     },
     {
       "id": "AC-14",
       "outcome": "pass",
-      "seconds": 0.251
+      "seconds": 0.258
     },
     {
       "id": "AC-15",
       "outcome": "pass",
-      "seconds": 41.663
+      "seconds": 34.623
     },
     {
       "id": "AC-16",
@@ -100,17 +100,17 @@
     {
       "id": "AC-17",
       "outcome": "pass",
-      "seconds": 11.427
+      "seconds": 11.535
     },
     {
       "id": "AC-18",
       "outcome": "pass",
-      "seconds": 0.584
+      "seconds": 0.395
     },
     {
       "id": "AC-19",
       "outcome": "pass",
-      "seconds": 38.383
+      "seconds": 26.839
     }
   ]
 }

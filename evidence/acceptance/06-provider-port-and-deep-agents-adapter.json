@@ -1,13 +1,13 @@
 {
   "key": "06-provider-port-and-deep-agents-adapter",
-  "commit": "20d951c7a65d353dd058b2d064621baff73c5962",
-  "at": "2026-12-04T09:01:07Z",
+  "commit": "a4c4891f7432a95f3bbc8ce9ed79f80841c1c096",
+  "at": "2026-12-07T05:05:56Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
     "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
     "temporal_server": "1.31.0",
-    "contract": "1.0.0",
+    "contract": "1.1.1",
     "providers": {
       "deepagents": "0.7.43",
       "langchain": "1.5.2",
@@ -20,47 +20,47 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 38.87
+      "seconds": 46.083
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 85.724
+      "seconds": 93.643
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 84.502
+      "seconds": 92.607
     },
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 39.761
+      "seconds": 46.852
     },
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 40.075
+      "seconds": 47.481
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 31.961
+      "seconds": 38.824
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 674.517
+      "seconds": 738.42
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 38.064
+      "seconds": 42.083
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 60.498
+      "seconds": 68.06
     }
   ]
 }
