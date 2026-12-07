@@ -7,7 +7,7 @@
   "cases": [
     {
       "name": "shutdown",
-      "input_hash": "sha256:92566cfa399330022bf37fee45ca005b845d188293f748deb6de2c70c2919e92",
+      "input_hash": "sha256:a6031c6e50514f0b27b47f8f161c0f002550451435386a89515cfbf0d2956cb3",
       "outcome": "passed"
     }
   ],
@@ -42,5 +42,5 @@
       }
     }
   },
-  "ran_at": "2026-12-03T07:40:10.305266+00:00"
+  "ran_at": "2026-12-07T20:11:56.517703+00:00"
 }

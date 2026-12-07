@@ -7,9 +7,9 @@
   "cases": [
     {
       "name": "log-completeness",
-      "input_hash": "sha256:1f63193e67b3f4f3b73e916f0b79ed5cc348b99b8fd76d2c12821b522885ef9a",
+      "input_hash": "sha256:c07647d46b19ff1f7bf2d5d6a4dbd204adc117035572c63a7eb592144441a75d",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T06:42:40.296035+00:00"
+  "ran_at": "2026-12-07T20:13:28.378975+00:00"
 }

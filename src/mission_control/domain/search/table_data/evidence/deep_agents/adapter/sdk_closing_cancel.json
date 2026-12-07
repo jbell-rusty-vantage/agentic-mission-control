@@ -7,7 +7,7 @@
   "cases": [
     {
       "name": "closing",
-      "input_hash": "sha256:4965941ee5de99a343d7a2c12816fba1c7e1e7d8a4277b69b5d076f05165df22",
+      "input_hash": "sha256:0c615aee80767f69145b8d6add6a59376d0bf0454b2b453292a269a6b6febcc2",
       "outcome": "passed"
     }
   ],
@@ -38,5 +38,5 @@
       }
     }
   },
-  "ran_at": "2026-12-03T07:40:10.293904+00:00"
+  "ran_at": "2026-12-07T20:11:56.496902+00:00"
 }

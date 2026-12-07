@@ -19,8 +19,8 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-7f68-6189-bfff-a0fd99b97390"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-92ce-6f47-bfff-a59487ececa4"
           }
         },
         "parent_config": null,
@@ -48,7 +48,7 @@
         ],
         "tasks": [
           {
-            "id": "6c5f270c-85f4-12a0-2368-2792ab21d7a6",
+            "id": "0aa70a16-8de8-4dac-4120-361a4089adc8",
             "name": "__start__",
             "interrupts": [],
             "state": null
@@ -86,15 +86,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-801f-6702-8000-4f2b01ec271a"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9376-6821-8000-242bb71aca24"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-7f68-6189-bfff-a0fd99b97390"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-92ce-6f47-bfff-a59487ececa4"
           }
         },
         "values": {
@@ -135,7 +135,7 @@
         ],
         "tasks": [
           {
-            "id": "c2d34004-7a81-021f-f3e6-78d6f88dd096",
+            "id": "db8315d4-aac8-0cf5-2ee1-3c73e0509d6a",
             "name": "PatchToolCallsMiddleware.before_agent",
             "interrupts": [],
             "state": null
@@ -157,15 +157,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-8075-6799-8001-30f5f0a5e736"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-93cf-660b-8001-680f26462fd9"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-801f-6702-8000-4f2b01ec271a"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9376-6821-8000-242bb71aca24"
           }
         },
         "values": {
@@ -206,7 +206,7 @@
         ],
         "tasks": [
           {
-            "id": "0a533612-9f48-9a01-15ce-17ce2894af5e",
+            "id": "95c0cd9f-ce1f-f98b-d24a-e94514485f2c",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -228,15 +228,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-80c0-645e-8002-ce621f145b3a"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-941e-6b46-8002-81c71b1195cc"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-8075-6799-8001-30f5f0a5e736"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-93cf-660b-8001-680f26462fd9"
           }
         },
         "values": {
@@ -277,7 +277,7 @@
         ],
         "tasks": [
           {
-            "id": "d0d919f1-d2f6-0eb7-2396-ab9383ec4278",
+            "id": "372b195f-3c67-3e1b-30fc-d2c0e762076d",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -299,15 +299,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-80f9-6e63-8003-0a1f6dc42340"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9458-60be-8003-fa156b0cd73a"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-80c0-645e-8002-ce621f145b3a"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-941e-6b46-8002-81c71b1195cc"
           }
         },
         "values": {
@@ -348,7 +348,7 @@
         ],
         "tasks": [
           {
-            "id": "8a7a9538-d759-3aa2-d44d-181632800ece",
+            "id": "24c39523-22ae-5757-2c80-67c998b688fd",
             "name": "model",
             "interrupts": [],
             "state": null
@@ -366,7 +366,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+          "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -408,7 +408,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
+          "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -418,8 +418,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:8a7a9538-d759-3aa2-d44d-181632800ece",
-          "checkpoint_ns": "model:8a7a9538-d759-3aa2-d44d-181632800ece",
+          "langgraph_checkpoint_ns": "model:24c39523-22ae-5757-2c80-67c998b688fd",
+          "checkpoint_ns": "model:24c39523-22ae-5757-2c80-67c998b688fd",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -438,7 +438,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+          "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -457,7 +457,7 @@
             "langchain-core": "1.8.5",
             "langchain": "1.5.2"
           },
-          "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
+          "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
           "langgraph_step": 4,
           "langgraph_node": "model",
           "langgraph_triggers": [
@@ -467,8 +467,8 @@
             "__pregel_pull",
             "model"
           ],
-          "langgraph_checkpoint_ns": "model:8a7a9538-d759-3aa2-d44d-181632800ece",
-          "checkpoint_ns": "model:8a7a9538-d759-3aa2-d44d-181632800ece",
+          "langgraph_checkpoint_ns": "model:24c39523-22ae-5757-2c80-67c998b688fd",
+          "checkpoint_ns": "model:24c39523-22ae-5757-2c80-67c998b688fd",
           "ls_provider": "mission_control",
           "ls_model_type": "chat",
           "ls_model_name": "scripted"
@@ -489,7 +489,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -542,7 +542,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+            "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -587,15 +587,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-8178-6cf2-8004-7290badb200e"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-94cd-66ed-8004-a2879aae82e0"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-80f9-6e63-8003-0a1f6dc42340"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9458-60be-8003-fa156b0cd73a"
           }
         },
         "values": {
@@ -616,7 +616,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -672,7 +672,7 @@
         ],
         "tasks": [
           {
-            "id": "85593ae4-8681-f458-8d84-30a04997d337",
+            "id": "0da483d4-3438-7163-1c01-0dea8aa005d5",
             "name": "RecorderMiddleware.after_model",
             "interrupts": [],
             "state": null
@@ -694,15 +694,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-81c3-6f7c-8005-2d04a1c01b64"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9513-611b-8005-c5a2f998fbbf"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-8178-6cf2-8004-7290badb200e"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-94cd-66ed-8004-a2879aae82e0"
           }
         },
         "values": {
@@ -723,7 +723,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -779,7 +779,7 @@
         ],
         "tasks": [
           {
-            "id": "5252587d-ddc7-09b4-4944-6a941a0f5f7b",
+            "id": "87ba7bb1-a39d-d0fe-3352-0c8812185032",
             "name": "tools",
             "interrupts": [],
             "state": null
@@ -797,7 +797,7 @@
           "response_metadata": {},
           "type": "tool",
           "name": "submit_output",
-          "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+          "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
           "tool_call_id": "call_1_0",
           "artifact": null,
           "status": "success"
@@ -808,7 +808,7 @@
           "lc_versions": {
             "deepagents": "0.7.43"
           },
-          "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
+          "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
           "langgraph_step": 6,
           "langgraph_node": "tools",
           "langgraph_triggers": [
@@ -819,7 +819,7 @@
             0,
             false
           ],
-          "langgraph_checkpoint_ns": "tools:5252587d-ddc7-09b4-4944-6a941a0f5f7b"
+          "langgraph_checkpoint_ns": "tools:87ba7bb1-a39d-d0fe-3352-0c8812185032"
         }
       ]
     },
@@ -835,7 +835,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+              "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
@@ -865,7 +865,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+            "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -899,7 +899,7 @@
             "response_metadata": {},
             "type": "tool",
             "name": "submit_output",
-            "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+            "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
             "tool_call_id": "call_1_0",
             "artifact": null,
             "status": "success"
@@ -921,15 +921,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-8245-67f7-8006-6e7f91708b16"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-959a-60ac-8006-2948bf9abe34"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-81c3-6f7c-8005-2d04a1c01b64"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9513-611b-8005-c5a2f998fbbf"
           }
         },
         "values": {
@@ -950,7 +950,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -984,7 +984,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+              "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
@@ -1017,7 +1017,7 @@
         ],
         "tasks": [
           {
-            "id": "8b5f7713-269b-eba5-081b-1a8612efeb2d",
+            "id": "0cef1d0d-8855-7873-92f2-e8df49ee6009",
             "name": "CommandBoundaryMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -1039,15 +1039,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-82a0-6530-8007-6911f8788985"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-95fa-6030-8007-d7feff041c94"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-8245-67f7-8006-6e7f91708b16"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-959a-60ac-8006-2948bf9abe34"
           }
         },
         "values": {
@@ -1068,7 +1068,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1102,7 +1102,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+              "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
@@ -1135,7 +1135,7 @@
         ],
         "tasks": [
           {
-            "id": "2d0a5238-057b-f952-51ee-929f9d7ffa6d",
+            "id": "7dd1a262-58c9-be80-c168-2971c073cd20",
             "name": "SubmitMiddleware.before_model",
             "interrupts": [],
             "state": null
@@ -1173,7 +1173,7 @@
             },
             "type": "ai",
             "name": "scan",
-            "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+            "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
             "tool_calls": [
               {
                 "name": "submit_output",
@@ -1207,7 +1207,7 @@
             "response_metadata": {},
             "type": "tool",
             "name": "submit_output",
-            "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+            "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
             "tool_call_id": "call_1_0",
             "artifact": null,
             "status": "success"
@@ -1230,15 +1230,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-82d5-649b-8008-891c203fc410"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9635-6856-8008-6767e20dc3a8"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-82a0-6530-8007-6911f8788985"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-95fa-6030-8007-d7feff041c94"
           }
         },
         "values": {
@@ -1259,7 +1259,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1293,7 +1293,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+              "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
@@ -1327,7 +1327,7 @@
         ],
         "tasks": [
           {
-            "id": "56c546bb-d536-75a2-4864-6823d6d5b062",
+            "id": "ec1a7a71-fc7d-5ec4-f44a-c635f24107cb",
             "name": "_ParentNotifierMiddleware.after_agent",
             "interrupts": [],
             "state": null
@@ -1349,15 +1349,15 @@
         "config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-830b-6067-8009-11e1d10f9955"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9673-6f05-8009-6cb880cda8f1"
           }
         },
         "parent_config": {
           "configurable": {
             "checkpoint_ns": "",
-            "thread_id": "55d8c4cd-473c-5ed4-aa5d-2945834d9956",
-            "checkpoint_id": "1f1eee4c-82d5-649b-8008-891c203fc410"
+            "thread_id": "e6dee882-32c8-58be-8a13-20f367008bce",
+            "checkpoint_id": "1f1f27ab-9635-6856-8008-6767e20dc3a8"
           }
         },
         "values": {
@@ -1378,7 +1378,7 @@
               },
               "type": "ai",
               "name": "scan",
-              "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+              "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
               "tool_calls": [
                 {
                   "name": "submit_output",
@@ -1412,7 +1412,7 @@
               "response_metadata": {},
               "type": "tool",
               "name": "submit_output",
-              "id": "5be2e409-3e09-4983-bfc2-5fbff8bd2aa9",
+              "id": "71ad8d8e-42b4-4665-bf35-6cdee4db38cf",
               "tool_call_id": "call_1_0",
               "artifact": null,
               "status": "success"
@@ -1474,7 +1474,7 @@
           "response_metadata": {},
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+          "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
           "tool_calls": [
             {
               "name": "submit_output",
@@ -1516,7 +1516,7 @@
           },
           "type": "AIMessageChunk",
           "name": null,
-          "id": "mc:reply:55d8c4cd-473c-5ed4-aa5d-2945834d9956:1",
+          "id": "mc:reply:e6dee882-32c8-58be-8a13-20f367008bce:1",
           "tool_calls": [],
           "invalid_tool_calls": [],
           "usage_metadata": {
@@ -1549,16 +1549,16 @@
         "tools_hash": "sha256:53c06eece84858fd4b9e81cdad67227ef19fe26d21ede1c918bed21f3eb7cf2b",
         "composition_hash": "sha256:b47e882b22be4e1b086c6e64e382473ce984caa38d50941b5d08cb0e84a87856",
         "instruction_hash": "sha256:c2aa1e01e715acee39b70c1552fa903de699d3348c2046ffb4a6cab85229797b",
-        "configuration_hash": "sha256:c96ce8a2678edc486667fb8a38859b978c07d346b51dff2ae1ea1ce1c0940b25"
+        "configuration_hash": "sha256:960ac8f852095fe11e9b0dc7eb74f2e28edb44cce317a42f215a619e4b5fbd1c"
       },
       "body": {
-        "hash": "sha256:d730272ad5199ede6f4934c8fb5d9fc3a3c0b91add7fd4b98b6ae06b7a902e41",
-        "size": 3772,
+        "hash": "sha256:f31d8a2785980b9c7adb3b63f35eb0188a379c06801b8699c6581ef0803290b7",
+        "size": 3839,
         "media_type": "application/json",
         "state": "present"
       },
-      "inline": "eyJtb2RlbCI6Im1vZGVsOmluamVjdGVkLXRvb2wtY2xvc2UtbG9zc0AxIiwicGlucyI6eyJkZWVwYWdlbnRzIjoiMC43LjQzIiwibGFuZ2NoYWluIjoiMS41LjIiLCJsYW5nY2hhaW4tY29yZSI6IjEuOC41IiwibGFuZ2NoYWluLW9wZW5haSI6IjEuOC41IiwibGFuZ2dyYXBoIjoiMS4yLjI0IiwibGFuZ2dyYXBoLWNoZWNrcG9pbnQiOiI0LjMuMiIsImxhbmdncmFwaC1wcmVidWlsdCI6IjEuMS4zIn0sInBsYWNlbWVudHMiOlt7Imhhc2giOiJzaGEyNTY6YzJhYTFlMDFlNzE1YWNlZTM5YjcwYzE1NTJmYTkwM2RlNjk5ZDMzNDhjMjA0NmZmYjRhNmNhYjg1MjI5Nzk3YiIsInBhcnQiOiJpbnN0cnVjdGlvbiIsIndoZXJlIjoic3lzdGVtX3Byb21wdCJ9LHsiaGFzaCI6InNoYTI1Njo0OTA5MDhiNGY2OGQ5ZTZmOWMwMjY1NDU4OTg5MmIxNTkwYjIxMjc2ZDViMTI1MmU2ZWIzYTkwM2I0MWY0Y2VhIiwicGFydCI6InRvb2w6bHMiLCJ3aGVyZSI6InRvb2xzIn0seyJoYXNoIjoic2hhMjU2OjRmYjZkYzVlYjYxZWNhYzU4MmM5NTI1M2JmNGI4YzZmN2EwZTFhY2UyZTdlMDUyZGVhM2RiY2YxY2I3MmMxYTUiLCJwYXJ0IjoidG9vbDpyZWFkX2ZpbGUiLCJ3aGVyZSI6InRvb2xzIn0seyJoYXNoIjoic2hhMjU2OjYzNTA3YWIyMmQyZjQ3YThhNmMyZjA5M2ExOGJjZGE5YjQwMTg5Nzg2MjI5YTJjN2RkMzI2NmMwMTFiZmUwY2QiLCJwYXJ0IjoidG9vbDp3cml0ZV9maWxlIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo5ZWU0MzgzZDQwNmMzMTIwNjkzZjQ3NTBiYWZiYmE5ZjhlNmNhNWUyMDVkMzA4NzhlOTgwNDY1ZjFhNTJlOWFmIiwicGFydCI6InRvb2w6ZWRpdF9maWxlIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1NjplOWQzMTUxZTAwYjdiYzIxMjE5YWY1N2MyODMwMTcyNTQwN2M1YTU3MzJjOGM4N2RkN2ZhNzdjNDQ2N2I0MDBlIiwicGFydCI6InRvb2w6ZGVsZXRlIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo0N2NkZGRkOWQzNTEyODg3ZmZkZDgyYjZiNDY3NzQ4ZjVkOGZiZDI3ZThlN2Q3MzQyOGQ2NTYzZjM0OGI1N2Y0IiwicGFydCI6InRvb2w6Z2xvYiIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6YTA5ZjljZTQwNDg1MjhiOGQ2YjA1OGIyNWIzOGFmY2ZiMjk2MTRhNmRkYzBlN2RkYzVkYjY4NWM0YjBiYmZiNyIsInBhcnQiOiJ0b29sOmdyZXAiLCJ3aGVyZSI6InRvb2xzIn0seyJoYXNoIjoic2hhMjU2OjcwZWMxYTUzNWJmMjBjZDkzZjMyNjg2MGRmY2RmMDkzOTdlMWFhZjBhMmZiZWJiNjQzNDJjMTVmOGJjYzY3ODgiLCJwYXJ0IjoidG9vbDpzdWJtaXRfb3V0cHV0Iiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo3NTE0YWE1ZTlhZTU2MmM3ZDI2YzBiNzAxNWJjNTVmZThkMjU4OWFmNWZlMTkyZDhlMzNkZTg0YjU0NDczMGIzIiwicGFydCI6Im1pZGRsZXdhcmU6RmlsZXN5c3RlbU1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6ZmZmZGY3YjllZDViNmFjOTcwODlmNTJlODlmNzJkOWRjYTJhZjAzMmU0OTE4ZWU5YzNjZTA3ODQ1Mjg5NjIzNCIsInBhcnQiOiJtaWRkbGV3YXJlOl9QYXJlbnROb3RpZmllck1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6NTdkNjAzYmFhNmQ4ZTViYjhmMmI5YmE2M2UzMTUzY2QzMzBmZmU5ODhiOTVhMmE2MWFkOTdiNThlYmY3NmJmMyIsInBhcnQiOiJtaWRkbGV3YXJlOlN1bW1hcml6YXRpb25NaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmEzNzM1NmE2OWM4NzU3NTYwMWNlZjJlM2MzNzAxNmYxZTZlNmI3ZDFmODA1MzllMjI4ZThiMmM3Mzk2ODgxYjYiLCJwYXJ0IjoibWlkZGxld2FyZTpQYXRjaFRvb2xDYWxsc01pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6ZWMzZWVlODc3ZDk3NzU0YTlhMzQwYTk1YzlmMmQ1YTU1YTlhYmUzZTgyYzlkODM1NTg5ZTgxZjQ0YWIwYjE4ZSIsInBhcnQiOiJtaWRkbGV3YXJlOkNvbW1hbmRCb3VuZGFyeU1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6NWU4MGE1OGQ1NTg3ODExOWM1MWMyOGJhZmYyNWNkNWZjNDBkZjM3ZWFhYzFiOTUzZTY5MjllYTIzYmM2N2RiNCIsInBhcnQiOiJtaWRkbGV3YXJlOlJlY29yZGVyTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjphMDZiMDNmZjBmZjFkZjY5ODQxZGM0ZjY4ZDBlMTNhODk4MzEwMmMwNWNhY2MwZmU1OTQyNWRjZDM0MmE2NWVhIiwicGFydCI6Im1pZGRsZXdhcmU6QnVkZ2V0TWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjozYjViZTlhNjVkOTkyZWQ5ODcxMWIyZTJmOTM2MGZiMWRmMTgwYTQ1ODExYWMzMTk4MDgwNjMzMTA1NTg5OTA4IiwicGFydCI6Im1pZGRsZXdhcmU6VG9vbEFwcHJvdmFsTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1Njo1ZjUxZmMyMjBhNTFiN2Q4MDMwMTJjYjVmY2FlYzAyYTA0NGUyZTdhYjdjYmVhMjkxZTAyZjQ0YjFmMTQwNWFlIiwicGFydCI6Im1pZGRsZXdhcmU6U3ViYWdlbnRDZWlsaW5nTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1Njo4ODkwZmZkNTExNjZhZTE3YjBmZTk5YjA4NTUwNWM2YWUwYTQ3MDMzYTkxMzA2ZmQxZjljODY1MWY0YzBjZDRjIiwicGFydCI6Im1pZGRsZXdhcmU6U3VibWl0TWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1Njo3YTY3ZTRjNjhjMDkxNmY3OTA4NGFlYzUxMmY4ZjI3ODI5NmZkMzEzNDBjZjkzZDFjODI4NmRlYzE2MzhmNjFhIiwicGFydCI6Im1pZGRsZXdhcmU6U2NyaXB0SG9sZE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6YTZmMzhlM2NlMTNhNWE5NjgxMzM1NmI4OTU1YzI0ZDMyOTgwMjVjZWY5MGFiYzg2OWUwZjk4NGE2ODE5YzlhYSIsInBhcnQiOiJtaWRkbGV3YXJlOkFudGhyb3BpY1Byb21wdENhY2hpbmdNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmI5ZDZkZTk5YzM0MzY2M2UxMTU4MTIyYmFlMTc1MzY0ZDI2ZWEzYWI3NmYyMDIzNmM1MTllMzFjMjQ4YWU3ZmMiLCJwYXJ0IjoibWlkZGxld2FyZTpVbnN1cHBvcnRlZENvbnRlbnRNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OjhjOTVlMjNhNzhhM2FlMDY4ZDgwYTQ2YTY0OGRmZjFjODdiMWQ4YzdhNWExZmI0MjA2NDViNWUzZjY1YjA5MWQiLCJwYXJ0IjoibWlkZGxld2FyZTpNb2RlbFJlZnVzYWxNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmU3ODE1ZWVjOWFkYWIyMDk0MDZhNWE1MWM3MGVkNDg0MTlmYzc3NmEzYWFiYzk4ZjljNTFiNzg0MzgwYTlkMDkiLCJwYXJ0IjoibW9kZWwiLCJ3aGVyZSI6Im1vZGVsIn0seyJoYXNoIjoic2hhMjU2OjhjYzhiMDJkMzkyNTZmYTZjNGMzY2JlNWFiNDU4MmQ2NTgwZTY2NDZkMjNiOWU3NjJhNDA5YjBhNjIyMjJlZWQiLCJwYXJ0IjoiaGFybmVzc19wcm9maWxlIiwid2hlcmUiOiJoYXJuZXNzX3Byb2ZpbGUifSx7Imhhc2giOiJzaGEyNTY6YmNjYzRiMjY3ZmM3NDczYWVjYzMzODIxYmUwMWZmM2NlYmRkM2VjZTRiMzQ4Mjk4MjMyNmNiMGJhNDdiMTdmMiIsInBhcnQiOiJiYWNrZW5kIiwid2hlcmUiOiJiYWNrZW5kIn1dfQ==",
-      "excerpt": "{\"model\":\"model:injected-tool-close-loss@1\",\"pins\":{\"deepagents\":\"0.7.43\",\"langchain\":\"1.5.2\",\"langchain-core\":\"1.8.5\",\"langchain-openai\":\"1.8.5\",\"langgraph\":\"1.2.24\",\"langgraph-checkpoint\":\"4.3.2\",\"langgraph-prebuilt\":\"1.1.3\"},\"placements\":[{\"hash\":\"sha256:c2aa1e01e715acee39b70c1552fa903de699d3348c2046ffb4a6cab85229797b\",\"part\":\"instruction\",\"where\":\"system_prompt\"},{\"hash\":\"sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea\",\"part\":\"tool:ls\",\"where\":\"tools\"},{\"hash\":\"sha25",
+      "inline": "eyJtb2RlbCI6Im1vZGVsOmluamVjdGVkLXRvb2wtY2xvc2UtbG9zc0AxIiwicGlucyI6eyJhbnRocm9waWMiOiIwLjEyMC4yIiwiZGVlcGFnZW50cyI6IjAuNy40MyIsImxhbmdjaGFpbiI6IjEuNS4yIiwibGFuZ2NoYWluLWFudGhyb3BpYyI6IjEuNy4xMyIsImxhbmdjaGFpbi1jb3JlIjoiMS44LjUiLCJsYW5nY2hhaW4tb3BlbmFpIjoiMS44LjUiLCJsYW5nZ3JhcGgiOiIxLjIuMjQiLCJsYW5nZ3JhcGgtY2hlY2twb2ludCI6IjQuMy4yIiwibGFuZ2dyYXBoLXByZWJ1aWx0IjoiMS4xLjMiLCJtY3AiOiIyLjMuMCJ9LCJwbGFjZW1lbnRzIjpbeyJoYXNoIjoic2hhMjU2OmMyYWExZTAxZTcxNWFjZWUzOWI3MGMxNTUyZmE5MDNkZTY5OWQzMzQ4YzIwNDZmZmI0YTZjYWI4NTIyOTc5N2IiLCJwYXJ0IjoiaW5zdHJ1Y3Rpb24iLCJ3aGVyZSI6InN5c3RlbV9wcm9tcHQifSx7Imhhc2giOiJzaGEyNTY6NDkwOTA4YjRmNjhkOWU2ZjljMDI2NTQ1ODk4OTJiMTU5MGIyMTI3NmQ1YjEyNTJlNmViM2E5MDNiNDFmNGNlYSIsInBhcnQiOiJ0b29sOmxzIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo0ZmI2ZGM1ZWI2MWVjYWM1ODJjOTUyNTNiZjRiOGM2ZjdhMGUxYWNlMmU3ZTA1MmRlYTNkYmNmMWNiNzJjMWE1IiwicGFydCI6InRvb2w6cmVhZF9maWxlIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo2MzUwN2FiMjJkMmY0N2E4YTZjMmYwOTNhMThiY2RhOWI0MDE4OTc4NjIyOWEyYzdkZDMyNjZjMDExYmZlMGNkIiwicGFydCI6InRvb2w6d3JpdGVfZmlsZSIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6OWVlNDM4M2Q0MDZjMzEyMDY5M2Y0NzUwYmFmYmJhOWY4ZTZjYTVlMjA1ZDMwODc4ZTk4MDQ2NWYxYTUyZTlhZiIsInBhcnQiOiJ0b29sOmVkaXRfZmlsZSIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6ZTlkMzE1MWUwMGI3YmMyMTIxOWFmNTdjMjgzMDE3MjU0MDdjNWE1NzMyYzhjODdkZDdmYTc3YzQ0NjdiNDAwZSIsInBhcnQiOiJ0b29sOmRlbGV0ZSIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6NDdjZGRkZDlkMzUxMjg4N2ZmZGQ4MmI2YjQ2Nzc0OGY1ZDhmYmQyN2U4ZTdkNzM0MjhkNjU2M2YzNDhiNTdmNCIsInBhcnQiOiJ0b29sOmdsb2IiLCJ3aGVyZSI6InRvb2xzIn0seyJoYXNoIjoic2hhMjU2OmEwOWY5Y2U0MDQ4NTI4YjhkNmIwNThiMjViMzhhZmNmYjI5NjE0YTZkZGMwZTdkZGM1ZGI2ODVjNGIwYmJmYjciLCJwYXJ0IjoidG9vbDpncmVwIiwid2hlcmUiOiJ0b29scyJ9LHsiaGFzaCI6InNoYTI1Njo3MGVjMWE1MzViZjIwY2Q5M2YzMjY4NjBkZmNkZjA5Mzk3ZTFhYWYwYTJmYmViYjY0MzQyYzE1ZjhiY2M2Nzg4IiwicGFydCI6InRvb2w6c3VibWl0X291dHB1dCIsIndoZXJlIjoidG9vbHMifSx7Imhhc2giOiJzaGEyNTY6NzUxNGFhNWU5YWU1NjJjN2QyNmMwYjcwMTViYzU1ZmU4ZDI1ODlhZjVmZTE5MmQ4ZTMzZGU4NGI1NDQ3MzBiMyIsInBhcnQiOiJtaWRkbGV3YXJlOkZpbGVzeXN0ZW1NaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmZmZmRmN2I5ZWQ1YjZhYzk3MDg5ZjUyZTg5ZjcyZDlkY2EyYWYwMzJlNDkxOGVlOWMzY2UwNzg0NTI4OTYyMzQiLCJwYXJ0IjoibWlkZGxld2FyZTpfUGFyZW50Tm90aWZpZXJNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OjU3ZDYwM2JhYTZkOGU1YmI4ZjJiOWJhNjNlMzE1M2NkMzMwZmZlOTg4Yjk1YTJhNjFhZDk3YjU4ZWJmNzZiZjMiLCJwYXJ0IjoibWlkZGxld2FyZTpTdW1tYXJpemF0aW9uTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjphMzczNTZhNjljODc1NzU2MDFjZWYyZTNjMzcwMTZmMWU2ZTZiN2QxZjgwNTM5ZTIyOGU4YjJjNzM5Njg4MWI2IiwicGFydCI6Im1pZGRsZXdhcmU6UGF0Y2hUb29sQ2FsbHNNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmVjM2VlZTg3N2Q5Nzc1NGE5YTM0MGE5NWM5ZjJkNWE1NWE5YWJlM2U4MmM5ZDgzNTU4OWU4MWY0NGFiMGIxOGUiLCJwYXJ0IjoibWlkZGxld2FyZTpDb21tYW5kQm91bmRhcnlNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OjVlODBhNThkNTU4NzgxMTljNTFjMjhiYWZmMjVjZDVmYzQwZGYzN2VhYWMxYjk1M2U2OTI5ZWEyM2JjNjdkYjQiLCJwYXJ0IjoibWlkZGxld2FyZTpSZWNvcmRlck1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6YTA2YjAzZmYwZmYxZGY2OTg0MWRjNGY2OGQwZTEzYTg5ODMxMDJjMDVjYWNjMGZlNTk0MjVkY2QzNDJhNjVlYSIsInBhcnQiOiJtaWRkbGV3YXJlOkJ1ZGdldE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6M2I1YmU5YTY1ZDk5MmVkOTg3MTFiMmUyZjkzNjBmYjFkZjE4MGE0NTgxMWFjMzE5ODA4MDYzMzEwNTU4OTkwOCIsInBhcnQiOiJtaWRkbGV3YXJlOlRvb2xBcHByb3ZhbE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6NWY1MWZjMjIwYTUxYjdkODAzMDEyY2I1ZmNhZWMwMmEwNDRlMmU3YWI3Y2JlYTI5MWUwMmY0NGIxZjE0MDVhZSIsInBhcnQiOiJtaWRkbGV3YXJlOlN1YmFnZW50Q2VpbGluZ01pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6ODg5MGZmZDUxMTY2YWUxN2IwZmU5OWIwODU1MDVjNmFlMGE0NzAzM2E5MTMwNmZkMWY5Yzg2NTFmNGMwY2Q0YyIsInBhcnQiOiJtaWRkbGV3YXJlOlN1Ym1pdE1pZGRsZXdhcmUiLCJ3aGVyZSI6Im1pZGRsZXdhcmUifSx7Imhhc2giOiJzaGEyNTY6N2E2N2U0YzY4YzA5MTZmNzkwODRhZWM1MTJmOGYyNzgyOTZmZDMxMzQwY2Y5M2QxYzgyODZkZWMxNjM4ZjYxYSIsInBhcnQiOiJtaWRkbGV3YXJlOlNjcmlwdEhvbGRNaWRkbGV3YXJlIiwid2hlcmUiOiJtaWRkbGV3YXJlIn0seyJoYXNoIjoic2hhMjU2OmE2ZjM4ZTNjZTEzYTVhOTY4MTMzNTZiODk1NWMyNGQzMjk4MDI1Y2VmOTBhYmM4NjllMGY5ODRhNjgxOWM5YWEiLCJwYXJ0IjoibWlkZGxld2FyZTpBbnRocm9waWNQcm9tcHRDYWNoaW5nTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjpiOWQ2ZGU5OWMzNDM2NjNlMTE1ODEyMmJhZTE3NTM2NGQyNmVhM2FiNzZmMjAyMzZjNTE5ZTMxYzI0OGFlN2ZjIiwicGFydCI6Im1pZGRsZXdhcmU6VW5zdXBwb3J0ZWRDb250ZW50TWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1Njo4Yzk1ZTIzYTc4YTNhZTA2OGQ4MGE0NmE2NDhkZmYxYzg3YjFkOGM3YTVhMWZiNDIwNjQ1YjVlM2Y2NWIwOTFkIiwicGFydCI6Im1pZGRsZXdhcmU6TW9kZWxSZWZ1c2FsTWlkZGxld2FyZSIsIndoZXJlIjoibWlkZGxld2FyZSJ9LHsiaGFzaCI6InNoYTI1NjplNzgxNWVlYzlhZGFiMjA5NDA2YTVhNTFjNzBlZDQ4NDE5ZmM3NzZhM2FhYmM5OGY5YzUxYjc4NDM4MGE5ZDA5IiwicGFydCI6Im1vZGVsIiwid2hlcmUiOiJtb2RlbCJ9LHsiaGFzaCI6InNoYTI1Njo4Y2M4YjAyZDM5MjU2ZmE2YzRjM2NiZTVhYjQ1ODJkNjU4MGU2NjQ2ZDIzYjllNzYyYTQwOWIwYTYyMjIyZWVkIiwicGFydCI6Imhhcm5lc3NfcHJvZmlsZSIsIndoZXJlIjoiaGFybmVzc19wcm9maWxlIn0seyJoYXNoIjoic2hhMjU2OmJjY2M0YjI2N2ZjNzQ3M2FlY2MzMzgyMWJlMDFmZjNjZWJkZDNlY2U0YjM0ODI5ODIzMjZjYjBiYTQ3YjE3ZjIiLCJwYXJ0IjoiYmFja2VuZCIsIndoZXJlIjoiYmFja2VuZCJ9XX0=",
+      "excerpt": "{\"model\":\"model:injected-tool-close-loss@1\",\"pins\":{\"anthropic\":\"0.120.2\",\"deepagents\":\"0.7.43\",\"langchain\":\"1.5.2\",\"langchain-anthropic\":\"1.7.13\",\"langchain-core\":\"1.8.5\",\"langchain-openai\":\"1.8.5\",\"langgraph\":\"1.2.24\",\"langgraph-checkpoint\":\"4.3.2\",\"langgraph-prebuilt\":\"1.1.3\",\"mcp\":\"2.3.0\"},\"placements\":[{\"hash\":\"sha256:c2aa1e01e715acee39b70c1552fa903de699d3348c2046ffb4a6cab85229797b\",\"part\":\"instruction\",\"where\":\"system_prompt\"},{\"hash\":\"sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252",
       "uses": [],
       "after_point": null,
       "cause": null,

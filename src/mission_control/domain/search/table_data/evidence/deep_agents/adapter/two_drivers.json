@@ -7,9 +7,9 @@
   "cases": [
     {
       "name": "Two drivers",
-      "input_hash": "sha256:3b9eac6ed9174ee28947b45d26dc2d910f04ff712ccea297844b3e91627849f0",
+      "input_hash": "sha256:7de313c4305bf2ebc87adbcbb8d7234e8cbcab22b29d5c10a2d1a5bad614c8d9",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T07:41:27.148508+00:00"
+  "ran_at": "2026-12-07T20:10:20.583338+00:00"
 }

@@ -7,9 +7,9 @@
   "cases": [
     {
       "name": "cache_and_token_usage",
-      "input_hash": "sha256:c8ca000a9782b0349ec23fbc97ae14f1e936f4fbe55745067056072c63398677",
+      "input_hash": "sha256:c71215da75253b0e0f317589cf2d21ed959f7777a4e3d909ff3d97d396173dc8",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T06:07:02.488127+00:00"
+  "ran_at": "2026-12-07T20:06:06.290097+00:00"
 }

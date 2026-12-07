@@ -240,6 +240,7 @@ def verify_profile(directory):
             "SubagentCeilingMiddleware",
             "SubmitMiddleware",
         ]
+        middleware.remove("<skills>")  # The built-in profile has no attached skill.
         middleware[middleware.index("<window_keeper>")] = "SummarizationMiddleware"
         at = middleware.index("<mission_control>")
         middleware[at : at + 1] = kernel

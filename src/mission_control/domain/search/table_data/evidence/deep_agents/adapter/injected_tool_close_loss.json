@@ -7,9 +7,9 @@
   "cases": [
     {
       "name": "injected-tool-close-loss",
-      "input_hash": "sha256:2273a1894dbb3dc43892fcc017c4d94c8dcc226218647bfe86a47217ac51a014",
+      "input_hash": "sha256:f8301a5fa7597ffb9b6decea0fd275ea11a89428317057692a32f9b24e4a8928",
       "outcome": "passed"
     }
   ],
-  "ran_at": "2026-12-03T06:44:07.757958+00:00"
+  "ran_at": "2026-12-07T20:14:56.110264+00:00"
 }

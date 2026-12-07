@@ -7,7 +7,7 @@
   "cases": [
     {
       "name": "closed_scope",
-      "input_hash": "sha256:14fda8df5b5efd122b20fb5118d39f5fe8bb4136f0e9c5eb8dc6f6d5c606765c",
+      "input_hash": "sha256:5aaa80b948388cc3d3bffd0f22e120dddb993c5439287e854365fff9f8113bf4",
       "outcome": "passed"
     }
   ],
@@ -38,5 +38,5 @@
       }
     }
   },
-  "ran_at": "2026-12-03T07:40:10.288478+00:00"
+  "ran_at": "2026-12-07T20:11:56.488622+00:00"
 }

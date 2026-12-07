@@ -7,7 +7,7 @@
   "cases": [
     {
       "name": "write_submit_and_collect",
-      "input_hash": "sha256:e86ff5c0d6823aea712e11c3df801146f559865f7cfecc04508e4badb76b965f",
+      "input_hash": "sha256:4aa97cdcd8ad75ac7f7b113b7a74363515f2f8d44569aaf4fabace8c80ff5a83",
       "outcome": "passed"
     }
   ],
@@ -17,5 +17,5 @@
       "/report": "sha256:c7c5c1d70c5dec4416ab6158afd0b223ef40c29b1dc1f97ed9428b94d4cadb1c"
     }
   },
-  "ran_at": "2026-12-03T07:32:04.120344+00:00"
+  "ran_at": "2026-12-07T20:06:06.278325+00:00"
 }
