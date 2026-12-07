@@ -537,6 +537,23 @@ entries:
     held on the schedule row (FV-D120 EX-31). It covers each recurrence whose stable part has the approved hash
     and whose per-run part moved only in the allowed ways; any other recurrence waits for a person, who is shown
     the difference
+- name: approve_definitions
+  fields:
+  - ref
+  callable_by:
+  - person
+  person_only: true
+  decided_by:
+  - SN-46
+  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#remote
+  words: check again, and approve the new definitions.
+  stated_in:
+  - SEARCH-AND-NAVIGATION-PROPOSAL.md#remote
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  also_written:
+  - approve the new definitions (remote server)
+  ruled_by:
+  - FV-D205
 - name: approve hash
   fields:
   - hash
@@ -547,17 +564,6 @@ entries:
   note: The same operation as 'approve' in section 9.3.
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#enforcement
-- name: approve the new definitions (remote server)
-  fields:
-  - the newly served tool definitions
-  callable_by: a person
-  person_only: true
-  decided_by:
-  - SN-46
-  where: SEARCH-AND-NAVIGATION-PROPOSAL.md#remote
-  words: check again, and approve the new definitions.
-  stated_in:
-  - SEARCH-AND-NAVIGATION-PROPOSAL.md#remote
 - name: approve / widen (on a workflow)
   fields: null
   callable_by: Owner, Approver
@@ -2898,6 +2904,25 @@ entries:
   - ANSWERS.md#decisions FV-D110
   ruled_by:
   - K-437
+- name: list_items
+  fields:
+  - kind
+  - state
+  - after
+  - limit
+  callable_by:
+  - person
+  - agent
+  - run
+  person_only: false
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: List catalog items by kind and state, one line for each version, in pages.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: list_units
   fields:
   - run_id
@@ -4085,6 +4110,21 @@ entries:
       sequence
   ruled_by:
   - FV-D168
+- name: put_item
+  fields:
+  - document
+  callable_by:
+  - person
+  - agent
+  person_only: false
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: Put one version of a catalog item from an item file. A version that exists is never changed.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: qualification command
   fields: null
   callable_by:
@@ -4913,6 +4953,20 @@ entries:
     - retire
     - retire a published workflow
     why: 'PG-55: retiring a published workflow, by a person with owner or approver rights'
+- name: retire_item
+  fields:
+  - ref
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: Retire one version of a catalog item. New drafts can no longer name it.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: retry (client shortcut)
   fields: null
   callable_by: clients (a shortcut, not a command)
@@ -5112,6 +5166,21 @@ entries:
   - ../../specs/mc/04-launch.md#s12-operations 04 12.2
   decided_by: null
   ruled_by: []
+- name: revoke_item
+  fields:
+  - ref
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: Revoke one version of a catalog item. No draft can be checked with it and no run sealed with it from then
+    on.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: revoke_principal
   fields:
   - principal_id
@@ -5582,6 +5651,23 @@ entries:
   - ../../specs/mc/04-launch.md#s12-operations 04 12.2
   decided_by: null
   ruled_by: []
+- name: show_item
+  fields:
+  - ref
+  - budget
+  callable_by:
+  - person
+  - agent
+  - run
+  person_only: false
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'Show one catalog item: its state, its hash and its body, within a budget of characters.'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: show_launch_plan
   fields:
   - run_id

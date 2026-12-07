@@ -1690,6 +1690,155 @@ cards:
     - aiengineer/ai-engineer-services
     issues: []
     evals: []
+- key: mc.people-grants
+  path: interviews/features/mc/mc.people-grants.md
+  front_matter:
+    type: Feature Card
+    key: mc.people-grants
+    title: People, credentials and grants
+    cluster: mc
+    status: draft
+    release: '?'
+    eval_target: qualified
+    aliases:
+      journeys: []
+      items: []
+      mc_catalog: []
+      subunits: []
+      service_features: []
+    decisions:
+    - FV-D134
+    - FV-D209
+    - FV-D214
+    grid:
+    - actor: person
+      role: the installation's owner
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: person
+      role: the installation's owner
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: agent
+      role: the Mission Control agent, on a person's delegated grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: run
+      role: a workflow's agent session, on the run's grant
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: api
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: mcp
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: harness
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: in_app_agent
+      value: '?'
+      operation: null
+      stories: []
+    - actor: service
+      surface: web
+      value: '?'
+      operation: null
+      stories: []
+    records:
+      reads:
+      - 'mission-db: principals, grants, rights, pending acts and admission decisions'
+      writes:
+      - 'mission-db: passkeys, agent credentials, grant rows and act decisions'
+    codebases:
+    - platform/agentic-mission-control
+    issues:
+    - MCB-33
+    - MCB-34
+    - MCB-35
+    - MCB-36
+    evals: []
 - key: mc.placement-transfer
   path: interviews/features/mc/mc.placement-transfer.md
   front_matter:

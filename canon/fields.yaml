@@ -1839,6 +1839,86 @@ entries:
   - ../../specs/mc/04-launch.md#s8-approval 04 8
   decided_by: null
   ruled_by: []
+- object: approve definitions reply
+  name: changed
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'changed: bool'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: approve definitions reply
+  name: definitions_hash
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'definitions_hash: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: approve definitions reply
+  name: generation
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'generation: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: approve definitions reply
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: approve definitions request
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str                           # an exact ref of an `mcp_server`'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: approve reply
   name: answered_at
   type: datetime
@@ -4286,6 +4366,56 @@ entries:
   words: The model's window The catalog, per provider and model
   stated_in:
   - CONTEXT-PROVISION-PROPOSAL.md#counts
+- object: catalog head
+  name: changed_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: '`bump_catalog_generation`: now'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  words: '| `changed_at` | `timestamptz` | not null | | `bump_catalog_generation`: now |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog head
+  name: generation
+  type: bigint
+  allowed_values: '`CHECK (generation >= 1)`'
+  required: true
+  default: null
+  set_by: '`bump_catalog_generation`: 1 at the insert, then one more each time'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  words: '| `generation` | `bigint` | not null | `CHECK (generation >= 1)` | `bump_catalog_generation`: 1 at the
+    insert, then one more each time |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog head
+  name: tenant_id
+  type: uuid
+  allowed_values: primary key, named `catalog_head_pkey`
+  required: true
+  default: null
+  set_by: '`bump_catalog_generation`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  words: '| `tenant_id` | `uuid` | not null | primary key, named `catalog_head_pkey` | `bump_catalog_generation`
+    |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: catalog hook
   name: null
   type: hash
@@ -4358,6 +4488,180 @@ entries:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#admission
   split_from: 'catalog item . '
 - object: catalog item
+  name: admitted
+  type: boolean
+  allowed_values: null
+  required: true
+  default: null
+  set_by: '`p_admitted`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `admitted` | `boolean` | not null | | `p_admitted` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: created_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: now, at the insert
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `created_at` | `timestamptz` | not null | | now, at the insert |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: definitions_changed_at
+  type: timestamptz
+  allowed_values: null
+  required: false
+  default: null
+  set_by: '`approve_item_definitions`: now'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `definitions_changed_at` | `timestamptz` | null | | `approve_item_definitions`: now |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: definitions_changed_by
+  type: uuid
+  allowed_values: a principal's id; held by `approve_item_definitions`, whose audit row's guards read the principal's
+    row
+  required: false
+  default: null
+  set_by: '`approve_item_definitions`: `p_subject_id`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `definitions_changed_by` | `uuid` | null | a principal''s id; held by `approve_item_definitions`, whose
+    audit row''s guards read the principal''s row | `approve_item_definitions`: `p_subject_id` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: definitions_hash
+  type: text
+  allowed_values: the hash pattern; `CHECK ((tool_definitions IS NULL) = (definitions_hash IS NULL))`
+  required: false
+  default: null
+  set_by: '`p_definitions_hash`; `approve_item_definitions`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `definitions_hash` | `text` | null | the hash pattern; `CHECK ((tool_definitions IS NULL) = (definitions_hash
+    IS NULL))` | `p_definitions_hash`; `approve_item_definitions` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: document
+  type: text
+  allowed_values: '`CHECK (octet_length(document) <= 1048576)`. The canonical JSON `{"body", "ref"}` the hash was
+    taken over (02''s rule 7 for a document whose bytes are hashed)'
+  required: true
+  default: null
+  set_by: '`p_document`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `document` | `text` | not null | `CHECK (octet_length(document) <= 1048576)`. The canonical JSON `{"body",
+    "ref"}` the hash was taken over (02''s rule 7 for a document whose bytes are hashed) | `p_document` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: footprint
+  type: jsonb
+  allowed_values: '`CHECK (footprint IS NULL OR jsonb_typeof(footprint) = ''object'')`'
+  required: false
+  default: null
+  set_by: null from every function of this version; 22's admission writes it ([O-08-3](#s19-open))
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `footprint` | `jsonb` | null | `CHECK (footprint IS NULL OR jsonb_typeof(footprint) = ''object'')` |
+    null from every function of this version; 22''s admission writes it ([O-08-3](#s19-open)) |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: hash
+  type: text
+  allowed_values: the hash pattern
+  required: true
+  default: null
+  set_by: '`p_hash`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `hash` | `text` | not null | the hash pattern | `p_hash` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: item
+  type: text
+  allowed_values: '`CHECK (item ~ ''^[a-z0-9][a-z0-9_-]*$'' AND char_length(item) <= 128)`. The id part of the ref;
+    the column is not named `id` because 02 keeps that name for a `uuid` key'
+  required: true
+  default: null
+  set_by: the part of `p_ref` between `:` and `@`
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `item` | `text` | not null | `CHECK (item ~ ''^[a-z0-9][a-z0-9_-]*$'' AND char_length(item) <= 128)`.
+    The id part of the ref; the column is not named `id` because 02 keeps that name for a `uuid` key | the part
+    of `p_ref` between `:` and `@` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: kind
+  type: text
+  allowed_values: '`CHECK (kind IN (''schema'', ''check'', ''contract_profile'', ''transfer_profile'', ''provider'',
+    ''model'', ''workflow'', ''skill'', ''mcp_server'', ''hook'', ''plugin'', ''instruction_part'', ''agent_profile'',
+    ''harness_profile'', ''workflow_profile'', ''content_type''))`'
+  required: true
+  default: null
+  set_by: '`put_catalog_item`: the part of `p_ref` before `:`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `kind` | `text` | not null | `CHECK (kind IN (''schema'', ''check'', ''contract_profile'', ''transfer_profile'',
+    ''provider'', ''model'', ''workflow'', ''skill'', ''mcp_server'', ''hook'', ''plugin'', ''instruction_part'',
+    ''agent_profile'', ''harness_profile'', ''workflow_profile'', ''content_type''))` | `put_catalog_item`: the
+    part of `p_ref` before `:` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
   name: publisher
   type: null
   allowed_values: the person who published it
@@ -4372,6 +4676,175 @@ entries:
   note: 'W-10: type and set_by removed, the source does not state them'
   stated_in:
   - PEOPLE-AND-GRANTS-PROPOSAL.md#published
+- object: catalog item
+  name: publisher_id
+  type: uuid
+  allowed_values: a principal's id, or null for a shipped item (R-08-10); held by `put_catalog_item`, whose audit
+    row's guards read the principal's row
+  required: false
+  default: null
+  set_by: '`p_subject_id`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `publisher_id` | `uuid` | null | a principal''s id, or null for a shipped item (R-08-10); held by `put_catalog_item`,
+    whose audit row''s guards read the principal''s row | `p_subject_id` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: ref
+  type: text
+  allowed_values: '`CHECK (ref = kind || '':'' || item || ''@'' || version)`'
+  required: true
+  default: null
+  set_by: '`p_ref`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `ref` | `text` | not null | `CHECK (ref = kind || '':'' || item || ''@'' || version)` | `p_ref` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: runnable
+  type: boolean
+  allowed_values: null
+  required: true
+  default: null
+  set_by: '`p_runnable`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `runnable` | `boolean` | not null | | `p_runnable` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: state
+  type: text
+  allowed_values: '`CHECK (state IN (''active'', ''retired'', ''revoked''))`'
+  required: true
+  default: null
+  set_by: '`active` at the insert; `set_catalog_item_state`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `state` | `text` | not null | `CHECK (state IN (''active'', ''retired'', ''revoked''))` | `active` at
+    the insert; `set_catalog_item_state` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: state_changed_at
+  type: timestamptz
+  allowed_values: '`CHECK ((state = ''active'') = (state_changed_at IS NULL))`'
+  required: false
+  default: null
+  set_by: '`set_catalog_item_state`: now'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `state_changed_at` | `timestamptz` | null | `CHECK ((state = ''active'') = (state_changed_at IS NULL))`
+    | `set_catalog_item_state`: now |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: state_changed_by
+  type: uuid
+  allowed_values: a principal's id; held by `set_catalog_item_state`
+  required: false
+  default: null
+  set_by: '`set_catalog_item_state`: `p_subject_id`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `state_changed_by` | `uuid` | null | a principal''s id; held by `set_catalog_item_state` | `set_catalog_item_state`:
+    `p_subject_id` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: tenant_id
+  type: uuid
+  allowed_values: part of the primary key
+  required: true
+  default: null
+  set_by: '`put_catalog_item`''s `p_tenant_id`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `tenant_id` | `uuid` | not null | part of the primary key | `put_catalog_item`''s `p_tenant_id` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: tool_definitions
+  type: jsonb
+  allowed_values: '`CHECK (tool_definitions IS NULL OR (kind = ''mcp_server'' AND jsonb_typeof(tool_definitions)
+    = ''array''))`'
+  required: false
+  default: null
+  set_by: '`p_tool_definitions`; `approve_item_definitions`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `tool_definitions` | `jsonb` | null | `CHECK (tool_definitions IS NULL OR (kind = ''mcp_server'' AND
+    jsonb_typeof(tool_definitions) = ''array''))` | `p_tool_definitions`; `approve_item_definitions` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: version
+  type: text
+  allowed_values: '`CHECK (version ~ ''<the version pattern>'' AND char_length(version) <= 64)`'
+  required: true
+  default: null
+  set_by: the part of `p_ref` after `@`
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `version` | `text` | not null | `CHECK (version ~ ''<the version pattern>'' AND char_length(version)
+    <= 64)` | the part of `p_ref` after `@` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: catalog item
+  name: version_key
+  type: text
+  allowed_values: '`CHECK (version_key <> '''')`'
+  required: true
+  default: null
+  set_by: '`put_catalog_item`: `catalog_version_key(version)`'
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: '| `version_key` | `text` | not null | `CHECK (version_key <> '''')` | `put_catalog_item`: `catalog_version_key(version)`
+    |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: ceiling
   name: null
   type: null
@@ -14106,6 +14579,134 @@ entries:
   - ../../specs/mc/07-record.md#s7-reads 07 7.6
   decided_by: null
   ruled_by: []
+- object: list items reply
+  name: lines
+  type: tuple[ItemLine, ...]
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'lines: tuple[ItemLine, ...]'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items reply
+  name: more
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'more: bool'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items reply
+  name: next
+  type: str | None
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'next: str | None                   # the `after` of the next page; None when `more` is false'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items reply
+  name: returned
+  type: int
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'returned: int'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items request
+  name: after
+  type: str | None
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'after: str | None = None           # the last ref of the page before'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items request
+  name: kind
+  type: str | None
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'kind: str | None = None            # one of ITEM_KINDS'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items request
+  name: limit
+  type: int
+  allowed_values: null
+  required: false
+  default: 25
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'limit: int = 25                    # 10, 25 or 100'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: list items request
+  name: state
+  type: str | None
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'state: str | None = None           # `active`, `retired` or `revoked`'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: list_units reply
   name: next
   type: str | None
@@ -19216,6 +19817,86 @@ entries:
   note: The file's digest pin; no key named.
   stated_in:
   - ../../features/mc/mc.workspace-web.md#decided FV-D26
+- object: put item reply
+  name: created
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'created: bool                      # false: this exact version was already there with this hash'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: put item reply
+  name: generation
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'generation: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: put item reply
+  name: hash
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'hash: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: put item reply
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: put item request
+  name: document
+  type: bytes
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'document: bytes                    # one item file (7.1)'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: a read by an agent
   name: (the reply budget in characters)
   type: characters
@@ -20263,6 +20944,86 @@ entries:
     keys:
     - result . route mark
     why: 'KS-14: the route mark travels with a result.'
+- object: retire item reply
+  name: changed
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'changed: bool'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: retire item reply
+  name: generation
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'generation: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: retire item reply
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: retire item reply
+  name: state
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'state: str                         # `retired` or `revoked`'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: retire item request
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str                           # an exact ref'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: returned delivery
   name: null
   type: null
@@ -20373,6 +21134,86 @@ entries:
   - ../../specs/mc/04-launch.md#s7-operations 04 7.6
   decided_by: null
   ruled_by: []
+- object: revoke item reply
+  name: changed
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'changed: bool'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: revoke item reply
+  name: generation
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'generation: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: revoke item reply
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: revoke item reply
+  name: state
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'state: str                         # `retired` or `revoked`'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: revoke item request
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str                           # an exact ref'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: revoke_principal reply
   name: found
   type: bool
@@ -23320,6 +24161,262 @@ entries:
   - ../../specs/mc/04-launch.md#s7-operations 04 7.6
   decided_by: null
   ruled_by: []
+- object: show item reply
+  name: admitted
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'admitted: bool'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: body
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'body: str                          # the body as canonical JSON text, the first `budget` characters'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: characters
+  type: int
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'characters: int                    # the whole body''s length in characters'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: definitions_hash
+  type: str | None
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'definitions_hash: str | None'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: exact
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'exact: str                         # what it names now'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: generation
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'generation: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: granted
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'granted: bool                      # to the call''s subject'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: hash
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'hash: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: omitted
+  type: int
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'omitted: int                       # characters - len(body)'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str                           # as asked'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: runnable
+  type: bool
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'runnable: bool'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: state
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'state: str'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: tools
+  type: tuple[str, ...]
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'tools: tuple[str, ...]             # the names of the pinned tools, by name; the first 64; empty for'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item reply
+  name: tools_omitted
+  type: int
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the handler
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'tools_omitted: int                 # the pinned tools the list leaves out'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item request
+  name: budget
+  type: int
+  allowed_values: null
+  required: false
+  default: 8000
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'budget: int = 8000                 # 2000, 8000 or 32000 characters of body'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- object: show item request
+  name: ref
+  type: str
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/08-agent-configuration.md#s7-operations
+  words: 'ref: str                           # exact, or a moving name'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-operations
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - object: show_launch_plan reply
   name: brief
   type: tuple[JsonValue, ...] | None

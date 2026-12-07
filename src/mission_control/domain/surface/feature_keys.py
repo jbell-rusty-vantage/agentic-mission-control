@@ -9,6 +9,7 @@ FEATURE_KEYS: tuple[str, ...] = (
     "mc.navigation-workspace",
     "mc.observe-explain",
     "mc.output-delivery",
+    "mc.people-grants",
     "mc.placement-transfer",
     "mc.points-fork-revise",
     "mc.run-control",

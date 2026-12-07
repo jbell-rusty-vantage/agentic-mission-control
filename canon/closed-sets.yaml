@@ -1169,6 +1169,32 @@ entries:
     why: The two card sketches of what the catalog lists (capabilities, lanes, models, sandbox profiles, workflow
       types or systems). Both predate FV-D113, whose kinds of thing in the index replace them; kept joined so the
       canon reads them as one earlier sketch.
+- name: catalog item kinds (versioned items)
+  members:
+  - schema
+  - check
+  - contract_profile
+  - transfer_profile
+  - provider
+  - model
+  - workflow
+  - skill
+  - mcp_server
+  - hook
+  - plugin
+  - instruction_part
+  - agent_profile
+  - harness_profile
+  - workflow_profile
+  - content_type
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: The sixteen kinds of versioned catalog items.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: catalog levels
   members:
   - capability profiles
@@ -1179,6 +1205,21 @@ entries:
   words: 'The catalog holds two levels: capability profiles, and individual components.'
   stated_in:
   - ../../features/mc/mc.agent-configuration.md#decided FV-D18
+- name: catalog probe failures
+  members:
+  - unreachable
+  - not_mcp
+  - secret
+  - private_host
+  - too_many
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: The reasons for a failed remote MCP probe.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: catalog states
   members:
   - proposed
@@ -5504,24 +5545,24 @@ entries:
   - ANSWERS.md#terms
 - name: lifecycle events (provider-neutral hook vocabulary)
   members:
-  - session start
-  - session end
-  - before a prompt
-  - before a model call
-  - after a model call
-  - before a tool
-  - after a tool
-  - before a shell command
-  - after a shell command
-  - before an MCP call
-  - after an MCP call
-  - before a file edit
-  - after a file edit
-  - before compaction
-  - after compaction
-  - a subagent's start
-  - a subagent's stop
-  - the end of a turn
+  - before_session
+  - after_session
+  - before_prompt
+  - before_model
+  - after_model
+  - before_tool
+  - after_tool
+  - before_shell
+  - after_shell
+  - before_mcp
+  - after_mcp
+  - before_file_edit
+  - after_file_edit
+  - before_compaction
+  - after_compaction
+  - before_subagent
+  - after_subagent
+  - after_turn
   decided_by:
   - EH-41
   where: EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
@@ -5532,6 +5573,9 @@ entries:
     and before_shell. EH-41 decided b: add the few that at least two providers have and a decided feature needs.'
   stated_in:
   - EVENTS-AND-HOOKS-PROPOSAL.md#hook-vocabulary
+  - ../../specs/mc/08-agent-configuration.md#s7-events
+  ruled_by:
+  - FV-D205
 - name: limits the stack needs
   members:
   - the pending guard per Temporal workflow
@@ -6502,13 +6546,20 @@ entries:
   - revoked
   - started
   - principal_revoked
+  - item_put
+  - item_retired
+  - item_revoked
+  - definitions_approved
   where: ../../specs/mc/04-launch.md#s3-adds 04 3.2
   words: '`sealed`, `started`, `principal_revoked`: The outcomes of an audit row of this specification, beside `approved`,
     `declined` and `revoked`'
   stated_in:
   - ../../specs/mc/04-launch.md#s3-adds 04 3.2
-  decided_by: null
-  ruled_by: []
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: outcomes of an operation of a batch
   members:
   - inserted
@@ -8247,6 +8298,20 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#s3-adds 03 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of FOLLOW_INVALID
+  members:
+  - not_moving
+  - kind
+  - twice
+  - not_used
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `FOLLOW_INVALID` | `not_moving`, `kind`, `twice`, `not_used` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: reasons of GUARANTEE_ABSENT
   members:
   - not_in_table
@@ -8257,6 +8322,20 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#s3-adds 03 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of HOOK_INVALID
+  members:
+  - event_not_declared
+  - match_not_allowed
+  - emit_not_built
+  - no_session
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `HOOK_INVALID` | `event_not_declared`, `match_not_allowed`, `emit_not_built`, `no_session` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: reasons of INCOMPLETE
   members:
   - slot_unfilled
@@ -8278,6 +8357,77 @@ entries:
   - ../../specs/mc/04-launch.md#s3-adds 04 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of ITEM_ACT_REFUSED
+  members:
+  - not_publisher
+  - not_owner
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `ITEM_ACT_REFUSED` | `not_publisher`, `not_owner` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- name: reasons of ITEM_BODY_INVALID
+  members:
+  - schema
+  - ref_kind
+  - unknown_setting
+  - url
+  - skill_name
+  - skill_file
+  - too_many_files
+  - tool_name
+  - event_unknown
+  - action_not_allowed
+  - feature_unknown
+  - feature_params
+  - feature_twice
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `ITEM_BODY_INVALID` | `schema`, `ref_kind`, `unknown_setting`, `url`, `skill_name`, `skill_file`, `too_many_files`,
+    `tool_name`, `event_unknown`, `action_not_allowed`, `feature_unknown`, `feature_params`, `feature_twice` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- name: reasons of ITEM_INVALID
+  members:
+  - too_large
+  - not_yaml
+  - unknown_key
+  - key_not_allowed
+  - bad_ref
+  - moving_name
+  - kind_unknown
+  - path
+  - wrong_type
+  - definitions
+  - document_too_large
+  - budget
+  - kind
+  - state
+  - limit
+  - after
+  - refs
+  - too_many
+  - owner
+  - flags
+  - hash
+  - document
+  - ref
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `ITEM_INVALID` (`MC801`) | `too_large`, `not_yaml`, `unknown_key`, `key_not_allowed`, `bad_ref`, `moving_name`,
+    `kind_unknown`, `path`, `wrong_type`, `definitions`, `document_too_large`, `budget`, `kind`, `state`, `limit`,
+    `after`, `refs`, `too_many`, `owner`, `flags`, `hash`, `document`, `ref` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: reasons of JOIN_UNREACHABLE
   members:
   - quorum_k
@@ -8301,6 +8451,20 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#s3-adds 03 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of KIND_NOT_AUTHORED
+  members:
+  - shipped_only
+  - published
+  - mirrored
+  - not_built
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `KIND_NOT_AUTHORED` | `shipped_only`, `published`, `mirrored`, `not_built` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: reasons of MODEL_KIND_NOT_BUILT
   members:
   - gateway
@@ -8406,6 +8570,36 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#s3-adds 03 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of REMOTE_DEFINITIONS_CHANGED
+  members:
+  - added
+  - removed
+  - changed
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `REMOTE_DEFINITIONS_CHANGED` | `added`, `removed`, `changed`; the other of 08''s two codes 06''s `ProviderRefused`
+    may carry beside its own ten |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- name: reasons of REMOTE_SERVER_UNREADABLE
+  members:
+  - unreachable
+  - not_mcp
+  - secret
+  - private_host
+  - too_many
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `REMOTE_SERVER_UNREADABLE` | `unreachable`, `not_mcp`, `secret`, `private_host`, `too_many`; at a session''s
+    start, one of 08''s two codes 06''s `ProviderRefused` may carry |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: reasons of REQUEST_INVALID
   members:
   - unknown_field
@@ -8424,6 +8618,18 @@ entries:
   - ../../specs/mc/01-architecture.md#s3-adds 01 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of ROLE_NOT_BUILT
+  members:
+  - judge
+  - condense
+  where: ../../specs/mc/08-agent-configuration.md#s3-adds
+  words: '| `ROLE_NOT_BUILT` | `judge`, `condense` |'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: reasons of ROUTE_INVALID
   members:
   - other_container
@@ -8615,6 +8821,33 @@ entries:
   - ../../specs/mc/05-engine.md#s7-check 05 7.12
   decided_by: null
   ruled_by: []
+- name: 'refusal codes: Agent configuration'
+  members:
+  - ITEM_INVALID
+  - ITEM_BODY_INVALID
+  - KIND_NOT_AUTHORED
+  - ITEM_VERSION_EXISTS
+  - ITEM_NOT_FOUND
+  - ITEM_STATE_REFUSED
+  - ITEM_KIND_MISMATCH
+  - ITEM_ACT_REFUSED
+  - REMOTE_SERVER_UNREADABLE
+  - HOOK_INVALID
+  - HOOK_EVENT_ABSENT
+  - HOOK_CANNOT_REFUSE
+  - FEATURE_NOT_FOR_PROVIDER
+  - FOLLOW_INVALID
+  - ROLE_NOT_BUILT
+  - REMOTE_DEFINITIONS_CHANGED
+  - CATALOG_SEED_INVALID
+  where: ../../specs/mc/08-agent-configuration.md#s7-codes
+  words: 08 registers the codes of its catalog operations, checks and provider start.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s7-codes
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: 'refusal codes: compile'
   members:
   - SCHEMA_INVALID
@@ -8704,12 +8937,17 @@ entries:
   - SCRIPT_EXHAUSTED
   - INPUT_LOST
   - POINT_NOT_OF_UNIT
+  - REMOTE_DEFINITIONS_CHANGED
+  - REMOTE_SERVER_UNREADABLE
   where: ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s3-adds 06 3.2
   words: The codes of `ProviderRefused`, owner `Provider adapter`
   stated_in:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s3-adds 06 3.2
-  decided_by: null
-  ruled_by: []
+  - ../../specs/mc/08-agent-configuration.md#s3-adds
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: 'refusal codes: Provider table'
   members:
   - PROVIDER_TABLE_MISMATCH

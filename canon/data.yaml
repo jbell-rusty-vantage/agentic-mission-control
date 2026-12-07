@@ -290,6 +290,18 @@ entries:
   - ../../specs/mc/04-launch.md#s8-approval-view 04 8
   decided_by: null
   ruled_by: []
+- name: approve_item_definitions
+  kind: function
+  purpose: Approve a remote MCP server’s tool definitions.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-approve
+  words: Approve a remote MCP server’s tool definitions.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-approve
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: archive
   kind: other
   purpose: Refused (and not admitted) candidates, with evidence
@@ -510,6 +522,18 @@ entries:
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#mechanics
   - RUNTIME-PROPOSAL.md#path
+- name: bump_catalog_generation
+  kind: function
+  purpose: Advance the tenant’s catalog generation.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-internal
+  words: Advance the tenant’s catalog generation.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-internal
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: calibrations
   kind: other
   purpose: 'A judge''s calibration, from John''s labels: true positive and true negative rates'
@@ -645,6 +669,18 @@ entries:
   words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog_head
+  kind: table
+  purpose: 'One row for each tenant whose catalog has ever been written: its generation (R-08-16).'
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  words: 'One row for each tenant whose catalog has ever been written: its generation (R-08-16).'
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-head
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: catalog/hooks/
   kind: other
   purpose: null
@@ -653,6 +689,30 @@ entries:
   words: skills/ plugins/ mcp-servers/ tools/ hooks/ operators/ checks/
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog_item
+  kind: table
+  purpose: One row for each exact version of each catalog item of one tenant (R-08-1).
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  words: One row for each exact version of each catalog item of one tenant (R-08-1).
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-catalog-item
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- name: catalog_item_granted
+  kind: function
+  purpose: Determine whether a principal is granted an item.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-internal
+  words: Determine whether a principal is granted an item.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-internal
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: catalog items (frames)
   kind: other
   purpose: Mission Control's own fixed wording, kept as catalog items
@@ -762,6 +822,18 @@ entries:
   words: contract-profiles/ transfer-profiles/ subagent-profiles/ profiles/ frames/ sandbox-recipes/
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: catalog_version_key
+  kind: function
+  purpose: Encode a version for ordering.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-internal
+  words: Encode a version for ordering.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-internal
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: catalog/workflows/<id>/
   kind: other
   purpose: 'A published workflow: its inputs, its exports, its record so far'
@@ -2236,6 +2308,18 @@ entries:
   words: Release a link | Its own transaction, after the supplier's completion | The link's own key
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: list_catalog_items
+  kind: read
+  purpose: List catalog versions in a bounded page.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-reads
+  words: List catalog versions in a bounded page.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-reads
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: load_state
   kind: function
   purpose: Contract function, slice 0
@@ -2272,6 +2356,18 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#s8-read-lock 03 8
   decided_by: null
   ruled_by: []
+- name: lock_moved
+  kind: function
+  purpose: Return the ordered keys of lock entries that moved.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-internal
+  words: Return the ordered keys of lock entries that moved.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-internal
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: mailbox
   kind: other
   purpose: Holds commands' five-state receipts (today)
@@ -3307,6 +3403,18 @@ entries:
   words: 'README.md the provider table, compact: capabilities down, providers across'
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: put_catalog_item
+  kind: function
+  purpose: Write one exact catalog version.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-put
+  words: Write one exact catalog version.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-put
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: put_principal
   kind: function
   purpose: The installer's write of a principal row; installation-scoped
@@ -3406,6 +3514,18 @@ entries:
   - ../../specs/mc/05-engine.md#s8-functions 05 8
   decided_by: null
   ruled_by: []
+- name: read_catalog_items
+  kind: function
+  purpose: Read the catalog generation and the requested items in one snapshot.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-read
+  words: Read the catalog generation and the requested items in one snapshot.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-read
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: record
   kind: other
   purpose: A run's record; every row names the address of the unit it is about
@@ -3749,6 +3869,30 @@ entries:
   words: Mission Control's `research.report` becomes an output delivered into it
   stated_in:
   - ../../SYSTEM-DESIGN.md#ownership
+- name: resolve_catalog_ref
+  kind: function
+  purpose: Resolve an exact ref or moving name.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-internal
+  words: Resolve an exact ref or moving name.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-internal
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
+- name: resolve_latest_of
+  kind: function
+  purpose: Resolve a moving name for the list read.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-reads
+  words: Resolve a moving name for the list read.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-reads
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: retention table
   kind: other
   purpose: Retention per kind of stored thing; gains a row for the workspace snapshot
@@ -4295,6 +4439,18 @@ entries:
   - ../../specs/mc/07-record.md#s8-reads 07 8
   decided_by: null
   ruled_by: []
+- name: set_catalog_item_state
+  kind: function
+  purpose: Retire or revoke an exact version.
+  owner_module: Catalog
+  where: ../../specs/mc/08-agent-configuration.md#s8-state
+  words: Retire or revoke an exact version.
+  stated_in:
+  - ../../specs/mc/08-agent-configuration.md#s8-state
+  decided_by:
+  - FV-D205
+  ruled_by:
+  - FV-D205
 - name: settle_unit_attempt
   kind: function
   purpose: 'An attempt settled: the saved result as references and hashes, not a status; called from settle_attempt'
