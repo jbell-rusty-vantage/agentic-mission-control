@@ -118,13 +118,25 @@ waiver = ""
 id = "SD-39"
 rule = "A push is never the record of a wake. The inbox row is, and it is written from the outbox"
 paths = [
-    "src/mission_control/interfaces/mcp/**",
+    "src/mission_control/interfaces/mcp/__init__.py",
     "src/mission_control/application/delivery/**",
 ]
 enforcer_kind = "architecture"
 enforcer = ""
 test = ""
 state = "unenforced"
+waiver = ""
+
+# The inbound MCP binder acknowledges notifications without dispatching an act.
+# Durable wake delivery remains with the outbox/inbox owner above.
+[[directive]]
+id = "SD-39"
+rule = "A push is never the record of a wake. The inbox row is, and it is written from the outbox"
+paths = ["src/mission_control/interfaces/mcp/mcp_binder.py"]
+enforcer_kind = "test"
+enforcer = "./dev check"
+test = "tests/checks/test_mcp_notifications.py"
+state = "enforced"
 waiver = ""
 
 [[directive]]
@@ -198,6 +210,7 @@ paths = [
     "src/mission_control/application/authoring/hook_routes.py",
     "src/mission_control/application/edge/request_parse.py",
     "src/mission_control/application/edge/request_verifier.py",
+    "src/mission_control/application/edge/scoped_principal_grants.py",
 ]
 enforcer_kind = "test"
 enforcer = "./dev check"

@@ -1,0 +1,18 @@
+manifest_version: 1
+workflow:
+  key: sdk-comparison
+  transfer:
+    profile: transfer_profile:release-transfer@1
+  purpose: analysis
+  stages:
+    - key: research
+      kind: agent
+      agent_profile: agent_profile:release-indexed@1
+      harness_profile: harness_profile:release-worker@1
+      instruction: Use the release-search skill. First call release-search search for all three SDKs in the release index. Then use the returned collection identifier to call release-corrections read for the corrected support matrix. Compare the original claims and corrections for each of three SDKs, explain every disagreement and preserve exact source IDs per SDK.
+      environment:
+        capabilities: [skill:release-search@1, mcp_server:release-search@1, mcp_server:release-corrections@1]
+      outputs:
+        - name: report
+          profile: contract_profile:release-report@1
+          required: true

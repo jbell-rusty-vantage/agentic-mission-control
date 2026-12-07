@@ -1,0 +1,790 @@
+{
+  "$defs": {
+    "binding": {
+      "additionalProperties": false,
+      "properties": {
+        "collect": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "from": {
+          "type": "string"
+        },
+        "from_any": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        "needs": {
+          "additionalProperties": false,
+          "properties": {
+            "facts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "fields": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "form": {
+              "enum": [
+                "text",
+                "structured",
+                "file",
+                "collection",
+                "code_change",
+                "receipt"
+              ]
+            },
+            "max_bytes": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "placement": {
+          "enum": [
+            "inline",
+            "file",
+            "reference"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "select": {
+          "pattern": "^(/([^~/]|~[01])*)*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "environment": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "items": {
+            "pattern": "^(skill|mcp_server|plugin):[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "max_sessions": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "model": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        },
+        "provider": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "params": {
+                "type": "object"
+              },
+              "severity": {
+                "enum": [
+                  "block",
+                  "warn"
+                ]
+              },
+              "use": {
+                "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "use"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "facts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "pointer": {
+                "pattern": "^(/([^~/]|~[01])*)*$",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "boolean",
+                  "integer",
+                  "number",
+                  "string",
+                  "list_of_string"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "pointer",
+              "type"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "form": {
+          "enum": [
+            "text",
+            "structured",
+            "file",
+            "collection",
+            "code_change",
+            "receipt"
+          ]
+        },
+        "max_bytes": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "media_type": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        "profile": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "schema": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "route": {
+      "additionalProperties": false,
+      "properties": {
+        "branches": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "release": {
+                "items": {
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "when": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "when",
+              "release"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "else": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "exclusive",
+            "multi"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "branches"
+      ],
+      "type": "object"
+    },
+    "stage": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "agent"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "agent_profile": {
+                "pattern": "^agent_profile:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+                "type": "string"
+              },
+              "harness_profile": {
+                "pattern": "^harness_profile:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+                "type": "string"
+              },
+              "instruction": {
+                "maxLength": 32768,
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "worker",
+                  "judge",
+                  "condense"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        },
+        {
+          "else": {
+            "additionalProperties": true
+          },
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "after": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "attempts": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "environment": {
+          "$ref": "#/$defs/stage_environment"
+        },
+        "hooks": {
+          "items": {
+            "else": {
+              "additionalProperties": false,
+              "properties": {
+                "emit": {
+                  "type": "string"
+                },
+                "match": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "on": {
+                  "enum": [
+                    "before_session",
+                    "after_session",
+                    "before_prompt",
+                    "before_model",
+                    "after_model",
+                    "before_tool",
+                    "after_tool",
+                    "before_shell",
+                    "after_shell",
+                    "before_mcp",
+                    "after_mcp",
+                    "before_file_edit",
+                    "after_file_edit",
+                    "before_compaction",
+                    "after_compaction",
+                    "before_subagent",
+                    "after_subagent",
+                    "after_turn"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "use": {
+                  "pattern": "^hook:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "use",
+                "on"
+              ],
+              "type": "object"
+            },
+            "if": {
+              "required": [
+                "drop"
+              ]
+            },
+            "then": {
+              "additionalProperties": false,
+              "properties": {
+                "drop": {
+                  "pattern": "^hook:[a-z0-9][a-z0-9_-]*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "drop"
+              ],
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/binding"
+          },
+          "type": "array"
+        },
+        "join": {
+          "else": {
+            "additionalProperties": false,
+            "maxProperties": 1,
+            "minProperties": 1,
+            "properties": {
+              "group": {
+                "additionalProperties": false,
+                "properties": {
+                  "members": {
+                    "items": {
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "subjects": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "threshold": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "members",
+                  "threshold",
+                  "subjects"
+                ],
+                "type": "object"
+              },
+              "quorum": {
+                "additionalProperties": false,
+                "properties": {
+                  "cancel_rest": {
+                    "type": "boolean"
+                  },
+                  "k": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "k"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "if": {
+            "type": "string"
+          },
+          "then": {
+            "enum": [
+              "all",
+              "any",
+              "first",
+              "all_settled"
+            ]
+          }
+        },
+        "key": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "on_fail": {
+          "else": {
+            "additionalProperties": false,
+            "properties": {
+              "route": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "route"
+            ],
+            "type": "object"
+          },
+          "if": {
+            "type": "string"
+          },
+          "then": {
+            "const": "fail"
+          }
+        },
+        "on_reject": {
+          "else": {
+            "additionalProperties": false,
+            "properties": {
+              "route": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "route"
+            ],
+            "type": "object"
+          },
+          "if": {
+            "type": "string"
+          },
+          "then": {
+            "const": "fail"
+          }
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/output"
+          },
+          "type": "array"
+        },
+        "routes": {
+          "items": {
+            "$ref": "#/$defs/route"
+          },
+          "type": "array"
+        },
+        "serves": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "kind"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "stage_environment": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "items": {
+            "pattern": "^(skill|mcp_server|plugin):[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "model": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        },
+        "provider": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "workflow": {
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "$ref": "#/$defs/environment"
+        },
+        "fail_fast": {
+          "type": "boolean"
+        },
+        "follows": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "item": {
+                "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+                "type": "string"
+              },
+              "min_age_hours": {
+                "maximum": 8760,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "item"
+            ],
+            "type": "object"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "gated_tool_classes": {
+          "items": {
+            "enum": [
+              "shell",
+              "file_tools",
+              "mcp_tools",
+              "host_tools",
+              "network",
+              "computer_use"
+            ]
+          },
+          "type": "array"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/workflow_input"
+          },
+          "type": "array"
+        },
+        "key": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "analysis"
+          ]
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/stage"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        },
+        "transfer": {
+          "additionalProperties": false,
+          "properties": {
+            "profile": {
+              "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "workflow_profile": {
+          "pattern": "^workflow_profile:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "stages"
+      ],
+      "type": "object"
+    },
+    "workflow_input": {
+      "additionalProperties": false,
+      "properties": {
+        "form": {
+          "enum": [
+            "text",
+            "structured",
+            "file"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "max_bytes": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "schema": {
+          "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://mission-control.local/schemas/manifest/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "links": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "kind": {
+            "const": "supplies"
+          },
+          "on": {
+            "enum": [
+              "accepted"
+            ]
+          },
+          "outputs": {
+            "items": {
+              "oneOf": [
+                {
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "export": {
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                      "type": "string"
+                    },
+                    "to": {
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "export",
+                    "to"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "to": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "outputs"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "manifest_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "slots": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "example": {}
+        },
+        "required": [
+          "description",
+          "example"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "type": "object"
+    },
+    "workflow": {
+      "$ref": "#/$defs/workflow"
+    }
+  },
+  "required": [
+    "manifest_version",
+    "workflow"
+  ],
+  "title": "Mission Control workflow manifest",
+  "type": "object"
+}

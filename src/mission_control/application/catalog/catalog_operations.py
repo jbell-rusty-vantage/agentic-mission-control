@@ -22,6 +22,15 @@ from mission_control.application.catalog.catalog_types import (
     ShowItemReply,
     ShowItemRequest,
 )
+from mission_control.application.catalog.navigation import (
+    DescribeReply,
+    DescribeRequest,
+    FindReply,
+    FindRequest,
+    Navigation,
+    OrientReply,
+    OrientRequest,
+)
 from mission_control.application.edge.edge_codes import fingerprint
 from mission_control.application.ports.catalog_port import CatalogRefused
 from mission_control.domain.catalog.catalog_codes import CATALOG_CODES, WHAT
@@ -41,7 +50,45 @@ def catalog_entries(handler: Handler) -> tuple[OperationEntry, ...]:
 
 
 def _entries(handler_for: Callable[[str], Handler]) -> tuple[OperationEntry, ...]:
+    discovery = (
+        (
+            "orient",
+            OrientRequest,
+            OrientReply,
+            "Identify the caller and count visible, runnable components.",
+        ),
+        (
+            "find",
+            FindRequest,
+            FindReply,
+            "Search visible components by ref, title, provider or purpose.",
+        ),
+        (
+            "describe",
+            DescribeRequest,
+            DescribeReply,
+            "Inspect a component and its immutable pin at a visible catalog stamp.",
+        ),
+    )
     return (
+        *(
+            OperationEntry(
+                name,
+                "read",
+                frozenset({"person", "agent"}),
+                False,
+                FEATURES,
+                "Catalog",
+                request,
+                reply,
+                description,
+                "find_and_author",
+                SURFACES,
+                None,
+                handler_for(name),
+            )
+            for name, request, reply, description in discovery
+        ),
         OperationEntry(
             "put_item",
             "act",
@@ -160,7 +207,7 @@ def _refusal(error: ItemRefused | CatalogRefused) -> Refusal:
     )
 
 
-def catalog_operations(catalog: Catalog) -> tuple[OperationEntry, ...]:
+def catalog_operations(catalog: Catalog, provider_version: str = "") -> tuple[OperationEntry, ...]:
     async def put(call: CallContext, request: PutItemRequest) -> PutItemReply:
         row = await catalog.put_item(call, request.document)
         return PutItemReply(**asdict(row))
@@ -187,7 +234,11 @@ def catalog_operations(catalog: Catalog) -> tuple[OperationEntry, ...]:
             call, request.kind, request.state, request.after, request.limit
         )
 
+    navigation = Navigation(catalog, provider_version)
     handlers: dict[str, Handler] = {
+        "orient": navigation.orient,
+        "find": navigation.find,
+        "describe": navigation.describe,
         "put_item": put,
         "retire_item": retire,
         "revoke_item": revoke,

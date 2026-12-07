@@ -59,7 +59,7 @@ def read_profile_file(path: Path) -> MissionctlProfile:
     server, token, kind = document.get("server"), document.get("token"), document.get("kind")
     if not isinstance(server, str) or not isinstance(token, str) or not server or not token:
         raise refuse_unclear(f"`{path.name}` lacks `server` or `token`")
-    if kind not in (None, "owner", "agent"):
+    if kind not in (None, "owner", "agent", "publisher"):
         raise refuse_unclear(f"`{path.name}` has the kind `{kind}`")
     return MissionctlProfile(server=server, token=token, kind=kind or "owner")
 

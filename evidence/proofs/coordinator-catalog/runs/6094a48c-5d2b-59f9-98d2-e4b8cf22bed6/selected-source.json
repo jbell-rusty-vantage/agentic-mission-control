@@ -1,0 +1,147 @@
+{
+  "output": {
+    "stage": "research",
+    "name": "report"
+  },
+  "tool": "mcp__release-corrections__read",
+  "returned": [
+    {
+      "sdk": "Aster",
+      "source_id": "AS-R17",
+      "version": "2.4",
+      "status": "stable",
+      "claim": "The release note calls the retry API stable."
+    },
+    {
+      "sdk": "Aster",
+      "source_id": "AS-M11",
+      "version": "2.4",
+      "status": "stable",
+      "claim": "The corrected matrix confirms retry is stable."
+    },
+    {
+      "sdk": "Birch",
+      "source_id": "BI-R09",
+      "version": "1.8",
+      "status": "stable",
+      "claim": "Streaming is generally available."
+    },
+    {
+      "sdk": "Cedar",
+      "source_id": "CE-R12",
+      "version": "3.1",
+      "status": "preview",
+      "claim": "The async client remains in preview."
+    }
+  ],
+  "tool_entry": "research/attempt:1/session:1/entry:39",
+  "tool_body_hash": "sha256:ffa5239626ecac2216af029bf996b190d5b7ccc7d601e9e392877eabaa6967a5",
+  "locked": {
+    "hook:protect-releases@1": {
+      "hash": "sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a",
+      "exact": "hook:protect-releases@1",
+      "written": "hook:protect-releases@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "model:release-gateway@1": {
+      "hash": "sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8",
+      "exact": "model:release-gateway@1",
+      "written": "model:release-gateway@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "schema:release-report@1": {
+      "hash": "sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0",
+      "exact": "schema:release-report@1",
+      "written": "schema:release-report@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "skill:conflict-report@1": {
+      "hash": "sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d",
+      "exact": "skill:conflict-report@1",
+      "written": "skill:conflict-report@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "check:release-unique-sdks@1": {
+      "hash": "sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89",
+      "exact": "check:release-unique-sdks@1",
+      "written": "check:release-unique-sdks@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "provider:deep_agents@0.7.43": {
+      "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+      "exact": "provider:deep_agents@0.7.43",
+      "written": "provider:deep_agents@0.7.43",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "harness_profile:release-worker@1": {
+      "hash": "sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009",
+      "exact": "harness_profile:release-worker@1",
+      "written": "harness_profile:release-worker@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "mcp_server:release-corrections@1": {
+      "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+      "exact": "mcp_server:release-corrections@1",
+      "written": "mcp_server:release-corrections@1",
+      "footprint": null,
+      "tool_definitions": {
+        "hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1",
+        "tools": [
+          {
+            "name": "read",
+            "description": "Read the release collection, preserving each document's source ID.",
+            "input_schema": {
+              "type": "object",
+              "title": "readArguments",
+              "required": [
+                "collection"
+              ],
+              "properties": {
+                "collection": {
+                  "type": "string",
+                  "title": "Collection"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "agent_profile:release-alternate@1": {
+      "hash": "sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df",
+      "exact": "agent_profile:release-alternate@1",
+      "written": "agent_profile:release-alternate@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "contract_profile:release-report@1": {
+      "hash": "sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f",
+      "exact": "contract_profile:release-report@1",
+      "written": "contract_profile:release-report@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "instruction_part:source-evidence@1": {
+      "hash": "sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4",
+      "exact": "instruction_part:source-evidence@1",
+      "written": "instruction_part:source-evidence@1",
+      "footprint": null,
+      "tool_definitions": null
+    },
+    "transfer_profile:release-transfer@1": {
+      "hash": "sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b",
+      "exact": "transfer_profile:release-transfer@1",
+      "written": "transfer_profile:release-transfer@1",
+      "footprint": null,
+      "tool_definitions": null
+    }
+  },
+  "external_spend_usd": 0
+}

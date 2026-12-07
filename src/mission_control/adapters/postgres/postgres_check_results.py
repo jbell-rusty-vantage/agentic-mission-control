@@ -96,7 +96,13 @@ class PostgresCheckResults:
         manifest_hash: str,
     ) -> row_types.CheckResultByLockRow | None:
         rows = await reads.check_result_by_lock(
-            self.pool, scope_of(call), call.tenant, lock_hash, workflow_id, manifest_hash
+            self.pool,
+            scope_of(call),
+            call.tenant,
+            lock_hash,
+            workflow_id,
+            manifest_hash,
+            call.catalog_principal if call.authority.get("grant") == "scoped" else None,
         )
         return next(iter(rows), None)
 

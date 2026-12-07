@@ -54,6 +54,18 @@ class CallContext:
     transport: Transport
     client_release: str | None  # what the client stated; None when it stated nothing
 
+    @property
+    def catalog_principal(self) -> PrincipalId:
+        if self.authority.get("grant") == "scoped":
+            return self.actor_chain[-1].principal
+        return self.subject
+
+    def allows_operation(self, name: str) -> bool:
+        if self.authority.get("grant") != "scoped":
+            return True
+        operations = self.authority.get("operations")
+        return isinstance(operations, list) and name in operations
+
 
 # (call, request) -> reply | Refusal | tuple[Refusal, ...]
 Handler = Callable[[CallContext, Any], Awaitable[Any]]

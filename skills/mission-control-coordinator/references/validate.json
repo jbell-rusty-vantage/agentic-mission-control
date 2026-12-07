@@ -1,0 +1,218 @@
+{
+  "contract_hash": "sha256:1d4f153b7ba813a7677f8e8739d11215fdbd615eb55eeea0426362d3fb9f9a70",
+  "document_field": "manifest",
+  "mcp": {
+    "_meta": {
+      "group": "find_and_author"
+    },
+    "description": "Check a workflow manifest's schema, references and expressions without the catalog. Returns refusals, open items and what was not checked.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "type": "object"
+    },
+    "name": "validate"
+  },
+  "missionctl": "missionctl validate <manifest>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "not_checked": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "open_items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "remedy": {
+              "additionalProperties": false,
+              "properties": {
+                "edit": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "replace",
+                            "add",
+                            "remove"
+                          ]
+                        },
+                        "pointer": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "pointer"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "what": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "where",
+            "what",
+            "remedy"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "refusals": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "detail_ref": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "passing",
+                "fixable",
+                "needs_person"
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "remedy": {
+              "additionalProperties": false,
+              "properties": {
+                "edit": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "replace",
+                            "add",
+                            "remove"
+                          ]
+                        },
+                        "pointer": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "pointer"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "retry_safe": {
+              "type": "boolean"
+            },
+            "see": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "reason",
+            "where",
+            "what",
+            "why",
+            "retry_safe",
+            "remedy",
+            "see",
+            "kind",
+            "fingerprint"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "refusals",
+      "open_items",
+      "not_checked"
+    ],
+    "type": "object"
+  }
+}

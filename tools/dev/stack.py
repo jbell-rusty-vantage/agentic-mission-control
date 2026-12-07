@@ -842,7 +842,7 @@ def down() -> int:
     return 0
 
 
-def mint_agent(name: str) -> int:
+def mint_agent(name: str, operations: list[str], items: list[str], publisher: bool = False) -> int:
     """`./dev agent NAME`: the installer's `--mint --agent NAME` with the stack's settings (01,
     7.9): a delegated agent principal and its `missionctl` profile,
     `<home>/.missionctl/<installation>-<name>.json`, whose token an outside agent sends as its
@@ -853,13 +853,16 @@ def mint_agent(name: str) -> int:
     env = read_env_file(local_env)
     done = subprocess.run(
         [sys.executable, "-X", "utf8", "-m", "mission_control.bootstrap.install", "install",
-         "--mint", "--agent", name],
+         "--mint", "--publisher" if publisher else "--agent", name,
+         *(arg for op in operations for arg in ("--operation", op)),
+         *(arg for item in items for arg in ("--catalog-item", item))],
         cwd=find_tree(), env={**os.environ, **env}, capture_output=True, text=True,
         encoding="utf-8", errors="replace", check=False,
     )  # fmt: skip
     if done.returncode != 0:
         raise StackError(f"the installer refused: {done.stderr.strip()[-1500:]}")
-    profile = f"{env['MC_INSTALLATION']}-{name}"
+    suffix = "publisher-" + name if publisher else name
+    profile = f"{env['MC_INSTALLATION']}-{suffix}"
     print(json.dumps({
         "agent": name, "principal": done.stdout.strip().splitlines()[-1],
         "profile": profile, "file": str(Path.home() / ".missionctl" / f"{profile}.json"),
@@ -973,6 +976,11 @@ def main(argv: list[str] | None = None) -> int:
         " belllabs-local-coordinator, or its token as the bearer token of POST /mcp",
     )  # fmt: skip
     p_agent.add_argument("name", help="the agent's name, such as coordinator")
+    p_agent.add_argument("--operation", action="append", default=[])
+    p_agent.add_argument("--catalog-item", action="append", default=[])
+    p_publisher = sub.add_parser("publisher", help="mint a scoped fixture publisher")
+    p_publisher.add_argument("name")
+    p_publisher.add_argument("--catalog-item", action="append", required=True)
     sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
     sub.add_parser("claim", help="take the claim for a walk, waiting while another holds it")
     p_give_back = sub.add_parser("give-back", help="give back this session's claim")
@@ -989,7 +997,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.verb == "restart":
             return restart(args.process, args.set)
         if args.verb == "agent":
-            return mint_agent(args.name)
+            return mint_agent(args.name, args.operation, args.catalog_item)
+        if args.verb == "publisher":
+            return mint_agent(args.name, [], args.catalog_item, publisher=True)
         if args.verb == "claim":
             try:
                 text = wait_and_take_claim()

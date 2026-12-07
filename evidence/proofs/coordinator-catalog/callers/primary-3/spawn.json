@@ -1,0 +1,30 @@
+{
+  "model": "gpt-6.2-astra",
+  "container": "mc-caller-e276a6e2be7f41328e59f064cac8c535",
+  "image": "mc-codex-fixture:0.172.0",
+  "workspace": "/work",
+  "ephemeral": true,
+  "brief": "Research three SDKs, explain where the release evidence conflicts, and produce a report that keeps the source IDs.",
+  "disabled": [
+    "shell_tool",
+    "unified_exec",
+    "apps",
+    "plugins",
+    "computer_use",
+    "browser_use",
+    "in_app_browser",
+    "browser_use_external",
+    "view_image",
+    "image_generation",
+    "hooks",
+    "skill_mcp_dependency_install",
+    "tool_suggest",
+    "multi_agent"
+  ],
+  "skill": {
+    "SKILL.md": "2dcfcc4310626f10712553953581dd84f7fbda978efbe4a599f962a2a0b77172",
+    "references\\operations.md": "d2aa4172a2d3af4f58ea19ae3cedf8f2502544f0bb0893dfdf413da81bb639e6",
+    "references\\manifest-schema.json": "58304b01ee92dfc203fe7f62b65d876701b7905326c8210076b3b93340570230"
+  },
+  "prompt_sha256": "68389972853846c3fde2a3c78d8b4372c162d6acd0dd642b4975827112cc0714"
+}

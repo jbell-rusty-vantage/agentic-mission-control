@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT / "tools" / "search"))
 
 import pull  # noqa: E402 (tools/canon is not a package)
 import search  # noqa: E402 (nor is tools/search)
+from coordinator_skill import artifacts as coordinator_references  # noqa: E402
 from dev_docs import holds_code  # noqa: E402
 from feature_maps import FeatureMapError, render_maps  # noqa: E402
 from names import CanonUnreadable  # noqa: E402
@@ -61,6 +62,9 @@ def generated(root: Path) -> dict[str, str | None]:
         found.update(derived)
     if holds_code(root):  # 00's fixture tree holds canon/ alone
         found[ENTRIES] = entries_text()
+        if (root / "skills/mission-control-coordinator/SKILL.md").is_file():
+            for name, contents in coordinator_references(make_snapshot()).items():
+                found[f"skills/mission-control-coordinator/references/{name}"] = contents
         found.update(render_maps(root, json.loads(render_snapshot())["entries"]))
     return found
 

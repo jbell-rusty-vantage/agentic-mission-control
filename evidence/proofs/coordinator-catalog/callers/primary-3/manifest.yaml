@@ -1,0 +1,20 @@
+manifest_version: 1
+workflow:
+  key: sdk-release-report
+  purpose: analysis
+  workflow_profile: workflow_profile:release-workflow@1
+  transfer:
+    profile: transfer_profile:release-transfer@1
+  stages:
+    - key: research
+      kind: agent
+      role: worker
+      agent_profile: agent_profile:release-primary@1
+      harness_profile: harness_profile:release-worker@1
+      environment:
+        capabilities: [skill:conflict-report@1, mcp_server:release-reader@1]
+      instruction: Load the conflict-report skill and call release-reader read for the release collection. Report all three SDKs. Attribute each conflicting claim to its exact source ID in the summary, preserve every source ID in source_ids, and explain what the evidence establishes or leaves unresolved.
+      outputs:
+        - name: report
+          required: true
+          profile: contract_profile:release-report@1

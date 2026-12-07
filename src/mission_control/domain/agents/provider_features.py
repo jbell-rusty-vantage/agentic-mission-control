@@ -12,6 +12,7 @@ from mission_control.domain.json_value import JsonValue
 class FeatureSpec:
     key: str
     provider: str
+    description: str
     params_schema: Mapping[str, JsonValue]
     tools: tuple[str, ...]
 
@@ -20,7 +21,9 @@ _LIMIT: dict[str, JsonValue] = {"type": "integer", "minimum": 1}
 _LIMITS: dict[str, JsonValue] = {"thread_limit": _LIMIT, "run_limit": _LIMIT}
 
 
-def _spec(key: str, properties: dict[str, JsonValue], tools: tuple[str, ...] = ()) -> FeatureSpec:
+def _spec(
+    key: str, description: str, properties: dict[str, JsonValue], tools: tuple[str, ...] = ()
+) -> FeatureSpec:
     schema: dict[str, JsonValue] = {
         "type": "object",
         "properties": properties,
@@ -28,17 +31,23 @@ def _spec(key: str, properties: dict[str, JsonValue], tools: tuple[str, ...] = (
     }
     if properties:
         schema["anyOf"] = [{"required": ["thread_limit"]}, {"required": ["run_limit"]}]
-    return FeatureSpec(key, "deep_agents", schema, tools)
+    return FeatureSpec(key, "deep_agents", description, schema, tools)
 
 
 PROVIDER_FEATURES = {
     "deep_agents": {
         feature.key: feature
         for feature in (
-            _spec("todo_list", {}, ("write_todos",)),
-            _spec("model_call_limit", _LIMITS),
+            _spec(
+                "todo_list",
+                "Plan work and track progress with a task checklist.",
+                {},
+                ("write_todos",),
+            ),
+            _spec("model_call_limit", "Cap model requests per run or thread.", _LIMITS),
             _spec(
                 "tool_call_limit",
+                "Limit tool calls per run or thread, optionally for a named tool.",
                 {
                     **_LIMITS,
                     "tool_name": {"type": "string", "minLength": 1, "maxLength": 64},

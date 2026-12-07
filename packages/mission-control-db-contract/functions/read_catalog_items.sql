@@ -19,10 +19,19 @@ BEGIN
       DETAIL = json_build_object('reason', 'owner', 'ref', NULL)::text;
   END IF;
   RETURN (WITH resolved AS MATERIALIZED (
-    SELECT ref, mission_control.resolve_catalog_ref(p_tenant_id, ref) AS exact FROM (SELECT DISTINCT unnest(p_refs) AS ref) refs
+    SELECT refs.ref, i.ref AS exact FROM (SELECT DISTINCT unnest(p_refs) AS ref) refs
+    LEFT JOIN mission_control.catalog_item i ON i.tenant_id = p_tenant_id
+      AND i.ref = mission_control.resolve_catalog_ref(p_tenant_id, refs.ref)
+      AND mission_control.catalog_item_granted(p_tenant_id, p_owner_id, i.kind, i.item)
   )
   SELECT jsonb_build_object(
-    'generation', coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text,
+    'generation', CASE WHEN EXISTS (SELECT FROM mission_control.principal p WHERE p.id = p_owner_id
+      AND p.tenant_id = p_tenant_id AND p.catalog_items IS NULL)
+      THEN coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text
+      ELSE (SELECT encode(sha256(convert_to(coalesce(jsonb_agg(jsonb_build_array(i.ref, i.hash,
+        i.state, i.admitted, i.runnable, i.definitions_hash) ORDER BY i.ref COLLATE "C")::text, '[]'),
+        'UTF8')), 'hex') FROM mission_control.catalog_item i WHERE i.tenant_id = p_tenant_id
+        AND mission_control.catalog_item_granted(p_tenant_id, p_owner_id, i.kind, i.item)) END,
     'resolved', coalesce((SELECT jsonb_object_agg(ref, exact) FROM resolved), '{}'::jsonb),
     'items', coalesce((SELECT jsonb_object_agg(i.ref, jsonb_build_object(
       'ref', i.ref, 'hash', i.hash, 'state', i.state, 'admitted', i.admitted, 'runnable', i.runnable,

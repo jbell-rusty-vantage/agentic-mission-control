@@ -1,0 +1,687 @@
+[
+  {
+    "operation": "orient",
+    "arguments": {},
+    "response_sha256": "26026d41b91c5a65aad90e78a8feecf39817274a4993300e2e03c3a42b51a851",
+    "reply": {
+      "caller": "e298561d-83aa-507c-81c7-9dd324df55ce",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "provider_table": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e"
+    }
+  },
+  {
+    "operation": "find",
+    "arguments": {
+      "query": "explain conflicting evidence",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "e859ec4b7c47e5ef73afd35477bbc73142fedad718c4faf0efb404f0fd896128",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "results": [
+        {
+          "ref": "instruction_part:source-evidence@1",
+          "line": "source-evidence — ",
+          "basis": "evidence",
+          "hash": "sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4",
+          "definitions_hash": null
+        },
+        {
+          "ref": "skill:conflict-report@1",
+          "line": "conflict-report — Reconcile conflicting release claims across three SDKs.",
+          "basis": "conflicting",
+          "hash": "sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d",
+          "definitions_hash": null
+        },
+        {
+          "ref": "skill:release-search@1",
+          "line": "release-search — Discover release evidence through a Tavily-style search tool.",
+          "basis": "evidence",
+          "hash": "sha256:1516e0971282a616687e5b5ada348dd875774e68bd1ec018fb9e1ba119fd6ef1",
+          "definitions_hash": null
+        }
+      ],
+      "total": 3,
+      "next": null
+    }
+  },
+  {
+    "operation": "find",
+    "arguments": {
+      "query": "corrected release matrix",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "54b0a69bcee55411b3f29abd6e6655d63d24b35616f4b94e8fcfd842c1fe81ea",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "results": [
+        {
+          "ref": "agent_profile:release-alternate@1",
+          "line": "release-alternate — ",
+          "basis": "release",
+          "hash": "sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df",
+          "definitions_hash": null
+        },
+        {
+          "ref": "check:release-unique-sdks@1",
+          "line": "release-unique-sdks — ",
+          "basis": "release",
+          "hash": "sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89",
+          "definitions_hash": null
+        },
+        {
+          "ref": "contract_profile:release-report@1",
+          "line": "release-report — ",
+          "basis": "release",
+          "hash": "sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f",
+          "definitions_hash": null
+        },
+        {
+          "ref": "harness_profile:release-worker@1",
+          "line": "release-worker — ",
+          "basis": "release",
+          "hash": "sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009",
+          "definitions_hash": null
+        },
+        {
+          "ref": "mcp_server:release-corrections@1",
+          "line": "release-corrections — ",
+          "basis": "release",
+          "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+          "definitions_hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1"
+        },
+        {
+          "ref": "mcp_server:release-corrections@1#tool/read",
+          "line": "read — Read the release collection, preserving each document's source ID.",
+          "basis": "release",
+          "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+          "definitions_hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1"
+        },
+        {
+          "ref": "mcp_server:release-metrics@1",
+          "line": "release-metrics — ",
+          "basis": "release",
+          "hash": "sha256:bdfefec869c10ac42a88384dcb3ecfe3dbffd1a08b0910a6185f30b0a680b3bb",
+          "definitions_hash": "sha256:bf220c84d49e7346f5120144e2dd9973a5abf99cc8eb8abcf980aa0d51ede188"
+        },
+        {
+          "ref": "model:release-gateway@1",
+          "line": "release-gateway — ",
+          "basis": "release",
+          "hash": "sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8",
+          "definitions_hash": null
+        },
+        {
+          "ref": "schema:public-report-shape@1",
+          "line": "SDK release comparison — ",
+          "basis": "release",
+          "hash": "sha256:35d91d08666f4ce882a6fbda9e608c7580eae94d6c57f7e000894dbdf40abc41",
+          "definitions_hash": null
+        },
+        {
+          "ref": "schema:release-report@1",
+          "line": "release-report — ",
+          "basis": "release",
+          "hash": "sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0",
+          "definitions_hash": null
+        }
+      ],
+      "total": 16,
+      "next": "048d489e0725a9c9def7b1caef5b8a24f8936a7c06beedf7f773cb4ac7c7cf0e"
+    }
+  },
+  {
+    "operation": "find",
+    "arguments": {
+      "query": "source IDs",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "7cc9265aefb189303b691e92aba78bace2f1a75d958e06ae13aa5e4cdff35563",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "results": [
+        {
+          "ref": "instruction_part:source-evidence@1",
+          "line": "source-evidence — ",
+          "basis": "source",
+          "hash": "sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4",
+          "definitions_hash": null
+        },
+        {
+          "ref": "mcp_server:release-corrections@1#tool/read",
+          "line": "read — Read the release collection, preserving each document's source ID.",
+          "basis": "source",
+          "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+          "definitions_hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1"
+        },
+        {
+          "ref": "skill:release-reading@1",
+          "line": "release-reading — Read source documents through a Firecrawl-style reader.",
+          "basis": "source",
+          "hash": "sha256:7ed23c610153ea81ce95a99f061d8f262c58c53f15e5103cf858df5c50e7fe53",
+          "definitions_hash": null
+        }
+      ],
+      "total": 3,
+      "next": null
+    }
+  },
+  {
+    "operation": "find",
+    "arguments": {
+      "query": "research",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "6f24707586bc4b49fbb6e67118f9ce54ef951634ce3dee8d18a6d7f14185473f",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "results": [],
+      "total": 0,
+      "next": null
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "check:release-unique-sdks@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "fa34160161a4ee442d57114cd0a90b05fc788b0060cd2ddc0d6e59236144819c",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "check:release-unique-sdks@1",
+        "kind": "check",
+        "item": "check:release-unique-sdks@1",
+        "hash": "sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89",
+        "title": "release-unique-sdks",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "harness_profile:release-worker@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "d9b226c98b280ec8837af01d30e2a9d6a86d40a2c9c401f25c8111bca21cc17f",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "harness_profile:release-worker@1",
+        "kind": "harness_profile",
+        "item": "harness_profile:release-worker@1",
+        "hash": "sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009",
+        "title": "release-worker",
+        "purpose": "",
+        "provider": "provider:deep_agents@0.7.43",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "contract_profile:release-report@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "aa54d51a609be8183558aa99d84371d5a4028775158e421bc14afd548df17e06",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "contract_profile:release-report@1",
+        "kind": "contract_profile",
+        "item": "contract_profile:release-report@1",
+        "hash": "sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f",
+        "title": "release-report",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "agent_profile:release-alternate@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "32e1ee436a6b403d9000290a1c3d6a856082f83d0a6c100a18d1e72eee94337e",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "agent_profile:release-alternate@1",
+        "kind": "agent_profile",
+        "item": "agent_profile:release-alternate@1",
+        "hash": "sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df",
+        "title": "release-alternate",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "schema:public-report-shape@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "886116f69c929981c3816ce002894256bc41e1cff688a22ba0c37fc488dfe08a",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "schema:public-report-shape@1",
+        "kind": "schema",
+        "item": "schema:public-report-shape@1",
+        "hash": "sha256:35d91d08666f4ce882a6fbda9e608c7580eae94d6c57f7e000894dbdf40abc41",
+        "title": "SDK release comparison",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "mcp_server:release-metrics@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "e5c7b72c8273cd9c3b043ee8d167d2e69c0b12440a37037b5ee8f921159cfd60",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "mcp_server:release-metrics@1",
+        "kind": "mcp_server",
+        "item": "mcp_server:release-metrics@1",
+        "hash": "sha256:bdfefec869c10ac42a88384dcb3ecfe3dbffd1a08b0910a6185f30b0a680b3bb",
+        "title": "release-metrics",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": "sha256:bf220c84d49e7346f5120144e2dd9973a5abf99cc8eb8abcf980aa0d51ede188"
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "model:release-gateway@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "48bdf57f2ee333cd899a2380af73f4495129e1535eed1262f69829f8babd9b3e",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "model:release-gateway@1",
+        "kind": "model",
+        "item": "model:release-gateway@1",
+        "hash": "sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8",
+        "title": "release-gateway",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "mcp_server:release-corrections@1#tool/read",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "a4be57cad0ab970d6567bdea36c324051370fade2457c85ba6c6132ac74de454",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "mcp_server:release-corrections@1#tool/read",
+        "kind": "tool",
+        "item": "mcp_server:release-corrections@1",
+        "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+        "title": "read",
+        "purpose": "Read the release collection, preserving each document's source ID.",
+        "provider": "",
+        "definitions_hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1"
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "instruction_part:source-evidence@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "a2774014e501f38d6947bb4c2de6ee29db7b75b22e3f1705d910f158f0154f95",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "instruction_part:source-evidence@1",
+        "kind": "instruction_part",
+        "item": "instruction_part:source-evidence@1",
+        "hash": "sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4",
+        "title": "source-evidence",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "schema:release-report@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "de7c5b0f72bedef32e8c026675937148086c8a8daa711bf2d07f771d57e00849",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "schema:release-report@1",
+        "kind": "schema",
+        "item": "schema:release-report@1",
+        "hash": "sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0",
+        "title": "release-report",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "skill:conflict-report@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "88874443edad234b5b2fe94fd1e7c5f53db810051581771bb7371ab29c797603",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "skill:conflict-report@1",
+        "kind": "skill",
+        "item": "skill:conflict-report@1",
+        "hash": "sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d",
+        "title": "conflict-report",
+        "purpose": "Reconcile conflicting release claims across three SDKs.",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "skill:release-reading@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "6909101dc727d06e4c0224eff3d0e727c0250dece267ab8ba9d5f6c05e95bde3",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "skill:release-reading@1",
+        "kind": "skill",
+        "item": "skill:release-reading@1",
+        "hash": "sha256:7ed23c610153ea81ce95a99f061d8f262c58c53f15e5103cf858df5c50e7fe53",
+        "title": "release-reading",
+        "purpose": "Read source documents through a Firecrawl-style reader.",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "mcp_server:release-corrections@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "ac9ff02c9954bec4a8742f25432f20395d4b5599f19c14931da35819691d3c08",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "mcp_server:release-corrections@1",
+        "kind": "mcp_server",
+        "item": "mcp_server:release-corrections@1",
+        "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+        "title": "release-corrections",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1"
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "skill:release-search@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "a1380c12221fbe9b2d9e931702ac3a650db350816e5966c67c54eadcefebe4ec",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "skill:release-search@1",
+        "kind": "skill",
+        "item": "skill:release-search@1",
+        "hash": "sha256:1516e0971282a616687e5b5ada348dd875774e68bd1ec018fb9e1ba119fd6ef1",
+        "title": "release-search",
+        "purpose": "Discover release evidence through a Tavily-style search tool.",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "find",
+    "arguments": {
+      "query": "protect-releases",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "cc4ab2b7ee18e34fb78bb6bdf030c85fa501e222c0af12fe588e9114bc9ae909",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "results": [
+        {
+          "ref": "hook:protect-releases@1",
+          "line": "protect-releases — ",
+          "basis": "exact title",
+          "hash": "sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a",
+          "definitions_hash": null
+        }
+      ],
+      "total": 1,
+      "next": null
+    }
+  },
+  {
+    "operation": "fit",
+    "arguments": {
+      "stage": "/workflow/stages/research",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "332faa1e192e85a53c9527dc11d610baf0ebc445da931d279f572c343f2b9acc",
+    "reply": {
+      "lines": [
+        {
+          "provider": "provider:deep_agents@0.7.43",
+          "outcome": "fits",
+          "refusals": [],
+          "warnings": []
+        }
+      ],
+      "trimmed": 0,
+      "table_version": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+      "refusals": [],
+      "open_items": [],
+      "omitted_refusals": 0,
+      "omitted_open_items": 0,
+      "omitted_lines": 0,
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    }
+  },
+  {
+    "operation": "check",
+    "arguments": {},
+    "response_sha256": "6b89abf8898e6053035d19e01d0b99d426ac7a37de9c420174b9668b540a0643",
+    "reply": {
+      "outcome": "open",
+      "lock": null,
+      "check_result": "bcb2343e-1bf8-4c30-8cda-f52ce0adeed2",
+      "refusals": [],
+      "manifest_hash": "sha256:42ddf56b6f689229f956864e1df9cc03a0a16c62e4c1c3bec55b9e92cb541f48"
+    }
+  },
+  {
+    "operation": "find",
+    "arguments": {
+      "query": "",
+      "kind": "transfer_profile",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "5d6c5d16dbf8336bb809bf7656454cf8223bf623085d92c3a89db9834c13eafc",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "results": [
+        {
+          "ref": "transfer_profile:release-transfer@1",
+          "line": "release-transfer — ",
+          "basis": "browse",
+          "hash": "sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b",
+          "definitions_hash": null
+        },
+        {
+          "ref": "transfer_profile:standard@1",
+          "line": "standard — ",
+          "basis": "browse",
+          "hash": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4",
+          "definitions_hash": null
+        }
+      ],
+      "total": 2,
+      "next": null
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "transfer_profile:release-transfer@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "ac8325ac46d9c2b0c950cf439d7559c522b558c584edf24703bb8cecec5ba63e",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "transfer_profile:release-transfer@1",
+        "kind": "transfer_profile",
+        "item": "transfer_profile:release-transfer@1",
+        "hash": "sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b",
+        "title": "release-transfer",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "describe",
+    "arguments": {
+      "ref": "transfer_profile:standard@1",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "3d3607c13e936da14c908dcb6321b279d0dcb4b3334f605ec1deb723784e9085",
+    "reply": {
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "component": {
+        "ref": "transfer_profile:standard@1",
+        "kind": "transfer_profile",
+        "item": "transfer_profile:standard@1",
+        "hash": "sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4",
+        "title": "standard",
+        "purpose": "",
+        "provider": "",
+        "definitions_hash": null
+      },
+      "omitted": 0
+    }
+  },
+  {
+    "operation": "fit",
+    "arguments": {
+      "stage": "/workflow/stages/research",
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    },
+    "response_sha256": "9e10ce1c29190c44bfa9b7d7788894d2b06e605457c25ffb1996341fff0cffbc",
+    "reply": {
+      "lines": [
+        {
+          "provider": "provider:deep_agents@0.7.43",
+          "outcome": "fits",
+          "refusals": [],
+          "warnings": []
+        }
+      ],
+      "trimmed": 0,
+      "table_version": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+      "refusals": [],
+      "open_items": [],
+      "omitted_refusals": 0,
+      "omitted_open_items": 0,
+      "omitted_lines": 0,
+      "stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b"
+    }
+  },
+  {
+    "operation": "check",
+    "arguments": {},
+    "response_sha256": "123c8e3dc9dad52fd0c4aa106e341345f070322a30d00188afd59293ff35e06a",
+    "reply": {
+      "outcome": "passed",
+      "lock": {
+        "hash": "sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886",
+        "count": 12,
+        "first": {
+          "written": "agent_profile:release-alternate@1",
+          "exact": "agent_profile:release-alternate@1"
+        }
+      },
+      "check_result": "7dc880c5-4c8f-4df0-aa72-c04098333cbe",
+      "refusals": [],
+      "manifest_hash": "sha256:740ba8cb5faf130d42256277134201d3b7ab1d650335dff906c0ccd9cf5d8516"
+    }
+  },
+  {
+    "operation": "submit",
+    "arguments": {
+      "workflow_id": "8606daaa-de2b-5f5c-8e83-7d59c89750b9",
+      "lock_hash": "sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886"
+    },
+    "response_sha256": "30a75a293854070cebbd2e3e59f23265b21f60dc3a817e1ae4a7aacb3b2077bb",
+    "reply": {
+      "changed": [],
+      "configuration_hash": "sha256:12893a1eb67f5780d8108e41d28c39abb393543c30928d5f489590f7adf2eb6f",
+      "plan_hash": "sha256:61430a377c7c2d9fc7712f8195c36ad455c018ca94c275b223b843cacea5e959",
+      "approval_id": "f20b5139-eb9f-5703-9458-cac6889c6efb",
+      "approval_state": "pending",
+      "run_id": "5c23ddcb-8534-5cee-8e24-66dbeb755499",
+      "workflow_id": "8606daaa-de2b-5f5c-8e83-7d59c89750b9"
+    }
+  }
+]

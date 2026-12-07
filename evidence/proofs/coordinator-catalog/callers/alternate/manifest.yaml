@@ -1,0 +1,18 @@
+manifest_version: 1
+workflow:
+  key: corrected-release-matrix
+  purpose: analysis
+  transfer:
+    profile: transfer_profile:release-transfer@1
+  stages:
+    - key: research
+      kind: agent
+      agent_profile: agent_profile:release-alternate@1
+      harness_profile: harness_profile:release-worker@1
+      environment:
+        capabilities: [skill:conflict-report@1, mcp_server:release-corrections@1]
+      instruction: Load conflict-report and call the release-corrections read tool for the corrected release matrix. Report all three SDKs, attributing each conflicting claim and correction to its exact source ID. Preserve unresolved disagreements.
+      outputs:
+        - name: report
+          required: true
+          profile: contract_profile:release-report@1

@@ -1,0 +1,6 @@
+{
+  "arguments": {
+    "collection": "releases"
+  },
+  "result": "{\"documents\": [{\"sdk\": \"Aster\", \"source_id\": \"AS-R17\", \"version\": \"2.4\", \"status\": \"stable\", \"claim\": \"The release note calls the retry API stable.\"}, {\"sdk\": \"Aster\", \"source_id\": \"AS-M11\", \"version\": \"2.4\", \"status\": \"stable\", \"claim\": \"The corrected matrix confirms retry is stable.\"}, {\"sdk\": \"Birch\", \"source_id\": \"BI-R09\", \"version\": \"1.8\", \"status\": \"stable\", \"claim\": \"Streaming is generally available.\"}, {\"sdk\": \"Cedar\", \"source_id\": \"CE-R12\", \"version\": \"3.1\", \"status\": \"preview\", \"claim\": \"The async client remains in preview.\"}]}"
+}

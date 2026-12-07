@@ -1,0 +1,137 @@
+{
+  "contract_hash": "sha256:dbfcb49e7e77016340994efd89a7fc11ee755d418103ad344d9280f2c51d29a3",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "find_and_author"
+    },
+    "description": "Search visible components by ref, title, provider or purpose.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "query": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "stamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "find"
+  },
+  "missionctl": "missionctl find --query <query>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "next": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "results": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "basis": {
+              "type": "string"
+            },
+            "definitions_hash": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hash": {
+              "type": "string"
+            },
+            "line": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref",
+            "line",
+            "basis",
+            "hash",
+            "definitions_hash"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "stamp": {
+        "type": "string"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "stamp",
+      "results",
+      "total",
+      "next"
+    ],
+    "type": "object"
+  }
+}

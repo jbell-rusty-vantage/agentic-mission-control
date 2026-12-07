@@ -83,7 +83,7 @@ class LaunchGate:
             view.configuration_hash,
             view.plan_hash,
             {s: len(getattr(plan, s)) for s in SECTIONS},
-            plan.changed,
+            () if call.authority.get("grant") == "scoped" else plan.changed,
             approval_link(self.settings.api_url, view.approval_id),
             view.short_code,
         )
@@ -104,7 +104,7 @@ class LaunchGate:
             return await self._sealed_reply(call, existing)
         try:
             out = await self.draft_check.prepare_submission(
-                manifest, lock_hash, workflow_id, call.subject, call
+                manifest, lock_hash, workflow_id, call.catalog_principal, call
             )
         except WorldUnavailable as error:
             return (operation_refusal(self.registries, "WORLD_UNAVAILABLE", error.reason),)
@@ -174,7 +174,7 @@ class LaunchGate:
                     result.configuration_hash,
                     result.plan_hash,
                     {s: len(getattr(plan, s)) for s in SECTIONS},
-                    plan.changed,
+                    () if call.authority.get("grant") == "scoped" else plan.changed,
                     approval_link(self.settings.api_url, result.approval_id),
                     result.short_code,
                 )

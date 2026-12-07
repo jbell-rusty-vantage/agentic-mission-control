@@ -1,0 +1,50 @@
+{
+  "primary": {
+    "principal": "29ac5caa-0526-5206-9abd-8505b4afd4a1",
+    "operations": [
+      "orient",
+      "find",
+      "describe",
+      "fit",
+      "validate",
+      "check",
+      "submit"
+    ],
+    "family_count": 26
+  },
+  "alternate": {
+    "principal": "356334ad-f189-566d-99d0-e085b9a43af1",
+    "operations": [
+      "orient",
+      "find",
+      "describe",
+      "fit",
+      "validate",
+      "check",
+      "submit"
+    ],
+    "family_count": 26
+  },
+  "held": {
+    "principal": "562aceb4-af50-527f-a2b7-b7fb763cffcc",
+    "operations": [
+      "orient",
+      "find",
+      "describe",
+      "fit",
+      "validate",
+      "check",
+      "submit"
+    ],
+    "family_count": 27
+  },
+  "retriever": {
+    "principal": "4c02e24e-9638-548b-8f3a-63c20df9478e",
+    "operations": [
+      "orient",
+      "find",
+      "describe"
+    ],
+    "family_count": 27
+  }
+}

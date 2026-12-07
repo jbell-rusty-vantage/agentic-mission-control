@@ -141,7 +141,7 @@ async def _check_with_two_tenants(pool: _WalkPool, scopes: tuple[Scope, Scope]) 
             assert (
                 len(
                     await reads.check_result_by_lock(
-                        pool, scope, tenant, lock_hash, workflow_id, manifest_hash
+                        pool, scope, tenant, lock_hash, workflow_id, manifest_hash, None
                     )
                 )
                 == count

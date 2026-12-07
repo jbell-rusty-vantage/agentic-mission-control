@@ -27,7 +27,7 @@ RULES = (
 INSTALLATION_TABLES = frozenset({"work_capacity"})
 INSTALLATION_FUNCTIONS = frozenset({
     "contract_version", "create_tenant", "find_principal", "put_principal",
-    "tenant_application", "report_capacity", "read_capacity",
+    "put_scoped_principal", "tenant_application", "report_capacity", "read_capacity",
 })  # fmt: skip
 WRITE_PRIVILEGES = ("INSERT", "UPDATE", "DELETE", "TRUNCATE")
 SEARCH_PATH = "search_path=mission_control, pg_temp"

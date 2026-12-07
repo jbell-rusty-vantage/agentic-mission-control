@@ -90,7 +90,7 @@ async def test_startup_reads_large_kinds_within_sql_bound(last_generation):
         def __init__(self):
             self.batches = []
 
-        async def list(self, tenant, kind, state, after, limit):
+        async def list(self, tenant, kind, state, after, limit, principal):
             start = (
                 refs.index(Ref(f"provider:large@{int(after.version_key[4:])}")) + 1 if after else 0
             )

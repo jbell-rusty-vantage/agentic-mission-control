@@ -1,0 +1,171 @@
+{
+  "api": "http://127.0.0.1:8704",
+  "items": [
+    {
+      "ref": "agent_profile:release-research@1",
+      "hash": "sha256:12fcea9ce9af530b22c469e82a2ecf8b14ca8f0a035a1c10e04eed85d03af569",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "check:release-unique-sdks@1",
+      "hash": "sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "contract_profile:release-report@1",
+      "hash": "sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "harness_profile:bounded-tools@1",
+      "hash": "sha256:59d11c2acae0a3389d9a390a15a74425171b9d6703e75a95e023ffe8a76db62c",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "harness_profile:release-worker@1",
+      "hash": "sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "hook:protect-releases@1",
+      "hash": "sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "instruction_part:source-evidence@1",
+      "hash": "sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4",
+      "generation": "32",
+      "created": false
+    },
+    {
+      "ref": "mcp_server:release-corrections@1",
+      "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3",
+      "generation": "33",
+      "created": true
+    },
+    {
+      "ref": "mcp_server:release-metrics@1",
+      "hash": "sha256:bdfefec869c10ac42a88384dcb3ecfe3dbffd1a08b0910a6185f30b0a680b3bb",
+      "generation": "34",
+      "created": true
+    },
+    {
+      "ref": "mcp_server:release-reader@1",
+      "hash": "sha256:c75257d00ec051e804df68c874dd75f6acd0948939cdf495deb03a77bfeb05f5",
+      "generation": "35",
+      "created": true
+    },
+    {
+      "ref": "mcp_server:release-search@1",
+      "hash": "sha256:9e9cd00b0aa60e9a5bf1a949e210271a086ee8343ddc7516dc76b9714fcf4341",
+      "generation": "36",
+      "created": true
+    },
+    {
+      "ref": "model:release-worker@1",
+      "hash": "sha256:f3f789be57f2f7efad681b95641ba689938d21e8e44ab305d5bb2df8a067f72b",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "schema:release-report@1",
+      "hash": "sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "skill:conflict-report@1",
+      "hash": "sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "skill:release-archive@1",
+      "hash": "sha256:f878a6a38e8c1cdfdc8a82fe1f22d4e5a0a0efb3436a8d1bfe49af14d77d47e9",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "skill:release-browser@1",
+      "hash": "sha256:c5a6716ac74406d7f409c78238ef7f93716055c617e962a7549348843e11bceb",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "skill:release-reading@1",
+      "hash": "sha256:7ed23c610153ea81ce95a99f061d8f262c58c53f15e5103cf858df5c50e7fe53",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "skill:release-search@1",
+      "hash": "sha256:1516e0971282a616687e5b5ada348dd875774e68bd1ec018fb9e1ba119fd6ef1",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "transfer_profile:release-transfer@1",
+      "hash": "sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "workflow_profile:release-workflow@1",
+      "hash": "sha256:131d3c2b5e26b5b75c0e2dc1bd84a8502064398430ef930d7174cbcff0b92fd4",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "agent_profile:release-alternate@1",
+      "hash": "sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "agent_profile:release-indexed@1",
+      "hash": "sha256:39b3bb4e8c14177e2bec67466e5c7a57c2132b69261a997f2eefba8984bc43bb",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "agent_profile:release-primary@1",
+      "hash": "sha256:23301ed1051a61de3c5f53e93392289c5d6ed642c32147a8622f7eba3bc47204",
+      "generation": "36",
+      "created": false
+    },
+    {
+      "ref": "model:release-gateway@1",
+      "hash": "sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8",
+      "generation": "36",
+      "created": false
+    }
+  ],
+  "generation_after_repeat": "37",
+  "access": [
+    {
+      "ref": "schema:public-report-shape@1",
+      "hash": "sha256:35d91d08666f4ce882a6fbda9e608c7580eae94d6c57f7e000894dbdf40abc41",
+      "generation": "37",
+      "created": false
+    },
+    {
+      "ref": "schema:private-report-shape@1",
+      "hash": "sha256:4e9a76c55ed82159a8cbd45ba1383dfa9428363ef7bda720a3e0a2bd90c57f9a",
+      "generation": "b4e330478eeec02203746426ed16905fb0ae0ec41957b570883f7701d7f38eda",
+      "created": false
+    },
+    {
+      "ref": "skill:proposed-release-reader@1",
+      "hash": "sha256:32f1761d64c5113cda802438701b1c2efb62cd468ab5c44389f69d152dd6d094",
+      "generation": "deadbff0b1f92ffb457de526d9979a63b1bbf8081d9ccc17bbd27200e243c375",
+      "created": false
+    }
+  ],
+  "published_private_absent_from_coordinator_stamps": true
+}

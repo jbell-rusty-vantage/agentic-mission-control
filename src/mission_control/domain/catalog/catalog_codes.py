@@ -59,6 +59,17 @@ CATALOG_CODES = (
         "Correct the file, or the request field the reason names",
     ),
     CodeEntry(
+        "CATALOG_STAMP_CHANGED",
+        "refusal",
+        OWNER,
+        (),
+        "fixable",
+        False,
+        "The current authorized catalog differs from the supplied navigation stamp.",
+        "Call orient, find the exact selected refs again, compare their item and definitions "
+        "hashes and repeat the operation with the current stamp.",
+    ),
+    CodeEntry(
         "ITEM_BODY_INVALID",
         "refusal",
         OWNER,

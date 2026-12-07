@@ -95,12 +95,13 @@ async def blob_state(
 
 CHECK_RESULT_BY_LOCK = (
     "-- 03-manifest-and-compiler, section 8, Read `check_result_by_lock.sql`: the passing check result that the operation `submit` names by its lock's hash, for one workflow.\n"
-    "-- parameters: tenant_id uuid, lock_hash text, workflow_id uuid, manifest_hash text\n"
+    "-- parameters: tenant_id uuid, lock_hash text, workflow_id uuid, manifest_hash text, caller_id uuid\n"
     "SELECT id, tenant_id, workflow_id, manifest_hash, result_hash, release, catalog_generation, provider_table_version,\n"
     "       outcome, refusals, open_items, warnings, forecast_hash, lock_hash, subject_id, actor_chain, authority,\n"
     "       recorded_at\n"
     "FROM mission_control.check_result\n"
     "WHERE tenant_id = $1::uuid AND lock_hash = $2::text AND workflow_id = $3::uuid AND outcome = 'passed'\n"
+    "  AND ($5::uuid IS NULL OR (actor_chain->-1->>'principal')::uuid = $5::uuid)\n"
     "ORDER BY (manifest_hash = $4::text) DESC, recorded_at DESC, id\n"
     "LIMIT 1"
 )
@@ -113,10 +114,14 @@ async def check_result_by_lock(
     lock_hash: str | None,
     workflow_id: UUID | None,
     manifest_hash: str | None,
+    caller_id: UUID | None,
 ) -> list[row_types.CheckResultByLockRow]:
     """reads/check_result_by_lock.sql."""
     rows = await run_read(
-        pool, scope, CHECK_RESULT_BY_LOCK, (tenant_id, lock_hash, workflow_id, manifest_hash)
+        pool,
+        scope,
+        CHECK_RESULT_BY_LOCK,
+        (tenant_id, lock_hash, workflow_id, manifest_hash, caller_id),
     )
     return [row_types.CheckResultByLockRow(**row) for row in rows]
 
@@ -254,11 +259,12 @@ async def launch_view(
 
 LIST_CATALOG_ITEMS = (
     "-- 08-agent-configuration, section 8, Read `list_catalog_items.sql`: bounded keyset page.\n"
-    "-- parameters: p_tenant_id uuid, p_kind text, p_state text, p_after_kind text, p_after_item text, p_after_version_key text, p_limit integer\n"
+    "-- parameters: p_tenant_id uuid, p_kind text, p_state text, p_after_kind text, p_after_item text, p_after_version_key text, p_limit integer, p_principal_id uuid\n"
     "SELECT kind, item, version, version_key, ref, hash, state, admitted, runnable, publisher_id, created_at,\n"
     "       (ref = mission_control.resolve_latest_of(tenant_id, kind, item)) AS newest\n"
     "FROM mission_control.catalog_item\n"
     "WHERE tenant_id = $1::uuid\n"
+    "  AND mission_control.catalog_item_granted(tenant_id, $8::uuid, kind, item)\n"
     "  AND ($2::text IS NULL OR kind = $2::text)\n"
     "  AND ($3::text IS NULL OR state = $3::text)\n"
     '  AND ($4::text IS NULL OR (kind COLLATE "C", item COLLATE "C") > ($4::text, $5::text)\n'
@@ -278,13 +284,23 @@ async def list_catalog_items(
     p_after_item: str | None,
     p_after_version_key: str | None,
     p_limit: int | None,
+    p_principal_id: UUID | None,
 ) -> list[row_types.ListCatalogItemsRow]:
     """reads/list_catalog_items.sql."""
     rows = await run_read(
         pool,
         scope,
         LIST_CATALOG_ITEMS,
-        (p_tenant_id, p_kind, p_state, p_after_kind, p_after_item, p_after_version_key, p_limit),
+        (
+            p_tenant_id,
+            p_kind,
+            p_state,
+            p_after_kind,
+            p_after_item,
+            p_after_version_key,
+            p_limit,
+            p_principal_id,
+        ),
     )
     return [row_types.ListCatalogItemsRow(**row) for row in rows]
 

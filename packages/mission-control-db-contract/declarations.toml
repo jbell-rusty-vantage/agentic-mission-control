@@ -561,8 +561,8 @@ writes = {}
 [function.catalog_item_granted]
 scope = "tenant"
 reason = ""
-logins = []
-reads = []
+logins = ["mc_api"]
+reads = ["principal"]
 writes = {}
 
 [function.catalog_version_key]
@@ -589,3 +589,10 @@ writes = {}
 [read.list_catalog_items]
 logins = ["mc_api"]
 tables = ["catalog_item"]
+
+[function.put_scoped_principal]
+scope = "installation"
+reason = "The installer provisions the principal and its grants together"
+logins = []
+reads = ["principal"]
+writes = {principal = ["update"]}

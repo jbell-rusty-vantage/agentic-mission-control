@@ -165,3 +165,28 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
     assert len(canonical_json(to_json(reply)).decode()) <= 2000
     uncut = replace(reply, lines=tuple(complete), trimmed=0)
     assert (len(canonical_json(to_json(uncut)).decode()) > 2000) == bool(trimmed)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "flag", [{"admitted": False}, {"runnable": False}, {"granted": False}, {"state": "retired"}]
+)
+async def test_scoped_fit_excludes_ineligible_alternative(tmp_path, flag):
+    seed = copytree(SEED, tmp_path / "seed")
+    table_dir = copytree(PROVIDERS, tmp_path / "table")
+    row = yaml.safe_load((table_dir / "providers/deep_agents.yaml").read_bytes())
+    row["provider"] = "provider:alternative"
+    (table_dir / "providers/alternative.yaml").write_text(yaml.safe_dump(row))
+    ref = "provider:alternative@0.7.43"
+    (seed / "provider/alternative@0.7.43.yaml").write_text(yaml.safe_dump({"ref": ref, **flag}))
+    table = read_provider_table(table_dir)
+    compiler = Compiler(release_registries(), CelExpressionEvaluator())
+    reader = WorldReader(compiler, SeedCatalog(seed), ProviderTableReader(table))
+    reader.register_lookup("hooks_per_provider", HookRoutes(table))
+    data = (SEED.parent / "manifests/f0.yaml").read_bytes()
+    call = replace(
+        CALL, actor_chain=(Actor(PrincipalId(UUID(int=3)), "agent"),), authority={"grant": "scoped"}
+    )
+    reply = await make_fit(reader, compiler, table)(call, FitRequest(data, POINTER))
+    assert isinstance(reply, FitReply)
+    assert [line.provider for line in reply.lines] == ["provider:deep_agents@0.7.43"]

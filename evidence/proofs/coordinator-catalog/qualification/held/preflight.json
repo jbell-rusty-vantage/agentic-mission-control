@@ -1,0 +1,23 @@
+{
+  "initialize": {
+    "protocolVersion": "2025-03-26",
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "serverInfo": {
+      "name": "mission-control",
+      "version": "dev"
+    }
+  },
+  "tools": [
+    "check",
+    "describe",
+    "find",
+    "fit",
+    "orient",
+    "submit",
+    "validate"
+  ]
+}

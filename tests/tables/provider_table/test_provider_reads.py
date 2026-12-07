@@ -191,3 +191,8 @@ async def test_fit_non_runnable(case, tmp_path):
     assert [[line.provider, line.outcome] for line in reply.lines] == case["expected"]
     assert not reply.lines[-1].refusals and not reply.lines[-1].warnings
     assert judged == case["judged"]
+    fit = make_fit(reader, compiler, table)
+    assert await fit(call, replace(request, stamp=reply.stamp)) == reply
+    refused = await fit(call, replace(request, stamp="previous-catalog-generation"))
+    assert refused.code == "CATALOG_STAMP_CHANGED"
+    assert "exact selected refs" in refused.remedy.text

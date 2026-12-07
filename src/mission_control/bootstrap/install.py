@@ -36,6 +36,7 @@ import sys
 import warnings
 from collections.abc import Mapping
 from pathlib import Path
+from uuid import uuid5
 
 import psycopg
 
@@ -274,24 +275,41 @@ def mint_credential(
         return sign_credential(key, issuer, subject, dt.datetime.now(dt.UTC), life, act)
 
 
-def write_profile(settings: ProcessSettings, token: str, agent: str | None = None) -> None:
+def write_profile(
+    settings: ProcessSettings, token: str, agent: str | None = None, *, publisher: bool = False
+) -> None:
     name = settings.installation if agent is None else f"{settings.installation}-{agent}"
     document = {
-        "kind": "owner" if agent is None else "agent",
+        "kind": "publisher" if publisher else ("owner" if agent is None else "agent"),
         "server": settings.text("MC_API_URL"),
         "token": token,
     }
     write_whole(profile_path(name), (json.dumps(document) + "\n").encode(), private=True)
 
 
-async def mint_agent(settings: ProcessSettings, seed: SeedFile, name: str) -> PrincipalId:
+async def mint_agent(
+    settings: ProcessSettings,
+    seed: SeedFile,
+    name: str,
+    grant: tuple[list[str], list[str]] | None = None,
+    publisher: bool = False,
+) -> PrincipalId:
     principal = agent_principal_id_for(seed.tenant_id, name)
-    subject = f"agent:{name}"
+    kind: PrincipalKind = "person" if publisher else "agent"
+    subject = f"publisher:{name}" if publisher else f"agent:{name}"
+    if publisher:
+        principal = PrincipalId(uuid5(seed.tenant_id, subject))
     pool = AsyncpgLoginPool(
         "mc_admin", settings.text("MC_DATABASE_URL_ADMIN"), role="mc_installation"
     )
     try:
-        await put_principal(pool, settings, seed, principal, "agent", subject)
+        if grant is None:
+            await put_principal(pool, settings, seed, principal, "agent", subject)
+        else:
+            operations, items = grant
+            await functions.put_scoped_principal(
+                pool, principal, seed.tenant_id, kind, settings.issuer, subject, operations, items
+            )
         row = await PostgresPrincipalReads(pool).by_subject(settings.issuer, subject)
         if row is None or row.id != principal:
             raise RuntimeError("installed principal missing")
@@ -301,10 +319,12 @@ async def mint_agent(settings: ProcessSettings, seed: SeedFile, name: str) -> Pr
             settings.path("MC_ISSUER_KEY_FILE"),
             settings.issuer,
             subject,
-            (settings.issuer, seed.owner_subject),
-            CREDENTIAL_LIFE,
+            None if publisher else (settings.issuer, seed.owner_subject),
+            dt.timedelta(minutes=30) if row.operations is not None else CREDENTIAL_LIFE,
         )
-        write_profile(settings, token, name)
+        write_profile(
+            settings, token, "publisher-" + name if publisher else name, publisher=publisher
+        )
     finally:
         await pool.close()
     return principal
@@ -336,7 +356,11 @@ def unreachable() -> RefusedToStart:
 
 
 def run(
-    environment: Mapping[str, str], forced_mint: bool, agent: str | None = None
+    environment: Mapping[str, str],
+    forced_mint: bool,
+    agent: str | None = None,
+    grant: tuple[list[str], list[str]] | None = None,
+    publisher: bool = False,
 ) -> dict[str, str]:
     refused = settings_refusals("install", environment)
     if refused:
@@ -362,7 +386,9 @@ def run(
     with connection, installer_lock(connection):
         if agent is not None:
             try:
-                return {"agent": str(asyncio.run(mint_agent(settings, seed, agent)))}
+                return {
+                    "agent": str(asyncio.run(mint_agent(settings, seed, agent, grant, publisher)))
+                }
             except StoreUnavailable:
                 raise unreachable() from None
         version, outcome = install_schema(connection, settings)
@@ -386,11 +412,41 @@ def main(argv: list[str] | None = None) -> int:
     verbs = parser.add_subparsers(dest="verb", required=True)
     verb = verbs.add_parser("install", help="install the schema, the tenant, the keys, the profile")
     verb.add_argument("--mint", action="store_true", help="mint the owner's credential again")
-    verb.add_argument("--agent", help="mint a credential for the named agent")
+    accounts = verb.add_mutually_exclusive_group()
+    accounts.add_argument("--publisher", help="mint a narrowly scoped fixture publisher")
+    accounts.add_argument("--agent", help="mint a credential for the named agent")
+    verb.add_argument(
+        "--catalog-item",
+        action="append",
+        default=[],
+        help="Allow a catalog family (kind:item) for this scoped agent",
+    )
+    verb.add_argument(
+        "--operation",
+        action="append",
+        default=[],
+        help="Allow a registry operation for this scoped agent",
+    )
     args = parser.parse_args(argv)
+    if args.publisher:
+        if not args.catalog_item or args.operation:
+            parser.error("--publisher requires catalog items and uses fixed publishing operations")
+        args.agent = args.publisher
+        args.operation = ["put_item", "list_items", "show_item"]
+    if (args.catalog_item or args.operation) and not (args.agent and args.operation):
+        parser.error("Scoped grants require --agent and at least one --operation")
+    grant = (
+        (sorted(set(args.operation)), sorted(set(args.catalog_item))) if args.operation else None
+    )
     configure_log()
     try:
-        done = run(os.environ, forced_mint=args.mint, agent=args.agent)
+        done = run(
+            os.environ,
+            forced_mint=args.mint,
+            agent=args.agent,
+            grant=grant,
+            publisher=bool(args.publisher),
+        )
     except RefusedToStart as refused:
         write_refusals(refused.refusals, refused.request_id)
         return 1

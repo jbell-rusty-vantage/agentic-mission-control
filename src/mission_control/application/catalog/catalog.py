@@ -141,6 +141,10 @@ class Catalog:
 
     async def put_item(self, call: CallContext, document: bytes) -> PutResult:
         file = read_item_file(document)
+        if call.authority.get("grant") == "scoped" and not await self.port.granted(
+            call.tenant, call.catalog_principal, file.kind, file.item
+        ):
+            raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": file.ref})
         if file.kind in NOT_AUTHORED:
             raise ItemRefused("KIND_NOT_AUTHORED", NOT_AUTHORED[file.kind], {"kind": file.kind})
         if file.kind == "mcp_server" and file.tool_definitions is None:
@@ -157,7 +161,7 @@ class Catalog:
             parsed = parse_ref(ref)
             if parsed is None or parsed.moving:
                 raise ItemRefused("ITEM_INVALID", "bad_ref")
-        read = await self.port.read(call.tenant, call.subject, [ref])
+        read = await self.port.read(call.tenant, call.catalog_principal, [ref])
         resolved = read.resolved.get(ref)
         if resolved is None:
             raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": ref})
@@ -247,7 +251,12 @@ class Catalog:
         if limit not in PAGE_SIZES:
             raise ItemRefused("ITEM_INVALID", "limit")
         rows = await self.port.list(
-            call.tenant, kind, state, _cursor(after) if after is not None else None, limit + 1
+            call.tenant,
+            kind,
+            state,
+            _cursor(after) if after is not None else None,
+            limit + 1,
+            call.catalog_principal,
         )
         lines = tuple(
             ItemLine(row.ref, row.state, row.admitted, row.runnable, row.newest)
@@ -262,7 +271,7 @@ class Catalog:
         after = None
         refs: list[Ref] = []
         while True:
-            rows = await self.port.list(tenant, kind, None, after, KIND_PAGE)
+            rows = await self.port.list(tenant, kind, None, after, KIND_PAGE, owner)
             refs.extend(row.ref for row in rows)
             if len(rows) < KIND_PAGE:
                 break

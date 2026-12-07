@@ -83,7 +83,9 @@ BEGIN
     RETURN v_result;
   END IF;
   -- Guard 8 follows the repeat test so a repeated submit keeps its first seal.
-  SELECT mission_control.lock_moved(mission_control.current_tenant(), p_owner, l.entries)
+  SELECT mission_control.lock_moved(mission_control.current_tenant(),
+      CASE WHEN p_authority->>'grant' = 'scoped' THEN (p_actor_chain->-1->>'principal')::uuid ELSE p_owner END,
+      l.entries)
     INTO STRICT v_moved FROM mission_control.lock l
     WHERE l.tenant_id = mission_control.current_tenant() AND l.hash = p_lock_hash;
   IF v_moved <> '[]'::jsonb THEN

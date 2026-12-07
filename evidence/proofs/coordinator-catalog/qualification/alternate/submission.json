@@ -1,0 +1,10 @@
+{
+  "caller": "e298561d-83aa-507c-81c7-9dd324df55ce",
+  "check_result": "7dc880c5-4c8f-4df0-aa72-c04098333cbe",
+  "lock_hash": "sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886",
+  "workflow_id": "8606daaa-de2b-5f5c-8e83-7d59c89750b9",
+  "run_id": "5c23ddcb-8534-5cee-8e24-66dbeb755499",
+  "approval_id": "f20b5139-eb9f-5703-9458-cac6889c6efb",
+  "approval_state": "pending",
+  "configuration_hash": "sha256:12893a1eb67f5780d8108e41d28c39abb393543c30928d5f489590f7adf2eb6f"
+}

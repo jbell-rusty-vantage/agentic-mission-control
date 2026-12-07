@@ -44,9 +44,9 @@ from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR, Catalo
 from mission_control.application.catalog.catalog_operations import catalog_operations
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
-from mission_control.application.edge.owner_authority import OwnerAuthority
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.request_verifier import RequestVerifier
+from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
 from mission_control.application.edge.show_status import (
     PROBE_SECONDS,
     StatusSources,
@@ -268,7 +268,7 @@ class ApiProcess:
                 self.give_sources,
                 (
                     *make_authoring_operations(draft),
-                    *catalog_operations(catalog),
+                    *catalog_operations(catalog, str(table.version)),
                     fit_entry(world, compiler, table),
                     *make_launch_operations(self.launch),
                     *entry_read_entries(record.list_entries, record.open_body),
@@ -299,14 +299,15 @@ class ApiProcess:
                 "object_storage": self.object_storage.reachable,
             },
         )
+        grants = ScopedPrincipalGrants()
         self.dispatcher = OperationDispatcher(
-            registry, self.build_verifier(), self.snapshot, {}, ()
+            registry, self.build_verifier(grants), self.snapshot, {}, (grants,)
         )
 
     def give_sources(self) -> StatusSources:
         return self.sources
 
-    def build_verifier(self) -> RequestVerifier:
+    def build_verifier(self, grants: ScopedPrincipalGrants) -> RequestVerifier:
         settings = self.settings
         jwks = settings.path("MC_ISSUER_JWKS")
         try:
@@ -314,7 +315,7 @@ class ApiProcess:
         except (OSError, ValueError) as error:
             raise unreadable(PROCESS, jwks, error) from None
         principals = PostgresPrincipalReads(self.pool)
-        return RequestVerifier(keys, principals, OwnerAuthority(), SystemClock())
+        return RequestVerifier(keys, principals, grants, SystemClock())
 
     async def bind_contract_version(self, pool: AsyncpgLoginPool) -> str | None:
         version = await functions.contract_version(pool)

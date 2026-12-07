@@ -1,0 +1,115 @@
+{
+  "contract_hash": "sha256:3a7d8ccbe66ad1efae74ec8e91fc8a6da2d0b9d2a4c16f684a1d85dc5f9a2c63",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "find_and_author"
+    },
+    "description": "List catalog items by kind and state, one line for each version, in pages.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "list_items"
+  },
+  "missionctl": "missionctl list_items",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "lines": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "admitted": {
+              "type": "boolean"
+            },
+            "newest": {
+              "type": "boolean"
+            },
+            "ref": {
+              "type": "string"
+            },
+            "runnable": {
+              "type": "boolean"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref",
+            "state",
+            "admitted",
+            "runnable",
+            "newest"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "more": {
+        "type": "boolean"
+      },
+      "next": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "returned": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "lines",
+      "returned",
+      "more",
+      "next"
+    ],
+    "type": "object"
+  }
+}

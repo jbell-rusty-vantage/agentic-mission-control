@@ -1,0 +1,14 @@
+{
+  "api_commit": "92d5b0b2a57c892e9e4684b192e2f795af41ba3a",
+  "worker_overlay_tree_matches_commit": "7335d8cd",
+  "mission_database_contract": "1.1.2",
+  "release_verification_database_contract": "1.1.3",
+  "attribution": "The three owner-approved missions ran on the intermediate API and worker overlay. Subsequent release verification on 1.1.3 is separate.",
+  "scope": "Loopback fixture with local worker gateway",
+  "spend": {
+    "external_worker_usd": 0,
+    "coordinator_billing_usd": null
+  },
+  "publication": "Wire includes request and response JSON. Original response-byte digests are retained. Consumed approval short codes are redacted. Caller event exports contain recorded usage only. Final visible caller responses are separate. Grant exports omit local profile paths.",
+  "manifest_files": "The qualified alternate and indexed callers submitted YAML without a final newline. Each submitted-manifest.txt retains those exact bytes. Its adjacent manifest.yaml adds a final newline for text editors. The MCP request also carries the submitted text."
+}

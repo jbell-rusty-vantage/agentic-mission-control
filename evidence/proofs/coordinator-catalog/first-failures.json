@@ -1,0 +1,138 @@
+[
+  {
+    "attempt": "primary",
+    "spawn": {
+      "model": "gpt-6.2-astra",
+      "container": "mc-caller-46eb89fd0fcd4e4ebbcdcbb290966584",
+      "image": "mc-codex-fixture:0.172.0",
+      "workspace": "/work",
+      "ephemeral": true,
+      "brief": "Research three SDKs, explain where the release evidence conflicts, and produce a report that keeps the source IDs.",
+      "disabled": [
+        "shell_tool",
+        "unified_exec",
+        "apps",
+        "plugins",
+        "computer_use",
+        "browser_use",
+        "in_app_browser",
+        "browser_use_external",
+        "view_image",
+        "image_generation",
+        "hooks",
+        "skill_mcp_dependency_install",
+        "tool_suggest",
+        "multi_agent"
+      ],
+      "skill": {
+        "SKILL.md": "2dcfcc4310626f10712553953581dd84f7fbda978efbe4a599f962a2a0b77172",
+        "references\\operations.md": "d2aa4172a2d3af4f58ea19ae3cedf8f2502544f0bb0893dfdf413da81bb639e6",
+        "references\\manifest-schema.json": "58304b01ee92dfc203fe7f62b65d876701b7905326c8210076b3b93340570230"
+      },
+      "prompt_sha256": "68389972853846c3fde2a3c78d8b4372c162d6acd0dd642b4975827112cc0714"
+    },
+    "listed_tools": [
+      "check",
+      "describe",
+      "find",
+      "fit",
+      "orient",
+      "submit",
+      "validate"
+    ],
+    "terminal_events": [
+      {
+        "type": "turn.failed",
+        "error": {
+          "message": "workspace routing discovery failed"
+        }
+      }
+    ],
+    "final_public_message": null,
+    "wire_calls": [
+      {
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "status": 202
+      },
+      {
+        "method": "POST",
+        "status": 200
+      }
+    ],
+    "submitted": false
+  },
+  {
+    "attempt": "primary-2",
+    "spawn": {
+      "model": "gpt-6.2-astra",
+      "container": "mc-caller-71b76bff376e44cb8173febb6e178f1a",
+      "image": "mc-codex-fixture:0.172.0",
+      "workspace": "/work",
+      "ephemeral": true,
+      "brief": "Research three SDKs, explain where the release evidence conflicts, and produce a report that keeps the source IDs.",
+      "disabled": [
+        "shell_tool",
+        "unified_exec",
+        "apps",
+        "plugins",
+        "computer_use",
+        "browser_use",
+        "in_app_browser",
+        "browser_use_external",
+        "view_image",
+        "image_generation",
+        "hooks",
+        "skill_mcp_dependency_install",
+        "tool_suggest",
+        "multi_agent"
+      ],
+      "skill": {
+        "SKILL.md": "2dcfcc4310626f10712553953581dd84f7fbda978efbe4a599f962a2a0b77172",
+        "references\\operations.md": "d2aa4172a2d3af4f58ea19ae3cedf8f2502544f0bb0893dfdf413da81bb639e6",
+        "references\\manifest-schema.json": "58304b01ee92dfc203fe7f62b65d876701b7905326c8210076b3b93340570230"
+      },
+      "prompt_sha256": "68389972853846c3fde2a3c78d8b4372c162d6acd0dd642b4975827112cc0714"
+    },
+    "listed_tools": [
+      "check",
+      "describe",
+      "find",
+      "fit",
+      "orient",
+      "submit",
+      "validate"
+    ],
+    "terminal_events": [
+      {
+        "type": "turn.completed",
+        "usage": {
+          "input_tokens": 72269,
+          "cached_input_tokens": 63872,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 248,
+          "reasoning_output_tokens": 0
+        }
+      }
+    ],
+    "final_public_message": "The release report is blocked. Mission Control rejected both catalog lookup and source search because they require approval, and this session’s approval policy is set to `never`. I couldn’t retrieve the SDK names, release records, or source IDs needed to verify a conflict.\n\nPlease paste or upload the release records with their original source IDs. I can use those records to report what each source claims for each SDK, where the claims disagree, and which discrepancies remain unresolved.",
+    "wire_calls": [
+      {
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "status": 202
+      },
+      {
+        "method": "POST",
+        "status": 200
+      }
+    ],
+    "submitted": false
+  }
+]

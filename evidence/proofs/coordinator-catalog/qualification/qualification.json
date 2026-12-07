@@ -1,0 +1,233 @@
+{
+  "database_contract": "1.1.3",
+  "skill_registry": "sha256:213ce33efa7d661d1d7b92c0fa793623d26846048e2724341bdeac1923d8288d",
+  "runs": [
+    {
+      "case": "primary",
+      "release_commit": "ad061dc0969602893abbd2e7c629d4cd579af893",
+      "run_id": "bf82b261-71c1-5822-8676-28bbf8991083",
+      "skill_registry": "sha256:213ce33efa7d661d1d7b92c0fa793623d26846048e2724341bdeac1923d8288d",
+      "discovery_stamp": "692a2ec53b5bcb602e37cef45e489a70b2a1ec32ad8171b968c3723d3b9e4928",
+      "check_lock": "sha256:81ea83d73cfa1c2024ad036a33265aeed62f15bd7fc92dccd5a590094c2bbfd6",
+      "scoped_submit_changed": [],
+      "approval_authority": "Disposable fixture test approver",
+      "selected_worker_tool": "mcp__release-reader__read",
+      "recorded_worker_tools": [
+        {
+          "name": "read_file",
+          "address": "research/attempt:1/session:1/entry:14",
+          "body_hash": "sha256:a5a2427cc4f96ca1920f6271b6eda1f47facfe4a0097a737aa8c01be2b9630ec"
+        },
+        {
+          "name": "write_todos",
+          "address": "research/attempt:1/session:1/entry:27",
+          "body_hash": "sha256:eef603329b8fe20a577589e95517393589459f4e8529a73f7cf6a7d85ed0f3d9"
+        },
+        {
+          "name": "mcp__release-reader__read",
+          "address": "research/attempt:1/session:1/entry:39",
+          "body_hash": "sha256:9686014c7def5df2df4a1fe4a848da7c07e480f510b97c2baede13f9be951ba3"
+        },
+        {
+          "name": "write_file",
+          "address": "research/attempt:1/session:1/entry:51",
+          "body_hash": "sha256:a9cde6eb22307dc9ac8377591952e1f58887c057ff05cb32ca5cc6e5b7f5f3eb"
+        },
+        {
+          "name": "submit_output",
+          "address": "research/attempt:1/session:1/entry:64",
+          "body_hash": "sha256:333b6e9586b1191d8e8f8b47c460d6224a0a594d8092140df7107fd13f1910ed"
+        }
+      ],
+      "output_hash": "sha256:eecc6b10434326c24a92d2cf7b3a8fb5e697ce143acf674655d3cefc5790a2a9",
+      "findings": [
+        {
+          "name": "Aster",
+          "source_ids": [
+            "AS-R17",
+            "AS-M04"
+          ],
+          "summary": "Conflicting release claims. The release note calls the retry API stable. [AS-R17] The support matrix still lists retry as preview. [AS-M04]"
+        },
+        {
+          "name": "Birch",
+          "source_ids": [
+            "BI-R09"
+          ],
+          "summary": "No conflicting release claims observed. Streaming is generally available. [BI-R09]"
+        },
+        {
+          "name": "Cedar",
+          "source_ids": [
+            "CE-R12"
+          ],
+          "summary": "No conflicting release claims observed. The async client remains in preview. [CE-R12]"
+        }
+      ],
+      "external_worker_usd": 0,
+      "coordinator_usage": [
+        {
+          "input_tokens": 231278,
+          "cached_input_tokens": 217472,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1121,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "coordinator_usd": null
+    },
+    {
+      "case": "alternate",
+      "release_commit": "ad061dc0969602893abbd2e7c629d4cd579af893",
+      "run_id": "5c23ddcb-8534-5cee-8e24-66dbeb755499",
+      "skill_registry": "sha256:213ce33efa7d661d1d7b92c0fa793623d26846048e2724341bdeac1923d8288d",
+      "discovery_stamp": "bca477f1829d10a1c396987da480c4d3b97429518c4889cc93c9084650f6a53b",
+      "check_lock": "sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886",
+      "scoped_submit_changed": [],
+      "approval_authority": "Disposable fixture test approver",
+      "selected_worker_tool": "mcp__release-corrections__read",
+      "recorded_worker_tools": [
+        {
+          "name": "read_file",
+          "address": "research/attempt:1/session:1/entry:14",
+          "body_hash": "sha256:a5a2427cc4f96ca1920f6271b6eda1f47facfe4a0097a737aa8c01be2b9630ec"
+        },
+        {
+          "name": "write_todos",
+          "address": "research/attempt:1/session:1/entry:27",
+          "body_hash": "sha256:eef603329b8fe20a577589e95517393589459f4e8529a73f7cf6a7d85ed0f3d9"
+        },
+        {
+          "name": "mcp__release-corrections__read",
+          "address": "research/attempt:1/session:1/entry:39",
+          "body_hash": "sha256:ffa5239626ecac2216af029bf996b190d5b7ccc7d601e9e392877eabaa6967a5"
+        },
+        {
+          "name": "write_file",
+          "address": "research/attempt:1/session:1/entry:51",
+          "body_hash": "sha256:a9cde6eb22307dc9ac8377591952e1f58887c057ff05cb32ca5cc6e5b7f5f3eb"
+        },
+        {
+          "name": "submit_output",
+          "address": "research/attempt:1/session:1/entry:64",
+          "body_hash": "sha256:acfbeadce36a9b94d0e1df4868287c930e6527692cc50397b1d8b6b53fbe69b0"
+        }
+      ],
+      "output_hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+      "findings": [
+        {
+          "name": "Aster",
+          "source_ids": [
+            "AS-R17",
+            "AS-M11"
+          ],
+          "summary": "No conflicting release claims observed. The release note calls the retry API stable. [AS-R17] The corrected matrix confirms retry is stable. [AS-M11]"
+        },
+        {
+          "name": "Birch",
+          "source_ids": [
+            "BI-R09"
+          ],
+          "summary": "No conflicting release claims observed. Streaming is generally available. [BI-R09]"
+        },
+        {
+          "name": "Cedar",
+          "source_ids": [
+            "CE-R12"
+          ],
+          "summary": "No conflicting release claims observed. The async client remains in preview. [CE-R12]"
+        }
+      ],
+      "external_worker_usd": 0,
+      "coordinator_usage": [
+        {
+          "input_tokens": 247319,
+          "cached_input_tokens": 231168,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1138,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "coordinator_usd": null
+    },
+    {
+      "case": "held",
+      "release_commit": "ad061dc0969602893abbd2e7c629d4cd579af893",
+      "run_id": "3a9167fe-6c47-5447-b78e-179448a23170",
+      "skill_registry": "sha256:213ce33efa7d661d1d7b92c0fa793623d26846048e2724341bdeac1923d8288d",
+      "discovery_stamp": "5fadb0e38a5c8c597d5a8ea048c982162aca3c98bc97d348ce9cb91ed9fda85e",
+      "check_lock": "sha256:f98729d010bc155d5c816516bed8a5cff3aae4dd481e2a6ea55de9290fc36f02",
+      "scoped_submit_changed": [],
+      "approval_authority": "Disposable fixture test approver",
+      "selected_worker_tool": "mcp__release-corrections__read",
+      "recorded_worker_tools": [
+        {
+          "name": "read_file",
+          "address": "research/attempt:1/session:1/entry:14",
+          "body_hash": "sha256:d0592e3372bb518d334a2d7aa26b6da5da72598d178d6fc9893d457c51a4b776"
+        },
+        {
+          "name": "write_todos",
+          "address": "research/attempt:1/session:1/entry:27",
+          "body_hash": "sha256:eef603329b8fe20a577589e95517393589459f4e8529a73f7cf6a7d85ed0f3d9"
+        },
+        {
+          "name": "mcp__release-search__search",
+          "address": "research/attempt:1/session:1/entry:39",
+          "body_hash": "sha256:d325c03d9e5456a50504b75e2a14bf37077ab8c8e65fb1471771f1e01ccb9f02"
+        },
+        {
+          "name": "mcp__release-corrections__read",
+          "address": "research/attempt:1/session:1/entry:51",
+          "body_hash": "sha256:ffa5239626ecac2216af029bf996b190d5b7ccc7d601e9e392877eabaa6967a5"
+        },
+        {
+          "name": "write_file",
+          "address": "research/attempt:1/session:1/entry:63",
+          "body_hash": "sha256:a9cde6eb22307dc9ac8377591952e1f58887c057ff05cb32ca5cc6e5b7f5f3eb"
+        },
+        {
+          "name": "submit_output",
+          "address": "research/attempt:1/session:1/entry:76",
+          "body_hash": "sha256:acfbeadce36a9b94d0e1df4868287c930e6527692cc50397b1d8b6b53fbe69b0"
+        }
+      ],
+      "output_hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+      "findings": [
+        {
+          "name": "Aster",
+          "source_ids": [
+            "AS-R17",
+            "AS-M11"
+          ],
+          "summary": "No conflicting release claims observed. The release note calls the retry API stable. [AS-R17] The corrected matrix confirms retry is stable. [AS-M11]"
+        },
+        {
+          "name": "Birch",
+          "source_ids": [
+            "BI-R09"
+          ],
+          "summary": "No conflicting release claims observed. Streaming is generally available. [BI-R09]"
+        },
+        {
+          "name": "Cedar",
+          "source_ids": [
+            "CE-R12"
+          ],
+          "summary": "No conflicting release claims observed. The async client remains in preview. [CE-R12]"
+        }
+      ],
+      "external_worker_usd": 0,
+      "coordinator_usage": [
+        {
+          "input_tokens": 329871,
+          "cached_input_tokens": 312704,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1389,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "coordinator_usd": null
+    }
+  ]
+}

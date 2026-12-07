@@ -1,0 +1,175 @@
+{
+  "contract_hash": "sha256:d6ff254a56918526c592055dfd8d6234f94f1dc70895d5883f51308b0027f700",
+  "document_field": "manifest",
+  "mcp": {
+    "_meta": {
+      "group": "launch_and_watch"
+    },
+    "description": "Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "lock_hash": {
+          "type": "string"
+        },
+        "manifest": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "workflow_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest",
+        "workflow_id",
+        "lock_hash"
+      ],
+      "type": "object"
+    },
+    "name": "submit"
+  },
+  "missionctl": "missionctl submit --workflow-id <workflow_id> --lock-hash <lock_hash> <manifest>",
+  "mode": "act",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "approval_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "approval_state": {
+        "enum": [
+          "pending",
+          "approved",
+          "used",
+          "active",
+          "lapsed",
+          "revoked"
+        ]
+      },
+      "changed": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "first_approval": {
+              "type": "boolean"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "change": {
+                    "enum": [
+                      "added",
+                      "removed",
+                      "raised",
+                      "lowered"
+                    ]
+                  },
+                  "item": {
+                    "type": "string"
+                  },
+                  "new": {},
+                  "old": {}
+                },
+                "required": [
+                  "item",
+                  "change",
+                  "old",
+                  "new"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "enum": [
+                "keys",
+                "hosts",
+                "effects",
+                "publication_targets",
+                "providers_and_models",
+                "budget",
+                "data_class"
+              ]
+            },
+            "result": {
+              "enum": [
+                "narrower",
+                "equal",
+                "wider"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "result",
+            "items",
+            "first_approval"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "configuration_hash": {
+        "type": "string"
+      },
+      "link": {
+        "type": "string"
+      },
+      "plan_hash": {
+        "type": "string"
+      },
+      "plan_lines": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "propertyNames": {
+          "enum": [
+            "changed",
+            "brief",
+            "stages",
+            "leaves",
+            "budget_and_forecast",
+            "rules_and_hooks",
+            "schedule",
+            "hash"
+          ]
+        },
+        "type": "object"
+      },
+      "run_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "short_code": {
+        "type": "string"
+      },
+      "workflow_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "run_id",
+      "workflow_id",
+      "approval_id",
+      "approval_state",
+      "configuration_hash",
+      "plan_hash",
+      "plan_lines",
+      "changed",
+      "link",
+      "short_code"
+    ],
+    "type": "object"
+  }
+}

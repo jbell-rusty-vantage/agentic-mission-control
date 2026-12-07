@@ -99,7 +99,9 @@ def make_authoring_operations(draft_check: DraftCheck) -> tuple[OperationEntry, 
             WorkflowId(request.workflow_id) if request.workflow_id else derive_workflow_id(call)
         )
         try:
-            reply = await draft_check.check(request.manifest, workflow_id, call.subject, call)
+            reply = await draft_check.check(
+                request.manifest, workflow_id, call.catalog_principal, call
+            )
         except WorldUnavailable as error:
             return operation_refusal(
                 draft_check.compiler.registries, "WORLD_UNAVAILABLE", error.reason

@@ -90,6 +90,7 @@ STACK_COMMANDS = {
     " the install",
     "down": "stop the local stack; its volumes stay",
     "restart": "restart PROCESS [--set KEY=VALUE]...: one process again",
+    "publisher": "publisher NAME --catalog-item KIND:ITEM: mint a scoped publisher",
     "agent": "agent NAME: an agent's credential and missionctl profile, for MCP or the API",
 }
 # The run and evidence runners (tools/dev/runs.py): clients of the API, as missionctl is.

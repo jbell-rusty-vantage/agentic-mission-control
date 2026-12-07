@@ -22,6 +22,11 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'kind', 'ref', p_ref)::text;
   END IF;
+  IF p_authority->>'grant' = 'scoped' AND NOT mission_control.catalog_item_granted(
+      p_tenant_id, (p_actor_chain->-1->>'principal')::uuid, v_kind, v_item) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_NOT_FOUND',
+      DETAIL = json_build_object('ref', p_ref)::text;
+  END IF;
   IF p_hash IS NULL OR p_hash !~ '^sha256:[0-9a-f]{64}$' OR p_hash <> 'sha256:' || encode(sha256(convert_to(p_document, 'UTF8')), 'hex') THEN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'hash', 'ref', p_ref)::text;
@@ -92,6 +97,10 @@ BEGIN
     END IF;
   END IF;
   v_generation := CASE WHEN v_created THEN mission_control.bump_catalog_generation(p_tenant_id)::text ELSE coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text END;
+  IF p_authority->>'grant' = 'scoped' THEN
+    v_generation := mission_control.read_catalog_items(p_tenant_id,
+      (p_actor_chain->-1->>'principal')::uuid, ARRAY[]::text[])->>'generation';
+  END IF;
   RETURN jsonb_build_object('ref', p_ref, 'hash', p_hash, 'generation', v_generation, 'created', v_created);
 END
 $$;

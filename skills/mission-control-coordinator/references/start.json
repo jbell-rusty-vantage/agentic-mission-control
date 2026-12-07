@@ -1,0 +1,73 @@
+{
+  "contract_hash": "sha256:7bc7b86d6aa22d02ef513dc05c31dc70ea5d6ee6e6f15688e790075c8d5b17d4",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "launch_and_watch"
+    },
+    "description": "Start a sealed run whose launch is approved; the reply says what let it through.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "start"
+  },
+  "missionctl": "missionctl start --run-id <run_id>",
+  "mode": "act",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "already_active": {
+        "type": "boolean"
+      },
+      "decision_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "decision_kind": {
+        "enum": [
+          "person",
+          "policy",
+          "standing",
+          "covered",
+          "override"
+        ]
+      },
+      "run_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "sponsor": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "workflow": {
+        "enum": [
+          "started",
+          "already_started"
+        ]
+      }
+    },
+    "required": [
+      "run_id",
+      "decision_id",
+      "decision_kind",
+      "sponsor",
+      "already_active",
+      "workflow"
+    ],
+    "type": "object"
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "model": "model:release-gateway@1",
+  "pins": {
+    "anthropic": "0.120.2",
+    "deepagents": "0.7.43",
+    "langchain": "1.5.2",
+    "langchain-anthropic": "1.7.13",
+    "langchain-core": "1.8.5",
+    "langchain-openai": "1.8.5",
+    "langgraph": "1.2.24",
+    "langgraph-checkpoint": "4.3.2",
+    "langgraph-prebuilt": "1.1.3",
+    "mcp": "2.3.0"
+  },
+  "placements": [
+    {
+      "hash": "sha256:d0d2b38a673e1ab1ac702b54d258e0da1ceb24b3c1dc33b186d4d8575ce29c2c",
+      "part": "instruction",
+      "where": "system_prompt"
+    },
+    {
+      "hash": "sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea",
+      "part": "tool:ls",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:4fb6dc5eb61ecac582c95253bf4b8c6f7a0e1ace2e7e052dea3dbcf1cb72c1a5",
+      "part": "tool:read_file",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:63507ab22d2f47a8a6c2f093a18bcda9b40189786229a2c7dd3266c011bfe0cd",
+      "part": "tool:write_file",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:9ee4383d406c3120693f4750bafbba9f8e6ca5e205d30878e980465f1a52e9af",
+      "part": "tool:edit_file",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:e9d3151e00b7bc21219af57c28301725407c5a5732c8c87dd7fa77c4467b400e",
+      "part": "tool:delete",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:47cdddd9d3512887ffdd82b6b467748f5d8fbd27e8e7d73428d6563f348b57f4",
+      "part": "tool:glob",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:a09f9ce4048528b8d6b058b25b38afcfb29614a6ddc0e7ddc5db685c4b0bbfb7",
+      "part": "tool:grep",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:f6fec061817bd39e4f7dc65bc7adbd15c54db6bfe386bde15ac4bcae52c07b95",
+      "part": "tool:submit_output",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:46d4065e6c5e9b80b4698c6adad07decf2ef499ceebdcdb184890acf4d1248b3",
+      "part": "tool:write_todos",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:8e5d0e08b35d4753021b8a2a312a06c5adca00808448b51778ea7605e9f35923",
+      "part": "tool:mcp__release-search__search",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:ffb6afdc82f09d47190b66559c1a7200ea41a4ce5bf9d0bad7d4bbcc73de83b4",
+      "part": "tool:mcp__release-corrections__read",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:7514aa5e9ae562c7d26c0b7015bc55fe8d2589af5fe192d8e33de84b544730b3",
+      "part": "middleware:FilesystemMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:fffdf7b9ed5b6ac97089f52e89f72d9dca2af032e4918ee9c3ce078452896234",
+      "part": "middleware:_ParentNotifierMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:57d603baa6d8e5bb8f2b9ba63e3153cd330ffe988b95a2a61ad97b58ebf76bf3",
+      "part": "middleware:SummarizationMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:a37356a69c87575601cef2e3c37016f1e6e6b7d1f80539e228e8b2c7396881b6",
+      "part": "middleware:PatchToolCallsMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:ec3eee877d97754a9a340a95c9f2d5a55a9abe3e82c9d835589e81f44ab0b18e",
+      "part": "middleware:CommandBoundaryMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:5e80a58d55878119c51c28baff25cd5fc40df37eaac1b953e6929ea23bc67db4",
+      "part": "middleware:RecorderMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:a06b03ff0ff1df69841dc4f68d0e13a8983102c05cacc0fe59425dcd342a65ea",
+      "part": "middleware:BudgetMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:3b5be9a65d992ed98711b2e2f9360fb1df180a45811ac3198080633105589908",
+      "part": "middleware:ToolApprovalMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:5f51fc220a51b7d803012cb5fcaec02a044e2e7ab7cbea291e02f44b1f1405ae",
+      "part": "middleware:SubagentCeilingMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:8890ffd51166ae17b0fe99b085505c6ae0a47033a91306fd1f9c8651f4c0cd4c",
+      "part": "middleware:SubmitMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:e4ceddfc619dcea7164076838ec2258481ab1edb609a54b081775e235909b97c",
+      "part": "middleware:CatalogHooksMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:8e58a98a7a50a6fb5982f1e0960cfb6093d649b4226c15628389ed33ebe9c700",
+      "part": "middleware:TodoListMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:7917fb90bfe0eb3cafeae376719b3879e35341c268235a74e92607aa5fb7e1c2",
+      "part": "middleware:ModelCallLimitMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:ff401c6a0175aae4bea0cc2cc5710dbc5f4f984b7264edae512e6a22a2fc0ad7",
+      "part": "middleware:SkillsMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:a6f38e3ce13a5a96813356b8955c24d3298025cef90abc869e0f984a6819c9aa",
+      "part": "middleware:AnthropicPromptCachingMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:b9d6de99c343663e1158122bae175364d26ea3ab76f20236c519e31c248ae7fc",
+      "part": "middleware:UnsupportedContentMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:8c95e23a78a3ae068d80a46a648dff1c87b1d8c7a5a1fb420645b5e3f65b091d",
+      "part": "middleware:ModelRefusalMiddleware",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a",
+      "part": "hook:hook:protect-releases@1",
+      "where": "middleware"
+    },
+    {
+      "hash": "sha256:1516e0971282a616687e5b5ada348dd875774e68bd1ec018fb9e1ba119fd6ef1",
+      "part": "skill:skill:release-search@1",
+      "where": "backend"
+    },
+    {
+      "hash": "sha256:48d03a5558b3bfea950b341f839334cc2ecd16b8b53b8da259db659bc28d7cd0",
+      "part": "mcp:mcp_server:release-search@1",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1",
+      "part": "mcp:mcp_server:release-corrections@1",
+      "where": "tools"
+    },
+    {
+      "hash": "sha256:8bb681679f57cb2ad8e0bd02422b471ab491c7a03d2d9547edf98c37d5e32ec5",
+      "part": "model",
+      "where": "model"
+    },
+    {
+      "hash": "sha256:8cc8b02d39256fa6c4c3cbe5ab4582d6580e6646d23b9e762a409b0a62222eed",
+      "part": "harness_profile",
+      "where": "harness_profile"
+    },
+    {
+      "hash": "sha256:bccc4b267fc7473aecc33821be01ff3cebdd3ece4b3482982326cb0ba47b17f2",
+      "part": "backend",
+      "where": "backend"
+    }
+  ]
+}

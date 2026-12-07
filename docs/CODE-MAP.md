@@ -45,7 +45,7 @@ Who calls: the credential verified against the installation's keys, the principa
 
 - Specification: `01-architecture`
 - Layer: application
-- Paths: `src/mission_control/application/edge/request_verifier.py`, `src/mission_control/application/edge/owner_authority.py`, `src/mission_control/adapters/postgres/postgres_principal_reads.py`, `src/mission_control/adapters/local/local_issuer_keys.py`
+- Paths: `src/mission_control/application/edge/request_verifier.py`, `src/mission_control/application/edge/owner_authority.py`, `src/mission_control/application/edge/scoped_principal_grants.py`, `src/mission_control/adapters/postgres/postgres_principal_reads.py`, `src/mission_control/adapters/local/local_issuer_keys.py`
 - Tests: `tests/tables/operation_dispatcher/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -235,7 +235,7 @@ Read and author tenant catalog items, load the shipped versions at startup and a
 
 - Specification: `08-agent-configuration`
 - Layer: application
-- Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_types.py`, `src/mission_control/application/catalog/catalog_operations.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
+- Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_types.py`, `src/mission_control/application/catalog/catalog_operations.py`, `src/mission_control/application/catalog/navigation.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
 - Tests: `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
 

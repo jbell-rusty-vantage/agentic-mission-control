@@ -1,0 +1,67 @@
+{
+  "contract_hash": "sha256:b3cf2a1ed14720881ef371c8c70ef7a001bff8fe99232f80c7a2ebce02f8a5dd",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "find_and_author"
+    },
+    "description": "Identify the caller and count visible, runnable components.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "orient"
+  },
+  "missionctl": "missionctl orient",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "caller": {
+        "type": "string"
+      },
+      "counts": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "provider_table": {
+        "type": "string"
+      },
+      "release": {
+        "type": "string"
+      },
+      "stamp": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "caller",
+      "stamp",
+      "counts",
+      "release",
+      "provider_table"
+    ],
+    "type": "object"
+  }
+}

@@ -112,7 +112,7 @@ class McpBinder:
             return self.rpc_error(
                 message_id, INVALID_REQUEST, "A method and its params.", status=400
             )
-        if method == "tools/call":
+        if method == "tools/call" and "id" in message:
             return await self.call_tool(request, message_id, params)
         request_id, call = await self.dispatcher.authenticate(self.presented(request, None), method)
         if isinstance(call, Refusal):
@@ -131,7 +131,13 @@ class McpBinder:
         if method == "ping":
             return self.rpc_result(message_id, {}, request_id)
         if method == "tools/list":
-            tools = tool_list_items(mcp_tools(self.snapshot, call.actor_chain[-1].kind))
+            tools = tool_list_items(
+                tuple(
+                    tool
+                    for tool in mcp_tools(self.snapshot, call.actor_chain[-1].kind)
+                    if call.allows_operation(tool.name)
+                )
+            )
             return self.rpc_result(message_id, {"tools": tools}, request_id)
         return self.rpc_error(message_id, METHOD_NOT_FOUND, f"No method {method}.")
 

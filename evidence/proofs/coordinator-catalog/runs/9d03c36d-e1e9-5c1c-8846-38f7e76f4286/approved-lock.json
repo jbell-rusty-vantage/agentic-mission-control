@@ -1,0 +1,63 @@
+{
+  "run_id": "9d03c36d-e1e9-5c1c-8846-38f7e76f4286",
+  "approval_id": "8fd1dc19-642f-5325-9e4f-4989f96e6833",
+  "state": "approved",
+  "lock_hash": "sha256:f98729d010bc155d5c816516bed8a5cff3aae4dd481e2a6ea55de9290fc36f02",
+  "configuration_hash": "sha256:e4e3525d33bb1a3ef8e60216030531c2fceff947ca5365f4c940892bfd685bc8",
+  "plan_hash": "sha256:8fe74391d99247204fb2310a06131fc0c674c1fc6e6e6e0651e7336cb79fea60",
+  "stage_configuration_hash": "sha256:f38e1130b4129565aff53a8044cec4fd8c38c9e87623416a3592c6ff9ee7a1c7",
+  "pins": [
+    {
+      "ref": "skill:release-search@1",
+      "hash": "sha256:1516e0971282a616687e5b5ada348dd875774e68bd1ec018fb9e1ba119fd6ef1"
+    },
+    {
+      "ref": "hook:protect-releases@1",
+      "hash": "sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a"
+    },
+    {
+      "ref": "model:release-gateway@1",
+      "hash": "sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8"
+    },
+    {
+      "ref": "schema:release-report@1",
+      "hash": "sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0"
+    },
+    {
+      "ref": "check:release-unique-sdks@1",
+      "hash": "sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89"
+    },
+    {
+      "ref": "mcp_server:release-search@1",
+      "hash": "sha256:9e9cd00b0aa60e9a5bf1a949e210271a086ee8343ddc7516dc76b9714fcf4341"
+    },
+    {
+      "ref": "provider:deep_agents@0.7.43",
+      "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1"
+    },
+    {
+      "ref": "agent_profile:release-indexed@1",
+      "hash": "sha256:39b3bb4e8c14177e2bec67466e5c7a57c2132b69261a997f2eefba8984bc43bb"
+    },
+    {
+      "ref": "harness_profile:release-worker@1",
+      "hash": "sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009"
+    },
+    {
+      "ref": "mcp_server:release-corrections@1",
+      "hash": "sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3"
+    },
+    {
+      "ref": "contract_profile:release-report@1",
+      "hash": "sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f"
+    },
+    {
+      "ref": "instruction_part:source-evidence@1",
+      "hash": "sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4"
+    },
+    {
+      "ref": "transfer_profile:release-transfer@1",
+      "hash": "sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b"
+    }
+  ]
+}

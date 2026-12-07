@@ -171,6 +171,10 @@ CREATE TABLE mission_control.principal (
   expires_at timestamptz,
   revoked_at timestamptz,
   revoked_by uuid REFERENCES mission_control.principal (id),
+  catalog_items text[],
+  operations text[],
+  CHECK ((catalog_items IS NULL) = (operations IS NULL)),
+  CHECK (operations IS NULL OR kind IN ('agent','person')),
   written_by text NOT NULL CHECK (written_by IN ('installer', 'start_run')),
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id),
@@ -1280,14 +1284,6 @@ RETURNING generation;
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.bump_catalog_generation FROM PUBLIC;
--- role: mc_owner
-CREATE FUNCTION mission_control.catalog_item_granted(p_tenant_id uuid, p_principal_id uuid, p_kind text, p_item text) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
-AS $$
-SELECT true;
-$$;
--- role: mc_owner
-REVOKE EXECUTE ON FUNCTION mission_control.catalog_item_granted FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.catalog_version_key(p_version text) RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -2595,6 +2591,19 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.approve_item_definitions FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.catalog_item_granted(p_tenant_id uuid, p_principal_id uuid, p_kind text, p_item text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+SELECT EXISTS (
+  SELECT FROM mission_control.principal p
+  WHERE p_tenant_id = mission_control.current_tenant() AND p.tenant_id = p_tenant_id AND p.id = p_principal_id
+    AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at > now())
+    AND (p.catalog_items IS NULL OR p_kind || ':' || p_item = ANY(p.catalog_items))
+);
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_item_granted FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.claim_hint(p_run_id uuid, p_address text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -2674,7 +2683,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '1.1.1';
+  RETURN '1.1.3';
 END
 $$;
 -- role: mc_installation
@@ -2850,14 +2859,14 @@ $$;
 REVOKE EXECUTE ON FUNCTION mission_control.delete_provider_thread FROM PUBLIC;
 -- role: mc_installation
 CREATE FUNCTION mission_control.find_principal(p_issuer text, p_subject text)
-RETURNS TABLE (id uuid, kind text, tenant_id uuid, application text, revoked boolean)
+RETURNS TABLE (id uuid, kind text, tenant_id uuid, application text, revoked boolean, operations text[])
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 #variable_conflict use_column
 BEGIN
   RETURN QUERY
   SELECT p.id, p.kind, p.tenant_id, t.application,
-         (p.revoked_at IS NOT NULL OR (p.expires_at IS NOT NULL AND p.expires_at <= now()))
+         (p.revoked_at IS NOT NULL OR (p.expires_at IS NOT NULL AND p.expires_at <= now())), p.operations
   FROM mission_control.principal p
   JOIN mission_control.tenant t ON t.id = p.tenant_id
   WHERE p.issuer = p_issuer AND p.issuer_subject = p_subject;
@@ -2978,6 +2987,11 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'kind', 'ref', p_ref)::text;
   END IF;
+  IF p_authority->>'grant' = 'scoped' AND NOT mission_control.catalog_item_granted(
+      p_tenant_id, (p_actor_chain->-1->>'principal')::uuid, v_kind, v_item) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_NOT_FOUND',
+      DETAIL = json_build_object('ref', p_ref)::text;
+  END IF;
   IF p_hash IS NULL OR p_hash !~ '^sha256:[0-9a-f]{64}$' OR p_hash <> 'sha256:' || encode(sha256(convert_to(p_document, 'UTF8')), 'hex') THEN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'hash', 'ref', p_ref)::text;
@@ -3048,6 +3062,10 @@ BEGIN
     END IF;
   END IF;
   v_generation := CASE WHEN v_created THEN mission_control.bump_catalog_generation(p_tenant_id)::text ELSE coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text END;
+  IF p_authority->>'grant' = 'scoped' THEN
+    v_generation := mission_control.read_catalog_items(p_tenant_id,
+      (p_actor_chain->-1->>'principal')::uuid, ARRAY[]::text[])->>'generation';
+  END IF;
   RETURN jsonb_build_object('ref', p_ref, 'hash', p_hash, 'generation', v_generation, 'created', v_created);
 END
 $$;
@@ -3359,6 +3377,33 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.put_provider_checkpoint_writes FROM PUBLIC;
 -- role: mc_installation
+CREATE FUNCTION mission_control.put_scoped_principal(p_id uuid, p_tenant uuid, p_kind text, p_issuer text, p_subject text, p_operations text[], p_items text[]) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  existing mission_control.principal%ROWTYPE;
+BEGIN
+  IF p_kind NOT IN ('agent', 'person') OR p_kind IS NULL
+     OR (p_kind = 'person' AND NOT p_operations <@ ARRAY['put_item','show_item','list_items'])
+     OR p_operations IS NULL OR p_items IS NULL OR cardinality(p_operations) = 0
+     OR EXISTS (SELECT FROM unnest(p_operations) op WHERE op IS NULL OR op !~ '^[a-z][a-z0-9_]*$')
+     OR EXISTS (SELECT FROM unnest(p_items) it WHERE it IS NULL OR it !~ '^[a-z_]+:[a-z0-9][a-z0-9_-]{0,127}$') THEN
+    RAISE EXCEPTION 'Invalid scoped agent grant';
+  END IF;
+  -- Serialize installation with other principal inserts even before the row exists.
+  LOCK TABLE mission_control.principal IN SHARE ROW EXCLUSIVE MODE;
+  SELECT * INTO existing FROM mission_control.principal WHERE id = p_id;
+  IF FOUND AND (existing.operations IS DISTINCT FROM p_operations OR existing.catalog_items IS DISTINCT FROM p_items) THEN
+    RAISE EXCEPTION 'Agent exists with different grants';
+  END IF;
+  PERFORM mission_control.put_principal(p_id, p_tenant, p_kind, p_issuer, p_subject, NULL);
+  UPDATE mission_control.principal SET operations = p_operations, catalog_items = p_items WHERE id = p_id;
+  RETURN p_id;
+END
+$$;
+-- role: mc_installation
+REVOKE EXECUTE ON FUNCTION mission_control.put_scoped_principal FROM PUBLIC;
+-- role: mc_installation
 CREATE FUNCTION mission_control.read_capacity() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -3396,10 +3441,19 @@ BEGIN
       DETAIL = json_build_object('reason', 'owner', 'ref', NULL)::text;
   END IF;
   RETURN (WITH resolved AS MATERIALIZED (
-    SELECT ref, mission_control.resolve_catalog_ref(p_tenant_id, ref) AS exact FROM (SELECT DISTINCT unnest(p_refs) AS ref) refs
+    SELECT refs.ref, i.ref AS exact FROM (SELECT DISTINCT unnest(p_refs) AS ref) refs
+    LEFT JOIN mission_control.catalog_item i ON i.tenant_id = p_tenant_id
+      AND i.ref = mission_control.resolve_catalog_ref(p_tenant_id, refs.ref)
+      AND mission_control.catalog_item_granted(p_tenant_id, p_owner_id, i.kind, i.item)
   )
   SELECT jsonb_build_object(
-    'generation', coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text,
+    'generation', CASE WHEN EXISTS (SELECT FROM mission_control.principal p WHERE p.id = p_owner_id
+      AND p.tenant_id = p_tenant_id AND p.catalog_items IS NULL)
+      THEN coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text
+      ELSE (SELECT encode(sha256(convert_to(coalesce(jsonb_agg(jsonb_build_array(i.ref, i.hash,
+        i.state, i.admitted, i.runnable, i.definitions_hash) ORDER BY i.ref COLLATE "C")::text, '[]'),
+        'UTF8')), 'hex') FROM mission_control.catalog_item i WHERE i.tenant_id = p_tenant_id
+        AND mission_control.catalog_item_granted(p_tenant_id, p_owner_id, i.kind, i.item)) END,
     'resolved', coalesce((SELECT jsonb_object_agg(ref, exact) FROM resolved), '{}'::jsonb),
     'items', coalesce((SELECT jsonb_object_agg(i.ref, jsonb_build_object(
       'ref', i.ref, 'hash', i.hash, 'state', i.state, 'admitted', i.admitted, 'runnable', i.runnable,
@@ -4040,7 +4094,9 @@ BEGIN
     RETURN v_result;
   END IF;
   -- Guard 8 follows the repeat test so a repeated submit keeps its first seal.
-  SELECT mission_control.lock_moved(mission_control.current_tenant(), p_owner, l.entries)
+  SELECT mission_control.lock_moved(mission_control.current_tenant(),
+      CASE WHEN p_authority->>'grant' = 'scoped' THEN (p_actor_chain->-1->>'principal')::uuid ELSE p_owner END,
+      l.entries)
     INTO STRICT v_moved FROM mission_control.lock l
     WHERE l.tenant_id = mission_control.current_tenant() AND l.hash = p_lock_hash;
   IF v_moved <> '[]'::jsonb THEN
@@ -4353,6 +4409,8 @@ REVOKE EXECUTE ON FUNCTION mission_control.tenant_application FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION mission_control.approval_effective_state TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.approve_item_definitions TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.catalog_item_granted TO mc_api;
 -- role: mc_installation
 GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_api;
 -- role: mc_owner
@@ -4500,7 +4558,7 @@ GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_ingress;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.current_tenant TO mc_ingress;
 -- role: mc_owner
-GRANT INSERT, SELECT ON mission_control.principal TO mc_installation;
+GRANT INSERT, SELECT, UPDATE ON mission_control.principal TO mc_installation;
 -- role: mc_owner
 GRANT INSERT, SELECT ON mission_control.tenant TO mc_installation;
 -- role: mc_owner

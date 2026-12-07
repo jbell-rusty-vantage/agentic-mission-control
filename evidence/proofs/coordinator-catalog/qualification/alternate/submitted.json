@@ -1,0 +1,8 @@
+{
+  "run_id": "5c23ddcb-8534-5cee-8e24-66dbeb755499",
+  "workflow_id": "8606daaa-de2b-5f5c-8e83-7d59c89750b9",
+  "approval_id": "f20b5139-eb9f-5703-9458-cac6889c6efb",
+  "configuration_hash": "sha256:12893a1eb67f5780d8108e41d28c39abb393543c30928d5f489590f7adf2eb6f",
+  "plan_hash": "sha256:61430a377c7c2d9fc7712f8195c36ad455c018ca94c275b223b843cacea5e959",
+  "lock_hash": "sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886"
+}

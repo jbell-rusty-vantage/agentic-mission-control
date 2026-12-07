@@ -1,0 +1,89 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"request_id\": \"01a251fe-8c09-77ef-8a82-0d1a8be8d31b\", \"reply\": {\"run_id\": \"9d03c36d-e1e9-5c1c-8846-38f7e76f4286\", \"workflow_id\": \"d34f8496-5d14-50a2-ad27-90d4daa0d3d9\", \"approval_id\": \"8fd1dc19-642f-5325-9e4f-4989f96e6833\", \"approval_state\": \"pending\", \"configuration_hash\": \"sha256:e4e3525d33bb1a3ef8e60216030531c2fceff947ca5365f4c940892bfd685bc8\", \"plan_hash\": \"sha256:8fe74391d99247204fb2310a06131fc0c674c1fc6e6e6e0651e7336cb79fea60\", \"plan_lines\": {\"changed\": 7, \"brief\": 0, \"stages\": 1, \"leaves\": 2, \"budget_and_forecast\": 0, \"rules_and_hooks\": 1, \"schedule\": 0, \"hash\": 1}, \"changed\": [{\"kind\": \"keys\", \"result\": \"wider\", \"items\": [], \"first_approval\": true}, {\"kind\": \"hosts\", \"result\": \"wider\", \"items\": [], \"first_approval\": true}, {\"kind\": \"effects\", \"result\": \"wider\", \"items\": [], \"first_approval\": true}, {\"kind\": \"publication_targets\", \"result\": \"wider\", \"items\": [], \"first_approval\": true}, {\"kind\": \"providers_and_models\", \"result\": \"wider\", \"items\": [{\"item\": \"research model\", \"change\": \"added\", \"old\": null, \"new\": \"model:release-gateway@1\"}, {\"item\": \"research provider\", \"change\": \"added\", \"old\": null, \"new\": \"provider:deep_agents@0.7.43\"}], \"first_approval\": true}, {\"kind\": \"budget\", \"result\": \"wider\", \"items\": [], \"first_approval\": true}, {\"kind\": \"data_class\", \"result\": \"wider\", \"items\": [], \"first_approval\": true}], \"link\": \"http://127.0.0.1:8704/approvals/8fd1dc19-642f-5325-9e4f-4989f96e6833\", \"short_code\": \"[consumed approval code omitted]\"}}"
+    }
+  ],
+  "structuredContent": {
+    "request_id": "01a251fe-8c09-77ef-8a82-0d1a8be8d31b",
+    "reply": {
+      "run_id": "9d03c36d-e1e9-5c1c-8846-38f7e76f4286",
+      "workflow_id": "d34f8496-5d14-50a2-ad27-90d4daa0d3d9",
+      "approval_id": "8fd1dc19-642f-5325-9e4f-4989f96e6833",
+      "approval_state": "pending",
+      "configuration_hash": "sha256:e4e3525d33bb1a3ef8e60216030531c2fceff947ca5365f4c940892bfd685bc8",
+      "plan_hash": "sha256:8fe74391d99247204fb2310a06131fc0c674c1fc6e6e6e0651e7336cb79fea60",
+      "plan_lines": {
+        "changed": 7,
+        "brief": 0,
+        "stages": 1,
+        "leaves": 2,
+        "budget_and_forecast": 0,
+        "rules_and_hooks": 1,
+        "schedule": 0,
+        "hash": 1
+      },
+      "changed": [
+        {
+          "kind": "keys",
+          "result": "wider",
+          "items": [],
+          "first_approval": true
+        },
+        {
+          "kind": "hosts",
+          "result": "wider",
+          "items": [],
+          "first_approval": true
+        },
+        {
+          "kind": "effects",
+          "result": "wider",
+          "items": [],
+          "first_approval": true
+        },
+        {
+          "kind": "publication_targets",
+          "result": "wider",
+          "items": [],
+          "first_approval": true
+        },
+        {
+          "kind": "providers_and_models",
+          "result": "wider",
+          "items": [
+            {
+              "item": "research model",
+              "change": "added",
+              "old": null,
+              "new": "model:release-gateway@1"
+            },
+            {
+              "item": "research provider",
+              "change": "added",
+              "old": null,
+              "new": "provider:deep_agents@0.7.43"
+            }
+          ],
+          "first_approval": true
+        },
+        {
+          "kind": "budget",
+          "result": "wider",
+          "items": [],
+          "first_approval": true
+        },
+        {
+          "kind": "data_class",
+          "result": "wider",
+          "items": [],
+          "first_approval": true
+        }
+      ],
+      "link": "http://127.0.0.1:8704/approvals/8fd1dc19-642f-5325-9e4f-4989f96e6833",
+      "short_code": "[consumed approval code omitted]"
+    }
+  },
+  "isError": false
+}

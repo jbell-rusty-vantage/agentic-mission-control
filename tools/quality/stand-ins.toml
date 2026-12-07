@@ -45,7 +45,7 @@ ends_at_step = 3
 
 [[standin]]
 name = "catalog_item_granted"
-path = "packages/mission-control-db-contract/internal/catalog_item_granted.sql"
+path = "packages/mission-control-db-contract/functions/catalog_item_granted.sql"
 stands_in_for = "22's grant rows behind a catalog item's granted"
 specification = "08-agent-configuration"
 ends_at_step = 3

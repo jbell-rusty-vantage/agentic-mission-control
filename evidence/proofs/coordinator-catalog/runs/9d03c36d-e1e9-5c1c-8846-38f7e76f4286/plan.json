@@ -1,0 +1,93 @@
+{
+  "run_id": "9d03c36d-e1e9-5c1c-8846-38f7e76f4286",
+  "configuration_hash": "sha256:e4e3525d33bb1a3ef8e60216030531c2fceff947ca5365f4c940892bfd685bc8",
+  "plan_hash": "sha256:8fe74391d99247204fb2310a06131fc0c674c1fc6e6e6e0651e7336cb79fea60",
+  "renderer_version": 1,
+  "size": 1343,
+  "left_out": [],
+  "changed": [
+    {
+      "kind": "keys",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "hosts",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "effects",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "publication_targets",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "providers_and_models",
+      "result": "wider",
+      "items": [
+        {
+          "item": "research model",
+          "change": "added",
+          "old": null,
+          "new": "model:release-gateway@1"
+        },
+        {
+          "item": "research provider",
+          "change": "added",
+          "old": null,
+          "new": "provider:deep_agents@0.7.43"
+        }
+      ],
+      "first_approval": true
+    },
+    {
+      "kind": "budget",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "data_class",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    }
+  ],
+  "brief": [],
+  "stages": [
+    {
+      "address": "research",
+      "kind": "agent",
+      "provider": "provider:deep_agents@0.7.43",
+      "model": "model:release-gateway@1",
+      "new": [
+        "provider",
+        "model"
+      ]
+    }
+  ],
+  "leaves": [
+    "Stage `research` calls the MCP server `mcp_server:release-search@1` at `127.0.0.1`: tool calls and their arguments are sent there.",
+    "Stage `research` calls the MCP server `mcp_server:release-corrections@1` at `127.0.0.1`: tool calls and their arguments are sent there."
+  ],
+  "budget_and_forecast": [],
+  "rules_and_hooks": [
+    "Stage `research`: the hook `hook:protect-releases@1` at `before_file_edit` matching `/sources/*`, refuses: Source documents are read-only."
+  ],
+  "schedule": [],
+  "hash": [
+    {
+      "configuration_hash": "sha256:e4e3525d33bb1a3ef8e60216030531c2fceff947ca5365f4c940892bfd685bc8",
+      "short": "e4e3525d33bb"
+    }
+  ]
+}

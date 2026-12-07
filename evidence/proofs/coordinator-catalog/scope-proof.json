@@ -1,0 +1,403 @@
+{
+  "primary": {
+    "caller": "29ac5caa-0526-5206-9abd-8505b4afd4a1",
+    "inventory": [
+      "check",
+      "describe",
+      "find",
+      "fit",
+      "orient",
+      "submit",
+      "validate"
+    ],
+    "stamp": "3b666a2a1bdc2eb087f7ddae10e7a080d46496b187481a9c082ccc061f02a75f",
+    "visible_counts": [
+      {
+        "kind": "agent_profile",
+        "count": 1
+      },
+      {
+        "kind": "check",
+        "count": 1
+      },
+      {
+        "kind": "contract_profile",
+        "count": 5
+      },
+      {
+        "kind": "feature",
+        "count": 3
+      },
+      {
+        "kind": "harness_profile",
+        "count": 2
+      },
+      {
+        "kind": "hook",
+        "count": 1
+      },
+      {
+        "kind": "instruction_part",
+        "count": 1
+      },
+      {
+        "kind": "mcp_server",
+        "count": 2
+      },
+      {
+        "kind": "model",
+        "count": 1
+      },
+      {
+        "kind": "provider",
+        "count": 1
+      },
+      {
+        "kind": "schema",
+        "count": 4
+      },
+      {
+        "kind": "skill",
+        "count": 4
+      },
+      {
+        "kind": "tool",
+        "count": 2
+      },
+      {
+        "kind": "transfer_profile",
+        "count": 2
+      },
+      {
+        "kind": "workflow_profile",
+        "count": 1
+      }
+    ],
+    "table": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+    "models": [
+      {
+        "ref": "model:release-gateway@1",
+        "line": "release-gateway — ",
+        "basis": "browse"
+      }
+    ],
+    "private_denial": "ITEM_NOT_FOUND",
+    "eligible_families": [
+      "agent_profile:release-primary",
+      "mcp_server:release-reader"
+    ],
+    "fixture_fit": {
+      "lines": [
+        {
+          "provider": "provider:deep_agents@0.7.43",
+          "outcome": "fits",
+          "refusals": [],
+          "warnings": []
+        }
+      ],
+      "trimmed": 0,
+      "table_version": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+      "refusals": [],
+      "open_items": [],
+      "omitted_refusals": 0,
+      "omitted_open_items": 0,
+      "omitted_lines": 0
+    }
+  },
+  "alternate": {
+    "caller": "356334ad-f189-566d-99d0-e085b9a43af1",
+    "inventory": [
+      "check",
+      "describe",
+      "find",
+      "fit",
+      "orient",
+      "submit",
+      "validate"
+    ],
+    "stamp": "4c6c0af5124dfbf8bece5da58a3997e357b42df02820885ca0585585db07cf19",
+    "visible_counts": [
+      {
+        "kind": "agent_profile",
+        "count": 1
+      },
+      {
+        "kind": "check",
+        "count": 1
+      },
+      {
+        "kind": "contract_profile",
+        "count": 5
+      },
+      {
+        "kind": "feature",
+        "count": 3
+      },
+      {
+        "kind": "harness_profile",
+        "count": 2
+      },
+      {
+        "kind": "hook",
+        "count": 1
+      },
+      {
+        "kind": "instruction_part",
+        "count": 1
+      },
+      {
+        "kind": "mcp_server",
+        "count": 2
+      },
+      {
+        "kind": "model",
+        "count": 1
+      },
+      {
+        "kind": "provider",
+        "count": 1
+      },
+      {
+        "kind": "schema",
+        "count": 4
+      },
+      {
+        "kind": "skill",
+        "count": 4
+      },
+      {
+        "kind": "tool",
+        "count": 2
+      },
+      {
+        "kind": "transfer_profile",
+        "count": 2
+      },
+      {
+        "kind": "workflow_profile",
+        "count": 1
+      }
+    ],
+    "table": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+    "models": [
+      {
+        "ref": "model:release-gateway@1",
+        "line": "release-gateway — ",
+        "basis": "browse"
+      }
+    ],
+    "private_denial": "ITEM_NOT_FOUND",
+    "eligible_families": [
+      "agent_profile:release-alternate",
+      "mcp_server:release-corrections"
+    ],
+    "fixture_fit": {
+      "lines": [
+        {
+          "provider": "provider:deep_agents@0.7.43",
+          "outcome": "fits",
+          "refusals": [],
+          "warnings": []
+        }
+      ],
+      "trimmed": 0,
+      "table_version": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+      "refusals": [],
+      "open_items": [],
+      "omitted_refusals": 0,
+      "omitted_open_items": 0,
+      "omitted_lines": 0
+    }
+  },
+  "held": {
+    "caller": "562aceb4-af50-527f-a2b7-b7fb763cffcc",
+    "inventory": [
+      "check",
+      "describe",
+      "find",
+      "fit",
+      "orient",
+      "submit",
+      "validate"
+    ],
+    "stamp": "df8033d7c2c11b156a511d63411acef53e2d5e823b74a9dcda0697fefb3f07eb",
+    "visible_counts": [
+      {
+        "kind": "agent_profile",
+        "count": 1
+      },
+      {
+        "kind": "check",
+        "count": 1
+      },
+      {
+        "kind": "contract_profile",
+        "count": 5
+      },
+      {
+        "kind": "feature",
+        "count": 3
+      },
+      {
+        "kind": "harness_profile",
+        "count": 2
+      },
+      {
+        "kind": "hook",
+        "count": 1
+      },
+      {
+        "kind": "instruction_part",
+        "count": 1
+      },
+      {
+        "kind": "mcp_server",
+        "count": 3
+      },
+      {
+        "kind": "model",
+        "count": 1
+      },
+      {
+        "kind": "provider",
+        "count": 1
+      },
+      {
+        "kind": "schema",
+        "count": 4
+      },
+      {
+        "kind": "skill",
+        "count": 4
+      },
+      {
+        "kind": "tool",
+        "count": 3
+      },
+      {
+        "kind": "transfer_profile",
+        "count": 2
+      },
+      {
+        "kind": "workflow_profile",
+        "count": 1
+      }
+    ],
+    "table": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+    "models": [
+      {
+        "ref": "model:release-gateway@1",
+        "line": "release-gateway — ",
+        "basis": "browse"
+      }
+    ],
+    "private_denial": "ITEM_NOT_FOUND",
+    "eligible_families": [
+      "agent_profile:release-indexed",
+      "mcp_server:release-corrections",
+      "mcp_server:release-search"
+    ],
+    "fixture_fit": {
+      "lines": [
+        {
+          "provider": "provider:deep_agents@0.7.43",
+          "outcome": "fits",
+          "refusals": [],
+          "warnings": []
+        }
+      ],
+      "trimmed": 0,
+      "table_version": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+      "refusals": [],
+      "open_items": [],
+      "omitted_refusals": 0,
+      "omitted_open_items": 0,
+      "omitted_lines": 0
+    }
+  },
+  "retriever": {
+    "caller": "4c02e24e-9638-548b-8f3a-63c20df9478e",
+    "inventory": [
+      "describe",
+      "find",
+      "orient"
+    ],
+    "stamp": "f37a891e63fa03d287ee79dc99e05c23f88c1c9a272ba7d3581140568fc4b2d1",
+    "visible_counts": [
+      {
+        "kind": "agent_profile",
+        "count": 1
+      },
+      {
+        "kind": "check",
+        "count": 1
+      },
+      {
+        "kind": "contract_profile",
+        "count": 5
+      },
+      {
+        "kind": "feature",
+        "count": 3
+      },
+      {
+        "kind": "harness_profile",
+        "count": 2
+      },
+      {
+        "kind": "hook",
+        "count": 1
+      },
+      {
+        "kind": "instruction_part",
+        "count": 1
+      },
+      {
+        "kind": "mcp_server",
+        "count": 3
+      },
+      {
+        "kind": "model",
+        "count": 1
+      },
+      {
+        "kind": "provider",
+        "count": 1
+      },
+      {
+        "kind": "schema",
+        "count": 4
+      },
+      {
+        "kind": "skill",
+        "count": 4
+      },
+      {
+        "kind": "tool",
+        "count": 3
+      },
+      {
+        "kind": "transfer_profile",
+        "count": 2
+      },
+      {
+        "kind": "workflow_profile",
+        "count": 1
+      }
+    ],
+    "table": "sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e",
+    "models": [
+      {
+        "ref": "model:release-gateway@1",
+        "line": "release-gateway — ",
+        "basis": "browse"
+      }
+    ],
+    "private_denial": "ITEM_NOT_FOUND",
+    "eligible_families": [
+      "agent_profile:release-indexed",
+      "mcp_server:release-corrections",
+      "mcp_server:release-search"
+    ]
+  }
+}

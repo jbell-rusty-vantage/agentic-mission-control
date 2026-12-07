@@ -23,6 +23,7 @@ from mission_control.application.edge.request_verifier import (
     RequestVerifier,
     VerifiedClaims,
 )
+from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
 from mission_control.application.engine.run_reads import (
     ListUnitsRequest,
     PageSize,
@@ -255,19 +256,22 @@ def test_replaced_admission_modules_cannot_expose_unbounded_reads():
 
 
 @pytest.mark.asyncio
-async def test_authenticated_agent_cannot_request_an_unbounded_units_read():
+@pytest.mark.parametrize("operations", [None, ("list_units",)])
+async def test_authenticated_agent_cannot_request_an_unbounded_units_read(operations):
     tenant, agent, owner = uuid4(), uuid4(), uuid4()
-    keys, principals, authority, clock = Mock(), AsyncMock(), AsyncMock(), Mock()
+    keys, principals, clock = Mock(), AsyncMock(), Mock()
     keys.verify.return_value = VerifiedClaims("local", "agent", ("local", "owner"))
     principals.by_subject.side_effect = [
-        PrincipalRow(agent, "agent", tenant, "sample", False),
+        PrincipalRow(agent, "agent", tenant, "sample", False, operations),
         PrincipalRow(owner, "person", tenant, "sample", False),
     ]
-    authority.resolve.return_value = {}
+    authority = ScopedPrincipalGrants()
     clock.now.return_value = datetime(2026, 1, 1, tzinfo=UTC)
     verifier = RequestVerifier(keys, principals, authority, clock)
     context = await verifier.verify(Presented("token", "api", None, "req"), "req", "list_units")
     assert isinstance(context, CallContext)
+    assert principals.by_subject.await_count == 2
+    assert context.allows_operation("list_units")
     assert context.actor_chain[-1].kind == "agent" and context.subject == owner
     run_id = str(uuid4())
     for limit in (0, -1, 501, "all", None):

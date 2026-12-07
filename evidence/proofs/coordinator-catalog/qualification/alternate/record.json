@@ -1,0 +1,1308 @@
+[
+  {
+    "position": 8,
+    "address": "research/attempt:1/session:1/entry:1",
+    "kind": "session_started",
+    "state": "closed",
+    "facts": {
+      "pin": "0.7.43",
+      "model": "model:release-gateway@1",
+      "provider": "provider:deep_agents",
+      "tools_hash": "sha256:a92eab31f39c48f5b0b174ed9c56b1d1e2329b5f9d682b3d23c5290b64467a28",
+      "composition_hash": "sha256:b40b3aa3afb7984cf4f90931ff0650658d21f57474d66aef31de53a2ea7dc4bb",
+      "instruction_hash": "sha256:954a42bb4df4a37f65f67fd752ee9782bab08f9ac2a4e4c84ac5323bba1ea464",
+      "configuration_hash": "sha256:694baf3ac5e5bd658c78535e7c11fe6fbda86692820d420ebb129f3342bcddac"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:6906e0ec9839eb75fafc89bf5679db20673936b2890c3912c50918f938d25e73",
+      "size": 4961
+    }
+  },
+  {
+    "position": 9,
+    "address": "research/attempt:1/session:1/entry:2",
+    "kind": "plan_delivered",
+    "state": "closed",
+    "facts": {
+      "items": 0
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:eef46741adfc3a9f76294d3b78f37a45f113092ac9d44ee77c7a038a88ff09a1",
+      "size": 12
+    }
+  },
+  {
+    "position": 10,
+    "address": "research/attempt:1/session:1/entry:3",
+    "kind": "message",
+    "state": "closed",
+    "facts": {
+      "role": "system",
+      "chars": 10,
+      "message_id": "mc:opening:1:1"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:d4c7a8cde10bf6f2f8f87d29fef63591c7d074d71e005c37152afa80b671e226",
+      "size": 10
+    }
+  },
+  {
+    "position": 11,
+    "address": "research/attempt:1/session:1/entry:4",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": -1,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-35c0-643b-bfff-71acca240548",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 12,
+    "address": "research/attempt:1/session:1/entry:5",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 0,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3622-6bbd-8000-f265562a09bb",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 13,
+    "address": "research/attempt:1/session:1/entry:6",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 1,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-36ae-67f8-8001-4d73938b2020",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 14,
+    "address": "research/attempt:1/session:1/entry:7",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 2,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3776-6f04-8002-54a4f1463605",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 15,
+    "address": "research/attempt:1/session:1/entry:8",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 3,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-37e2-62b2-8003-139f28f6d016",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 16,
+    "address": "research/attempt:1/session:1/entry:9",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 4,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3865-687d-8004-8e2b2857413a",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 17,
+    "address": "research/attempt:1/session:1/entry:10",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 5,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-38dd-609f-8005-48c0d4373ee8",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 18,
+    "address": "research/attempt:1/session:1/entry:11",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 6,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-393a-64f9-8006-ef2859b39cb3",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 19,
+    "address": "research/attempt:1/session:1/entry:12",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 7,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-399f-6dbc-8007-4deb5cbc90ad",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 20,
+    "address": "research/attempt:1/session:1/entry:13",
+    "kind": "model_call",
+    "state": "closed",
+    "facts": {
+      "step": 8,
+      "model": "model:release-gateway@1",
+      "ordinal": 0,
+      "namespace": "",
+      "tools_hash": "sha256:a92eab31f39c48f5b0b174ed9c56b1d1e2329b5f9d682b3d23c5290b64467a28",
+      "duration_ms": 286,
+      "history_last": "mc:opening:1:1",
+      "input_tokens": 0,
+      "finish_reason": "tool_call",
+      "history_count": 1,
+      "output_tokens": 0,
+      "reasoning_tokens": 0,
+      "tokens_by_source": {
+        "model": 0
+      },
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "body": null
+  },
+  {
+    "position": 21,
+    "address": "research/attempt:1/session:1/entry:14",
+    "kind": "tool_call",
+    "state": "closed",
+    "facts": {
+      "tool": "read_file",
+      "status": "ok",
+      "call_id": "call_4940b042f1dd83a13011",
+      "duration_ms": 341
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:a5a2427cc4f96ca1920f6271b6eda1f47facfe4a0097a737aa8c01be2b9630ec",
+      "size": 360
+    }
+  },
+  {
+    "position": 22,
+    "address": "research/attempt:1/session:1/entry:15",
+    "kind": "message",
+    "state": "closed",
+    "facts": {
+      "role": "agent",
+      "chars": 0,
+      "message_id": "lc_run--01a2520e-bfef-7db1-8a94-1b204da219c0"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    }
+  },
+  {
+    "position": 23,
+    "address": "research/attempt:1/session:1/entry:16",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 8,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3ddf-66c6-8008-dc583e1e2611",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 24,
+    "address": "research/attempt:1/session:1/entry:17",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 9,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3e76-6da0-8009-1f3151167b58",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 25,
+    "address": "research/attempt:1/session:1/entry:18",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 10,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3ee7-6d03-800a-1cb46b7019c6",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 26,
+    "address": "research/attempt:1/session:1/entry:19",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 11,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-3f6b-6013-800b-c7bbcb22a54e",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 27,
+    "address": "research/attempt:1/session:1/entry:20",
+    "kind": "skill_loaded",
+    "state": "closed",
+    "facts": {
+      "skill": "skill:conflict-report@1",
+      "call_id": "call_4940b042f1dd83a13011"
+    },
+    "body": null
+  },
+  {
+    "position": 28,
+    "address": "research/attempt:1/session:1/entry:21",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 12,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-402c-6e94-800c-45cd8c9c7ead",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 29,
+    "address": "research/attempt:1/session:1/entry:22",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 13,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-40b6-65e2-800d-c33a44b8446f",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 30,
+    "address": "research/attempt:1/session:1/entry:23",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 14,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-411b-6caa-800e-c983bbfbafd7",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 31,
+    "address": "research/attempt:1/session:1/entry:24",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 15,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4186-6f7d-800f-84c04f5d6c29",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 32,
+    "address": "research/attempt:1/session:1/entry:25",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 16,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-41ed-634a-8010-95dfae8b715a",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 33,
+    "address": "research/attempt:1/session:1/entry:26",
+    "kind": "model_call",
+    "state": "closed",
+    "facts": {
+      "step": 17,
+      "model": "model:release-gateway@1",
+      "ordinal": 0,
+      "namespace": "",
+      "tools_hash": "sha256:a92eab31f39c48f5b0b174ed9c56b1d1e2329b5f9d682b3d23c5290b64467a28",
+      "duration_ms": 46,
+      "history_last": "e0e40efa-8d05-47a7-8043-218c000afb63",
+      "input_tokens": 0,
+      "finish_reason": "tool_call",
+      "history_count": 3,
+      "output_tokens": 0,
+      "reasoning_tokens": 0,
+      "tokens_by_source": {
+        "model": 0
+      },
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "body": null
+  },
+  {
+    "position": 34,
+    "address": "research/attempt:1/session:1/entry:27",
+    "kind": "tool_call",
+    "state": "closed",
+    "facts": {
+      "tool": "write_todos",
+      "status": "ok",
+      "call_id": "call_16aa00b31cc3a04b0bba",
+      "duration_ms": 209
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:eef603329b8fe20a577589e95517393589459f4e8529a73f7cf6a7d85ed0f3d9",
+      "size": 188
+    }
+  },
+  {
+    "position": 35,
+    "address": "research/attempt:1/session:1/entry:28",
+    "kind": "message",
+    "state": "closed",
+    "facts": {
+      "role": "agent",
+      "chars": 0,
+      "message_id": "lc_run--01a2520e-c317-7263-bf19-d249f2580338"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    }
+  },
+  {
+    "position": 36,
+    "address": "research/attempt:1/session:1/entry:29",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 17,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-430f-6aff-8011-e67bd9f5fe31",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 37,
+    "address": "research/attempt:1/session:1/entry:30",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 18,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-437d-61be-8012-d7070e6e6605",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 38,
+    "address": "research/attempt:1/session:1/entry:31",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 19,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-43d4-659b-8013-23da8a83a8f1",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 39,
+    "address": "research/attempt:1/session:1/entry:32",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 20,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4423-68f5-8014-c04245551422",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 40,
+    "address": "research/attempt:1/session:1/entry:33",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 21,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-449f-6591-8015-d84bec8e645e",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 41,
+    "address": "research/attempt:1/session:1/entry:34",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 22,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-455f-6ce0-8016-7f10f4263b47",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 42,
+    "address": "research/attempt:1/session:1/entry:35",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 23,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-45ce-6123-8017-be1a9c89db8e",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 43,
+    "address": "research/attempt:1/session:1/entry:36",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 24,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4678-6535-8018-c72568d5aeac",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 44,
+    "address": "research/attempt:1/session:1/entry:37",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 25,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-46e9-6279-8019-ba073619edd8",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 45,
+    "address": "research/attempt:1/session:1/entry:38",
+    "kind": "model_call",
+    "state": "closed",
+    "facts": {
+      "step": 26,
+      "model": "model:release-gateway@1",
+      "ordinal": 0,
+      "namespace": "",
+      "tools_hash": "sha256:a92eab31f39c48f5b0b174ed9c56b1d1e2329b5f9d682b3d23c5290b64467a28",
+      "duration_ms": 45,
+      "history_last": "76e44069-9a3c-4d29-8790-8a4350af3fbf",
+      "input_tokens": 0,
+      "finish_reason": "tool_call",
+      "history_count": 5,
+      "output_tokens": 0,
+      "reasoning_tokens": 0,
+      "tokens_by_source": {
+        "model": 0
+      },
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "body": null
+  },
+  {
+    "position": 46,
+    "address": "research/attempt:1/session:1/entry:39",
+    "kind": "tool_call",
+    "state": "closed",
+    "facts": {
+      "tool": "mcp__release-corrections__read",
+      "status": "ok",
+      "call_id": "call_1e492bf76b69e9f7e1e5",
+      "duration_ms": 418
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:ffa5239626ecac2216af029bf996b190d5b7ccc7d601e9e392877eabaa6967a5",
+      "size": 676
+    }
+  },
+  {
+    "position": 47,
+    "address": "research/attempt:1/session:1/entry:40",
+    "kind": "message",
+    "state": "closed",
+    "facts": {
+      "role": "agent",
+      "chars": 0,
+      "message_id": "lc_run--01a2520e-c540-7a62-a502-ac2e183f14b4"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    }
+  },
+  {
+    "position": 48,
+    "address": "research/attempt:1/session:1/entry:41",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 26,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-48b6-68ba-801a-8d6210ecaa71",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 49,
+    "address": "research/attempt:1/session:1/entry:42",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 27,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4a21-66fb-801b-a74994c7eada",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 50,
+    "address": "research/attempt:1/session:1/entry:43",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 28,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4a6f-6a42-801c-ab8b55dfa683",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 51,
+    "address": "research/attempt:1/session:1/entry:44",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 29,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4abd-6802-801d-45518c84ff96",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 52,
+    "address": "research/attempt:1/session:1/entry:45",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 30,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4be6-6838-801e-bbfd59d4c0ab",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 53,
+    "address": "research/attempt:1/session:1/entry:46",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 31,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4c6b-6fd2-801f-5dd823daede9",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 54,
+    "address": "research/attempt:1/session:1/entry:47",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 32,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4d40-6e1e-8020-5c597caeea57",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 55,
+    "address": "research/attempt:1/session:1/entry:48",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 33,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4d93-68d9-8021-e78bb5873c5f",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 56,
+    "address": "research/attempt:1/session:1/entry:49",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 34,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4de5-6dda-8022-e0fdbbdbd5c1",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 57,
+    "address": "research/attempt:1/session:1/entry:50",
+    "kind": "model_call",
+    "state": "closed",
+    "facts": {
+      "step": 35,
+      "model": "model:release-gateway@1",
+      "ordinal": 0,
+      "namespace": "",
+      "tools_hash": "sha256:a92eab31f39c48f5b0b174ed9c56b1d1e2329b5f9d682b3d23c5290b64467a28",
+      "duration_ms": 49,
+      "history_last": "6a23ce93-83ce-43fa-a4e4-d54258565723",
+      "input_tokens": 0,
+      "finish_reason": "tool_call",
+      "history_count": 7,
+      "output_tokens": 0,
+      "reasoning_tokens": 0,
+      "tokens_by_source": {
+        "model": 0
+      },
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "body": null
+  },
+  {
+    "position": 58,
+    "address": "research/attempt:1/session:1/entry:51",
+    "kind": "tool_call",
+    "state": "closed",
+    "facts": {
+      "tool": "write_file",
+      "status": "error",
+      "call_id": "call_4b6763ba639916ce5fda",
+      "duration_ms": 273
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:a9cde6eb22307dc9ac8377591952e1f58887c057ff05cb32ca5cc6e5b7f5f3eb",
+      "size": 178
+    }
+  },
+  {
+    "position": 59,
+    "address": "research/attempt:1/session:1/entry:52",
+    "kind": "message",
+    "state": "closed",
+    "facts": {
+      "role": "agent",
+      "chars": 0,
+      "message_id": "lc_run--01a2520e-c7ff-7dd2-b110-8a35e34e042f"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    }
+  },
+  {
+    "position": 60,
+    "address": "research/attempt:1/session:1/entry:53",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 35,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4f07-65e3-8023-62336e175055",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 61,
+    "address": "research/attempt:1/session:1/entry:54",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 36,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-4fb9-604f-8024-74663e594736",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 62,
+    "address": "research/attempt:1/session:1/entry:55",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 37,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-504c-6b2b-8025-9680a8f7b66b",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 63,
+    "address": "research/attempt:1/session:1/entry:56",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 38,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-50aa-60d0-8026-14022372049b",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 64,
+    "address": "research/attempt:1/session:1/entry:57",
+    "kind": "hook_ran",
+    "state": "closed",
+    "facts": {
+      "hook": "hook:protect-releases@1",
+      "event": "before_file_edit",
+      "index": 0,
+      "scope": "call_4b6763ba639916ce5fda",
+      "reason": "Source documents are read-only.",
+      "outcome": "refused",
+      "subject": "/sources/research-notes.md"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:1510fc60ef116c399def08435dabb6b5cb03cfad053e97c7f88a762dbdde06ee",
+      "size": 28
+    }
+  },
+  {
+    "position": 65,
+    "address": "research/attempt:1/session:1/entry:58",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 39,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-5138-68ad-8027-d3d4e1103de7",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 66,
+    "address": "research/attempt:1/session:1/entry:59",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 40,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-51f6-6bbf-8028-3dcb81337765",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 67,
+    "address": "research/attempt:1/session:1/entry:60",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 41,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-527c-62dd-8029-78b18de4d727",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 68,
+    "address": "research/attempt:1/session:1/entry:61",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 42,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-52e8-6955-802a-31449584a808",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 69,
+    "address": "research/attempt:1/session:1/entry:62",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 43,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-535c-658c-802b-603ba7a59f44",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 70,
+    "address": "research/attempt:1/session:1/entry:63",
+    "kind": "model_call",
+    "state": "closed",
+    "facts": {
+      "step": 44,
+      "model": "model:release-gateway@1",
+      "ordinal": 0,
+      "namespace": "",
+      "tools_hash": "sha256:a92eab31f39c48f5b0b174ed9c56b1d1e2329b5f9d682b3d23c5290b64467a28",
+      "duration_ms": 52,
+      "history_last": "583ac113-90ef-4664-b2bf-a832de7d0d75",
+      "input_tokens": 0,
+      "finish_reason": "tool_call",
+      "history_count": 9,
+      "output_tokens": 0,
+      "reasoning_tokens": 0,
+      "tokens_by_source": {
+        "model": 0
+      },
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "body": null
+  },
+  {
+    "position": 71,
+    "address": "research/attempt:1/session:1/entry:64",
+    "kind": "tool_call",
+    "state": "closed",
+    "facts": {
+      "tool": "submit_output",
+      "status": "ok",
+      "call_id": "call_7ac8b76db21796081aeb",
+      "duration_ms": 311
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:acfbeadce36a9b94d0e1df4868287c930e6527692cc50397b1d8b6b53fbe69b0",
+      "size": 571
+    }
+  },
+  {
+    "position": 72,
+    "address": "research/attempt:1/session:1/entry:65",
+    "kind": "message",
+    "state": "closed",
+    "facts": {
+      "role": "agent",
+      "chars": 0,
+      "message_id": "lc_run--01a2520e-ca73-7d40-9cb1-26a7437bcf1c"
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    }
+  },
+  {
+    "position": 73,
+    "address": "research/attempt:1/session:1/entry:66",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 44,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-54f2-6eef-802c-7c59006026f7",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 74,
+    "address": "research/attempt:1/session:1/entry:67",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 45,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-557f-6198-802d-8bc26ff2a68d",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 75,
+    "address": "research/attempt:1/session:1/entry:68",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 46,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-55dc-6a50-802e-68c05a3b9f4c",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 76,
+    "address": "research/attempt:1/session:1/entry:69",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 47,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-5658-619b-802f-e087fdb0715b",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 77,
+    "address": "research/attempt:1/session:1/entry:70",
+    "kind": "output_submitted",
+    "state": "closed",
+    "facts": {
+      "name": "report",
+      "facts": {}
+    },
+    "body": {
+      "state": "present",
+      "hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+      "size": 497
+    }
+  },
+  {
+    "position": 78,
+    "address": "research/attempt:1/session:1/entry:71",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 48,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-578a-68bc-8030-6dc2b6121a24",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 79,
+    "address": "research/attempt:1/session:1/entry:72",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 49,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-586b-60fc-8031-5625ceb5e158",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 80,
+    "address": "research/attempt:1/session:1/entry:73",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 50,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-58f0-6a2f-8032-45a444b9cffe",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 81,
+    "address": "research/attempt:1/session:1/entry:74",
+    "kind": "point",
+    "state": "closed",
+    "facts": {
+      "kind": "provider_checkpoint",
+      "step": 51,
+      "handle": {
+        "thread_id": "0fafabea-3183-5abe-a791-6f61a42db22e",
+        "checkpoint_id": "1f1f2777-59a4-60c4-8033-3040ac984c99",
+        "checkpoint_ns": ""
+      },
+      "snapshot": null
+    },
+    "body": null
+  },
+  {
+    "position": 82,
+    "address": "research/attempt:1/session:1/entry:75",
+    "kind": "session_ended",
+    "state": "closed",
+    "facts": {
+      "gap": [],
+      "owed": [],
+      "complete": true,
+      "gap_count": 0,
+      "settlement": "complete"
+    },
+    "body": null
+  }
+]

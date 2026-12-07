@@ -102,6 +102,20 @@ async def approve_item_definitions(
     )
 
 
+async def catalog_item_granted(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_principal_id: UUID | None,
+    p_kind: str | None,
+    p_item: str | None,
+) -> Any:
+    """functions/catalog_item_granted.sql."""
+    return await call_function(
+        pool, scope, "catalog_item_granted", (p_tenant_id, p_principal_id, p_kind, p_item)
+    )
+
+
 async def claim_hint(
     pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_address: str | None
 ) -> Any:
@@ -320,6 +334,24 @@ async def put_provider_checkpoint_writes(
             p_driver_drive,
             p_driver_attempt,
         ),
+    )
+
+
+async def put_scoped_principal(
+    pool: LoginPool,
+    p_id: UUID | None,
+    p_tenant: UUID | None,
+    p_kind: str | None,
+    p_issuer: str | None,
+    p_subject: str | None,
+    p_operations: list[str] | None,
+    p_items: list[str] | None,
+) -> Any:
+    """functions/put_scoped_principal.sql, installation-scoped."""
+    return await call_installation_function(
+        pool,
+        "put_scoped_principal",
+        (p_id, p_tenant, p_kind, p_issuer, p_subject, p_operations, p_items),
     )
 
 

@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
+from uuid import uuid5
 
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.domain.surface.edge_types import (
@@ -56,6 +57,7 @@ class PrincipalRow:
     tenant: TenantId
     application: str  # joined from the tenant row
     revoked: bool
+    operations: tuple[str, ...] | None = None
 
 
 class CredentialKeys(Protocol):
@@ -132,7 +134,7 @@ class RequestVerifier:
             subject=subject,
             actor_chain=(Actor(principal=row.id, kind=row.kind),),
             authority=authority,
-            request_id=request_id,
+            request_id=str(uuid5(row.id, request_id)) if row.operations is not None else request_id,
             transport=presented.transport,
             client_release=presented.client_release,
         )

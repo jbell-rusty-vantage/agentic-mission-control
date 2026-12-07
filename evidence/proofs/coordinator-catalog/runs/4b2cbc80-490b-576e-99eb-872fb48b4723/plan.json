@@ -1,0 +1,92 @@
+{
+  "run_id": "4b2cbc80-490b-576e-99eb-872fb48b4723",
+  "configuration_hash": "sha256:8bc55331933e29128940fdc38e51d770f50af281d8ec6ef083d2c50e2c5c89d4",
+  "plan_hash": "sha256:15f47fa2536659197429d51c8c3646324a19e77eea149d1009ec6603e453ac21",
+  "renderer_version": 1,
+  "size": 1206,
+  "left_out": [],
+  "changed": [
+    {
+      "kind": "keys",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "hosts",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "effects",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "publication_targets",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "providers_and_models",
+      "result": "wider",
+      "items": [
+        {
+          "item": "research model",
+          "change": "added",
+          "old": null,
+          "new": "model:release-gateway@1"
+        },
+        {
+          "item": "research provider",
+          "change": "added",
+          "old": null,
+          "new": "provider:deep_agents@0.7.43"
+        }
+      ],
+      "first_approval": true
+    },
+    {
+      "kind": "budget",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    },
+    {
+      "kind": "data_class",
+      "result": "wider",
+      "items": [],
+      "first_approval": true
+    }
+  ],
+  "brief": [],
+  "stages": [
+    {
+      "address": "research",
+      "kind": "agent",
+      "provider": "provider:deep_agents@0.7.43",
+      "model": "model:release-gateway@1",
+      "new": [
+        "provider",
+        "model"
+      ]
+    }
+  ],
+  "leaves": [
+    "Stage `research` calls the MCP server `mcp_server:release-reader@1` at `127.0.0.1`: tool calls and their arguments are sent there."
+  ],
+  "budget_and_forecast": [],
+  "rules_and_hooks": [
+    "Stage `research`: the hook `hook:protect-releases@1` at `before_file_edit` matching `/sources/*`, refuses: Source documents are read-only."
+  ],
+  "schedule": [],
+  "hash": [
+    {
+      "configuration_hash": "sha256:8bc55331933e29128940fdc38e51d770f50af281d8ec6ef083d2c50e2c5c89d4",
+      "short": "8bc55331933e"
+    }
+  ]
+}

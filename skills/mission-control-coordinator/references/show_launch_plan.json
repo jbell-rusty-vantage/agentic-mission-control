@@ -1,0 +1,334 @@
+{
+  "contract_hash": "sha256:864141a92cc25957b7323b4417ff4bc81a3bfd1e81b64ba699e64c83ef8f748c",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "launch_and_watch"
+    },
+    "description": "Show the launch plan of a sealed run, whole or by section.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "max_chars": {
+          "type": "integer"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "sections": {
+          "items": {
+            "enum": [
+              "changed",
+              "brief",
+              "stages",
+              "leaves",
+              "budget_and_forecast",
+              "rules_and_hooks",
+              "schedule",
+              "hash"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "show_launch_plan"
+  },
+  "missionctl": "missionctl show_launch_plan --run-id <run_id>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "brief": {
+        "anyOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "budget_and_forecast": {
+        "anyOf": [
+          {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "forecast_hash": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "forecast_hash"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "changed": {
+        "anyOf": [
+          {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "first_approval": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "change": {
+                        "enum": [
+                          "added",
+                          "removed",
+                          "raised",
+                          "lowered"
+                        ]
+                      },
+                      "item": {
+                        "type": "string"
+                      },
+                      "new": {},
+                      "old": {}
+                    },
+                    "required": [
+                      "item",
+                      "change",
+                      "old",
+                      "new"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "kind": {
+                  "enum": [
+                    "keys",
+                    "hosts",
+                    "effects",
+                    "publication_targets",
+                    "providers_and_models",
+                    "budget",
+                    "data_class"
+                  ]
+                },
+                "result": {
+                  "enum": [
+                    "narrower",
+                    "equal",
+                    "wider"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "result",
+                "items",
+                "first_approval"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "configuration_hash": {
+        "type": "string"
+      },
+      "hash": {
+        "anyOf": [
+          {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "configuration_hash": {
+                  "type": "string"
+                },
+                "short": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "configuration_hash",
+                "short"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "leaves": {
+        "anyOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "left_out": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "lines": {
+              "type": "integer"
+            },
+            "section": {
+              "enum": [
+                "changed",
+                "brief",
+                "stages",
+                "leaves",
+                "budget_and_forecast",
+                "rules_and_hooks",
+                "schedule",
+                "hash"
+              ]
+            }
+          },
+          "required": [
+            "section",
+            "lines"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "plan_hash": {
+        "type": "string"
+      },
+      "renderer_version": {
+        "type": "integer"
+      },
+      "rules_and_hooks": {
+        "anyOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "run_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "schedule": {
+        "anyOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "size": {
+        "type": "integer"
+      },
+      "stages": {
+        "anyOf": [
+          {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "model": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "new": {
+                  "items": {
+                    "enum": [
+                      "provider",
+                      "model"
+                    ]
+                  },
+                  "type": "array"
+                },
+                "provider": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "address",
+                "kind",
+                "provider",
+                "model",
+                "new"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "run_id",
+      "configuration_hash",
+      "plan_hash",
+      "renderer_version",
+      "size",
+      "left_out",
+      "changed",
+      "brief",
+      "stages",
+      "leaves",
+      "budget_and_forecast",
+      "rules_and_hooks",
+      "schedule",
+      "hash"
+    ],
+    "type": "object"
+  }
+}

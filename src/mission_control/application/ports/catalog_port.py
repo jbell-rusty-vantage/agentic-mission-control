@@ -91,6 +91,10 @@ class CatalogRefused(Exception):
 
 
 class CatalogPort(Protocol):
+    async def granted(
+        self, tenant: TenantId, principal: PrincipalId, kind: str, item: str
+    ) -> bool: ...
+
     async def read(
         self, tenant: TenantId, owner: PrincipalId, refs: Sequence[str]
     ) -> CatalogRead: ...
@@ -121,4 +125,5 @@ class CatalogPort(Protocol):
         state: str | None,
         after: ListCursor | None,
         limit: int,
+        principal: PrincipalId,
     ) -> Sequence[ItemRow]: ...

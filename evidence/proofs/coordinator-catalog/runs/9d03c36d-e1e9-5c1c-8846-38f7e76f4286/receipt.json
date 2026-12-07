@@ -1,0 +1,46 @@
+{
+  "run_id": "9d03c36d-e1e9-5c1c-8846-38f7e76f4286",
+  "objective": "Research three SDKs and retain release source IDs.",
+  "server": "http://127.0.0.1:8704",
+  "commit": "92d5b0b2a57c892e9e4684b192e2f795af41ba3a",
+  "written_at": "2026-12-07T19:40:44Z",
+  "run": {
+    "workflow_id": "d34f8496-5d14-50a2-ad27-90d4daa0d3d9",
+    "status": "ended",
+    "result": "completed",
+    "accepted": true,
+    "started_at": "2026-12-07T19:40:19.587079+00:00",
+    "ended_at": "2026-12-07T19:40:32.700430+00:00"
+  },
+  "units": [
+    {
+      "address": "research",
+      "status": "accepted",
+      "reason": null
+    }
+  ],
+  "outputs": [
+    {
+      "stage": "research",
+      "name": "report",
+      "address": "research/attempt:1/session:1/entry:82",
+      "file": "outputs/research/report.json",
+      "recorded_hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+      "recorded_size": 497,
+      "opened_hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+      "opened_size": 497,
+      "matches": true
+    }
+  ],
+  "usage": {
+    "model_calls": 6,
+    "input_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0
+  },
+  "priced_receipt": null,
+  "provider_cost_usd": null,
+  "entries_read": 87,
+  "transcript": "transcript.md",
+  "transcript_hash": "sha256:c9e99c55855baeede912b4860011400542c5b78a1169d168f4acd7c63c3751d9"
+}

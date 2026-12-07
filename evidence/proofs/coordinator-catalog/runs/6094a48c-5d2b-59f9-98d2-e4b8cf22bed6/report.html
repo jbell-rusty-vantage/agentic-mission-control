@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Corrected release matrix</title><style>body{max-width:1080px;margin:3rem auto;padding:0 1.4rem;background:#faf9f5;color:#193339;font:16px/1.55 system-ui}h1{font:normal clamp(2rem,6vw,3.4rem)/1.1 Georgia}h2{margin-top:2rem}th,td{text-align:left;vertical-align:top;padding:.6rem;border-bottom:1px solid #cdd4cb}table{border-collapse:collapse;width:100%}a{color:#07635d}details{margin:.6rem 0}code,td,pre{overflow-wrap:anywhere}pre{white-space:pre-wrap}small{color:#485757}nav{margin:1.5rem 0}</style><main><small>Mission Control / MCB-136</small><h1>Corrected release matrix</h1><p>Research three SDKs using the corrected release matrix. Explain where the release evidence conflicts and preserve the source IDs.</p><nav><a href="../../callers/alternate/spawn.json">Spawn record</a> · <a href="../../callers/alternate/preflight.json">MCP preflight</a> · <a href="../../callers/alternate/events.jsonl">Coordinator events</a> · <a href="../../callers/alternate/coordinator-mcp.jsonl">MCP wire trace</a> · <a href="../../callers/alternate/manifest.yaml">Submitted manifest</a> · <a href="../../callers/alternate/submit-reply.json">Submission reply</a></nav><p>Coordinator <strong>gpt-6.2-astra</strong> · image mc-codex-fixture:0.172.0 · ephemeral True · container <code>mc-caller-90023c509b2e4712aa1f7c347b6a7261</code></p><h2>Discovery and selection</h2><p>Submitted skill and server references · skill:conflict-report@1, mcp_server:release-corrections@1</p><details><summary>sourced report schema check · 8 returned</summary><ol><li>schema:public-report-shape@1 · report schema</li><li>schema:release-report@1 · report schema</li><li>check:release-unique-sdks@1 · check</li><li>contract_profile:release-report@1 · report</li><li>contract_profile:report@1 · report</li><li>schema:finding-row@1 · schema</li><li>schema:text@1 · schema</li><li>skill:conflict-report@1 · report</li></ol></details><details><summary>corrected release matrix three SDKs conflicts source IDs · 10 returned</summary><ol><li>skill:conflict-report@1 · release sdks three</li><li>check:release-unique-sdks@1 · release sdks</li><li>mcp_server:release-corrections@1#tool/read · release source</li><li>mcp_server:release-metrics@1#tool/lookup · release sdks</li><li>skill:release-reading@1 · release source</li><li>agent_profile:release-alternate@1 · release</li><li>contract_profile:release-report@1 · release</li><li>harness_profile:release-worker@1 · release</li><li>harness_profile:release-worker@1#feature/model_call_limit · release</li><li>harness_profile:release-worker@1#feature/todo_list · release</li></ol></details><details><summary>research agent harness · 6 returned</summary><ol><li>agent_profile:release-alternate@1 · agent</li><li>harness_profile:bounded-tools@1 · harness</li><li>harness_profile:bounded-tools@1#feature/tool_call_limit · harness</li><li>harness_profile:release-worker@1 · harness</li><li>harness_profile:release-worker@1#feature/model_call_limit · harness</li><li>harness_profile:release-worker@1#feature/todo_list · harness</li></ol></details><details><summary>transfer profile · 10 returned</summary><ol><li>transfer_profile:release-transfer@1 · profile transfer</li><li>transfer_profile:standard@1 · profile transfer</li><li>agent_profile:release-alternate@1 · profile</li><li>contract_profile:dataset@1 · profile</li><li>contract_profile:file-bundle@1 · profile</li><li>contract_profile:finding-rows@1 · profile</li><li>contract_profile:release-report@1 · profile</li><li>contract_profile:report@1 · profile</li><li>harness_profile:bounded-tools@1 · profile</li><li>harness_profile:bounded-tools@1#feature/tool_call_limit · profile</li></ol></details><details><summary>Describe replies and returned hashes</summary><table><thead><tr><th>Component</th><th>Describe component hash</th><th>Definitions hash</th></tr></thead><tbody><tr><td>mcp_server:release-corrections@1#tool/read</td><td>sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3</td><td>sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1</td></tr><tr><td>harness_profile:release-worker@1</td><td>sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009</td><td>—</td></tr><tr><td>skill:conflict-report@1</td><td>sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d</td><td>—</td></tr><tr><td>mcp_server:release-metrics@1#tool/lookup</td><td>sha256:bdfefec869c10ac42a88384dcb3ecfe3dbffd1a08b0910a6185f30b0a680b3bb</td><td>sha256:bf220c84d49e7346f5120144e2dd9973a5abf99cc8eb8abcf980aa0d51ede188</td></tr><tr><td>skill:release-reading@1</td><td>sha256:7ed23c610153ea81ce95a99f061d8f262c58c53f15e5103cf858df5c50e7fe53</td><td>—</td></tr><tr><td>agent_profile:release-alternate@1</td><td>sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df</td><td>—</td></tr><tr><td>contract_profile:release-report@1</td><td>sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f</td><td>—</td></tr><tr><td>schema:public-report-shape@1</td><td>sha256:35d91d08666f4ce882a6fbda9e608c7580eae94d6c57f7e000894dbdf40abc41</td><td>—</td></tr><tr><td>schema:release-report@1</td><td>sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0</td><td>—</td></tr><tr><td>check:release-unique-sdks@1</td><td>sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89</td><td>—</td></tr><tr><td>instruction_part:source-evidence@1</td><td>sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4</td><td>—</td></tr><tr><td>hook:protect-releases@1</td><td>sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a</td><td>—</td></tr><tr><td>mcp_server:release-corrections@1</td><td>sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3</td><td>sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1</td></tr><tr><td>model:release-gateway@1</td><td>sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8</td><td>—</td></tr><tr><td>transfer_profile:standard@1</td><td>sha256:9b65b7a2bab83d0b7c19cbeb62943e7899b55add318a237f5249cc794c2c6af4</td><td>—</td></tr><tr><td>transfer_profile:release-transfer@1</td><td>sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b</td><td>—</td></tr></tbody></table></details><details><summary>Coordinator call order</summary><p>orient → find → find → find → describe → describe → describe → describe → describe → describe → describe → describe → describe → describe → describe → describe → describe → describe → fit → check (open) → find → describe → describe → fit → check (passed) → submit</p></details><h2>Compiler fit</h2><table><thead><tr><th>Provider</th><th>Outcome</th><th>Provider table digest</th></tr></thead><tbody><tr><td>provider:deep_agents@0.7.43</td><td>fits</td><td>sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e</td></tr><tr><td>provider:deep_agents@0.7.43</td><td>fits</td><td>sha256:9e6a7ace56a5bbc2f5ffe466ebfb54700ff1e284e147583f913b9e61859d036e</td></tr></tbody></table><details><summary>Fit and check results</summary><table><thead><tr><th>Call</th><th>Outcome</th><th>Refusals</th><th>Returned check lock hash</th></tr></thead><tbody><tr><td>fit</td><td>fits</td><td>—</td><td>—</td></tr><tr><td>check</td><td>open</td><td>—</td><td>—</td></tr><tr><td>fit</td><td>fits</td><td>—</td><td>—</td></tr><tr><td>check</td><td>passed</td><td>—</td><td>sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886</td></tr></tbody></table></details><details><summary>Coordinator token usage</summary><pre>[
+  {
+    &quot;input_tokens&quot;: 262384,
+    &quot;cached_input_tokens&quot;: 247040,
+    &quot;cache_write_input_tokens&quot;: 0,
+    &quot;output_tokens&quot;: 1190,
+    &quot;reasoning_output_tokens&quot;: 0
+  }
+]</pre></details><h2>Worker evidence</h2><p>Run <code>6094a48c-5d2b-59f9-98d2-e4b8cf22bed6</code><br>Submitted configuration <code>sha256:805b5e4ffa89f0194ac75040710d171ec8f9cfcaadd38e83e63689d3e932c65d</code><br>Submitted plan <code>sha256:1317b8cd7cd59982280648650b8f95d5ee3d800231206c5f1222ac0a86d9451b</code></p><details><summary>Person-approved lock and component versions</summary><p>sha256:053b81f22e048a72065a0427cab1ae07477a11a6517e61fe07991285acf45886</p><table><thead><tr><th>Component</th><th>Content digest</th></tr></thead><tbody><tr><td>hook:protect-releases@1</td><td>sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a</td></tr><tr><td>model:release-gateway@1</td><td>sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8</td></tr><tr><td>schema:release-report@1</td><td>sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0</td></tr><tr><td>skill:conflict-report@1</td><td>sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d</td></tr><tr><td>check:release-unique-sdks@1</td><td>sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89</td></tr><tr><td>provider:deep_agents@0.7.43</td><td>sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1</td></tr><tr><td>harness_profile:release-worker@1</td><td>sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009</td></tr><tr><td>mcp_server:release-corrections@1</td><td>sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3</td></tr><tr><td>agent_profile:release-alternate@1</td><td>sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df</td></tr><tr><td>contract_profile:release-report@1</td><td>sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f</td></tr><tr><td>instruction_part:source-evidence@1</td><td>sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4</td></tr><tr><td>transfer_profile:release-transfer@1</td><td>sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b</td></tr></tbody></table></details><details><summary>Worker placements at session start</summary><pre>[
+  {
+    &quot;hash&quot;: &quot;sha256:ddd6b4d2a74c9577ff9f6a3ba2471372f08f1fdda3ea851767a28fc494c3bc1c&quot;,
+    &quot;part&quot;: &quot;instruction&quot;,
+    &quot;where&quot;: &quot;system_prompt&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a903b41f4cea&quot;,
+    &quot;part&quot;: &quot;tool:ls&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:4fb6dc5eb61ecac582c95253bf4b8c6f7a0e1ace2e7e052dea3dbcf1cb72c1a5&quot;,
+    &quot;part&quot;: &quot;tool:read_file&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:63507ab22d2f47a8a6c2f093a18bcda9b40189786229a2c7dd3266c011bfe0cd&quot;,
+    &quot;part&quot;: &quot;tool:write_file&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:9ee4383d406c3120693f4750bafbba9f8e6ca5e205d30878e980465f1a52e9af&quot;,
+    &quot;part&quot;: &quot;tool:edit_file&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:e9d3151e00b7bc21219af57c28301725407c5a5732c8c87dd7fa77c4467b400e&quot;,
+    &quot;part&quot;: &quot;tool:delete&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:47cdddd9d3512887ffdd82b6b467748f5d8fbd27e8e7d73428d6563f348b57f4&quot;,
+    &quot;part&quot;: &quot;tool:glob&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:a09f9ce4048528b8d6b058b25b38afcfb29614a6ddc0e7ddc5db685c4b0bbfb7&quot;,
+    &quot;part&quot;: &quot;tool:grep&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:f6fec061817bd39e4f7dc65bc7adbd15c54db6bfe386bde15ac4bcae52c07b95&quot;,
+    &quot;part&quot;: &quot;tool:submit_output&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:46d4065e6c5e9b80b4698c6adad07decf2ef499ceebdcdb184890acf4d1248b3&quot;,
+    &quot;part&quot;: &quot;tool:write_todos&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:ffb6afdc82f09d47190b66559c1a7200ea41a4ce5bf9d0bad7d4bbcc73de83b4&quot;,
+    &quot;part&quot;: &quot;tool:mcp__release-corrections__read&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:7514aa5e9ae562c7d26c0b7015bc55fe8d2589af5fe192d8e33de84b544730b3&quot;,
+    &quot;part&quot;: &quot;middleware:FilesystemMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:fffdf7b9ed5b6ac97089f52e89f72d9dca2af032e4918ee9c3ce078452896234&quot;,
+    &quot;part&quot;: &quot;middleware:_ParentNotifierMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:57d603baa6d8e5bb8f2b9ba63e3153cd330ffe988b95a2a61ad97b58ebf76bf3&quot;,
+    &quot;part&quot;: &quot;middleware:SummarizationMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:a37356a69c87575601cef2e3c37016f1e6e6b7d1f80539e228e8b2c7396881b6&quot;,
+    &quot;part&quot;: &quot;middleware:PatchToolCallsMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:ec3eee877d97754a9a340a95c9f2d5a55a9abe3e82c9d835589e81f44ab0b18e&quot;,
+    &quot;part&quot;: &quot;middleware:CommandBoundaryMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:5e80a58d55878119c51c28baff25cd5fc40df37eaac1b953e6929ea23bc67db4&quot;,
+    &quot;part&quot;: &quot;middleware:RecorderMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:a06b03ff0ff1df69841dc4f68d0e13a8983102c05cacc0fe59425dcd342a65ea&quot;,
+    &quot;part&quot;: &quot;middleware:BudgetMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:3b5be9a65d992ed98711b2e2f9360fb1df180a45811ac3198080633105589908&quot;,
+    &quot;part&quot;: &quot;middleware:ToolApprovalMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:5f51fc220a51b7d803012cb5fcaec02a044e2e7ab7cbea291e02f44b1f1405ae&quot;,
+    &quot;part&quot;: &quot;middleware:SubagentCeilingMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:8890ffd51166ae17b0fe99b085505c6ae0a47033a91306fd1f9c8651f4c0cd4c&quot;,
+    &quot;part&quot;: &quot;middleware:SubmitMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:e4ceddfc619dcea7164076838ec2258481ab1edb609a54b081775e235909b97c&quot;,
+    &quot;part&quot;: &quot;middleware:CatalogHooksMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:8e58a98a7a50a6fb5982f1e0960cfb6093d649b4226c15628389ed33ebe9c700&quot;,
+    &quot;part&quot;: &quot;middleware:TodoListMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:7917fb90bfe0eb3cafeae376719b3879e35341c268235a74e92607aa5fb7e1c2&quot;,
+    &quot;part&quot;: &quot;middleware:ModelCallLimitMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:ff401c6a0175aae4bea0cc2cc5710dbc5f4f984b7264edae512e6a22a2fc0ad7&quot;,
+    &quot;part&quot;: &quot;middleware:SkillsMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:a6f38e3ce13a5a96813356b8955c24d3298025cef90abc869e0f984a6819c9aa&quot;,
+    &quot;part&quot;: &quot;middleware:AnthropicPromptCachingMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:b9d6de99c343663e1158122bae175364d26ea3ab76f20236c519e31c248ae7fc&quot;,
+    &quot;part&quot;: &quot;middleware:UnsupportedContentMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:8c95e23a78a3ae068d80a46a648dff1c87b1d8c7a5a1fb420645b5e3f65b091d&quot;,
+    &quot;part&quot;: &quot;middleware:ModelRefusalMiddleware&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a&quot;,
+    &quot;part&quot;: &quot;hook:hook:protect-releases@1&quot;,
+    &quot;where&quot;: &quot;middleware&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d&quot;,
+    &quot;part&quot;: &quot;skill:skill:conflict-report@1&quot;,
+    &quot;where&quot;: &quot;backend&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1&quot;,
+    &quot;part&quot;: &quot;mcp:mcp_server:release-corrections@1&quot;,
+    &quot;where&quot;: &quot;tools&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:8bb681679f57cb2ad8e0bd02422b471ab491c7a03d2d9547edf98c37d5e32ec5&quot;,
+    &quot;part&quot;: &quot;model&quot;,
+    &quot;where&quot;: &quot;model&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:8cc8b02d39256fa6c4c3cbe5ab4582d6580e6646d23b9e762a409b0a62222eed&quot;,
+    &quot;part&quot;: &quot;harness_profile&quot;,
+    &quot;where&quot;: &quot;harness_profile&quot;
+  },
+  {
+    &quot;hash&quot;: &quot;sha256:bccc4b267fc7473aecc33821be01ff3cebdd3ece4b3482982326cb0ba47b17f2&quot;,
+    &quot;part&quot;: &quot;backend&quot;,
+    &quot;where&quot;: &quot;backend&quot;
+  }
+]</pre></details><details><summary>Worker source and locked component hashes</summary><pre>{
+  &quot;hook:protect-releases@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:5430fde42fc78e5cdff3df9e28e92dd1211a73ee6a3cef5406071a5a107e691a&quot;,
+    &quot;exact&quot;: &quot;hook:protect-releases@1&quot;,
+    &quot;written&quot;: &quot;hook:protect-releases@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;model:release-gateway@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:e774c33f7d264da90fb280aec1d345d103437b87a2ba5a86ece72e8dd4c266e8&quot;,
+    &quot;exact&quot;: &quot;model:release-gateway@1&quot;,
+    &quot;written&quot;: &quot;model:release-gateway@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;schema:release-report@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:0dc5ff49efd81cc5c62e011559169c7cc8f0e5e32d5e12366dd7682705e555f0&quot;,
+    &quot;exact&quot;: &quot;schema:release-report@1&quot;,
+    &quot;written&quot;: &quot;schema:release-report@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;skill:conflict-report@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:62afe745dfeb2c529ea4d62b199780a330dde4e534cb73625ffddeadc677495d&quot;,
+    &quot;exact&quot;: &quot;skill:conflict-report@1&quot;,
+    &quot;written&quot;: &quot;skill:conflict-report@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;check:release-unique-sdks@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:43329af42237ea50516d0a73b33c73ccd24d6e378fd541092de07ede057b9c89&quot;,
+    &quot;exact&quot;: &quot;check:release-unique-sdks@1&quot;,
+    &quot;written&quot;: &quot;check:release-unique-sdks@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;provider:deep_agents@0.7.43&quot;: {
+    &quot;hash&quot;: &quot;sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1&quot;,
+    &quot;exact&quot;: &quot;provider:deep_agents@0.7.43&quot;,
+    &quot;written&quot;: &quot;provider:deep_agents@0.7.43&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;harness_profile:release-worker@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:d48f0909f86b0492ba8ac9163a5e09586133a2064894c3f3bfe06527f3d63009&quot;,
+    &quot;exact&quot;: &quot;harness_profile:release-worker@1&quot;,
+    &quot;written&quot;: &quot;harness_profile:release-worker@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;mcp_server:release-corrections@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:d48ea1a46b10159d1338007ab973514eed1e6b45da0a1f7c475505cd5a1f67f3&quot;,
+    &quot;exact&quot;: &quot;mcp_server:release-corrections@1&quot;,
+    &quot;written&quot;: &quot;mcp_server:release-corrections@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: {
+      &quot;hash&quot;: &quot;sha256:a245a6e0980ccc766504ab5ab2c41704db491670ce3a38dc5e080d91018158f1&quot;,
+      &quot;tools&quot;: [
+        {
+          &quot;name&quot;: &quot;read&quot;,
+          &quot;description&quot;: &quot;Read the release collection, preserving each document&#x27;s source ID.&quot;,
+          &quot;input_schema&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;title&quot;: &quot;readArguments&quot;,
+            &quot;required&quot;: [
+              &quot;collection&quot;
+            ],
+            &quot;properties&quot;: {
+              &quot;collection&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;title&quot;: &quot;Collection&quot;
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  &quot;agent_profile:release-alternate@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:d9abe40af21db62fb9f04bfb7ce59eebda3407c442ccdd1cecbd32a495a465df&quot;,
+    &quot;exact&quot;: &quot;agent_profile:release-alternate@1&quot;,
+    &quot;written&quot;: &quot;agent_profile:release-alternate@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;contract_profile:release-report@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:2bc10e9f7c9c09a393fc464c2f30fd1c058568fc7b9b6246642c22db5ee6a67f&quot;,
+    &quot;exact&quot;: &quot;contract_profile:release-report@1&quot;,
+    &quot;written&quot;: &quot;contract_profile:release-report@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;instruction_part:source-evidence@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:42ca5a876568a9e8fd1bcd8dcbe6a064f61def346b4135ed6e59d06427e210a4&quot;,
+    &quot;exact&quot;: &quot;instruction_part:source-evidence@1&quot;,
+    &quot;written&quot;: &quot;instruction_part:source-evidence@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  },
+  &quot;transfer_profile:release-transfer@1&quot;: {
+    &quot;hash&quot;: &quot;sha256:91b97f2fa8098e288d411d623e32be328e6eeefc49efc334f5ac0f83efb4390b&quot;,
+    &quot;exact&quot;: &quot;transfer_profile:release-transfer@1&quot;,
+    &quot;written&quot;: &quot;transfer_profile:release-transfer@1&quot;,
+    &quot;footprint&quot;: null,
+    &quot;tool_definitions&quot;: null
+  }
+}</pre></details><table><thead><tr><th>SDK</th><th>Accepted finding</th><th>Citations</th></tr></thead><tbody><tr><td>Aster</td><td>No conflicting release claims observed. The release note calls the retry API stable. [AS-R17] The corrected matrix confirms retry is stable. [AS-M11]</td><td>AS-R17, AS-M11</td></tr><tr><td>Birch</td><td>No conflicting release claims observed. Streaming is generally available. [BI-R09]</td><td>BI-R09</td></tr><tr><td>Cedar</td><td>No conflicting release claims observed. The async client remains in preview. [CE-R12]</td><td>CE-R12</td></tr></tbody></table><p><a href="outputs/research/report.json">Reopened accepted output</a> · sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4</p><table><thead><tr><th>Worker tool call</th><th>Record address</th><th>Facts</th></tr></thead><tbody><tr><td>read_file</td><td>research/attempt:1/session:1/entry:14</td><td>{&quot;tool&quot;: &quot;read_file&quot;, &quot;status&quot;: &quot;ok&quot;, &quot;call_id&quot;: &quot;call_7cc17db57854f73f848f&quot;, &quot;duration_ms&quot;: 234}</td></tr><tr><td>write_todos</td><td>research/attempt:1/session:1/entry:27</td><td>{&quot;tool&quot;: &quot;write_todos&quot;, &quot;status&quot;: &quot;ok&quot;, &quot;call_id&quot;: &quot;call_0a9ab5a6c8fc7c4764d8&quot;, &quot;duration_ms&quot;: 243}</td></tr><tr><td>mcp__release-corrections__read</td><td>research/attempt:1/session:1/entry:39</td><td>{&quot;tool&quot;: &quot;mcp__release-corrections__read&quot;, &quot;status&quot;: &quot;ok&quot;, &quot;call_id&quot;: &quot;call_ea78d5d3bd94f85884cb&quot;, &quot;duration_ms&quot;: 353}</td></tr><tr><td>write_file</td><td>research/attempt:1/session:1/entry:51</td><td>{&quot;tool&quot;: &quot;write_file&quot;, &quot;status&quot;: &quot;error&quot;, &quot;call_id&quot;: &quot;call_262aaec31ec21458a0be&quot;, &quot;duration_ms&quot;: 244}</td></tr><tr><td>submit_output</td><td>research/attempt:1/session:1/entry:64</td><td>{&quot;tool&quot;: &quot;submit_output&quot;, &quot;status&quot;: &quot;ok&quot;, &quot;call_id&quot;: &quot;call_223aad47bb139fe702d5&quot;, &quot;duration_ms&quot;: 285}</td></tr></tbody></table><h2>Recorded source reply</h2><pre>{
+  &quot;arguments&quot;: {
+    &quot;collection&quot;: &quot;releases&quot;
+  },
+  &quot;result&quot;: &quot;{\&quot;documents\&quot;: [{\&quot;sdk\&quot;: \&quot;Aster\&quot;, \&quot;source_id\&quot;: \&quot;AS-R17\&quot;, \&quot;version\&quot;: \&quot;2.4\&quot;, \&quot;status\&quot;: \&quot;stable\&quot;, \&quot;claim\&quot;: \&quot;The release note calls the retry API stable.\&quot;}, {\&quot;sdk\&quot;: \&quot;Aster\&quot;, \&quot;source_id\&quot;: \&quot;AS-M11\&quot;, \&quot;version\&quot;: \&quot;2.4\&quot;, \&quot;status\&quot;: \&quot;stable\&quot;, \&quot;claim\&quot;: \&quot;The corrected matrix confirms retry is stable.\&quot;}, {\&quot;sdk\&quot;: \&quot;Birch\&quot;, \&quot;source_id\&quot;: \&quot;BI-R09\&quot;, \&quot;version\&quot;: \&quot;1.8\&quot;, \&quot;status\&quot;: \&quot;stable\&quot;, \&quot;claim\&quot;: \&quot;Streaming is generally available.\&quot;}, {\&quot;sdk\&quot;: \&quot;Cedar\&quot;, \&quot;source_id\&quot;: \&quot;CE-R12\&quot;, \&quot;version\&quot;: \&quot;3.1\&quot;, \&quot;status\&quot;: \&quot;preview\&quot;, \&quot;claim\&quot;: \&quot;The async client remains in preview.\&quot;}]}&quot;
+}</pre><a href="approval.json">approval.json</a> · <a href="approved-lock.json">approved-lock.json</a> · <a href="operator-decision.json">operator-decision.json</a> · <a href="plan.json">plan.json</a> · <a href="receipt.json">receipt.json</a> · <a href="record.json">record.json</a> · <a href="selected-source.json">selected-source.json</a> · <a href="session-started.json">session-started.json</a> · <a href="start.json">start.json</a> · <a href="submitted.json">submitted.json</a> · <a href="tool-reply.json">tool-reply.json</a> · <a href="transcript.md">transcript.md</a> · <p>Worker completed · External USD 0 · local gateway · recorded external worker spend USD 0. Coordinator billing is unavailable in the saved usage events.</p><p><a href="../../comparison.html">All three coordinators</a></p><h2>Operator decision and caller scope</h2><p>Approve all three local runs · <a href="operator-decision.json">Decision record</a></p><p>Discovery stamp <code>4c6c0af5124dfbf8bece5da58a3997e357b42df02820885ca0585585db07cf19</code> · <a href="../../callers/alternate/caller-result.json">Final caller response</a></p></main></html>

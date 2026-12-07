@@ -72,6 +72,13 @@ class PostgresCatalog:
                 self._scopes[tenant] = Scope(tenant, application)
             return self._scopes[tenant]
 
+    async def granted(self, tenant: TenantId, principal: PrincipalId, kind: str, item: str) -> bool:
+        return bool(
+            await functions.catalog_item_granted(
+                self.pool, await self._scope(tenant), tenant, principal, kind, item
+            )
+        )
+
     async def read(self, tenant: TenantId, owner: PrincipalId, refs: Sequence[str]) -> CatalogRead:
         with _catalog_guards():
             result = await functions.read_catalog_items(
@@ -154,6 +161,7 @@ class PostgresCatalog:
         state: str | None,
         after: ListCursor | None,
         limit: int,
+        principal: PrincipalId,
     ) -> Sequence[ItemRow]:
         rows = await reads.list_catalog_items(
             self.pool,
@@ -165,6 +173,7 @@ class PostgresCatalog:
             after.item if after else None,
             after.version_key if after else None,
             limit,
+            principal,
         )
         return [
             TypeAdapter(ItemRow).validate_python(

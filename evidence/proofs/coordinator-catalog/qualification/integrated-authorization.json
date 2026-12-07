@@ -1,0 +1,40 @@
+{
+  "run_id": "b3e27ebe-782c-5624-a89b-2ffcfe2e89f2",
+  "fixture": "Final integrated scoped grant and authorization path",
+  "test_approver": true,
+  "source_product_patch_sha256": "1b829be5d81af8e335500d2c3846a1b328c2c7d5602d7ad9ef24aa35515858a4",
+  "database_contract": "1.1.3",
+  "wire_sha256": "189481c1cc6fdd706257ee000addd76c18495bbd13f2b76e34f547c0a88cda2f",
+  "checked_lock": "sha256:f98729d010bc155d5c816516bed8a5cff3aae4dd481e2a6ea55de9290fc36f02",
+  "approved_lock": "sha256:f98729d010bc155d5c816516bed8a5cff3aae4dd481e2a6ea55de9290fc36f02",
+  "scoped_submit_changes": [],
+  "tools": [
+    [
+      "mcp__release-search__search",
+      "research/attempt:1/session:1/entry:39"
+    ],
+    [
+      "mcp__release-corrections__read",
+      "research/attempt:1/session:1/entry:51"
+    ]
+  ],
+  "approved_configuration": "sha256:edba47c2125bb8e24a46e6aed2e0759c295439dcba65587649dd469ebe841252",
+  "output": {
+    "stage": "research",
+    "name": "report",
+    "address": "research/attempt:1/session:1/entry:82",
+    "file": "outputs/research/report.json",
+    "recorded_hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+    "recorded_size": 497,
+    "opened_hash": "sha256:2e72b7f1c4c0086320bd696ced73b831dd715a17ed0de0bb2221ebf7b3dc3fe4",
+    "opened_size": 497,
+    "matches": true
+  },
+  "source_ids": [
+    "AS-R17",
+    "AS-M11",
+    "BI-R09",
+    "CE-R12"
+  ],
+  "external_spend_usd": 0
+}

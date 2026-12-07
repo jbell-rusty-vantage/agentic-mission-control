@@ -11,6 +11,16 @@
       "command_line": "missionctl check <manifest>"
     },
     {
+      "name": "describe",
+      "summary": "Inspect a component and its immutable pin at a visible catalog stamp.",
+      "command_line": "missionctl describe --ref <ref> --stamp <stamp>"
+    },
+    {
+      "name": "find",
+      "summary": "Search visible components by ref, title, provider or purpose.",
+      "command_line": "missionctl find --query <query>"
+    },
+    {
       "name": "fit",
       "summary": "Judge one stage of a draft against every provider, with the refusals compile would give on each.",
       "command_line": "missionctl fit --stage <stage> <manifest>"
@@ -34,6 +44,11 @@
       "name": "open",
       "summary": "Open one entry's body by its address, one slice at a time.",
       "command_line": "missionctl open --run-id <run_id> --address <address>"
+    },
+    {
+      "name": "orient",
+      "summary": "Identify the caller and count visible, runnable components.",
+      "command_line": "missionctl orient"
     },
     {
       "name": "put_item",

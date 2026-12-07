@@ -10,6 +10,16 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-136 · A fresh Codex coordinator can select and run a research workflow
+
+Give the coordinator a research brief, the published authoring skill and a scoped Mission Control credential. It can discover admitted worker skills, individual MCP tools, harness features and workflow components, compare provider fit, then check and submit its own contract. The operator approves the sealed plan through the person-authorized API. The [operator comparison](../evidence/proofs/coordinator-catalog/comparison.html) links the actual queries, ranked candidates, opened descriptions, manifests, approved locks, tool replies and accepted reports.
+
+John personally approved three independent coordinator submissions. For Aster, the original reader returned AS-M04 describing retry as preview, in conflict with release note AS-R17. The corrected reader returned AS-M11 confirming stable retry. The third worker called the search index and passed the returned collection to the corrections reader. All three reports reopened with matching content hashes.
+
+Those three runs used the intermediate schema 1.1.2. A fresh schema 1.1.3 installation repeated all three journeys with separate disposable test approvals. Each worker used Deep Agents 0.7.43 and a local gateway. The Firecrawl-style reader and Tavily-style search served synthetic release evidence through real MCP endpoints. External worker spend was USD 0. The coordinators used the configured Codex account, whose event stream reports tokens without a per-run price. [Current-schema qualification](../evidence/proofs/coordinator-catalog/qualification/qualification.html)
+
+The [installation and fixture commands](COORDINATOR-CATALOG.md) reproduce the seed, grants and fresh caller. Repeating the seed checks immutable versions and hashes. The 1.1.3 installer requires a fresh database when moving from the earlier cuts. MCB-130 owns the complete navigation inventory after MCB-129. MCB-137 owns bundle admission after MCB-36. [Coordinator mission issue](https://linear.app/overtonbell/issue/OVE-321)
+
 ## MCB-25 · The configured worker reads the selected source
 
 John approved run `4318c932-d7ff-51c9-9fab-ecc3bc4e391b` after seeing the normal API launch plan. Deep Agents loaded the mounted skill, used the selected MCP reader, refused a write under `/sources/` and submitted its structured report. The original matrix cited AS-M04 for preview and conflicted with AS-R17. The alternate reader returned AS-M11, which confirmed stable. Both outputs reopened with matching hashes. A third run searched an index before reading the corrected collection. All three worker fixtures used local synthetic releases and the pinned provider SDK against a local gateway. Total external provider spend for these fixtures was USD 0. [Side-by-side owner report](../evidence/proofs/sdk-research-worker/comparison.html)

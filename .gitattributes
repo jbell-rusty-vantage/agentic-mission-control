@@ -60,3 +60,7 @@ src/mission_control/domain/surface/feature_keys.py text eol=lf
 tools/quality/retired-names.toml text eol=lf
 skills/mission-control/entries.json text eol=lf
 features/spine.md text eol=lf
+
+skills/mission-control-coordinator/references/* text eol=lf
+# Preserve the bytes used in the operator proof's SHA-256 inventory on every host.
+evidence/proofs/coordinator-catalog/** -text whitespace=cr-at-eol

@@ -48,6 +48,7 @@
     "paths": [
       "src/mission_control/application/edge/request_verifier.py",
       "src/mission_control/application/edge/owner_authority.py",
+      "src/mission_control/application/edge/scoped_principal_grants.py",
       "src/mission_control/adapters/postgres/postgres_principal_reads.py",
       "src/mission_control/adapters/local/local_issuer_keys.py"
     ],
@@ -295,6 +296,7 @@
       "src/mission_control/application/catalog/catalog.py",
       "src/mission_control/application/catalog/catalog_types.py",
       "src/mission_control/application/catalog/catalog_operations.py",
+      "src/mission_control/application/catalog/navigation.py",
       "src/mission_control/application/catalog/__init__.py",
       "src/mission_control/adapters/postgres/postgres_catalog.py",
       "src/mission_control/application/ports/catalog_port.py",

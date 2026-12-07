@@ -15,5 +15,10 @@ class PostgresPrincipalReads:
             return None
         (row,) = rows
         return PrincipalRow(
-            row["id"], row["kind"], row["tenant_id"], row["application"], row["revoked"]
+            row["id"],
+            row["kind"],
+            row["tenant_id"],
+            row["application"],
+            row["revoked"],
+            tuple(row["operations"]) if row["operations"] is not None else None,
         )

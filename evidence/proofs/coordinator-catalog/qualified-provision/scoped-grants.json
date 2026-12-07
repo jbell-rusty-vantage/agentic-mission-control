@@ -1,0 +1,177 @@
+{
+  "private": {
+    "principal": "1df73380-55f7-5a0a-ba3f-87b04eb8190b",
+    "operations": [],
+    "families": [
+      "schema:private-report-shape"
+    ]
+  },
+  "proposal": {
+    "principal": "7445f5e9-c839-51f0-8cc7-788ab4369a14",
+    "operations": [
+      "put_item",
+      "show_item"
+    ],
+    "families": [
+      "skill:proposed-release-reader"
+    ]
+  },
+  "primary": {
+    "principal": "5a1e873d-2b30-58e3-94a2-6f9828eff58e",
+    "operations": [
+      "orient",
+      "find",
+      "describe",
+      "fit",
+      "validate",
+      "check",
+      "submit"
+    ],
+    "families": [
+      "agent_profile:release-primary",
+      "check:release-unique-sdks",
+      "contract_profile:dataset",
+      "contract_profile:file-bundle",
+      "contract_profile:finding-rows",
+      "contract_profile:release-report",
+      "contract_profile:report",
+      "harness_profile:bounded-tools",
+      "harness_profile:release-worker",
+      "hook:protect-releases",
+      "instruction_part:source-evidence",
+      "mcp_server:release-metrics",
+      "mcp_server:release-reader",
+      "model:release-gateway",
+      "provider:deep_agents",
+      "schema:finding-row",
+      "schema:public-report-shape",
+      "schema:release-report",
+      "schema:text",
+      "skill:conflict-report",
+      "skill:release-browser",
+      "skill:release-reading",
+      "skill:release-search",
+      "transfer_profile:release-transfer",
+      "transfer_profile:standard",
+      "workflow_profile:release-workflow"
+    ]
+  },
+  "alternate": {
+    "principal": "e298561d-83aa-507c-81c7-9dd324df55ce",
+    "operations": [
+      "orient",
+      "find",
+      "describe",
+      "fit",
+      "validate",
+      "check",
+      "submit"
+    ],
+    "families": [
+      "agent_profile:release-alternate",
+      "check:release-unique-sdks",
+      "contract_profile:dataset",
+      "contract_profile:file-bundle",
+      "contract_profile:finding-rows",
+      "contract_profile:release-report",
+      "contract_profile:report",
+      "harness_profile:bounded-tools",
+      "harness_profile:release-worker",
+      "hook:protect-releases",
+      "instruction_part:source-evidence",
+      "mcp_server:release-corrections",
+      "mcp_server:release-metrics",
+      "model:release-gateway",
+      "provider:deep_agents",
+      "schema:finding-row",
+      "schema:public-report-shape",
+      "schema:release-report",
+      "schema:text",
+      "skill:conflict-report",
+      "skill:release-browser",
+      "skill:release-reading",
+      "skill:release-search",
+      "transfer_profile:release-transfer",
+      "transfer_profile:standard",
+      "workflow_profile:release-workflow"
+    ]
+  },
+  "held": {
+    "principal": "6e1f8ba2-228a-587c-8d62-0a5af77f0d9d",
+    "operations": [
+      "orient",
+      "find",
+      "describe",
+      "fit",
+      "validate",
+      "check",
+      "submit"
+    ],
+    "families": [
+      "agent_profile:release-indexed",
+      "check:release-unique-sdks",
+      "contract_profile:dataset",
+      "contract_profile:file-bundle",
+      "contract_profile:finding-rows",
+      "contract_profile:release-report",
+      "contract_profile:report",
+      "harness_profile:bounded-tools",
+      "harness_profile:release-worker",
+      "hook:protect-releases",
+      "instruction_part:source-evidence",
+      "mcp_server:release-corrections",
+      "mcp_server:release-metrics",
+      "mcp_server:release-search",
+      "model:release-gateway",
+      "provider:deep_agents",
+      "schema:finding-row",
+      "schema:public-report-shape",
+      "schema:release-report",
+      "schema:text",
+      "skill:conflict-report",
+      "skill:release-browser",
+      "skill:release-reading",
+      "skill:release-search",
+      "transfer_profile:release-transfer",
+      "transfer_profile:standard",
+      "workflow_profile:release-workflow"
+    ]
+  },
+  "retriever": {
+    "principal": "10bb989a-9742-5701-b8c0-2ae42e581171",
+    "operations": [
+      "orient",
+      "find",
+      "describe"
+    ],
+    "families": [
+      "agent_profile:release-indexed",
+      "check:release-unique-sdks",
+      "contract_profile:dataset",
+      "contract_profile:file-bundle",
+      "contract_profile:finding-rows",
+      "contract_profile:release-report",
+      "contract_profile:report",
+      "harness_profile:bounded-tools",
+      "harness_profile:release-worker",
+      "hook:protect-releases",
+      "instruction_part:source-evidence",
+      "mcp_server:release-corrections",
+      "mcp_server:release-metrics",
+      "mcp_server:release-search",
+      "model:release-gateway",
+      "provider:deep_agents",
+      "schema:finding-row",
+      "schema:public-report-shape",
+      "schema:release-report",
+      "schema:text",
+      "skill:conflict-report",
+      "skill:release-browser",
+      "skill:release-reading",
+      "skill:release-search",
+      "transfer_profile:release-transfer",
+      "transfer_profile:standard",
+      "workflow_profile:release-workflow"
+    ]
+  }
+}

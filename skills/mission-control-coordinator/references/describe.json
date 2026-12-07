@@ -1,0 +1,103 @@
+{
+  "contract_hash": "sha256:150128a5c7df7874133a827b10d179431ff2ece972f3c7c74e79da6b420f00c6",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "find_and_author"
+    },
+    "description": "Inspect a component and its immutable pin at a visible catalog stamp.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "offset": {
+          "type": "integer"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "stamp": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "stamp"
+      ],
+      "type": "object"
+    },
+    "name": "describe"
+  },
+  "missionctl": "missionctl describe --ref <ref> --stamp <stamp>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "body": {
+        "type": "string"
+      },
+      "component": {
+        "additionalProperties": false,
+        "properties": {
+          "definitions_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hash": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "kind",
+          "item",
+          "hash",
+          "title",
+          "purpose",
+          "provider",
+          "definitions_hash"
+        ],
+        "type": "object"
+      },
+      "omitted": {
+        "type": "integer"
+      },
+      "stamp": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "stamp",
+      "component",
+      "body",
+      "omitted"
+    ],
+    "type": "object"
+  }
+}

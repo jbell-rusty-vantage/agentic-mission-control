@@ -1,0 +1,126 @@
+{
+  "contract_hash": "sha256:d268fbdc256728d99295ec7c6b93de4d8b5ff7151774bb921edc75686eee2e15",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "launch_and_watch"
+    },
+    "description": "Open one entry's body by its address, one slice at a time.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "limit": {
+          "enum": [
+            2000,
+            8000,
+            32000
+          ]
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "address"
+      ],
+      "type": "object"
+    },
+    "name": "open"
+  },
+  "missionctl": "missionctl open --run-id <run_id> --address <address>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "address": {
+        "type": "string"
+      },
+      "base64": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "chars": {
+        "type": "integer"
+      },
+      "hash": {
+        "type": "string"
+      },
+      "media_type": {
+        "type": "string"
+      },
+      "next": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "offset": {
+        "type": "integer"
+      },
+      "redacted": {
+        "type": "boolean"
+      },
+      "run_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "size": {
+        "type": "integer"
+      },
+      "state": {
+        "enum": [
+          "present",
+          "expired",
+          "deleted",
+          "not_kept"
+        ]
+      },
+      "text": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "run_id",
+      "address",
+      "hash",
+      "size",
+      "media_type",
+      "state",
+      "offset",
+      "text",
+      "base64",
+      "next",
+      "redacted",
+      "chars"
+    ],
+    "type": "object"
+  }
+}

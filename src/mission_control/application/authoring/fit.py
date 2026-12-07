@@ -5,6 +5,7 @@ from typing import Literal
 
 from mission_control.application.authoring.authoring_operations import operation_refusal
 from mission_control.application.authoring.world_reader import WorldReader, WorldUnavailable
+from mission_control.domain.catalog.component_discovery import discoverable, stamp
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.compile_types import CompileResult, ResolvedStage
 from mission_control.domain.engine.compiler.compiler import Compiler
@@ -24,6 +25,7 @@ from mission_control.domain.surface.surface_generator import to_json
 class FitRequest:
     manifest: bytes
     stage: str
+    stamp: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,13 +46,16 @@ class FitReply:
     omitted_refusals: int = 0
     omitted_open_items: int = 0
     omitted_lines: int = 0
+    stamp: str | None = None
 
 
 def _size(reply: FitReply) -> int:
     return len(canonical_json(to_json(reply)).decode())
 
 
-def _partial(result: CompileResult, stage: ResolvedStage, version: str) -> FitReply:
+def _partial(
+    result: CompileResult, stage: ResolvedStage, version: str, identity: str | None = None
+) -> FitReply:
     """A partial stage returns its compiler findings unchanged, in compiler order."""
     assert result.resolved is not None
     stage_paths = {item.where for item in result.resolved.stages.values()}
@@ -62,7 +67,14 @@ def _partial(result: CompileResult, stage: ResolvedStage, version: str) -> FitRe
 
     refusals = [f for f in result.refusals if about_stage(f.where)]
     opens = [f for f in result.open_items if about_stage(f.where)]
-    reply = FitReply((), 0, version, omitted_refusals=len(refusals), omitted_open_items=len(opens))
+    reply = FitReply(
+        (),
+        0,
+        version,
+        stamp=identity,
+        omitted_refusals=len(refusals),
+        omitted_open_items=len(opens),
+    )
     for refusal in refusals:
         candidate = replace(
             reply, refusals=(*reply.refusals, refusal), omitted_refusals=reply.omitted_refusals - 1
@@ -82,8 +94,8 @@ def _partial(result: CompileResult, stage: ResolvedStage, version: str) -> FitRe
     return reply
 
 
-def _bounded(lines: list[FitLine], version: str) -> FitReply:
-    header = FitReply((), 0, version)
+def _bounded(lines: list[FitLine], version: str, identity: str | None = None) -> FitReply:
+    header = FitReply((), 0, version, stamp=identity)
     sizes = [len(canonical_json(to_json(line)).decode()) for line in lines]
     content_size = sum(sizes)
 
@@ -115,11 +127,25 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
             world = await world_reader.for_draft(
                 request.manifest,
                 call.tenant,
-                call.subject,
+                call.catalog_principal,
                 providers="all",
             )
         except WorldUnavailable as error:
             return operation_refusal(compiler.registries, "WORLD_UNAVAILABLE", error.reason)
+        identity = stamp(
+            str(call.tenant),
+            str(call.actor_chain[-1].principal),
+            str(call.catalog_principal),
+            world.read_at.release,
+            world.read_at.provider_table_version,
+            world.read_at.catalog_generation,
+        )
+        if request.stamp is not None and request.stamp != identity:
+            return operation_refusal(
+                compiler.registries,
+                "CATALOG_STAMP_CHANGED",
+                where="/stamp",
+            )
         result = compiler.compile(request.manifest, world, "draft")
         if result.resolved is None:
             return tuple(result.refusals)
@@ -133,13 +159,17 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
                 why=request.stage,
             )
         if not stage.whole:
-            return _partial(result, stage, world.provider_table.version)
+            return _partial(result, stage, world.provider_table.version, identity)
         lines: list[FitLine] = []
         if stage.opens_session:
             for name in table.providers():
                 row = table.row(name)
                 assert row is not None
                 ref = Ref(f"{name}@{row.pin}")
+                if call.authority.get("grant") == "scoped" and (
+                    world.catalog is None or not discoverable(world.catalog.items.get(ref))
+                ):
+                    continue
                 if not row.runnable:
                     lines.append(FitLine(ref, "not_runnable", (), ()))
                     continue
@@ -154,7 +184,7 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
                         tuple(judged.warnings),
                     )
                 )
-        return _bounded(lines, world.provider_table.version)
+        return _bounded(lines, world.provider_table.version, identity)
 
     return fit
 
