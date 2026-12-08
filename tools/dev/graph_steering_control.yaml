@@ -1,0 +1,15 @@
+manifest_version: 1
+workflow:
+  key: graph-steering-control
+  environment: {provider: "provider:deep_agents@1", model: "model:scripted@1"}
+  transfer: {profile: "transfer_profile:standard@1"}
+  stages:
+    - key: write
+      kind: agent
+      instruction: Submit the source marker as text.
+      outputs: [{name: source, form: text, media_type: text/plain}]
+    - key: read
+      kind: agent
+      instruction: Open the source file, then the correction file if one has been delivered. Submit the marker from the latest delivered file.
+      inputs: [{name: source, from: write.source, placement: file}]
+      outputs: [{name: answer, form: text, media_type: text/plain}]

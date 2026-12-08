@@ -1,0 +1,59 @@
+{
+  "contract_hash": "sha256:1800bcd5db3e8f7ec9df5e3603c786cf2467bbf30ad3b66c9f6fb2dfe13b2b70",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "launch_and_watch"
+    },
+    "description": "Read a scoped snapshot or resume ordered changes from its cursor.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "read_run_feed"
+  },
+  "missionctl": "missionctl read_run_feed --run-id <run_id>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "receipt": {
+        "additionalProperties": {},
+        "type": "object"
+      }
+    },
+    "required": [
+      "receipt"
+    ],
+    "type": "object"
+  }
+}

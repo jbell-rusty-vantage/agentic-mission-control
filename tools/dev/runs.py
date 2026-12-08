@@ -400,6 +400,7 @@ def evidence(
     units = list(pages(client.read, run_id, "list_units", "units"))
     outputs = []
     usage: Counter[str] = Counter()
+    emitted_paths: set[Path] = set()
     entries = 0
     folder.mkdir(parents=True, exist_ok=True)
     for row in pages(client.read, run_id, "list_entries", "entries", limit=100, budget=32000):
@@ -416,6 +417,16 @@ def evidence(
         stage = row["address"].split("/", 1)[0]
         name = row["facts"]["name"]
         path = output_file(stage, name, body.get("media_type"))
+        if path in emitted_paths:
+            # A second intent or a person edit has its own immutable entry address.
+            parts = row["address"].split("/")[1:]
+            path = (
+                path.parent
+                / "_revisions"
+                / Path(*(part.replace(":", "-") for part in parts))
+                / path.name
+            )
+        emitted_paths.add(path)
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         (folder / path).write_bytes(data)
         outputs.append(
@@ -478,6 +489,8 @@ def check_evidence(folder: Path) -> list[str]:
     ):
         problems.append(f"{TRANSCRIPT} does not hash to {receipt.get('transcript_hash')}")
     files = {output["file"] for output in listed}
+    if len(files) != len(listed):
+        problems.append("Multiple output entries name the same export file")
     outputs = folder / "outputs"
     for path in sorted(outputs.rglob("*") if outputs.is_dir() else []):
         if path.is_file() and path.relative_to(folder).as_posix() not in files:

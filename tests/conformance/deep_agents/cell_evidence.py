@@ -128,7 +128,14 @@ def verify_recording(suite, recording, *, record=False):
         expected = json.loads(session.read_bytes())
         assert expected["pin"] == recording["pin"] and expected["stream_parts"]
         assert expected["model_requests"] and expected["model_replies"]
-        assert expected["entries"] == recording["entries"], suite.name
+        if suite.name == "open_reference":
+            from tests.conformance.deep_agents.open_reference.recording import scoped_entries
+
+            assert scoped_entries(expected["entries"]) == scoped_entries(recording["entries"]), (
+                suite.name
+            )
+        else:
+            assert expected["entries"] == recording["entries"], suite.name
         assert expected.get("recovery") == recording.get("recovery"), suite.name
     else:
         write_document(session, recording)

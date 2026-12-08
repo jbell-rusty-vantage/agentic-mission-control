@@ -1,10 +1,11 @@
 """The session log writer and the bounded read interface of 07 §7.2 and §7.6."""
 
 import base64
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import datetime
 from logging import Logger
 from typing import Literal, cast
+from uuid import UUID
 
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.faults import StoreUnavailable
@@ -60,8 +61,9 @@ class SessionRecorder(EntryReads):
         clock: Callable[[], datetime],
         log: Logger,
         registries: CompilerRegistries | None = None,
+        wake_command: Callable[[str, UUID, str], Awaitable[None]] | None = None,
     ) -> None:
-        super().__init__(port, custody, patterns, registries or release_registries())
+        super().__init__(port, custody, patterns, registries or release_registries(), wake_command)
         self.clock = clock
         self.log = log
 

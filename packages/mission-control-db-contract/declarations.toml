@@ -121,8 +121,8 @@ writes = {}
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]
-reads = []
-writes = {}
+reads = ["run_memory_policy"]
+writes = {run_memory_policy=["insert"]}
 
 [function.record_approval]
 scope = "tenant"
@@ -204,6 +204,108 @@ reason = ""
 [table.accepted_head]
 scope = "tenant"
 reason = ""
+[table.output_revision]
+scope = "tenant"
+reason = ""
+[table.submit_outcome]
+scope = "tenant"
+reason = ""
+[table.accepted_head_history]
+scope = "tenant"
+reason = ""
+[table.budget_workspace]
+scope = "tenant"
+reason = ""
+
+[function.park_budget_unit]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["budget_workspace"]
+writes = {budget_workspace=["insert"]}
+
+[table.budget_waiter]
+scope = "tenant"
+reason = ""
+
+[function.budget_authorized]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["principal","run_money_account","effective_run_configuration","workflow","launch_decision","approval"]
+writes = {}
+
+[function.budget_wait_condition]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["budget_waiter","run_money_account","money_posting","unit_attempt","entry"]
+writes = {budget_waiter=["insert","update"], stage_request=["insert"]}
+
+[function.release_budget_waiters]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["budget_waiter","stage_request"]
+writes = {budget_waiter=["update"],stage_request=["update"]}
+
+[table.stage_request]
+scope = "tenant"
+reason = ""
+[function.apply_request_answer]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["stage_request","run","unit","unit_attempt","principal","run_head"]
+writes = {stage_request=["update"],run_journal=["insert","update"],run=["update"],unit=["update"],run_head=["update"]}
+[function.read_stage_hold]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["stage_request","principal"]
+writes = {}
+[function.read_attempt_answers]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["stage_request"]
+writes = {}
+[table.output_candidate]
+scope = "tenant"
+reason = ""
+[read.output_revision_at]
+logins = ["mc_unit"]
+tables = ["output_revision","entry","accepted_head_history","run_journal"]
+[function.read_output_revision]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+[function.read_candidate_operation]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.record_output_outcome]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+[function.claim_output_candidate]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+[function.settle_output_candidate]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
 [table.tick_record]
 scope = "tenant"
 reason = ""
@@ -227,7 +329,7 @@ writes = {}
 scope = "tenant"
 reason = ""
 logins = ["mc_decider"]
-reads = []
+reads = ["stage_call","run_control_fence","run_prefix_stop"]
 writes = {}
 [function.apply_decisions]
 scope = "tenant"
@@ -257,8 +359,8 @@ writes = {}
 scope = "tenant"
 reason = ""
 logins = ["mc_unit"]
-reads = []
-writes = {}
+reads = ["stage_call","run"]
+writes = {stage_call=["update"]}
 [function.claim_hint]
 scope = "tenant"
 reason = ""
@@ -332,10 +434,16 @@ logins = ["mc_decider"]
 tables = ["tick_record"]
 [read.unit_gate]
 logins = ["mc_unit"]
-tables = ["run", "unit", "unit_attempt"]
+tables = ["run", "unit", "unit_attempt","budget_waiter","run_control_fence","run_prefix_stop","run_money_account","money_posting","sandbox_handoff"]
 [read.unit_plan]
-logins = ["mc_unit"]
+logins = ["mc_unit", "mc_decider"]
 tables = ["unit_attempt"]
+[function.read_workspace_snapshot]
+scope = "tenant"
+reason = ""
+logins = ["mc_decider"]
+reads = ["entry"]
+writes = {}
 [read.run_sealed_values]
 logins = ["mc_decider"]
 tables = ["effective_run_configuration"]
@@ -394,6 +502,76 @@ logins = ["mc_unit"]
 reads = []
 writes = {}
 
+[table.provider_point_copy]
+scope = "tenant"
+reason = ""
+
+[table.fork_preview]
+scope = "tenant"
+reason = ""
+
+[table.checkpoint_resolution]
+scope = "tenant"
+reason = ""
+
+[function.review_packet_for]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run_journal","run","workflow","principal"]
+writes = {}
+
+[function.resolve_checkpoint]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run","person_page_act","checkpoint_resolution","unit","unit_attempt","accepted_head","run_journal"]
+writes = {run=["update"],unit=["update"],run_journal=["update"],run_head=["update"],checkpoint_resolution=["insert"]}
+
+[table.sponsor_money_account]
+scope = "tenant"
+reason = ""
+
+[table.run_money_account]
+scope = "tenant"
+reason = ""
+
+[table.money_posting]
+scope = "tenant"
+reason = ""
+
+[table.run_money_price]
+scope = "tenant"
+reason = ""
+
+[function.settle_model_usage]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["run_money_price","record_change","entry","sponsor_money_account","money_posting"]
+writes = {money_posting=["insert"],sponsor_money_account=["update"]}
+
+[function.read_fork_source]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run","effective_run_configuration","unit","entry","provider_checkpoint","accepted_head_history","output_revision","run_journal"]
+writes = {}
+
+[function.store_fork_preview]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["fork_preview"]
+writes = {fork_preview=["insert"]}
+
+[function.copy_provider_point]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["provider_session","provider_checkpoint","provider_checkpoint_write","provider_point_copy"]
+writes = {provider_session=["update"],provider_checkpoint=["insert"],provider_checkpoint_write=["insert"],provider_point_copy=["insert"]}
+
 [function.delete_provider_thread]
 scope = "tenant"
 reason = ""
@@ -435,27 +613,27 @@ reason = ""
 scope = "tenant"
 reason = ""
 logins = ["mc_unit"]
-reads = ["entry", "entry_batch", "blob", "unit_attempt"]
-writes = {entry = ["insert", "update"], blob_use = ["insert"], unit_attempt = ["update"], run = ["update"], entry_batch = ["insert"]}
+reads = ["record_change", "entry", "entry_batch", "blob", "unit_attempt"]
+writes = {record_change=["insert"], entry = ["insert", "update"], blob_use = ["insert"], unit_attempt = ["update"], run = ["update"], entry_batch = ["insert"]}
 
 [function.record_blob]
 scope = "tenant"
 reason = ""
-logins = ["mc_api", "mc_unit"]
+logins = ["mc_api", "mc_unit", "mc_decider"]
 reads = ["blob"]
 writes = {blob = ["insert", "update"]}
 
 [function.mark_blob_lost]
 scope = "tenant"
 reason = ""
-logins = ["mc_api", "mc_unit"]
+logins = ["mc_api", "mc_unit", "mc_decider"]
 reads = ["blob"]
 writes = {blob = ["update"]}
 
 [function.tenant_application]
 scope = "installation"
 reason = "Blob custody is given only a tenant and needs its application for an object's key"
-logins = ["mc_api", "mc_unit"]
+logins = ["mc_api", "mc_unit", "mc_decider"]
 reads = ["tenant"]
 writes = {}
 
@@ -494,7 +672,7 @@ tables = ["entry", "blob"]
 
 [read.attempt_outputs]
 logins = ["mc_unit"]
-tables = ["entry"]
+tables = ["entry", "output_revision"]
 
 [read.unit_entries]
 logins = ["mc_api"]
@@ -505,7 +683,7 @@ logins = ["mc_api"]
 tables = ["entry"]
 
 [read.blob_state]
-logins = ["mc_api", "mc_unit"]
+logins = ["mc_api", "mc_unit", "mc_decider"]
 tables = ["blob"]
 
 [table.catalog_item]
@@ -609,6 +787,570 @@ reads = []
 writes = {}
 
 [function.navigate_catalog]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[table.output_edit]
+scope = "tenant"
+reason = ""
+[function.inspect_output_edit]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["stage_request","principal","output_edit","output_revision","unit","unit_attempt"]
+writes = {}
+[function.confirm_output_edit]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["output_edit","output_revision","stage_request","accepted_head_history","run_journal","unit","unit_attempt","entry","run_head","blob","run"]
+writes = {output_edit=["insert"],output_revision=["insert"],entry=["insert"],accepted_head_history=["insert"],accepted_head=["update"],run_journal=["insert","update"],run=["update"],run_head=["update"]}
+
+[table.operator_result]
+scope = "tenant"
+reason = ""
+
+[function.claim_operator_result]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["unit", "unit_attempt", "run", "operator_result"]
+writes = {operator_result = ["insert", "update"]}
+
+[function.finish_operator_result]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["operator_result"]
+writes = {operator_result = ["update"]}
+
+[table.stage_call]
+scope = "tenant"
+reason = ""
+
+[function.start_covered_call]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["run_prefix_stop", "run_memory_policy", "stage_call", "unit", "unit_attempt", "run", "run_journal", "launch_decision", "effective_run_configuration", "lock", "catalog_item", "blob"]
+writes = {run_memory_policy=["insert"], stage_call = ["insert"], effective_run_configuration = ["insert"]}
+
+[function.cancel_covered_call]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["stage_call", "run", "unit"]
+writes = {stage_call = ["update"], run_head = ["update"]}
+
+[function.read_covered_result]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["stage_call","run","effective_run_configuration","unit","accepted_head_history","output_revision"]
+writes = {}
+
+[function.request_run_stop]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal","run","run_head","run_journal","effective_run_configuration","stage_call","addressed_command"]
+writes = {run_journal=["insert","update"],run=["update"],run_head=["update"],stage_call=["update"],addressed_command=["update"]}
+
+[function.extend_container_limit]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal","run","unit","effective_run_configuration","run_journal","run_head"]
+writes = {unit=["update"],run_journal=["insert","update"],run=["update"],run_head=["update"]}
+
+[read.read_task_round]
+logins = ["mc_api"]
+tables = ["run_journal", "run", "principal", "effective_run_configuration", "workflow"]
+
+[function.read_review_packet]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run_journal", "run", "principal", "effective_run_configuration", "workflow"]
+writes = {}
+
+[table.steering_file]
+scope = "tenant"
+reason = ""
+
+[table.addressed_command]
+scope = "tenant"
+reason = ""
+
+[function.steering_authorized]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["workflow_right","run","effective_run_configuration","principal","approval","audit_row"]
+writes = {}
+
+[function.native_child_drive]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["subagent_session"]
+writes = {}
+
+[function.steering_live]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["subagent_session","subagent_window","run_prefix_stop","run","unit","unit_attempt","run_journal"]
+writes = {}
+
+[function.command_event]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["unit","run_journal"]
+writes = {run=["update"],run_journal=["insert","update"],run_head=["update"]}
+
+[function.register_steering_file]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["steering_file","blob"]
+writes = {steering_file=["insert"]}
+
+[function.accept_command]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["addressed_command","steering_file","blob"]
+writes = {addressed_command=["insert"]}
+
+[function.claim_commands]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["addressed_command","principal"]
+writes = {addressed_command=["update"]}
+
+[function.mark_command_applied]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["addressed_command"]
+writes = {addressed_command=["update"]}
+
+[table.subagent_session]
+scope = "tenant"
+reason = ""
+
+[table.subagent_exchange]
+scope = "tenant"
+reason = ""
+
+[table.subagent_invocation]
+scope = "tenant"
+reason = ""
+
+[function.apply_child_invocation]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["subagent_session", "subagent_exchange", "subagent_invocation", "effective_run_configuration", "unit", "unit_attempt"]
+writes = {subagent_session=["insert","update"], subagent_exchange=["insert","update"], subagent_invocation=["insert"]}
+
+[function.read_child_exchange]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["subagent_window", "subagent_session", "subagent_exchange", "unit_attempt"]
+writes = {}
+
+[function.close_subagent_sessions]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["subagent_session", "subagent_exchange"]
+writes = {subagent_session=["update"],subagent_exchange=["update"]}
+
+[table.record_change]
+scope = "tenant"
+reason = ""
+
+[table.record_reader_grant]
+scope = "tenant"
+reason = ""
+
+[table.record_resume]
+scope = "tenant"
+reason = ""
+
+[function.record_descriptor]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["entry"]
+writes = {}
+
+[function.record_permitted]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run","workflow","effective_run_configuration","principal","approval","record_reader_grant"]
+writes = {}
+
+[function.set_record_grant]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run","workflow","principal","approval"]
+writes = {record_reader_grant=["insert","delete"]}
+
+[function.read_run_feed]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run","entry","record_change","record_resume","run_journal"]
+writes = {record_resume=["insert","update"]}
+
+[function.read_record_workspace]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run","entry","unit","unit_attempt","record_reader_grant","principal"]
+writes = {}
+
+[table.person_passkey]
+scope = "tenant"
+reason = ""
+
+[table.person_enrolment]
+scope = "tenant"
+reason = ""
+
+[table.person_challenge]
+scope = "tenant"
+reason = ""
+
+[table.person_page_act]
+scope = "tenant"
+reason = ""
+
+[table.workflow_right]
+scope = "tenant"
+reason = ""
+
+[function.issue_person_enrolment]
+scope = "installation"
+reason = "The enrolment token or credential establishes the tenant before login"
+logins = []
+reads = ["tenant", "principal", "person_passkey", "person_enrolment"]
+writes = {principal=["insert"], person_enrolment=["insert", "update"]}
+
+[function.find_ceremony_person]
+scope = "installation"
+reason = "The enrolment token or credential establishes the tenant before login"
+logins = ["mc_api"]
+reads = ["principal", "tenant", "person_passkey", "person_enrolment", "person_challenge"]
+writes = {}
+
+[function.enrol_person_passkey]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["person_enrolment"]
+writes = {person_enrolment=["update"], person_passkey=["insert"]}
+
+[function.confirm_person_passkey]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal", "person_passkey", "person_page_act"]
+writes = {person_passkey=["update"], person_challenge=["insert"], person_page_act=["update"]}
+
+[function.person_act]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["person_page_act"]
+writes = {person_page_act=["insert", "update"]}
+
+[function.workflow_person_right]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["workflow", "principal", "workflow_right"]
+writes = {}
+
+[function.change_workflow_right]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["workflow", "principal"]
+writes = {workflow_right=["insert", "delete"]}
+
+[table.subagent_window]
+scope = "tenant"
+reason = ""
+
+[function.rotate_child_window]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["subagent_session","subagent_window","addressed_command"]
+writes = {subagent_window=["insert"]}
+
+[table.run_prefix_stop]
+scope = "tenant"
+reason = ""
+
+[table.run_control_fence]
+scope = "tenant"
+reason = ""
+
+[function.apply_control_command]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal","addressed_command","run","unit","run_journal","run_control_fence","run_prefix_stop","stage_call","subagent_session","run_head","sandbox_handoff"]
+writes = {addressed_command=["insert","update"],run=["update"],run_head=["update"],run_control_fence=["insert","update"],run_prefix_stop=["insert"],stage_call=["update"]}
+
+[function.read_command]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["addressed_command","run","principal"]
+writes = {}
+
+[function.read_money_account]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["run_money_account","sponsor_money_account","run_money_price","principal","money_posting","budget_waiter"]
+writes = {}
+
+[function.configure_money_policy]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal","sponsor_money_account","run_money_account","run"]
+writes = {sponsor_money_account=["insert","update"]}
+
+[function.open_run_money]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["sponsor_money_account","run_money_account","run","money_posting"]
+writes = {run_money_account=["insert"],run_money_price=["insert"]}
+
+[function.increase_run_money]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["sponsor_money_account","run_money_account","run","money_posting"]
+writes = {run_money_account=["update"],budget_waiter=["update"]}
+
+[table.run_memory_policy]
+scope = "tenant"
+reason = ""
+
+[table.memory_version]
+scope = "tenant"
+reason = ""
+
+[table.memory_use]
+scope = "tenant"
+reason = ""
+
+[function.pin_session_memory]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["unit_attempt", "run_memory_policy", "memory_version", "memory_use", "entry"]
+writes = {memory_version=["insert"],memory_use=["insert"]}
+
+[function.run_memory_enabled]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["run","run_memory_policy"]
+writes = {}
+
+[table.person_grant_revision]
+scope = "tenant"
+reason = ""
+
+[function.update_person_operations]
+scope = "installation"
+reason = "Offline installer applies an explicit versioned grant change for an enrolled person"
+logins = []
+reads = ["principal","person_passkey"]
+writes = {principal=["update"],person_grant_revision=["insert"]}
+
+[table.fork_group]
+scope = "tenant"
+reason = ""
+
+[table.fork_line]
+scope = "tenant"
+reason = ""
+
+[table.fork_comparison]
+scope = "tenant"
+reason = ""
+
+[function.restore_fork_point]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.link_fork_heads]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.fork_group_start]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.compare_fork_judge]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.compare_fork_lines]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.choose_fork_line]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[table.sandbox_handoff]
+scope = "tenant"
+reason = ""
+
+[function.sandbox_transfer]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["sandbox_handoff","unit_attempt","run","run_journal","run_control_fence","person_page_act","blob","unit","tick_record"]
+writes = {sandbox_handoff=["insert","update"],addressed_command=["insert"]}
+
+[table.person_catalog_revision]
+scope = "tenant"
+reason = ""
+
+[function.update_person_catalog]
+scope = "installation"
+reason = "Offline installer applies an explicit catalog grant change for an enrolled person"
+logins = []
+reads = ["principal","person_passkey"]
+writes = {principal=["update"],person_catalog_revision=["insert"]}
+
+[table.effect_invocation]
+scope = "tenant"
+reason = ""
+
+[function.effect_intent]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.selected_effect_line]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[table.review_edit_candidate]
+scope = "tenant"
+reason = ""
+
+[function.review_edit_input]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.review_control_preview]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.commit_reviewed_edit]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[table.export_selection]
+scope = "tenant"
+reason = ""
+
+[table.export_delivery]
+scope = "tenant"
+reason = ""
+
+[function.freeze_export_selections]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.claim_export_delivery]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.fence_export_delivery]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.finish_export_delivery]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = []
+writes = {}
+
+[function.previous_workflow_export]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.read_export_deliveries]
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from jsonschema import Draft202012Validator
 from langgraph.checkpoint.memory import InMemorySaver
 from tests.conformance.agent_configuration import catalog_item, worker_config
 
@@ -18,6 +19,7 @@ from mission_control.adapters.providers.conformance.session import (
 from mission_control.adapters.providers.deep_agents import model_factory as model_factory_module
 from mission_control.adapters.providers.deep_agents.adapter import DeepAgentsAdapter
 from mission_control.adapters.providers.deep_agents.checkpoint_store import SelectionScope
+from mission_control.adapters.providers.deep_agents.kernel.submit import submit_tool
 from mission_control.adapters.providers.deep_agents.model_factory import ModelSettings
 from mission_control.application.engine.session_collaborators import (
     EntrySubmitDesk,
@@ -28,7 +30,12 @@ from mission_control.application.ports.provider_port import BoundaryState, Compo
 from mission_control.application.ports.session_recorder_port import ClaimedBatch
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.domain.agents.agent_configuration import ConfigOutput, standing_text
-from mission_control.domain.engine.canonical_json import hash_bytes
+from mission_control.domain.engine.canonical_json import (
+    decode_value,
+    encode_value,
+    hash_bytes,
+    write_canonical,
+)
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.entry_types import AppendResult
@@ -98,7 +105,7 @@ class Rows:
 
 
 class Mailbox:
-    async def at_boundary(self):
+    async def at_boundary(self, boundary, known):
         return BoundaryState("active", ())
 
 
@@ -176,6 +183,46 @@ def submit(value="one SDK", output="summary"):
 
 def kinds(case):
     return [op["kind"] for op in case.rows.ops if op["op"] == "open"]
+
+
+@pytest.mark.parametrize(
+    ("array_rows", "value", "recorded"),
+    [
+        (False, ["left"], True),
+        (False, [["left"]], False),
+        (True, [["left"], [], ["right"]], True),
+        (True, ["left"], False),
+    ],
+)
+def test_collection_array_schema_at_tool_and_submit_desk(array_rows, value, recorded):
+    schema = catalog_item("schema:row@1", {"type": "array", "items": {"type": "string"}})
+    output = ConfigOutput(
+        "rows",
+        "collection",
+        "application/json",
+        True,
+        False,
+        schema,
+        (),
+        array_valued_rows=array_rows,
+    )
+    sealed = encode_value(output)
+    assert ("array_valued_rows" in sealed) == array_rows
+    cfg = worker_config(
+        "provider:deep_agents",
+        catalog_item("model:default@1", {}),
+        "Read rows.",
+        (decode_value(ConfigOutput, sealed),),
+    )
+    arguments = {"output": "rows", "value": value, "stated": {}}
+    assert Draft202012Validator(submit_tool(cfg).args_schema).is_valid(arguments) == recorded
+    body = write_canonical(value)
+    reply = asyncio.run(
+        EntrySubmitDesk(cfg, set()).submit("once", "rows", hash_bytes(body), len(body), {}, body)
+    )
+    assert (reply.outcome == "recorded") == recorded
+    if not recorded:
+        assert reply.refusals[0].where == "/value/0"
 
 
 def test_scripted_submission():

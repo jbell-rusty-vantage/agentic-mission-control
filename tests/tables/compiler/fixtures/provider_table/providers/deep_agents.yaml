@@ -6,7 +6,7 @@ pin: "0.7.43"
 cells:
   receive_files: {level: emulated, stability: ga, proof_state: qualified}
   inline_ceiling: {level: native, stability: ga, proof_state: documented}
-  open_reference: {level: emulated, stability: ga, proof_state: documented}
+  open_reference: {level: emulated, stability: ga, proof_state: qualified}
   return_structured: {level: native, route: tool, stability: ga, proof_state: qualified}
   return_files: {level: native, stability: ga, proof_state: qualified}
   submit_tool: {level: native, route: in_process, stability: ga, proof_state: qualified}

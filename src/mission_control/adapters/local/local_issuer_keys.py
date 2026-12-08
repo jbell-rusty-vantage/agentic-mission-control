@@ -104,7 +104,12 @@ class LocalIssuerKeys:
             acting_for = _acting_for(claims)
         except ValueError:
             return invalid
-        return VerifiedClaims(issuer=self._issuer, subject=subject, acting_for=acting_for)
+        binding = claims.get("pth")
+        if binding is not None and (not isinstance(binding, str) or claims.get("typ") != "person"):
+            return invalid
+        return VerifiedClaims(
+            issuer=self._issuer, subject=subject, acting_for=acting_for, page_binding=binding
+        )
 
 
 # --- The issuer's key and its minting, for the installer (7.9, steps 6 and 7) ----------------

@@ -71,6 +71,7 @@ class WorkList:
     next_wake: datetime | None
     ended: RunResult | None
     more: bool
+    scopes: tuple[RunInput, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,9 @@ class UnitGate:
     unit_status: UnitStatus | None
     current: bool | None
     settled: bool | None
+    workspace_held: bool | None = False
+    budget_exhausted: bool | None = False
+    budget_snapshot: str | None = None
 
 
 @dataclass(frozen=True)

@@ -9,12 +9,32 @@ import socket
 import sys
 import tomllib
 from datetime import UTC, datetime
+from functools import partial
 from importlib.resources import files
 from pathlib import Path
+from typing import cast
 
+from mission_control.adapters.compute_runner import run_bounded
+from mission_control.adapters.knowledge.candidate_dispatcher import CandidateDispatcher
+from mission_control.adapters.local.export_publication import ExportPublisher
+from mission_control.adapters.local.export_routes import ExportRoutes
+from mission_control.adapters.local.idempotent_effects import IdempotentEffects
+from mission_control.adapters.local.workspace_notebook import configured as configured_notebook
+from mission_control.adapters.postgres.postgres_child_broker import PostgresChildBroker
+from mission_control.adapters.postgres.postgres_compute_cache import PostgresComputeCache
+from mission_control.adapters.postgres.postgres_covered_calls import PostgresCoveredCalls
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
-from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
+from mission_control.adapters.postgres.wrappers import functions
+from mission_control.adapters.temporal.run_starter import TemporalRunStarter
+from mission_control.adapters.temporal.runtime.activities.call_activity import CallActivities
+from mission_control.adapters.temporal.runtime.activities.child_exchange_activity import (
+    ChildActivity,
+)
+from mission_control.adapters.temporal.runtime.activities.compute_registration import (
+    ComputeRegistration,
+)
 from mission_control.adapters.temporal.runtime.activities.drive_session_activity import (
     SessionActivityRegistrations,
 )
@@ -24,13 +44,21 @@ from mission_control.adapters.temporal.runtime.capacity_reporter import (
     RunningActivities,
 )
 from mission_control.adapters.temporal.runtime.worker_composition import (
+    build_compute_worker,
     build_work_worker,
     serve_worker,
 )
 from mission_control.adapters.temporal.runtime.workflows.agent_unit import AgentUnitWorkflow
+from mission_control.adapters.temporal.runtime.workflows.child_exchange_workflow import (
+    ChildExchangeWorkflow,
+)
 from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.application.edge.startup import NamedCheck
+from mission_control.application.engine.compute_activity import ComputeActivity
+from mission_control.application.engine.covered_launch import CoveredLaunch
+from mission_control.application.engine.loop_results import loop_outputs
+from mission_control.application.engine.map_results import map_outputs, subgraph_outputs
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.ports.provider_port import ProviderRefused
@@ -40,8 +68,10 @@ from mission_control.bootstrap.provider_settings import configured_table, script
 from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
 from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.engine.compiler import release_registries
+from mission_control.domain.engine.unit_wire import UnitRef
+from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.redaction import load_redaction_patterns
-from mission_control.domain.surface.edge_types import ProcessName, Refusal
+from mission_control.domain.surface.edge_types import ProcessName, Refusal, TenantId
 from mission_control.interfaces.http.health import Health, make_app
 from mission_control.release import RELEASE
 
@@ -51,6 +81,7 @@ PROCESS: ProcessName = "work"
 async def serve(settings: ProcessSettings) -> int:
     from mission_control.adapters.providers.deep_agents.adapter import DeepAgentsAdapter
     from mission_control.adapters.providers.deep_agents.checkpoint_store import CheckpointStore
+    from mission_control.adapters.providers.deep_agents.child_exchange import drive_exchange
     from mission_control.adapters.providers.deep_agents.model_factory import (
         ModelSettings,
         configure,
@@ -85,7 +116,11 @@ async def serve(settings: ProcessSettings) -> int:
     )
     remote = vendor_mcp_client(settings.production)
     adapter = DeepAgentsAdapter(
-        custody, CheckpointStore(pool, custody), settings.production, remote
+        custody,
+        CheckpointStore(pool, custody),
+        settings.production,
+        remote,
+        notebook=configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE")),
     )
     pins = tomllib.loads(
         (files("mission_control.adapters.providers.deep_agents") / "pins.toml").read_text()
@@ -93,13 +128,45 @@ async def serve(settings: ProcessSettings) -> int:
     ledger = PostgresRunLedger(pool)
     units = UnitServices(ledger, recorder)
     unit_acts = UnitActivities(units)
+    slots = int(settings.text("MC_AGENT_SLOTS"))
+    running = RunningActivities(slots)
+    children = ChildActivity(
+        settings.installation,
+        PostgresChildBroker(pool),
+        temporal,
+        custody,
+        recorder,
+        partial(drive_exchange, adapter),
+        units,
+        running,
+    )
+
+    async def memory_pin(unit: UnitRef, session: int) -> dict[str, JsonValue] | None:
+        return cast(
+            dict[str, JsonValue] | None,
+            await functions.pin_session_memory(
+                pool,
+                Scope(TenantId(unit.tenant), unit.application),
+                unit.run_id,
+                unit.address,
+                unit.attempt,
+                session,
+            ),
+        )
+
     sessions = SessionActivityRegistrations(
         SessionActivities(
-            {adapter.pin.provider: adapter}, units, table, recorder, custody, pins, remote
+            {adapter.pin.provider: adapter},
+            units,
+            table,
+            recorder,
+            custody,
+            pins,
+            remote,
+            children.service,
+            memory_pin,
         )
     )
-    slots = int(settings.text("MC_AGENT_SLOTS"))
-    running = RunningActivities()
     reporter = CapacityReporter(
         ledger, f"{socket.gethostname()}:{os.getpid()}", slots, running.count_running
     )
@@ -120,12 +187,68 @@ async def serve(settings: ProcessSettings) -> int:
             client,
             settings.installation,
             RELEASE,
-            [AgentUnitWorkflow],
-            [*sessions.activities(), unit_acts.settle_attempt, unit_acts.claim_hint],
+            [AgentUnitWorkflow, ChildExchangeWorkflow],
+            [
+                *sessions.activities(),
+                children.execute,
+                unit_acts.settle_attempt,
+                unit_acts.claim_hint,
+            ],
             slots,
             running,
         )
+        # A parked parent still occupies a Temporal activity task. Poll children independently
+        # so a queue full of parents can hand their shared execution permits to their children.
+        child_worker = build_work_worker(
+            client,
+            settings.installation,
+            RELEASE,
+            [ChildExchangeWorkflow],
+            [children.execute],
+            slots,
+            running,
+            queue_class="agent-child",
+        )
+        compute = ComputeRegistration(
+            ComputeActivity(
+                units,
+                recorder,
+                PostgresComputeCache(pool),
+                run_bounded,
+                {"map": map_outputs, "loop": loop_outputs, "subgraph": subgraph_outputs},
+                IdempotentEffects(pool, os.environ.get("MC_EFFECT_TARGETS_FILE")).deliver,
+            )
+        )
+        calls = CallActivities(
+            CoveredLaunch(PostgresCoveredCalls(pool), ledger, custody),
+            TemporalRunStarter(temporal.wait_connected, settings.installation),
+            pool,
+            recorder,
+        )
+        compute_worker = build_compute_worker(
+            client,
+            settings.installation,
+            RELEASE,
+            [
+                compute.run,
+                calls.start,
+                calls.reconcile,
+                calls.cancel,
+                calls.ended,
+                unit_acts.settle_attempt,
+                unit_acts.claim_hint,
+                unit_acts.wait_closed,
+            ],
+        )
         async with asyncio.TaskGroup() as tasks:
+            tasks.create_task(serve_worker(child_worker, client, settings.installation, RELEASE))
+            tasks.create_task(serve_worker(compute_worker, client, settings.installation, RELEASE))
+            if binding := settings.values.get("MC_KNOWLEDGE_BINDING_FILE"):
+                tasks.create_task(CandidateDispatcher(Path(binding), pool, custody).run())
+            if publication := settings.values.get("MC_EXPORT_BINDINGS_FILE"):
+                tasks.create_task(
+                    ExportPublisher(ExportRoutes.load(publication), pool, custody).run()
+                )
             tasks.create_task(reporter.run_forever())
             tasks.create_task(serve_worker(worker, client, settings.installation, RELEASE))
 

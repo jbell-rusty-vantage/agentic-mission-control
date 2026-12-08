@@ -110,6 +110,9 @@ BEGIN
     p_check_result_id, p_graph_hash, p_compile_product_hash, p_forecast_hash, p_scheduler, p_scope_width,
     p_silence_bound_s, p_reconcile_interval_s, p_admission_batch, p_fairness, p_graph, p_stage_configurations,
     p_inputs, p_blobs, now(), p_subject_id);
+  INSERT INTO mission_control.run_memory_policy VALUES(mission_control.current_tenant(), p_run_id,
+    coalesce((p_audit_inputs->>'memory_enabled')::boolean,true) AND NOT EXISTS(
+      SELECT 1 FROM mission_control.run_memory_policy p WHERE p.run_id=p_parent_run_id AND NOT p.enabled));
   -- Write 5 (calls: 05-engine).
   PERFORM mission_control.create_pending_run(p_run_id, p_workflow_id, p_hash, p_parent_run_id, p_root_run_id);
   -- Write 6.

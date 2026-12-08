@@ -7,12 +7,15 @@ CREATE TABLE mission_control.unit (
   address text NOT NULL CHECK (char_length(address) BETWEEN 1 AND 900),
   -- reading: "equal to `address` at step 2" is a CHECK of this version (1.0.0 is step 2); the version of step 4
   -- drops it
-  stage text NOT NULL CHECK (stage = address),
+  stage text NOT NULL,
   kind text NOT NULL CHECK (kind IN ('agent', 'loop', 'map', 'subgraph', 'call', 'batch',
                                      'operator', 'effect', 'checkpoint', 'wait', 'knowledge')),
   parent text NOT NULL,
   -- reading: "`''` at step 2" is a CHECK of this version, as `stage` above
-  scope text NOT NULL CHECK (scope = ''),
+  scope text NOT NULL,
+  expansion jsonb,
+  item jsonb,
+  product_hash text CHECK (product_hash ~ '^sha256:[0-9a-f]{64}$'),
   configuration_hash text NOT NULL CHECK (configuration_hash ~ '^sha256:[0-9a-f]{64}$'),
   status text NOT NULL CHECK (status IN ('blocked', 'ready', 'running', 'paused', 'waiting', 'accepted',
                                          'rejected', 'failed', 'cancelled', 'skipped', 'invalidated')),

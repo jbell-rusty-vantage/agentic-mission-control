@@ -1,0 +1,6317 @@
+{
+  "pin": "0.7.43",
+  "stream_parts": [
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-96f7-6159-bfff-0252e9480bc7"
+          }
+        },
+        "parent_config": null,
+        "values": {
+          "messages": [],
+          "files": {}
+        },
+        "metadata": {
+          "source": "input",
+          "step": -1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              0,
+              1
+            ],
+            "files": [
+              0,
+              1
+            ]
+          }
+        },
+        "next": [
+          "__start__"
+        ],
+        "tasks": [
+          {
+            "id": "7175ed6c-329c-aac6-7a16-d2d5cf47fbb3",
+            "name": "__start__",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-973d-6388-8000-6aa8036bfe07"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-96f7-6159-bfff-0252e9480bc7"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 0,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              2
+            ],
+            "files": [
+              1,
+              2
+            ]
+          }
+        },
+        "next": [
+          "PatchToolCallsMiddleware.before_agent"
+        ],
+        "tasks": [
+          {
+            "id": "8e898d9c-2a9b-a500-2b1a-b32ee5189e1f",
+            "name": "PatchToolCallsMiddleware.before_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "PatchToolCallsMiddleware.before_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9789-62ec-8001-d7e5db1c871d"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-973d-6388-8000-6aa8036bfe07"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 1,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              3
+            ],
+            "files": [
+              1,
+              3
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "9f0df207-6d1d-f77c-e640-7fa868efe8cd",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-98ab-65ab-8002-7f3885a57f63"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9789-62ec-8001-d7e5db1c871d"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 2,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              4
+            ],
+            "files": [
+              1,
+              4
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "5b49351a-dc44-3a67-b9fa-73e81689e0b6",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-990b-6a31-8003-1c6a4e06d2e2"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-98ab-65ab-8002-7f3885a57f63"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 3,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              1,
+              5
+            ],
+            "files": [
+              1,
+              5
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "a1dad886-fc84-acef-df4d-50d77fe4e348",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+          "tool_calls": [
+            {
+              "name": "open_reference",
+              "args": {
+                "reference": "another-session"
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "open_reference",
+              "args": "{\"reference\": \"another-session\"}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:a1dad886-fc84-acef-df4d-50d77fe4e348",
+          "checkpoint_ns": "model:a1dad886-fc84-acef-df4d-50d77fe4e348",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 4,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:a1dad886-fc84-acef-df4d-50d77fe4e348",
+          "checkpoint_ns": "model:a1dad886-fc84-acef-df4d-50d77fe4e348",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-99be-6695-8004-81c0a9b26898"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-990b-6a31-8003-1c6a4e06d2e2"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 4,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              6
+            ],
+            "files": [
+              1,
+              6
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "fa64cf65-7d6e-11e3-fe77-49a9e90223d1",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9a4c-66a3-8005-7204eea3131b"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-99be-6695-8004-81c0a9b26898"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 5,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              2,
+              7
+            ],
+            "files": [
+              1,
+              7
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "56451953-6b39-d14a-c4a9-8b3f1039f7da",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "This session has no grant for that reference.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "open_reference",
+          "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+          "tool_call_id": "call_1_0",
+          "artifact": null,
+          "status": "error"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 6,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:56451953-6b39-d14a-c4a9-8b3f1039f7da"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "This session has no grant for that reference.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "error"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9af1-6e9d-8006-bf0b2769777e"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9a4c-66a3-8005-7204eea3131b"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 6,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              8
+            ],
+            "files": [
+              1,
+              8
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "c628c0bf-2197-a31d-12bc-71c14585b06d",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ba2-6ece-8007-17064fbd1fb7"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9af1-6e9d-8006-bf0b2769777e"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 7,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              9
+            ],
+            "files": [
+              1,
+              9
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "93cb43e5-edd1-3d1e-1893-f2cd6af054f8",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9bf3-605f-8008-2227d13fbdbd"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ba2-6ece-8007-17064fbd1fb7"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 8,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              3,
+              10
+            ],
+            "files": [
+              1,
+              10
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "2d1a93ae-887b-998e-dd57-b4ccf7bcbbfb",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+          "tool_calls": [
+            {
+              "name": "open_reference",
+              "args": {
+                "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                "offset": 0,
+                "limit": 8193
+              },
+              "id": "call_2_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "open_reference",
+              "args": "{\"reference\": \"sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3\", \"offset\": 0, \"limit\": 8193}",
+              "id": "call_2_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 9,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:2d1a93ae-887b-998e-dd57-b4ccf7bcbbfb",
+          "checkpoint_ns": "model:2d1a93ae-887b-998e-dd57-b4ccf7bcbbfb",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 9,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:2d1a93ae-887b-998e-dd57-b4ccf7bcbbfb",
+          "checkpoint_ns": "model:2d1a93ae-887b-998e-dd57-b4ccf7bcbbfb",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "This session has no grant for that reference.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 0,
+                  "limit": 8193
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9c84-6dc1-8009-f2f320e7f5a3"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9bf3-605f-8008-2227d13fbdbd"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 9,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              11
+            ],
+            "files": [
+              1,
+              11
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "430b1fa3-4504-ecc0-9510-6014e27c1008",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9cde-6280-800a-2e6915135947"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9c84-6dc1-8009-f2f320e7f5a3"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 10,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              4,
+              12
+            ],
+            "files": [
+              1,
+              12
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "7257ff99-1114-de43-7cec-498b96e37bd3",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "open_reference",
+          "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+          "tool_call_id": "call_2_0",
+          "artifact": null,
+          "status": "error"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 11,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:7257ff99-1114-de43-7cec-498b96e37bd3"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "This session has no grant for that reference.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 0,
+                  "limit": 8193
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+            "tool_call_id": "call_2_0",
+            "artifact": null,
+            "status": "error"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9d2f-6fca-800b-bf6615a4071e"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9cde-6280-800a-2e6915135947"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 11,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              13
+            ],
+            "files": [
+              1,
+              13
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "ebe25566-ce2a-cf1f-228f-4aecc15000f6",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9d98-6c64-800c-a32838b1fff6"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9d2f-6fca-800b-bf6615a4071e"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 12,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              14
+            ],
+            "files": [
+              1,
+              14
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "555b15bd-51ce-f19e-631e-df2513d85e6f",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ded-6e19-800d-1c03e9db40a7"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9d98-6c64-800c-a32838b1fff6"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 13,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              5,
+              15
+            ],
+            "files": [
+              1,
+              15
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "67a2882c-c621-c395-26f2-f29b9905d569",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+          "tool_calls": [
+            {
+              "name": "open_reference",
+              "args": {
+                "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                "offset": 5,
+                "limit": 4
+              },
+              "id": "call_3_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "open_reference",
+              "args": "{\"reference\": \"sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3\", \"offset\": 5, \"limit\": 4}",
+              "id": "call_3_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 14,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:67a2882c-c621-c395-26f2-f29b9905d569",
+          "checkpoint_ns": "model:67a2882c-c621-c395-26f2-f29b9905d569",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 14,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:67a2882c-c621-c395-26f2-f29b9905d569",
+          "checkpoint_ns": "model:67a2882c-c621-c395-26f2-f29b9905d569",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "This session has no grant for that reference.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 0,
+                  "limit": 8193
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+            "tool_call_id": "call_2_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 5,
+                  "limit": 4
+                },
+                "id": "call_3_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9e89-65d7-800e-d22005807d67"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ded-6e19-800d-1c03e9db40a7"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 14,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              6,
+              16
+            ],
+            "files": [
+              1,
+              16
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "d5e3c612-c10b-d6ea-203f-88011809c5ce",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ee8-6ed4-800f-a0c67abf0f0d"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9e89-65d7-800e-d22005807d67"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 15,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              6,
+              17
+            ],
+            "files": [
+              1,
+              17
+            ]
+          }
+        },
+        "next": [
+          "tools"
+        ],
+        "tasks": [
+          {
+            "id": "5f9de967-9898-32d9-c678-758e9db6bc00",
+            "name": "tools",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "open_reference",
+          "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+          "tool_call_id": "call_3_0",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "ls_integration": "deepagents",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 16,
+          "langgraph_node": "tools",
+          "langgraph_triggers": [
+            "__pregel_push"
+          ],
+          "langgraph_path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "langgraph_checkpoint_ns": "tools:5f9de967-9898-32d9-c678-758e9db6bc00"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "This session has no grant for that reference.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 0,
+                  "limit": 8193
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+            "tool_call_id": "call_2_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 5,
+                  "limit": 4
+                },
+                "id": "call_3_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+            "tool_call_id": "call_3_0",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9f88-6166-8010-1b99e0cd8a31"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ee8-6ed4-800f-a0c67abf0f0d"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 16,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              7,
+              18
+            ],
+            "files": [
+              1,
+              18
+            ]
+          }
+        },
+        "next": [
+          "CommandBoundaryMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "641f835c-5b03-e1fa-d2ae-61ce52e8319f",
+            "name": "CommandBoundaryMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "CommandBoundaryMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ffa-6486-8011-6456e36c104a"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9f88-6166-8010-1b99e0cd8a31"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 17,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              7,
+              19
+            ],
+            "files": [
+              1,
+              19
+            ]
+          }
+        },
+        "next": [
+          "SubmitMiddleware.before_model"
+        ],
+        "tasks": [
+          {
+            "id": "0e9bcb58-0959-9519-3520-cbaa299c291d",
+            "name": "SubmitMiddleware.before_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "SubmitMiddleware.before_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a03c-6b28-8012-deeaa623c596"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-9ffa-6486-8011-6456e36c104a"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 18,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              7,
+              20
+            ],
+            "files": [
+              1,
+              20
+            ]
+          }
+        },
+        "next": [
+          "model"
+        ],
+        "tasks": [
+          {
+            "id": "320eaedb-d0c9-37c1-01fd-ce3427c9616b",
+            "name": "model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "read",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [],
+          "chunk_position": null
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 19,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:320eaedb-d0c9-37c1-01fd-ce3427c9616b",
+          "checkpoint_ns": "model:320eaedb-d0c9-37c1-01fd-ce3427c9616b",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "messages",
+      "ns": [],
+      "data": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "stop"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        },
+        {
+          "ls_integration": "langchain_chat_model",
+          "lc_agent_name": "scan",
+          "lc_versions": {
+            "deepagents": "0.7.43",
+            "langchain-core": "1.8.5",
+            "langchain": "1.5.2"
+          },
+          "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+          "langgraph_step": 19,
+          "langgraph_node": "model",
+          "langgraph_triggers": [
+            "branch:to:model"
+          ],
+          "langgraph_path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "langgraph_checkpoint_ns": "model:320eaedb-d0c9-37c1-01fd-ce3427c9616b",
+          "checkpoint_ns": "model:320eaedb-d0c9-37c1-01fd-ce3427c9616b",
+          "ls_provider": "mission_control",
+          "ls_model_type": "chat",
+          "ls_model_name": "scripted"
+        }
+      ]
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "values",
+      "ns": [],
+      "data": {
+        "messages": [
+          {
+            "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+            "additional_kwargs": {
+              "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+            },
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "mc:opening:1:12919"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "another-session"
+                },
+                "id": "call_1_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "This session has no grant for that reference.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+            "tool_call_id": "call_1_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 0,
+                  "limit": 8193
+                },
+                "id": "call_2_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+            "tool_call_id": "call_2_0",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "tool_calls"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+            "tool_calls": [
+              {
+                "name": "open_reference",
+                "args": {
+                  "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                  "offset": 5,
+                  "limit": 4
+                },
+                "id": "call_3_0",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          },
+          {
+            "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "open_reference",
+            "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+            "tool_call_id": "call_3_0",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "read",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "normalized_finish_reason": "stop"
+            },
+            "type": "ai",
+            "name": "scan",
+            "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0
+            }
+          }
+        ],
+        "files": {}
+      },
+      "interrupts": []
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a0e7-657d-8013-55c4ddf65212"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a03c-6b28-8012-deeaa623c596"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 19,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              8,
+              21
+            ],
+            "files": [
+              1,
+              21
+            ]
+          }
+        },
+        "next": [
+          "RecorderMiddleware.after_model"
+        ],
+        "tasks": [
+          {
+            "id": "45f985b1-5884-eebe-be04-f7de558af6a8",
+            "name": "RecorderMiddleware.after_model",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "RecorderMiddleware.after_model": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a157-614c-8014-d55378702167"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a0e7-657d-8013-55c4ddf65212"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 20,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              8,
+              22
+            ],
+            "files": [
+              1,
+              22
+            ]
+          }
+        },
+        "next": [
+          "_ParentNotifierMiddleware.after_agent"
+        ],
+        "tasks": [
+          {
+            "id": "7b4a1638-0e40-7c0c-b499-6a1c037821dc",
+            "name": "_ParentNotifierMiddleware.after_agent",
+            "interrupts": [],
+            "state": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "_ParentNotifierMiddleware.after_agent": null
+      }
+    },
+    {
+      "type": "checkpoints",
+      "ns": [],
+      "data": {
+        "config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a196-6934-8015-8bc04d5ae07b"
+          }
+        },
+        "parent_config": {
+          "configurable": {
+            "checkpoint_ns": "",
+            "thread_id": "4a659243-45e7-5a4f-9270-3aee3b3aa91f",
+            "checkpoint_id": "1f1f29b3-a157-614c-8014-d55378702167"
+          }
+        },
+        "values": {
+          "messages": [
+            {
+              "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+              "additional_kwargs": {
+                "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+              },
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "mc:opening:1:12919"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "another-session"
+                  },
+                  "id": "call_1_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "This session has no grant for that reference.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+              "tool_call_id": "call_1_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 0,
+                    "limit": 8193
+                  },
+                  "id": "call_2_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+              "tool_call_id": "call_2_0",
+              "artifact": null,
+              "status": "error"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "tool_calls"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+              "tool_calls": [
+                {
+                  "name": "open_reference",
+                  "args": {
+                    "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                    "offset": 5,
+                    "limit": 4
+                  },
+                  "id": "call_3_0",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "open_reference",
+              "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+              "tool_call_id": "call_3_0",
+              "artifact": null,
+              "status": "success"
+            },
+            {
+              "content": "read",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "normalized_finish_reason": "stop"
+              },
+              "type": "ai",
+              "name": "scan",
+              "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          ],
+          "files": {}
+        },
+        "metadata": {
+          "source": "loop",
+          "step": 21,
+          "parents": {},
+          "counters_since_delta_snapshot": {
+            "messages": [
+              8,
+              23
+            ],
+            "files": [
+              1,
+              23
+            ]
+          }
+        },
+        "next": [],
+        "tasks": []
+      }
+    }
+  ],
+  "model_requests": [
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+        "additional_kwargs": {
+          "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+        },
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12919"
+      }
+    ],
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+        "additional_kwargs": {
+          "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+        },
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12919"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+        "tool_calls": [
+          {
+            "name": "open_reference",
+            "args": {
+              "reference": "another-session"
+            },
+            "id": "call_1_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "This session has no grant for that reference.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "open_reference",
+        "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+        "tool_call_id": "call_1_0",
+        "artifact": null,
+        "status": "error"
+      }
+    ],
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+        "additional_kwargs": {
+          "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+        },
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12919"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+        "tool_calls": [
+          {
+            "name": "open_reference",
+            "args": {
+              "reference": "another-session"
+            },
+            "id": "call_1_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "This session has no grant for that reference.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "open_reference",
+        "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+        "tool_call_id": "call_1_0",
+        "artifact": null,
+        "status": "error"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+        "tool_calls": [
+          {
+            "name": "open_reference",
+            "args": {
+              "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+              "offset": 0,
+              "limit": 8193
+            },
+            "id": "call_2_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "open_reference",
+        "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+        "tool_call_id": "call_2_0",
+        "artifact": null,
+        "status": "error"
+      }
+    ],
+    [
+      {
+        "content": "Use only the delivered sources.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "system",
+        "name": null,
+        "id": null
+      },
+      {
+        "content": "Reference score: sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3 (open_reference)",
+        "additional_kwargs": {
+          "mc_workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+        },
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "mc:opening:1:12919"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+        "tool_calls": [
+          {
+            "name": "open_reference",
+            "args": {
+              "reference": "another-session"
+            },
+            "id": "call_1_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "This session has no grant for that reference.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "open_reference",
+        "id": "0c2ba89c-21c9-451e-b605-26cc0a5e9737",
+        "tool_call_id": "call_1_0",
+        "artifact": null,
+        "status": "error"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+        "tool_calls": [
+          {
+            "name": "open_reference",
+            "args": {
+              "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+              "offset": 0,
+              "limit": 8193
+            },
+            "id": "call_2_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "Use a nonnegative byte offset and a limit from 1 to 8192.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "open_reference",
+        "id": "2e8f1fdb-8fb2-4b6f-8dc8-497fc3d207a2",
+        "tool_call_id": "call_2_0",
+        "artifact": null,
+        "status": "error"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "normalized_finish_reason": "tool_calls"
+        },
+        "type": "ai",
+        "name": "scan",
+        "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+        "tool_calls": [
+          {
+            "name": "open_reference",
+            "args": {
+              "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+              "offset": 5,
+              "limit": 4
+            },
+            "id": "call_3_0",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      {
+        "content": "{\"content\": \"this\", \"encoding\": \"utf-8\", \"offset\": 5, \"size\": 51, \"returned\": 4, \"hash\": \"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\"}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "open_reference",
+        "id": "2bacdff2-bdd2-48d1-9fd5-d63b80a01ba2",
+        "tool_call_id": "call_3_0",
+        "artifact": null,
+        "status": "success"
+      }
+    ]
+  ],
+  "model_replies": [
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+          "tool_calls": [
+            {
+              "name": "open_reference",
+              "args": {
+                "reference": "another-session"
+              },
+              "id": "call_1_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "open_reference",
+              "args": "{\"reference\": \"another-session\"}",
+              "id": "call_1_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:1",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    },
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+          "tool_calls": [
+            {
+              "name": "open_reference",
+              "args": {
+                "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                "offset": 0,
+                "limit": 8193
+              },
+              "id": "call_2_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "open_reference",
+              "args": "{\"reference\": \"sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3\", \"offset\": 0, \"limit\": 8193}",
+              "id": "call_2_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:2",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    },
+    {
+      "chunks": [
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+          "tool_calls": [
+            {
+              "name": "open_reference",
+              "args": {
+                "reference": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+                "offset": 5,
+                "limit": 4
+              },
+              "id": "call_3_0",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [
+            {
+              "name": "open_reference",
+              "args": "{\"reference\": \"sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3\", \"offset\": 5, \"limit\": 4}",
+              "id": "call_3_0",
+              "index": 0,
+              "type": "tool_call_chunk"
+            }
+          ],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "tool_calls"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:3",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    },
+    {
+      "chunks": [
+        {
+          "content": "read",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null,
+          "tool_call_chunks": [],
+          "chunk_position": null
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {
+            "normalized_finish_reason": "stop"
+          },
+          "type": "AIMessageChunk",
+          "name": null,
+          "id": "mc:reply:4a659243-45e7-5a4f-9270-3aee3b3aa91f:4",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0
+          },
+          "tool_call_chunks": [],
+          "chunk_position": "last"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "key": "message:mc:opening:1:12919",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 1,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "role": "system",
+        "chars": 105,
+        "message_id": "mc:opening:1:12919"
+      },
+      "body": {
+        "hash": "sha256:db71e65e44e3d23039a48ef839eccc6cd23d3bc981019af8e317f972b3b10837",
+        "size": 105,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-0>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 2,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": -1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-0>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-1>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 3,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 0,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-1>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-2>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 4,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 1,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-2>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "plan_delivered:1/12919/sha256:57342144986d97648604f40241ab21133eb5a3329549331506d033ac17ed7b7c",
+      "kind": "plan_delivered",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 5,
+      "state": "closed",
+      "actor": {
+        "kind": "engine",
+        "ref": null
+      },
+      "facts": {
+        "items": 1
+      },
+      "body": {
+        "hash": "sha256:57342144986d97648604f40241ab21133eb5a3329549331506d033ac17ed7b7c",
+        "size": 794,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-3>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 6,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 2,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-3>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-4>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 7,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 3,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-4>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12919//4/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 8,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 4,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:2e09f37b00751cc0aac654eca4e5681f78d60e0968459462c5cb1229c914fe96",
+        "duration_ms": "<elapsed>",
+        "history_last": "mc:opening:1:12919",
+        "input_tokens": 0,
+        "finish_reason": "tool_calls",
+        "history_count": 1,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_1_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 9,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "open_reference",
+        "status": "error",
+        "call_id": "call_1_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:72ebeba3237fc79e3dcde3338ca49a8f822629691c709396345288df70f237dd",
+        "size": 102,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsicmVmZXJlbmNlIjoiYW5vdGhlci1zZXNzaW9uIn0sInJlc3VsdCI6IlRoaXMgc2Vzc2lvbiBoYXMgbm8gZ3JhbnQgZm9yIHRoYXQgcmVmZXJlbmNlLiJ9",
+      "excerpt": "{\"arguments\":{\"reference\":\"another-session\"},\"result\":\"This session has no grant for that reference.\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:1",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 10,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:1"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-5>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 11,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 4,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-5>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-6>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 12,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 5,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-6>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-7>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 13,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 6,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-7>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-8>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 14,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 7,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-8>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-9>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 15,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 8,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-9>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12919//9/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 16,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 9,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:2e09f37b00751cc0aac654eca4e5681f78d60e0968459462c5cb1229c914fe96",
+        "duration_ms": "<elapsed>",
+        "history_last": "<id-10>",
+        "input_tokens": 0,
+        "finish_reason": "tool_calls",
+        "history_count": 3,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_2_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 17,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "open_reference",
+        "status": "error",
+        "call_id": "call_2_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:4a6c959f77ad84a0f50c2a7f2505f928425b5799daa59d90c761590fc6eb434b",
+        "size": 194,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsibGltaXQiOjgxOTMsIm9mZnNldCI6MCwicmVmZXJlbmNlIjoic2hhMjU2OjNmOGNmNTRlZTE2ZTg4YTdjMjMwMzI5MzU4ZDE0MDRlMjNmYmE0ODlkYWRkODcxODkyMDc4YTFjOWNlZTliZDMifSwicmVzdWx0IjoiVXNlIGEgbm9ubmVnYXRpdmUgYnl0ZSBvZmZzZXQgYW5kIGEgbGltaXQgZnJvbSAxIHRvIDgxOTIuIn0=",
+      "excerpt": "{\"arguments\":{\"limit\":8193,\"offset\":0,\"reference\":\"sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3\"},\"result\":\"Use a nonnegative byte offset and a limit from 1 to 8192.\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:2",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 18,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:2"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-11>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 19,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 9,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-11>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-12>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 20,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 10,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-12>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-13>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 21,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 11,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-13>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-14>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 22,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 12,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-14>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-15>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 23,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 13,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-15>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12919//14/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 24,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 14,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:2e09f37b00751cc0aac654eca4e5681f78d60e0968459462c5cb1229c914fe96",
+        "duration_ms": "<elapsed>",
+        "history_last": "<id-16>",
+        "input_tokens": 0,
+        "finish_reason": "tool_calls",
+        "history_count": 5,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "tool_call:call_3_0",
+      "kind": "tool_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 25,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "tool": "open_reference",
+        "status": "ok",
+        "call_id": "call_3_0",
+        "duration_ms": "<elapsed>"
+      },
+      "body": {
+        "hash": "sha256:5fba13abf626e50a340d609461a09032eeb5816e9685d9004313d3cfe366b73b",
+        "size": 315,
+        "media_type": "application/json",
+        "state": "present"
+      },
+      "inline": "eyJhcmd1bWVudHMiOnsibGltaXQiOjQsIm9mZnNldCI6NSwicmVmZXJlbmNlIjoic2hhMjU2OjNmOGNmNTRlZTE2ZTg4YTdjMjMwMzI5MzU4ZDE0MDRlMjNmYmE0ODlkYWRkODcxODkyMDc4YTFjOWNlZTliZDMifSwicmVzdWx0Ijoie1wiY29udGVudFwiOiBcInRoaXNcIiwgXCJlbmNvZGluZ1wiOiBcInV0Zi04XCIsIFwib2Zmc2V0XCI6IDUsIFwic2l6ZVwiOiA1MSwgXCJyZXR1cm5lZFwiOiA0LCBcImhhc2hcIjogXCJzaGEyNTY6ZDFhZDRiNmY2NDJmNzYxYTFkMGU3ZmQxZDEzNWEwZmU4YzUyYzQ0NGMyNTgzZGYyNDNiOThmYzAzOGZmMTQzYVwifSJ9",
+      "excerpt": "{\"arguments\":{\"limit\":4,\"offset\":5,\"reference\":\"sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3\"},\"result\":\"{\\\"content\\\": \\\"this\\\", \\\"encoding\\\": \\\"utf-8\\\", \\\"offset\\\": 5, \\\"size\\\": 51, \\\"returned\\\": 4, \\\"hash\\\": \\\"sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a\\\"}\"}",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:3",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 26,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 0,
+        "message_id": "mc:reply:<thread>:3"
+      },
+      "body": {
+        "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "",
+      "excerpt": "",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-17>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 27,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 14,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-17>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-18>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 28,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 15,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-18>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "input_opened:call_3_0",
+      "kind": "input_opened",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 29,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "hash": "sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a",
+        "path": "sha256:3f8cf54ee16e88a7c230329358d1404e23fba489dadd871892078a1c9cee9bd3",
+        "binding": "score",
+        "call_id": "call_3_0",
+        "placement": "reference",
+        "plan_hash": "sha256:4054485cfe7777006232fb78016f028b54c57ce6b51acee7a89046e5fe136d6c",
+        "revision_id": null,
+        "workspace_generation": "a76aa6df-c1e9-43b9-ac45-f8bd89fbf8fa"
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-19>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 30,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 16,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-19>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-20>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 31,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 17,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-20>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-21>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 32,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 18,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-21>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "model_call:12919//19/0",
+      "kind": "model_call",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 33,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 19,
+        "model": "model:default@1",
+        "ordinal": 0,
+        "namespace": "",
+        "tools_hash": "sha256:2e09f37b00751cc0aac654eca4e5681f78d60e0968459462c5cb1229c914fe96",
+        "duration_ms": "<elapsed>",
+        "history_last": "<id-22>",
+        "input_tokens": 0,
+        "finish_reason": "stop",
+        "history_count": 7,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tokens_by_source": {
+          "model": 0
+        },
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "message:mc:reply:<thread>:4",
+      "kind": "message",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 34,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "role": "agent",
+        "chars": 4,
+        "message_id": "mc:reply:<thread>:4"
+      },
+      "body": {
+        "hash": "sha256:3316348dbadfb7b11c7c2ea235949419e23f9fa898ad2c198f999617912a9925",
+        "size": 4,
+        "media_type": "text/plain",
+        "state": "present"
+      },
+      "inline": "cmVhZA==",
+      "excerpt": "read",
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "turn_ended:12919//19",
+      "kind": "turn_ended",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 35,
+      "state": "closed",
+      "actor": {
+        "kind": "agent",
+        "ref": null
+      },
+      "facts": {
+        "step": 19,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0
+        },
+        "namespace": ""
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-23>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 36,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 19,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-23>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-24>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 37,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 20,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-24>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    },
+    {
+      "key": "point:/<id-25>",
+      "kind": "point",
+      "kind_version": 1,
+      "address": "scan/attempt:1/session:12919",
+      "seq": 38,
+      "state": "closed",
+      "actor": {
+        "kind": "provider",
+        "ref": "provider:deep_agents"
+      },
+      "facts": {
+        "kind": "provider_checkpoint",
+        "step": 21,
+        "handle": {
+          "thread_id": "<thread>",
+          "checkpoint_id": "<id-25>",
+          "checkpoint_ns": ""
+        },
+        "snapshot": null
+      },
+      "body": null,
+      "inline": null,
+      "excerpt": null,
+      "uses": [],
+      "after_point": null,
+      "cause": null,
+      "trust": "inside",
+      "data_class": null,
+      "level": null,
+      "level_note": null,
+      "terms": null,
+      "filled_in": false,
+      "reopened": 0,
+      "abandoned_reason": null
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "case_set": "tests/conformance/deep_agents/return_code_change",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "return_code_change",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "apply_patch_on_granted_tree",
+      "input_hash": "sha256:27febc55ed4ed48c13ae0a01a43d44612362fa6e1c0e7b5f34bb8094515eb9a6",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "base_tree": "fed2e44e15fe2996d9a180192978e28d5cb5948d",
+    "result_tree": "cb9d78bc630c024ace95dbe18bd092c394277a7e",
+    "patch_hash": "sha256:e83b1a62e9e35886f41f56a34b55526bc55a256640f71b11d24039366b58d863",
+    "revision_hash": "sha256:b52172bfbde969ff0e35346a58bc22688d01baf2a5ccc3cd52ef0b672d0ba6e0"
+  },
+  "ran_at": "2026-12-08T00:06:42.799223+00:00"
+}

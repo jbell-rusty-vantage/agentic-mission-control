@@ -1,0 +1,4 @@
+ref: contract_profile:typed-report@1
+body:
+  fields: {form: file, media_type: text/markdown, max_bytes: 32768}
+  candidate_registration: {target: 'effect:rs1-candidate@1', audience: named_judges}

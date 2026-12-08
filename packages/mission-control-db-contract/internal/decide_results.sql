@@ -21,6 +21,7 @@ DECLARE
   v_ids jsonb;
   v_fact record;
   v_stored text;
+  v_request uuid;
 BEGIN
   FOR v_d IN SELECT e FROM jsonb_array_elements(COALESCE(p_decisions, '[]'::jsonb)) WITH ORDINALITY AS t(e, n)
              ORDER BY n LOOP
@@ -98,11 +99,28 @@ BEGIN
       IF v_new_status IS DISTINCT FROM v_old_status
          AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled') THEN
         v_ids := '{}'::jsonb;
+        IF v_d->'witness' IS NOT NULL AND v_d->'witness' <> 'null'::jsonb THEN
+          v_ids := v_ids || jsonb_build_object('activation', v_d->'witness');
+        END IF;
         IF v_new_status = 'cancelled' AND v_d->>'reason' IS NOT NULL THEN
           v_ids := v_ids || jsonb_build_object('reason', v_d->>'reason');
         END IF;
         IF v_d->>'cause' = 'settlement' THEN
           v_ids := v_ids || jsonb_build_object('result_hash', v_d->>'settlement_hash');
+          IF v_d->>'wait_reason' = 'person' AND v_d->>'wait_detail' IN ('fault','rejected') THEN
+            INSERT INTO mission_control.stage_request
+              (tenant_id,request_ref,run_id,address,attempt,reviewer,version,request_kind,question,choices)
+            SELECT r.tenant_id,gen_random_uuid(),r.id,v_address,v_attempt,r.sponsor_id,1,'terminal_hold',
+                   'Record a final failure for this held attempt?', '["final_fail"]'::jsonb
+              FROM mission_control.run r JOIN mission_control.principal p ON p.id=r.sponsor_id AND p.tenant_id=r.tenant_id AND p.kind='person'
+             WHERE r.id=p_run_id
+            RETURNING request_ref INTO v_request;
+            IF v_request IS NOT NULL THEN
+              v_ids := v_ids || jsonb_build_object('request_ref',v_request);
+              PERFORM mission_control.append_event(p_run_id,p_scope,'request.opened',v_address,v_attempt,
+                jsonb_build_object('request_ref',v_request,'version',1,'kind','terminal_hold'));
+            END IF;
+          END IF;
         END IF;
         PERFORM mission_control.append_event(p_run_id, p_scope, 'stage.' || v_new_status, v_address, v_attempt,
                                              v_ids);

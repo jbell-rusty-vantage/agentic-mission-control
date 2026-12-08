@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, Mock
 from uuid import UUID, uuid4
 
 import pytest
+import yaml
 
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.ports.provider_port import ProviderRefused
@@ -78,6 +79,15 @@ def check_seal(case: dict[str, Any], group: str) -> None:
         )
         for entry in submission.lock.entries.values()
     }
+    checks = Path(__file__).parents[1] / "compiler/fixtures/seed_f0/check"
+    for fixture in checks.glob("*.yaml"):
+        doc = yaml.safe_load(fixture.read_bytes())
+        if doc["ref"] in items:
+            old = items[doc["ref"]]
+            assert hash_canonical(doc) == old.hash
+            items[doc["ref"]] = CatalogItem(
+                old.ref, old.hash, "active", True, True, True, doc["body"]
+            )
     hashes = {}
     for address, stage in submission.graph.stages.items():
         sealed = build_agent_config(stage, submission.lock, items)

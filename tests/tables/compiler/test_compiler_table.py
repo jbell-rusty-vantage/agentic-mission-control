@@ -639,7 +639,12 @@ def make_compiler(case: Mapping[str, Any], seed: Path | None = None) -> Compiler
     registrations = case.get("registrations") or {}
     early = CompilerRegistries()
     register(early, registrations, before_03=True)
-    registries = registries_of_03(early) if case.get("compiler_only") else release_registries(early)
+    # These chapter 03 tables install their own stage owners and probe the pre-dynamic release.
+    registries = (
+        registries_of_03(early)
+        if case.get("compiler_only")
+        else release_registries(early, dynamic_stages=False)
+    )
     register(registries, registrations, before_03=False, seed=seed)
     return Compiler(registries, CelExpressionEvaluator())
 

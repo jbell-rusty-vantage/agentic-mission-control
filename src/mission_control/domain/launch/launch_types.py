@@ -86,6 +86,9 @@ class StablePart:
     fail_fast: bool
     data_class: str | None
     scheduler: str
+    publication_targets: Mapping[str, str] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,9 @@ class PerRunPart:
     date: str
     sealed: SealedEngineValues
     versions: Versions
+    memory_enabled: bool = field(
+        default=True, metadata={"omit_default": True, "canonical_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -202,6 +208,8 @@ class SubmitRequest:
     workflow_id: WorkflowId
     lock_hash: Hash
     inputs: Mapping[str, JsonValue] = field(default_factory=dict)
+    record_source: UUID | None = None
+    memory_enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -299,6 +307,21 @@ class RevokeApprovalReply:
     approval_id: ApprovalId
     state: Literal["revoked"]
     revoked_at: datetime
+
+
+@dataclass(frozen=True)
+class PublishWorkflowRequest:
+    ref: str
+    run_id: RunId
+    configuration_hash: Hash
+
+
+@dataclass(frozen=True)
+class PublishedWorkflow:
+    ref: str
+    hash: Hash
+    generation: str
+    created: bool
 
 
 @dataclass(frozen=True)

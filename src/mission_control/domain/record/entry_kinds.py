@@ -63,17 +63,54 @@ def _kind(
     )
 
 
-# Step 3 replaces this row with the full relay payload (07 section 2.4).
 relay = _kind(
     "relay",
     "context",
     "engine",
     ("attempt", "session"),
-    _facts("open", to_session="integer"),
+    (
+        *_facts("open", to_session="integer"),
+        FactSpec("reason", "string", "open", False, True, True),
+        FactSpec("occupancy", "integer", "open", False, True, True),
+    ),
+    body_open="optional_stored",
     owner="11",
 )
 
 _BUILT = (
+    _kind(
+        "addition",
+        "people",
+        "engine",
+        ("request_position",),
+        _facts(
+            "open",
+            received="integer",
+            sender="string",
+            digest="hash",
+            files="object",
+            boundary="string",
+        ),
+        owner="11",
+    ),
+    _kind(
+        "input_opened",
+        "context",
+        "agent",
+        ("call_id",),
+        _facts(
+            "open",
+            binding="string",
+            placement="string",
+            path="string",
+            hash="hash",
+            revision_id="string_or_null",
+            plan_hash="hash",
+            call_id="string",
+            workspace_generation="string",
+        ),
+        owner="13",
+    ),
     _kind(
         "skill_loaded",
         "context",
@@ -109,6 +146,14 @@ _BUILT = (
         body_open="content",
     ),
     _kind(
+        "workspace_snapshot",
+        "context",
+        "engine",
+        ("attempt", "session"),
+        _facts("open", size="integer"),
+        body_open="stored",
+    ),
+    _kind(
         "plan_delivered",
         "context",
         "engine",
@@ -141,7 +186,13 @@ _BUILT = (
             tokens_by_source="object",
             finish_reason="string_or_null",
             duration_ms="integer",
+        )
+        + (
+            FactSpec("usage_observed", "boolean", "close", False, True, optional=True),
+            FactSpec("response_model", "string", "close", False, True, optional=True),
+            FactSpec("response_id", "string", "close", False, True, optional=True),
         ),
+        body_close="optional_stored",
     ),
     _kind(
         "message",
@@ -158,8 +209,31 @@ _BUILT = (
         ("call_id",),
         _facts("open", call_id="string", tool="string")
         + _facts("close", status="string")
+        + (
+            FactSpec("duration_ms", "integer", "close", False, True),
+            FactSpec("external_usage", "object", "close", False, True, optional=True),
+        ),
+        body_close="content",
+    ),
+    _kind(
+        "memory_opened",
+        "context",
+        "engine",
+        ("session", "version"),
+        _facts("open", source_session="integer", version="integer", hash="hash"),
+        body_open="stored",
+        owner="13",
+    ),
+    _kind(
+        "subagent_call",
+        "delegation",
+        "agent",
+        ("call_id",),
+        _facts("open", call_id="string", tool="string")
+        + _facts("close", status="string")
         + (FactSpec("duration_ms", "integer", "close", False, True),),
         body_close="content",
+        owner="09",
     ),
     _kind(
         "point",
@@ -208,7 +282,11 @@ _BUILT = (
         "results",
         "agent",
         ("call_id",),
-        _facts("open", name="string", facts="object"),
+        (
+            *_facts("open", name="string", facts="object"),
+            FactSpec("request_hash", "hash", "open", False, True, optional=True),
+            FactSpec("contract", "object", "open", False, True, optional=True),
+        ),
         body_open="stored",
         key_family="submission",
     ),
@@ -217,7 +295,10 @@ _BUILT = (
         "results",
         "engine",
         ("call_id",),
-        _facts("open", name="string", count="integer"),
+        (
+            *_facts("open", name="string", count="integer"),
+            FactSpec("request_hash", "hash", "open", False, True, optional=True),
+        ),
         body_open="content",
         key_family="submission",
     ),
@@ -255,6 +336,24 @@ _BUILT = (
         body_open="content",
         owner="08-agent-configuration",
     ),
+    _kind(
+        "compaction",
+        "context",
+        "engine",
+        ("attempt", "session", "n"),
+        _facts(
+            "open",
+            n="integer",
+            occupancy="integer",
+            cut="string",
+            before="object",
+            after="object",
+            input_tokens="integer",
+            output_tokens="integer",
+        ),
+        body_open="stored",
+        owner="11",
+    ),
     relay,
 )
 
@@ -262,12 +361,8 @@ _UNBUILT: tuple[tuple[Family, str, str], ...] = (
     ("tools", "10", "shell file_read file_edit"),
     ("tools", "08", "web_search web_read"),
     ("tools", "23", "knowledge_read knowledge_write"),
-    ("delegation", "09", "subagent_call"),
     ("people", "14", "request approval"),
-    ("people", "11", "addition"),
-    ("context", "13", "input_opened"),
-    ("context", "08", "memory_opened"),
-    ("context", "11", "compaction checklist"),
+    ("context", "11", "checklist"),
     ("artifacts", "13", "artifact"),
 )
 ENTRY_KINDS: Mapping[str, KindSpec] = MappingProxyType(
@@ -318,7 +413,7 @@ def check_payload(
     spec = _built(kind)
     expected = {f.name: f for f in spec.facts if f.phase == phase}
     for name, fact in expected.items():
-        if name not in facts and (fact.required or not filled_in):
+        if name not in facts and not fact.optional and (fact.required or not filled_in):
             raise EntryShapeError("fact_missing")
     if facts.keys() - expected.keys():
         raise EntryShapeError("fact_unknown")
@@ -331,11 +426,15 @@ def check_payload(
         raise EntryShapeError("facts_too_large")
     allowed = spec.body_open if phase == "open" else spec.body_close
     if body is None:
-        valid = allowed == "none"
+        valid = allowed in ("none", "optional_stored")
     elif isinstance(body, Content):
         valid = allowed in ("content", "content_or_stored")
     else:
-        valid = isinstance(body, StoredBody) and allowed in ("stored", "content_or_stored")
+        valid = isinstance(body, StoredBody) and allowed in (
+            "stored",
+            "content_or_stored",
+            "optional_stored",
+        )
     if not valid:
         raise EntryShapeError("body_form")
 

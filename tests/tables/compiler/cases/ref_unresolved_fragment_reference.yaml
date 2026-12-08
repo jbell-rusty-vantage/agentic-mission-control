@@ -20,27 +20,5 @@ patch:
   value:
   - name: report
     from: summarise.summary
+    form: text
 seed: f0
-registrations:
-  fragments:
-  - owner: '13'
-    applies_to: workflow
-    document:
-      type: object
-      properties:
-        exports:
-          type: array
-          items:
-            type: object
-            additionalProperties: false
-            required:
-            - name
-            - from
-            properties:
-              name:
-                type: string
-              from:
-                type: string
-    references:
-    - pointer: exports/*/from
-      to: output

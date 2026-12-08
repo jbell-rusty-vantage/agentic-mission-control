@@ -74,9 +74,13 @@ _JOIN = {
                 "required": ["members", "threshold", "subjects"],
                 "additionalProperties": False,
                 "properties": {
-                    "members": _CEL_KEYS,
-                    "threshold": {"type": "integer"},
-                    "subjects": _STRINGS,
+                    "members": {**_CEL_KEYS, "minItems": 1, "uniqueItems": True},
+                    "threshold": _POSITIVE,
+                    "subjects": {
+                        "type": "array",
+                        "uniqueItems": True,
+                        "items": {"type": "string", "minLength": 1},
+                    },
                 },
             },
         },
@@ -172,8 +176,22 @@ _BASE: dict[str, Any] = {
             "type": "object",
             "required": ["name"],
             "additionalProperties": False,
+            "allOf": [
+                {
+                    "if": {"required": ["scope"]},
+                    "then": {"required": ["from"], "properties": {"from": {"const": "navigation"}}},
+                },
+                {
+                    "if": {"required": ["from"], "properties": {"from": {"const": "navigation"}}},
+                    "then": {
+                        "required": ["scope", "placement"],
+                        "properties": {"placement": {"const": "file"}},
+                    },
+                },
+            ],
             "properties": {
                 "name": _KEY,
+                "scope": {"const": "workflow_model"},
                 "from": {"type": "string"},
                 "from_any": _STRINGS,
                 "collect": _STRINGS,
@@ -199,6 +217,10 @@ _BASE: dict[str, Any] = {
             "properties": {
                 "name": _KEY,
                 "profile": _REF,
+                "content_type": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,63}:[a-z][a-z0-9_]{0,63}@[1-9][0-9]*$",
+                },
                 "form": {"enum": list(FORMS)},
                 "schema": _REF,
                 "media_type": {"type": "string", "pattern": MEDIA_TYPE_PATTERN},
@@ -260,6 +282,7 @@ FRAGMENT_PLACES = (
     "manifest",
     "workflow",
     "workflow_input",
+    "workflow_environment",
     "stage",
     "environment",
     "binding",
@@ -271,6 +294,7 @@ KIND_PLACE = "kind:"  # `kind:<kind>`: a stage of that kind
 PLACE_DEFS = {
     "workflow": ("workflow",),
     "workflow_input": ("workflow_input",),
+    "workflow_environment": ("environment",),
     "stage": ("stage",),
     "environment": ("environment", "stage_environment"),
     "binding": ("binding",),

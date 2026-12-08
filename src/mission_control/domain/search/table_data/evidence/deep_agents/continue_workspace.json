@@ -1,0 +1,37 @@
+{
+  "case_set": "tests/conformance/deep_agents/continue_workspace",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "continue_workspace",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "fresh_workspace",
+      "input_hash": "sha256:bf3f617ef44888822eb1f279c87545a294dfb92b1da90e8f950641dac71c3754",
+      "outcome": "passed"
+    },
+    {
+      "name": "snapshot_source",
+      "input_hash": "sha256:71bdc1c01b674f2a8003d03f0ae4169bf45ffc48536f824f53d3bdf63520ef2b",
+      "outcome": "passed"
+    },
+    {
+      "name": "restore_without_inputs",
+      "input_hash": "sha256:134179c7b31b1fc78b3d7ae2642d399bdc89ac6d54d466c6f48dbce3112928b2",
+      "outcome": "passed"
+    },
+    {
+      "name": "replacement_generation",
+      "input_hash": "sha256:134179c7b31b1fc78b3d7ae2642d399bdc89ac6d54d466c6f48dbce3112928b2",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "restored_files": 1,
+    "ordinary_inputs": 0,
+    "restore_attestations": 2,
+    "withheld_present_optional_model_calls": 0,
+    "stale_restore_model_calls": 0
+  },
+  "ran_at": "2026-12-08T00:06:42.802542+00:00"
+}

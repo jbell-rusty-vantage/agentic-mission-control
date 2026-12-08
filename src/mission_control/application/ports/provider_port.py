@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, Never, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Never, Protocol
 
 from mission_control.domain.context.composition_stand_in import Composition as Composition
 from mission_control.domain.engine.canonical_json import Hash
@@ -117,6 +118,10 @@ class KeepResult:
     point: PointHandle | None
 
 
+class TranscriptPages(Protocol):
+    def page(self, offset: int) -> str: ...
+
+
 class DriveContext(Protocol):
     repair: tuple[str, ...]
     repair_number: int
@@ -153,6 +158,10 @@ class ProviderPort(Protocol):
     async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery: ...
     async def collect(self, session: SessionRef) -> tuple[CollectedOutput, ...]: ...
 
+    async def workspace_snapshot(
+        self, session: SessionRef, *, pin_session: bool = False
+    ) -> tuple[Hash, int]: ...
+
     async def drive(
         self, session: SessionRef, spec: SessionSpec, ctx: DriveContext
     ) -> DriveResult: ...
@@ -178,6 +187,11 @@ class ProviderPort(Protocol):
 class BoundaryAddition:
     sender: str
     text: str
+    digest: str
+    files: tuple[tuple[str, str], ...]
+    received: str
+    sender_kind: Literal["agent", "person"]
+    kind: str
 
 
 @dataclass(frozen=True)
@@ -187,7 +201,7 @@ class BoundaryState:
 
 
 class Mailbox(Protocol):
-    async def at_boundary(self) -> BoundaryState: ...
+    async def at_boundary(self, boundary: str, known: list[str]) -> BoundaryState: ...
 
 
 class BudgetAccount(Protocol):
@@ -206,11 +220,13 @@ class KeeperAsk:
 
 
 class WindowKeeper(Protocol):
+    def observe(
+        self, first: bool, count: int, owed: Sequence[str], checklist: JsonValue
+    ) -> None: ...
+
     async def after_call(self, usage: Mapping[str, int]) -> KeeperAsk | None: ...
 
-    async def cut(self, messages: Sequence[Mapping[str, JsonValue]]) -> str: ...
-
-    async def summarize(self, messages: Sequence[Mapping[str, JsonValue]]) -> str: ...
+    async def cut(self, messages: Sequence[Mapping[str, JsonValue]]) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -218,9 +234,14 @@ class SubmitAnswer:
     outcome: Literal["recorded", "refused"]
     facts: Mapping[str, JsonValue]
     refusals: tuple[Refusal, ...]
+    checks: tuple[Mapping[str, JsonValue], ...] = ()
 
 
 class SubmitDesk(Protocol):
+    async def resolve_receipt(
+        self, source: str, revision: int, target: str
+    ) -> Mapping[str, JsonValue] | None: ...
+
     async def submit(
         self,
         call_id: str,
@@ -229,12 +250,18 @@ class SubmitDesk(Protocol):
         size: int,
         stated: Mapping[str, JsonValue],
         data: bytes,
+        *,
+        verified_form: str | None = None,
     ) -> SubmitAnswer: ...
     def owed(self) -> tuple[str, ...]: ...
 
 
 class SubagentRequests(Protocol):
-    async def spawn(self, caller: str, profile: str) -> bool: ...
+    def tool_slot(self, waiting: bool) -> AbstractAsyncContextManager[None]: ...
+
+    def scope(self, name: str, cfg: WorkerConfiguration) -> DriveContext: ...
+
+    async def invoke(self, actor: str, call: str, verb: str, args: Mapping[str, Any]) -> Any: ...
 
 
 class ReleaseRead(Protocol):

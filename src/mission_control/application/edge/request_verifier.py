@@ -39,6 +39,7 @@ class VerifiedClaims:
     issuer: str
     subject: str
     acting_for: tuple[str, str] | None  # the issuer and subject of the person an agent acts for
+    page_binding: str | None = None
 
 
 @dataclass(frozen=True)
@@ -127,7 +128,18 @@ class RequestVerifier:
             ):
                 return self._refuse(request_id, what, "acting_for")
             subject = person.id
+        if claims.page_binding is not None and (
+            claims.page_binding != presented.page_binding
+            or row.kind != "person"
+            or row.operations is None
+            or claims.acting_for is not None
+        ):
+            return self._refuse(request_id, what, "page_binding")
+        if presented.transport == "page" and (row.kind != "person" or claims.page_binding is None):
+            return self._refuse(request_id, what, "page_binding")
         authority = await self._authority.resolve(row, subject)
+        if presented.transport == "page" and presented.asserted is not None:
+            authority = {**authority, "passkey": str(presented.asserted), "act": request_id}
         return CallContext(
             tenant=row.tenant,
             application=row.application,

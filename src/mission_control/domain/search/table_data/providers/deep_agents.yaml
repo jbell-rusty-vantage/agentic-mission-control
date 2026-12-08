@@ -28,15 +28,19 @@ cells:
   open_reference:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
-    detail: "A tool of Mission Control answered in the work process."
+    proof_state: qualified
+    at: "2026-12-07"
+    suite: "tests/conformance/deep_agents/open_reference"
+    run: "evidence/deep_agents/open_reference.json"
+    detail: "The worker opens bounded pages using the opaque reference granted to its session and records the consumed revision."
   continue_workspace:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
-    detail: "Files cross as a neutral snapshot and code as a branch, across providers, by snapshot and restore; nothing of it is built at step 2."
+    proof_state: qualified
+    at: "2026-12-07"
+    suite: "tests/conformance/deep_agents/continue_workspace"
+    run: "evidence/deep_agents/continue_workspace.json"
+    detail: "Restores scoped snapshot files and verifies a fresh recipient generation before inference."
   return_structured:
     level: native
     stability: ga
@@ -57,9 +61,11 @@ cells:
   return_code_change:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
-    detail: "As a submission."
+    proof_state: qualified
+    at: "2026-12-07"
+    suite: "tests/conformance/deep_agents/return_code_change"
+    run: "evidence/deep_agents/return_code_change.json"
+    detail: "Applies a workspace patch to the granted immutable Git tree, verifies paths and records the resulting tree."
   submit_tool:
     level: native
     stability: ga

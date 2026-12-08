@@ -1,23 +1,19 @@
-"""`AGENT_STANDARD_OUTPUTS`: the stand-in for 13's contracts of the three standard outputs of an
-`agent` stage (03, section 2's stand-in rows; 7.3). Until 13 registers its own at build step 4, each
-is `text`, not required, with no media type, no schema, no facts and no checks; `max_bytes` none
-means
-the transfer profile's inline limit, which pass 9 gives (A4).
-"""
+"""Engine-owned optional output contracts for agent stages (chapter 13 §5.3)."""
 
 from __future__ import annotations
 
 from mission_control.domain.engine.compiler.compile_types import Address, ResolvedOutputContract
+from mission_control.domain.engine.compiler.manifest_types import Form
 
 
-def _placeholder(name: str) -> ResolvedOutputContract:
+def _standard(name: str, form: Form, media: str) -> ResolvedOutputContract:
     return ResolvedOutputContract(
         stage=Address(""),
         name=name,
         profile=None,
-        form="text",
+        form=form,
         schema=None,
-        media_type=None,
+        media_type=media,
         required=False,
         max_bytes=None,
         checks=(),
@@ -35,4 +31,8 @@ def _placeholder(name: str) -> ResolvedOutputContract:
     )
 
 
-AGENT_STANDARD_OUTPUTS = tuple(_placeholder(name) for name in ("notes", "trace", "answers"))
+AGENT_STANDARD_OUTPUTS = (
+    _standard("notes", "text", "text/markdown"),
+    _standard("trace", "structured", "application/json"),
+    _standard("answers", "collection", "application/json"),
+)

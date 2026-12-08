@@ -13,10 +13,13 @@ with workflow.unsafe.imports_passed_through():
     from mission_control.adapters.temporal.run_starter import build_search_attributes
     from mission_control.domain.engine.engine_errors import NotBuilt
     from mission_control.domain.engine.temporal_names import (
+        LEGACY_CALLBACK_WAIT,
         QUEUE_OF_KIND,
+        RUN_WORKFLOW,
         UNIT_WORKFLOW,
         build_labels,
         build_summary,
+        derive_scope_workflow_id,
         derive_unit_workflow_id,
         name_sibling_queue,
     )
@@ -26,9 +29,12 @@ with workflow.unsafe.imports_passed_through():
 async def _start(start: UnitStart, own_id: str, own_queue: str) -> None:
     unit = start.unit
     child_id = derive_unit_workflow_id(own_id, unit.address, unit.attempt)
+    kind = UNIT_WORKFLOW[start.kind]
+    if start.kind == "wait" and not workflow.patched("stable-callback-wait-type"):
+        kind = LEGACY_CALLBACK_WAIT
     try:
         await workflow.start_child_workflow(
-            UNIT_WORKFLOW[start.kind],
+            kind,
             args=[start, None],
             id=child_id,
             task_queue=name_sibling_queue(own_queue, QUEUE_OF_KIND[start.kind]),
@@ -48,6 +54,17 @@ async def _start(start: UnitStart, own_id: str, own_queue: str) -> None:
 
 
 async def execute_work(work: WorkList, own_id: str, own_queue: str) -> None:
+    for child in getattr(work, "scopes", ()):
+        identity = derive_scope_workflow_id(own_id.split("/scope/", 1)[0], child.prefix)
+        with suppress(WorkflowAlreadyStartedError):
+            await workflow.start_child_workflow(
+                RUN_WORKFLOW,
+                child,
+                id=identity,
+                task_queue=own_queue,
+                parent_close_policy=ParentClosePolicy.ABANDON,
+                id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
+            )
     for batch in batched(work.start, 100):
         await asyncio.gather(*(_start(start, own_id, own_queue) for start in batch))
     for unit in work.cancel:

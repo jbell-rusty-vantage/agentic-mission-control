@@ -72,6 +72,7 @@ class Submission:
     forecast_hash: Hash | None
     check_result: UUID
     workflow_id: WorkflowId
+    world: CompileWorld | None = None
 
 
 @dataclass(frozen=True)
@@ -225,6 +226,7 @@ class DraftCheck:
             Hash(row.forecast_hash) if row.forecast_hash else None,
             row.id,
             workflow_id,
+            world,
         )
 
     async def check(

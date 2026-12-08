@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:213ce33efa7d661d1d7b92c0fa793623d26846048e2724341bdeac1923d8288d`
+Release `dev` · Registry `sha256:1d63cd4d323f9abae7c632b48527ae332ddadaf8bcf460a8d19220f6436b78e1`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
@@ -18,8 +18,13 @@ These are agent-visible reads and authoring actions at publication. Use the curr
 | [`list_entries`](list_entries.json) | List the entries under an address of a run in position order, with excerpts, one page at a time. | `run_id` |
 | [`list_units`](list_units.json) | List a run's units in address order with status, wait reason, release result and seven times. | `run_id` |
 | [`open`](open.json) | Open one entry's body by its address, one slice at a time. | `run_id`, `address` |
+| [`read_output_body`](read_output_body.json) | Open up to 65,536 exact bytes of an authorized output revision. | `run_id`, `address`, `attempt`, `output`, `revision` |
+| [`read_output_revision`](read_output_revision.json) | Read the custody, checks and decision position of one exact output revision. | `run_id`, `address`, `attempt`, `output`, `revision` |
+| [`read_run_feed`](read_run_feed.json) | Read a scoped snapshot or resume ordered changes from its cursor. | `run_id` |
 | [`show_approval`](show_approval.json) | Show an approval's state, its short code and the link a person opens to answer it. | `approval_id` |
 | [`show_launch_plan`](show_launch_plan.json) | Show the launch plan of a sealed run, whole or by section. | `run_id` |
 | [`show_run`](show_run.json) | Show a run's status, result, unit counts by status and wait reason, and its last tick. | `run_id` |
 | [`start`](start.json) | Start a sealed run whose launch is approved; the reply says what let it through. | `run_id` |
 | [`submit`](submit.json) | Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer. | `manifest`, `workflow_id`, `lock_hash` |
+| [`compare_lines`](compare_lines.json) | Freeze or reopen two authorized lines at their accounting and output cutoffs. | `left`, `right` |
+| [`read_command`](read_command.json) | Read the receipt for one addressed command. | `run_id`, `sender`, `id` |

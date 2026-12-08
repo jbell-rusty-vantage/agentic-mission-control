@@ -63,7 +63,7 @@ class StepProjection:
                     status="running",
                     attempt=decision.attempt,
                     pending=True,
-                    holds_slot=True,
+                    holds_slot=u.kind in {"agent", "call"},
                     start_listed=False,
                     session_started=False,
                     last_mark_at=None,
@@ -89,11 +89,17 @@ class StepProjection:
             reason_detail=decision.reason_detail,
             pending=pending,
             holds_slot=pending
-            and u.kind == "agent"
+            and u.kind in {"agent", "call"}
             and decision.status in {"running", "paused", "waiting"},
         )
         for output in decision.accepted:
             self.heads[u.address, output.name] = AcceptedHeadView(
-                u.address, output.name, output.hash, output.size, output.media_type
+                u.address,
+                output.name,
+                output.hash,
+                output.size,
+                output.media_type,
+                output.revision_id,
+                output.revision,
             )
         self.declared.update(decision.facts)

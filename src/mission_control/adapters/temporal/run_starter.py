@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal
+from uuid import UUID
 
 from temporalio.client import Client
 from temporalio.common import (
@@ -19,9 +20,10 @@ from mission_control.domain.engine.temporal_names import (
     RUN_WORKFLOW,
     build_labels,
     derive_run_workflow_id,
+    derive_scope_workflow_id,
     name_task_queue,
 )
-from mission_control.domain.engine.unit_wire import RunInput
+from mission_control.domain.engine.unit_wire import Hint, RunInput
 
 
 def build_search_attributes(labels: Mapping[str, str]) -> TypedSearchAttributes:
@@ -37,6 +39,23 @@ class TemporalRunStarter:
     def __init__(self, connect: Callable[[], Awaitable[Client]], installation: str) -> None:
         self.connect = connect
         self.installation = installation
+
+    async def wake_command(self, application: str, run: UUID, scope: str) -> None:
+        workflow = derive_scope_workflow_id(
+            derive_run_workflow_id(self.installation, application, run), scope
+        )
+        try:
+            client = await self.connect()
+            await client.get_workflow_handle(workflow).signal("hint", Hint("command_accepted"))
+        except RPCError as exc:
+            # A concurrent tick can already have closed the workflow after the commit.
+            if exc.status == RPCStatusCode.NOT_FOUND:
+                return
+            if exc.status in (RPCStatusCode.UNAVAILABLE, RPCStatusCode.DEADLINE_EXCEEDED):
+                raise ServiceUnavailable("temporal") from exc
+            raise
+        except (ConnectionError, TimeoutError) as exc:
+            raise ServiceUnavailable("temporal") from exc
 
     async def start(self, run: RunInput) -> Literal["started", "already_started"]:
         try:

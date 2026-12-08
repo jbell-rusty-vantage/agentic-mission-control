@@ -1,10 +1,8 @@
 """The Socket.IO binder, served by the API process (01, 7.4, the binders; R-01-2, R-01-51).
 
-It calls the Operation dispatcher's `authenticate` when a connection opens, and no more: the one
-verifier stands in front of this surface too. A connection whose credential the verifier refuses
-is refused at connect: the client is given the refusal's code as the message and the envelope
-as the data of its `connect_error`. A subscription is opened by an operation like any other; what
-flows on a connection afterwards, and the re-check of the credential while it is open, are 18's.
+A person can subscribe to the same bounded page producer as the HTTP feed. Each
+socket has one outstanding page. An acknowledgement binds its cursor and generation.
+The next read rechecks the credential and current subtree grant.
 
 The credential is the `token` of the connection's `auth` object, or the `Authorization: Bearer`
 header of its first request. `request_id` in `auth` is the request id, as on the other surfaces:
@@ -15,7 +13,13 @@ The namespace is the default one, `/`, at the path `/socket.io` of the API proce
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import hmac
+from dataclasses import replace
+from http.cookies import SimpleCookie
 from typing import Any
+from uuid import uuid4
 
 import socketio
 from socketio.exceptions import ConnectionRefusedError as SocketConnectionRefused
@@ -35,10 +39,14 @@ WHAT = "connect"
 
 
 class SocketIoBinder:
-    def __init__(self, dispatcher: Dispatch) -> None:
+    def __init__(self, dispatcher: Dispatch, pages_origin: str | None = None) -> None:
+        self.pages_origin = pages_origin
         self.dispatcher = dispatcher
         self.server = socketio.AsyncServer(async_mode="asgi")
         self.server.on("connect", self.connect, namespace=NAMESPACE)
+        self.server.on("subscribe", self.subscribe, namespace=NAMESPACE)
+        self.server.on("disconnect", self.disconnect, namespace=NAMESPACE)
+        self.feeds: dict[str, asyncio.Task[None]] = {}
 
     async def connect(self, sid: str, environ: dict[str, Any], auth: Any = None) -> None:
         given = auth if isinstance(auth, dict) else {}
@@ -52,11 +60,92 @@ class SocketIoBinder:
             client_release=None,
             request_id=stated_request_id(request_id),
         )
+        if (
+            not presented.token
+            and self.pages_origin
+            and environ.get("HTTP_ORIGIN") == self.pages_origin
+        ):
+            cookies = SimpleCookie()
+            cookies.load(environ.get("HTTP_COOKIE", ""))
+            binding = cookies.get("mc_page")
+            credential = cookies.get("mc_person")
+            browser_token = given.get("page")
+            if (
+                credential
+                and binding
+                and isinstance(browser_token, str)
+                and hmac.compare_digest(binding.value, browser_token)
+            ):
+                presented = replace(
+                    presented,
+                    token=credential.value,
+                    page_binding=hashlib.sha256(binding.value.encode()).hexdigest(),
+                )
         request_id_used, call = await self.dispatcher.authenticate(presented, WHAT)
         if isinstance(call, Refusal):
             refused = envelope(DispatchResult(request_id_used, None, (call,)))
             raise SocketConnectionRefused(call.code, refused)  # the message, then the envelope
-        await self.server.save_session(sid, {"request_id": request_id_used}, namespace=NAMESPACE)
+        await self.server.save_session(
+            sid,
+            {
+                "request_id": request_id_used,
+                "credential": presented,
+                "person": call.actor_chain[-1].kind == "person",
+            },
+            namespace=NAMESPACE,
+        )
+
+    async def disconnect(self, sid: str, reason: str | None = None) -> None:
+        task = self.feeds.pop(sid, None)
+        if task and task is not asyncio.current_task():
+            task.cancel()
+
+    async def subscribe(self, sid: str, fields: Any) -> dict[str, str]:
+        session = await self.server.get_session(sid, namespace=NAMESPACE)
+        if not session["person"] or not isinstance(fields, dict):
+            return {"state": "unavailable"}
+        await self.disconnect(sid)
+        generation = uuid4().hex
+        self.feeds[sid] = asyncio.create_task(
+            self.deliver(sid, session["credential"], dict(fields), generation)
+        )
+        return {"state": "subscribed", "generation": generation}
+
+    async def deliver(
+        self, sid: str, credential: Presented, fields: dict[str, Any], generation: str
+    ) -> None:
+        try:
+            while True:
+                result = await self.dispatcher.dispatch(
+                    "read_run_feed",
+                    "read",
+                    replace(credential, request_id=uuid4().hex),
+                    fields,
+                    None,
+                )
+                page = getattr(result.reply, "receipt", {}) if not result.refusals else {}
+                if page.get("state") not in {"snapshot", "changes"}:
+                    await self.server.emit(
+                        "gap",
+                        {"generation": generation, "reason": page.get("state", "not_allowed")},
+                        to=sid,
+                    )
+                    return
+                if page["state"] == "snapshot" or page["items"]:
+                    ack = await self.server.call(
+                        page["state"], {"generation": generation, **page}, to=sid, timeout=30
+                    )
+                    if ack != {"generation": generation, "cursor": page["cursor"]}:
+                        await self.server.emit("resync", {"generation": generation}, to=sid)
+                        return
+                fields["cursor"] = page["cursor"]
+                if not page.get("more"):
+                    await asyncio.sleep(0.25)
+        except socketio.exceptions.TimeoutError:
+            await self.server.emit("resync", {"generation": generation}, to=sid)
+        finally:
+            if self.feeds.get(sid) is asyncio.current_task():
+                self.feeds.pop(sid, None)
 
     def wrap(self, app: ASGIApp) -> socketio.ASGIApp:
         """The API's app, with the namespace served beside it at `/socket.io`."""

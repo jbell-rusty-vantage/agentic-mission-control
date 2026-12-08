@@ -191,7 +191,7 @@ async def walk(connection, objects):
             api.PostgresLaunchGate(pool, compiler.registries),
             None,
             api.SystemClock(),
-            api.LaunchSettings("fixture", "http://fixture", "dev", "1.1.5", api.CURRENT_SCHEDULER),
+            api.LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", api.CURRENT_SCHEDULER),
         )
         entries = (
             *api.catalog_operations(catalog, str(table.version)),
@@ -433,5 +433,5 @@ if __name__ == "__main__":
     if not os.environ.get("DEV_POSTGRES_URL"):
         raise SystemExit("DEV_POSTGRES_URL must point to a disposable PostgreSQL cluster")
     with disposable_database(CONTRACT) as connection, TemporaryDirectory() as temporary:
-        install_from(connection, {}, CONTRACT / "generated", "1.1.5")
+        install_from(connection, {}, CONTRACT / "generated", "1.6.7")
         asyncio.run(walk(connection, Path(temporary)))

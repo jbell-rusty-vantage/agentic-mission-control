@@ -122,6 +122,10 @@ class ResolvedOutputContract:
     requires: Sequence[Mapping[str, object]]
     set_by: Mapping[str, Layer]
     standard: bool = False
+    content_type: str | None = field(default=None, metadata={"canonical_default": True})
+    array_valued_rows: bool = field(
+        default=False, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -358,6 +362,34 @@ class GraphStage:
     outputs: Sequence[ResolvedOutputContract]
     programs: Mapping[JsonPointer, CelProgram]
     children: Sequence[Address]
+    serves: Sequence[str] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
+
+
+@dataclass(frozen=True)
+class GraphPublication:
+    target: str
+    pin: str
+    effect: str
+    effect_hash: str
+    claims: str | None
+    changed_only: bool
+
+
+@dataclass(frozen=True)
+class GraphExport:
+    name: str
+    source: Address
+    output: str
+    form: Form
+    required: bool
+    after: tuple[Address, ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
+    publish: tuple[GraphPublication, ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -370,6 +402,9 @@ class GraphIR:
     fail_fast: bool
     ceilings: Mapping[str, int]
     hash: Hash
+    exports: Sequence[GraphExport] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)

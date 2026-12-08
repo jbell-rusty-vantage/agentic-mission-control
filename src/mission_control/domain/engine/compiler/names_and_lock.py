@@ -22,6 +22,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     CompileWorld,
     LockEntry,
 )
+from mission_control.domain.engine.compiler.export_targets import publications, route, target_name
 from mission_control.domain.engine.compiler.findings import DraftFinding, Edit, Remedy
 from mission_control.domain.engine.compiler.fragment_places import (
     find_matches,
@@ -29,7 +30,12 @@ from mission_control.domain.engine.compiler.fragment_places import (
     match_pattern,
 )
 from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref, drop_version
+from mission_control.domain.engine.compiler.manifest_types import (
+    JsonPointer,
+    Ref,
+    content_type_ref,
+    drop_version,
+)
 from mission_control.domain.engine.compiler.supply_links import linked_refs
 
 
@@ -61,6 +67,13 @@ def collect_named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
                     named.append((value, at))
         for output in decl.outputs:
             base = stage.where if expanded else join(stage.where, "outputs", output.name)
+            if output.content_type is not None:
+                named.append(
+                    (
+                        content_type_ref(output.content_type),
+                        base if expanded else join(base, "content_type"),
+                    )
+                )
             if output.profile is not None:
                 named.append((output.profile, base if expanded else join(base, "profile")))
             if output.schema is not None:
@@ -68,6 +81,13 @@ def collect_named_refs(state: Compilation) -> list[tuple[Ref, JsonPointer]]:
             for i, check in enumerate(output.checks or ()):
                 named.append((check.use, base if expanded else join(base, "checks", i, "use")))
     named.extend(linked_refs(state))
+    if state.manifest:
+        for row, target in publications(state.manifest.workflow.owned):
+            grant = route(state.world, target_name(target))
+            if "effect" in grant:
+                named.append(
+                    (Ref(grant["effect"]), join("/workflow/exports", row["name"], "publish"))
+                )
     named += collect_fragment_names(state)
     named.sort(key=lambda pair: state.order(pair[1]))
     return named

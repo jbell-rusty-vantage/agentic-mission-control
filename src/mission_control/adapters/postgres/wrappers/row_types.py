@@ -20,9 +20,11 @@ __all__ = [
     "LaunchViewRow",
     "ListCatalogItemsRow",
     "LockByHashRow",
+    "OutputRevisionAtRow",
     "ProviderCheckpointGetRow",
     "ProviderCheckpointListRow",
     "ProviderCheckpointWritesRow",
+    "ReadTaskRoundRow",
     "RunJournalRowsRow",
     "RunOverviewRow",
     "RunProjectionRow",
@@ -71,6 +73,8 @@ class AttemptOutputsRow:
     size: int | None
     media_type: str | None
     facts: JsonValue | None
+    revision_id: str | None
+    revision: int
 
 
 @dataclass(frozen=True)
@@ -244,6 +248,22 @@ class LockByHashRow:
 
 
 @dataclass(frozen=True)
+class OutputRevisionAtRow:
+    """A row of reads/output_revision_at.sql."""
+
+    revision_id: UUID
+    output: str
+    revision: int
+    hash: str
+    size: int
+    media_type: str
+    contract_hash: str
+    checks: JsonValue
+    submission_position: int | None
+    acceptance_position: int | None
+
+
+@dataclass(frozen=True)
 class ProviderCheckpointGetRow:
     """A row of reads/provider_checkpoint_get.sql."""
 
@@ -298,6 +318,14 @@ class ProviderCheckpointWritesRow:
     value: bytes | None
     value_hash: str | None
     value_type: str
+
+
+@dataclass(frozen=True)
+class ReadTaskRoundRow:
+    """A row of reads/read_task_round.sql."""
+
+    packet: JsonValue | None
+    packet_hash: str | None
 
 
 @dataclass(frozen=True)
@@ -385,6 +413,10 @@ class RunUnitsRow:
     first_model_call_at: datetime | None
     settled_at: datetime | None
     decided_at: datetime | None
+    definition_address: str
+    parent_address: str
+    owner_scope: str
+    product_hash: str | None
 
 
 @dataclass(frozen=True)
@@ -518,10 +550,13 @@ class UnitEntriesRow:
 class UnitGateRow:
     """A row of reads/unit_gate.sql."""
 
-    run_status: str
+    run_status: str | None
     unit_status: str
     current: bool | None
     settled: bool | None
+    workspace_held: bool | None
+    budget_exhausted: bool | None
+    budget_snapshot: str | None
 
 
 @dataclass(frozen=True)

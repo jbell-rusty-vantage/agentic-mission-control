@@ -15,6 +15,7 @@ DECLARE
   v_a mission_control.approval%ROWTYPE;
   v_effective text;
   v_changed integer;
+  v_parent mission_control.launch_decision%ROWTYPE;
 BEGIN
   -- Guard 1.
   IF p_decision_id IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL
@@ -39,6 +40,28 @@ BEGIN
   IF v_status = 'ended' THEN
     RAISE EXCEPTION USING ERRCODE = 'MC400', MESSAGE = 'RUN_NOT_PENDING',
       DETAIL = json_build_object('reason', 'ended', 'run_id', p_run_id, 'run_result', v_result)::text;
+  END IF;
+  -- Only the atomic covered reservation can authorize a child without a new person decision.
+  SELECT d.* INTO v_parent FROM mission_control.stage_call s JOIN mission_control.launch_decision d
+    ON d.id=s.parent_decision_id AND d.run_id=s.run_id
+    WHERE s.callee_run_id=p_run_id AND s.run_id=p_subject_id AND NOT s.cancel_requested;
+  IF FOUND THEN
+    IF EXISTS(SELECT FROM effective_run_configuration c WHERE c.run_id=p_run_id
+      AND jsonb_path_exists(c.graph::jsonb,'$.exports[*].publish[*]')) THEN
+      RAISE EXCEPTION USING ERRCODE='MC400', MESSAGE='APPROVAL_REQUIRED',
+        DETAIL=json_build_object('reason','no_approval','configuration_hash',v_hash)::text;
+    END IF;
+    INSERT INTO mission_control.launch_decision(id,tenant_id,run_id,kind,configuration_hash,
+      approval_id,parent_run_id,sponsor_id,request_id) VALUES(p_decision_id,mission_control.current_tenant(),
+      p_run_id,'covered',v_hash,v_parent.approval_id,v_parent.run_id,v_parent.sponsor_id,p_request_id);
+    INSERT INTO mission_control.principal(id,tenant_id,kind,issuer,issuer_subject,written_by,created_at)
+      VALUES(p_run_id,mission_control.current_tenant(),'run','mission-control/run',p_run_id::text,'start_run',now());
+    PERFORM mission_control.write_audit_row(p_audit_id,'start',p_request_id,p_subject_id,p_actor_chain,
+      p_authority,p_decision_id,NULL,NULL,'started',jsonb_build_object('run_id',p_run_id),NULL);
+    PERFORM mission_control.append_event(p_run_id,'','launch.decided','',0,jsonb_build_object(
+      'approval',v_parent.approval_id,'launch_decision',p_decision_id,'parent_decision',v_parent.id));
+    RETURN QUERY SELECT false,p_decision_id,'covered'::text,v_parent.sponsor_id;
+    RETURN;
   END IF;
   -- Guard 4 is the offer's, from build step 13.
   -- Guard 5: the decision order of A5 step 3 d. At build step 2 only `person` can pass.

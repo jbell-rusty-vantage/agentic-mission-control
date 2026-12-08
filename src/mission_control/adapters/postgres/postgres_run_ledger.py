@@ -16,6 +16,7 @@ from mission_control.application.engine.run_ledger import loaded_state
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.application.ports.run_ledger_port import AppliedWork, LedgerRefusal, TickRecord
 from mission_control.domain.engine.canonical_json import Hash, encode_value, hash_canonical
+from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.decisions import Step
 from mission_control.domain.engine.scheduler.slots import decision_argument
 from mission_control.domain.engine.scheduler.state import (
@@ -26,7 +27,7 @@ from mission_control.domain.engine.scheduler.state import (
     SealedValues,
     SettlementClass,
 )
-from mission_control.domain.engine.sealed_plan import InputRef, SealedPlan
+from mission_control.domain.engine.sealed_plan import InputRef, SealedPlan, WorkspaceSource
 from mission_control.domain.engine.unit_wire import SealedPlanRow, UnitGate, UnitRef
 from mission_control.domain.surface.edge_types import JsonValue, TenantId
 
@@ -45,6 +46,42 @@ async def _guarded[T](call: Awaitable[T]) -> T:
 
 
 class PostgresRunLedger(PostgresRunReads):
+    async def claim_commands(
+        self, unit: UnitRef, session: int, token: UUID, driver: tuple[int, int], known: list[str]
+    ) -> JsonValue:
+        return cast(
+            JsonValue,
+            await functions.claim_commands(
+                self.pool,
+                _scope(unit),
+                unit.run_id,
+                unit.address,
+                unit.attempt,
+                session,
+                token,
+                *driver,
+                known,
+            ),
+        )
+
+    async def mark_command_applied(
+        self, unit: UnitRef, session: int, received: int, token: UUID, boundary: str
+    ) -> JsonValue:
+        return cast(
+            JsonValue,
+            await functions.mark_command_applied(
+                self.pool,
+                _scope(unit),
+                unit.run_id,
+                unit.address,
+                unit.attempt,
+                session,
+                received,
+                token,
+                boundary,
+            ),
+        )
+
     async def tick_reply(self, scope: LaunchScope, tick_id: UUID) -> AppliedWork | None:
         rows = await reads.tick_reply(self.pool, _scope(scope), tick_id)
         if not rows:
@@ -56,6 +93,18 @@ class PostgresRunLedger(PostgresRunReads):
 
     async def read_capacity(self) -> Mapping[QueueClass, int]:
         return cast(Mapping[QueueClass, int], await functions.read_capacity(self.pool))
+
+    async def workspace_snapshot(
+        self, scope: LaunchScope, run_id: UUID, address: Address, attempt: int
+    ) -> WorkspaceSource | None:
+        row = await functions.read_workspace_snapshot(
+            self.pool, _scope(scope), run_id, address, attempt
+        )
+        if not isinstance(row, dict):
+            return None
+        return WorkspaceSource(
+            address, attempt, int(str(row["session"])), Hash(str(row["snapshot_hash"]))
+        )
 
     async def sealed_values(
         self, scope: LaunchScope, run_id: UUID
@@ -150,8 +199,26 @@ class PostgresRunLedger(PostgresRunReads):
         )
 
     async def record_unit_condition(
-        self, unit: UnitRef, session: int, wait_id: str, condition: ConditionKind
+        self,
+        unit: UnitRef,
+        session: int,
+        wait_id: str,
+        condition: ConditionKind,
+        workspace_hash: str | None = None,
     ) -> bool:
+        if workspace_hash is not None:
+            return await _guarded(
+                functions.park_budget_unit(
+                    self.pool,
+                    _scope(unit),
+                    unit.run_id,
+                    unit.address,
+                    unit.attempt,
+                    session,
+                    wait_id,
+                    workspace_hash,
+                )
+            )
         return await _guarded(
             functions.record_unit_condition(
                 self.pool,

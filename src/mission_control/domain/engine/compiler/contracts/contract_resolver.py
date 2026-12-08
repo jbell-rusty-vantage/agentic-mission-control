@@ -53,6 +53,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
     Ref,
     StageDecl,
     WorkflowInput,
+    content_type_ref,
     drop_version,
     read_key,
 )
@@ -145,7 +146,9 @@ def _judge_placements(
         binary_state = classify_cell(cells, "receive_binary")
         if _worst(file_state, binary_state) != file_state:
             file_cell, file_state = "receive_binary", binary_state
-    fits = promise.form in ("text", "structured") and promise.max_bytes <= inline_limit
+    fits = (
+        promise.form in ("text", "structured") or (promise.standard and promise.name == "answers")
+    ) and promise.max_bytes <= inline_limit
     state: dict[str, CellState] = {
         "inline": "usable" if fits else "does_not_fit",
         "file": file_state,
@@ -221,6 +224,40 @@ class ContractResolver:
         (A4), then A4's steps 1 to 4; None with the findings when anything refused or is open."""
         if output.profile is not None and output.profile not in items:
             return None, []  # refused in pass 7: the output is not whole
+        profile = items.get(output.profile) if output.profile else None
+        if output.content_type:
+            card = items.get(content_type_ref(output.content_type))
+            if card is None:
+                return None, []
+            profiles = card.body.get("contractProfiles")
+            if (
+                card.body.get("key") != output.content_type
+                or profile is None
+                or not isinstance(profiles, list)
+                or profile.ref not in profiles
+                or not isinstance(card.body.get("requiredFacets"), list)
+            ):
+                return None, [
+                    make_draft(
+                        "CONTENT_TYPE_INVALID",
+                        "contract_profile",
+                        join(base, "content_type"),
+                        "This card does not admit the selected contract profile.",
+                        "A domain output needs a compatible pinned card.",
+                        "Select a profile listed by the mirrored content type.",
+                    )
+                ]
+        elif profile is not None and profile.body.get("candidate_registration"):
+            return None, [
+                make_draft(
+                    "CONTENT_TYPE_INVALID",
+                    "key",
+                    join(base, "content_type"),
+                    "Candidate registration requires a typed output.",
+                    "The registration needs its domain submission contract.",
+                    "Name the content type served by this output.",
+                )
+            ]
         layered = _layer_fields(output, transfer, items)
         found = self._loosened(output, layered.given, items, base)
         found += _open_items(output, layered, base)  # step 1
@@ -235,9 +272,14 @@ class ContractResolver:
         if missing:
             return None, found
         facts = _facts(layered.value("facts"))
-        if schema is not None:  # step 4
-            found += _check_facts(facts, schema, base, layered.read_field("facts"))
         form = layered.value("form")
+        if schema is not None:  # step 4
+            # A conflicting form is already refused. Validate facts against the promised form.
+            promised_form = layered.given.get("form", form)
+            fact_schema = replace(
+                schema, document=_value_schema(schema.document, promised_form == "collection")
+            )
+            found += _check_facts(facts, fact_schema, base, layered.read_field("facts"))
         if found or form is None:
             return None, found
         media_type = layered.value("media_type")
@@ -249,8 +291,14 @@ class ContractResolver:
                 stage=address,
                 name=output.name,
                 profile=output.profile,
+                content_type=output.content_type,
                 form=cast(Form, form),
                 schema=schema,
+                array_valued_rows=(
+                    form == "collection"
+                    and schema is not None
+                    and schema.document.get("type") == "array"
+                ),
                 media_type=media_type if isinstance(media_type, str) else None,
                 required=bool(layered.value("required")),
                 max_bytes=max_bytes if isinstance(max_bytes, int) else None,
@@ -410,7 +458,7 @@ class ContractResolver:
         head = f"Stage `{read_key(need.consumer)}` binds `{source}`."
         both = "Change the producer's output contract, or the consumer's need."
         if need.select is not None:
-            document = promise.schema.document if promise.schema is not None else None
+            document = promise_value_schema(promise)
             if document is None or not allows_pointer(document, need.select):
                 what = f"{head} The pointer `{need.select}` cannot exist in its schema."
                 why = f"`{source}` promises the schema `{_schema_ref(promise)}`."
@@ -419,7 +467,7 @@ class ContractResolver:
             promise = narrow_promise(promise, need.select)
         row = promise.form == "collection"
         for name in need.fields:
-            document = promise.schema.document if promise.schema is not None else None
+            document = promise_value_schema(promise)
             if document is None or not emits_field(document, name, row=row):
                 emits = ", ".join(list_properties(document)) if document is not None else "no field"
                 what = f"{head} Its schema cannot emit the field `{name}`."
@@ -472,6 +520,14 @@ class ContractResolver:
         if placement is not None and placement not in states.workable:
             found.append(self._refuse_placement(promise, need, consumer, cells, placement, states))
             return EdgeResult(None, states.workable, tuple(found))
+        if placement is None and promise.standard and promise.name in {"notes", "trace"}:
+            if "reference" not in states.workable:
+                return EdgeResult(
+                    None,
+                    states.workable,
+                    (self._refuse_placement(promise, need, consumer, cells, "reference", states),),
+                )
+            placement = "reference"
         planned = placement if placement is not None else next(iter(states.workable), None)
         if planned is None:
             found.append(self._refuse_every_placement(promise, need, consumer, cells, states))
@@ -660,11 +716,30 @@ def _schema_ref(promise: ResolvedOutputContract) -> str:
     return str(promise.schema.ref) if promise.schema is not None else "none"
 
 
+def _value_schema(document: Mapping[str, object], rows: bool) -> Mapping[str, object]:
+    if not rows:
+        return document
+    wrapped: dict[str, object] = {"type": "array", "items": document}
+    if "$defs" in document:
+        wrapped["$defs"] = document["$defs"]
+    return wrapped
+
+
+def promise_value_schema(promise: ResolvedOutputContract) -> Mapping[str, object] | None:
+    if promise.schema is None:
+        return None
+    document = promise.schema.document
+    rows = promise.form == "collection" and (
+        promise.array_valued_rows or document.get("type") != "array"
+    )
+    return _value_schema(document, rows)
+
+
 def narrow_promise(promise: ResolvedOutputContract, pointer: str) -> ResolvedOutputContract:
     """The promise narrowed to the schema at a `select` pointer: `structured` when that is an
     object or an array, else `text`; the whole output's size; no facts (5.6)."""
     assert promise.schema is not None
-    node = find_schema_at(promise.schema.document, pointer) or {}
+    node = find_schema_at(promise_value_schema(promise) or {}, pointer) or {}
     kind = node.get("type")
     kinds = kind if isinstance(kind, list) else [kind]
     structured = (
@@ -675,7 +750,13 @@ def narrow_promise(promise: ResolvedOutputContract, pointer: str) -> ResolvedOut
     if isinstance(defs, Mapping):
         narrowed["$defs"] = defs
     schema = Schema(promise.schema.ref, promise.schema.hash, narrowed)
-    return replace(promise, form="structured" if structured else "text", schema=schema, facts=())
+    return replace(
+        promise,
+        form="structured" if structured else "text",
+        schema=schema,
+        facts=(),
+        array_valued_rows=False,
+    )
 
 
 def _value_missing(where: str, what: str) -> DraftFinding:

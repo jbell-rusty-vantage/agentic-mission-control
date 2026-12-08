@@ -1,7 +1,13 @@
 """Report the free agent slots from actual running drive activities."""
 
 import asyncio
-from collections.abc import Callable
+import logging
+import os
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from time import monotonic_ns
 from typing import Any
 
 from temporalio import activity
@@ -9,13 +15,102 @@ from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, 
 
 from mission_control.application.ports.run_ledger_port import RunLedgerPort
 
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class DrivePermit:
+    workflow: str
+    held: bool = False
+    waits: int = 0
+    other_tools: int = 0
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
 
 class RunningActivities(Interceptor):
-    def __init__(self) -> None:
+    def __init__(self, agent_slots: int) -> None:
+        self._slots = asyncio.Semaphore(agent_slots)
         self._count = 0
+        self._current: ContextVar[DrivePermit | None] = ContextVar("drive_permit", default=None)
 
     def count_running(self) -> int:
         return self._count
+
+    async def _acquire(self, permit: DrivePermit) -> None:
+        heartbeat = asyncio.create_task(self._heartbeat_waiter()) if self._slots.locked() else None
+        try:
+            await self._slots.acquire()
+            permit.held = True
+            self._count += 1
+            self._observe(permit, "acquired")
+        finally:
+            if heartbeat is not None:
+                heartbeat.cancel()
+                await asyncio.gather(heartbeat, return_exceptions=True)
+
+    def _release(self, permit: DrivePermit) -> None:
+        if permit.held:
+            permit.held = False
+            self._count -= 1
+            self._slots.release()
+            self._observe(permit, "released")
+
+    def _observe(self, permit: DrivePermit, transition: str) -> None:
+        if permit.workflow:
+            log.info(
+                "drive_slot workflow=%s state=%s active=%d clock_ns=%d",
+                permit.workflow,
+                transition,
+                self._count,
+                monotonic_ns(),
+            )
+
+    @asynccontextmanager
+    async def drive_slot(self, workflow: str = "") -> AsyncIterator[None]:
+        """Keep a queued drive cancellable and preserve its checkpoint until a slot opens."""
+        permit = DrivePermit(workflow)
+        token = self._current.set(permit)
+        try:
+            await self._acquire(permit)
+            yield
+        finally:
+            self._release(permit)
+            self._current.reset(token)
+
+    @asynccontextmanager
+    async def tool_slot(self, waiting: bool) -> AsyncIterator[None]:
+        """Park a parent when only child wait calls remain in its concurrent tool batch."""
+        permit = self._current.get()
+        if permit is None:
+            yield
+            return
+        async with permit.lock:
+            if waiting:
+                permit.waits += 1
+                if not permit.other_tools:
+                    self._release(permit)
+            else:
+                if not permit.held:
+                    await self._acquire(permit)
+                permit.other_tools += 1
+        try:
+            yield
+        finally:
+            async with permit.lock:
+                if waiting:
+                    permit.waits -= 1
+                else:
+                    permit.other_tools -= 1
+                if permit.waits and not permit.other_tools:
+                    self._release(permit)
+                elif not permit.held:
+                    await self._acquire(permit)
+
+    async def _heartbeat_waiter(self) -> None:
+        details = tuple(activity.info().heartbeat_details)
+        while True:
+            activity.heartbeat(*details)
+            await asyncio.sleep(5)
 
     def intercept_activity(
         self,
@@ -25,13 +120,22 @@ class RunningActivities(Interceptor):
 
         class CountDrives(ActivityInboundInterceptor):
             async def execute_activity(self, input: ExecuteActivityInput) -> Any:  # noqa: A002
-                if activity.info().activity_type != "drive_session":
+                info = activity.info()
+                if info.activity_type not in ("drive_session", "mc.drive_child_exchange.v1"):
                     return await self.next.execute_activity(input)
-                counter._count += 1
-                try:
-                    return await self.next.execute_activity(input)
-                finally:
-                    counter._count -= 1
+                async with counter.drive_slot(info.workflow_id or ""):
+                    start = monotonic_ns()
+                    try:
+                        return await self.next.execute_activity(input)
+                    finally:
+                        log.info(
+                            "drive_interval pid=%d start_ns=%d end_ns=%d workflow=%s activity=%s",
+                            os.getpid(),
+                            start,
+                            monotonic_ns(),
+                            info.workflow_id,
+                            info.activity_id,
+                        )
 
         return CountDrives(next)
 

@@ -2,9 +2,11 @@
 
 from contextvars import ContextVar
 from dataclasses import dataclass
+from typing import Any
 
 from langgraph.runtime import RunControl
 
+from mission_control.adapters.local.workspace_notebook import WorkspaceNotebook
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.provider_port import DriveContext, SessionSpec
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration
@@ -19,8 +21,13 @@ class RunContext:
     control: RunControl
     cfg: WorkerConfiguration
     first_input: bool = False
+    delivery_checked: bool = False
+    workspace_generation: str | None = None
+    notebook_epoch: int | None = None
+    notebook: WorkspaceNotebook | None = None
     end: SessionEnd = "complete"
-    window: dict[str, str] | None = None
+    disposition_turn: str | None = None
+    window: dict[str, Any] | None = None
 
 
 CURRENT_RUN: ContextVar[RunContext] = ContextVar("mission_control_drive")

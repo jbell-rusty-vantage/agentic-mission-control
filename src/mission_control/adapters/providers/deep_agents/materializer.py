@@ -8,6 +8,7 @@ from typing import cast
 from deepagents import FilesystemMiddleware, create_deep_agent
 from deepagents.backends import StateBackend
 from langchain.agents.middleware import AgentMiddleware
+from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from pydantic import BaseModel
 
@@ -24,6 +25,7 @@ from mission_control.application.ports.remote_server_port import RemoteToolCalle
 from mission_control.domain.agents.agent_configuration import (
     EffectiveAgentConfig,
     WorkerConfiguration,
+    child_configuration,
 )
 from mission_control.domain.agents.provider_features import PROVIDER_FEATURES
 from mission_control.domain.catalog.catalog_items import parse_ref
@@ -32,7 +34,10 @@ from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import CheckpointStore, thread_id
+from .child_graph import build_child
+from .child_tools import parent_tools
 from .graph_surface import check_stack
+from .input_receipts import reference_tool
 from .kernel.budget_middleware import BudgetMiddleware
 from .kernel.command_boundary import CommandBoundaryMiddleware
 from .kernel.keeper_slot import KeeperSlotMiddleware
@@ -44,6 +49,7 @@ from .mcp_tools import mcp_tools
 from .model_factory import ModelCache, model_factory
 from .script_hold import ScriptHoldMiddleware
 from .scripted_model import ScriptedChatModel
+from .transcript_tool import transcript_tool
 
 REFERENCE = Path(__file__).with_name("reference")
 KERNEL_ORDER = (
@@ -136,18 +142,41 @@ def materialize(
         unit.attempt,
         session,
     )
+    children = {}
+    if isinstance(cfg, EffectiveAgentConfig):
+        for profile in cfg.roster:
+            child_cfg = child_configuration(cfg, profile)
+            native = build_child(child_cfg, model, profile, TenantId(unit.tenant), caller)
+            children[profile.name] = (child_cfg, native)
+    broker_tools = parent_tools() if children else []
     graph = create_deep_agent(
         model=model,
         system_prompt=comp.standing,
         middleware=middlewares,
         skills=["/skills/"] if skills else None,
-        tools=remote_tools,
-        subagents=None,
+        tools=[
+            *remote_tools,
+            *broker_tools,
+            *([reference_tool()] if "open_reference" in comp.tools else []),
+            *([transcript_tool()] if "read_source_transcript" in comp.tools else []),
+        ],
+        subagents=[
+            {
+                "name": p.name,
+                "description": p.description or p.name,
+                "runnable": children[p.name][1],
+            }
+            for p in cfg.roster
+        ]
+        if isinstance(cfg, EffectiveAgentConfig) and cfg.roster
+        else None,
         backend=backend,
         checkpointer=saver,
         name=unit.address,
     )
+    graph.__dict__["mc_children"] = children
     graph.__dict__["mc_model"] = model
+    graph.__dict__["mc_verified_delivery"] = comp.verified_delivery
     tools = cast(ToolNode, graph.builder.nodes["tools"].runnable).tools_by_name
     # The node registers execute for dispatch. The filesystem wrapper gates it on the backend.
     unavailable, _, _ = filesystem._unsupported_tools_and_execution_state(set(tools))
@@ -157,8 +186,16 @@ def materialize(
         n
         for name in expected_tools
         for n in (
-            ["submit_output", *feature_tools, *(t.name for t in remote_tools), *comp.tools]
+            [
+                "submit_output",
+                *feature_tools,
+                *(t.name for t in remote_tools),
+                *(t.name for t in broker_tools),
+                *comp.tools,
+            ]
             if name == "<mission_control>"
+            else [name, "task"]
+            if name == "grep" and children
             else [name]
         )
     ]:
@@ -180,6 +217,8 @@ def materialize(
                 *(feature.name for feature in features),
             ]
             if name == "<mission_control>"
+            else ["FilesystemMiddleware", "SubAgentMiddleware"]
+            if name == "FilesystemMiddleware" and children
             else ["SummarizationMiddleware"]
             if name == "<window_keeper>"
             else (["SkillsMiddleware"] if skills else [])
@@ -219,6 +258,17 @@ def materialize(
     ref = SessionRef(
         unit, session, {"thread_id": thread_id(unit.run_id, unit.address, unit.attempt, session)}
     )
+    session_graph: object = graph
+    if isinstance(cfg, EffectiveAgentConfig) and cfg.session_graph == "subgraph":
+        # An ordinary LangGraph task owns the child namespace. Its unchanged task ID
+        # resumes the child's retained checkpoint on a different destination thread.
+        enclosed = StateGraph(graph.builder.state_schema)
+        enclosed.add_node("agent", graph)
+        enclosed.add_edge(START, "agent")
+        enclosed.add_edge("agent", END)
+        session_graph = enclosed.compile(checkpointer=saver, name=unit.address)
+        for key in ("mc_children", "mc_model", "mc_verified_delivery"):
+            vars(session_graph)[key] = vars(graph)[key]
     return SessionSpec(
         pin,
         unit,
@@ -232,5 +282,5 @@ def materialize(
         comp.offload_size,
         None,
         placements,
-        graph,
+        session_graph,
     )

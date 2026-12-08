@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from contextvars import ContextVar
 from typing import Any, Literal
 
 from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackManagerForLLMRun
@@ -35,9 +36,20 @@ class ScriptCall(ScriptField):
     args: dict[str, Any]
 
 
+CURRENT_REPLY: ContextVar[int | None] = ContextVar("mc_scripted_reply", default=None)
+
+
 class Hold(ScriptField):
     name: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
-    at: Literal["before_model", "after_model", "before_tool", "after_tool", "after_run"]
+    at: Literal[
+        "before_model",
+        "after_model",
+        "before_tool",
+        "after_tool",
+        "after_run",
+        "after_window_entry",
+        "before_window_commit",
+    ]
     tool: str | None = None
 
 
@@ -72,6 +84,7 @@ class Reply(ScriptField):
 
 class Script(ScriptField):
     replies: list[Reply]
+    summaries: dict[str, str] = Field(default_factory=dict)
     when_exhausted: Literal["fail", "repeat_last", "stop"] = "fail"
 
 
@@ -116,7 +129,7 @@ class ScriptedChatModel(BaseChatModel):
         return self.bind(tools=tools, **kwargs)
 
     def reply(self, messages: Sequence[BaseMessage]) -> tuple[int, Reply]:
-        number = 1 + sum(isinstance(m, AIMessage) for m in messages)
+        number = CURRENT_REPLY.get() or 1 + sum(isinstance(m, AIMessage) for m in messages)
         return number, self.reply_at(number)
 
     def reply_at(self, number: int) -> Reply:

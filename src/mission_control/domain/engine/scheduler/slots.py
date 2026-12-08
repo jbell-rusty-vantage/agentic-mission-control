@@ -4,10 +4,12 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from mission_control.domain.engine.canonical_json import encode_value, write_canonical
-from mission_control.domain.engine.compiler.compile_types import GraphIR
+from mission_control.domain.engine.compiler.compile_types import Address, GraphIR
 
 from .decisions import Admit, Decide, DecidedView, Decision
 from .state import SealedValues, TickInputs, UnitView, WaitReason
+
+_ROOT_ADDRESS = Address("")
 
 
 def decision_argument(
@@ -37,6 +39,8 @@ def grant_slots(
     *,
     max_argument_bytes: int,
     has_decisions: bool = True,
+    dynamic: bool = False,
+    owner_scope: Address = _ROOT_ADDRESS,
 ) -> tuple[tuple[Admit | Decide, ...], bool]:
     if size > max_argument_bytes:
         return (), True
@@ -44,7 +48,7 @@ def grant_slots(
     # The UTC rendering has a fixed width, including its two JSON quotes.
     wake_bytes = len(write_canonical(encode_value(inp.now))) - len(b"null")
     slots = sum(u.holds_slot for u in view.units.values())
-    pending = sum(u.pending for u in view.units.values())
+    pending = sum(u.pending for u in view.units.values() if not dynamic or u.scope == owner_scope)
     free = inp.free_slots.get("agent", 0) - sum(
         u.kind == "agent" and u.status == "running" and u.pending and not u.session_started
         for u in view.units.values()
@@ -56,13 +60,43 @@ def grant_slots(
         ordered.sort(key=lambda u: order[u.stage])
     decisions: list[Admit | Decide] = []
     admitted = 0
+    branch_slots: dict[str, set[str]] = {}
+
+    def branches(address: str) -> list[tuple[str, str]]:
+        parts = address.split("/")
+        return [
+            ("/".join(parts[:i]), part) for i, part in enumerate(parts) if part.startswith("item:")
+        ]
+
+    if dynamic:
+        for running in view.units.values():
+            if running.holds_slot:
+                for container, member in branches(running.address):
+                    branch_slots.setdefault(container, set()).add(member)
     for unit in ordered:
         reason: WaitReason | None = None
+        agent = not dynamic or unit.kind == "agent"
+        charged = agent or unit.kind == "call"
+        controlling = next(
+            (
+                container
+                for container, member in branches(unit.address)
+                if dynamic
+                and agent
+                and member not in branch_slots.get(container, ())
+                and (limit := ir.stages[Address(container)].kind_fields.get("max_concurrency"))
+                is not None
+                and len(branch_slots.get(container, ())) >= int(str(limit))
+            ),
+            None,
+        )
         if pending >= inp.sealed.scope_width:
             reason, detail = "pending_guard", str(inp.sealed.scope_width)
-        elif cap is not None and slots >= cap:
+        elif controlling is not None:
+            reason, detail = "declared_cap", controlling + ".max_concurrency"
+        elif charged and cap is not None and slots >= cap:
             reason, detail = "declared_cap", "max_sessions"
-        elif free <= 0:
+        elif agent and free <= 0:
             reason, detail = "worker_capacity", "agent"
         decision: Admit | Decide
         if reason is not None:
@@ -88,7 +122,10 @@ def grant_slots(
             if admitted == inp.sealed.admission_batch:
                 return tuple(decisions), True
             decision = Admit(
-                unit.address, unit.attempt + 1, ir.stages[unit.stage].attempts, "agent"
+                unit.address,
+                unit.attempt + 1,
+                ir.stages[unit.stage].attempts,
+                "agent" if agent else "compute",
             )
         extra = len(write_canonical(encode_value(decision))) + int(has_decisions or bool(decisions))
         next_waits = (
@@ -104,9 +141,12 @@ def grant_slots(
         capacity_waits = next_waits
         if isinstance(decision, Admit):
             admitted += 1
-            slots += 1
+            slots += int(charged)
             pending += 1
-            free -= 1
+            free -= int(agent)
+            if dynamic and agent:
+                for container, member in branches(unit.address):
+                    branch_slots.setdefault(container, set()).add(member)
     if size == max_argument_bytes:
         # This is the final batch. Serializing false costs one more byte than true.
         # Defer its last decision, or just tick again if the observations filled it.

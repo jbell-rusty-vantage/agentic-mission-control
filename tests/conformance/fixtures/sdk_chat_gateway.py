@@ -151,6 +151,11 @@ def next_call(request):
 
 
 class Gateway(BaseHTTPRequestHandler):
+    decide = staticmethod(next_call)
+    completion_text = "Complete."
+    prompt_tokens = 0
+    completion_tokens = 0
+
     def do_POST(self):
         if self.path != "/v1/chat/completions":
             self.send_error(404)
@@ -161,7 +166,7 @@ class Gateway(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size")
             body = self.rfile.read(length)
             request = json.loads(body)
-            action = next_call(request)
+            action = self.decide(request)
         except (KeyError, TypeError, ValueError) as error:
             self.send_error(400, str(error))
             return
@@ -173,15 +178,19 @@ class Gateway(BaseHTTPRequestHandler):
             name, args = action
             message["tool_calls"] = [
                 {
-                    "id": "call_" + identifier,
+                    "id": self.tool_call_id(request, identifier),
                     "type": "function",
                     "function": {"name": name, "arguments": json.dumps(args)},
                 }
             ]
             finish = "tool_calls"
         else:
-            message["content"] = "Complete."
-        usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+            message["content"] = self.completion_text
+        usage = {
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "total_tokens": self.prompt_tokens + self.completion_tokens,
+        }
         self.send_response(200)
         if request.get("stream"):
             self.send_header("Content-Type", "text/event-stream")
@@ -212,6 +221,9 @@ class Gateway(BaseHTTPRequestHandler):
                     }
                 ).encode()
             )
+
+    def tool_call_id(self, request, identifier):
+        return "call_" + identifier
 
     def event(self, value):
         self.wfile.write(("data: " + json.dumps(value) + "\n\n").encode())

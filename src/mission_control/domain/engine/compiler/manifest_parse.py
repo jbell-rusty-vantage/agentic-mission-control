@@ -419,6 +419,7 @@ def _output(value: dict[str, Any], position: int) -> OutputContract:
     return OutputContract(
         name=Key(_str(value.get("name")) or str(position)),
         profile=cast(Ref | None, _str(value.get("profile"))),
+        content_type=_str(value.get("content_type")),
         form=cast(Any, _str(value.get("form"))),
         schema=cast(Ref | None, _str(value.get("schema"))),
         media_type=_str(value.get("media_type")),

@@ -10,12 +10,14 @@ AS $$
 DECLARE
   v_status text;
   v_held boolean;
+  v_current_attempt integer;
   v_a mission_control.unit_attempt%ROWTYPE;
   v_unit_settled boolean;
   v_output jsonb;
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
   -- 1. The unit's row, read and locked before the attempt is written.
-  SELECT status, held INTO v_status, v_held FROM mission_control.unit
+  SELECT status, held, attempt INTO v_status, v_held, v_current_attempt FROM mission_control.unit
    WHERE run_id = p_run_id AND address = p_address
    FOR SHARE;
   IF NOT FOUND THEN
@@ -30,6 +32,10 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC506', MESSAGE = 'UNIT_UNKNOWN',
       DETAIL = json_build_object('run_id', p_run_id, 'address', p_address, 'attempt', p_attempt)::text;
   END IF;
+  -- The original reservation can outlive an invalidation, tick settlement or caller replacement.
+  UPDATE mission_control.stage_call SET released_at=now()
+    WHERE run_id=p_run_id AND address=p_address AND attempt=p_attempt AND released_at IS NULL
+      AND EXISTS (SELECT 1 FROM mission_control.run r WHERE r.id=callee_run_id AND r.status='ended');
   -- 3. Settled by the tick: a repeat, whatever the arguments.
   IF v_a.settled_by = 'tick' THEN
     RETURN false;
@@ -66,14 +72,19 @@ BEGIN
                                  'result_hash', p_result_hash)::text;
   END IF;
   -- 5. The settlement; decided at once when the unit is already settled.
-  v_unit_settled := v_status IN ('accepted', 'skipped', 'cancelled', 'invalidated')
+  v_unit_settled := v_current_attempt <> p_attempt
+                    OR v_status IN ('accepted', 'skipped', 'cancelled', 'invalidated')
                     OR (v_status IN ('rejected', 'failed') AND NOT v_held);
   UPDATE mission_control.unit_attempt
      SET settlement = p_settlement, settled_by = 'unit', saved_result = p_saved_result,
          result_hash = p_result_hash, settled_at = now(),
          decided_at = CASE WHEN v_unit_settled THEN now() ELSE NULL END
    WHERE run_id = p_run_id AND address = p_address AND attempt = p_attempt;
+  UPDATE mission_control.budget_waiter SET state=CASE WHEN expires_at<=statement_timestamp() THEN 'expired'
+      WHEN p_settlement='stopped' THEN 'stopped' ELSE 'replaced' END
+    WHERE run_id=p_run_id AND address=p_address AND attempt=p_attempt AND state IN ('parked','released');
   -- 6. Each output's use of its blob, through 07's use_blob.
+  PERFORM mission_control.close_subagent_sessions(p_run_id,p_address,p_attempt);
   FOR v_output IN SELECT e FROM jsonb_array_elements(COALESCE(p_saved_result->'outputs', '[]'::jsonb)) AS e LOOP
     PERFORM mission_control.use_blob(mission_control.current_tenant(), v_output->>'hash', 'unit_attempt',
                                      p_run_id::text || '/' || p_address || '/' || p_attempt::text || '/'

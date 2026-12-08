@@ -130,10 +130,19 @@ def _model(file: ItemFile, production: bool) -> None:
     _keys(
         b,
         "kind model features max_input_tokens " + ("vendor" if route == "vendor" else "base_url"),
-        "key",
+        "key family cache_prefix_min_bytes api"
+        if route == "vendor"
+        else "key vendor family cache_prefix_min_bytes",
     )
+    for label in ("vendor", "family"):
+        if label in b and not _text(b[label], MAX_MODEL_NAME):
+            _fail("/" + label)
     if route == "vendor" and b["vendor"] not in ("openai", "anthropic"):
         _fail("/vendor")
+    if "api" in b and (
+        b.get("vendor") != "openai" or b["api"] not in ("responses", "chat_completions")
+    ):
+        _fail("/api")
     if not _text(b["model"], MAX_MODEL_NAME) or ":" in str(b["model"]):
         _fail("/model")
     if route == "gateway":
@@ -142,6 +151,8 @@ def _model(file: ItemFile, production: bool) -> None:
     if "key" in b and (not isinstance(key, str) or not _SECRET.fullmatch(key)):
         _fail("/key")
     _int(b["max_input_tokens"], "/max_input_tokens")
+    if "cache_prefix_min_bytes" in b:
+        _int(b["cache_prefix_min_bytes"], "/cache_prefix_min_bytes")
     features = b["features"]
     if not isinstance(features, dict):
         _fail("/features")
@@ -181,7 +192,7 @@ def _server_address(file: ItemFile) -> tuple[str, dict[str, str]]:
 
 def _server(file: ItemFile) -> None:
     b = file.body
-    _keys(b, "transport url", "headers tools")
+    _keys(b, "transport url", "headers tools metering")
     if b["transport"] != "http":
         _fail("/transport")
     _server_address(file)
@@ -195,6 +206,26 @@ def _server(file: ItemFile) -> None:
                 _fail(f"/tools/{i}")
             if name not in names:
                 _fail(f"/tools/{i}", "tool_name")
+    if "metering" in b:
+        meter = b["metering"]
+        if not isinstance(meter, dict) or set(meter) != {
+            "tool",
+            "service",
+            "price_ref",
+            "usd_per_unit",
+        }:
+            _fail("/metering")
+        if (
+            meter["tool"] not in cast(list[str], b.get("tools", names))
+            or not all(
+                isinstance(meter[k], str)
+                and re.fullmatch(r"[A-Za-z0-9_.:@-]{1,128}", cast(str, meter[k]))
+                for k in ("service", "price_ref")
+            )
+            or not isinstance(meter["usd_per_unit"], str)
+            or not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?", meter["usd_per_unit"])
+        ):
+            _fail("/metering")
     model_names = {re.sub(r"[^A-Za-z0-9_-]", "_", f"mcp__{file.item}__{name}") for name in names}
     if (
         len(file.item) > MAX_SERVER_ID
@@ -364,10 +395,12 @@ def _profile(file: ItemFile) -> None:
         b,
         optional={
             "agent_profile": "instructions settings",
-            "harness_profile": "features settings",
+            "harness_profile": "features settings session_graph",
             "workflow_profile": "settings",
         }[file.kind],
     )
+    if "session_graph" in b and b["session_graph"] not in ("root", "subgraph"):
+        _fail("/session_graph")
     instructions = _list(b.get("instructions", []), "/instructions", MAX_INSTRUCTION_PARTS)
     for i, entry in enumerate(instructions):
         _ref(entry, ("instruction_part",), f"/instructions/{i}")
@@ -392,6 +425,32 @@ def validate_body(file: ItemFile, production: bool) -> None:
 def _validate(file: ItemFile, production: bool) -> None:
     b = file.body
     match file.kind:
+        case "rubric":
+            _keys(b, "acceptance_version dimensions")
+            _int(b["acceptance_version"], "/acceptance_version")
+            dims = _list(b["dimensions"], "/dimensions", 32)
+            if (
+                not dims
+                or any(not _text(value, 128) for value in dims)
+                or len(set(map(str, dims))) != len(dims)
+            ):
+                _fail("/dimensions")
+        case "effect":
+            _keys(b, "transport target", "result status_probe")
+            if b["transport"] != "http_idempotent" or not _text(b["target"], 128):
+                _fail("/target")
+            if "result" in b and b["result"] != "receipt":
+                _fail("/result")
+            if "status_probe" in b and not isinstance(b["status_probe"], bool):
+                _fail("/status_probe")
+        case "operator":
+            from mission_control.domain.catalog.operator_item import validate_operator_body
+            from mission_control.domain.engine.operator_contracts import OperatorFailure
+
+            try:
+                validate_operator_body(dict(b))
+            except OperatorFailure as error:
+                _fail(error.pointer)
         case "model":
             _model(file, production)
         case "schema":
@@ -409,7 +468,15 @@ def _validate(file: ItemFile, production: bool) -> None:
             if not _text(b["text"], MAX_INSTRUCTION):
                 _fail("/text")
         case "contract_profile":
-            _keys(b, "fields")
+            _keys(b, "fields", "candidate_registration")
+            if "candidate_registration" in b:
+                registration = b["candidate_registration"]
+                if not isinstance(registration, dict):
+                    _fail("/candidate_registration")
+                _keys(registration, "target audience", parent="/candidate_registration")
+                _ref(registration["target"], ("effect",), "/candidate_registration/target")
+                if registration["audience"] != "named_judges":
+                    _fail("/candidate_registration/audience")
             value = b["fields"]
             if not isinstance(value, dict):
                 _fail("/fields")
@@ -449,6 +516,8 @@ def named_refs(item: CatalogItem) -> Sequence[Ref]:
         return value if isinstance(value, list) else []
 
     if kind == "workflow":
+        if item.body.get("configuration_run_id"):
+            refs.extend(list_values(item.body.get("calls")))
         for side in ("inputs", "exports"):
             refs.extend(
                 row.get("schema")

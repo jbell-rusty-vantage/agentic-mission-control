@@ -106,7 +106,12 @@ class AgentUnitWorkflow:
             r = await self.drive(s, repairs)
             s = r.state
             if r.kind in ("waiting", "paused"):
+                notify = r.kind == "paused" and workflow.patched("command-condition-hint-v1")
+                if notify:
+                    await self.notify_condition(u)
                 s = await self.wait_release(s)
+                if notify and not s.stop:
+                    await self.notify_condition(u)
                 continue
             if r.kind == "relay":
                 s = await workflow.execute_activity(
@@ -127,6 +132,12 @@ class AgentUnitWorkflow:
                 raise ValueError("ended drive requires a session ending")
             return s, settlement(s.owed, r.end), None
         return s, "stopped", None
+
+    async def notify_condition(self, start: UnitStart) -> None:
+        with contextlib.suppress(FailureError):
+            await workflow.get_external_workflow_handle(start.scope_workflow_id).signal(
+                "hint", Hint("wake", start.unit.address, start.unit.attempt)
+            )
 
     async def drive(self, s: SessionState, repairs: int) -> DriveOutcome:
         self.seen = self.wakes
@@ -160,7 +171,16 @@ class AgentUnitWorkflow:
             def received_hint(seen: int = seen) -> bool:
                 return self.wakes > seen
 
-            await workflow.wait_condition(received_hint)
+            if (
+                s.wait_id
+                and s.wait_id.startswith("paused:")
+                and workflow.patched("command-resume-reconcile-v1")
+            ):
+                # A committed resume remains observable if its hint never arrived.
+                with contextlib.suppress(TimeoutError):
+                    await workflow.wait_condition(received_hint, timeout=timedelta(seconds=3))
+            else:
+                await workflow.wait_condition(received_hint)
             seen = self.wakes
             s = await workflow.execute_activity(
                 "read_release", s, result_type=SessionState, **SHORT

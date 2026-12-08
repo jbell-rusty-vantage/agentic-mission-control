@@ -25,8 +25,8 @@ from mission_control.domain.json_value import JsonValue as JsonValue
 
 PrincipalKind = Literal["person", "agent", "run", "service"]  # FV-D134 PG-1
 OperationMode = Literal["read", "act"]  # SD-172
-Transport = Literal["api", "mcp", "socketio"]  # how a call arrived
-Surface = Literal["api", "mcp", "cli", "socketio", "sdk"]  # what is generated for an entry
+Transport = Literal["api", "mcp", "socketio", "page"]  # how a call arrived
+Surface = Literal["api", "mcp", "cli", "socketio", "sdk", "page"]  # what is generated for an entry
 ToolGroup = Literal["find_and_author", "launch_and_watch", "steer", "points_and_forks", "people"]
 ProcessName = Literal["api", "scheduler", "work", "ingress"]
 FailureKind = Literal["passing", "fixable", "needs_person"]  # FV-D56; the same type as 03's
@@ -143,6 +143,8 @@ class Presented:
     transport: Transport
     client_release: str | None
     request_id: str | None
+    asserted: UUID | None = None
+    page_binding: str | None = None
 
 
 @dataclass(frozen=True)

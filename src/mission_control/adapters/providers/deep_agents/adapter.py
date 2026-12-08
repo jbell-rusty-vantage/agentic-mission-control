@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from copy import copy
 from dataclasses import replace
 from importlib.metadata import entry_points
@@ -12,6 +13,7 @@ from uuid import uuid4, uuid5
 from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
 from langchain_core.runnables import RunnableConfig
 
+from mission_control.adapters.local.workspace_notebook import WorkspaceNotebook
 from mission_control.adapters.postgres.scope import Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.application.ports.blob_custody_port import BlobBytes
@@ -36,7 +38,7 @@ from mission_control.application.ports.provider_port import (
 )
 from mission_control.application.ports.remote_server_port import RemoteToolCaller
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration
-from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.domain.engine.canonical_json import Hash, write_canonical
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
@@ -44,13 +46,14 @@ from mission_control.domain.surface.edge_types import TenantId
 from .checkpoint_store import CheckpointStore, ProviderSaver, config_for, session_config
 from .classify import (
     checkpoint_ancestors,
+    destination_history,
     gaps,
     missing_points,
     saved_files,
     saved_messages,
     unclosed_model_receipts,
 )
-from .delivery import deliver
+from .delivery import deliver, read_input, recipient, workspace_path
 from .drive import drive
 from .graph_surface import DeepAgentGraph
 from .kernel.keeper_slot import compact, count_text
@@ -71,6 +74,7 @@ class DeepAgentsAdapter:
         store: CheckpointStore,
         production: bool,
         caller: RemoteToolCaller | None = None,
+        notebook: WorkspaceNotebook | None = None,
     ) -> None:
         if entry_points(group="deepagents.harness_profiles"):
             raise ProviderRefused("PROVIDER_DRIFT", "profile_source")
@@ -81,6 +85,7 @@ class DeepAgentsAdapter:
         self.custody = custody
         self.store = store
         self.caller = caller
+        self.notebook = notebook
 
         self.production = production
         self._vendor_models: ModelCache = {}
@@ -112,6 +117,25 @@ class DeepAgentsAdapter:
             self.caller,
         )
         vars(spec.native)["mc_config"] = cfg
+        if comp.loop_origins:
+            messages = []
+            for origin in comp.loop_origins:
+                snapshot = json.loads(await read_input(self.custody, unit.tenant, origin.digest))
+                checkpoint = snapshot.get("point")
+                source = snapshot["source"]
+                source_unit = replace(unit, address=origin.address, attempt=origin.attempt)
+                source_ref = SessionRef(
+                    source_unit, origin.session, {"thread_id": source["thread"]}
+                )
+                if source != recipient(source_ref) or not isinstance(checkpoint, str):
+                    raise ProviderRefused("CONFIGURATION_CHANGED", "loop_continuation")
+                saver = self._saver(source_ref)
+                selected = config_for(str(source_ref.handle["thread_id"]))
+                selected["configurable"]["checkpoint_id"] = checkpoint
+                if await saver.aget_tuple(selected) is None:
+                    raise ProviderRefused("CONFIGURATION_CHANGED", "loop_checkpoint")
+                messages.extend(await saved_messages(saver, selected))
+            vars(spec.native)["mc_prior_loop_messages"] = messages
         return spec
 
     async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery:
@@ -124,7 +148,7 @@ class DeepAgentsAdapter:
             graph = copy(cast(Any, spec.native))
             graph.checkpointer = self._saver(session)
             spec = replace(spec, native=graph)
-        return await drive(self.custody, session, spec, ctx)
+        return await drive(self.custody, session, spec, ctx, self.notebook)
 
     def _saver(self, session: SessionRef) -> ProviderSaver:
         unit = session.unit
@@ -165,6 +189,44 @@ class DeepAgentsAdapter:
             digest = await self.custody.put(TenantId(session.unit.tenant), data, media)
             outputs.append(CollectedOutput(path, digest, len(data), media))
         return tuple(outputs)
+
+    async def workspace_snapshot(
+        self, session: SessionRef, *, pin_session: bool = False
+    ) -> tuple[Hash, int]:
+        saver, config, live = await self._read_session(session)
+        messages = await saved_messages(saver, config, live=live)
+        generation = next(
+            (
+                m.additional_kwargs["mc_workspace_generation"]
+                for m in messages
+                if m.id
+                and m.id.startswith("mc:opening:")
+                and "mc_workspace_generation" in m.additional_kwargs
+            ),
+            None,
+        )
+        if not generation:
+            raise ProviderRefused("CONFIGURATION_CHANGED", "workspace_generation")
+        files = []
+        for part in await self.collect(session):
+            if workspace_path(part.path):
+                files.append({"path": part.path, "hash": part.hash, "size": part.size})
+        extra = {}
+        if pin_session:
+            point = await saver.aget_tuple(config)
+            if point is None:
+                raise ProviderRefused("CONFIGURATION_CHANGED", "loop_checkpoint")
+            extra["point"] = point.checkpoint["id"]
+        data = write_canonical(
+            {
+                **extra,
+                "source": recipient(session),
+                "generation": generation,
+                "files": sorted(files, key=lambda entry: str(entry["path"])),
+            }
+        )
+        digest = await self.custody.put(TenantId(session.unit.tenant), data, "application/json")
+        return digest, len(data)
 
     def assemble(self, cfg: WorkerConfiguration, comp: Composition) -> ProviderRequest:
         raise ProviderRefused("STEP_ABSENT", "assemble")
@@ -224,6 +286,36 @@ class DeepAgentsAdapter:
             raise ProviderRefused("POINT_NOT_OF_UNIT")
         source = SessionRef(unit, row.session, dict(point.handle))
         target = dict(source.handle)
+        if fork and namespace:
+            identity = write_canonical(
+                [unit.address, unit.attempt, spec.session, thread, namespace, checkpoint]
+            ).decode()
+            destination = str(uuid5(unit.run_id, identity))
+            receipt = await functions.copy_provider_point(
+                self.store.pool,
+                Scope(TenantId(unit.tenant), unit.application),
+                unit.run_id,
+                unit.address,
+                unit.attempt,
+                source.session,
+                thread,
+                namespace,
+                checkpoint,
+                spec.session,
+                destination,
+            )
+            return SessionRef(
+                unit,
+                spec.session,
+                {
+                    "thread_id": destination,
+                    "checkpoint_ns": namespace,
+                    "checkpoint_id": checkpoint,
+                    "copied_frontier": receipt["frontier"],
+                    "source_set_hash": receipt["source_set_hash"],
+                    "source_session": source.session,
+                },
+            )
         if fork:
             target["thread_id"] = str(
                 uuid5(
@@ -263,11 +355,18 @@ class DeepAgentsAdapter:
         if saved is None:
             return ()
         messages = await saved_messages(saver, saved.config, live=live)
-        missing = [key_text(kind, key) for kind, key, _, _ in await gaps(messages, record)]
         ancestors = await checkpoint_ancestors(saver, saved.config)
+        own_messages, ancestors, model_history = await destination_history(
+            saver, config, messages, ancestors
+        )
+        missing = [key_text(kind, key) for kind, key, _, _ in await gaps(own_messages, record)]
         missing.extend(
             key_text("point", key) for key, _, _, _ in await missing_points(ancestors, record)
         )
-        receipt_history = ancestors if live else ancestors[:-1]
-        missing.extend(await unclosed_model_receipts(receipt_history, session, record))
+        receipt_history = model_history if live else model_history[:-1]
+        missing.extend(
+            await unclosed_model_receipts(
+                receipt_history, session, record, inherited_opening="fork_anchor" in session.handle
+            )
+        )
         return tuple(missing)

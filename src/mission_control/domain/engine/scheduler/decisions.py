@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
@@ -35,6 +35,18 @@ class NewUnit:  # a unit a decision creates
     stage: Address
     kind: str
     parent: Address  # "" for a stage of the root graph
+    item: Mapping[str, object] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    scope: Address | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    configuration_hash: Hash | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    product_hash: Hash | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -67,6 +79,9 @@ class Decide:  # a unit's status, held flag or wait reason, decided
     settles: bool = False  # cause "cancel": the decision also settles the attempt `stopped`
     # (ruling B-11)
     kind: Literal["decide"] = "decide"
+    witness: Mapping[str, object] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -89,6 +104,9 @@ class Iterate:  # framed (12): a loop's next iteration; scheduler@1 never return
     iteration: int
     units: tuple[NewUnit, ...]
     kind: Literal["iterate"] = "iterate"
+    expansion: Mapping[str, object] = field(
+        default_factory=dict, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -97,6 +115,7 @@ class Expand:  # framed (12): a map's items, or its scopes; scheduler@1 never re
     units: tuple[NewUnit, ...]
     scopes: tuple[Address, ...]
     kind: Literal["expand"] = "expand"
+    expansion: Mapping[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -122,6 +141,9 @@ class Complete:
     accepted: bool  # stand-in of 13's run result (`judge_run_accepted`, A9)
     cause: Literal["closed", "fail_fast", "holds_expired", "stop"]
     kind: Literal["complete"] = "complete"
+    reviewed_exports: Mapping[str, object] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 Decision = Decide | Skip | Route | Iterate | Expand | Invalidate | Admit | Complete

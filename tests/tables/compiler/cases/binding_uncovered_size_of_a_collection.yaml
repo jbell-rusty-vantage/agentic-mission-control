@@ -1,5 +1,5 @@
 # 18.3: BINDING_UNCOVERED, size: the binding replaced by `{name: notes, collect: [scan.notes,
-# scan.trace], needs: {form: text, max_bytes: 100000}}`; the members' sum, 131,072, is above the
+# scan.trace], needs: {max_bytes: 100000}}`; the members' sum, 131,072, is above the
 # need.
 expect:
   outcome: refused
@@ -21,6 +21,5 @@ patch:
     - scan.notes
     - scan.trace
     needs:
-      form: text
       max_bytes: 100000
 seed: f0

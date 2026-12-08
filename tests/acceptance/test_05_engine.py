@@ -400,8 +400,8 @@ def test_ac_9_unreachable_join():
             ({"quorum": {"k": 2}}, "quorum_k", "/workflow/stages/summarize/join/quorum/k"),
             (
                 {"group": {"members": ["scan"], "threshold": 1, "subjects": ["sdks"]}},
-                "not_built",
-                "/workflow/stages/summarize/join",
+                "group_coverage",
+                "/workflow/stages/summarize/join/group/subjects",
             ),
         ):
             manifest["workflow"]["stages"][1]["join"] = rule

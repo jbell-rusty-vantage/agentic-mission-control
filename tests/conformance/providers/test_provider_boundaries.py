@@ -7,6 +7,7 @@ from tests.conformance.providers.test_scripted_submission import case
 
 from mission_control.adapters.providers.deep_agents import materializer
 from mission_control.adapters.providers.deep_agents import model_factory as model_factory_module
+from mission_control.adapters.providers.deep_agents.kernel import command_boundary
 from mission_control.adapters.providers.deep_agents.kernel.command_boundary import (
     CommandBoundaryMiddleware,
 )
@@ -16,17 +17,20 @@ from mission_control.application.ports.provider_port import BoundaryState, Provi
 
 
 @pytest.mark.parametrize("state", ["paused", "gone"])
-def test_boundary_requests_paused(state):
+def test_boundary_requests_paused(state, monkeypatch):
+    monkeypatch.setattr(command_boundary, "get_config", lambda: {"metadata": {"langgraph_step": 3}})
     control = Mock()
     run = SimpleNamespace(
         ctx=SimpleNamespace(
             mailbox=SimpleNamespace(at_boundary=AsyncMock(return_value=BoundaryState(state, ())))
         ),
         control=control,
+        delivery_checked=True,
     )
     token = CURRENT_RUN.set(run)
     try:
         asyncio.run(CommandBoundaryMiddleware().abefore_model({}, None))
+        run.ctx.mailbox.at_boundary.assert_awaited_once_with("before_model:3", [])
         control.request_drain.assert_called_once_with("paused")
     finally:
         CURRENT_RUN.reset(token)
@@ -54,6 +58,8 @@ def test_vendor_pools_closed(monkeypatch):
     cache = sample.adapter._vendor_models
     model = model_factory(body, "scan", False, vendor_models=cache)
     assert model_factory(body, "scan", False, vendor_models=cache) is model
+    responses = model_factory({**body, "api": "responses"}, "scan", False, vendor_models=cache)
+    assert responses is not model and responses.use_responses_api and responses.store is False
     asyncio.run(sample.adapter.aclose())
     assert model.http_client.is_closed and model.http_async_client.is_closed and not cache
 

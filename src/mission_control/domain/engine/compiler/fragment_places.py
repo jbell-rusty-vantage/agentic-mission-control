@@ -60,10 +60,12 @@ def list_places(state: Compilation, applies_to: str) -> list[Place]:
     if applies_to == "stage":
         return [Place(s.path, s) for s in real]
     out: list[Place] = []
-    if applies_to == "environment":
+    if applies_to in {"environment", "workflow_environment"}:
         workflow_environment = walk_path(document, ("workflow", "environment"))
         if state.host is None and isinstance(workflow_environment, Mapping):
             out.append(Place(("workflow", "environment"), None))
+        if applies_to == "workflow_environment":
+            return out
         for s in real:
             if isinstance(walk_path(document, (*s.path, "environment")), Mapping):
                 out.append(Place((*s.path, "environment"), s))

@@ -48,14 +48,16 @@ BEGIN
   v_started_at := now();
   UPDATE mission_control.run SET status = 'active', sponsor_id = v.sponsor_id, started_at = v_started_at
    WHERE id = p_run_id;
+  PERFORM mission_control.open_run_money(p_run_id,v.sponsor_id,(v_graph->'ceilings'->>'run_usd_micros')::bigint);
   -- 6. One unit for each stage of the root graph, in the graph's order.
   FOR v_address IN SELECT a FROM jsonb_array_elements_text(v_graph->'order') WITH ORDINALITY AS t(a, n)
                     WHERE position('/' in a) = 0 ORDER BY n LOOP
     v_stage := v_graph->'stages'->v_address;
     INSERT INTO mission_control.unit (tenant_id, run_id, address, stage, kind, parent, scope, configuration_hash,
-                                      status, held, attempt, wait_reason, updated_at)
+                                      status, held, attempt, wait_reason, updated_at, product_hash)
     VALUES (mission_control.current_tenant(), p_run_id, v_address, v_address, v_stage->>'kind', '', '',
-            v_stage_configurations->>v_address, 'blocked', false, 0, 'upstream', now());
+            v_stage_configurations->>v_address, 'blocked', false, 0, 'upstream', now(),
+            (SELECT graph_hash FROM mission_control.effective_run_configuration WHERE run_id=p_run_id));
     v_created := v_created || jsonb_build_array(jsonb_build_object('address', v_address, 'stage', v_address,
                                                                    'kind', v_stage->>'kind', 'parent', ''));
   END LOOP;

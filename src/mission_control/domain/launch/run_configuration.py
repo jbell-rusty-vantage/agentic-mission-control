@@ -88,6 +88,7 @@ def build_configuration(
     inputs: tuple[InputRef, ...],
     date: str,
     settings: LaunchSettings,
+    memory_enabled: bool = True,
 ) -> EffectiveRunConfiguration:
     graph = submission.graph
     stages: dict[Address, StageSeal] = {}
@@ -107,7 +108,7 @@ def build_configuration(
                 setters,
             )
         else:
-            stages[address] = StageSeal(stage.kind, None, None, None, setters)
+            stages[address] = StageSeal(stage.kind, None, None, stage_hashes.get(address), setters)
     stable = StablePart(
         submission.workflow_id,
         submission.manifest_hash,
@@ -120,6 +121,7 @@ def build_configuration(
         graph.fail_fast,
         None,
         settings.scheduler,
+        {p.target: p.pin for e in graph.exports for p in e.publish} or None,
     )
     per_run = PerRunPart(
         run_id,
@@ -127,6 +129,7 @@ def build_configuration(
         date,
         SealedEngineValues(200, 180, 300, 100, "by_address"),
         Versions(settings.release, settings.contract_version, pins),
+        memory_enabled,
     )
     stable_hash, per_run_hash = hash_of(stable), hash_of(per_run)
     whole = hash_of(

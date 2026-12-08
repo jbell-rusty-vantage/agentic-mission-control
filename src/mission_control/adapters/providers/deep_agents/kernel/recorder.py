@@ -15,6 +15,7 @@ from mission_control.adapters.providers.deep_agents.fault_table import PASSING_F
 from mission_control.adapters.providers.deep_agents.kernel.hook_types import (
     ModelHandler,
 )
+from mission_control.adapters.providers.deep_agents.kernel.model_response import response_facts
 from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN
 from mission_control.application.ports.faults import ServiceUnavailable
 
@@ -24,9 +25,13 @@ class RecorderMiddleware(AgentMiddleware):
         self, request: ModelRequest[Any], handler: ModelHandler
     ) -> ModelResponse[Any]:
         run = CURRENT_RUN.get()
+        prior = getattr(run.spec.native, "mc_prior_loop_messages", ())
+        if prior:
+            request = request.override(messages=[*prior, *request.messages])
         ctx = run.ctx
         step = get_config()["metadata"]["langgraph_step"]
         key = run.spec.session, "", step, 0
+        run.disposition_turn = f"model:{step}:0"
         started = monotonic()
         await ctx.record.open(
             "model_call",
@@ -112,6 +117,8 @@ class RecorderMiddleware(AgentMiddleware):
                 "reasoning_tokens": usage.get("output_token_details", {}).get("reasoning", 0),
                 "tokens_by_source": {"model": usage.get("input_tokens", 0)},
                 "finish_reason": reason,
+                "usage_observed": msg.usage_metadata is not None,
+                **response_facts(msg.response_metadata),
                 "duration_ms": int((monotonic() - started) * 1000),
             },
         )
@@ -146,7 +153,10 @@ class RecorderMiddleware(AgentMiddleware):
     async def aafter_model(
         self, state: AgentState[Any], runtime: Runtime[Any]
     ) -> dict[str, Any] | None:
-        if state["messages"][-1].response_metadata.get("normalized_finish_reason") == "length":
+        message = state["messages"][-1]
+        if message.response_metadata.get("normalized_finish_reason") == "length":
+            if message.id:
+                CURRENT_RUN.get().disposition_turn = message.id
             CURRENT_RUN.get().end = "cut_short"
             return {"jump_to": "end"}
         return None

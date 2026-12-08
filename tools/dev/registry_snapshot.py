@@ -11,14 +11,22 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Never
+from typing import Any, Never
 
 from mission_control.application.authoring.authoring_operations import check_entry, validate_entry
 from mission_control.application.authoring.fit import fit_operation
 from mission_control.application.catalog.catalog_operations import catalog_entries
+from mission_control.application.engine.fork_groups import group_operations
+from mission_control.application.engine.fork_plans import ForkPlans
+from mission_control.application.engine.output_edits import edit_operation
 from mission_control.application.engine.run_reads import run_read_entries
+from mission_control.application.engine.steering import command_entries
+from mission_control.application.engine.task_rounds import packet_operation, review_operation
 from mission_control.application.launch.launch_operations import launch_entries
+from mission_control.application.people.page_acts import person_operations
+from mission_control.application.people.takeover import takeover_entries
 from mission_control.application.record.entry_reads import entry_read_entries
+from mission_control.application.record.record_stream import record_operations
 from mission_control.bootstrap.api_process import compose_registry
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import CallContext, RegistrySnapshot
@@ -35,14 +43,24 @@ async def unbound(call: CallContext, request: object) -> Never:
 
 
 def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
+    ports: Any = None  # Entry factories capture services; snapshot generation never dispatches.
     entries = (
         validate_entry(),
         check_entry(unbound),
         fit_operation(unbound),
         *launch_entries(unbound),
+        *command_entries(unbound, unbound, unbound, unbound, unbound),
+        *person_operations(ports),
+        *record_operations(ports),
+        ForkPlans(ports, ports).operation(),
+        *group_operations(ports, ports, ports, unbound),
+        packet_operation(unbound, release_registries()),
+        review_operation(unbound, unbound),
+        *takeover_entries(unbound, unbound, unbound),
+        edit_operation(unbound),
         *catalog_entries(unbound),
         *run_read_entries(unbound),
-        *entry_read_entries(unbound, unbound),
+        *entry_read_entries(unbound, unbound, unbound, unbound, unbound, unbound),
     )
     return compose_registry(no_sources, entries, release_registries(), release)[1]
 

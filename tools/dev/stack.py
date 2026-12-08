@@ -218,6 +218,8 @@ def write_generated_files(folder: Path) -> None:
         "MC_SCHEDULER_HEALTH_BIND": f"127.0.0.1:{ports['scheduler']}",
         "MC_WORK_HEALTH_BIND": f"127.0.0.1:{ports['work']}",
         "MC_API_URL": f"http://127.0.0.1:{ports['api']}",
+        "MC_PAGES_ORIGIN": f"http://localhost:{ports['api']}",
+        "MC_PAGE_KEY_FILE": str(folder / "page-key.json"),
         "MC_AGENT_SLOTS": "4",
         "MC_ISSUER": f"mc:{INSTALLATION}",
         "MC_ISSUER_JWKS": str(folder / "issuer-jwks.json"),
@@ -254,6 +256,9 @@ def write_generated_files(folder: Path) -> None:
     )
     write_private(folder / "postgres.env", f"POSTGRES_PASSWORD={make_random_text(32, alphabet)}\n")
     write_private(folder / "installation.yaml", seed)
+    from mission_control.adapters.local.local_issuer_keys import generate_issuer_key
+
+    write_private(folder / "page-key.json", json.dumps(generate_issuer_key()) + "\n")
     write_private(folder / "local.env", local_env)
 
 

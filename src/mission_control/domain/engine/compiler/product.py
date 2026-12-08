@@ -14,6 +14,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 from collections.abc import Mapping
+from decimal import Decimal
 
 from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.engine.compiler.compile_state import Compilation, PlannedStage
@@ -21,6 +22,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CompileResult,
     GraphBinding,
+    GraphExport,
     GraphIR,
     GraphRoute,
     GraphStage,
@@ -31,6 +33,8 @@ from mission_control.domain.engine.compiler.compile_types import (
     TransferRow,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import narrow_promise
+from mission_control.domain.engine.compiler.export_targets import route as publication_route
+from mission_control.domain.engine.compiler.export_targets import sealed_publication, target_name
 from mission_control.domain.engine.compiler.manifest_pointer import (
     PointerError,
     find_path,
@@ -58,6 +62,17 @@ def build_product(state: Compilation) -> CompileResult:
     if max_sessions is not None and isinstance(max_sessions.value, int):
         ceilings["max_sessions"] = max_sessions.value
     fail_fast = state.workflow_values.values.get("fail_fast")
+    if state.manifest and state.manifest.workflow.environment:
+        budget = state.manifest.workflow.environment.budget
+        if budget and isinstance(budget.get("money"), Mapping):
+            money = budget["money"]
+            assert isinstance(money, Mapping)
+            storage = budget.get("stored_bytes")
+            if isinstance(storage, Mapping):
+                ceilings["stored_bytes_maximum"] = int(storage["maximum"])
+                if "warn" in storage:
+                    ceilings["stored_bytes_warn"] = int(storage["warn"])
+            ceilings["run_usd_micros"] = int(Decimal(str(money["maximum"])) * 1_000_000)
     members = {
         "manifest_version": state.manifest.manifest_version if state.manifest is not None else 1,
         "workflow_key": str(state.manifest.workflow.key) if state.manifest is not None else "",
@@ -67,6 +82,30 @@ def build_product(state: Compilation) -> CompileResult:
         "fail_fast": bool(fail_fast.value) if fail_fast is not None else False,
         "ceilings": ceilings,
     }
+    if state.manifest:
+        exports = state.manifest.workflow.owned.get("exports")
+        if isinstance(exports, list) and exports:
+            members["exports"] = tuple(
+                GraphExport(
+                    row["name"],
+                    Address(row["from"].partition(".")[0]),
+                    row["from"].partition(".")[2],
+                    row["form"],
+                    row.get("required", True),
+                    tuple(Address(guard) for guard in row.get("after", ())),
+                    tuple(
+                        sealed_publication(
+                            state.world,
+                            item,
+                            state.entries[
+                                Ref(publication_route(state.world, target_name(item))["effect"])
+                            ].hash,
+                        )
+                        for item in row.get("publish", ())
+                    ),
+                )
+                for row in exports
+            )
     graph = GraphIR(hash=hash_canonical(members), **members)  # type: ignore[arg-type]
     lock = resolved.lock if state.mode == "draft" else None
     return CompileResult(
@@ -186,10 +225,18 @@ def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object
         for r, route in enumerate(decl.routes)
         for b in range(len(route.branches))
     }
+    kind_fields = _kind_fields(stage, exact_document)
+    if decl.kind == "checkpoint" and state.manifest:
+        inherited = state.manifest.workflow.owned
+        for key in ("reviewers", "second_person"):
+            if key in inherited:
+                kind_fields.setdefault(key, inherited[key])
+        if inherited.get("second_person") is True:
+            kind_fields["second_person"] = True
     return GraphStage(
         address=stage.address,
         kind=decl.kind,
-        kind_fields=_kind_fields(stage, exact_document),
+        kind_fields=kind_fields,
         environment=_environment(state, stage.environment),
         expanded_from=stage.expanded_from,
         join=decl.join if decl.join is not None else "all",
@@ -205,6 +252,7 @@ def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object
         outputs=tuple(_output(state, o) for o in outputs),
         programs={k: v for k, v in stage.programs.items() if k not in base_programs},
         children=tuple(s.address for s in state.stages if s.first and s.container == stage.address),
+        serves=tuple(decl.serves),
     )
 
 

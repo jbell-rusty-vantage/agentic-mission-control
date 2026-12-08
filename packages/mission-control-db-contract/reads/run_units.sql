@@ -23,7 +23,11 @@ SELECT u.address,
        a.session_started_at,
        a.first_model_call_at,
        a.settled_at,
-       a.decided_at
+       a.decided_at,
+       u.stage AS definition_address,
+       u.parent AS parent_address,
+       u.scope AS owner_scope,
+       u.product_hash
   FROM mission_control.unit u
   LEFT JOIN mission_control.unit_attempt a
          ON a.run_id = u.run_id AND a.address = u.address AND a.attempt = u.attempt

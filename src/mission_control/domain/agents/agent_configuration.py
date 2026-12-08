@@ -3,7 +3,7 @@
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Literal, cast
 from urllib.parse import urlsplit
 
@@ -15,7 +15,9 @@ from mission_control.domain.agents.lifecycle_events import (
 )
 from mission_control.domain.agents.provider_features import PROVIDER_FEATURES, middleware_name
 from mission_control.domain.agents.remote_definitions import read_lock_definitions
+from mission_control.domain.agents.subagent_fragments import roster_name
 from mission_control.domain.catalog.catalog_items import ToolDefinition, parse_ref
+from mission_control.domain.context.window_rules import WindowSettings
 from mission_control.domain.engine.canonical_json import (
     Hash,
     decode_value,
@@ -30,7 +32,11 @@ from mission_control.domain.engine.compiler.compile_types import (
     Layer,
     Lock,
 )
-from mission_control.domain.engine.compiler.manifest_types import DeclaredFact, Ref
+from mission_control.domain.engine.compiler.manifest_types import (
+    DeclaredFact,
+    Ref,
+    content_type_ref,
+)
 from mission_control.domain.json_value import JsonValue
 
 CONFIG_VERSION = "1.0"
@@ -56,6 +62,21 @@ class ConfigOutput:
     standard: bool
     schema: ConfigItem | None
     facts: tuple[DeclaredFact, ...]
+    max_bytes: int | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    checks: tuple[Mapping[str, JsonValue], ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
+    candidate_registration: Mapping[str, JsonValue] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    requires: tuple[Mapping[str, JsonValue], ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
+    array_valued_rows: bool = field(
+        default=False, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -87,6 +108,9 @@ class ConfigMcpServer:
     definitions: tuple[ToolDefinition, ...]
     definitions_hash: Hash
     set_by: Layer
+    metering: Mapping[str, str] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -118,6 +142,17 @@ class ProfileUse:
 
 
 @dataclass(frozen=True)
+class ChildProfile:
+    name: str
+    description: str
+    workspace: str
+    ref: Ref
+    hash: Hash
+    instructions: tuple[InstructionSection, ...]
+    capabilities: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class EffectiveAgentConfig:
     version: str
     provider: str
@@ -132,6 +167,28 @@ class EffectiveAgentConfig:
     profiles: tuple[ProfileUse, ...]
     set_by: Mapping[str, Layer]
     dropped: Mapping[str, tuple[str, ...]]
+    rubric: ConfigItem | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    window: WindowSettings | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    roster: tuple[ChildProfile, ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
+    max_alive: int | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    max_depth: int = field(default=1, metadata={"canonical_default": True, "omit_default": True})
+    memory_handoff: str = field(
+        default="own", metadata={"omit_default": True, "canonical_default": True}
+    )
+    memory_budget: int = field(
+        default=1500, metadata={"omit_default": True, "canonical_default": True}
+    )
+    session_graph: Literal["root", "subgraph"] = field(
+        default="root", metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 class ConfigDefect(Exception):
@@ -214,6 +271,15 @@ class HistoricalStageConfiguration:
     outputs: tuple[HistoricalOutput, ...]
 
 
+def uses_row_schema(output: ConfigOutput | HistoricalOutput) -> bool:
+    """Collection schemas describe each row. Older seals used array schemas for the whole value."""
+    if output.form != "collection":
+        return False
+    if isinstance(output, ConfigOutput) and output.array_valued_rows:
+        return True
+    return output.schema is None or output.schema.document.get("type") != "array"
+
+
 type WorkerConfiguration = EffectiveAgentConfig | HistoricalStageConfiguration
 
 
@@ -280,7 +346,7 @@ def plan_lines(cfg: EffectiveAgentConfig, address: str) -> PlanLines:
     return PlanLines(leaves, tuple(rules))
 
 
-class _LockedItems:
+class LockedItems:
     def __init__(self, lock: Lock, items: Mapping[Ref, CatalogItem]) -> None:
         self.lock = lock
         self.items = items
@@ -306,7 +372,7 @@ class _LockedItems:
 
 
 def _capabilities(
-    pinned: _LockedItems, caps: EffectiveValue | None
+    pinned: LockedItems, caps: EffectiveValue | None
 ) -> tuple[tuple[ConfigSkill, ...], tuple[ConfigMcpServer, ...]]:
     skills = []
     servers = []
@@ -340,6 +406,7 @@ def _capabilities(
                         definitions,
                         cast(Hash, pin["hash"]),
                         caps.set_by,
+                        cast(Mapping[str, str] | None, c.body.get("metering")),
                     )
                 )
             else:
@@ -347,7 +414,7 @@ def _capabilities(
     return tuple(skills), tuple(servers)
 
 
-def _hooks(pinned: _LockedItems, hk: EffectiveValue | None) -> tuple[ConfigHook, ...]:
+def _hooks(pinned: LockedItems, hk: EffectiveValue | None) -> tuple[ConfigHook, ...]:
     hooks = []
     if hk:
         for attach in cast(Sequence[Mapping[str, object]], hk.value):
@@ -369,10 +436,73 @@ def _hooks(pinned: _LockedItems, hk: EffectiveValue | None) -> tuple[ConfigHook,
     return tuple(hooks)
 
 
+def _roster(
+    pinned: LockedItems,
+    env: Mapping[str, EffectiveValue],
+    model: CatalogItem,
+    provider: str,
+) -> tuple[ChildProfile, ...]:
+    selected = env.get("roster")
+    if not selected:
+        return ()
+    profiles = []
+    available = {
+        pinned.item(value).ref
+        for value in cast(
+            Sequence[object], env["capabilities"].value if "capabilities" in env else ()
+        )
+    }
+    for entry in cast(Sequence[Mapping[str, object]], selected.value):
+        item = pinned.item(entry["use"], "agent_profile")
+        settings = cast(Mapping[str, object], item.body.get("settings", {}))
+        requested = tuple(
+            pinned.item(ref).ref for ref in cast(Sequence[object], settings.get("capabilities", ()))
+        )
+        if (
+            not set(requested) <= available
+            or ("model" in settings and pinned.item(settings["model"]).ref != model.ref)
+            or (
+                "provider" in settings
+                and pinned.item(settings["provider"]).ref.partition("@")[0] != provider
+            )
+        ):
+            raise ConfigDefect("subagent_wider", item.ref)
+        # Profile hooks and nested rosters require an independently sealed child tree.
+        if (
+            set(settings) - {"model", "provider", "capabilities"}
+            or entry.get("workspace", "shared") != "shared"
+        ):
+            raise ConfigDefect("subagent_configuration", item.ref)
+        instructions = []
+        for ref in cast(Sequence[str], item.body.get("instructions", ())):
+            part = pinned.item(ref, "instruction_part")
+            instructions.append(
+                InstructionSection(
+                    "instruction_part",
+                    part.ref,
+                    part.hash,
+                    cast(str, part.body["text"]),
+                    "agent_profile",
+                )
+            )
+        profiles.append(
+            ChildProfile(
+                roster_name(entry),
+                str(entry.get("description", "")),
+                "shared",
+                item.ref,
+                item.hash,
+                tuple(instructions),
+                requested,
+            )
+        )
+    return tuple(profiles)
+
+
 def build_agent_config(
     stage: GraphStage, lock: Lock, items: Mapping[Ref, CatalogItem]
 ) -> EffectiveAgentConfig:
-    pinned = _LockedItems(lock, items)
+    pinned = LockedItems(lock, items)
     env = stage.environment.values
     if "provider" not in env or "model" not in env:
         raise ConfigDefect("body")
@@ -403,9 +533,11 @@ def build_agent_config(
                 "stage", None, hash_bytes(instruction.encode()), instruction, "stage"
             )
         )
+    session_graph: Literal["root", "subgraph"] = "root"
     if "harness_profile" in fields:
         harness = pinned.item(fields["harness_profile"], "harness_profile")
         profiles.append(ProfileUse("harness_profile", harness.ref, harness.hash))
+        session_graph = cast(Literal["root", "subgraph"], harness.body.get("session_graph", "root"))
         for feature in cast(Sequence[Mapping[str, object]], harness.body.get("features", ())):
             key = cast(str, feature["key"])
             params = cast(Mapping[str, JsonValue], feature.get("params", {}))
@@ -416,29 +548,20 @@ def build_agent_config(
             features.append(ConfigFeature(key, params, middleware_name(spec, params)))
     skills, servers = _capabilities(pinned, env.get("capabilities"))
     hooks = _hooks(pinned, env.get("hooks"))
-    outputs = []
-    for out in stage.outputs:
-        schema = None
-        if out.schema:
-            catalog_schema = pinned.item(out.schema.ref, "schema")
-            if out.schema.hash != catalog_schema.hash:
-                raise ConfigDefect("hash", catalog_schema.ref)
-            schema = ConfigItem(
-                catalog_schema.ref,
-                catalog_schema.hash,
-                {"document": cast(dict[str, JsonValue], out.schema.document)},
-            )
-        outputs.append(
-            ConfigOutput(
-                out.name,
-                out.form,
-                out.media_type,
-                out.required,
-                out.standard,
-                schema,
-                tuple(out.facts),
-            )
+    outputs = build_output_contracts(stage, pinned)
+    rubric = pinned.item(fields["rubric"], "rubric") if fields.get("role") == "judge" else None
+    settings = fields.get("context")
+    window = None
+    if isinstance(settings, dict):
+        window = WindowSettings(
+            cast(int, settings.get("working_window", 200_000)),
+            cast(Literal["compact", "relay"], settings.get("mode", "compact")),
+            cast(int, settings.get("offload_size", 20_000)),
         )
+    memory = cast(Mapping[str, object], fields.get("memory", {}))
+    budget = (
+        cast(Mapping[str, object], settings.get("budget", {})) if isinstance(settings, dict) else {}
+    )
     return EffectiveAgentConfig(
         CONFIG_VERSION,
         provider,
@@ -453,4 +576,90 @@ def build_agent_config(
         tuple(profiles),
         {k: v.set_by for k, v in env.items()},
         {k: tuple(v.dropped) for k, v in env.items() if v.dropped},
+        ConfigItem(rubric.ref, rubric.hash, cast(Mapping[str, JsonValue], rubric.body))
+        if rubric
+        else None,
+        window,
+        _roster(pinned, env, model, provider),
+        cast(int, env["max_alive"].value) if "max_alive" in env else None,
+        cast(int, env["max_depth"].value) if "max_depth" in env else 1,
+        memory_handoff=str(memory.get("handoff", "own")),
+        session_graph=session_graph,
+        memory_budget=cast(int, budget.get("memory", 1500)),
+    )
+
+
+def build_output_contracts(stage: GraphStage, pinned: LockedItems) -> tuple[ConfigOutput, ...]:
+    outputs = []
+    for out in stage.outputs:
+        schema = None
+        if out.schema:
+            catalog_schema = pinned.item(out.schema.ref, "schema")
+            if out.schema.hash != catalog_schema.hash:
+                raise ConfigDefect("hash", catalog_schema.ref)
+            schema = ConfigItem(
+                catalog_schema.ref,
+                catalog_schema.hash,
+                {"document": cast(dict[str, JsonValue], out.schema.document)},
+            )
+        checks = []
+        for check in out.checks:
+            item = pinned.item(check.use, "check")
+            if item.hash != check.hash:
+                raise ConfigDefect("hash", item.ref)
+            checks.append(
+                {
+                    "ref": item.ref,
+                    "hash": item.hash,
+                    "runner": item.body.get("runner"),
+                    "severity": check.severity,
+                    "params": check.params,
+                }
+            )
+        registration = None
+        if out.profile is not None:
+            profile = pinned.item(out.profile, "contract_profile")
+            registration = profile.body.get("candidate_registration")
+            if registration is not None and out.content_type:
+                card = pinned.item(content_type_ref(out.content_type), "content_type")
+                registration = {
+                    **dict(cast(Mapping[str, JsonValue], registration)),
+                    "content_type": out.content_type,
+                    "card_hash": card.hash,
+                    "required_facets": card.body["requiredFacets"],
+                }
+        outputs.append(
+            ConfigOutput(
+                out.name,
+                out.form,
+                out.media_type,
+                out.required,
+                out.standard,
+                schema,
+                tuple(out.facts),
+                out.max_bytes,
+                tuple(cast(Mapping[str, JsonValue], check) for check in checks),
+                cast(Mapping[str, JsonValue] | None, registration),
+                tuple(cast(Mapping[str, JsonValue], rule) for rule in out.requires),
+                array_valued_rows=out.array_valued_rows,
+            )
+        )
+    return tuple(outputs)
+
+
+def child_configuration(
+    parent: EffectiveAgentConfig, profile: ChildProfile
+) -> EffectiveAgentConfig:
+    return replace(
+        parent,
+        instruction_sections=profile.instructions,
+        roster=(),
+        outputs=(),
+        role="worker",
+        rubric=None,
+        features=(),
+        skills=tuple(skill for skill in parent.skills if skill.ref in profile.capabilities),
+        mcp_servers=tuple(
+            server for server in parent.mcp_servers if server.ref in profile.capabilities
+        ),
     )

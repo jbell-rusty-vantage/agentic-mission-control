@@ -15,6 +15,9 @@ from mission_control.domain.surface.edge_types import PrincipalId
 ItemKind = Literal[
     "schema",
     "check",
+    "operator",
+    "effect",
+    "rubric",
     "contract_profile",
     "transfer_profile",
     "provider",

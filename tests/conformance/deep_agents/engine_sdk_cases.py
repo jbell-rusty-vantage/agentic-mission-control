@@ -163,7 +163,7 @@ async def verify_engine_sdk():
             workers,
             [probes.typed_input, probes.report_build, probes.pending],
             1,
-            RunningActivities(),
+            RunningActivities(1),
         )
         await stack.enter_async_context(worker)
         await promote_build(client, fixture, release)

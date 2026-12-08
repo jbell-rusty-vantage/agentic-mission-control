@@ -1,11 +1,12 @@
 """Durable run loop. PostgreSQL decides what each hint or timeout releases."""
 
+from contextlib import suppress
 from datetime import timedelta
 from typing import cast
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy, VersioningBehavior
-from temporalio.exceptions import ActivityError, ApplicationError
+from temporalio.exceptions import ActivityError, ApplicationError, FailureError
 
 with workflow.unsafe.imports_passed_through():
     from mission_control.domain.engine.scheduler.state import WokeBy
@@ -26,10 +27,16 @@ from .work_list import execute_work
 class RunWorkflow:
     def __init__(self) -> None:
         self._hints: list[Hint] = []
+        self._renew_requested = False
 
     @workflow.signal
     def hint(self, h: Hint) -> None:
         self._hints.append(h)
+
+    @workflow.signal
+    def renew_history(self) -> None:
+        """Ask this scope to renew after its next durable tick and completed handlers."""
+        self._renew_requested = True
 
     @workflow.run
     async def run(self, inp: RunInput) -> RunResultRef | None:
@@ -55,19 +62,29 @@ class RunWorkflow:
                     return None
                 raise
             await execute_work(work, info.workflow_id, info.task_queue)
+            if inp.prefix and info.parent and ("unit_settled" in woke or work.ended is not None):
+                with suppress(FailureError):
+                    await workflow.get_external_workflow_handle(info.parent.workflow_id).signal(
+                        "hint", Hint("unit_settled", inp.prefix)
+                    )
             if work.ended is not None:
                 return RunResultRef(inp.run_id, work.ended)
             if work.more:
                 woke = ("more",)
                 continue
-            if info.is_continue_as_new_suggested():
-                await workflow.wait_condition(workflow.all_handlers_finished)
-                workflow.continue_as_new(inp)
-            timeout = work.next_wake - workflow.now() if work.next_wake else timedelta(seconds=300)
-            woke = ("timer",)
-            if timeout > timedelta(0):
-                try:
-                    await workflow.wait_condition(lambda: bool(self._hints), timeout=timeout)
-                    woke = ()
-                except TimeoutError:
-                    pass
+            woke = await self._await_next_tick(inp, work)
+
+    async def _await_next_tick(self, inp: RunInput, work: WorkList) -> tuple[WokeBy, ...]:
+        if self._renew_requested or workflow.info().is_continue_as_new_suggested():
+            await workflow.wait_condition(workflow.all_handlers_finished)
+            workflow.continue_as_new(inp)
+        timeout = work.next_wake - workflow.now() if work.next_wake else timedelta(seconds=300)
+        if timeout > timedelta(0):
+            try:
+                await workflow.wait_condition(
+                    lambda: bool(self._hints) or self._renew_requested, timeout=timeout
+                )
+                return ()
+            except TimeoutError:
+                pass
+        return ("timer",)

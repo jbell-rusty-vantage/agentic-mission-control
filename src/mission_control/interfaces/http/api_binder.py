@@ -15,7 +15,10 @@ for a passing fault, `Retry-After`. It holds no rule.
 from __future__ import annotations
 
 import json
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from .pages.people_pages import PeoplePages
 
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
@@ -111,7 +114,10 @@ def read_json(raw: bytes) -> JsonValue:
 
 
 class ApiBinder:
-    def __init__(self, dispatcher: Dispatch, snapshot: RegistrySnapshot) -> None:
+    def __init__(
+        self, dispatcher: Dispatch, snapshot: RegistrySnapshot, pages: PeoplePages | None = None
+    ) -> None:
+        self.pages = pages
         self.dispatcher = dispatcher
         self.snapshot = snapshot
         self.documents = {route.name: route.document_field for route in routes(snapshot)}
@@ -143,6 +149,22 @@ class ApiBinder:
             client_release=request.headers.get("mc-client-release"),
             request_id=request.headers.get("mc-request-id"),
         )
+        if self.pages and not presented.token and request.cookies.get("mc_person"):
+            if not self.pages.origin_matches(request):
+                return JSONResponse({"state": "unavailable"}, status_code=403)
+            try:
+                session = self.pages.session(request, presented.request_id)
+            except ValueError:
+                return JSONResponse({"state": "unavailable"}, status_code=403)
+            # A page session can use the ordinary reads and authoring surface. A protected act
+            # reaches dispatch only via the page that verifies its bound assertion.
+            from mission_control.application.people.page_acts import SIGNED_OPERATIONS
+
+            if mode == "act" and name in SIGNED_OPERATIONS:
+                return JSONResponse({"state": "fresh_assertion_required"}, status_code=403)
+            from dataclasses import replace
+
+            presented = replace(session, transport="api")
         if request.headers.get("content-type", "").startswith("multipart/form-data"):
             fields, document = await self.read_multipart(request, name)
         else:

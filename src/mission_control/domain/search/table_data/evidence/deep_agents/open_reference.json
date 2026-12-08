@@ -1,0 +1,23 @@
+{
+  "case_set": "tests/conformance/deep_agents/open_reference",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "open_reference",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "granted_page_and_refusals",
+      "input_hash": "sha256:ca8329f7bfc8d305af6fe104d1599c4a97fe702b68dd620ce2b01216322bb978",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "refused": 2,
+    "opened": 1,
+    "offset": 5,
+    "size": 51,
+    "content_hash": "sha256:d1ad4b6f642f761a1d0e7fd1d135a0fe8c52c444c2583df243b98fc038ff143a",
+    "page_hash": "sha256:1eb79602411ef02cf6fe117897015fff89f80face4eccd50425c45149b148408"
+  },
+  "ran_at": "2026-12-08T00:06:42.793765+00:00"
+}

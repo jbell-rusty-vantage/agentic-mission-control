@@ -1,7 +1,7 @@
 -- 08-agent-configuration, section 8, Table `catalog_item`: one exact item version per tenant.
 CREATE TABLE mission_control.catalog_item (
   tenant_id uuid NOT NULL,
-  kind text NOT NULL CHECK (kind IN ('schema', 'check', 'contract_profile', 'transfer_profile', 'provider', 'model', 'workflow', 'skill', 'mcp_server', 'hook', 'plugin', 'instruction_part', 'agent_profile', 'harness_profile', 'workflow_profile', 'content_type')),
+  kind text NOT NULL CHECK (kind IN ('schema', 'check', 'contract_profile', 'operator', 'effect', 'rubric', 'transfer_profile', 'provider', 'model', 'workflow', 'skill', 'mcp_server', 'hook', 'plugin', 'instruction_part', 'agent_profile', 'harness_profile', 'workflow_profile', 'content_type')),
   item text NOT NULL CHECK (item ~ '^[a-z0-9][a-z0-9_-]{0,127}$'),
   version text NOT NULL CHECK (version ~ '^(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' AND char_length(version) <= 64),
   version_key text NOT NULL CHECK (version_key <> ''),

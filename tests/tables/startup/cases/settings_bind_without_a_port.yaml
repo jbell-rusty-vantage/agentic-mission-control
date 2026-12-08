@@ -9,6 +9,10 @@ environment:
   MC_DATABASE_URL_DRAINER: postgresql://mc_drainer:s@127.0.0.1:55432/mission_control
   MC_TEMPORAL_ADDRESS: 127.0.0.1:7233
   MC_TEMPORAL_NAMESPACE: mission-control
+  MC_OBJECT_STORAGE_URL: http://127.0.0.1:9000
+  MC_OBJECT_STORAGE_REGION: local
+  MC_OBJECT_STORAGE_BUCKET: graph-fixtures
+  MC_OBJECT_STORAGE_ACCESS_KEY_FILE: /fixture/object-storage.key
   MC_SCHEDULER_HEALTH_BIND: 127.0.0.1
 refusals:
   - code: REQUEST_INVALID

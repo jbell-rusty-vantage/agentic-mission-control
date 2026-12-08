@@ -26,6 +26,8 @@ RULES = (
 # 01, section 8: "The closed list of installation tables" and "of installation-scoped functions".
 INSTALLATION_TABLES = frozenset({"work_capacity"})
 INSTALLATION_FUNCTIONS = frozenset({
+    "find_ceremony_person", "issue_person_enrolment",
+    "update_person_operations", "update_person_catalog",
     "contract_version", "create_tenant", "find_principal", "put_principal",
     "put_scoped_principal", "tenant_application", "report_capacity", "read_capacity",
 })  # fmt: skip

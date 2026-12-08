@@ -62,6 +62,7 @@ def catalog_stage():
         media_type="text/markdown",
         schema=None,
         facts=(),
+        checks=(),
     )
     stage = replace(stage, outputs=(report, *stage.outputs[1:]))
     env = dict(stage.environment.values)
@@ -79,7 +80,16 @@ def catalog_stage():
 
 def test_sealed_configuration(catalog_stage):
     cfg = build_agent_config(*catalog_stage)
-    assert encode_value(cfg) == json.loads((TABLE / "effective_configuration.json").read_bytes())
+    old = json.loads((TABLE / "effective_configuration.json").read_bytes())
+    assert encode_value(parse_agent_config(json.dumps(old).encode())) == old
+    fresh = dict(
+        old,
+        outputs=[
+            dict(item, max_bytes=bound)
+            for item, bound in zip(old["outputs"], (20000, 65536, 65536, 65536), strict=True)
+        ],
+    )
+    assert encode_value(cfg) == fresh
     data = encode_agent_config(cfg)
     assert data == encode_agent_config(build_agent_config(*catalog_stage))
     assert parse_agent_config(data) == cfg

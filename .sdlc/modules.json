@@ -50,7 +50,12 @@
       "src/mission_control/application/edge/owner_authority.py",
       "src/mission_control/application/edge/scoped_principal_grants.py",
       "src/mission_control/adapters/postgres/postgres_principal_reads.py",
-      "src/mission_control/adapters/local/local_issuer_keys.py"
+      "src/mission_control/adapters/local/local_issuer_keys.py",
+      "src/mission_control/application/people/",
+      "src/mission_control/adapters/postgres/postgres_people.py",
+      "src/mission_control/adapters/passkeys/",
+      "src/mission_control/adapters/local/ceremony_signer.py",
+      "src/mission_control/adapters/local/workspace_notebook.py"
     ],
     "purpose": "Who calls: the credential verified against the installation's keys, the principal read, and the authority that lets it through",
     "tests": ["tests/tables/operation_dispatcher/", "tests/acceptance/test_01_architecture.py"],
@@ -108,11 +113,30 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/engine/run_reads.py",
+      "src/mission_control/application/engine/steering.py",
+      "src/mission_control/application/engine/fork_groups.py",
+      "src/mission_control/application/engine/review_inputs.py",
+      "src/mission_control/application/engine/fork_plans.py",
       "src/mission_control/adapters/postgres/postgres_run_reads.py"
     ],
     "purpose": "The read operations show_run and list_units: a run's PostgreSQL status and its units",
     "tests": ["tests/acceptance/test_04_launch.py", "tests/checks/test_launch_directives.py"],
     "verify": ["./dev check", "./dev accept 04-launch"]
+  },
+  {
+    "name": "Knowledge registration and reviewed export delivery",
+    "specification": "13-transfer-and-outputs",
+    "layer": "adapters",
+    "paths": [
+      "src/mission_control/adapters/knowledge/candidate_dispatcher.py",
+      "src/mission_control/adapters/knowledge/operations.py",
+      "src/mission_control/adapters/local/export_routes.py",
+      "src/mission_control/adapters/local/publication_lookup.py",
+      "src/mission_control/adapters/local/export_publication.py"
+    ],
+    "purpose": "Register a restricted revision, deliver a signed export under its sealed application or knowledge binding, and reconcile each destination's receipt using its original key.",
+    "tests": ["tests/acceptance/test_13_transfer_and_outputs.py"],
+    "verify": ["./dev check", "./dev accept 13-transfer-and-outputs"]
   },
   {
     "name": "Blob custody",
@@ -139,6 +163,7 @@
     "layer": "interfaces",
     "paths": [
       "src/mission_control/interfaces/http/api_binder.py",
+      "src/mission_control/interfaces/http/pages/",
       "src/mission_control/interfaces/http/health.py"
     ],
     "purpose": "The API's two route families and each process's health check, calling the dispatcher and holding no rule",
@@ -246,6 +271,7 @@
     "layer": "domain",
     "paths": [
       "src/mission_control/domain/engine/compiler/compiler.py",
+      "src/mission_control/domain/engine/compiler/input_budget.py",
       "src/mission_control/domain/engine/compiler/accepted_names.py",
       "src/mission_control/domain/engine/compiler/base_schema.py",
       "src/mission_control/domain/engine/compiler/compile_state.py",
@@ -255,6 +281,7 @@
       "src/mission_control/domain/engine/compiler/findings.py",
       "src/mission_control/domain/engine/compiler/fragment_places.py",
       "src/mission_control/domain/engine/compiler/graph_passes.py",
+      "src/mission_control/domain/engine/compiler/transfer_contracts.py",
       "src/mission_control/domain/engine/compiler/layer_rules.py",
       "src/mission_control/domain/engine/compiler/manifest_parse.py",
       "src/mission_control/domain/engine/compiler/manifest_pointer.py",
@@ -415,7 +442,7 @@
     "paths": [
       "src/mission_control/domain/engine/sealed_plan.py"
     ],
-    "purpose": "The transfer plan stand-in, seal_plan: seal each admitted binding against its accepted heads and workflow inputs.",
+    "purpose": "Seals accepted source revisions, receiver placements, workspace snapshots and scoped handoff grants at admission.",
     "tests": [
       "tests/tables/sealed_plan/"
     ],
@@ -633,8 +660,9 @@
     "specification": "06-provider-port-and-deep-agents-adapter",
     "layer": "adapters",
     "paths": [
-      "src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py",
+      "src/mission_control/adapters/temporal/runtime/workflows/agent_unit.py", "src/mission_control/adapters/temporal/runtime/workflows/child_exchange_workflow.py",
       "src/mission_control/adapters/temporal/runtime/activities/drive_session_activity.py",
+      "src/mission_control/adapters/temporal/runtime/activities/child_exchange_activity.py",
       "src/mission_control/domain/engine/session_wire.py"
     ],
     "purpose": "The agent unit workflow: one admitted attempt on its pinned version, from its session's preparation to its settlement, with the thin registrations of 06's activities and the session values that cross Temporal",
@@ -652,6 +680,10 @@
     "paths": [
       "src/mission_control/application/engine/session_activities.py",
       "src/mission_control/application/engine/session_collaborators.py",
+        "src/mission_control/application/engine/session_window.py", "src/mission_control/application/engine/child_broker.py",
+      "src/mission_control/application/engine/cited_handoff.py",
+      "src/mission_control/application/engine/standard_revisions.py",
+      "src/mission_control/application/engine/output_edits.py",
       "src/mission_control/application/engine/session_definitions.py"
     ],
     "purpose": "Prepare, deliver, drive and close one recorded agent session through the provider port, with the five step 2 collaborators of the drive context",
@@ -680,7 +712,7 @@
     "specification": "08-agent-configuration",
     "layer": "domain",
     "paths": [
-      "src/mission_control/domain/agents/agent_configuration.py",
+      "src/mission_control/domain/agents/agent_configuration.py", "src/mission_control/domain/agents/subagent_fragments.py",
       "src/mission_control/domain/agents/agent_checks.py",
       "src/mission_control/domain/agents/hook_rules.py"
     ],
@@ -692,7 +724,7 @@
     "name": "Composition stand-in",
     "specification": "06-provider-port-and-deep-agents-adapter",
     "layer": "domain",
-    "paths": ["src/mission_control/domain/context/composition_stand_in.py"],
+    "paths": ["src/mission_control/domain/context/composition_stand_in.py", "src/mission_control/domain/context/window_rules.py"],
     "purpose": "The stand-in for 11's composition until step 3: the stage's instruction and the provider's defaults, composed from the sealed plan",
     "tests": ["tests/conformance/deep_agents/", "tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py"],
     "verify": ["./dev check", "./dev accept 06-provider-port-and-deep-agents-adapter"]
@@ -728,13 +760,100 @@
     "paths": [
       "src/mission_control/application/record/session_recorder.py",
       "src/mission_control/application/record/entry_reads.py",
+      "src/mission_control/application/record/record_stream.py",
       "src/mission_control/application/record/entry_batch.py",
       "src/mission_control/application/ports/session_recorder_port.py",
-      "src/mission_control/adapters/postgres/postgres_session_recorder.py",
+      "src/mission_control/adapters/postgres/postgres_session_recorder.py", "src/mission_control/adapters/postgres/postgres_child_broker.py",
       "src/mission_control/adapters/postgres/contract_errors.py"
     ],
-    "purpose": "Read bounded pages and body slices from the tenant’s record. Write one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter",
+    "purpose": "Read bounded pages and body slices from the tenantÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s record. Write one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter",
     "tests": ["tests/acceptance/test_07_record.py", "tests/conformance/deep_agents/", "tests/tables/entry_reads/"],
     "verify": ["./dev check", "./dev accept 07-record"]
+  },
+  {
+    "name": "Map expansion",
+    "specification": "12-kinds-of-stage",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/engine/map_expansion.py",
+      "src/mission_control/application/engine/map_results.py",
+      "src/mission_control/application/engine/planned_graph.py",
+      "src/mission_control/domain/engine/compiler/map_contracts.py",
+      "src/mission_control/domain/engine/scheduler/instances.py",
+      "src/mission_control/domain/engine/scheduler/map_controller.py",
+      "src/mission_control/domain/engine/scheduler/stagger.py"
+    ],
+    "purpose": "Expand an admitted collection into keyed scopes, enforce concurrency and stagger, and collect the accepted revisions. Compile a planner's proposed stages against the sealed host before admitting inner work.",
+    "tests": ["tests/tables/scheduler/test_scheduler_table.py", "tests/conformance/deep_agents/test_worker_capacity.py", "tools/dev/graph_map_fixture.py"],
+    "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_scheduler_table.py tests/conformance/deep_agents/test_worker_capacity.py"]
+  },
+  {
+    "name": "Operators",
+    "specification": "12-kinds-of-stage",
+    "layer": "domain",
+    "paths": [
+      "src/mission_control/domain/engine/operators.py",
+      "src/mission_control/domain/engine/operator_contracts.py",
+      "src/mission_control/domain/engine/operator_script.py",
+      "src/mission_control/domain/engine/compiler/operator_rules.py",
+      "src/mission_control/domain/engine/compiler/effect_contracts.py",
+      "src/mission_control/domain/engine/compiler/export_targets.py",
+      "src/mission_control/application/engine/compute_activity.py",
+      "src/mission_control/adapters/local/idempotent_effects.py",
+      "src/mission_control/adapters/compute_runner.py",
+      "src/mission_control/adapters/compute_memory.py",
+      "src/mission_control/adapters/postgres/postgres_compute_cache.py",
+      "src/mission_control/adapters/temporal/runtime/activities/compute_registration.py",
+      "src/mission_control/adapters/temporal/runtime/workflows/compute_unit.py"
+    ],
+    "purpose": "Check and execute pinned operator contracts on sealed inputs, enforce limits on script execution, and reuse a recorded result for the same inputs. Send keyed effects to their admitted target, recover ambiguous handoffs by lookup and submit the confirmed receipt to downstream stages.",
+    "tests": ["tests/tables/operators/test_operators.py"],
+    "verify": ["./dev check", "python -m pytest tests/tables/operators/test_operators.py"]
+  },
+  {
+    "name": "Covered launch",
+    "specification": "12-kinds-of-stage",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/engine/covered_launch.py",
+      "src/mission_control/application/launch/workflow_publication.py",
+      "src/mission_control/domain/engine/compiler/call_contracts.py",
+      "src/mission_control/adapters/postgres/postgres_covered_calls.py",
+      "src/mission_control/adapters/temporal/runtime/activities/call_activity.py",
+      "src/mission_control/adapters/temporal/runtime/workflows/call_unit.py",
+      "src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py"
+    ],
+    "purpose": "Publish an approved workflow configuration, validate a caller against its pinned interface, and settle the parent from the exact callee and attempt. A stopped parent wakes an outstanding callback wait in its callee.",
+    "tests": ["tests/tables/operators/test_covered_settlement.py", "tools/dev/graph_covered_fixture.py"],
+    "verify": ["./dev check", "python -m pytest tests/tables/operators/test_covered_settlement.py"]
+  },
+  {
+    "name": "Loop controller",
+    "specification": "12-kinds-of-stage",
+    "layer": "domain",
+    "paths": [
+      "src/mission_control/domain/engine/scheduler/loop_controller.py",
+      "src/mission_control/domain/engine/scheduler/loop_carry.py",
+      "src/mission_control/domain/engine/compiler/loop_contracts.py",
+      "src/mission_control/application/engine/loop_plan.py",
+      "src/mission_control/application/engine/loop_results.py"
+    ],
+    "purpose": "Resolve each round's exact carry revisions, select the eligible winner under the sealed loop policy, and bind the requested history or selected result for the next reader.",
+    "tests": ["tests/tables/scheduler/test_loop_controller.py", "tools/dev/graph_loop_fixture.py"],
+    "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_loop_controller.py"]
+  },
+  {
+    "name": "Task rounds",
+    "specification": "14-human-review-and-holds",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/engine/task_rounds.py",
+      "src/mission_control/domain/engine/scheduler/review_round.py",
+      "src/mission_control/domain/engine/compiler/judge_rules.py",
+      "src/mission_control/domain/engine/review_assessment.py"
+    ],
+    "purpose": "Freeze a checkpoint's selected revisions at one scheduler position and authorize reads of that round. Validate judge independence and derive the verdict score from findings on the bound subject.",
+    "tests": ["tests/tables/scheduler/test_review_assessment.py", "tools/dev/graph_review_proof.py"],
+    "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_review_assessment.py"]
   }
 ]

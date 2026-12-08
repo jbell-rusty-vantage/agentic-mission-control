@@ -57,14 +57,6 @@ stands_in_for = "the acceptance walks of build steps 1 and 2 putting their own i
 specification = "08-agent-configuration"
 ends_at_step = 4
 
-# MCB-8: the three standard outputs are text with no checks, until 13 gives their contracts.
-[[standin]]
-name = "AGENT_STANDARD_OUTPUTS"
-path = "src/mission_control/domain/engine/compiler/registry/standard_outputs.py"
-stands_in_for = "13's contracts of the three standard outputs: at step 2 text, with no checks"
-specification = "03-manifest-and-compiler"
-ends_at_step = 4
-
 [[standin]]
 name = "seal_plan"
 path = "src/mission_control/domain/engine/sealed_plan.py"

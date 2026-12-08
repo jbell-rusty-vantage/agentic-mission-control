@@ -249,8 +249,10 @@ def list_cells_to_judge(stage: ResolvedStage) -> list[tuple[str, str]]:
     cells = [
         (FORM_CELLS[output.form], FORM_NEEDS[output.form])
         for output in stage.outputs.outputs.values()
-        if output.form in FORM_CELLS
+        if not output.standard and output.form in FORM_CELLS
     ]
+    if isinstance(stage.decl.kind_fields.get("workspace"), dict):
+        cells.append(("continue_workspace", "restore an accepted predecessor workspace"))
     if stage.opens_session:
         cells.append(("submit_tool", "reach the submit tool"))
     gated = stage.environment.values.get("gated_tool_classes")

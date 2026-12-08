@@ -18,7 +18,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'ref', 'ref', p_ref)::text;
   END IF;
-  IF v_kind NOT IN ('schema', 'check', 'contract_profile', 'transfer_profile', 'provider', 'model', 'workflow', 'skill', 'mcp_server', 'hook', 'plugin', 'instruction_part', 'agent_profile', 'harness_profile', 'workflow_profile', 'content_type') THEN
+  IF v_kind NOT IN ('schema', 'check', 'contract_profile', 'operator', 'effect', 'rubric', 'transfer_profile', 'provider', 'model', 'workflow', 'skill', 'mcp_server', 'hook', 'plugin', 'instruction_part', 'agent_profile', 'harness_profile', 'workflow_profile', 'content_type') THEN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'kind', 'ref', p_ref)::text;
   END IF;

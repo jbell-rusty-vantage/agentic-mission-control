@@ -6,6 +6,7 @@ promise of each of its sources (A5's table).
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Literal
 
 from mission_control.domain.engine.compiler.compile_state import (
     CLOSED_BODIES,
@@ -13,6 +14,7 @@ from mission_control.domain.engine.compiler.compile_state import (
     PlannedStage,
 )
 from mission_control.domain.engine.compiler.compile_types import (
+    Address,
     BindingForm,
     Need,
     NeedSource,
@@ -48,6 +50,25 @@ def resolve_contracts(state: Compilation) -> None:
     elif state.manifest is not None:
         inputs = [i for i in state.manifest.workflow.inputs if state.input_whole(i.name)]
         state.inputs = state.resolver.resolve_inputs(inputs, transfer, state.items)
+        # A previous-line input inherits the media type of its declared export.
+        exports = state.manifest.workflow.owned.get("exports")
+        if isinstance(exports, list):
+            by_name = {
+                e["name"]: e
+                for e in exports
+                if isinstance(e, dict) and isinstance(e.get("name"), str)
+            }
+            promises = dict(state.inputs.outputs)
+            for given in inputs:
+                if given.from_ and given.from_.startswith("previous.") and given.name in promises:
+                    row = by_name.get(given.from_.removeprefix("previous."), {})
+                    if row.get("form") == promises[given.name].form and isinstance(
+                        row.get("media_type"), str
+                    ):
+                        promises[given.name] = replace(
+                            promises[given.name], media_type=row["media_type"]
+                        )
+            state.inputs = replace(state.inputs, outputs=promises)
         for draft in state.inputs.findings:
             state.add(draft, step=9)
     for stage in state.stages:
@@ -71,10 +92,86 @@ def resolve_contracts(state: Compilation) -> None:
             )
         stage.outputs = ResolvedOutputs(stage.address, outputs, resolved.findings)
         _digest_loosened(state, stage)
+    from mission_control.domain.engine.compiler.map_contracts import map_projections
+
     state.mark_from_findings()
+    # A nested loop can supply a parent's export; resolve their contracts inside-out.
+    for holder in reversed(state.stages):
+        if (
+            holder.decl.kind == "map"
+            and holder.outputs
+            and state.registries.fragment("map") is not None
+        ):
+            holder.outputs = replace(
+                holder.outputs, outputs={**holder.outputs.outputs, **map_projections(state, holder)}
+            )
+        if holder.decl.kind == "call" and holder.outputs:
+            fragment = state.registries.fragment("call")
+            if fragment and fragment.owner == "12-kinds-of-stage":
+                holder.outputs = replace(
+                    holder.outputs,
+                    outputs={
+                        name: replace(contract, stage=holder.address)
+                        for name, contract in fragment.promises(holder.decl, state.world).items()
+                    },
+                )
+        if holder.decl.kind == "subgraph" and holder.outputs and "body" in holder.decl.kind_fields:
+            holder.outputs = replace(
+                holder.outputs, outputs=_loop_bindings(state, holder, "exports")
+            )
+        if holder.decl.kind == "loop" and holder.outputs and state.registries.fragment("loop"):
+            exports = _loop_bindings(state, holder, "exports")
+            _loop_bindings(state, holder, "carry")
+            for consumer in state.stages:
+                for binding in consumer.decl.inputs:
+                    for source in list_sources(consumer, binding):
+                        if source.form != "output" or not source.rest.startswith("history."):
+                            continue
+                        origin = exports.get(source.rest.removeprefix("history."))
+                        producer, visible = state.find_stage(source.stage, consumer)
+                        if origin and producer is holder and visible:
+                            exports[source.rest] = replace(
+                                origin,
+                                name=source.rest,
+                                form="collection",
+                                schema=None,
+                                media_type="application/json",
+                                max_bytes=None,
+                                facts=(),
+                                checks=(),
+                            )
+            holder.outputs = replace(holder.outputs, outputs=exports)
     for stage in state.stages:
         if stage.whole and stage.first:
             stage.needs = tuple(_needs(state, stage))
+
+
+def _loop_bindings(
+    state: Compilation, holder: PlannedStage, group: Literal["carry", "exports"]
+) -> dict[str, ResolvedOutputContract]:
+    from mission_control.domain.engine.compiler.loop_contracts import loop_pairs
+
+    found = {}
+    for index, (name, source) in enumerate(loop_pairs(holder.decl.kind_fields, group)):
+        child, _, output = source.partition(".")
+        producer = state.find_stage_by_address(Address(f"{holder.address}/{child}"))
+        original = producer.outputs.outputs.get(output) if producer and producer.outputs else None
+        if original is None or name in found:
+            state.add(
+                DraftFinding(
+                    "REF_UNRESOLVED",
+                    "fragment_reference",
+                    join(holder.where, group, index),
+                    f"The loop cannot bind a unique {name} from {source}.",
+                    "Loop pairs name distinct outputs from immediate body stages.",
+                    Remedy("Choose a declared body output and give it a unique name."),
+                ),
+                step=9,
+                subject=holder.address,
+            )
+            continue
+        found[name] = replace(original, stage=holder.address, name=name)
+    return found
 
 
 def _digest_loosened(state: Compilation, stage: PlannedStage) -> None:
@@ -123,6 +220,10 @@ def _need_promise(holder: PlannedStage, name: str) -> ResolvedOutputContract | N
 def _promise(
     state: Compilation, stage: PlannedStage, source: Source
 ) -> ResolvedOutputContract | None:
+    if source.text == "navigation" and stage.decl.kind == "agent":
+        from mission_control.domain.engine.compiler.map_contracts import generated
+
+        return replace(generated(stage, "model_files", "file", 65536), media_type="text/plain")
     if source.form == "input":
         holder = state.enclosing(stage, *CLOSED_BODIES)
         if holder is not None:  # a subgraph body's inputs: the subgraph's own bindings
@@ -136,6 +237,12 @@ def _promise(
         fragment = state.registries.fragment(holder.decl.kind) if holder is not None else None
         if holder is None or fragment is None:
             return None
+        if source.text == "item" and fragment.owner == "12-kinds-of-stage":
+            from mission_control.domain.engine.compiler.map_contracts import item_promise
+
+            return item_promise(state, holder)
+        if word == "carry":
+            return _loop_bindings(state, holder, "carry").get(source.rest)
         return fragment.promises(holder.decl, state.world).get(source.text)
     if source.form != "output":
         return None

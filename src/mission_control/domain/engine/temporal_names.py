@@ -4,8 +4,15 @@ from hashlib import sha256
 from uuid import UUID
 
 RUN_WORKFLOW = "mc.run.v2"
-UNIT_WORKFLOW = {"agent": "mc.unit.agent.v2"}
-QUEUE_OF_KIND = {"agent": "agent"}
+COMPUTE_KINDS = ("operator", "map", "loop", "subgraph", "effect")
+UNIT_WORKFLOW = {"agent": "mc.unit.agent.v2", **dict.fromkeys(COMPUTE_KINDS, "mc.unit.compute.v1")}
+QUEUE_OF_KIND = {"agent": "agent", **dict.fromkeys(COMPUTE_KINDS, "compute")}
+UNIT_WORKFLOW["call"] = "mc.unit.call.v1"
+QUEUE_OF_KIND["call"] = "compute"
+# Persisted in callback histories created before the stable wait type was registered.
+LEGACY_CALLBACK_WAIT = "mc.unit.callback-wait.v1"
+UNIT_WORKFLOW["wait"] = "mc.unit.wait.v1"
+QUEUE_OF_KIND["wait"] = "compute"
 
 
 def derive_scope_workflow_id(run_workflow: str, prefix: str) -> str:

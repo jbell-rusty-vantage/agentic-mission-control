@@ -1,0 +1,16 @@
+manifest_version: 1
+workflow:
+  key: typed-candidate
+  transfer: {profile: 'transfer_profile:standard@1'}
+  environment: {provider: 'provider:deep_agents@0.7.43', model: 'model:typed-candidate@1'}
+  stages:
+    - key: investigate
+      kind: agent
+      instruction: Write a Markdown report to the workspace and submit it with its subject and assertion.
+      outputs:
+        - {name: report, profile: 'contract_profile:typed-report@1', content_type: 'ai-engineer:evidence_report@1'}
+    - key: missing_source
+      kind: agent
+      instruction: Submit a locally valid report carrying a missing domain assertion for the refusal exercise.
+      outputs:
+        - {name: report, profile: 'contract_profile:typed-report@1', content_type: 'ai-engineer:evidence_report@1'}

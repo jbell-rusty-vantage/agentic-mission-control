@@ -56,7 +56,7 @@ class WorkerProvider(RealProvider):
         return context
 
 
-def observe_driver(receipt, record):
+def observe_driver(receipt, record, transfer_only=False):
     """Run the suite in the context of the first production drive."""
     original = DeepAgentsAdapter.drive
 
@@ -84,11 +84,14 @@ def observe_driver(receipt, record):
                 submission["output_hash"],
             )
             submission["output_entries"] = 1
-            cells = await run_case_sets(fixture, 12800, record=record)
-            await run_two_drivers(
-                fixture, 12960, record=record is True or bool(record and "two_drivers" in record)
-            )
-            cells.append("two_drivers")
+            cells = await run_case_sets(fixture, 12800, record=record, transfer_only=transfer_only)
+            if not transfer_only:
+                await run_two_drivers(
+                    fixture,
+                    12960,
+                    record=record is True or bool(record and "two_drivers" in record),
+                )
+                cells.append("two_drivers")
             receipt.write_text(
                 json.dumps(
                     {
@@ -113,7 +116,7 @@ def observe_driver(receipt, record):
     DeepAgentsAdapter.drive = qualify
 
 
-async def verify_worker_cells(walk, fixture, *, record=False):
+async def verify_worker_cells(walk, fixture, *, record=False, transfer_only=False):
     env = walk.env
     client = await Client.connect(
         env["MC_TEMPORAL_ADDRESS"], namespace=env["MC_TEMPORAL_NAMESPACE"]
@@ -146,6 +149,7 @@ async def verify_worker_cells(walk, fixture, *, record=False):
                     "-m",
                     __name__,
                     str(receipt),
+                    *(["--transfer"] if transfer_only else []),
                     *(["--record"] if record else []),
                     *(record if isinstance(record, tuple) else ()),
                     env={
@@ -215,5 +219,9 @@ async def verify_worker_cells(walk, fixture, *, record=False):
 if __name__ == "__main__":
     from mission_control.bootstrap.work_process import main
 
-    observe_driver(Path(sys.argv[1]), tuple(sys.argv[3:]) or "--record" in sys.argv[2:])
+    observe_driver(
+        Path(sys.argv[1]),
+        tuple(a for a in sys.argv[2:] if not a.startswith("--")) or "--record" in sys.argv[2:],
+        "--transfer" in sys.argv[2:],
+    )
     sys.exit(main())

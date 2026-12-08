@@ -1,5 +1,7 @@
 """Build callable tools from sealed definitions. The port owns the transport and secret lookup."""
 
+import json
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -16,17 +18,44 @@ from mission_control.domain.surface.edge_types import TenantId
 def _tool(
     tenant: TenantId, server: ConfigMcpServer, definition: ToolDefinition, caller: RemoteToolCaller
 ) -> StructuredTool:
-    async def invoke(**arguments: Any) -> str:
+    async def invoke(**arguments: Any) -> tuple[str, dict[str, Any] | None]:
         result = await caller.call(tenant, server.url, server.headers, definition.name, arguments)
         if result.is_error:
             raise ToolException(result.text)
-        return result.text
+        meter = server.metering
+        if meter is None or definition.name != meter["tool"]:
+            return result.text, None
+        try:
+            usage = json.loads(result.text)["usage"]
+            receipt, quantity = usage["receipt"], usage["quantity"]
+            if (
+                not isinstance(receipt, str)
+                or not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,128}", receipt)
+                or type(quantity) is not int
+                or not 0 <= quantity <= 1_000_000
+            ):
+                raise ValueError("receipt")
+        except (KeyError, TypeError, ValueError) as error:
+            raise ToolException(
+                "The metered supplier returned an invalid usage receipt."
+            ) from error
+        return result.text, {
+            "mc_metered_usage": {
+                "service": meter["service"],
+                "price_ref": meter["price_ref"],
+                "usd_per_unit": meter["usd_per_unit"],
+                "pin": server.ref,
+                "receipt": receipt,
+                "quantity": quantity,
+            }
+        }
 
     return StructuredTool(
         name=f"mcp__{server.name}__{definition.name}",
         description=definition.description,
         args_schema=dict(definition.input_schema),
         coroutine=invoke,
+        response_format="content_and_artifact",
         metadata={"mcp": server.ref},
         handle_tool_error=True,
     )

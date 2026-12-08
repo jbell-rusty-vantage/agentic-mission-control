@@ -9,6 +9,7 @@ from uuid import UUID
 from mission_control.application.engine.run_reads import ShowRunReply, UnitLine
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.scheduler.decisions import Step
 from mission_control.domain.engine.scheduler.state import (
     ConditionKind,
@@ -21,7 +22,7 @@ from mission_control.domain.engine.scheduler.state import (
     UnitStatus,
     WokeBy,
 )
-from mission_control.domain.engine.sealed_plan import InputRef, SealedPlan
+from mission_control.domain.engine.sealed_plan import InputRef, SealedPlan, WorkspaceSource
 from mission_control.domain.engine.unit_wire import SealedPlanRow, UnitGate, UnitRef
 from mission_control.domain.surface.edge_types import JsonValue
 
@@ -45,6 +46,7 @@ class AppliedWork:
     next_wake: datetime
     more: bool
     repeated: bool
+    scopes: tuple[str, ...] = ()
 
 
 class LedgerRefusal(Exception):
@@ -55,6 +57,15 @@ class LedgerRefusal(Exception):
 
 
 class RunLedgerPort(Protocol):
+    async def claim_commands(
+        self, unit: UnitRef, session: int, token: UUID, driver: tuple[int, int], known: list[str]
+    ) -> JsonValue: ...
+    async def mark_command_applied(
+        self, unit: UnitRef, session: int, received: int, token: UUID, boundary: str
+    ) -> JsonValue: ...
+    async def workspace_snapshot(
+        self, scope: LaunchScope, run_id: UUID, address: Address, attempt: int
+    ) -> WorkspaceSource | None: ...
     async def run_overview(self, scope: LaunchScope, run_id: UUID) -> ShowRunReply | None: ...
     async def run_units(
         self,
@@ -98,7 +109,12 @@ class RunLedgerPort(Protocol):
     ) -> bool: ...
     async def record_alive(self, unit: UnitRef) -> bool: ...
     async def record_unit_condition(
-        self, unit: UnitRef, session: int, wait_id: str, condition: ConditionKind
+        self,
+        unit: UnitRef,
+        session: int,
+        wait_id: str,
+        condition: ConditionKind,
+        workspace_hash: str | None = None,
     ) -> bool: ...
     async def settle_unit_attempt(
         self, unit: UnitRef, settlement: SettlementClass, outputs: Sequence[SavedOutput]

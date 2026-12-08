@@ -18,10 +18,14 @@ from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
-from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
+from mission_control.adapters.local.ceremony_signer import CeremonySigner, PageCredentialKeys
+from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys, read_issuer_key
+from mission_control.adapters.local.workspace_notebook import configured as configured_notebook
+from mission_control.adapters.passkeys.passkey_verifier import PasskeyVerifier
 from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
 from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
 from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
+from mission_control.adapters.postgres.postgres_people import PostgresPeople
 from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
@@ -53,10 +57,19 @@ from mission_control.application.edge.show_status import (
     show_status_entry,
 )
 from mission_control.application.edge.startup import STARTUP_LOG, NamedCheck, snapshot_refusal
+from mission_control.application.engine.fork_groups import group_operations
+from mission_control.application.engine.fork_plans import ForkPlans
+from mission_control.application.engine.output_edits import OutputEdits, edit_operation
+from mission_control.application.engine.review_inputs import review_inputs
 from mission_control.application.engine.run_reads import make_run_reads
+from mission_control.application.engine.steering import CommandDesk, command_entries
+from mission_control.application.engine.task_rounds import packet_operation, review_operation
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_operations import make_launch_operations
+from mission_control.application.people.page_acts import person_operations
+from mission_control.application.people.takeover import TakeoverDesk, takeover_entries
 from mission_control.application.record.entry_reads import entry_read_entries
+from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.install import read_seed
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
@@ -94,6 +107,8 @@ from mission_control.domain.surface.operation_registry import (
 )
 from mission_control.interfaces.http.api_binder import ApiBinder
 from mission_control.interfaces.http.health import Health, make_app
+from mission_control.interfaces.http.pages.notebook_pages import NotebookPages
+from mission_control.interfaces.http.pages.people_pages import PeoplePages
 from mission_control.interfaces.mcp.mcp_binder import McpBinder
 from mission_control.interfaces.socketio.socketio_binder import SocketIoBinder
 from mission_control.release import RELEASE
@@ -168,6 +183,12 @@ class ApiProcess:
 
     def __init__(self, settings: ProcessSettings) -> None:
         self.settings = settings
+        self.page_signer = None
+        self.pages_origin = settings.values.get("MC_PAGES_ORIGIN")
+        if self.pages_origin and "MC_PAGE_KEY_FILE" in settings.values:
+            self.page_signer = CeremonySigner(
+                settings.issuer, read_issuer_key(settings.path("MC_PAGE_KEY_FILE"))
+            )
         self.pool = AsyncpgLoginPool("mc_api", settings.login_url("mc_api"))
         self.temporal = TemporalClient(
             settings.text("MC_TEMPORAL_ADDRESS"),
@@ -229,6 +250,16 @@ class ApiProcess:
             NamedCheck("provider_runnable", provider_runnable, requires_prior_success=True),
         )
         world = WorldReader(compiler, catalog, ProviderTableReader(table))
+        from mission_control.adapters.local.export_routes import ExportRoutes
+        from mission_control.adapters.local.publication_lookup import PublicationLookup
+
+        world.register_lookup(
+            "transfer_contracts",
+            PublicationLookup(
+                ExportRoutes.load(settings.values.get("MC_EXPORT_BINDINGS_FILE")),
+                installation.application,
+            ),
+        )
         world.register_lookup("hooks_per_provider", HookRoutes(table))
         draft = DraftCheck(
             world,
@@ -238,12 +269,13 @@ class ApiProcess:
             PostgresCheckResults(self.pool),
         )
         clock = SystemClock()
+        starter = TemporalRunStarter(self.temporal.connect, settings.installation)
         self.launch = LaunchGate(
             draft,
             catalog,
             self.object_storage,
             PostgresLaunchGate(self.pool, compiler.registries),
-            TemporalRunStarter(self.temporal.connect, settings.installation),
+            starter,
             clock,
             LaunchSettings(
                 settings.installation, settings.text("MC_API_URL"), RELEASE, "", CURRENT_SCHEDULER
@@ -262,7 +294,13 @@ class ApiProcess:
             clock.now,
             logging.getLogger("mission_control.record"),
             compiler.registries,
+            starter.wake_command,
         )
+        self.notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
+        takeover = TakeoverDesk(
+            PostgresPeople(self.pool), self.notebook, record.custody, starter.wake_command
+        )
+        commands = CommandDesk(PostgresRunLedger(self.pool), record.custody, starter.wake_command)
         try:
             registry, self.snapshot = compose_registry(
                 self.give_sources,
@@ -271,8 +309,39 @@ class ApiProcess:
                     *catalog_operations(catalog, str(table.version)),
                     fit_entry(world, compiler, table),
                     *make_launch_operations(self.launch),
-                    *entry_read_entries(record.list_entries, record.open_body),
-                    *make_run_reads(PostgresRunLedger(self.pool), compiler.registries),
+                    *command_entries(
+                        commands.register_file,
+                        commands.accept,
+                        commands.configure_policy,
+                        commands.money_account,
+                        commands.read_command,
+                    ),
+                    ForkPlans(PostgresRunLedger(self.pool), record.custody).operation(),
+                    *group_operations(
+                        PostgresRunLedger(self.pool), record.custody, starter, starter.wake_command
+                    ),
+                    edit_operation(
+                        OutputEdits(record.port, record.custody, starter.wake_command).confirm
+                    ),
+                    packet_operation(PostgresRunLedger(self.pool).task_round, compiler.registries),
+                    review_operation(
+                        PostgresRunLedger(self.pool).resolve_review, starter.wake_command
+                    ),
+                    *review_inputs(PostgresRunLedger(self.pool), record.custody),
+                    *record_operations(record.port),
+                    *person_operations(PostgresPeople(self.pool)),
+                    *takeover_entries(takeover.inspect, takeover.begin, takeover.finish),
+                    *entry_read_entries(
+                        record.list_entries,
+                        record.open_body,
+                        record.read_output_revision,
+                        record.read_output_body,
+                        record.apply_request_answer,
+                        record.read_stage_hold,
+                    ),
+                    *make_run_reads(
+                        PostgresRunLedger(self.pool), compiler.registries, starter.wake_command
+                    ),
                 ),
                 compiler.registries,
             )
@@ -315,7 +384,12 @@ class ApiProcess:
         except (OSError, ValueError) as error:
             raise unreadable(PROCESS, jwks, error) from None
         principals = PostgresPrincipalReads(self.pool)
-        return RequestVerifier(keys, principals, grants, SystemClock())
+        return RequestVerifier(
+            PageCredentialKeys(keys, self.page_signer) if self.page_signer else keys,
+            principals,
+            grants,
+            SystemClock(),
+        )
 
     async def bind_contract_version(self, pool: AsyncpgLoginPool) -> str | None:
         version = await functions.contract_version(pool)
@@ -334,10 +408,21 @@ class ApiProcess:
 
     async def serve(self) -> int:
         health = Health()
-        api = ApiBinder(self.dispatcher, self.snapshot)
+        people = None
+        page_routes = []
+        if self.page_signer is not None and self.pages_origin:
+            people = PeoplePages(
+                self.dispatcher,
+                PostgresPeople(self.pool),
+                self.page_signer,
+                PasskeyVerifier(self.pages_origin),
+            )
+            page_routes.extend(people.routes())
+            page_routes.extend(NotebookPages(people, self.notebook).routes())
+        api = ApiBinder(self.dispatcher, self.snapshot, people)
         mcp = McpBinder(self.dispatcher, self.snapshot)
-        sockets = SocketIoBinder(self.dispatcher)
-        app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes()]))
+        sockets = SocketIoBinder(self.dispatcher, self.pages_origin)
+        app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes(), *page_routes]))
         startup = startup_of(
             PROCESS,
             (self.pool,),

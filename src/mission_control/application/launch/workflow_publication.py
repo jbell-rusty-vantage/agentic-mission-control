@@ -1,0 +1,95 @@
+"""Publish the immutable callable interface of an approved launch (chapter 12 §6)."""
+
+import json
+from typing import TYPE_CHECKING, Any
+
+from mission_control.application.catalog.catalog_operations import _refusal
+from mission_control.application.edge.edge_codes import request_invalid
+from mission_control.application.launch.launch_refusals import launch_refusal
+from mission_control.application.launch.launch_rows import scope_of
+from mission_control.application.ports.catalog_port import CatalogRefused
+from mission_control.domain.catalog.catalog_items import ItemRefused, parse_ref
+from mission_control.domain.engine.compiler.findings import Refusal
+from mission_control.domain.launch import launch_types as t
+from mission_control.domain.launch.run_configuration import decode_configuration
+from mission_control.domain.surface.edge_types import CallContext, JsonValue
+
+if TYPE_CHECKING:
+    from mission_control.application.launch.launch_gate import LaunchGate
+
+
+async def publish(
+    gate: "LaunchGate", call: CallContext, req: t.PublishWorkflowRequest
+) -> t.PublishedWorkflow | Refusal:
+    ref = parse_ref(req.ref)
+    if ref is None or ref.kind != "workflow" or ref.moving:
+        return request_invalid(
+            "publish_workflow", "wrong_type", field="ref", expected="an exact workflow ref"
+        )
+    view = await gate.rows.launch_view(scope_of(call), req.run_id)
+    if (
+        not view
+        or not view.decision_id
+        or view.approval_hash != req.configuration_hash
+        or view.configuration_hash != req.configuration_hash
+    ):
+        return launch_refusal(
+            gate.registries,
+            "RUN_NOT_PENDING",
+            "unknown",
+            {"run_id": req.run_id},
+            operation="publish_workflow",
+        )
+    config = decode_configuration(await gate.blobs.get(call.tenant, view.document_hash))
+    stable = config.stable
+    product = json.loads(await gate.blobs.get(call.tenant, stable.compile_product_hash))
+    graph = product["graph"]
+    if graph["workflow_key"] != ref.item:
+        return request_invalid(
+            "publish_workflow",
+            "wrong_type",
+            field="ref",
+            expected="the approved workflow's name and an exact version",
+        )
+
+    def port(name: str, contract: dict[str, Any]) -> dict[str, JsonValue]:
+        result = {
+            key: contract[key]
+            for key in ("form", "required", "media_type", "max_bytes")
+            if contract.get(key) is not None
+        }
+        if contract.get("schema"):
+            result["schema"] = contract["schema"]["ref"]
+        return {"name": name, **result}
+
+    inputs: list[JsonValue] = [
+        port(name, c) for name, c in product["resolved"]["inputs"]["outputs"].items()
+    ]
+    exports: list[JsonValue] = []
+    for e in graph.get("exports", []):
+        source = graph["stages"][e["source"]]
+        contract = next(c for c in source["outputs"] if c["name"] == e["output"])
+        exports.append(
+            port(e["name"], contract)
+            | {"from": f"{e['source']}.{e['output']}", "required": e["required"]}
+        )
+    body: dict[str, JsonValue] = {
+        "configuration_run_id": str(req.run_id),
+        "configuration_hash": view.configuration_hash,
+        "configuration_document_hash": view.document_hash,
+        "workflow_id": str(view.workflow_id),
+        "manifest_hash": stable.manifest_hash,
+        "lock_hash": stable.lock_hash,
+        "graph_hash": stable.graph_hash,
+        "compile_product_hash": stable.compile_product_hash,
+        "inputs": inputs,
+        "exports": exports,
+        "calls": sorted(
+            {s["kind_fields"]["workflow"] for s in graph["stages"].values() if s["kind"] == "call"}
+        ),
+    }
+    try:
+        row = await gate.catalog.publish_workflow(call, req.ref, body)
+    except (ItemRefused, CatalogRefused) as exc:
+        return _refusal(exc)
+    return t.PublishedWorkflow(str(row.ref), row.hash, row.generation, row.created)

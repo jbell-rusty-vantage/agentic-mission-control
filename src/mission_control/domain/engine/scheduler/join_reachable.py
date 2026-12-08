@@ -19,7 +19,7 @@ JOIN_UNREACHABLE_CODE = CodeEntry(
     code="JOIN_UNREACHABLE",
     list="refusal",
     owner="05-engine",
-    reasons=("quorum_k", "not_built"),
+    reasons=("quorum_k", "not_built", "group_members", "group_threshold", "group_coverage"),
     kind="fixable",
     retry_safe=False,
     meaning="The stage's join rule can never release it, or this release cannot run it.",
@@ -65,14 +65,33 @@ class _JoinReachable:
                     )
                 )
             elif isinstance(rule, Group):
+                prefix, separator, _ = address.rpartition("/")
+                members = {Address(prefix + separator + key) for key in rule.members}
+                if members - upstreams[address]:
+                    field, why = "members", "Group members must be incoming stages."
+                elif rule.threshold > len(members):
+                    field, why = "threshold", "The threshold exceeds the number of named members."
+                else:
+                    covered = {
+                        subject
+                        for member in members
+                        for subject in graph.stages[member].decl.serves
+                    }
+                    missing = sorted(set(rule.subjects) - covered)
+                    if not missing:
+                        continue
+                    field, why = "subjects", "No named member serves: " + ", ".join(missing) + "."
                 findings.append(
                     DraftFinding(
                         self.codes[0],
-                        "not_built",
-                        join(stage.where, "join"),
-                        f"Stage `{stage.decl.key}` uses the join rule `group`.",
-                        "This release of Mission Control does not run the join rule `group`.",
-                        Remedy("Use `all`, `any`, `first`, `quorum` or `all_settled`."),
+                        "group_coverage" if field == "subjects" else f"group_{field}",
+                        join(stage.where, "join", "group", field),
+                        f"Stage `{stage.decl.key}` cannot satisfy its group.",
+                        why,
+                        Remedy(
+                            "Use incoming members whose declared subjects cover the group "
+                            "and a reachable threshold."
+                        ),
                     )
                 )
         return tuple(findings)

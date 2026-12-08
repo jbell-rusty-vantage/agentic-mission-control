@@ -1,12 +1,15 @@
 """Drive one durable package stream on the worker's event loop."""
 
 import asyncio
+import json
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import replace
 from time import monotonic
 from typing import Any, cast
+from uuid import uuid4
 
+from langchain.agents.middleware.types import AgentState
 from langchain_core.exceptions import ModelRefusalError
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
@@ -17,6 +20,7 @@ from langgraph.runtime import RunControl
 from langgraph.types import Command, StateSnapshot
 from langsmith import tracing_context
 
+from mission_control.adapters.local.workspace_notebook import WorkspaceNotebook
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.provider_port import (
     DriveContext,
@@ -36,6 +40,9 @@ from mission_control.domain.surface.edge_types import TenantId
 from .checkpoint_store import DriverSuperseded, config_for, session_config
 from .classify import classify, saved_messages
 from .delivery import opening
+from .graph_surface import DeepAgentGraph
+from .input_receipts import attest_restore
+from .kernel.command_boundary import command_updates
 from .mapper import StreamMapper
 from .release_decision import ReleaseDecision
 from .run_context import CURRENT_RUN, RunContext
@@ -82,11 +89,49 @@ async def _input(
                         "encoding": "utf-8",
                     }
         run.first_input = True
+        message = await _record_input(ctx, run.custody, unit, first, text)
+        if getattr(run.spec.native, "mc_verified_delivery", False):
+            message.additional_kwargs["mc_workspace_generation"] = str(uuid4())
+            await attest_restore(run, message.additional_kwargs["mc_workspace_generation"])
+        opening_messages = [message]
+        memory = getattr(ctx, "memory", None)
+        if isinstance(memory, dict):
+            opening_messages.append(
+                await _record_input(
+                    ctx,
+                    run.custody,
+                    unit,
+                    f"mc:memory:{unit.attempt}:{session.session}:{memory['version']}",
+                    f"Stage memory from session {memory['source_session']}, "
+                    f"version {memory['version']}\n{memory['text']}",
+                )
+            )
+        note = getattr(ctx, "relay_note", None)
+        if note:
+            document = json.loads(await run.custody.get(TenantId(unit.tenant), note))
+            opening_messages.append(
+                await _record_input(
+                    ctx,
+                    run.custody,
+                    unit,
+                    f"mc:relay:{unit.attempt}:{session.session}",
+                    f"Prior session summary\n{document['summary']}\n"
+                    f"Retained obligations\n{document['block']}",
+                )
+            )
         return {
-            "messages": [await _record_input(ctx, run.custody, unit, first, text)],
+            "messages": opening_messages,
             "files": files,
         }
     if klass in {"at_point", "mid_turn"}:
+        if getattr(ctx, "resume_from_pause", False) is True:
+            # LangGraph drains after the before-model node. Its successor would otherwise
+            # execute one model turn before seeing commands accepted during that pause.
+            snapshot = await cast(DeepAgentGraph, run.spec.native).aget_state(config)
+            step = snapshot.metadata.get("step", 0) if snapshot.metadata else 0
+            updates = await command_updates(run, cast(AgentState[Any], snapshot.values), step + 1)
+            if updates:
+                return Command(update=updates)
         return None
     if klass == "waiting":
         if ctx.release is None:
@@ -248,6 +293,8 @@ async def _stream(
                 # that middleware again. Its final reply still carries the finish reason.
                 messages = await saved_messages(graph.checkpointer, saved.config)
                 if messages and _truncated(messages[-1]):
+                    if messages[-1].id:
+                        run.disposition_turn = messages[-1].id
                     run.end = "cut_short"
     except GraphDrained as error:
         return DriveResult(cast(DriveKind, error.reason), None, mapper.point, None)
@@ -256,6 +303,8 @@ async def _stream(
     except ModelRefusalError as error:
         # The refusal middleware returns the assembled reply on its error instead of a node update.
         if isinstance(error.raw_message, AIMessage):
+            if error.raw_message.id:
+                run.disposition_turn = error.raw_message.id
             await mapper.close_message(error.raw_message)
         run.end = "declined"
     return await _finish(run, session, mapper)
@@ -263,9 +312,11 @@ async def _stream(
 
 async def _finish(run: RunContext, session: SessionRef, mapper: StreamMapper) -> DriveResult:
     if run.end != "complete":
+        if run.disposition_turn is None:
+            raise ValueError("A provider disposition must identify its recorded model turn.")
         await run.ctx.record.open_and_close(
             "fault",
-            (session.session, run.end),
+            (session.session, f"{run.end}/{run.disposition_turn}"),
             actor=EntryActor("provider", run.spec.pin.provider),
             facts={
                 "kind": run.end,
@@ -300,6 +351,13 @@ async def _execute(
     graph = cast(Any, run.spec.native)
     ctx = run.ctx
     try:
+        if ctx.driver != (1, 1):
+            relay = await ctx.record.entry("relay", (session.unit.attempt, session.session))
+            if relay is not None and relay.state == "closed" and relay.body is not None:
+                await graph.checkpointer.claim(
+                    ctx.driver, thread_id=config["configurable"]["thread_id"]
+                )
+                return DriveResult("relay", None, None, None)
         klass, mapper.point = await classify(graph, config, run.spec, ctx, mapper=mapper)
     except DriverSuperseded:
         return DriveResult("interrupted", None, None, None)
@@ -324,6 +382,7 @@ async def drive(
     session: SessionRef,
     spec: SessionSpec,
     ctx: DriveContext,
+    notebook: WorkspaceNotebook | None = None,
 ) -> DriveResult:
     graph = cast(Any, spec.native)
     config = session_config(session)
@@ -331,9 +390,20 @@ async def drive(
     config["recursion_limit"] = 1_000_000_000
     if session != spec.ref:
         spec = replace(spec, ref=session, session=session.session, unit=session.unit)
-    run = RunContext(ctx, spec, custody, RunControl(), graph.mc_config)
+    cfg = graph.mc_config
+    selected = (
+        notebook
+        if notebook
+        and isinstance(cfg, EffectiveAgentConfig)
+        and str(cfg.model.ref) in notebook.models
+        else None
+    )
+    run = RunContext(ctx, spec, custody, RunControl(), cfg, notebook=selected)
     mapper = StreamMapper(
-        ctx.record, namespace, run.cfg.skills if isinstance(run.cfg, EffectiveAgentConfig) else ()
+        ctx.record,
+        namespace,
+        run.cfg.skills if isinstance(run.cfg, EffectiveAgentConfig) else (),
+        session.session,
     )
     ctx.record.batch.owner = (thread, ctx.driver)
     with tracing_context(enabled=False):

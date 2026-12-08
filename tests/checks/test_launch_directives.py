@@ -24,6 +24,7 @@ from mission_control.application.edge.request_verifier import (
     VerifiedClaims,
 )
 from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
+from mission_control.application.engine.output_edits import EditRequest, OutputEdits, edit_operation
 from mission_control.application.engine.run_reads import (
     ListUnitsRequest,
     PageSize,
@@ -34,10 +35,19 @@ from mission_control.application.engine.session_activities import (
     SessionDriveContext,
 )
 from mission_control.application.engine.session_collaborators import GateMailbox
+from mission_control.application.engine.tick import Tick
 from mission_control.application.launch.launch_operations import launch_entries
+from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.application.ports.provider_port import DriveContext
-from mission_control.domain.engine.unit_wire import RunInput, UnitGate, UnitRef, UnitStart
-from mission_control.domain.surface.edge_types import CallContext, Presented
+from mission_control.application.ports.run_ledger_port import AppliedWork, RunLedgerPort
+from mission_control.domain.engine.unit_wire import (
+    RunInput,
+    TickInput,
+    UnitGate,
+    UnitRef,
+    UnitStart,
+)
+from mission_control.domain.surface.edge_types import Actor, CallContext, Presented
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "src/mission_control/application"
@@ -108,6 +118,9 @@ def test_session_workers_cannot_open_decision_transactions_or_dispatch_commands(
             "self.units.read_gate",
             "self.units.read_plan",
             "self.units.record_condition",
+            # The unit consumes its generation mailbox. The coordinator accepts controls.
+            "self.units.claim_commands",
+            "self.units.mark_command_applied",
             "self.units.record_session_started",
         }
 
@@ -179,10 +192,16 @@ async def test_starter_submits_only_run_identity_to_temporal():
 
 def test_run_projections_have_only_scoped_read_calls():
     entries = run_read_entries(AsyncMock())
-    assert {(entry.mode, entry.name) for entry in entries} == {
+    assert {(entry.mode, entry.name) for entry in entries if entry.mode == "read"} == {
         ("read", "show_run"),
         ("read", "list_units"),
     }
+    acts = {entry.name: entry for entry in entries if entry.mode == "act"}
+    assert set(acts) == {"stop_run", "extend_container_limit"}
+    assert all(
+        entry.person_only and entry.principals == {"person"} and entry.surfaces == {"api"}
+        for entry in acts.values()
+    )
     assert get_args(PageSize) == (25, 100, 500)
     # These read handlers must never open a decision transaction, accept a command, or do I/O
     # outside the projection port. The PostgreSQL implementation uses generated read wrappers.
@@ -197,7 +216,14 @@ def test_run_projections_have_only_scoped_read_calls():
         (
             "src/mission_control/adapters/postgres/postgres_run_reads.py",
             {
-                "show_run": {"self.run_overview"},
+                "show_run": {
+                    "self.run_overview",
+                    "functions.read_export_deliveries",
+                    "Scope",
+                    "TypeAdapter",
+                    "TypeAdapter(tuple[PublicationStatus, ...]).validate_python",
+                    "replace",
+                },
                 "list_units": {"self.run_units", "self.run_overview", "ListUnitsReply", "len"},
                 "run_overview": {
                     "reads.run_overview",
@@ -243,10 +269,14 @@ def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
         "revoke_approval",
         "start",
         "revoke_principal",
+        "publish_workflow",
     }
     assert entries["start"].principals == entries["submit"].principals == {"agent", "person"}
     assert entries["approve"].principals == {"person"}
-    assert entries["approve"].surfaces == {"api"}
+    assert entries["approve"].surfaces == {"api", "page"}
+    assert entries["publish_workflow"].person_only
+    assert entries["publish_workflow"].principals == {"person"}
+    assert entries["publish_workflow"].surfaces == {"api"}
     assert set(asdict(entries["start"].request(uuid4()))) == {"run_id"}
 
 
@@ -278,3 +308,79 @@ async def test_authenticated_agent_cannot_request_an_unbounded_units_read(operat
         with pytest.raises(ParseError):
             parse(ListUnitsRequest, {"run_id": run_id, "limit": limit}, None, None)
     assert parse(ListUnitsRequest, {"run_id": run_id}, None, None).limit == 100
+
+
+@pytest.mark.asyncio
+async def test_repeated_tick_reads_its_saved_decision_before_any_new_work():
+    run = RunInput(uuid4(), uuid4(), "sample", "")
+    tick_id = uuid4()
+    ledger = AsyncMock(spec=RunLedgerPort)
+    ledger.tick_reply.return_value = AppliedWork((), (), None, None, False, True)
+    scheduler, clock = Mock(), Mock()
+    reply = await Tick(ledger, scheduler, "local", clock).run(TickInput(run, tick_id, ()))
+    assert not reply.start and not reply.cancel
+    ledger.tick_reply.assert_awaited_once_with(LaunchScope(run.tenant, run.application), tick_id)
+    assert len(ledger.mock_calls) == 1
+    assert not scheduler.mock_calls and not clock.mock_calls
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["person", "agent"])
+async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
+    actor, tenant, run = uuid4(), uuid4(), uuid4()
+    call = CallContext(tenant, "local", actor, (Actor(actor, kind),), {}, "retry", "api", None)
+    request = EditRequest(uuid4(), uuid4(), "eA==")
+    rows, custody, wake = AsyncMock(), AsyncMock(), AsyncMock()
+    persisted = {"state": "edited", "run_id": str(run), "wake_scope": ""}
+    rows.inspect_output_edit.return_value = persisted
+    result = await OutputEdits(rows, custody, wake).confirm(call, request)
+    assert not custody.mock_calls
+    rows.confirm_output_edit.assert_not_awaited()
+    if kind == "agent":
+        assert result.receipt == {"state": "unavailable"}
+        assert not rows.mock_calls and not wake.mock_calls
+    else:
+        assert result.receipt == {"state": "edited", "run_id": str(run)}
+        args = rows.inspect_output_edit.await_args.args
+        assert (args[0].tenant, args[0].application) == (tenant, "local")
+        assert args[1:4] == (request.request_ref, actor, request.displayed_revision)
+        wake.assert_awaited_once_with("local", run, "")
+    entry = edit_operation(AsyncMock())
+    assert entry.person_only and entry.principals == {"person"} and entry.mode == "act"
+
+
+def test_tick_and_edit_decision_writes_use_one_database_call_each():
+    # The application can read custody or signal the scheduler outside a decision. The two
+    # PostgreSQL methods that open these decisions may await only their generated DB wrapper.
+    paths = {
+        "postgres_session_recorder.py": ("confirm_output_edit", {"functions.confirm_output_edit"}),
+        "postgres_run_ledger.py": ("apply_decisions", {"_guarded", "functions.apply_decisions"}),
+    }
+    for filename, (method, expected) in paths.items():
+        tree = ast.parse(
+            (ROOT / "src/mission_control/adapters/postgres" / filename).read_text(encoding="utf-8")
+        )
+        fn = next(
+            n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == method
+        )
+        waits = [n for n in ast.walk(fn) if isinstance(n, ast.Await)]
+        assert len(waits) == 1
+        calls = {
+            ast.unparse(n.func)
+            for n in ast.walk(waits[0])
+            if isinstance(n, ast.Call)
+            and ast.unparse(n.func) not in {"_scope", "cast", "encode_value"}
+        }
+        assert calls == expected
+    for filename in ("tick.py", "output_edits.py"):
+        tree = ast.parse((ROOT / APP / "engine" / filename).read_text(encoding="utf-8"))
+        assert not any(isinstance(n, (ast.With, ast.AsyncWith)) for n in ast.walk(tree))
+        assert not any(
+            isinstance(n, ast.Attribute) and n.attr in {"transaction", "acquire", "release"}
+            for n in ast.walk(tree)
+        )
+    assert "limit" in signature(RunLedgerPort.run_units).parameters
+    assert (
+        signature(RunLedgerPort.run_units).parameters["limit"].default
+        is signature(RunLedgerPort.run_units).empty
+    )

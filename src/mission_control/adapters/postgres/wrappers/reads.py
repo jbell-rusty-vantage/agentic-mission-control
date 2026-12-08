@@ -52,8 +52,11 @@ ATTEMPT_OUTPUTS = (
     "       e.body_hash AS hash,\n"
     "       e.body_size AS size,\n"
     "       e.body_media_type AS media_type,\n"
-    "       (e.facts -> 'facts')::jsonb AS facts\n"
+    "       (e.facts -> 'facts')::jsonb AS facts,\n"
+    "       rev.revision_id::text AS revision_id,\n"
+    "       rev.revision AS revision\n"
     "FROM mission_control.entry AS e\n"
+    "LEFT JOIN mission_control.output_revision rev ON rev.revision_id = e.id\n"
     "WHERE e.run_id = $1::uuid\n"
     "  AND e.unit_address = $2::text\n"
     "  AND e.attempt = $3::integer\n"
@@ -322,6 +325,33 @@ async def lock_by_hash(
     return [row_types.LockByHashRow(**row) for row in rows]
 
 
+OUTPUT_REVISION_AT = (
+    "-- 13-transfer-and-outputs, section 8: the chosen revision's immutable source and first accepting decision.\n"
+    "-- parameters: run_id uuid, address text, attempt integer, revision_id uuid\n"
+    "SELECT r.revision_id,r.output,r.revision,r.hash,r.size,r.media_type,r.contract_hash,r.checks,\n"
+    "       e.position AS submission_position,min(j.position)::bigint AS acceptance_position\n"
+    "  FROM mission_control.output_revision r\n"
+    "  JOIN mission_control.entry e ON e.id=r.revision_id\n"
+    "  LEFT JOIN mission_control.accepted_head_history h ON h.revision_id=r.revision_id\n"
+    "  LEFT JOIN mission_control.run_journal j ON j.run_id=h.run_id AND j.tx=h.decision_tx AND (j.kind='decision' OR j.event_type='output.edited')\n"
+    " WHERE (r.run_id=$1::uuid OR EXISTS(SELECT 1 FROM mission_control.accepted_head_history link WHERE link.run_id=$1::uuid AND link.revision_id=r.revision_id AND link.address=r.address)) AND r.address=$2::text AND r.attempt=$3::integer AND r.revision_id=$4::uuid\n"
+    " GROUP BY r.revision_id,e.position"
+)
+
+
+async def output_revision_at(
+    pool: LoginPool,
+    scope: Scope,
+    run_id: UUID | None,
+    address: str | None,
+    attempt: int | None,
+    revision_id: UUID | None,
+) -> list[row_types.OutputRevisionAtRow]:
+    """reads/output_revision_at.sql."""
+    rows = await run_read(pool, scope, OUTPUT_REVISION_AT, (run_id, address, attempt, revision_id))
+    return [row_types.OutputRevisionAtRow(**row) for row in rows]
+
+
 PROVIDER_CHECKPOINT_GET = (
     "-- 06-provider-port-and-deep-agents-adapter, section 8, Read `provider_checkpoint_get.sql`: one checkpoint or none, every column of the row; a null checkpoint id gives the newest.\n"
     "-- parameters: thread_id text, checkpoint_ns text, checkpoint_id text\n"
@@ -408,6 +438,28 @@ async def provider_checkpoint_writes(
         pool, scope, PROVIDER_CHECKPOINT_WRITES, (thread_id, checkpoint_ns, checkpoint_id)
     )
     return [row_types.ProviderCheckpointWritesRow(**row) for row in rows]
+
+
+READ_TASK_ROUND = (
+    "-- 14 \u00a78. Resolve the immutable packet under the presenting reviewer's current rights.\n"
+    "-- parameters: run_id uuid, address text, round integer, actor uuid\n"
+    "SELECT display->'packet' AS packet,display->>'packet_hash' AS packet_hash\n"
+    "FROM (SELECT mission_control.review_packet_for($1::uuid,$2::text,$3::integer,$4::uuid) display) d\n"
+    "WHERE display IS NOT NULL"
+)
+
+
+async def read_task_round(
+    pool: LoginPool,
+    scope: Scope,
+    run_id: UUID | None,
+    address: str | None,
+    round_: int | None,
+    actor: UUID | None,
+) -> list[row_types.ReadTaskRoundRow]:
+    """reads/read_task_round.sql."""
+    rows = await run_read(pool, scope, READ_TASK_ROUND, (run_id, address, round_, actor))
+    return [row_types.ReadTaskRoundRow(**row) for row in rows]
 
 
 RUN_JOURNAL_ROWS = (
@@ -535,7 +587,7 @@ RUN_SESSIONS = (
     "-- addresses, since SELECT DISTINCT cannot order by a collated expression it does not select\n"
     "SELECT e.address\n"
     "FROM mission_control.entry AS e\n"
-    "WHERE e.run_id = $1::uuid\n"
+    "WHERE e.run_id = $1::uuid AND e.kind <> 'reasoning' AND e.data_class IS NULL AND e.terms IS NULL\n"
     "GROUP BY e.address\n"
     'ORDER BY e.address COLLATE "C"'
 )
@@ -575,7 +627,11 @@ RUN_UNITS = (
     "       a.session_started_at,\n"
     "       a.first_model_call_at,\n"
     "       a.settled_at,\n"
-    "       a.decided_at\n"
+    "       a.decided_at,\n"
+    "       u.stage AS definition_address,\n"
+    "       u.parent AS parent_address,\n"
+    "       u.scope AS owner_scope,\n"
+    "       u.product_hash\n"
     "  FROM mission_control.unit u\n"
     "  LEFT JOIN mission_control.unit_attempt a\n"
     "         ON a.run_id = u.run_id AND a.address = u.address AND a.attempt = u.attempt\n"
@@ -698,7 +754,7 @@ UNIT_ENTRIES = (
     "             ELSE coalesce(b.state, 'lost') END)::text AS body_state\n"
     "FROM mission_control.entry AS e\n"
     "LEFT JOIN mission_control.blob AS b ON b.tenant_id = e.tenant_id AND b.hash = e.body_hash\n"
-    "WHERE e.run_id = $1::uuid\n"
+    "WHERE e.run_id = $1::uuid AND e.kind <> 'reasoning' AND e.data_class IS NULL AND e.terms IS NULL\n"
     "  AND ($2::text = '' OR e.address = $2::text OR starts_with(e.address, $2::text || '/'))\n"
     "  AND ($3::bigint IS NULL OR e.position > $3::bigint)\n"
     "ORDER BY e.position\n"
@@ -724,10 +780,23 @@ async def unit_entries(
 UNIT_GATE = (
     "-- 05-engine, section 8, Read `unit_gate.sql`: one row, or none when the unit or the attempt does not exist: the run's status, the unit's status, whether the attempt is current and whether it settled.\n"
     "-- parameters: run_id uuid, address text, attempt integer\n"
-    "SELECT r.status AS run_status,\n"
+    "SELECT CASE WHEN EXISTS(SELECT 1 FROM mission_control.budget_waiter w WHERE w.run_id=r.id AND w.address=u.address\n"
+    "       AND w.attempt=a.attempt AND (w.state='expired' OR (w.state='parked' AND w.expires_at<=statement_timestamp()))) THEN 'ended'\n"
+    "       WHEN EXISTS(SELECT 1 FROM mission_control.run_prefix_stop f WHERE f.run_id=r.id AND (u.address=f.prefix OR starts_with(u.address,f.prefix||'/'))) THEN 'ended'\n"
+    "       WHEN r.status='active' AND (EXISTS(SELECT 1 FROM mission_control.budget_waiter w WHERE w.run_id=r.id AND w.address=u.address\n"
+    "                AND w.attempt=a.attempt AND w.state='parked') OR EXISTS(SELECT 1 FROM mission_control.run_money_account m WHERE m.run_id=r.id\n"
+    "                AND m.maximum_usd <= (SELECT coalesce(sum(p.amount_usd),0) FROM mission_control.money_posting p WHERE p.run_id=r.id)) OR EXISTS(SELECT 1 FROM mission_control.run_control_fence f WHERE f.run_id=r.id AND f.cleared IS NULL\n"
+    "              AND (f.prefix='' OR u.address=f.prefix OR starts_with(u.address,f.prefix||'/')))) THEN 'paused' ELSE r.status END AS run_status,\n"
     "       u.status AS unit_status,\n"
     "       (u.attempt = a.attempt) AS current,\n"
-    "       (a.settled_at IS NOT NULL) AS settled\n"
+    "       (a.settled_at IS NOT NULL) AS settled,\n"
+    "       EXISTS(SELECT 1 FROM mission_control.sandbox_handoff h WHERE h.run_id=r.id AND h.address=u.address\n"
+    "              AND h.attempt=a.attempt AND h.generation=(a.sessions->-1->>'session')::integer\n"
+    "              AND h.phase NOT IN ('agent_in_control','closed')) AS workspace_held,\n"
+    "       EXISTS(SELECT 1 FROM mission_control.run_money_account m WHERE m.run_id=r.id AND m.maximum_usd<=\n"
+    "        (SELECT coalesce(sum(p.amount_usd),0) FROM mission_control.money_posting p WHERE p.run_id=r.id)) AS budget_exhausted,\n"
+    "       (SELECT w.display->'saved'->>'workspace_hash' FROM mission_control.budget_waiter w WHERE w.run_id=r.id\n"
+    "          AND w.address=u.address AND w.attempt=a.attempt AND w.state='released' ORDER BY w.generation DESC LIMIT 1) AS budget_snapshot\n"
     "  FROM mission_control.unit u\n"
     "  JOIN mission_control.run r ON r.id = u.run_id\n"
     "  JOIN mission_control.unit_attempt a ON a.run_id = u.run_id AND a.address = u.address\n"

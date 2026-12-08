@@ -58,16 +58,44 @@ def build_work_worker(
     unit_activities: Sequence[Callable[..., Any]],
     agent_slots: int,
     running: RunningActivities,
+    queue_class: str = "agent",
 ) -> Worker:
     return Worker(
         client,
-        task_queue=name_task_queue(installation, "agent"),
+        task_queue=name_task_queue(installation, queue_class),
         workflows=unit_workflows,
         workflow_runner=workflow_runner(),
         activities=unit_activities,
         deployment_config=_deployment(installation, release),
         interceptors=[running],
         max_concurrent_activities=4 * agent_slots,
+        graceful_shutdown_timeout=timedelta(seconds=30),
+    )
+
+
+def build_compute_worker(
+    client: Client, installation: str, release: str, activities: Sequence[Callable[..., Any]]
+) -> Worker:
+    from mission_control.adapters.temporal.runtime.workflows.call_unit import CallUnitWorkflow
+    from mission_control.adapters.temporal.runtime.workflows.callback_wait import (
+        CallbackWaitWorkflow,
+        LegacyCallbackWaitWorkflow,
+    )
+    from mission_control.adapters.temporal.runtime.workflows.compute_unit import ComputeUnitWorkflow
+
+    return Worker(
+        client,
+        task_queue=name_task_queue(installation, "compute"),
+        workflows=[
+            ComputeUnitWorkflow,
+            CallUnitWorkflow,
+            CallbackWaitWorkflow,
+            LegacyCallbackWaitWorkflow,
+        ],
+        activities=activities,
+        workflow_runner=workflow_runner(),
+        deployment_config=_deployment(installation, release),
+        max_concurrent_activities=32,
         graceful_shutdown_timeout=timedelta(seconds=30),
     )
 

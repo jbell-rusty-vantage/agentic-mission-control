@@ -76,7 +76,9 @@ async def test_classify(case):
     events.attach_mock(graph.aget_state, "state")
     events.attach_mock(record.flush, "flush")
     spec = SimpleNamespace(
-        ref=SimpleNamespace(handle={"thread_id": "original"}),
+        ref=SimpleNamespace(
+            handle={"thread_id": "original"}, session=1, unit=SimpleNamespace(attempt=1)
+        ),
         unit=SimpleNamespace(attempt=1),
         session=1,
         placements=[

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict, fields, replace
+from dataclasses import asdict, replace
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import asyncpg
@@ -25,10 +25,12 @@ from mission_control.application.launch.launch_rows import (
     ShortCodeTaken,
     StartResult,
 )
-from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.engine.canonical_json import Hash, encode_value
+from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.compiler.findings import Refusal
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
 from mission_control.domain.engine.scheduler.state import RunId
+from mission_control.domain.engine.sealed_plan import InputRef, PlanSource
 from mission_control.domain.launch.launch_ids import audit_row_id_for, decision_id_for
 from mission_control.domain.launch.launch_types import (
     Answer,
@@ -60,6 +62,39 @@ class PostgresLaunchGate:
         self.pool = pool
         self.registries = registries
 
+    async def previous_export(
+        self, scope: LaunchScope, workflow_id: WorkflowId, reader: PrincipalId, export: str
+    ) -> InputRef | None:
+        value = await functions.previous_workflow_export(
+            self.pool, _scope(scope), workflow_id, reader, export
+        )
+        if not value:
+            return None
+        row = cast(dict[str, Any], value)
+        digest = Hash(row["hash"])
+        source = PlanSource(
+            "previous." + export,
+            Address(row["address"]),
+            "accepted",
+            row["output"],
+            digest,
+            row["size"],
+            row["media_type"],
+            None,
+            row["revision_id"],
+            row["revision"],
+            row["attempt"],
+            row["run"],
+            row["terminal_position"],
+        )
+        return InputRef(export, digest, row["size"], row["media_type"], source)
+
+    async def record_workspace(self, scope: LaunchScope, source: UUID, reader: UUID) -> JsonValue:
+        return cast(
+            JsonValue,
+            await functions.read_record_workspace(self.pool, _scope(scope), source, reader),
+        )
+
     async def launch_view(self, scope: LaunchScope, run_id: RunId) -> LaunchView | None:
         rows = await reads.launch_view(self.pool, _scope(scope), run_id)
         if not rows:
@@ -90,11 +125,8 @@ class PostgresLaunchGate:
     ) -> SealResult | Refusal:
         stable, hashes, per_run = seal.config.stable, seal.config.hashes, seal.config.per_run
         engine = per_run.sealed
-        graph = {
-            field.name: getattr(seal.graph, field.name)
-            for field in fields(seal.graph)
-            if field.name != "hash"
-        }
+        graph = cast(dict[str, object], encode_value(seal.graph))
+        del graph["hash"]
         stage_configurations = {
             address: stage.configuration_hash
             for address, stage in stable.stages.items()
@@ -136,7 +168,7 @@ class PostgresLaunchGate:
                 to_json(per_run.inputs),
                 seal.lapses_at,
                 *_audit(call, "submit"),
-                to_json(seal.audit_inputs),
+                to_json({**seal.audit_inputs, "memory_enabled": per_run.memory_enabled}),
             )
         except asyncpg.PostgresError as error:
             if getattr(error, "sqlstate", None) == "MC400" and error.message == "CATALOG_MOVED":

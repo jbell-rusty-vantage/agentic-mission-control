@@ -3,20 +3,30 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping, Sequence
+import json
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import cast
 
+from mission_control.application.engine.child_broker import BoundChildren, ChildBroker
+from mission_control.application.engine.cited_handoff import (
+    CitedHandoffView,
+    sealed_view,
+    verify_handoff_inputs,
+)
+from mission_control.application.engine.planned_graph import compile_candidate
 from mission_control.application.engine.session_collaborators import (
     EntrySubmitDesk,
-    FixedWindowKeeper,
     GateMailbox,
     NoReleaseRead,
     UnmeteredBudget,
     gate_gone,
 )
 from mission_control.application.engine.session_definitions import check_session_definitions
+from mission_control.application.engine.session_window import SessionWindowKeeper
+from mission_control.application.engine.standard_revisions import write_standards
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.provider_port import (
     BudgetAccount,
     Mailbox,
@@ -36,17 +46,23 @@ from mission_control.application.record.blob_custody import BlobCustody, BlobLos
 from mission_control.application.record.session_recorder import RecordSink, SessionRecorder
 from mission_control.domain.agents.agent_configuration import (
     ConfigInvalid,
+    EffectiveAgentConfig,
     HistoricalStageConfiguration,
     WorkerConfiguration,
     parse_worker_configuration,
 )
 from mission_control.domain.context.composition_stand_in import compose_step_two
+from mission_control.domain.context.window_rules import WindowSettings
 from mission_control.domain.engine.canonical_json import (
     Hash,
     decode_value,
     hash_bytes,
     write_canonical,
 )
+from mission_control.domain.engine.compiler.compile_types import Address
+from mission_control.domain.engine.compiler.findings import Refusal, make_fingerprint
+from mission_control.domain.engine.review_assessment import judge_brief
+from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.session_wire import (
     DriveOutcome,
@@ -54,7 +70,7 @@ from mission_control.domain.engine.session_wire import (
     SessionState,
     opening_state,
 )
-from mission_control.domain.engine.unit_wire import UnitStart
+from mission_control.domain.engine.unit_wire import UnitRef, UnitStart
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import Content, EntryKey, EntryRow, StoredBody
 from mission_control.domain.search.provider_table import ProviderTable
@@ -76,7 +92,11 @@ class SessionDriveContext:
     outputs: SubmitDesk
     beat: Callable[[PointHandle | None], None]
     broker: SubagentRequests | None = None
+    resume_from_pause: bool = False
     cancel_requested: bool = False
+    handoff: CitedHandoffView | None = None
+    relay_note: Hash | None = None
+    memory: Mapping[str, JsonValue] | None = None
 
     def cancelled(self) -> bool:
         return self.cancel_requested
@@ -95,12 +115,17 @@ class SessionActivities:
         custody: BlobCustody,
         pins: Mapping[str, str],
         probe: RemoteServerProbe | None = None,
+        children: ChildBroker | None = None,
+        memory_pin: Callable[[UnitRef, int], Awaitable[Mapping[str, JsonValue] | None]]
+        | None = None,
     ) -> None:
         self.providers = providers
         self.units = units
         self.table = table
         self.record = record
         self.custody = custody
+        self.memory_pin = memory_pin
+        self.children = children
         self.probe = probe
         self.pins = pins
         self.releases = NoReleaseRead()
@@ -143,6 +168,21 @@ class SessionActivities:
         ):
             raise ProviderRefused("CONFIGURATION_CHANGED", "session")
         plan = cast(SealedPlan, decode_value(SealedPlan, {**row.plan, "hash": row.plan_hash}))
+        anchor = (plan.fork_variant or {}).get("anchor")
+        if isinstance(anchor, str) and state.session == 1:
+            spec = replace(
+                spec,
+                ref=replace(
+                    spec.ref,
+                    handle={
+                        **spec.ref.handle,
+                        "fork_anchor": anchor,
+                        "copied_frontier": cast(
+                            JsonValue, (plan.fork_variant or {}).get("frontier")
+                        ),
+                    },
+                ),
+            )
         return adapter, spec, plan
 
     async def gated(self, state: SessionState) -> SessionState:
@@ -260,11 +300,12 @@ class SessionActivities:
             if next_state.stop:
                 return next_state
             sink = self.sink(state)
-            await sink.open_and_close(
-                "relay",
-                (state.unit.attempt, state.session),
-                facts={"to_session": next_state.session},
-            )
+            if await sink.entry("relay", (state.unit.attempt, state.session)) is None:
+                await sink.open_and_close(
+                    "relay",
+                    (state.unit.attempt, state.session),
+                    facts={"to_session": next_state.session},
+                )
             await sink.flush()
             return replace(next_state, delivery=delivery.document)
         except ProviderRefused as error:
@@ -278,6 +319,9 @@ class SessionActivities:
         try:
             adapter, spec, plan = await self.materialize(state, await self.configuration(state))
             delivery = await adapter.deliver(spec, plan)
+            if plan.verified_delivery:
+                # The provider records each receipt after the receiving workspace opens.
+                return replace(state, delivery=delivery.document)
             sink = self.sink(state)
             await sink.open_and_close(
                 "plan_delivered",
@@ -317,12 +361,75 @@ class SessionActivities:
         sink = self.sink(state)
         try:
             cfg = await self.configuration(state)
-            adapter, spec, _ = await self.materialize(state, cfg)
+            adapter, spec, plan = await self.materialize(state, cfg)
+            if plan.verified_delivery and (
+                state.delivery is None
+                or (await adapter.deliver(spec, plan)).document != state.delivery
+            ):
+                raise ProviderRefused("CONFIGURATION_CHANGED", "delivery")
             submitted = {row.name for row in await self.record.list_submitted(state.unit)}
             release = (
                 await self.releases.decision(state.unit, state.release_id)
-                if state.release_id
+                if state.release_id and not state.release_id.startswith("paused:")
                 else None
+            )
+            await verify_handoff_inputs(self.record, state.unit, plan)
+            handoff = await sealed_view(self.record, state.unit, plan)
+
+            async def receipt_reader(
+                source: str, revision: int, target: str
+            ) -> Mapping[str, JsonValue] | None:
+                unit = state.unit
+                return await self.record.port.committed_receipt(
+                    BlobScope(TenantId(unit.tenant), unit.application),
+                    RunId(unit.run_id),
+                    unit.address,
+                    unit.attempt,
+                    source,
+                    revision,
+                    target,
+                )
+
+            async def fragment_check(output: str, data: bytes) -> Sequence[Refusal]:
+                diagnostics: list[Refusal] = []
+                for address, digest in (plan.fragment_hosts or {}).get(output, {}).items():
+                    config_bytes = await self.custody.get(TenantId(state.unit.tenant), digest)
+                    if hash_bytes(config_bytes) != digest:
+                        raise ProviderRefused("CONFIGURATION_CHANGED", "fragment_host")
+                    config = json.loads(config_bytes)
+                    compiled, _ = compile_candidate(data, config, Address(address))
+                    diagnostics.extend(compiled.refusals)
+                    diagnostics.extend(
+                        Refusal(
+                            item.code,
+                            None,
+                            item.where,
+                            item.what,
+                            "The planned fragment needs a complete locked graph.",
+                            False,
+                            item.remedy,
+                            "03#s5",
+                            "fixable",
+                            make_fingerprint(item.code, None, item.where, hash_bytes(data)),
+                        )
+                        for item in compiled.open_items
+                    )
+                return diagnostics
+
+            delivery_data = (
+                json.loads(await self.custody.get(TenantId(state.unit.tenant), state.delivery))
+                if state.delivery
+                else {}
+            )
+            window = SessionWindowKeeper(
+                getattr(cfg, "window", None) or WindowSettings(),
+                child="/sub:" in state.unit.address,
+                address=state.unit.address,
+                session=state.session,
+                inputs=delivery_data.get("items", []),
+                feedback=json.loads(write_canonical(plan.loop_round.previous))
+                if plan.loop_round and plan.loop_round.previous
+                else None,
             )
             ctx = SessionDriveContext(
                 state.owed if repairs else (),
@@ -332,12 +439,88 @@ class SessionActivities:
                 3000 if repairs else 21000,
                 (drives, attempt),
                 sink,
-                GateMailbox(self.units, state.unit),
+                GateMailbox(self.units, state.unit, state.session, (drives, attempt)),
                 UnmeteredBudget(),
-                FixedWindowKeeper(),
-                EntrySubmitDesk(cfg, submitted),
+                window,
+                EntrySubmitDesk(
+                    cfg,
+                    submitted,
+                    handoff,
+                    receipt_reader,
+                    judge_brief(cfg, plan),
+                    fragment_check=fragment_check if plan.fragment_hosts else None,
+                    map_collections=plan.map_collections,
+                ),
                 beat,
+                handoff=handoff,
+                resume_from_pause=(state.release_id or "").startswith("paused:"),
             )
+            if isinstance(cfg, EffectiveAgentConfig) and cfg.roster and self.children:
+
+                def child_scope(name: str, child_cfg: WorkerConfiguration) -> SessionDriveContext:
+                    child_sink = self.record.sink(
+                        state.unit, state.session, sub="sub:" + name, provider=cfg.provider
+                    )
+                    child_sink.batch.owner = sink.batch.owner
+                    return replace(
+                        ctx,
+                        record=child_sink,
+                        mailbox=GateMailbox.for_child(
+                            self.units, state.unit, state.session, name, 1, (drives, attempt)
+                        ),
+                        outputs=EntrySubmitDesk(child_cfg, set()),
+                        broker=None,
+                        keeper=SessionWindowKeeper(
+                            getattr(child_cfg, "window", None) or WindowSettings(),
+                            child=True,
+                            address=state.unit.address + "/sub:" + name,
+                            session=state.session,
+                            inputs=[],
+                            feedback=None,
+                        ),
+                        repair=(),
+                        release=None,
+                        delivery=None,
+                        handoff=None,
+                        memory=None,
+                    )
+
+                ctx.broker = BoundChildren(
+                    self.children, state.unit, state.session, cfg, child_scope
+                )
+            if state.session > 1:
+                if (
+                    self.memory_pin
+                    and isinstance(cfg, EffectiveAgentConfig)
+                    and cfg.role == "worker"
+                    and cfg.memory_handoff != "none"
+                ):
+                    pinned = await self.memory_pin(state.unit, state.session)
+                    if pinned:
+                        digest = Hash(str(pinned["hash"]))
+                        raw = await self.custody.get(TenantId(state.unit.tenant), digest)
+                        if hash_bytes(raw) != digest:
+                            raise ProviderRefused("CONFIGURATION_CHANGED", "memory_version")
+                        text = str(json.loads(raw)["summary"])
+                        if len(text.encode()) > cfg.memory_budget * 4:
+                            raise ProviderRefused("WINDOW_EXHAUSTED", "memory_budget")
+                        ctx.memory = {**pinned, "text": text}
+                        window.sections["memory"] = dict(pinned)
+                        await sink.open_and_close(
+                            "memory_opened",
+                            (state.session, cast(int, pinned["version"])),
+                            facts={
+                                "source_session": pinned["source_session"],
+                                "version": pinned["version"],
+                                "hash": digest,
+                            },
+                            body=StoredBody(digest, len(raw), "application/json"),
+                        )
+                        await sink.flush()
+                prior = self.sink(replace(state, session=state.session - 1))
+                relay = await prior.entry("relay", (state.unit.attempt, state.session - 1))
+                if relay is not None and relay.body is not None:
+                    ctx.relay_note = relay.body.hash
             task = asyncio.create_task(adapter.drive(spec.ref, spec, ctx))
             try:
                 result = await asyncio.shield(task)
@@ -353,10 +536,21 @@ class SessionActivities:
                 if state.stop:
                     return DriveOutcome("ended", None, state)
                 if result.kind == "paused" and wait_id is None:
-                    wait_id = f"paused:{state.session}"
+                    wait_id = f"paused:{state.session}:{drives}"
                 if wait_id is None:
                     raise ValueError("waiting drive requires a wait id")
-                await self.units.record_condition(state.unit, state.session, wait_id, result.kind)
+                gate = await self.units.read_gate(state.unit)
+                if result.kind == "paused" and gate.budget_exhausted:
+                    digest, _ = await adapter.workspace_snapshot(
+                        self.session_ref(state), pin_session=True
+                    )
+                    await self.units.record_condition(
+                        state.unit, state.session, wait_id, "paused", digest
+                    )
+                else:
+                    await self.units.record_condition(
+                        state.unit, state.session, wait_id, result.kind
+                    )
             return DriveOutcome(
                 result.kind, result.end, replace(state, wait_id=wait_id, release_id=None)
             )
@@ -379,7 +573,7 @@ class SessionActivities:
         if (
             state.stop
             or gate.run_status == "paused"
-            or gate.unit_status == "paused"
+            or (gate.unit_status == "paused" and not (state.wait_id or "").startswith("paused:"))
             or not state.wait_id
         ):
             return state
@@ -389,7 +583,17 @@ class SessionActivities:
             else await self.releases.release_of(state.unit, state.wait_id)
         )
         if release:
+            if gate.budget_snapshot and state.provider:
+                if gate.workspace_held:
+                    return state
+                digest, _ = await self.providers[state.provider].workspace_snapshot(
+                    self.session_ref(state), pin_session=True
+                )
+                if digest != gate.budget_snapshot:
+                    raise ProviderRefused("CONFIGURATION_CHANGED", "budget_workspace")
             await self.units.record_condition(state.unit, state.session, state.wait_id, "resumed")
+            if gate.workspace_held:
+                return state
         return replace(state, release_id=release)
 
     @staticmethod
@@ -399,7 +603,36 @@ class SessionActivities:
     async def collect_and_snapshot(self, state: SessionState) -> SessionState:
         state = await self.gated(state)
         if not state.stop and state.provider:
-            await self.providers[state.provider].collect(self.session_ref(state))
+            adapter = self.providers[state.provider]
+            row = await self.units.read_plan(state.unit)
+            files = await adapter.collect(self.session_ref(state))
+            names = row.plan.get("standard_outputs")
+            if isinstance(names, list) and all(isinstance(n, str) for n in names):
+                await write_standards(
+                    self.record,
+                    self.sink(state),
+                    await self.configuration(state),
+                    [str(n) for n in names],
+                    files,
+                )
+            if row.plan.get("collect_workspace") is True:
+                position = row.plan.get("loop_round")
+                if row.plan.get("review_source") or (
+                    isinstance(position, dict) and position.get("mode") == "continue"
+                ):
+                    digest, size = await adapter.workspace_snapshot(
+                        self.session_ref(state), pin_session=True
+                    )
+                else:
+                    digest, size = await adapter.workspace_snapshot(self.session_ref(state))
+                sink = self.sink(state)
+                await sink.open_and_close(
+                    "workspace_snapshot",
+                    (state.unit.attempt, state.session),
+                    facts={"size": size},
+                    body=StoredBody(digest, size, "application/json"),
+                )
+                await sink.flush()
         return state
 
     async def end_session(self, close: SessionClose) -> None:
@@ -408,7 +641,20 @@ class SessionActivities:
         sink = self.sink(state)
         gap: tuple[str, ...] = ()
         if state.provider and state.session_ref:
-            gap = await self.providers[state.provider].history_gap(self.session_ref(state), sink)
+            ref = self.session_ref(state)
+            if state.session == 1:
+                row = await self.units.read_plan(state.unit)
+                variant = row.plan.get("fork_variant")
+                if isinstance(variant, dict) and isinstance(variant.get("anchor"), str):
+                    ref = replace(
+                        ref,
+                        handle={
+                            **ref.handle,
+                            "fork_anchor": variant["anchor"],
+                            "copied_frontier": variant.get("frontier"),
+                        },
+                    )
+            gap = await self.providers[state.provider].history_gap(ref, sink)
         keys: list[JsonValue] = list(gap[:100])
         facts: dict[str, JsonValue] = {
             "complete": not gap,

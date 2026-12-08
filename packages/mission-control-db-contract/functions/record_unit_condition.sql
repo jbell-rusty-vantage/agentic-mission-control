@@ -14,6 +14,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC599', MESSAGE = 'condition_invalid',
       DETAIL = json_build_object('condition', p_condition, 'wait_id_length', char_length(p_wait_id))::text;
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
   SELECT * INTO v_a FROM mission_control.unit_attempt
    WHERE run_id = p_run_id AND address = p_address AND attempt = p_attempt
    FOR UPDATE;
@@ -33,6 +34,7 @@ BEGIN
      SET conditions = conditions || jsonb_build_array(jsonb_build_object(
            'session', p_session, 'wait_id', p_wait_id, 'condition', p_condition, 'at', now()))
    WHERE run_id = p_run_id AND address = p_address AND attempt = p_attempt;
+  PERFORM mission_control.budget_wait_condition(p_run_id,p_address,p_attempt,p_session,p_wait_id,p_condition);
   RETURN true;
 END
 $$;

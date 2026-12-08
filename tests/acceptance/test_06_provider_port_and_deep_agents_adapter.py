@@ -89,6 +89,9 @@ def test_ac_7_provider_and_checkpoint_conformance():
                 await verify_drive_kinds(fixture)
                 await verify_upstream_saver(fixture, 12895)
                 assert await verify_worker_cells(walk, fixture) == [
+                    "open_reference",
+                    "return_code_change",
+                    "continue_workspace",
                     "receive_files",
                     "return_structured",
                     "return_files",

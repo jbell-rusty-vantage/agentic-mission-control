@@ -1,17 +1,23 @@
 """Prepare all referenced bytes before the Launch gate opens the seal transaction (04 A1)."""
 
+import json
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, Protocol, cast
+
+from jsonschema import Draft202012Validator
 
 from mission_control.application.authoring.draft_check import Blobs, Submission
 from mission_control.application.authoring.world_reader import CatalogReads
 from mission_control.domain.agents.agent_configuration import (
     ConfigDefect,
+    LockedItems,
     build_agent_config,
+    build_output_contracts,
     encode_agent_config,
     follows_lines,
     plan_lines,
+    standing_text,
 )
 from mission_control.domain.catalog.catalog_items import MAX_REFS
 from mission_control.domain.engine.canonical_json import Hash
@@ -53,7 +59,7 @@ class PreparedSeal:
 
 @dataclass(frozen=True)
 class InvalidInputs:
-    issues: tuple[tuple[Literal["missing", "unknown"], str], ...]
+    issues: tuple[tuple[Literal["missing", "unknown", "schema", "too_large"], str], ...]
 
 
 async def prepare_seal(
@@ -67,15 +73,73 @@ async def prepare_seal(
     catalog: CatalogReads,
     blobs: SealBlobs,
     previous_hash_reader: Callable[[], Awaitable[Hash | None]],
+    archive: JsonValue = None,
+    memory_enabled: bool = True,
+    previous_export: Callable[[str], Awaitable[InputRef | None]] | None = None,
 ) -> PreparedSeal | InvalidInputs:
     resolved = out.result.resolved
     if resolved is None:
         raise ValueError("sealed submission must have a resolved graph")
     declared = {name: contract.required for name, contract in resolved.inputs.outputs.items()}
+    parsed = read_manifest(manifest)
+    if not isinstance(parsed, ParsedDocument):
+        raise ConfigDefect("body")
+    workflow = cast(Mapping[str, object], parsed.value["workflow"])
+    input_refs = []
+    previous: dict[str, InputRef | None] = {}
+
+    async def selected_export(export: str) -> InputRef | None:
+        if export not in previous:
+            previous[export] = await previous_export(export) if previous_export else None
+        return previous[export]
+
+    for entry in cast(list[dict[str, str]], workflow.get("inputs", [])):
+        selector = entry.get("from")
+        if selector is None:
+            continue
+        name = entry["name"]
+        if not selector.startswith("previous.") or name in inputs:
+            return InvalidInputs((("unknown", name),))
+        prior = await selected_export(selector.removeprefix("previous."))
+        if prior is not None:
+            contract = resolved.inputs.outputs[name]
+            if contract.max_bytes is not None and prior.size > contract.max_bytes:
+                return InvalidInputs((("too_large", name),))
+            if contract.media_type and prior.media_type != contract.media_type:
+                return InvalidInputs((("schema", name),))
+            if contract.schema is not None:
+                try:
+                    prior_value = json.loads(await blobs.get(call.tenant, prior.hash))
+                except (ValueError, UnicodeError):
+                    return InvalidInputs((("schema", name),))
+                if not Draft202012Validator(dict(contract.schema.document)).is_valid(prior_value):
+                    return InvalidInputs((("schema", name),))
+            input_refs.append(replace(prior, name=name))
+            declared[name] = False
     issues = check_inputs(declared, inputs)
     if issues:
         return InvalidInputs(issues)
-    input_refs = []
+    for export in out.graph.exports:
+        if any(destination.changed_only for destination in export.publish):
+            name = "@previous-export:" + export.name
+            prior = await selected_export(export.name)
+            if prior is None:
+                digest = await blobs.put(call.tenant, b"null", "application/json")
+                input_refs.append(InputRef(name, digest, 4, "application/json"))
+            else:
+                input_refs.append(replace(prior, name=name))
+    # Validate every supplied value before storing any bytes. Presence and JSON null differ.
+    for name in sorted(inputs):
+        contract = resolved.inputs.outputs[name]
+        if contract.schema is not None and not Draft202012Validator(
+            dict(contract.schema.document)
+        ).is_valid(inputs[name]):
+            return InvalidInputs((("schema", name),))
+        if (
+            contract.max_bytes is not None
+            and len(input_bytes(inputs[name])[0]) > contract.max_bytes
+        ):
+            return InvalidInputs((("too_large", name),))
     for name in sorted(inputs):
         data, media = input_bytes(inputs[name])
         digest = await blobs.put(call.tenant, data, media)
@@ -103,9 +167,92 @@ async def prepare_seal(
             raise ConfigDefect("hash", entry.exact)
     stage_hashes: dict[Address, Hash] = {}
     leaves: list[str] = []
+    for export in out.graph.exports:
+        for target in export.publish:
+            leaves.append(
+                f"Publish `{export.source}.{export.output}` after signed review by "
+                f"`{', '.join(export.after)}` to `{target.target}` through `{target.effect}` "
+                f"at binding `{target.pin}`"
+                + (" on content change." if target.changed_only else ".")
+            )
     rules: list[str] = []
     for address in out.graph.order:
         stage = out.graph.stages[address]
+        if any("records" in binding.sources for binding in stage.bindings):
+            if archive is None:
+                return InvalidInputs((("missing", "record_source"),))
+            stamp = canonical_bytes(archive)
+            if len(stamp) > 65536:
+                return InvalidInputs((("too_large", "record_source"),))
+            digest = await blobs.put(call.tenant, stamp, "application/json")
+            input_refs.append(
+                InputRef(f"@records:{address}", digest, len(stamp), "application/json")
+            )
+            leaves.append(
+                f"Stage `{address}` receives the person-granted finished record {digest}."
+            )
+        if any("navigation" in binding.sources for binding in stage.bindings):
+            stamp = canonical_bytes(
+                {
+                    "scope": "workflow_model",
+                    "recipient": address,
+                    "graph_hash": out.graph.hash,
+                    "lock_hash": out.lock.hash,
+                    "pins": [
+                        {"ref": entry.exact, "hash": entry.hash}
+                        for entry in sorted(entries, key=lambda entry: entry.exact)
+                    ],
+                    "stages": [
+                        {"address": a, "kind": out.graph.stages[a].kind} for a in out.graph.order
+                    ],
+                }
+            )
+            if len(stamp) > 65536:
+                raise ConfigDefect("navigation_snapshot_too_large")
+            digest = await blobs.put(call.tenant, stamp, "text/plain")
+            input_refs.append(InputRef(f"@navigation:{address}", digest, len(stamp), "text/plain"))
+        if stage.kind == "effect":
+            pinned = LockedItems(out.lock, items)
+            item = pinned.item(stage.kind_fields["effect"], "effect")
+            stage_hashes[address] = await put_json(
+                {
+                    "effect": item.ref,
+                    "pin": item.hash,
+                    "target": item.body["target"],
+                    "result": item.body.get("result"),
+                    "status_probe": item.body.get("status_probe", False),
+                    "outputs": build_output_contracts(stage, pinned),
+                }
+            )
+            leaves.append(
+                f"Stage `{address}` dispatches `{item.ref}` to `{item.body['target']}`. "
+                + (
+                    "Keyed status lookup is enabled."
+                    if item.body.get("status_probe")
+                    else "An ambiguous reply requires reconciliation by a person."
+                )
+            )
+            continue
+        if stage.kind == "operator":
+            pinned = LockedItems(out.lock, items)
+            item = pinned.item(stage.kind_fields["operator"], "operator")
+            params = cast(dict[str, JsonValue], stage.kind_fields.get("params", {}))
+            schema = None
+            if item.body["implementation"] == "validate":
+                schema_item = pinned.item(params.get("schema"), "schema")
+                schema = schema_item.body["document"]
+                params = {**params, "schema": schema_item.ref}
+            stage_hashes[address] = await put_json(
+                {
+                    "operator": item.ref,
+                    "pin": item.hash,
+                    "item": item.body,
+                    "params": params,
+                    "schema": schema,
+                    "outputs": build_output_contracts(stage, pinned),
+                }
+            )
+            leaves.append(f"Stage `{address}` runs the admitted operator `{item.ref}`.")
         if stage.kind == "agent":
             cfg = build_agent_config(stage, out.lock, items)
             stage_hashes[address] = await blobs.put(
@@ -114,23 +261,61 @@ async def prepare_seal(
             lines = plan_lines(cfg, address)
             leaves.extend(lines.leaves)
             rules.extend(lines.rules_and_hooks)
-    parsed = read_manifest(manifest)
-    if not isinstance(parsed, ParsedDocument):
-        raise ConfigDefect("body")
-    workflow = cast(Mapping[str, object], parsed.value["workflow"])
+        elif stage.kind == "subgraph" and "graph_from" in stage.kind_fields:
+            if out.world is None:
+                raise ConfigDefect("body")
+            stage_hashes[address] = await put_json(
+                {
+                    "host": resolved.stages[address],
+                    "world": out.world,
+                    "parent_hash": out.graph.hash,
+                    "outputs": stage.outputs,
+                }
+            )
+        elif stage.kind == "call":
+            callee = items[Ref(str(stage.kind_fields["workflow"]))]
+            stage_hashes[address] = await put_json(
+                {"stage": stage, "callee": {**callee.body, "ref": callee.ref, "hash": callee.hash}}
+            )
+        elif stage.kind == "map" and stage.kind_fields.get("stagger"):
+            from os.path import commonprefix
+
+            configs = [
+                build_agent_config(out.graph.stages[a], out.lock, items)
+                for a in stage.children
+                if out.graph.stages[a].kind == "agent"
+            ]
+            stagger_prefix = None
+            if configs and len({cfg.model.hash for cfg in configs}) == 1:
+                threshold = configs[0].model.body.get("cache_prefix_min_bytes")
+                prefix = commonprefix([standing_text(cfg) for cfg in configs]).encode("utf-8")
+                if isinstance(threshold, int) and len(prefix) > threshold:
+                    from mission_control.domain.engine.canonical_json import hash_bytes
+
+                    stagger_prefix = {
+                        "prefix_hash": hash_bytes(prefix),
+                        "prefix_bytes": len(prefix),
+                        "minimum_bytes": threshold,
+                        "model_hash": configs[0].model.hash,
+                    }
+            stage_hashes[address] = await put_json(
+                {"outputs": stage.outputs, "stagger": stagger_prefix}
+            )
+        elif stage.kind in ("map", "subgraph", "loop", "checkpoint", "wait"):
+            stage_hashes[address] = await put_json(stage)
     rules.extend(follows_lines(cast(list[Mapping[str, JsonValue]], workflow.get("follows", []))))
     product = await put_json(out.result)
     config = build_configuration(
-        out, run_id, product, stage_hashes, tuple(input_refs), date, settings
+        out, run_id, product, stage_hashes, tuple(input_refs), date, settings, memory_enabled
     )
     document = await put_json(config)
     previous_hash = await previous_hash_reader()
-    previous = (
+    previous_config = (
         decode_configuration(await blobs.get(call.tenant, previous_hash))
         if previous_hash is not None
         else None
     )
-    plan = render_plan(config, previous, tuple(out.graph.order), tuple(leaves), tuple(rules))
+    plan = render_plan(config, previous_config, tuple(out.graph.order), tuple(leaves), tuple(rules))
     plan_hash = await put_json(plan)
     hashes = {
         document,

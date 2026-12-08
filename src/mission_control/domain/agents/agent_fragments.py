@@ -1,7 +1,7 @@
 """Profile ownership and limits shared by catalog validation and compilation."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, get_args
 
 from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS, MAX_MATCH
@@ -18,10 +18,11 @@ from mission_control.domain.engine.compiler.registry.registered_check import (
     SettingRule,
     StaticFragment,
 )
+from mission_control.domain.engine.compiler.transfer_contracts import HANDOFF
 from mission_control.domain.engine.expressions import FactType
 
 Role = Literal["worker", "judge", "condense"]
-BUILT_ROLES: frozenset[Role] = frozenset({"worker"})
+BUILT_ROLES: frozenset[Role] = frozenset({"worker", "condense"})
 DEFAULT_ROLE: Role = "worker"
 
 OWNER = "08-agent-configuration"
@@ -114,6 +115,20 @@ AGENT_KIND_FRAGMENT = AgentKind(
         "properties": {
             "instruction": {"type": "string", "maxLength": MAX_INSTRUCTION},
             "role": {"enum": list(get_args(Role))},
+            "handoff_for": HANDOFF,
+            "workspace": {
+                "oneOf": [
+                    {"const": "fresh"},
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["continue"],
+                        "properties": {
+                            "continue": {"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]*$"}
+                        },
+                    },
+                ]
+            },
             "agent_profile": _ref("agent_profile"),
             "harness_profile": _ref("harness_profile"),
         },
@@ -125,6 +140,7 @@ AGENT_KIND_FRAGMENT = AgentKind(
     ),
     needs_output=True,
     opens_session=True,
+    allows_sources=frozenset({"navigation", "records"}),
 )
 
 WORKFLOW_FRAGMENT = StaticFragment(
@@ -206,8 +222,17 @@ STAGE_FRAGMENT = StaticFragment(
 )
 
 
-def fragments() -> tuple[StaticFragment, ...]:
-    return AGENT_KIND_FRAGMENT, WORKFLOW_FRAGMENT, ENVIRONMENT_FRAGMENT, STAGE_FRAGMENT
+def fragments(*, judges: bool = False) -> tuple[StaticFragment, ...]:
+    agent = AGENT_KIND_FRAGMENT
+    if judges:
+        properties = agent.document["properties"]
+        assert isinstance(properties, dict)
+        agent = replace(
+            agent,
+            document={**agent.document, "properties": {**properties, "rubric": _ref("rubric")}},
+            references=(*agent.references, *_refs("rubric")),
+        )
+    return agent, WORKFLOW_FRAGMENT, ENVIRONMENT_FRAGMENT, STAGE_FRAGMENT
 
 
 def world_item(world: CompileWorld, written: Ref) -> CatalogItem | None:

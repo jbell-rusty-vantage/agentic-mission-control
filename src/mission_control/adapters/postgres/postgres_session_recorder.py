@@ -147,6 +147,123 @@ class PostgresSessionRecorder:
     def __init__(self, pool: LoginPool) -> None:
         self.pool = pool
 
+    async def record_permitted(self, scope: Scope, run_id: UUID, reader: UUID, prefix: str) -> bool:
+        return bool(
+            await functions.record_permitted(self.pool, _scope(scope), run_id, reader, prefix)
+        )
+
+    async def run_feed(
+        self, scope: Scope, run_id: UUID, reader: UUID, prefix: str, cursor: UUID | None, limit: int
+    ) -> Mapping[str, JsonValue]:
+        result = await functions.read_run_feed(
+            self.pool, _scope(scope), run_id, reader, prefix, cursor, limit
+        )
+        return cast(Mapping[str, JsonValue], result or {"state": "unavailable"})
+
+    async def set_record_grant(
+        self,
+        scope: Scope,
+        run_id: UUID,
+        person: UUID,
+        reader: UUID,
+        prefix: str,
+        enabled: bool,
+        purpose: str,
+    ) -> Mapping[str, JsonValue]:
+        result = await functions.set_record_grant(
+            self.pool, _scope(scope), run_id, person, reader, prefix, enabled, purpose
+        )
+        return cast(Mapping[str, JsonValue], result or {"state": "unavailable"})
+
+    async def read_stage_hold(
+        self, scope: Scope, run_id: UUID, address: str, attempt: int, actor: UUID
+    ) -> Mapping[str, JsonValue]:
+        result = await functions.read_stage_hold(
+            self.pool, _scope(scope), run_id, address, attempt, actor
+        )
+        return cast(Mapping[str, JsonValue], result)
+
+    async def apply_request_answer(
+        self, scope: Scope, request_ref: UUID, version: int, actor: UUID, choice: str
+    ) -> Mapping[str, JsonValue]:
+        answer = await functions.apply_request_answer(
+            self.pool, _scope(scope), request_ref, version, actor, choice
+        )
+        return cast(Mapping[str, JsonValue], answer)
+
+    async def attempt_answers(
+        self, scope: Scope, run_id: RunId, address: str, attempt: int
+    ) -> list[JsonValue]:
+        answers = await functions.read_attempt_answers(
+            self.pool, _scope(scope), run_id, address, attempt
+        )
+        return cast(list[JsonValue], answers)
+
+    async def inspect_output_edit(
+        self, scope: Scope, request: UUID, actor: UUID, parent: UUID, digest: str
+    ) -> Mapping[str, JsonValue]:
+        result = await functions.inspect_output_edit(
+            self.pool, _scope(scope), request, actor, parent, digest
+        )
+        return cast(Mapping[str, JsonValue], result or {"state": "unavailable"})
+
+    async def confirm_output_edit(
+        self,
+        scope: Scope,
+        request: UUID,
+        actor: UUID,
+        parent: UUID,
+        digest: str,
+        size: int,
+        contract: str,
+    ) -> Mapping[str, JsonValue]:
+        result = await functions.confirm_output_edit(
+            self.pool, _scope(scope), request, actor, parent, digest, size, contract
+        )
+        return cast(Mapping[str, JsonValue], result or {"state": "unavailable"})
+
+    async def committed_receipt(
+        self,
+        scope: Scope,
+        run_id: RunId,
+        address: str,
+        attempt: int,
+        source: str,
+        revision: int,
+        target: str,
+    ) -> Mapping[str, JsonValue] | None:
+        receipt = await functions.read_candidate_operation(
+            self.pool, _scope(scope), run_id, address, attempt, source, revision, target
+        )
+        return cast(Mapping[str, JsonValue] | None, receipt)
+
+    async def revision_position(
+        self, scope: Scope, run_id: RunId, address: Address, attempt: int, revision_id: str
+    ) -> int | None:
+        try:
+            source = UUID(revision_id)
+        except ValueError:
+            return None
+        rows = await reads.output_revision_at(
+            self.pool, _scope(scope), run_id, address, attempt, source
+        )
+        return rows[0].acceptance_position if rows else None
+
+    async def output_revision(
+        self,
+        scope: Scope,
+        run_id: RunId,
+        address: str,
+        attempt: int,
+        output: str,
+        revision: int,
+        principal: UUID,
+    ) -> Mapping[str, JsonValue] | None:
+        result = await functions.read_output_revision(
+            self.pool, _scope(scope), run_id, address, attempt, output, revision, principal
+        )
+        return cast(Mapping[str, JsonValue] | None, result)
+
     async def append_entries(
         self,
         scope: Scope,
@@ -264,6 +381,14 @@ class PostgresSessionRecorder:
             if row.name is None or row.hash is None or row.size is None:
                 raise ValueError("incomplete output_submitted entry")
             result.append(
-                SavedOutput(row.name, Hash(row.hash), row.size, row.media_type, row.facts or {})
+                SavedOutput(
+                    row.name,
+                    Hash(row.hash),
+                    row.size,
+                    row.media_type,
+                    row.facts or {},
+                    row.revision_id,
+                    row.revision,
+                )
             )
         return tuple(result)

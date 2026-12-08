@@ -6,7 +6,8 @@ import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC
-from typing import Any, get_args
+from typing import Any, Protocol, get_args
+from uuid import UUID
 
 from mission_control.application.authoring.draft_check import DraftCheck, Refused
 from mission_control.application.authoring.operation_refusal import operation_refusal
@@ -26,6 +27,7 @@ from mission_control.application.launch.seal_preparation import (
     SealBlobs,
     prepare_seal,
 )
+from mission_control.application.ports.catalog_port import PutResult
 from mission_control.application.ports.run_starter_port import RunStarterPort
 from mission_control.domain.engine.canonical_json import Hash, encode_value, write_canonical
 from mission_control.domain.engine.compiler.findings import Refusal
@@ -49,11 +51,17 @@ def approval_link(api_url: str, approval: t.ApprovalId) -> str:
     return f"{api_url.rstrip('/')}/approvals/{approval}"
 
 
+class LaunchCatalog(CatalogReads, Protocol):
+    async def publish_workflow(
+        self, call: CallContext, ref: str, body: Mapping[str, JsonValue]
+    ) -> PutResult: ...
+
+
 class LaunchGate:
     def __init__(
         self,
         draft_check: DraftCheck,
-        catalog: CatalogReads,
+        catalog: LaunchCatalog,
         blobs: SealBlobs,
         rows: LaunchRows,
         runs: RunStarterPort,
@@ -95,6 +103,8 @@ class LaunchGate:
         lock_hash: Hash,
         inputs: Mapping[str, JsonValue],
         call: CallContext,
+        record_source: UUID | None = None,
+        memory_enabled: bool = True,
     ) -> t.SubmitReply | tuple[Refusal, ...]:
         scope = scope_of(call)
         run_id = run_id_for(call.tenant, call.request_id)
@@ -110,6 +120,26 @@ class LaunchGate:
             return (operation_refusal(self.registries, "WORLD_UNAVAILABLE", error.reason),)
         if isinstance(out, Refused):
             return tuple(out.refusals)
+        archive = None
+        needs_archive = any(
+            "records" in binding.sources
+            for stage in out.graph.stages.values()
+            for binding in stage.bindings
+        )
+        if needs_archive and record_source is not None:
+            archive = await self.rows.record_workspace(
+                scope, record_source, call.actor_chain[-1].principal
+            )
+        if needs_archive != (record_source is not None) or (needs_archive and archive is None):
+            return (
+                launch_refusal(
+                    self.registries,
+                    "INPUTS_INVALID",
+                    "missing" if needs_archive else "unknown",
+                    {"input": "record_source"},
+                    operation="submit",
+                ),
+            )
         prepared = await prepare_seal(
             out,
             manifest,
@@ -121,6 +151,11 @@ class LaunchGate:
             self.catalog,
             self.blobs,
             lambda: self.rows.last_approved_configuration(scope, workflow_id, call.subject),
+            archive,
+            memory_enabled,
+            lambda export: self.rows.previous_export(
+                scope, workflow_id, call.actor_chain[-1].principal, export
+            ),
         )
         if isinstance(prepared, InvalidInputs):
             return tuple(
@@ -135,6 +170,7 @@ class LaunchGate:
                 "workflow_id": str(workflow_id),
                 "lock_hash": lock_hash,
                 "inputs": dict(inputs),
+                "memory_enabled": memory_enabled,
             },
             "manifest",
             manifest,

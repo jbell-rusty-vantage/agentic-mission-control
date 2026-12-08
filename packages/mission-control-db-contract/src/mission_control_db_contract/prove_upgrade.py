@@ -57,6 +57,11 @@ def prove_upgrade(root: Path) -> None:
                 raise ContractError(f"upgrade from {version} lost catalog rows")
             if issues := run_check(db, sources):
                 raise ContractError("\n".join(issues))
+            if db.execute(
+                "SELECT 1 FROM pg_constraint WHERE conrelid='mission_control.unit'::regclass"
+                " AND pg_get_constraintdef(oid)='CHECK ((stage = address))'"
+            ).fetchone():
+                raise ContractError(f"upgrade from {version} retained the static address guard")
             print(
                 f"{version} -> {TARGET}: existing history, grants, current schema and retry passed",
                 flush=True,

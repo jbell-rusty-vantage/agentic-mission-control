@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol
+from uuid import UUID
 
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.scheduler.state import ConditionKind, SavedOutput
@@ -30,6 +31,16 @@ class UnitServices:
     def __init__(self, ledger: RunLedgerPort, submitted: SubmittedOutputs) -> None:
         self._ledger = ledger
         self._submitted = submitted
+
+    async def claim_commands(
+        self, unit: UnitRef, session: int, token: UUID, driver: tuple[int, int], known: list[str]
+    ) -> JsonValue:
+        return await self._ledger.claim_commands(unit, session, token, driver, known)
+
+    async def mark_command_applied(
+        self, unit: UnitRef, session: int, received: int, token: UUID, boundary: str
+    ) -> JsonValue:
+        return await self._ledger.mark_command_applied(unit, session, received, token, boundary)
 
     async def read_gate(self, unit: UnitRef) -> UnitGate:
         return await self._ledger.unit_gate(unit)
@@ -64,7 +75,12 @@ class UnitServices:
         session: int,
         wait_id: str,
         condition: ConditionKind,
+        workspace_hash: str | None = None,
     ) -> bool:
+        if workspace_hash is not None:
+            return await self._ledger.record_unit_condition(
+                unit, session, wait_id, condition, workspace_hash
+            )
         return await self._ledger.record_unit_condition(unit, session, wait_id, condition)
 
     async def settle_attempt(self, inp: SettleInput) -> Settled:

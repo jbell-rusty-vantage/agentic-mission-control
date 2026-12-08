@@ -1,0 +1,22 @@
+ref: model:typed-candidate@1
+body:
+  kind: scripted
+  scripts:
+    investigate:
+      replies:
+        - tool_calls:
+            - name: write_file
+              args: {file_path: /report.md, content: "The source describes model size.\n"}
+        - tool_calls:
+            - name: submit_output
+              args: {output: report, value: /report.md, stated: {facets: {subject_entity: sdk}, assertions: [asr-model-size-v1]}}
+      when_exhausted: stop
+    missing_source:
+      replies:
+        - tool_calls:
+            - name: write_file
+              args: {file_path: /report.md, content: "The proposed source needs verification.\n"}
+        - tool_calls:
+            - name: submit_output
+              args: {output: report, value: /report.md, stated: {facets: {subject_entity: sdk}, assertions: [not-held-by-ks]}}
+      when_exhausted: stop

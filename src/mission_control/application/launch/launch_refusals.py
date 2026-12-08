@@ -73,6 +73,11 @@ _WHY = {
         "request gives it no value."
     ),
     ("INPUTS_INVALID", "unknown"): "The workflow declares no input {input}.",
+    ("INPUTS_INVALID", "schema"): "The supplied value for {input} fails its pinned input schema.",
+    (
+        "INPUTS_INVALID",
+        "too_large",
+    ): "The stored byte length of {input} exceeds its declared maximum.",
 }
 
 

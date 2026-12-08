@@ -189,6 +189,15 @@ def check_keys_and_scope(state: Compilation) -> None:
             state.inputs_not_whole.add(name)
     for stage in state.stages:
         decl = stage.decl
+        if decl.kind == "map" and isinstance(rows := decl.kind_fields.get("over"), list):
+            positions: dict[str, list[int]] = {}
+            for index, row in enumerate(rows):
+                if isinstance(row, dict) and isinstance(row.get("key"), str):
+                    positions.setdefault(row["key"], []).append(index)
+            for key, at in positions.items():
+                if len(at) > 1:
+                    _key_duplicate(state, "item", join(stage.where, "over"), key, at)
+                    stage.whole = False
         if stage.expanded_from is None:
             _stage_duplicates(state, stage)
         allows = _allows(state, stage)
@@ -365,6 +374,15 @@ def check_references(state: Compilation) -> None:
             continue
         for i, key in enumerate(decl.after):
             _stage_ref(state, stage, key, join(stage.where, "after", i), keys)
+        workspace = decl.kind_fields.get("workspace")
+        if isinstance(workspace, dict) and isinstance(workspace.get("continue"), str):
+            _stage_ref(
+                state,
+                stage,
+                workspace["continue"],
+                join(stage.where, "workspace", "continue"),
+                keys,
+            )
         join_rule = decl.join
         members = getattr(join_rule, "members", None)
         if members is not None:
@@ -441,7 +459,23 @@ def list_offered_outputs(state: Compilation, producer: PlannedStage) -> set[str]
     """What a stage offers a binding: its declared outputs, its kind's standard outputs, and what
     its kind's fragment promises."""
     offered: set[str] = {str(o.name) for o in producer.decl.outputs}
+    if producer.decl.kind == "subgraph" and state.registries.fragment("subgraph") is not None:
+        exports = producer.decl.kind_fields.get("exports")
+        if isinstance(exports, list):
+            offered.update(
+                e["output"]
+                for e in exports
+                if isinstance(e, dict) and isinstance(e.get("output"), str)
+            )
+    if producer.decl.kind == "map" and state.registries.fragment("map") is not None:
+        from mission_control.domain.engine.compiler.map_contracts import projection_names
+
+        offered.update(projection_names(producer.decl))
     offered |= {o.name for o in state.registries.standard_outputs(producer.decl.kind)}
+    if producer.decl.kind == "loop" and state.registries.fragment("loop") is not None:
+        from mission_control.domain.engine.compiler.loop_contracts import loop_offered
+
+        offered |= loop_offered(producer.decl)
     fragment = state.registries.fragment(producer.decl.kind)
     if fragment is not None:
         offered |= {str(name) for name in fragment.promises(producer.decl, state.world)}
@@ -529,8 +563,12 @@ def _fragment_references(state: Compilation) -> None:
                         )
                     continue
                 stage_key, _, output = found.value.partition(".")
-                producer, _ = state.find_stage(stage_key, consumer)
-                if producer is not None and output in list_offered_outputs(state, producer):
+                producer, visible = state.find_stage(stage_key, consumer)
+                if (
+                    producer is not None
+                    and visible
+                    and output in list_offered_outputs(state, producer)
+                ):
                     continue
                 if producer is None:
                     near = nearest_one(stage_key, every)
@@ -590,10 +628,39 @@ def _arcs(state: Compilation) -> list[_Arc]:
                     arcs.append(_Arc(s, t, "binding", label, source.where))
         if stage.expanded_from is not None:
             continue
+        source_field = {"map": "over", "subgraph": "graph_from"}.get(stage.decl.kind)
+        if stage.decl.kind == "checkpoint":
+            packet = stage.decl.kind_fields.get("packet")
+            for i, item in enumerate(packet if isinstance(packet, list) else []):
+                if (
+                    isinstance(item, str)
+                    and (s := target(item.partition(".")[0], stage)) is not None
+                ):
+                    arcs.append(
+                        _Arc(s, t, "binding", "packet|" + item, join(stage.where, "packet", i))
+                    )
+        source_ref = stage.decl.kind_fields.get(source_field) if source_field else None
+        if source_field and isinstance(source_ref, str):
+            s = target(source_ref.partition(".")[0], stage)
+            if s is not None:
+                arcs.append(
+                    _Arc(
+                        s,
+                        t,
+                        "binding",
+                        f"{source_field}|{source_ref}",
+                        join(stage.where, source_field),
+                    )
+                )
         for i, key in enumerate(stage.decl.after):
             s = target(key, stage)
             if s is not None:
                 arcs.append(_Arc(s, t, "after", "", join(stage.where, "after", i)))
+        workspace = stage.decl.kind_fields.get("workspace")
+        if isinstance(workspace, dict) and isinstance(workspace.get("continue"), str):
+            s = target(workspace["continue"], stage)
+            if s is not None and not any(a.source == s and a.target == t for a in arcs):
+                arcs.append(_Arc(s, t, "after", "", join(stage.where, "workspace", "continue")))
         for r, route in enumerate(stage.decl.routes):
             for b, branch in enumerate(route.branches):
                 for i, key in enumerate(branch.release):

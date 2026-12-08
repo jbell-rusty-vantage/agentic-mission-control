@@ -16,6 +16,38 @@ from mission_control.adapters.postgres.scope import (
 JsonValue = Any
 
 
+async def accept_command(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_generation: int | None,
+    p_actor: UUID | None,
+    p_request: str | None,
+    p_kind: str | None,
+    p_payload: JsonValue | None,
+    p_digest: str | None,
+) -> Any:
+    """functions/accept_command.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "accept_command",
+        (
+            p_run_id,
+            p_address,
+            p_attempt,
+            p_generation,
+            p_actor,
+            p_request,
+            p_kind,
+            p_payload,
+            p_digest,
+        ),
+    )
+
+
 async def append_entries(
     pool: LoginPool,
     scope: Scope,
@@ -36,6 +68,72 @@ async def append_entries(
     )
 
 
+async def apply_child_invocation(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_parent: str | None,
+    p_attempt: int | None,
+    p_session: int | None,
+    p_actor: str | None,
+    p_call: str | None,
+    p_digest: str | None,
+    p_verb: str | None,
+    p_name: str | None,
+    p_fields: JsonValue | None,
+) -> Any:
+    """functions/apply_child_invocation.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "apply_child_invocation",
+        (
+            p_run_id,
+            p_parent,
+            p_attempt,
+            p_session,
+            p_actor,
+            p_call,
+            p_digest,
+            p_verb,
+            p_name,
+            p_fields,
+        ),
+    )
+
+
+async def apply_control_command(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_generation: int | None,
+    p_actor: UUID | None,
+    p_request: str | None,
+    p_kind: str | None,
+    p_payload: JsonValue | None,
+    p_digest: str | None,
+) -> Any:
+    """functions/apply_control_command.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "apply_control_command",
+        (
+            p_run_id,
+            p_address,
+            p_attempt,
+            p_generation,
+            p_actor,
+            p_request,
+            p_kind,
+            p_payload,
+            p_digest,
+        ),
+    )
+
+
 async def apply_decisions(
     pool: LoginPool,
     scope: Scope,
@@ -53,6 +151,20 @@ async def apply_decisions(
         scope,
         "apply_decisions",
         (p_run_id, p_scope, p_tick_id, p_loaded_position, p_decisions, p_plans, p_record),
+    )
+
+
+async def apply_request_answer(
+    pool: LoginPool,
+    scope: Scope,
+    p_request_ref: UUID | None,
+    p_version: int | None,
+    p_actor: UUID | None,
+    p_choice: str | None,
+) -> Any:
+    """functions/apply_request_answer.sql."""
+    return await call_function(
+        pool, scope, "apply_request_answer", (p_request_ref, p_version, p_actor, p_choice)
     )
 
 
@@ -102,6 +214,17 @@ async def approve_item_definitions(
     )
 
 
+async def cancel_covered_call(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+) -> Any:
+    """functions/cancel_covered_call.sql."""
+    return await call_function(pool, scope, "cancel_covered_call", (p_run_id, p_address, p_attempt))
+
+
 async def catalog_item_granted(
     pool: LoginPool,
     scope: Scope,
@@ -116,11 +239,99 @@ async def catalog_item_granted(
     )
 
 
+async def change_workflow_right(
+    pool: LoginPool,
+    scope: Scope,
+    p_workflow_id: UUID | None,
+    p_actor: UUID | None,
+    p_person: UUID | None,
+    p_right: str | None,
+    p_enable: bool | None,
+) -> Any:
+    """functions/change_workflow_right.sql."""
+    return await call_function(
+        pool, scope, "change_workflow_right", (p_workflow_id, p_actor, p_person, p_right, p_enable)
+    )
+
+
+async def choose_fork_line(
+    pool: LoginPool,
+    scope: Scope,
+    p_group: UUID | None,
+    p_run: UUID | None,
+    p_generation: int | None,
+    p_actor: UUID | None,
+    p_act: UUID | None,
+    p_key: UUID | None,
+) -> Any:
+    """functions/choose_fork_line.sql."""
+    return await call_function(
+        pool, scope, "choose_fork_line", (p_group, p_run, p_generation, p_actor, p_act, p_key)
+    )
+
+
+async def claim_commands(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_generation: int | None,
+    p_claimant: UUID | None,
+    p_drive: int | None,
+    p_retry: int | None,
+    p_known: list[str] | None,
+) -> Any:
+    """functions/claim_commands.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "claim_commands",
+        (p_run_id, p_address, p_attempt, p_generation, p_claimant, p_drive, p_retry, p_known),
+    )
+
+
+async def claim_export_delivery(
+    pool: LoginPool, scope: Scope, p_target: str | None, p_pin: str | None, p_claim: UUID | None
+) -> Any:
+    """functions/claim_export_delivery.sql."""
+    return await call_function(pool, scope, "claim_export_delivery", (p_target, p_pin, p_claim))
+
+
 async def claim_hint(
     pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_address: str | None
 ) -> Any:
     """functions/claim_hint.sql."""
     return await call_function(pool, scope, "claim_hint", (p_run_id, p_address))
+
+
+async def claim_operator_result(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_key: str | None,
+    p_pin: str | None,
+    p_inputs: JsonValue | None,
+    p_params_hash: str | None,
+    p_holder: UUID | None,
+    p_script: bool | None,
+) -> Any:
+    """functions/claim_operator_result.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "claim_operator_result",
+        (p_run_id, p_address, p_attempt, p_key, p_pin, p_inputs, p_params_hash, p_holder, p_script),
+    )
+
+
+async def claim_output_candidate(
+    pool: LoginPool, scope: Scope, p_target: str | None, p_claim_id: UUID | None
+) -> Any:
+    """functions/claim_output_candidate.sql."""
+    return await call_function(pool, scope, "claim_output_candidate", (p_target, p_claim_id))
 
 
 async def claim_provider_session(
@@ -143,9 +354,129 @@ async def clear_hint(
     return await call_function(pool, scope, "clear_hint", (p_run_id, p_scope))
 
 
+async def compare_fork_judge(
+    pool: LoginPool,
+    scope: Scope,
+    p_left: UUID | None,
+    p_right: UUID | None,
+    p_snapshot: UUID | None,
+    p_actor: UUID | None,
+    p_judge: UUID | None,
+    p_left_output: UUID | None,
+    p_right_output: UUID | None,
+) -> Any:
+    """functions/compare_fork_judge.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "compare_fork_judge",
+        (p_left, p_right, p_snapshot, p_actor, p_judge, p_left_output, p_right_output),
+    )
+
+
+async def compare_fork_lines(
+    pool: LoginPool,
+    scope: Scope,
+    p_left: UUID | None,
+    p_right: UUID | None,
+    p_snapshot: UUID | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/compare_fork_lines.sql."""
+    return await call_function(
+        pool, scope, "compare_fork_lines", (p_left, p_right, p_snapshot, p_actor)
+    )
+
+
+async def configure_money_policy(
+    pool: LoginPool,
+    scope: Scope,
+    p_actor: UUID | None,
+    p_expected: int | None,
+    p_maximum: str | None,
+    p_price_ref: str | None,
+    p_rate: str | None,
+) -> Any:
+    """functions/configure_money_policy.sql."""
+    return await call_function(
+        pool, scope, "configure_money_policy", (p_actor, p_expected, p_maximum, p_price_ref, p_rate)
+    )
+
+
+async def confirm_output_edit(
+    pool: LoginPool,
+    scope: Scope,
+    p_request: UUID | None,
+    p_actor: UUID | None,
+    p_parent: UUID | None,
+    p_hash: str | None,
+    p_size: int | None,
+    p_contract: str | None,
+) -> Any:
+    """functions/confirm_output_edit.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "confirm_output_edit",
+        (p_request, p_actor, p_parent, p_hash, p_size, p_contract),
+    )
+
+
+async def confirm_person_passkey(
+    pool: LoginPool,
+    scope: Scope,
+    p_key: UUID | None,
+    p_person: UUID | None,
+    p_challenge: str | None,
+    p_purpose: str | None,
+    p_count: int | None,
+    p_success: bool | None,
+    p_act: UUID | None,
+) -> Any:
+    """functions/confirm_person_passkey.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "confirm_person_passkey",
+        (p_key, p_person, p_challenge, p_purpose, p_count, p_success, p_act),
+    )
+
+
 async def contract_version(pool: LoginPool) -> Any:
     """functions/contract_version.sql, installation-scoped."""
     return await call_installation_function(pool, "contract_version", ())
+
+
+async def copy_provider_point(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_unit_address: str | None,
+    p_attempt: int | None,
+    p_source_session: int | None,
+    p_source_thread: str | None,
+    p_namespace: str | None,
+    p_checkpoint: str | None,
+    p_destination_session: int | None,
+    p_destination_thread: str | None,
+) -> Any:
+    """functions/copy_provider_point.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "copy_provider_point",
+        (
+            p_run_id,
+            p_unit_address,
+            p_attempt,
+            p_source_session,
+            p_source_thread,
+            p_namespace,
+            p_checkpoint,
+            p_destination_session,
+            p_destination_thread,
+        ),
+    )
 
 
 async def copy_provider_thread(
@@ -191,9 +522,143 @@ async def delete_provider_thread(pool: LoginPool, scope: Scope, p_thread_id: str
     return await call_function(pool, scope, "delete_provider_thread", (p_thread_id,))
 
 
+async def effect_intent(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_target: str | None,
+    p_digest: str | None,
+    p_plan: str | None,
+    p_key: UUID | None,
+    p_confirm: JsonValue | None,
+) -> Any:
+    """functions/effect_intent.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "effect_intent",
+        (p_run, p_address, p_attempt, p_target, p_digest, p_plan, p_key, p_confirm),
+    )
+
+
+async def enrol_person_passkey(
+    pool: LoginPool,
+    scope: Scope,
+    p_person: UUID | None,
+    p_token_hash: str | None,
+    p_credential: str | None,
+    p_public_key: str | None,
+    p_counter: int | None,
+) -> Any:
+    """functions/enrol_person_passkey.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "enrol_person_passkey",
+        (p_person, p_token_hash, p_credential, p_public_key, p_counter),
+    )
+
+
+async def extend_container_limit(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_position: int | None,
+    p_limit: int | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/extend_container_limit.sql."""
+    return await call_function(
+        pool, scope, "extend_container_limit", (p_run_id, p_address, p_position, p_limit, p_actor)
+    )
+
+
+async def fence_export_delivery(
+    pool: LoginPool, scope: Scope, p_key: UUID | None, p_claim: UUID | None
+) -> Any:
+    """functions/fence_export_delivery.sql."""
+    return await call_function(pool, scope, "fence_export_delivery", (p_key, p_claim))
+
+
+async def find_ceremony_person(pool: LoginPool, p_kind: str | None, p_value: str | None) -> Any:
+    """functions/find_ceremony_person.sql, installation-scoped."""
+    return await call_installation_function(pool, "find_ceremony_person", (p_kind, p_value))
+
+
 async def find_principal(pool: LoginPool, p_issuer: str | None, p_subject: str | None) -> Any:
     """functions/find_principal.sql, installation-scoped."""
     return await call_installation_function(pool, "find_principal", (p_issuer, p_subject))
+
+
+async def finish_export_delivery(
+    pool: LoginPool,
+    scope: Scope,
+    p_key: UUID | None,
+    p_claim: UUID | None,
+    p_state: str | None,
+    p_receipt: JsonValue | None,
+) -> Any:
+    """functions/finish_export_delivery.sql."""
+    return await call_function(
+        pool, scope, "finish_export_delivery", (p_key, p_claim, p_state, p_receipt)
+    )
+
+
+async def finish_operator_result(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_key: str | None,
+    p_holder: UUID | None,
+    p_hash: str | None,
+    p_failure: JsonValue | None,
+) -> Any:
+    """functions/finish_operator_result.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "finish_operator_result",
+        (p_run_id, p_address, p_attempt, p_key, p_holder, p_hash, p_failure),
+    )
+
+
+async def fork_group_start(
+    pool: LoginPool,
+    scope: Scope,
+    p_ref: UUID | None,
+    p_hash: str | None,
+    p_actor: UUID | None,
+    p_act: UUID | None,
+    p_key: UUID | None,
+    p_signed: JsonValue | None,
+    p_plan_text: str | None,
+    p_launches: JsonValue | None,
+    p_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+) -> Any:
+    """functions/fork_group_start.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "fork_group_start",
+        (
+            p_ref,
+            p_hash,
+            p_actor,
+            p_act,
+            p_key,
+            p_signed,
+            p_plan_text,
+            p_launches,
+            p_chain,
+            p_authority,
+        ),
+    )
 
 
 async def index_catalog_projection(
@@ -215,6 +680,38 @@ async def index_catalog_projection(
     )
 
 
+async def inspect_output_edit(
+    pool: LoginPool,
+    scope: Scope,
+    p_request: UUID | None,
+    p_actor: UUID | None,
+    p_parent: UUID | None,
+    p_hash: str | None,
+) -> Any:
+    """functions/inspect_output_edit.sql."""
+    return await call_function(
+        pool, scope, "inspect_output_edit", (p_request, p_actor, p_parent, p_hash)
+    )
+
+
+async def issue_person_enrolment(
+    pool: LoginPool,
+    p_tenant: UUID | None,
+    p_person: UUID | None,
+    p_issuer: str | None,
+    p_name: str | None,
+    p_operations: list[str] | None,
+    p_items: list[str] | None,
+    p_hash: str | None,
+) -> Any:
+    """functions/issue_person_enrolment.sql, installation-scoped."""
+    return await call_installation_function(
+        pool,
+        "issue_person_enrolment",
+        (p_tenant, p_person, p_issuer, p_name, p_operations, p_items, p_hash),
+    )
+
+
 async def load_state(
     pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_scope: str | None
 ) -> Any:
@@ -227,6 +724,26 @@ async def mark_blob_lost(pool: LoginPool, scope: Scope, p_hash: str | None) -> A
     return await call_function(pool, scope, "mark_blob_lost", (p_hash,))
 
 
+async def mark_command_applied(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_generation: int | None,
+    p_received: int | None,
+    p_claimant: UUID | None,
+    p_boundary: str | None,
+) -> Any:
+    """functions/mark_command_applied.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "mark_command_applied",
+        (p_run_id, p_address, p_attempt, p_generation, p_received, p_claimant, p_boundary),
+    )
+
+
 async def navigate_catalog(
     pool: LoginPool,
     scope: Scope,
@@ -237,6 +754,69 @@ async def navigate_catalog(
     """functions/navigate_catalog.sql."""
     return await call_function(
         pool, scope, "navigate_catalog", (p_tenant_id, p_principal_id, p_request)
+    )
+
+
+async def park_budget_unit(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_session: int | None,
+    p_wait_id: str | None,
+    p_snapshot: str | None,
+) -> Any:
+    """functions/park_budget_unit.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "park_budget_unit",
+        (p_run_id, p_address, p_attempt, p_session, p_wait_id, p_snapshot),
+    )
+
+
+async def person_act(
+    pool: LoginPool,
+    scope: Scope,
+    p_mode: str | None,
+    p_person: UUID | None,
+    p_actor: UUID | None,
+    p_id: UUID | None,
+    p_request: str | None,
+    p_name: str | None,
+    p_fields: JsonValue | None,
+) -> Any:
+    """functions/person_act.sql."""
+    return await call_function(
+        pool, scope, "person_act", (p_mode, p_person, p_actor, p_id, p_request, p_name, p_fields)
+    )
+
+
+async def pin_session_memory(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_session: int | None,
+) -> Any:
+    """functions/pin_session_memory.sql."""
+    return await call_function(
+        pool, scope, "pin_session_memory", (p_run_id, p_address, p_attempt, p_session)
+    )
+
+
+async def previous_workflow_export(
+    pool: LoginPool,
+    scope: Scope,
+    p_workflow: UUID | None,
+    p_owner: UUID | None,
+    p_export: str | None,
+) -> Any:
+    """functions/previous_workflow_export.sql."""
+    return await call_function(
+        pool, scope, "previous_workflow_export", (p_workflow, p_owner, p_export)
     )
 
 
@@ -387,6 +967,38 @@ async def put_scoped_principal(
     )
 
 
+async def read_attempt_answers(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+) -> Any:
+    """functions/read_attempt_answers.sql."""
+    return await call_function(
+        pool, scope, "read_attempt_answers", (p_run_id, p_address, p_attempt)
+    )
+
+
+async def read_candidate_operation(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_output: str | None,
+    p_revision: int | None,
+    p_target: str | None,
+) -> Any:
+    """functions/read_candidate_operation.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "read_candidate_operation",
+        (p_run_id, p_address, p_attempt, p_output, p_revision, p_target),
+    )
+
+
 async def read_capacity(pool: LoginPool) -> Any:
     """functions/read_capacity.sql, installation-scoped."""
     return await call_installation_function(pool, "read_capacity", ())
@@ -401,6 +1013,169 @@ async def read_catalog_items(
 ) -> Any:
     """functions/read_catalog_items.sql."""
     return await call_function(pool, scope, "read_catalog_items", (p_tenant_id, p_owner_id, p_refs))
+
+
+async def read_child_exchange(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_parent: str | None,
+    p_attempt: int | None,
+    p_session: int | None,
+    p_name: str | None,
+    p_exchange: int | None,
+) -> Any:
+    """functions/read_child_exchange.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "read_child_exchange",
+        (p_run_id, p_parent, p_attempt, p_session, p_name, p_exchange),
+    )
+
+
+async def read_command(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_actor: UUID | None,
+    p_sender: UUID | None,
+    p_id: str | None,
+) -> Any:
+    """functions/read_command.sql."""
+    return await call_function(pool, scope, "read_command", (p_run_id, p_actor, p_sender, p_id))
+
+
+async def read_covered_result(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+) -> Any:
+    """functions/read_covered_result.sql."""
+    return await call_function(pool, scope, "read_covered_result", (p_run_id, p_address, p_attempt))
+
+
+async def read_export_deliveries(pool: LoginPool, scope: Scope, p_run: UUID | None) -> Any:
+    """functions/read_export_deliveries.sql."""
+    return await call_function(pool, scope, "read_export_deliveries", (p_run,))
+
+
+async def read_fork_source(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_actor: UUID | None,
+    p_unit: str | None,
+    p_attempt: int | None,
+    p_session: int | None,
+    p_entry: str | None,
+    p_position: int | None,
+) -> Any:
+    """functions/read_fork_source.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "read_fork_source",
+        (p_run, p_actor, p_unit, p_attempt, p_session, p_entry, p_position),
+    )
+
+
+async def read_money_account(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_actor: UUID | None,
+    p_after: int | None,
+    p_through: int | None,
+) -> Any:
+    """functions/read_money_account.sql."""
+    return await call_function(
+        pool, scope, "read_money_account", (p_run_id, p_actor, p_after, p_through)
+    )
+
+
+async def read_output_revision(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_output: str | None,
+    p_revision: int | None,
+    p_principal: UUID | None,
+) -> Any:
+    """functions/read_output_revision.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "read_output_revision",
+        (p_run_id, p_address, p_attempt, p_output, p_revision, p_principal),
+    )
+
+
+async def read_record_workspace(
+    pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_reader: UUID | None
+) -> Any:
+    """functions/read_record_workspace.sql."""
+    return await call_function(pool, scope, "read_record_workspace", (p_run_id, p_reader))
+
+
+async def read_review_packet(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_round: int | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/read_review_packet.sql."""
+    return await call_function(
+        pool, scope, "read_review_packet", (p_run_id, p_address, p_round, p_actor)
+    )
+
+
+async def read_run_feed(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_reader: UUID | None,
+    p_prefix: str | None,
+    p_mark: UUID | None,
+    p_limit: int | None,
+) -> Any:
+    """functions/read_run_feed.sql."""
+    return await call_function(
+        pool, scope, "read_run_feed", (p_run_id, p_reader, p_prefix, p_mark, p_limit)
+    )
+
+
+async def read_stage_hold(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/read_stage_hold.sql."""
+    return await call_function(
+        pool, scope, "read_stage_hold", (p_run_id, p_address, p_attempt, p_actor)
+    )
+
+
+async def read_workspace_snapshot(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+) -> Any:
+    """functions/read_workspace_snapshot.sql."""
+    return await call_function(
+        pool, scope, "read_workspace_snapshot", (p_run_id, p_address, p_attempt)
+    )
 
 
 async def record_alive(
@@ -513,6 +1288,17 @@ async def record_check(
     )
 
 
+async def record_permitted(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_reader: UUID | None,
+    p_prefix: str | None,
+) -> Any:
+    """functions/record_permitted.sql."""
+    return await call_function(pool, scope, "record_permitted", (p_run_id, p_reader, p_prefix))
+
+
 async def record_session_started(
     pool: LoginPool,
     scope: Scope,
@@ -562,6 +1348,27 @@ async def record_unit_condition(
     )
 
 
+async def register_steering_file(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_generation: int | None,
+    p_actor: UUID | None,
+    p_ref: str | None,
+    p_hash: str | None,
+    p_commit: bool | None,
+) -> Any:
+    """functions/register_steering_file.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "register_steering_file",
+        (p_run_id, p_address, p_attempt, p_generation, p_actor, p_ref, p_hash, p_commit),
+    )
+
+
 async def report_capacity(
     pool: LoginPool,
     p_process: str | None,
@@ -575,11 +1382,104 @@ async def report_capacity(
     )
 
 
+async def request_run_stop(
+    pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_actor: UUID | None
+) -> Any:
+    """functions/request_run_stop.sql."""
+    return await call_function(pool, scope, "request_run_stop", (p_run_id, p_actor))
+
+
+async def resolve_checkpoint(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_address: str | None,
+    p_round: int | None,
+    p_actor: UUID | None,
+    p_request: str | None,
+    p_hash: str | None,
+    p_display: str | None,
+    p_act: UUID | None,
+    p_key: UUID | None,
+    p_action: str | None,
+    p_payload: JsonValue | None,
+) -> Any:
+    """functions/resolve_checkpoint.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "resolve_checkpoint",
+        (
+            p_run,
+            p_address,
+            p_round,
+            p_actor,
+            p_request,
+            p_hash,
+            p_display,
+            p_act,
+            p_key,
+            p_action,
+            p_payload,
+        ),
+    )
+
+
 async def resolve_latest_of(
     pool: LoginPool, scope: Scope, p_tenant_id: UUID | None, p_kind: str | None, p_item: str | None
 ) -> Any:
     """functions/resolve_latest_of.sql."""
     return await call_function(pool, scope, "resolve_latest_of", (p_tenant_id, p_kind, p_item))
+
+
+async def review_control_preview(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_task: str | None,
+    p_round: int | None,
+    p_actor: UUID | None,
+    p_action: str | None,
+    p_stage: str | None,
+) -> Any:
+    """functions/review_control_preview.sql."""
+    return await call_function(
+        pool, scope, "review_control_preview", (p_run, p_task, p_round, p_actor, p_action, p_stage)
+    )
+
+
+async def review_edit_input(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_task: str | None,
+    p_round: int | None,
+    p_actor: UUID | None,
+    p_parent: UUID | None,
+    p_hash: str | None,
+    p_size: int | None,
+) -> Any:
+    """functions/review_edit_input.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "review_edit_input",
+        (p_run, p_task, p_round, p_actor, p_parent, p_hash, p_size),
+    )
+
+
+async def review_packet_for(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_address: str | None,
+    p_round: int | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/review_packet_for.sql."""
+    return await call_function(
+        pool, scope, "review_packet_for", (p_run, p_address, p_round, p_actor)
+    )
 
 
 async def revoke_approval(
@@ -626,6 +1526,47 @@ async def revoke_principal(
         scope,
         "revoke_principal",
         (p_principal_id, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id),
+    )
+
+
+async def rotate_child_window(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_parent: str | None,
+    p_attempt: int | None,
+    p_session: int | None,
+    p_name: str | None,
+    p_exchange: int | None,
+    p_generation: int | None,
+    p_summary: str | None,
+) -> Any:
+    """functions/rotate_child_window.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "rotate_child_window",
+        (p_run_id, p_parent, p_attempt, p_session, p_name, p_exchange, p_generation, p_summary),
+    )
+
+
+async def run_memory_enabled(pool: LoginPool, scope: Scope, p_run_id: UUID | None) -> Any:
+    """functions/run_memory_enabled.sql."""
+    return await call_function(pool, scope, "run_memory_enabled", (p_run_id,))
+
+
+async def sandbox_transfer(
+    pool: LoginPool,
+    scope: Scope,
+    p_mode: str | None,
+    p_actor: UUID | None,
+    p_act: UUID | None,
+    p_fields: JsonValue | None,
+    p_observed: JsonValue | None,
+) -> Any:
+    """functions/sandbox_transfer.sql."""
+    return await call_function(
+        pool, scope, "sandbox_transfer", (p_mode, p_actor, p_act, p_fields, p_observed)
     )
 
 
@@ -747,6 +1688,43 @@ async def set_catalog_item_state(
     )
 
 
+async def set_record_grant(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_person: UUID | None,
+    p_reader: UUID | None,
+    p_prefix: str | None,
+    p_enabled: bool | None,
+    p_purpose: str | None,
+) -> Any:
+    """functions/set_record_grant.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "set_record_grant",
+        (p_run_id, p_person, p_reader, p_prefix, p_enabled, p_purpose),
+    )
+
+
+async def settle_output_candidate(
+    pool: LoginPool,
+    scope: Scope,
+    p_revision_id: UUID | None,
+    p_target: str | None,
+    p_claim_id: UUID | None,
+    p_state: str | None,
+    p_receipt: JsonValue | None,
+) -> Any:
+    """functions/settle_output_candidate.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "settle_output_candidate",
+        (p_revision_id, p_target, p_claim_id, p_state, p_receipt),
+    )
+
+
 async def settle_unit_attempt(
     pool: LoginPool,
     scope: Scope,
@@ -763,6 +1741,46 @@ async def settle_unit_attempt(
         scope,
         "settle_unit_attempt",
         (p_run_id, p_address, p_attempt, p_settlement, p_saved_result, p_result_hash),
+    )
+
+
+async def start_covered_call(
+    pool: LoginPool,
+    scope: Scope,
+    p_run_id: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_plan_hash: str | None,
+    p_configuration_hash: str | None,
+    p_child: UUID | None,
+    p_decision: UUID | None,
+    p_audit: UUID | None,
+    p_document_hash: str | None,
+    p_plan_blob: str | None,
+    p_per_run_hash: str | None,
+    p_hash: str | None,
+    p_inputs: JsonValue | None,
+) -> Any:
+    """functions/start_covered_call.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "start_covered_call",
+        (
+            p_run_id,
+            p_address,
+            p_attempt,
+            p_plan_hash,
+            p_configuration_hash,
+            p_child,
+            p_decision,
+            p_audit,
+            p_document_hash,
+            p_plan_blob,
+            p_per_run_hash,
+            p_hash,
+            p_inputs,
+        ),
     )
 
 
@@ -794,6 +1812,60 @@ async def start_run(
     )
 
 
+async def store_fork_preview(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_actor: UUID | None,
+    p_request: str | None,
+    p_request_hash: str | None,
+    p_plan_hash: str | None,
+) -> Any:
+    """functions/store_fork_preview.sql."""
+    return await call_function(
+        pool, scope, "store_fork_preview", (p_run, p_actor, p_request, p_request_hash, p_plan_hash)
+    )
+
+
 async def tenant_application(pool: LoginPool, p_tenant_id: UUID | None) -> Any:
     """functions/tenant_application.sql, installation-scoped."""
     return await call_installation_function(pool, "tenant_application", (p_tenant_id,))
+
+
+async def update_person_catalog(
+    pool: LoginPool,
+    p_tenant: UUID | None,
+    p_person: UUID | None,
+    p_before: list[str] | None,
+    p_after: list[str] | None,
+) -> Any:
+    """functions/update_person_catalog.sql, installation-scoped."""
+    return await call_installation_function(
+        pool, "update_person_catalog", (p_tenant, p_person, p_before, p_after)
+    )
+
+
+async def update_person_operations(
+    pool: LoginPool,
+    p_tenant: UUID | None,
+    p_person: UUID | None,
+    p_before: list[str] | None,
+    p_after: list[str] | None,
+) -> Any:
+    """functions/update_person_operations.sql, installation-scoped."""
+    return await call_installation_function(
+        pool, "update_person_operations", (p_tenant, p_person, p_before, p_after)
+    )
+
+
+async def workflow_person_right(
+    pool: LoginPool,
+    scope: Scope,
+    p_workflow_id: UUID | None,
+    p_principal: UUID | None,
+    p_right: str | None,
+) -> Any:
+    """functions/workflow_person_right.sql."""
+    return await call_function(
+        pool, scope, "workflow_person_right", (p_workflow_id, p_principal, p_right)
+    )

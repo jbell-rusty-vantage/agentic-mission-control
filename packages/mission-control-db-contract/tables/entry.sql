@@ -24,7 +24,7 @@ CREATE TABLE mission_control.entry (
     'provider_status', 'fault', 'output_submitted', 'output_refused', 'session_ended',
     'reasoning', 'shell', 'file_read', 'file_edit', 'web_search', 'web_read', 'knowledge_read',
     'knowledge_write', 'subagent_call', 'request', 'approval', 'addition', 'input_opened', 'skill_loaded',
-    'memory_opened', 'compaction', 'relay', 'checklist', 'hook_ran', 'artifact'
+    'memory_opened', 'compaction', 'relay', 'checklist', 'hook_ran', 'artifact', 'workspace_snapshot'
   )),
   kind_version integer NOT NULL CHECK (kind_version >= 1),
   state text NOT NULL CHECK (state IN ('open', 'closed', 'abandoned')),

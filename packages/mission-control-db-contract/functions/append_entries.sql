@@ -11,7 +11,7 @@ DECLARE
     'provider_status', 'fault', 'output_submitted', 'output_refused', 'session_ended',
     'reasoning', 'shell', 'file_read', 'file_edit', 'web_search', 'web_read', 'knowledge_read',
     'knowledge_write', 'subagent_call', 'request', 'approval', 'addition', 'input_opened', 'skill_loaded',
-    'memory_opened', 'compaction', 'relay', 'checklist', 'hook_ran', 'artifact'];
+    'memory_opened', 'compaction', 'relay', 'checklist', 'hook_ran', 'artifact', 'workspace_snapshot'];
   c_reasons constant text[] := ARRAY['worker_lost', 'interrupted', 'session_failed', 'stopped', 'superseded'];
   c_hash constant text := '^sha256:[0-9a-f]{64}$';
   v_sub text;
@@ -20,7 +20,10 @@ DECLARE
   v_tenant uuid;
   v_prior mission_control.entry_batch%ROWTYPE;
   v_seq integer;
-  v_new uuid[] := ARRAY[]::uuid[];
+  v_changes jsonb := '[]'::jsonb;
+  v_change jsonb;
+  v_first bigint;
+  v_entry uuid;
   v_model boolean := false;
   v_had_model boolean;
   v_opened jsonb := '{}';
@@ -295,15 +298,26 @@ BEGIN
     v_differs := false;
     IF v_op = 'abandon_open' THEN
       -- d.
-      UPDATE entry SET state = 'abandoned', abandoned_reason = e ->> 'reason'
-      WHERE run_id = p_run_id AND address = v_log AND state = 'open';
-      GET DIAGNOSTICS v_count = ROW_COUNT;
+      v_count := 0;
+      FOR v_entry IN SELECT id FROM entry WHERE run_id=p_run_id AND address=v_log AND state='open' ORDER BY seq LOOP
+        UPDATE entry SET state='abandoned', abandoned_reason=e->>'reason' WHERE id=v_entry;
+        v_changes := v_changes || jsonb_build_array(record_descriptor(v_entry));
+        v_count := v_count+1;
+      END LOOP;
       v_abandoned := v_abandoned + v_count;
       v_outcome := 'abandoned';
     ELSE
       v_k := 'sha256:' || encode(sha256(convert_to(v_log || chr(10) || v_key, 'UTF8')), 'hex');
       SELECT * INTO r FROM entry WHERE run_id = p_run_id AND key_hash = v_k FOR UPDATE;
       v_found := FOUND;
+      IF v_found AND v_op = 'open' AND v_kind IN ('output_submitted','output_refused')
+         AND r.kind IN ('output_submitted','output_refused')
+         AND (r.facts->>'name' IS DISTINCT FROM e->'facts'->>'name'
+              OR r.facts->>'request_hash' IS DISTINCT FROM e->'facts'->>'request_hash') THEN
+        RAISE EXCEPTION USING ERRCODE = 'MCD01', MESSAGE = 'OUTPUT_KEY_CONFLICT',
+          DETAIL = json_build_object('code','OUTPUT_KEY_CONFLICT','field','operation_id',
+                                     'retryable',false,'operation_id',v_key)::text;
+      END IF;
       IF v_found AND r.kind <> v_kind THEN
         RAISE EXCEPTION USING ERRCODE = 'MC703', MESSAGE = 'ENTRY_KIND_CONFLICT',
           DETAIL = json_build_object('index', i, 'key', v_key, 'kind', v_kind, 'stored_kind', r.kind)::text;
@@ -335,7 +349,7 @@ BEGIN
             e ->> 'trust', NULL, e ->> 'level', e ->> 'level_note', e ->> 'terms',
             (e ->> 'filled_in')::boolean, 0, NULL, now())
           RETURNING id INTO v_id;
-          v_new := v_new || v_id;
+
           v_opened := v_opened || jsonb_build_object(v_key, 0);
           IF v_blob_body THEN
             PERFORM use_blob(v_tenant, v_body ->> 'hash', 'entry', v_id::text);
@@ -394,6 +408,9 @@ BEGIN
               PERFORM use_blob(v_tenant, v_body ->> 'hash', 'entry', r.id::text);
             END IF;
             v_outcome := 'closed';
+            IF v_kind IN ('output_submitted','output_refused','fault') THEN
+              PERFORM mission_control.record_output_outcome(r.id);
+            END IF;
           ELSIF r.state = 'closed' AND v_c IS NOT DISTINCT FROM r.reopened AND v_c IS NOT NULL THEN
             v_outcome := 'repeat';
             v_differs := v_has_body
@@ -411,6 +428,11 @@ BEGIN
           END IF;
         END IF;
       END IF;
+      IF v_outcome IN ('inserted','reopened','closed','abandoned') THEN
+        v_entry := CASE WHEN v_outcome='inserted' THEN v_id ELSE r.id END;
+        v_change := record_descriptor(v_entry);
+        v_changes := v_changes || jsonb_build_array(v_change);
+      END IF;
       IF NOT v_key = ANY (v_keys) THEN
         v_keys := v_keys || v_key;
         v_key_hashes := v_key_hashes || v_k;
@@ -423,6 +445,18 @@ BEGIN
   -- 7. The alive mark, and the first model call (05; R-07-22). UNIT_UNKNOWN rises from it.
   PERFORM mark_alive(p_run_id, p_unit_address, p_attempt, v_model AND NOT v_had_model);
 
+  -- Reserve the entire batch at commit. A retry or stale operation staged no change.
+  IF jsonb_array_length(v_changes)>0 THEN
+    v_first:=take_positions(p_run_id,jsonb_array_length(v_changes));
+    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor)
+      SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,item
+      FROM jsonb_array_elements(v_changes) WITH ORDINALITY changes(item,ordinal);
+    UPDATE entry target SET position=opens.position
+      FROM (SELECT entry_id,min(position) AS position FROM record_change
+            WHERE run_id=p_run_id AND position>=v_first GROUP BY entry_id) opens
+      WHERE target.id=opens.entry_id AND target.position IS NULL;
+    PERFORM settle_model_usage(p_run_id,v_first,jsonb_array_length(v_changes));
+  END IF;
   -- 8. The rows the batch names, in the order first named.
   SELECT coalesce(jsonb_agg(jsonb_build_object(
            'key', x.key, 'seq', x.seq, 'position', x.position, 'state', x.state, 'reopened', x.reopened)
@@ -431,34 +465,10 @@ BEGIN
   FROM unnest(v_key_hashes) WITH ORDINALITY AS o(key_hash, n)
   JOIN entry x ON x.run_id = p_run_id AND x.key_hash = o.key_hash;
 
-  -- 9. The last statement (R-07-12; SD-120).
-  IF cardinality(v_new) > 0 THEN
-    WITH f AS (SELECT take_positions(p_run_id, cardinality(v_new)) AS first),
-         u AS (UPDATE entry SET position = f.first + o.n - 1
-               FROM f, unnest(v_new) WITH ORDINALITY AS o(id, n)
-               WHERE entry.id = o.id
-               RETURNING entry.key, entry.position)
-    INSERT INTO entry_batch (tenant_id, run_id, address, batch_id, batch_hash, reply, created_at)
-    SELECT v_tenant, p_run_id, v_log, p_batch_id, v_hash,
-           jsonb_build_object(
-             'batch_id', p_batch_id,
-             'ops', v_ops,
-             'entries', (SELECT coalesce(jsonb_agg(
-                                  CASE WHEN u.key IS NULL THEN w.value
-                                       ELSE w.value || jsonb_build_object('position', u.position) END
-                                  ORDER BY w.n), '[]')
-                         FROM jsonb_array_elements(v_rows) WITH ORDINALITY AS w(value, n)
-                         LEFT JOIN u ON u.key = w.value ->> 'key'),
-             'abandoned', v_abandoned),
-           now()
-    RETURNING reply INTO v_reply;
-  ELSE
-    INSERT INTO entry_batch (tenant_id, run_id, address, batch_id, batch_hash, reply, created_at)
-    VALUES (v_tenant, p_run_id, v_log, p_batch_id, v_hash,
-            jsonb_build_object('batch_id', p_batch_id, 'ops', v_ops, 'entries', v_rows, 'abandoned', v_abandoned),
-            now())
-    RETURNING reply INTO v_reply;
-  END IF;
+  INSERT INTO entry_batch (tenant_id, run_id, address, batch_id, batch_hash, reply, created_at)
+  VALUES (v_tenant,p_run_id,v_log,p_batch_id,v_hash,jsonb_build_object(
+    'batch_id',p_batch_id,'ops',v_ops,'entries',v_rows,'abandoned',v_abandoned),now())
+  RETURNING reply INTO v_reply;
 
   -- 10.
   RETURN v_reply;

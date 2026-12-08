@@ -6,6 +6,6 @@ It is not a setting. A release serves a contract version `v` with
 """
 
 RELEASE = "dev"
-# Scoped database catalog navigation requires contract 1.1.5.
-CONTRACT_MIN = (1, 1, 5)
+# The public command and fork operations require the versioned task and accounting contracts.
+CONTRACT_MIN = (1, 6, 52)
 CONTRACT_BELOW = (2, 0, 0)

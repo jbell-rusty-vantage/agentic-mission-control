@@ -12,6 +12,7 @@ from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.compile_types import GraphIR
 from mission_control.domain.engine.compiler.findings import Refusal
 from mission_control.domain.engine.scheduler.state import RunId
+from mission_control.domain.engine.sealed_plan import InputRef
 from mission_control.domain.launch.launch_types import (
     Answer,
     ApprovalId,
@@ -37,6 +38,14 @@ def scope_of(call: CallContext) -> LaunchScope:
 
 
 class LaunchRows(Protocol):
+    async def previous_export(
+        self, scope: LaunchScope, workflow_id: WorkflowId, reader: PrincipalId, export: str
+    ) -> InputRef | None: ...
+
+    async def record_workspace(
+        self, scope: LaunchScope, source: UUID, reader: UUID
+    ) -> JsonValue: ...
+
     async def launch_view(self, scope: LaunchScope, run_id: RunId) -> LaunchView | None: ...
     async def approval_view(
         self, scope: LaunchScope, approval_id: ApprovalId

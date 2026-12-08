@@ -133,6 +133,10 @@ class DeclaredFact:
     type: FactType
 
 
+def content_type_ref(key: str) -> Ref:
+    return Ref("content_type:" + key.replace(":", "__", 1))
+
+
 @dataclass(frozen=True)
 class OutputContract:
     name: Key
@@ -146,6 +150,7 @@ class OutputContract:
     digest: Owned | None = None
     facts: Sequence[DeclaredFact] | None = None
     requires: Sequence[Owned] | None = None
+    content_type: str | None = field(default=None, metadata={"canonical_default": True})
 
 
 @dataclass(frozen=True)

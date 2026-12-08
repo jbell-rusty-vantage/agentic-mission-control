@@ -17,6 +17,7 @@ from langgraph.graph.message import _messages_delta_reducer
 from langgraph.pregel._checkpoint import achannels_from_checkpoint
 from langgraph.types import StateSnapshot
 
+from mission_control.adapters.providers.deep_agents.checkpoint_store import config_for
 from mission_control.application.ports.provider_port import (
     DriveContext,
     PointHandle,
@@ -81,6 +82,13 @@ def facts_from_history(messages: Sequence[BaseMessage]) -> Iterator[RecoveredEnt
                     (message.tool_call_id,),
                     {
                         "call_id": message.tool_call_id,
+                        **(
+                            {"external_usage": message.artifact["mc_metered_usage"]}
+                            if isinstance(message.artifact, dict)
+                            and "mc_metered_usage" in message.artifact
+                            and message.status != "error"
+                            else {}
+                        ),
                         "tool": call["name"],
                         "status": "error" if message.status == "error" else "ok",
                     },
@@ -168,6 +176,32 @@ async def checkpoint_ancestors(
     return lineage
 
 
+async def destination_history(
+    saver: BaseCheckpointSaver[int],
+    config: RunnableConfig,
+    messages: Sequence[BaseMessage],
+    ancestors: list[CheckpointAncestor],
+) -> tuple[Sequence[BaseMessage], list[CheckpointAncestor], list[CheckpointAncestor]]:
+    """The receipt at the split references the source history without rebilling or replaying it."""
+    anchor = config.get("metadata", {}).get("mc_fork_anchor")
+    if not isinstance(anchor, str):
+        return messages, ancestors, ancestors
+    split = next((i for i, c in enumerate(ancestors) if c.handle["checkpoint_id"] == anchor), None)
+    if split is None:
+        raise ValueError("Fork prefix is absent from the destination checkpoint ancestry")
+    baseline = await saved_messages(saver, {"configurable": dict(ancestors[split].handle)})
+    inherited = {m.id for m in baseline if m.id is not None}
+    frontier = config.get("metadata", {}).get("mc_copied_frontier")
+    if isinstance(frontier, dict):
+        for namespace, checkpoint in frontier.items():
+            if namespace and isinstance(checkpoint, str):
+                nested = config_for(config["configurable"]["thread_id"], namespace, checkpoint)
+                inherited.update(
+                    m.id for m in await saved_messages(saver, nested) if m.id is not None
+                )
+    return [m for m in messages if m.id not in inherited], ancestors[split + 1 :], ancestors[split:]
+
+
 async def missing_points(
     ancestors: Sequence[CheckpointAncestor], record: RecordSink
 ) -> list[tuple[EntryKey, PointHandle, datetime, int]]:
@@ -183,12 +217,16 @@ async def missing_points(
 
 
 async def unclosed_model_receipts(
-    ancestors: Sequence[CheckpointAncestor], session: SessionRef, record: RecordSink
+    ancestors: Sequence[CheckpointAncestor],
+    session: SessionRef,
+    record: RecordSink,
+    *,
+    inherited_opening: bool = False,
 ) -> list[str]:
     # Copied history can include an earlier session's model writes. A session owns
     # the calls after its own opening reached the selected branch.
     opening = f"mc:opening:{session.unit.attempt}:{session.session}"
-    owned = False
+    owned = inherited_opening
     keys: list[EntryKey] = []
     for item in ancestors:
         owned = owned or opening in item.opening_ids
@@ -295,7 +333,8 @@ async def classify(
             handle.pop("checkpoint_id", None)
     state: StateSnapshot = await graph.aget_state(config)
     messages = state.values.get("messages", []) if state.values else []
-    opening_id = f"mc:opening:{spec.unit.attempt}:{spec.session}"
+    opening_session = config.get("metadata", {}).get("mc_source_session", spec.session)
+    opening_id = f"mc:opening:{spec.unit.attempt}:{opening_session}"
     if not any(message.id == opening_id for message in messages):
         return "not_started", None
     handle = state.config["configurable"]
@@ -312,6 +351,13 @@ async def classify(
         for item in spec.placements
     )
     klass = _class_of(state, pending, state_backend)
+    frontier = config.get("metadata", {}).get("mc_copied_frontier")
+    if isinstance(frontier, dict) and frontier.get("") == handle["checkpoint_id"]:
+        # Only the actual unfinished enclosing task selected for this native seed
+        # may continue through an otherwise unfamiliar subgraph node.
+        if len(state.tasks) == 1 and f"{state.tasks[0].name}:{state.tasks[0].id}" in frontier:
+            if klass == "uncertain":
+                klass = "at_point"
     if klass == "waiting" and mapper is not None:
         mapper.wait_id = str(state.interrupts[0].value)
     if klass == "uncertain":
@@ -328,8 +374,11 @@ async def classify(
         writer = mapper or StreamMapper(ctx.record)
         for call in pending:
             await writer.pending_call(call)
-    missing = await gaps(messages, ctx.record)
     ancestors = await checkpoint_ancestors(graph.checkpointer, state.config)
+    own_messages, ancestors, _ = await destination_history(
+        graph.checkpointer, config, messages, ancestors
+    )
+    missing = await gaps(own_messages, ctx.record)
     if mapper is not None and klass == "waiting" and ancestors:
         mapper.release_anchor = ancestors[0].handle["checkpoint_id"]
     await _fill(graph.aget_state, ancestors, ctx.record, missing, state)

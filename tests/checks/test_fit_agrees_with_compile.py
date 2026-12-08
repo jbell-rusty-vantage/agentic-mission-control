@@ -75,6 +75,8 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
     (table_dir / "evidence/fit_binary.json").write_text('{"pin":"0.7.43","fixture":"fit"}')
     alternative = deepcopy(row)
     alternative["provider"] = "provider:alternative"
+    # Exercise both outcomes even when the installed provider qualifies reference reads.
+    alternative["cells"]["open_reference"]["proof_state"] = "documented"
     (table_dir / "providers/alternative.yaml").write_text(yaml.safe_dump(alternative))
     (seed / "provider/alternative@0.7.43.yaml").write_text('ref: "provider:alternative@0.7.43"\n')
     row["cells"]["resume_session"].update(level=level, proof_state=proof, stability=stability)
@@ -144,10 +146,11 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
         judged = compiler.check_stage_cells(original, line.provider, world)
         assert judged.placements == result.resolved.stages["scan"].placements
         if placement == "reference":
-            assert any(
+            reference_refused = any(
                 f.code == "CELL_NOT_QUALIFIED" and "open_reference" in f.why
                 for f in result.refusals
             )
+            assert reference_refused == (line.provider == "provider:alternative@0.7.43")
         for actual, expected in (
             (judged.refusals, result.refusals),
             (judged.warnings, result.warnings),

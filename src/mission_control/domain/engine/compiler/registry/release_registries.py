@@ -6,7 +6,9 @@ from mission_control.domain.engine.compiler.registry.compiler_registries import 
 )
 
 
-def release_registries(registries: CompilerRegistries | None = None) -> CompilerRegistries:
+def release_registries(
+    registries: CompilerRegistries | None = None, *, dynamic_stages: bool = True
+) -> CompilerRegistries:
     # Load owner modules at composition time. They consume the public compiler types.
     from mission_control.domain.agents.agent_checks import (
         AGENT_CODES,
@@ -17,6 +19,11 @@ def release_registries(registries: CompilerRegistries | None = None) -> Compiler
     )
     from mission_control.domain.agents.agent_fragments import fragments
     from mission_control.domain.catalog.catalog_codes import CATALOG_CODES
+    from mission_control.domain.engine.compiler.transfer_contracts import (
+        EXPORTS,
+        TRANSFER_CODES,
+        TransferContracts,
+    )
     from mission_control.domain.engine.run_codes import RUN_NOT_FOUND
     from mission_control.domain.engine.scheduler.join_reachable import (
         JOIN_REACHABLE,
@@ -32,8 +39,38 @@ def release_registries(registries: CompilerRegistries | None = None) -> Compiler
     from mission_control.domain.surface.edge_catalog import compiler_entries
 
     result = registries_of_03(registries)
-    for fragment in fragments():
+    from mission_control.domain.engine.compiler.input_budget import (
+        CONTEXT,
+        INLINE,
+        RUN_MONEY,
+        InputBudget,
+    )
+    from mission_control.domain.engine.compiler.loop_contracts import register_loops
+    from mission_control.domain.engine.compiler.map_contracts import register_maps
+
+    if dynamic_stages:
+        from mission_control.domain.agents.subagent_fragments import ROSTER
+        from mission_control.domain.engine.compiler.call_contracts import (
+            CALL,
+            CALL_INTERFACE,
+            CallInterface,
+        )
+        from mission_control.domain.engine.compiler.compile_types import KindEntry
+
+        result.register_fragment(ROSTER)
+        result.register_kind(KindEntry("call", CALL.owner, True))
+        result.register_fragment(CALL)
+        result.register_code(CALL_INTERFACE)
+        result.register_check(CallInterface())
+        register_loops(result)
+        register_maps(result)
+        result.register_fragment(CONTEXT)
+        result.register_fragment(RUN_MONEY)
+        result.register_code(INLINE)
+        result.register_check(InputBudget())
+    for fragment in fragments(judges=dynamic_stages):
         result.register_fragment(fragment)
+    result.register_fragment(EXPORTS)
     for code in (
         *compiler_entries(),
         *CATALOG_CODES,
@@ -41,14 +78,16 @@ def release_registries(registries: CompilerRegistries | None = None) -> Compiler
         *PROVIDER_CODES,
         *LAUNCH_CODES,
         *RECORD_CODES,
+        *TRANSFER_CODES,
         RUN_NOT_FOUND,
     ):
         result.register_code(code)
     for check in (
-        AgentStageRules(),
+        AgentStageRules(judges=dynamic_stages),
         CapabilitiesPerProvider(),
         FollowsLimits(),
         HooksPerProvider(),
+        TransferContracts(),
     ):
         result.register_check(check)
     result.register_check(SESSION_CELLS)

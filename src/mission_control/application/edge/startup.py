@@ -136,6 +136,8 @@ FORMS: Mapping[str, SettingForm] = {
     ),
     "MC_HOLD_DIR": PATH_FORM,
     "MC_API_URL": HTTP_FORM,
+    "MC_PAGES_ORIGIN": HTTP_FORM,
+    "MC_PAGE_KEY_FILE": PATH_FORM,
     "MC_ISSUER": TEXT_FORM,
     "MC_ISSUER_JWKS": PATH_FORM,
     "MC_ISSUER_KEY_FILE": PATH_FORM,
@@ -143,6 +145,9 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_PRODUCTION": SettingForm(lambda v: v in ("true", "false"), "`true` or `false`"),
     "MC_OBJECT_STORAGE_URL": HTTP_FORM,
     "MC_SEED_DIR": PATH_FORM,
+    "MC_KNOWLEDGE_BINDING_FILE": PATH_FORM,
+    "MC_EXPORT_BINDINGS_FILE": PATH_FORM,
+    "MC_NOTEBOOK_BINDING_FILE": PATH_FORM,
     "MC_PROVIDER_TABLE_DIR": PATH_FORM,
     "MC_OBJECT_STORAGE_REGION": TEXT_FORM,
     "MC_OBJECT_STORAGE_BUCKET": SettingForm(lambda v: bool(BUCKET.match(v)), "a bucket's name"),
@@ -150,7 +155,19 @@ FORMS: Mapping[str, SettingForm] = {
 }
 # The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
 # `MC_PRODUCTION` false.
-MAY_BE_ABSENT = frozenset({"MC_ISSUER", "MC_PRODUCTION", "MC_SEED_DIR", "MC_HOLD_DIR"})
+MAY_BE_ABSENT = frozenset(
+    {
+        "MC_ISSUER",
+        "MC_PRODUCTION",
+        "MC_SEED_DIR",
+        "MC_HOLD_DIR",
+        "MC_KNOWLEDGE_BINDING_FILE",
+        "MC_EXPORT_BINDINGS_FILE",
+        "MC_NOTEBOOK_BINDING_FILE",
+        "MC_PAGES_ORIGIN",
+        "MC_PAGE_KEY_FILE",
+    }
+)
 OBJECT_STORAGE = (
     "MC_OBJECT_STORAGE_URL",
     "MC_OBJECT_STORAGE_REGION",
@@ -167,6 +184,10 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         *TEMPORAL,
         "MC_API_BIND",
         "MC_API_URL",
+        "MC_PAGES_ORIGIN",
+        "MC_PAGE_KEY_FILE",
+        "MC_NOTEBOOK_BINDING_FILE",
+        "MC_EXPORT_BINDINGS_FILE",
         "MC_SEED_DIR",
         "MC_PROVIDER_TABLE_DIR",
         "MC_ISSUER",
@@ -179,6 +200,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_INSTALLATION",
         *(login_setting(login) for login in PROCESS_LOGINS["scheduler"]),
         *TEMPORAL,
+        *OBJECT_STORAGE,
         "MC_SCHEDULER_HEALTH_BIND",
         "MC_PRODUCTION",
     ),
@@ -188,6 +210,9 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         *TEMPORAL,
         "MC_WORK_HEALTH_BIND",
         "MC_AGENT_SLOTS",
+        "MC_KNOWLEDGE_BINDING_FILE",
+        "MC_EXPORT_BINDINGS_FILE",
+        "MC_NOTEBOOK_BINDING_FILE",
         "MC_HOLD_DIR",
         "MC_PROVIDER_TABLE_DIR",
         "MC_PRODUCTION",

@@ -34,6 +34,8 @@ def items_of(kind: ChangeKind, config: EffectiveRunConfiguration) -> Mapping[str
         return refs
     if kind == "budget":
         return {f"ceiling {name}": value for name, value in stable.ceilings.items()}
+    if kind == "publication_targets":
+        return dict(stable.publication_targets or {})
     if kind == "data_class" and stable.data_class is not None:
         return {"data_class": stable.data_class}
     return {}
@@ -112,7 +114,9 @@ def render_plan(
         tuple(stages),
         leaves,
         (ForecastLine(forecast),) if forecast is not None else (),
-        rules_and_hooks,
+        (*rules_and_hooks, "Stage memory disabled")
+        if not config.per_run.memory_enabled
+        else rules_and_hooks,
         (),
         (HashLine(whole, whole[7:19]),),
     )

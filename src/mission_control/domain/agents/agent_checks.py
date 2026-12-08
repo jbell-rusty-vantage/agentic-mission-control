@@ -283,6 +283,9 @@ class AgentStageRules(AgentCheck):
     phase: ClassVar[Literal["compile"]] = "compile"
     codes = ("ROLE_NOT_BUILT", "HOOK_INVALID", "FEATURE_NOT_FOR_PROVIDER")
 
+    def __init__(self, *, judges: bool = False) -> None:
+        self.roles = BUILT_ROLES | {"judge"} if judges else BUILT_ROLES
+
     def run(self, graph: ResolvedGraph, world: CompileWorld) -> Sequence[DraftFinding]:
         findings = []
         for stage in graph.stages.values():
@@ -299,7 +302,7 @@ class AgentStageRules(AgentCheck):
             if stage.decl.kind != "agent":
                 continue
             role = own.get("role", DEFAULT_ROLE)
-            if isinstance(role, str) and role not in BUILT_ROLES:
+            if isinstance(role, str) and role not in self.roles:
                 findings.append(
                     _finding(
                         "ROLE_NOT_BUILT",

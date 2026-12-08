@@ -61,7 +61,7 @@
       "agent": 3
     },
     "sealed": {
-      "scheduler": "scheduler@2",
+      "scheduler": "scheduler@999",
       "scope_width": 200,
       "silence_bound_s": 180,
       "reconcile_interval_s": 300,
@@ -72,6 +72,6 @@
   },
   "error": [
     "SchedulerVersionUnserved",
-    "scheduler@2"
+    "scheduler@999"
   ]
 }

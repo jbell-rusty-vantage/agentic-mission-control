@@ -59,6 +59,9 @@ def encode_value(value: object) -> object:
         body = {
             field.name.rstrip("_"): encode_value(getattr(value, field.name))
             for field in dataclasses.fields(value)
+            if not (
+                field.metadata.get("omit_default") and getattr(value, field.name) == field.default
+            )
         }
         key = getattr(type(value), WRAP_KEY, None)
         return {key: body} if isinstance(key, str) else body

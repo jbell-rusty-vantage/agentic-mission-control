@@ -73,7 +73,7 @@ CODES_OF_03: tuple[CodeEntry, ...] = (
     ),
     _refusal(
         "KEY_DUPLICATE",
-        ("stage", "input", "binding", "output", "fact"),
+        ("stage", "input", "binding", "output", "fact", "item"),
         "Two entries of one list share a key or a name.",
         "Rename one of them.",
     ),
@@ -167,6 +167,12 @@ CODES_OF_03: tuple[CodeEntry, ...] = (
         ("capabilities", "approval_policy", "grants"),
         "A planner stage's graph holds more authority than the stage that hosts it.",
         "Narrow the value.",
+    ),
+    _refusal(
+        "CONTENT_TYPE_INVALID",
+        ("key", "contract_profile"),
+        "The output content type or profile is incompatible.",
+        "Use an admitted card and a compatible profile.",
     ),
     _refusal(
         "PROFILE_LOOSENED",

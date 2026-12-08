@@ -1,0 +1,91 @@
+{
+  "contract_hash": "sha256:ff10467d0f7b351ee94224735a1e7659ba134651f169ce2b99fb395fac6088c1",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "steer"
+    },
+    "description": "Freeze or reopen two authorized lines at their accounting and output cutoffs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "judge_run": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "left": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "left_revision": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "right": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "right_revision": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot_ref": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "type": "object"
+    },
+    "name": "compare_lines"
+  },
+  "missionctl": "missionctl compare_lines --left <left> --right <right>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "receipt": {
+        "additionalProperties": {},
+        "type": "object"
+      }
+    },
+    "required": [
+      "receipt"
+    ],
+    "type": "object"
+  }
+}

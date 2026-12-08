@@ -10,7 +10,7 @@ SELECT e.run_id, e.unit_address, e.attempt, e.session, e.sub, e.address, e.seq, 
              ELSE coalesce(b.state, 'lost') END)::text AS body_state
 FROM mission_control.entry AS e
 LEFT JOIN mission_control.blob AS b ON b.tenant_id = e.tenant_id AND b.hash = e.body_hash
-WHERE e.run_id = $1::uuid
+WHERE e.run_id = $1::uuid AND e.kind <> 'reasoning' AND e.data_class IS NULL AND e.terms IS NULL
   AND ($2::text = '' OR e.address = $2::text OR starts_with(e.address, $2::text || '/'))
   AND ($3::bigint IS NULL OR e.position > $3::bigint)
 ORDER BY e.position

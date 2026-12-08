@@ -3,8 +3,8 @@
     "model": "model:alternative@1"
   },
   "expect": {
-    "stable_hash": "sha256:bed3709717544eeda809feca4060c9d93ef05fe15e4621b8cf34e9298614208b",
+    "stable_hash": "sha256:8a6ce02c8bed5241a3b1fed41fb0e0216817697e7fd752d789ea6d6cc0b95cdb",
     "per_run_hash": "sha256:78c864c04c4be0b16dfec5a417ddda916fb4fee6992e731865ee80541a353590",
-    "hash": "sha256:7e6cc2444f01df0686825eae81cdcaaa406e5391d0cecbe3adf6ca57a54a4437"
+    "hash": "sha256:ee5f621ea6e330f5ded33ce99267680ac232471f27a63e23eefdab22a44d55f7"
   }
 }

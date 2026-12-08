@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, NewType
 from uuid import UUID
@@ -14,6 +14,7 @@ from mission_control.domain.engine.expressions import Facts
 from mission_control.domain.surface.edge_types import JsonValue
 
 RunId = NewType("RunId", UUID)
+_ROOT_ADDRESS = Address("")
 UnitStatus = Literal[
     "blocked",
     "ready",
@@ -87,6 +88,12 @@ class SavedOutput:  # one submitted output, as the attempt's saved result holds 
     facts: Mapping[
         str, FactValue
     ]  # the output's declared facts by fact name, read at submit (stand-in, 13)
+    revision_id: str | None = field(
+        default=None, metadata={"omit_default": True, "canonical_default": True}
+    )
+    revision: int | None = field(
+        default=None, metadata={"omit_default": True, "canonical_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -109,6 +116,14 @@ class UnitView:  # one unit row as `load_state` returns it
     last_mark_at: (
         datetime | None
     )  # the newest of the attempt's start listing, session start and alive mark
+    parent: Address = _ROOT_ADDRESS
+    scope: Address = _ROOT_ADDRESS
+    configuration_hash: Hash | None = None
+    product_hash: Hash | None = None
+    expansion: Mapping[str, JsonValue] | None = None
+    item: Mapping[str, JsonValue] | None = None
+    admitted_at: datetime | None = None
+    first_model_call_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -137,6 +152,15 @@ class AcceptedHeadView:
     hash: Hash
     size: int
     media_type: str | None
+    revision_id: str | None = field(
+        default=None, metadata={"omit_default": True, "canonical_default": True}
+    )
+    revision: int | None = field(
+        default=None, metadata={"omit_default": True, "canonical_default": True}
+    )
+    assessment: Mapping[str, JsonValue] | None = field(
+        default=None, metadata={"omit_default": True, "canonical_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -156,6 +180,8 @@ class RunState:  # one snapshot (A1 step 5); the step reads nothing else of the 
     conditions: tuple[ConditionView, ...]  # in address, then attempt, order
     commands: tuple[Mapping[str, JsonValue], ...]  # accepted commands: always empty at step 2 (15)
     timers: tuple[Mapping[str, JsonValue], ...]  # due timers: always empty at step 2 (14, 12)
+    scoped_facts: Mapping[Address, Mapping[str, FactValue]] = field(default_factory=dict)
+    allocated_slots: int | None = None
 
 
 @dataclass(frozen=True)
@@ -177,3 +203,5 @@ class TickInputs:
         QueueClass, int
     ]  # from `read_capacity`: the free slots of fresh rows, by queue class
     sealed: SealedValues
+    available_inputs: frozenset[str] | None = None
+    expansions: Mapping[Address, object] = field(default_factory=dict)

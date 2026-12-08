@@ -9,12 +9,12 @@ expect:
   warnings: []
   refusals:
     - code: JOIN_UNREACHABLE
-      reason: not_built
-      where: /workflow/stages/summarize/join
+      reason: group_coverage
+      where: /workflow/stages/summarize/join/group/subjects
       kind: fixable
       retry_safe: false
-      what: "Stage `summarize` uses the join rule `group`."
-      why: "This release of Mission Control does not run the join rule `group`."
+      what: "Stage `summarize` cannot satisfy its group."
+      why: "No named member serves: sdks."
       remedy:
-        text: "Use `all`, `any`, `first`, `quorum` or `all_settled`."
+        text: "Use incoming members whose declared subjects cover the group and a reachable threshold."
         edit: null

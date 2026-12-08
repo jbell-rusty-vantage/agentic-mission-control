@@ -26,6 +26,9 @@ def loaded_state(run_id: UUID, prefix: str, row: Mapping[str, Any]) -> RunState 
     settlements = TypeAdapter(tuple[SettlementView, ...]).validate_python(
         [{**item, "outputs": item["saved_result"]["outputs"]} for item in row["settlements"]]
     )
+    scoped_facts: dict[Address, dict[str, Any]] = {}
+    for fact in row["facts"]:
+        scoped_facts.setdefault(Address(fact["address"]), {})[fact["name"]] = fact["value"]
     return RunState(
         RunId(run_id),
         Address(prefix),
@@ -43,4 +46,6 @@ def loaded_state(run_id: UUID, prefix: str, row: Mapping[str, Any]) -> RunState 
         TypeAdapter(tuple[ConditionView, ...]).validate_python(row["conditions"]),
         tuple(row["commands"]),
         tuple(row["timers"]),
+        scoped_facts,
+        row.get("allocated_slots"),
     )

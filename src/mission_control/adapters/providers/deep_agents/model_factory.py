@@ -146,12 +146,18 @@ def model_factory(
         name = body.get("model")
         if not isinstance(name, str):
             raise ProviderRefused("SCRIPT_INVALID", "model")
-        if vendor_models is None:
-            return _vendor_model(name, endpoint)
-        cache_key = ("gateway" if endpoint else "openai", endpoint, name)
-        if cache_key not in vendor_models:
-            vendor_models[cache_key] = _vendor_model(name, endpoint)
-        return vendor_models[cache_key]
+        responses = kind == "vendor" and body.get("api") == "responses"
+        route = "gateway" if endpoint else "openai"
+        cache_key = ("openai.responses" if responses else route, endpoint, name)
+        if vendor_models is not None and cache_key in vendor_models:
+            return vendor_models[cache_key]
+        model = _vendor_model(name, endpoint)
+        if responses:
+            model.use_responses_api = True
+            model.store = False
+        if vendor_models is not None:
+            vendor_models[cache_key] = model
+        return model
     if kind != "scripted":
         raise ProviderRefused("MODEL_KIND_NOT_BUILT", str(kind))
     if production:

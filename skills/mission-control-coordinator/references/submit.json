@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:d6ff254a56918526c592055dfd8d6234f94f1dc70895d5883f51308b0027f700",
+  "contract_hash": "sha256:4e354cbca1bca3ed7886405443cd746e6126667cc5869b1586353857bf0ddd2f",
   "document_field": "manifest",
   "mcp": {
     "_meta": {
@@ -18,6 +18,20 @@
         },
         "manifest": {
           "type": "string"
+        },
+        "memory_enabled": {
+          "type": "boolean"
+        },
+        "record_source": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "request_id": {
           "type": "string"

@@ -12,7 +12,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, ToolCall, ToolMes
 from mission_control.application.ports.provider_port import PointHandle
 from mission_control.domain.agents.agent_configuration import ConfigSkill
 from mission_control.domain.engine.canonical_json import write_canonical
-from mission_control.domain.record.entry_types import CatalogUse, Content
+from mission_control.domain.record.entry_types import CatalogUse, Content, EntryCause
 
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
@@ -44,9 +44,14 @@ class PendingCall:
 
 class StreamMapper:
     def __init__(
-        self, sink: RecordSink, namespace: str = "", skills: Sequence[ConfigSkill] = ()
+        self,
+        sink: RecordSink,
+        namespace: str = "",
+        skills: Sequence[ConfigSkill] = (),
+        session: int | None = None,
     ) -> None:
         self.sink = sink
+        self.session = session
         self.namespace = namespace
         self.skills = {f"/skills/{s.name}/SKILL.md": s for s in skills}
         self.reasoning: set[str] = set()
@@ -56,10 +61,17 @@ class StreamMapper:
         self.wait_id: str | None = None
         self.release_anchor: str | None = None
 
-    async def _open_call(self, identity: str, tool: str) -> PendingCall:
+    async def _open_call(
+        self, identity: str, tool: str, model_step: int | None = None
+    ) -> PendingCall:
         if identity not in self.calls:
             kind = tool_kind(tool)
-            await self.sink.open(kind, (identity,), facts={"call_id": identity, "tool": tool})
+            facts = {"call_id": identity, "tool": tool}
+            if self.session is not None and model_step is not None:
+                cause = EntryCause("entry", entry=("model_call", (self.session, "", model_step, 0)))
+                await self.sink.open(kind, (identity,), facts=facts, cause=cause)
+            else:
+                await self.sink.open(kind, (identity,), facts=facts)
             self.calls[identity] = PendingCall(kind, monotonic_ns(), tool)
         return self.calls[identity]
 
@@ -123,6 +135,13 @@ class StreamMapper:
                         (message.tool_call_id,),
                         facts={
                             "status": "error" if message.status == "error" else "ok",
+                            **(
+                                {"external_usage": message.artifact["mc_metered_usage"]}
+                                if isinstance(message.artifact, dict)
+                                and "mc_metered_usage" in message.artifact
+                                and message.status != "error"
+                                else {}
+                            ),
                             "duration_ms": (monotonic_ns() - pending.started) // 1_000_000,
                         },
                         body=Content(payload, "application/json"),
@@ -169,7 +188,7 @@ class StreamMapper:
             for fragment in chunk.tool_call_chunks:
                 identity, name = fragment.get("id"), fragment.get("name")
                 if identity and name:
-                    await self._open_call(identity, name)
+                    await self._open_call(identity, name, _metadata.get("langgraph_step"))
             if chunk.id not in self.pending:
                 await self.sink.open(
                     "message", (chunk.id,), facts={"message_id": chunk.id, "role": "agent"}

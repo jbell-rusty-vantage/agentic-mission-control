@@ -1,0 +1,189 @@
+"""Authenticated K1 stable-key invocation and receipt recovery shared by MC workers."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+from uuid import uuid4
+
+import httpx
+from joserfc import jwt
+from joserfc.jwk import OKPKey
+
+from mission_control.adapters.local.export_routes import verified_endpoint
+from mission_control.adapters.local.local_issuer_keys import read_issuer_key
+from mission_control.domain.engine.canonical_json import hash_bytes, write_canonical
+
+
+def instant(value: datetime) -> str:
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class KnowledgeOperations:
+    def __init__(self, route: dict[str, Any]) -> None:
+        self.route = route
+        self.base = verified_endpoint(route["url"]).rstrip("/") + "/knowledge-operation/v2"
+        key = read_issuer_key(Path(route["issuer_key_file"]))
+        self.key = OKPKey.import_key(key)
+        self.kid = key["kid"]
+
+    def credential(
+        self, operation: str, origin: dict[str, Any], dispatch: str, effect: dict[str, Any]
+    ) -> str:
+        now = int(datetime.now(UTC).timestamp())
+        claims = {
+            "typ": "ks-knowledge-operation+jwt",
+            "iss": origin["issuer"],
+            "aud": self.route["audience"],
+            "sub": origin["subject"],
+            "jti": str(uuid4()),
+            "iat": now,
+            "nbf": now,
+            "exp": now + 180,
+            "tenant": origin["tenantId"],
+            "application": origin["applicationId"],
+            "binding": self.route["binding"],
+            "origin": origin,
+            "operations": [operation],
+            "effect": {k: effect[k] for k in ("effectKey", "boundEffectDigest")},
+            "dispatchId": dispatch,
+            "recovery": None,
+        }
+        return jwt.encode(
+            {"alg": "EdDSA", "kid": self.kid, "typ": "ks-knowledge-operation+jwt"},
+            claims,
+            self.key,
+            algorithms=["EdDSA"],
+        )
+
+    async def invoke(
+        self,
+        client: httpx.AsyncClient,
+        row: dict[str, Any],
+        operation: str,
+        key: str,
+        request_id: str,
+        payload: dict[str, Any],
+    ) -> tuple[str, dict[str, Any]]:
+        route = self.route
+        encoded = write_canonical(payload)
+        now = datetime.now(UTC)
+        identity = {
+            "kind": "mission_invocation",
+            "installationId": route["ks_installation"],
+            "applicationId": route["ks_application"],
+            "tenantId": route["ks_tenant"],
+            "issuer": route["issuer"],
+            "subject": route["subject"],
+            "recoveryAuthorityRef": None,
+            "mission": {
+                "missionId": row["run"],
+                "runId": row["run"],
+                "activationId": None,
+                "operationId": row["address"],
+                "operationAttempt": row["attempt"],
+                "executionGeneration": 1,
+                "lane": "deep_agents",
+            },
+        }
+        origin = {**identity, "invocationId": str(uuid4()), "authenticatedAt": instant(now)}
+        payload_digest = hash_bytes(encoded)
+        canonical = "kop-canonical-json.v1"
+        effect = {
+            "effectKey": key,
+            "semanticPayloadDigest": payload_digest,
+            "originatingOrigin": origin,
+            "boundEffectDigest": hash_bytes(
+                write_canonical(
+                    {
+                        "canonicalization": canonical,
+                        "payloadDigest": payload_digest,
+                        "originatingOrigin": identity,
+                    }
+                )
+            ),
+            "canonicalization": canonical,
+        }
+        lookup = await client.get(
+            self.base + "/receipts/" + quote(key, safe=""),
+            headers={
+                "Authorization": "Bearer "
+                + self.credential("receipt.get", origin, str(uuid4()), effect)
+            },
+        )
+        if not lookup.is_success:
+            return "reconciling", {"code": "KS_LOOKUP_UNAVAILABLE", "status": lookup.status_code}
+        response = lookup.json()
+        if response.get("disposition") == "found":
+            receipt = response["receipt"]
+        elif response.get("disposition") == "not_found":
+            dispatch = str(uuid4())
+            envelope = {
+                "protocolVersion": "ks.knowledge_operation.v2",
+                "requestId": request_id,
+                "dispatchId": dispatch,
+                "tenant": origin["tenantId"],
+                "application": origin["applicationId"],
+                "binding": route["binding"],
+                "operation": operation,
+                "effect": effect,
+                "target": {"handle": None, "effectKey": None},
+                "cancelRequestId": None,
+                "input": {
+                    "nativeContract": route["native_contract"],
+                    "payloadDigest": payload_digest,
+                    "payloadBytes": len(encoded),
+                    "payloadRef": None,
+                    "inlinePayload": payload,
+                    "upstream": [],
+                },
+                "governors": {
+                    "deadline": instant(now + timedelta(minutes=2)),
+                    "maxItems": 128,
+                    "partialResults": "forbid",
+                    "budget": {"calls": 0, "tokens": 0, "costUsd": "0"},
+                },
+                "requiredCapabilities": [],
+                "pinnedSchema": route["pinned_schema"],
+                "issuedAt": instant(now),
+            }
+            result = await client.post(
+                self.base + "/invoke",
+                json=envelope,
+                headers={
+                    "Authorization": "Bearer "
+                    + self.credential(operation, origin, dispatch, effect)
+                },
+            )
+            if not result.is_success:
+                code = result.json().get("code", "KS_UNAVAILABLE")
+                state = (
+                    "refused"
+                    if code
+                    in {
+                        "SCOPE_DENIED",
+                        "ORIGIN_MISMATCH",
+                        "EFFECT_CONFLICT",
+                        "SCHEMA_UNSUPPORTED",
+                        "INVALID_ENVELOPE",
+                    }
+                    else "reconciling"
+                )
+                return state, {"code": code, "status": result.status_code}
+            receipt = result.json()
+        else:
+            return "reconciling", {"code": "UNRESOLVED_EFFECT"}
+        if not isinstance(receipt, dict) or not isinstance(receipt.get("effect"), dict):
+            return "reconciling", {"code": "RECEIPT_MISMATCH"}
+        if (
+            receipt["effect"].get("effectKey") != key
+            or receipt["effect"].get("boundEffectDigest") != effect["boundEffectDigest"]
+            or hash_bytes(write_canonical({k: v for k, v in receipt.items() if k != "digest"}))
+            != receipt.get("digest")
+        ):
+            return "reconciling", {"code": "RECEIPT_MISMATCH"}
+        if receipt.get("outcome") != "applied":
+            return "refused", receipt
+        return "applied", receipt

@@ -44,6 +44,7 @@ dependencies = [
   "temporalio==1.34.0",
   "uvicorn[standard]>=0.35,<1",
   "mcp==2.3.0",
+  "webauthn>=2.2,<3",
 ]
 
 [project.scripts]
@@ -179,6 +180,11 @@ known-first-party = ["mission_control", "mission_control_db_contract"]
 "tests/acceptance/test_02_code_organization_and_build_protocol.py" = ["S608"]
 "tests/checks/test_sql_statement_structure.py" = ["S608"]
 "tools/dev/stack.py" = ["S608"]
+"tools/dev/graph_covered_replay.py" = ["S608"]
+"tools/dev/graph_covered_terminal_replay.py" = ["S608"]
+"tools/dev/graph_loop_evidence.py" = ["S608"]
+"tools/dev/graph_stagger_witness.py" = ["S608"]
+"tools/dev/graph_wide_witness.py" = ["S608"]
 "tools/dev/planes.py" = ["S608"]
 "tools/dev/aieng_cloud.py" = ["S608"]
 "tests/acceptance/launch_sql_parity.py" = ["S608"]

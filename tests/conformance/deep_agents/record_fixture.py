@@ -32,7 +32,7 @@ from mission_control.domain.surface.edge_types import TenantId
 
 
 class ActiveBoundary:
-    async def at_boundary(self):
+    async def at_boundary(self, boundary, known):
         return BoundaryState("active", ())
 
 

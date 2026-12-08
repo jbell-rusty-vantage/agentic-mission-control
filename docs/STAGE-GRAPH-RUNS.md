@@ -1,0 +1,102 @@
+# Launch a stage graph through Mission Control
+
+Submit the workflow to the Mission Control API. The API seals the checked manifest, inputs, catalog lock and effective stage configurations. A person approves the displayed launch. Starting that run hands its graph to the Temporal scheduler. The work process opens Deep Agents sessions for agent stages and runs registered compute activities for operators and effects. Callers can disconnect after start and reopen the same run by ID.
+
+## Run the receipt example
+
+Use a local installation with the API, ingress, scheduler and work processes, PostgreSQL, Temporal and object custody. The operator needs the installation's catalog publisher and person profiles. The worker needs an installation-owned binding for the approved effect target. The receipt driver provisions the fixture's model and effect catalog items, mints a scoped author and hosts the two loopback suppliers. It reads the original manifest from the specification atlas. Its scripted supplier runs behind the installed Deep Agents adapter.
+
+In a development checkout use `.\dev.ps1 setup` to install the locked development environment. Use `.\dev.ps1 up` for that checkout's local stack and `.\dev.ps1 status` to inspect the selected ports and owning tree. An existing disposable installation has its own profile, database and process settings. Run the fixture from the checkout that owns it.
+
+For a dedicated fixture installation, put this object in the JSON file pointed to by the work process's `MC_EFFECT_TARGETS_FILE`. When other targets use the file, add this one key to its existing object. Restart the work process with the full installation configuration. Keep the file path and other bindings available across restarts.
+
+```json
+{"fixture-publish": "http://127.0.0.1:18942/publish"}
+```
+
+From the checkout root in PowerShell, run the two arms. Ports 18941 and 18942 must be available. The author and person profiles must address the same local installation.
+
+```powershell
+$env:DEV_SPECS_DIR = 'D:/dev/BellLabs/.worktrees/MCB-23-record/interviews/specs'
+$env:PYTHONPATH = "$((Get-Location).Path);$((Resolve-Path tools/dev).Path)"
+$proof = Join-Path $env:TEMP 'mc-receipt-runs'
+& ./.venv/Scripts/python.exe tools/dev/graph_effect_receipt.py --out $proof --arm confirmed
+& ./.venv/Scripts/python.exe tools/dev/graph_effect_receipt.py --out $proof --arm inconclusive
+```
+
+Each run directory contains the checked manifest and lock, the launch plan, the receiver observation and the target's SQLite record. In the confirmed arm, one POST commits, its reply is lost, a GET recovers the observation under the original key and the receiver calls `open_reference`. In the inconclusive arm, the effect waits for reconciliation and the receiver stays at attempt zero. To independently reopen a retained run, pass `--out $proof --verify <timestamp/arm directory>` to the same driver.
+
+## Compose a manifest
+
+| Concern | What to author | What to inspect |
+| --- | --- | --- |
+| Activation | Use `after`, `join`, route and failure dispositions for control dependencies. Use an explicit input binding for each value a receiver consumes. | Predecessor dispositions, enabling position and attempt count. An audit can gate a reader without contributing any context. |
+| Transfer | Bind a named input with `from`, `from_any` or `collect`. Declare selection, requiredness and placement where the contract needs them. | Source revision and hash, receiver address/attempt, sealed binding, materialization and actual open. |
+| Agent submission | Declare each output's form and bounds, with its schema or admitted contract profile. The session uses `submit_output` for the declared name. A file submission identifies a file in that session's workspace. A collection schema describes a row. | Submission outcome, validation or repair, accepted head and typed facts. A workspace write alone does not release a dependency. |
+| Reduction | Use `kind: operator`, a versioned `operator` reference, named typed inputs, params and declared outputs. | The output revision's ordered input digests and actual value. Compute should record zero model sessions. |
+| Iteration | Bind body outputs through `carry` and `exports`. Put the stopping expression in `until` and specify the session policy and cap. | Concrete iteration addresses, prior revision, feedback, selected iteration and export. |
+| Signed review | Put the selected output in the checkpoint's `packet`. For a required root export, list the checkpoint in the export's `after`. | Exact revision and packet hash in the signed decision and terminal result. A skipped checkpoint leaves a guarded export unaccepted. |
+| Receipt | Admit an effect with `transport: http_idempotent`, installation target, `result: receipt` and `status_probe: true`. Declare its receipt output and bind it in the reader with `placement: reference`. | Target count, key, input hash, operation ID, destination and receiver's reference open. |
+
+The target receives an `Idempotency-Key` header and a JSON body containing `key`, `input_hash`, `target`, `run_id`, `address` and `inputs`. Its status probe is a GET to the same endpoint with a `key` query parameter and the same header. Both successful responses return `state: confirmed`, the matching key and input hash, and, for a receipt-producing target, nonempty `operation_id` and `destination` strings. Persist the target result before acknowledging the POST so recovery can retrieve the original observation.
+
+## Call the API from another application
+
+Use bearer credentials scoped to the installation. Give each logical act an `MC-Request-Id` and reuse it when recovering that request after a lost reply. Check the response envelope for a reply or refusals. The check operation also returns its compile outcome in the reply.
+
+1. As the author, POST `/v1/acts/check` as multipart form data. Send the YAML bytes in the `manifest` part and `{}` as JSON in the `request` part. Require `outcome == "passed"` and retain the workflow ID and lock hash.
+2. POST `/v1/acts/submit` with the identical manifest bytes and a JSON `request` containing `workflow_id`, `lock_hash` and `inputs`. Retain `run_id`, `approval_id`, `configuration_hash` and `plan_hash`.
+3. With the person profile, POST `/v1/reads/show_launch_plan` with `run_id`, then `/v1/reads/show_approval` with `approval_id`. Display the plan to the approver. Compare configuration hash, plan hash and renderer version across those replies and the seal. On a pending, approved plan, submit the person's `approve` act with those values, the approval ID and `answer: yes`. Installations using the passkey page complete the displayed ceremony for the act.
+4. POST `/v1/acts/start` with `run_id`. The installed scheduler and work process now own execution. Poll `/v1/reads/show_run` and page `/v1/reads/list_units`. A hold needs its named action or reconciliation. Starting another run gives it a different identity.
+5. Read `read_output_revision` for the producing address, attempt, output and revision. Use `read_output_body` under the reader's grant, advancing `offset` to each returned `next_offset`. Verify the revision ID and hash of the concatenated bytes. Use `list_entries` and `open` for the receiver's observed use. For publication, obtain the destination's own receipt.
+
+The author, person and reader calls used by the receipt fixture are in [graph_effect_receipt.py](../tools/dev/graph_effect_receipt.py). The console path for a manifest on an already provisioned installation is `.\dev.ps1 send <manifest> --inputs-file <inputs.json>`, followed by `.\dev.ps1 watch <run-id>` and `.\dev.ps1 evidence <run-id>`. Caller profile selection and installation details are in the [feature guide](../features/README.md).
+
+## Run hosted models inside Deep Agents
+
+Admit the model item, grant its family to the author and bind its exact reference in the stage's `environment.model`. Use the same admitted `provider:deep_agents@0.7.43` with distinct model items to cross vendors. For an OpenAI model using native function tools through the Responses API, set `kind: vendor`, `vendor: openai` and `api: responses` in the model item. Existing items use their original Chat Completions route. For Anthropic use `kind: vendor`, `vendor: anthropic` and the provider's model ID. Supply the corresponding governed credentials to the **work process**. The journal records the catalog model at request time and the SDK's response model when available. The workflow manifest can select a bounded harness with `model_call_limit`.
+
+## Publish the selected report after signed review
+
+In a workflow such as RS-1, the loop exports `reports.report` and the reducer exports `merge.claims`. Include both in the checkpoint packet. Declare the root export and its destinations in the workflow itself.
+
+```yaml
+exports:
+  - name: report
+    from: reports.report
+    form: file
+    media_type: text/markdown
+    required: true
+    after: [review]
+    publish:
+      - {to: application, as: sdk-evidence-report, when: reports.report.changed}
+      - {to: knowledge, claims: merge.claims, when: reports.report.changed}
+```
+
+Set `MC_EXPORT_BINDINGS_FILE` on the API and work processes to the same installation-controlled JSON route descriptor. Replace the example tenant, endpoint and file paths with installation values. The API seals the effect and route pins in the launch plan. Grant the effect families to the sponsoring person and admit the exact effect catalog items. A caller supplying workflow YAML cannot set a destination URL or grant itself an effect.
+
+```json
+{
+  "tenant": "1a3f4389-2f58-45a5-bf51-826cf419ea59",
+  "application": "ai-engineer",
+  "targets": {
+    "application/sdk-evidence-report": {
+      "effect": "effect:rs1-product@1",
+      "url": "http://127.0.0.1:19693/publish",
+      "bearer_file": "rs1-product.bearer"
+    },
+    "knowledge": {
+      "effect": "effect:rs1-claims@1",
+      "binding_file": "admission-binding.json"
+    }
+  }
+}
+```
+
+Configure the work process's `MC_KNOWLEDGE_BINDING_FILE` for restricted candidate registration. The separate admission binding identifies the K1 host, content type, installation, scoped subject, signing key file, schema pin and native `evidence-report-admission/v1` contract. The content-type mirror must match the actual KS card. The RS-1 fixture uses version 2 with facet `topic=sdk`, assertions E1–E3 and their respective span references S1–S3. Candidate registration and terminal admission each have a separate key and receipt.
+
+For a subsequent launch, check the manifest against the original workflow ID. Declare the optional workflow input `{name: last_report, form: file, from: previous.report, required: false}` and bind the planner's file input to `inputs.last_report`. Omit `last_report` from the submitted inputs. The API resolves the prior accepted revision for the authorized owner and seals its bytes and producing run. On 1.6.52 the launch also freezes the predecessor used for comparison, including its absence on the first launch.
+
+Follow the check, submit, approval and start steps above. After the judgment loop, the assigned person reads the exact review packet using `read_task_round`, opens the report revision and signs `resolve_review` with the packet hash, round and revision IDs. The closing transaction freezes the guarded report and its eligible destinations. The work process claims each delivery, rechecks the sponsor and route, and uses the same key after an ambiguous acknowledgement. Poll `show_run.publications` for each destination's state, revision, hash and operation key. An unchanged selection carries no delivery key.
+
+The application endpoint accepts an authenticated POST with an `Idempotency-Key`, revision, body hash, size, base64 bytes and signed origin. Its confirmation echoes the key, canonical request hash, revision and body hash, with the destination's own operation ID. A GET with the same key recovers that receipt. An authoritative 404 with `{"state":"absent","key":"<key>"}` permits dispatch under the original key. The KS worker performs authenticated receipt lookup and `knowledge.apply`. Verify the resulting report capture and claims artifact through the KS read interface.

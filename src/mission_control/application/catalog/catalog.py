@@ -167,6 +167,18 @@ class Catalog:
                 "REMOTE_SERVER_UNREADABLE", error.reason, {"ref": file.ref}
             ) from error
 
+    async def publish_workflow(
+        self, call: CallContext, ref: str, body: Mapping[str, JsonValue]
+    ) -> PutResult:
+        file = read_item_file(write_canonical({"ref": ref, "body": body}))
+        if file.kind != "workflow" or call.actor_chain[-1].kind != "person":
+            raise ItemRefused("KIND_NOT_AUTHORED", "published", {"kind": file.kind})
+        if call.authority.get("grant") == "scoped" and not await self.port.granted(
+            call.tenant, call.catalog_principal, file.kind, file.item
+        ):
+            raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": file.ref})
+        return await self.port.put(call.tenant, file, True, act_by(call))
+
     async def put_item(self, call: CallContext, document: bytes) -> PutResult:
         file = read_item_file(document)
         if call.authority.get("grant") == "scoped" and not await self.port.granted(

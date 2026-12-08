@@ -30,8 +30,8 @@ FactType = Literal[
     "number_or_null",
     "hash_or_null",
 ]
-BodyForm = Literal["none", "content", "stored"]
-CloseBody = Literal["none", "content", "stored", "content_or_stored"]
+BodyForm = Literal["none", "content", "stored", "optional_stored"]
+CloseBody = Literal["none", "content", "stored", "content_or_stored", "optional_stored"]
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,7 @@ class FactSpec:
     phase: Phase
     required: bool
     exact: bool
+    optional: bool = False
 
 
 @dataclass(frozen=True)

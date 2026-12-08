@@ -101,6 +101,9 @@ def _class(
 
 def binding_source(source: str, stage: Address) -> tuple[Address | None, str]:
     """Resolve a written stage key within the consumer's scope; a workflow input has no unit."""
+    if source.startswith("/"):
+        key, _, output = source[1:].partition(".")
+        return Address(key), output
     key, _, output = source.rpartition(".")
     if key == "inputs":
         return None, output
@@ -186,12 +189,16 @@ def _bind_one(
     classes: Mapping[Address, EdgeClass],
     heads: Mapping[tuple[Address, str], AcceptedHeadView],
     scope: Address,
+    available_inputs: frozenset[str] | None,
 ) -> tuple[Activated, tuple[Address | None, ...]]:
     sources = [binding_source(source, scope) for source in binding.sources]
     open_units = []
     closed = []
     skipped = 0
     for unit, output in sources:
+        if unit is None and available_inputs is not None and output not in available_inputs:
+            skipped += 1
+            continue
         if unit is None or (classes[unit] == "accepted" and (unit, output) in heads):
             if binding.form != "collect":
                 return _RELEASE, (unit,)
@@ -216,6 +223,7 @@ def bind(
     bindings: Sequence[GraphBinding],
     incoming: Sequence[Incoming],
     heads: Mapping[tuple[Address, str], AcceptedHeadView],
+    available_inputs: frozenset[str] | None = None,
 ) -> tuple[Activated, Bound]:
     classes = {x.upstream: x.klass for x in incoming}
     scope = incoming[0].upstream if incoming else Address("")
@@ -223,7 +231,7 @@ def bind(
     result = _RELEASE
     priority = {"release": 0, "wait": 1, "skip": 2, "closed": 3}
     for binding in bindings:
-        outcome, sources = _bind_one(binding, classes, heads, scope)
+        outcome, sources = _bind_one(binding, classes, heads, scope, available_inputs)
         if sources:
             bound[binding.name] = sources
         if priority[outcome.result] > priority[result.result]:
@@ -239,23 +247,52 @@ def evaluate(
     bindings: Sequence[GraphBinding],
     heads: Mapping[tuple[Address, str], AcceptedHeadView],
     evaluator: ExpressionEvaluator,
+    *,
+    coverage: Mapping[Address, Sequence[str]] | None = None,
+    available_inputs: frozenset[str] | None = None,
 ) -> Activated:
-    if isinstance(rule, Group):
+    if isinstance(rule, Group) and coverage is None:
         raise NotBuilt("join:group")
     ordered = sorted(incoming, key=lambda x: x.upstream)
     gate = _gate(ordered)
     if gate.result != "release":
         return gate
-    join = _join(rule, ordered)
+    join = (
+        _group_join(rule, ordered, coverage or {})
+        if isinstance(rule, Group)
+        else _join(rule, ordered)
+    )
     if join.result != "release":
         return join
     condition = True if when is None else evaluator.eval(when, facts)
-    bound, _ = bind(bindings, incoming, heads)
+    bound, _ = bind(bindings, incoming, heads, available_inputs)
     if bound.result == "closed":
         return bound
     if condition is not True:
         return Activated("skip", "when_unknown" if condition is None else "when_false")
     return join if bound.result == "release" else bound
+
+
+def _group_join(
+    rule: Group, incoming: Sequence[Incoming], coverage: Mapping[Address, Sequence[str]]
+) -> Activated:
+    members = [edge for edge in incoming if edge.upstream.rsplit("/", 1)[-1] in rule.members]
+    accepted = [edge for edge in members if edge.klass in {"accepted", "routed"}]
+    possible = [edge for edge in members if edge.klass in {"accepted", "routed", "open"}]
+
+    def satisfies(edges: Sequence[Incoming]) -> bool:
+        served = {subject for edge in edges for subject in coverage[edge.upstream]}
+        return len(edges) >= rule.threshold and set(rule.subjects) <= served
+
+    if satisfies(accepted):
+        return _RELEASE
+    if satisfies(possible):
+        return Activated(
+            "wait", detail=next(edge.upstream for edge in possible if edge.klass == "open")
+        )
+    if members and all(edge.klass == "skipped" for edge in members):
+        return _INPUT_SKIPPED
+    return _closed(next(edge.upstream for edge in members if edge not in possible))
 
 
 def decide_routes(

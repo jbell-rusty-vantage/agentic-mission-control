@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:fa6272bf7630b8fe081918e7b02f3869348599a4a11cf831377aaef98ec94524",
+  "contract_hash": "sha256:7703bbf663287d201f747bd80767a5f7500758490c81c21880e012f0115dd18d",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -114,6 +114,16 @@
                 }
               ]
             },
+            "definition_address": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "first_model_call_at": {
               "anyOf": [
                 {
@@ -130,6 +140,36 @@
             },
             "kind": {
               "type": "string"
+            },
+            "owner_scope": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "parent_address": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "product_hash": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "ready_at": {
               "anyOf": [

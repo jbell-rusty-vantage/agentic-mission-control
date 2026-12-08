@@ -5,8 +5,11 @@ SELECT DISTINCT ON (e.facts ->> 'name')
        e.body_hash AS hash,
        e.body_size AS size,
        e.body_media_type AS media_type,
-       (e.facts -> 'facts')::jsonb AS facts
+       (e.facts -> 'facts')::jsonb AS facts,
+       rev.revision_id::text AS revision_id,
+       rev.revision AS revision
 FROM mission_control.entry AS e
+LEFT JOIN mission_control.output_revision rev ON rev.revision_id = e.id
 WHERE e.run_id = $1::uuid
   AND e.unit_address = $2::text
   AND e.attempt = $3::integer

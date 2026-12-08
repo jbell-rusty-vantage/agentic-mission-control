@@ -42,7 +42,16 @@ def check_schema(schema, allowed):
 
 
 async def run_case(
-    fixture, session, *, replies, outputs=(), entries=(), model_name="scripted", repair=False
+    fixture,
+    session,
+    *,
+    replies,
+    outputs=(),
+    entries=(),
+    model_name="scripted",
+    repair=False,
+    verified_delivery=False,
+    workspace_source=None,
 ):
     unit = fixture.unit
     model = {
@@ -56,9 +65,25 @@ async def run_case(
         "Use only the delivered sources.",
         outputs,
     )
-    plan = SealedPlan(unit.address, unit.attempt, tuple(entries), hash_bytes(b"conformance plan"))
+    plan = SealedPlan(
+        unit.address,
+        unit.attempt,
+        tuple(entries),
+        hash_bytes(b"conformance plan"),
+        verified_delivery,
+        workspace_source=workspace_source,
+    )
+    tools = (
+        ("open_reference",)
+        if verified_delivery and any(s.placement == "reference" for e in entries for s in e.sources)
+        else ()
+    )
     spec = await fixture.adapter.materialize(
-        cfg, Composition(standing_text(cfg), (), None, 20000, plan.hash), None, unit, session
+        cfg,
+        Composition(standing_text(cfg), tools, None, 20000, plan.hash, verified_delivery),
+        None,
+        unit,
+        session,
     )
     graph = spec.native
     graph_config = config_for(spec.ref.handle["thread_id"])
@@ -101,10 +126,24 @@ async def run_case(
     assert await fixture.adapter.history_gap(spec.ref, ctx.record) == ()
     assert [r.seq for r in rows] == list(range(1, len(rows) + 1))
     blobs = json.loads(await fixture.custody.get(fixture.scope.tenant, delivery.document))
+    if tools == ("open_reference",):
+        placed = [r for r in rows if r.kind == "plan_delivered"]
+        assert len(placed) == max(1, sum(i["placement"] != "absent" for i in blobs["items"]))
+        for row in placed:
+            raw = await fixture.custody.get(fixture.scope.tenant, row.body.hash)
+            assert hash_bytes(raw) == row.body.hash and len(raw) == row.body.size
+            doc = json.loads(raw)
+            assert doc["plan"] == plan.hash and doc["recipient"] == blobs["recipient"]
+            assert doc["item"] in blobs["items"] if doc["item"] else not blobs["items"]
+            assert all(
+                r.facts["workspace_generation"] == doc["workspace_generation"]
+                for r in rows
+                if r.kind == "input_opened"
+            )
     return spec, rows, blobs, await graph.aget_state(graph_config)
 
 
-async def run_case_sets(fixture, first, *, record=False):
+async def run_case_sets(fixture, first, *, record=False, transfer_only=False):
     cases = {}
     recordings = {}
 
@@ -112,7 +151,7 @@ async def run_case_sets(fixture, first, *, record=False):
         inputs = {
             "source": case_source(f"{cell}/suite.py"),
             "references": reference_inputs,
-            **kwargs,
+            **{key: value for key, value in kwargs.items() if key != "workspace_source"},
         }
         cases.setdefault(cell, {}).setdefault(name, inputs)
         if cell in recordings:
@@ -123,12 +162,29 @@ async def run_case_sets(fixture, first, *, record=False):
         recordings[cell] = recording.document(result[1])
         return result
 
+    from tests.conformance.deep_agents.open_reference.suite import verify as open_reference
     from tests.conformance.deep_agents.receive_files.suite import verify as receive_files
+    from tests.conformance.deep_agents.return_code_change.suite import verify as return_code_change
     from tests.conformance.deep_agents.return_files.suite import verify as return_files
     from tests.conformance.deep_agents.return_structured.suite import verify as return_structured
     from tests.conformance.deep_agents.submit_tool.suite import verify as submit_tool
 
-    observations = {"receive_files": await receive_files(fixture, first, exercise)}
+    observations = {"open_reference": await open_reference(fixture, first, exercise)}
+    observations["return_code_change"] = await return_code_change(fixture, first, exercise)
+    from tests.conformance.deep_agents.continue_workspace.suite import verify as continue_workspace
+
+    observations["continue_workspace"] = await continue_workspace(fixture, first, exercise)
+    if transfer_only:
+        for cell, inputs in cases.items():
+            verify_cell(
+                cell,
+                inputs,
+                recordings[cell],
+                record=record is True or bool(record and cell in record),
+                observations=observations[cell],
+            )
+        return list(cases)
+    observations["receive_files"] = await receive_files(fixture, first, exercise)
     observations["return_structured"] = await return_structured(fixture, first, exercise)
     observations["return_files"] = await return_files(fixture, first, exercise)
     observations["submit_tool"] = await submit_tool(fixture, first, exercise)

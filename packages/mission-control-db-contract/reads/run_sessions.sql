@@ -4,6 +4,6 @@
 -- addresses, since SELECT DISTINCT cannot order by a collated expression it does not select
 SELECT e.address
 FROM mission_control.entry AS e
-WHERE e.run_id = $1::uuid
+WHERE e.run_id = $1::uuid AND e.kind <> 'reasoning' AND e.data_class IS NULL AND e.terms IS NULL
 GROUP BY e.address
 ORDER BY e.address COLLATE "C"

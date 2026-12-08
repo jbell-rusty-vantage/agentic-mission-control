@@ -45,6 +45,23 @@ def config_for(thread: str, namespace: str = "", checkpoint: str | None = None) 
 
 def session_config(session: SessionRef) -> RunnableConfig:
     thread = str(session.handle["thread_id"])
+    if anchor := session.handle.get("fork_anchor"):
+        result = config_for(thread)
+        result["metadata"] = {
+            "mc_fork_anchor": anchor,
+            "mc_copied_frontier": session.handle.get("copied_frontier"),
+        }
+        return result
+    if "copied_frontier" in session.handle:
+        # The destination contains only the reachable prefix. Opening its head lets
+        # LangGraph resume the original enclosing task ID and its saved child. Naming
+        # a root checkpoint explicitly would replay the parent with a new child ID.
+        config = config_for(thread)
+        config["metadata"] = {
+            "mc_copied_frontier": session.handle["copied_frontier"],
+            "mc_source_session": session.handle["source_session"],
+        }
+        return config
     namespace = str(session.handle.get("checkpoint_ns", ""))
     origin = cast(str | None, session.handle.get("checkpoint_id"))
     config = config_for(thread, namespace, origin)
