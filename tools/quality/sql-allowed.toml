@@ -152,3 +152,8 @@ specification = "13-transfer-and-outputs, the effect-receipt fixture"
 path = "tools/fixtures/graph/graph_wide_leaf_reader.py"
 reason = "The wide-map leaf reader takes a read-only repeatable-read snapshot of the accepted member addresses of its own run to pace the fixture's reader."
 specification = "12-kinds-of-stage section 9.4"
+
+[[allowed]]
+path = "tools/fixtures/graph/rs1_application.py"
+reason = "The RS-1 application receiver keeps its deliveries, calls and lost replies in its own SQLite file, and gives the drivers their independent reads of it; none of it is Mission Control's database."
+specification = "13-transfer-and-outputs section 9.2, the RS-1 publication fixture"

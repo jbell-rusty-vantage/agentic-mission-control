@@ -21,3 +21,4 @@ or `./.venv/Scripts/python.exe -m tools.fixtures.graph.<driver>`. Imports are ab
 | Loops and review (2.3) | `graph_loop_fixture`, `graph_loop_evidence`, `graph_review_proof` |
 | Sessions, steering and providers (3.x) | `graph_steering_fixture`, `graph_child_steering_fixture`, `graph_budget_fixture`, `graph_wait_control`, `graph_provider_cells` |
 | External work (4.1) | `graph_effect_receipt` |
+| Reviewed publication and fork (4.2, RS-1) | `rs1_delivery` (provision, then arms B, C, unchanged-C; the fork arm awaits the post-review fork point), `rs1_application` (the durable application receiver), `rs1_verify` (independent application and Knowledge Services reads; fork-point audit), `rs1_people` (signed person pages for this installation) |
