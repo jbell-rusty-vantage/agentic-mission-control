@@ -7,8 +7,9 @@ from mission_control.domain.engine.compiler.compile_types import CompileWorld, G
 
 
 def target_name(target: Mapping[str, Any]) -> str:
-    if target.get("to") == "application" and isinstance(target.get("as"), str):
-        return "application/" + target["as"]
+    name = target.get("as")
+    if target.get("to") == "application" and isinstance(name, str):
+        return "application/" + name
     return "knowledge" if target.get("to") == "knowledge" else ""
 
 

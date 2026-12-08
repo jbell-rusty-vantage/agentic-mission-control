@@ -592,11 +592,44 @@ def has_listener(bind: str) -> bool:
         return False
 
 
+# The work process's vendor keys: `MC_<VENDOR>_KEY_VARIABLE` names the variable that holds each
+# (bootstrap/vendor_keys.py), the conventional name when absent.
+KEY_SELECTORS = {
+    "MC_OPENAI_KEY_VARIABLE": "OPENAI_API_KEY",
+    "MC_ANTHROPIC_KEY_VARIABLE": "ANTHROPIC_API_KEY",
+}
+
+
+def vendor_keys_from_dotenv(environment: dict[str, str]) -> dict[str, str]:
+    """The work process's vendor key settings the shell lacks, from the repository's ignored
+    `.env`: a selector (`MC_OPENAI_KEY_VARIABLE=SECOND_OPENAI_API_KEY` may live there), then only
+    the key variables selected. Values are never printed or written to `local.env`; the shell's,
+    `local.env`'s and `--set`'s win. `./dev restart work --set MC_OPENAI_KEY_VARIABLE=...` switches
+    the OpenAI project for one start without putting a key on a command line."""
+    dotenv_file = ROOT / ".env"
+    dotenv = read_env_file(dotenv_file) if dotenv_file.is_file() else {}
+    found = {
+        selector: dotenv[selector]
+        for selector in KEY_SELECTORS
+        if not environment.get(selector) and dotenv.get(selector)
+    }
+    merged = {**environment, **found}
+    for selector, default in KEY_SELECTORS.items():
+        name = merged.get(selector) or default
+        if not merged.get(name) and dotenv.get(name):
+            found[name] = dotenv[name]
+    if found:
+        say(f"work: vendor key settings from .env: {', '.join(sorted(found))}")
+    return found
+
+
 def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) -> None:
     module, bind_setting = PROCESSES[process]
     if not is_process_built(process):
         raise StackError(f"the process {process} ({module}) is not built yet: it is MCB-3's")
     environment = {**os.environ, **env, **overrides}
+    if process == "work":
+        environment.update(vendor_keys_from_dotenv(environment))
     bind = environment[bind_setting]
     if has_listener(bind):
         raise StackError(f"cannot start {process}: {bind} already has a listener")

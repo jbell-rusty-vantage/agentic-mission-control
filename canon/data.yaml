@@ -45,6 +45,36 @@ entries:
   - accepted heads
   ruled_by:
   - K-358
+- name: accepted_head_history
+  kind: table
+  purpose: Every revision that became an output's accepted head, joined to the decision transaction that accepted
+    it, so an acceptance position can be read for any past head.
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 8: join decision_tx to the committed scope decision position.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/accepted_head_history.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: addressed_command
+  kind: table
+  purpose: 'One addressed command per actor and request id: the worker''s durable, replayable mailbox of commands
+    to a unit''s session generation, with when it was received, seen and applied and how it ended.'
+  owner_module: Command desk
+  words: One request per actor. Applied commands are the worker's durable, replayable mailbox.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/addressed_command.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: admission key
   kind: other
   purpose: A key from the unit's address and attempt, guarding admission
@@ -217,6 +247,35 @@ entries:
   words: '`<application>/<tenant>/sha256/<first two characters>/<hash>` in custody.'
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#keys
+- name: apply_child_invocation
+  kind: function
+  purpose: Apply one child verb on the trusted unit path, ordered against a stop by the run lock.
+  owner_module: Subagent broker
+  words: Apply one child verb on the trusted mc_unit path. A run lock orders it against a stop.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/apply_child_invocation.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: apply_control_command
+  kind: function
+  purpose: Commit run-owned commands (pause, resume, stop, raise budget) under the tick lock, with the fences the
+    unit gate and scheduler read.
+  owner_module: Command desk
+  words: Commit run-owned commands under the tick lock. The unit gate and scheduler read the same fences.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/apply_control_command.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: apply_decisions
   kind: function
   purpose: Routes, iterations, map expansion, go back, a subagent request admitted; with the decisions of the same
@@ -243,6 +302,20 @@ entries:
     why: The runtime's apply_decisions holds FV-D95's 'expand or iterate or route', with go back and an admitted
       subagent request added
   dispute: D-1
+- name: apply_request_answer
+  kind: function
+  purpose: Record an authenticated person's answer to a versioned stage request addressed to them.
+  owner_module: Session recorder
+  words: '14 §5.3: a direct authenticated person resolves a versioned choice belonging to that person.'
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/apply_request_answer.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: approval
   kind: table
   purpose: One row for each approval, of two kinds, each with its own states
@@ -513,6 +586,21 @@ entries:
     - mission db budget
     - budget
     why: The Budget and limiter's budget tables
+- name: budget_authorized
+  kind: function
+  purpose: 'Whether a person may act on a run''s budget: its owner, payer or approver, with the operation granted.
+    Internal: no login is granted it.'
+  owner_module: Budget and limiter
+  words: 'Whether a person may act on a run''s budget: its owner, payer or approver, with the operation granted.'
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/budget_authorized.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: budget envelope
   kind: other
   purpose: The run's budget, committed at start; reserved at admission and settled at decision
@@ -522,6 +610,49 @@ entries:
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#mechanics
   - RUNTIME-PROPOSAL.md#path
+- name: budget_wait_condition
+  kind: function
+  purpose: 'Record a native session''s budget wait condition, under the scope and attempt locks. Internal: no login
+    is granted it.'
+  owner_module: Budget and limiter
+  words: Called under the scope and attempt locks at the native session boundary.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/budget_wait_condition.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: budget_waiter
+  kind: table
+  purpose: One budget task and its one durable release for a native session parked at a USD budget wait.
+  owner_module: Budget and limiter
+  words: One chapter 14 task and one durable release for a parked session's USD wind-down.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/budget_waiter.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: budget_workspace
+  kind: table
+  purpose: The exact custody snapshot of a native session's workspace, saved when it winds down for a budget decision.
+  owner_module: Budget and limiter
+  words: The exact custody snapshot saved when a native session winds down for a budget decision.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/budget_workspace.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: bump_catalog_generation
   kind: function
   purpose: Advance the tenant’s catalog generation.
@@ -562,6 +693,20 @@ entries:
     own number'
   stated_in:
   - RUNTIME-PROPOSAL.md#ids
+- name: cancel_covered_call
+  kind: function
+  purpose: Record a fenced parent's cancellation of its covered call, durable while the child waits.
+  owner_module: Run ledger
+  words: A fenced parent cancellation is persistent even while the child waits without a timer.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/cancel_covered_call.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: the candidate and its manifest
   kind: other
   purpose: What a proposer writes for one component
@@ -884,6 +1029,22 @@ entries:
   words: Read through one view
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+- name: change_workflow_right
+  kind: function
+  purpose: Grant or revoke one person's read, review or steer right on a workflow, by its owner.
+  owner_module: Principal and Grant
+  words: Grant or revoke one person's read, review or steer right on a workflow, by its owner.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/functions/change_workflow_right.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code. The
+    canon already holds this under other words: the operation "grant rights on a workflow", the table "grant row"
+    and the term "rights on a workflow"; 22 names the acts `grant_right` and `revoke_grant` on `grant_row`. The
+    code name is registered as it shipped, to be reconciled to the canon''s words at a later major version (owner
+    decision 2026-12-08, MCB-116 Session 4).'
+  ruled_by: []
 - name: check result
   kind: table
   purpose: 'One row for each draft check: the check''s result'
@@ -914,6 +1075,34 @@ entries:
   - ../../specs/mc/03-manifest-and-compiler.md#s8-read-by-manifest 03 8
   decided_by: null
   ruled_by: []
+- name: checkpoint_resolution
+  kind: table
+  purpose: One signed winning resolution for each displayed checkpoint round, replayable by its original request.
+  owner_module: Run ledger
+  words: 14 §8. One signed winner at each displayed round, replayable by the original request.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/checkpoint_resolution.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: choose_fork_line
+  kind: function
+  purpose: Record a person's confirmed choice of a fork line at the expected generation and wake its waiting work.
+  owner_module: Fork planner
+  words: Record a person's confirmed choice of a fork line at the expected generation and wake its waiting work.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/choose_fork_line.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: claim_commands
   kind: function
   purpose: Claims the unit's mailbox rows from drive_session
@@ -924,6 +1113,20 @@ entries:
   stated_in:
   - RUNTIME-PROPOSAL.md#unit
   - RUNTIME-PROPOSAL.md#writes
+- name: claim_export_delivery
+  kind: function
+  purpose: Lease one sealed export delivery for a destination; an expired lease counts as recovery.
+  owner_module: Export publisher
+  words: Lease one sealed destination. A lease timeout always counts as recovery.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/claim_export_delivery.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: claim_hint
   kind: function
   purpose: One hint outstanding for each scope
@@ -936,6 +1139,34 @@ entries:
   - FV-D120
   ruled_by:
   - FV-D120
+- name: claim_operator_result
+  kind: function
+  purpose: Claim an operator result's cache key for a current compute unit, serializing equal keys.
+  owner_module: Run ledger
+  words: 12 §8. Serialize equal cache keys and verify that a current compute unit owns this request.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/claim_operator_result.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: claim_output_candidate
+  kind: function
+  purpose: Claim one ready output registration for a target; a lost worker's lease expires.
+  owner_module: Output ledger
+  words: 13 §8 / 23 §7. Claim one ready registration. A lost worker's lease expires.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/claim_output_candidate.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: claim_provider_session
   kind: function
   purpose: Records the newest driver of a session, before its graph runs
@@ -970,6 +1201,35 @@ entries:
   - FV-D120
   ruled_by:
   - FV-D120
+- name: close_subagent_sessions
+  kind: function
+  purpose: 'Close every live child of a stopped or settled stage attempt, in the same transaction. Internal: no
+    login is granted it.'
+  owner_module: Subagent broker
+  words: A stopped or settled stage ends all live child lifetimes in the same transaction.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/close_subagent_sessions.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: command_event
+  kind: function
+  purpose: 'Write a command''s event at a position under the caller''s run lock. Internal: no login is granted it.'
+  owner_module: Command desk
+  words: Allocate a position under the caller's run lock. Preserve earlier events in this transaction.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/command_event.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: command receipt
   kind: table
   purpose: A command's receipt and its stages
@@ -1013,6 +1273,52 @@ entries:
     - command rows
     - unit s mailbox rows
     why: 'A command accepted once by its request id; runtime section 13.1: ''a unit''s mailbox rows are among them'''
+- name: commit_reviewed_edit
+  kind: function
+  purpose: 'Write a reviewed edit''s new revision and accepted head and its event, for an invitation or a checkpoint.
+    Internal: no login is granted it.'
+  owner_module: Output ledger
+  words: Shared chapter 13 writer; both invitation and checkpoint callers lock and authorize their displayed subject
+    first.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/commit_reviewed_edit.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: compare_fork_judge
+  kind: function
+  purpose: Freeze or reopen a comparison snapshot of two authorized fork lines, optionally with an accepted judge
+    run's verdict.
+  owner_module: Fork planner
+  words: Freeze or reopen a comparison snapshot of two authorized fork lines, optionally with an accepted judge
+    run's verdict.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/compare_fork_judge.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: compare_fork_lines
+  kind: function
+  purpose: Freeze or reopen a comparison snapshot of two authorized fork lines, with no judge.
+  owner_module: Fork planner
+  words: Freeze or reopen a comparison snapshot of two authorized fork lines, with no judge.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/compare_fork_lines.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: complete_run
   kind: function
   purpose: Completion of a run, with the decisions of the same tick; also writes the run result and the handoff
@@ -1060,6 +1366,51 @@ entries:
   note: 'Mine: no table name given. W-13: owner_module removed, the source does not state it'
   stated_in:
   - CONTEXT-PROVISION-PROPOSAL.md#limits
+- name: configure_money_policy
+  kind: function
+  purpose: Set the authenticated person's own sponsor USD ceiling and price at the expected version.
+  owner_module: Budget and limiter
+  words: A person's own authenticated sponsor policy. No caller can name another payer.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/configure_money_policy.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: confirm_output_edit
+  kind: function
+  purpose: Consume a displayed edit invitation after fresh authority, validation and head comparison, recording
+    the replacement revision.
+  owner_module: Output ledger
+  words: '13 §5.1: consume the displayed review after fresh authority, validation, and head comparison.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/confirm_output_edit.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: confirm_person_passkey
+  kind: function
+  purpose: Record a passkey assertion's challenge and counter, and on a confirm bind the passkey to the person's
+    pending act.
+  owner_module: Principal and Grant
+  words: Record a passkey assertion's challenge and counter, and on a confirm bind the passkey to the person's pending
+    act.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/confirm_person_passkey.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
 - name: container record
   kind: table
   purpose: Stored record of a container's items by status, written in the commit that changes them, readable without
@@ -1148,6 +1499,20 @@ entries:
   note: 'W-28: corrected, the source''s own words put back; FV-D11 does not call it the planning conversation.'
   stated_in:
   - ../../features/mc/mc.mission-compose-launch.md#decided FV-D11
+- name: copy_provider_point
+  kind: function
+  purpose: Restore a same-unit provider point into a fresh session's thread and record its receipt.
+  owner_module: Points (facet of the provider port)
+  words: 15 §8. Native, same-unit provider restore. Cross-run starts need an authorized derived-run seed.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/copy_provider_point.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: copy_provider_thread
   kind: function
   purpose: Copies a session's checkpoints to a new session
@@ -1465,6 +1830,35 @@ entries:
     - edge outcome
     - edge outcomes
     why: The stored outcome of each edge, written only by the tick
+- name: effect_intent
+  kind: function
+  purpose: Record an effect's intent and stable key before any supplier receives it, and its confirmation once confirmed.
+  owner_module: effect runner
+  words: The intent is fenced before any supplier can receive its key. A confirmed key reopens its reply.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/effect_intent.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: effect_invocation
+  kind: table
+  purpose: One stable external target key per originating action and target, kept across fork selections, with the
+    confirmation once the supplier confirms it.
+  owner_module: effect runner
+  words: One originating action gets one stable external target key across fork selections.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/effect_invocation.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: effect key
   kind: other
   purpose: A key every effect carries, which its target can be asked about
@@ -1491,6 +1885,20 @@ entries:
   - RUNTIME-PROPOSAL.md#path
   ruled_by:
   - FV-D155
+- name: enrol_person_passkey
+  kind: function
+  purpose: Use an unexpired enrolment token once and store the person's new passkey.
+  owner_module: Principal and Grant
+  words: Use an unexpired enrolment token once and store the person's new passkey.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/enrol_person_passkey.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
 - name: entries
   kind: table
   purpose: unit-scoped rows a unit's activities append
@@ -1589,6 +1997,35 @@ entries:
     unused store is removed or used"), not a table.'
   stated_in:
   - EVALUATION-PROPOSAL.md#today
+- name: export_delivery
+  kind: table
+  purpose: 'The delivery of one frozen export selection to its destination: its idempotency key, state, lease and
+    receipt.'
+  owner_module: Export publisher
+  words: A new selection with unchanged bytes can have zero destination intents.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/export_delivery.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: export_selection
+  kind: table
+  purpose: One immutable reviewed selection per run, export and destination, frozen when a person-approved run ends.
+  owner_module: Export publisher
+  words: Each person-approved result freezes one immutable reviewed selection per destination.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/export_selection.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: exports bucket
   kind: other
   purpose: Record workspaces, exports and other files made for a person to download
@@ -1625,6 +2062,21 @@ entries:
   stated_in:
   - RUNTIME-PROPOSAL.md#q-commands EX-14
   split_from: ''
+- name: extend_container_limit
+  kind: function
+  purpose: Raise a held map's or exhausted loop's limit at the observed run position, on a person's request, and
+    ready the unit.
+  owner_module: Run ledger
+  words: A person may resume precisely the held map or exhausted loop at the observed run position.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/extend_container_limit.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: fact
   kind: table
   purpose: Stored facts, read from accepted bytes at submit time
@@ -1651,6 +2103,36 @@ entries:
   note: No table of its own.
   stated_in:
   - STREAMING-PROPOSAL.md#mechanics
+- name: fence_export_delivery
+  kind: function
+  purpose: Check that an export delivery's authorization, grant and claim still hold before the destination's observation
+    commits.
+  owner_module: Export publisher
+  words: Hold the authorization, grant and original claim until the destination observation commits.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/fence_export_delivery.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: find_ceremony_person
+  kind: function
+  purpose: Resolve the person of a passkey ceremony from an enrolment token hash or a credential id, before a session
+    exists.
+  owner_module: Principal and Grant
+  words: Before a session exists, resolve only the random enrolment token hash or credential ID.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/find_ceremony_person.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
 - name: find_principal
   kind: function
   purpose: The verifier's read of a principal row by issuer and subject; installation-scoped
@@ -1662,6 +2144,107 @@ entries:
   - ../../specs/mc/04-launch.md#s8-find-principal 04 8
   decided_by: null
   ruled_by: []
+- name: finish_export_delivery
+  kind: function
+  purpose: Store the current claim's destination observation; a completed receipt is never changed.
+  owner_module: Export publisher
+  words: Store only a current claim's observation. Completed receipts are immutable.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/finish_export_delivery.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: finish_operator_result
+  kind: function
+  purpose: Keep the first fenced operator result, or its failure, for an authorized replay.
+  owner_module: Run ledger
+  words: 12 §8. Retain the first fenced compute result for an authorized replay.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/finish_operator_result.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: fork_comparison
+  kind: table
+  purpose: An immutable comparison snapshot of two lines of one fork group, frozen at their accounting and output
+    cutoffs.
+  owner_module: Fork planner
+  words: An immutable comparison snapshot of two lines of one fork group, frozen at their accounting and output
+    cutoffs.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/fork_comparison.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: fork_group
+  kind: table
+  purpose: 'One fork group: its source run, frozen plan, signed destinations and the one selection generation across
+    them.'
+  owner_module: Fork planner
+  words: A group owns one selection generation across all its signed and reserved destinations.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/fork_group.sql`, stage-graph
+    campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: fork_group_start
+  kind: function
+  purpose: 'Start a fork group: approvals, allocations, origin checkpoints and destination starts in one transaction.'
+  owner_module: Fork planner
+  words: All approvals, allocations, origin checkpoints and destination starts share a transaction.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/fork_group_start.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: fork_line
+  kind: table
+  purpose: One line (destination run) of a fork group, with its name, allocation and copied point.
+  owner_module: Fork planner
+  words: One line (destination run) of a fork group, with its name, allocation and copied point.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/fork_line.sql`, stage-graph
+    campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: fork_preview
+  kind: table
+  purpose: The scope and expiry of a fork preview; the canonical plan bytes are in custody.
+  owner_module: Fork planner
+  words: 15 §5.2. Scope and expiration of a fork preview; the canonical bytes reside in custody.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/fork_preview.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: frames
   kind: other
   purpose: what the provider emitted, redacted; bodies in storage
@@ -1687,6 +2270,20 @@ entries:
   words: 'PV->>DB: frames, points, usage per turn'
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#mechanics
+- name: freeze_export_selections
+  kind: function
+  purpose: 'Freeze a run''s export selections in its terminal transaction. Internal: no login is granted it.'
+  owner_module: Export publisher
+  words: Runs in the terminal transaction, after the journal has been numbered.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/freeze_export_selections.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: Frozen datasets
   kind: other
   purpose: Knowledge Services' frozen, hashed datasets with partitions and a leakage audit; Mission Control's case
@@ -1885,6 +2482,21 @@ entries:
   stated_in:
   - ANSWERS.md#decisions FV-D144
   - FINAL-QUESTIONS.md#m5 RQ-M5
+- name: increase_run_money
+  kind: function
+  purpose: 'Raise a run''s USD allocation from its payer''s policy and release the chosen budget waiters. Internal:
+    no login is granted it.'
+  owner_module: Budget and limiter
+  words: Raise a run's USD allocation from its payer's policy and release the chosen budget waiters.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/increase_run_money.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: index
   kind: index
   purpose: Finds catalog items; a case set and its screening members are in it; held-out members are absent for
@@ -1988,6 +2600,20 @@ entries:
   note: 'W-24: kind removed, the source does not state it (set to ''other'', since the form allows no null here)'
   stated_in:
   - ../../features/mc/mc.output-delivery.md#design
+- name: inspect_output_edit
+  kind: function
+  purpose: Read a confirmed edit invitation without revealing another person's prior act.
+  owner_module: Output ledger
+  words: '13 §5.1: resolve the confirmed review invitation without revealing an unauthorized prior act.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/inspect_output_edit.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: the installation's store
   kind: other
   purpose: Holds keys granted to workflows; partitioned per person when a second person exists
@@ -2015,6 +2641,21 @@ entries:
   words: A callback's or an upload's body | The intake row | Intake
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+- name: issue_person_enrolment
+  kind: function
+  purpose: 'Offline installer: enrol a new scoped person once with a one-time enrolment token; no credential is
+    issued.'
+  owner_module: Principal and Grant
+  words: Offline installer. A capability can enroll a new scoped person once. No credential is issued by this function.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/issue_person_enrolment.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
 - name: journal row
   kind: table
   purpose: One event in the run's journal
@@ -2324,6 +2965,21 @@ entries:
     |
   stated_in:
   - RUNTIME-PROPOSAL.md#chain
+- name: link_fork_heads
+  kind: function
+  purpose: 'Link a fork line to the admitted source revisions known at the split, keeping their original ids. Internal:
+    no login is granted it.'
+  owner_module: Fork planner
+  words: Only project admitted source revisions known at the split; link original immutable IDs throughout.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/link_fork_heads.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: link release key
   kind: other
   purpose: The link's own key, guarding its release transaction
@@ -2467,6 +3123,34 @@ entries:
     |'
   stated_in:
   - TRANSFER-AND-OUTPUTS-PROPOSAL.md#codification
+- name: memory_use
+  kind: table
+  purpose: The one pinned memory handoff a receiving session generation uses; a retry reopens the same version.
+  owner_module: Transfer planner
+  words: One pinned handoff per receiving generation. Retries reopen the original revision.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/memory_use.sql`, stage-graph
+    campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: memory_version
+  kind: table
+  purpose: An immutable session handoff of one unit attempt at a recorded cutoff.
+  owner_module: Transfer planner
+  words: An immutable session handoff from the same unit and attempt at a recorded cutoff.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/memory_version.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: mission-control/
   kind: other
   purpose: The root of the navigation workspace (the tree)
@@ -2827,6 +3511,36 @@ entries:
   words: topics/ edges-and-activation.md, boundary-and-placement.md, contracts-and-acceptance.md, ...
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#tree
+- name: money_posting
+  kind: table
+  purpose: 'One posted usage receipt per payer: each authoritative provider or supplier usage receipt priced and
+    posted once.'
+  owner_module: Budget and limiter
+  words: 15 §8. Each authoritative provider or supplier usage receipt is posted once per payer.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/money_posting.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: native_child_drive
+  kind: function
+  purpose: 'Whether a unit''s children share their parent''s inline driver (the native path). Internal: no login
+    is granted it.'
+  owner_module: Subagent broker
+  words: Native SDK tasks share their parent's inline driver. The separately driven broker can rotate its own thread.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/native_child_drive.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: navigate_catalog
   kind: function
   purpose: Return a bounded page of eligible admitted components from a scoped snapshot in deterministic order.
@@ -2890,6 +3604,20 @@ entries:
   words: or a row in the one relations table. Read through one view
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#mechanics
+- name: open_run_money
+  kind: function
+  purpose: 'Open a sealed run''s USD allocation under its payer''s policy. Internal: no login is granted it.'
+  owner_module: Budget and limiter
+  words: Allocate a sealed run ceiling under the actual launch payer's policy.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/open_run_money.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: open_workflow
   kind: function
   purpose: The opening of a workflow row, internal until build step 7, called by seal_configuration
@@ -2941,6 +3669,21 @@ entries:
   words: Each registry row holds its pinned version and the date its public page was read.
   stated_in:
   - KNOWLEDGE-SERVICES-PROPOSAL.md#keeping-up
+- name: operator_result
+  kind: table
+  purpose: An operator's result under its cache key, claimed and then committed or refused, so a replay, a fork
+    and a go back reuse it
+  owner_module: Run ledger
+  where: RUNTIME-PROPOSAL.md#operators
+  words: If a result row with that key exists, the unit is decided in the same tick.
+  note: The source names no table; this is the row it describes.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#operators
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  also_written:
+  - operator result row (keyed by input, parameter and operator hashes)
+  ruled_by:
+  - FV-D213
 - name: operator result key
   kind: other
   purpose: Key from input digests, parameter digest and operator digest; the same key reuses the stored result
@@ -2949,15 +3692,6 @@ entries:
   words: Input digests, parameter digest and operator digest give a key.
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#deterministic
-- name: operator result row (keyed by input, parameter and operator hashes)
-  kind: table
-  purpose: Holds an operator's result under its key so that a replay, a fork and a go back are cache hits
-  owner_module: null
-  where: RUNTIME-PROPOSAL.md#operators
-  words: If a result row with that key exists, the unit is decided in the same tick.
-  note: The source names no table; this is the row it describes.
-  stated_in:
-  - RUNTIME-PROPOSAL.md#operators
 - name: operator result store (by key)
   kind: other
   purpose: Stores each intelligence operator result under a key of input, parameters and operator version.
@@ -3039,6 +3773,63 @@ entries:
   note: 'Owner from C-4: Mission Control keeps each unit''s outcome.'
   stated_in:
   - EVALUATION-PROPOSAL.md#evaluators
+- name: output_candidate
+  kind: table
+  purpose: The immutable registration intent of an output revision at one target, and the registration's state and
+    receipt.
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 8: immutable registration intent attached to a local revision.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/output_candidate.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: output_edit
+  kind: table
+  purpose: One confirmed person act that consumes one reviewed, versioned edit invitation and records the replacement
+    revision.
+  owner_module: Output ledger
+  words: '13 §5.1: one confirmed person act consumes one reviewed, versioned invitation.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/output_edit.sql`, stage-graph
+    campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: output_revision
+  kind: table
+  purpose: One immutable submitted revision of an output, with its original record entry, bytes by hash and checks
+  owner_module: Output ledger
+  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  words: An output revision, of any form and size | The revision | Output ledger
+  stated_in:
+  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  also_written:
+  - the revision (output revision row)
+  ruled_by:
+  - FV-D213
+- name: output_revision_at
+  kind: read
+  purpose: An output revision's immutable source and the position of its first accepting decision.
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 8: the chosen revision''s immutable source and first accepting decision.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/reads/output_revision_at.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: output revisions, saved result
   kind: other
   purpose: Output revisions and the saved result of a unit, written to PostgreSQL by the provider adapter
@@ -3094,6 +3885,20 @@ entries:
   words: Cached by ref, level and stamp
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: park_budget_unit
+  kind: function
+  purpose: Save a native session's workspace snapshot at a budget wait and park the unit.
+  owner_module: Budget and limiter
+  words: Save a native session's workspace snapshot at a budget wait and park the unit.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/park_budget_unit.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: per-decision record
   kind: other
   purpose: The record of one decision, capped at 64 KiB today
@@ -3104,6 +3909,111 @@ entries:
   words: the 64 KiB per-decision record
   stated_in:
   - DIRECTIVES.md#register SD-3
+- name: person_act
+  kind: function
+  purpose: Stage, show or complete a person's pending act; a retry uses the same request id.
+  owner_module: Principal and Grant
+  words: Stage, show or complete an immutable request. Re-dispatch after an ambiguous result uses the same request
+    id.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/person_act.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: person_catalog_revision
+  kind: table
+  purpose: A record of one offline installation change to a person's catalog items, keeping the exact items before
+    and after.
+  owner_module: Principal and Grant
+  words: An offline installation change preserves the exact prior and successor grants.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/person_catalog_revision.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: person_challenge
+  kind: table
+  purpose: One used passkey ceremony challenge of a person, kept so a challenge is never used twice and failures
+    can be counted.
+  owner_module: Principal and Grant
+  words: One used passkey ceremony challenge of a person, kept so a challenge is never used twice and failures can
+    be counted.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/person_challenge.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: person_enrolment
+  kind: table
+  purpose: 'One enrolment link of a person: the hash of its one-time token, its expiry and whether it was used.'
+  owner_module: Principal and Grant
+  words: 'One enrolment link of a person: the hash of its one-time token, its expiry and whether it was used.'
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/person_enrolment.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: person_grant_revision
+  kind: table
+  purpose: A record of one offline installation change to a person's operations, keeping the exact operations before
+    and after.
+  owner_module: Principal and Grant
+  words: An offline installation change preserves the exact prior and successor grants.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/person_grant_revision.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: person_page_act
+  kind: table
+  purpose: 'A pending act for a person: an exact operation and fields prepared for the person to inspect and confirm
+    on their page with a passkey, and its reply.'
+  owner_module: Principal and Grant
+  words: 'A pending act for a person: an exact operation and fields prepared for the person to inspect and confirm
+    on their page with a passkey, and its reply.'
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/person_page_act.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: person_passkey
+  kind: table
+  purpose: One verified passkey credential of a person.
+  owner_module: Principal and Grant
+  words: One verified credential, scoped to the enrolled principal and installation.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/person_passkey.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
 - name: person's mark
   kind: table
   purpose: 'One row per person and run: the last position they were shown, for the since view'
@@ -3120,6 +4030,20 @@ entries:
   words: A lock that must hold for a decision is a transaction-scoped advisory lock (`pg_advisory_xact_lock`)
   stated_in:
   - RUNTIME-PROPOSAL.md#writes
+- name: pin_session_memory
+  kind: function
+  purpose: Pin, for a work process, its previous closed generation's memory handoff.
+  owner_module: Transfer planner
+  words: Only a work process can open its own previously closed generation's handoff.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/pin_session_memory.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: points
   kind: table
   purpose: unit-scoped rows a unit's activities append
@@ -3186,6 +4110,20 @@ entries:
   words: SQL written as strings where a PostgreSQL function is called by name (FV-D95)
   stated_in:
   - ANSWERS.md#decisions FV-D148
+- name: previous_workflow_export
+  kind: function
+  purpose: Read the previous accepted, guarded export of the same durable workflow, for its owner.
+  owner_module: Export publisher
+  words: An owner can bind only a previous accepted, guarded result in the same durable workflow.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/previous_workflow_export.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: the price list (versioned)
   kind: other
   purpose: prices for computing each turn's cost; its version is stored with the cost
@@ -3337,6 +4275,20 @@ entries:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
   decided_by: null
   ruled_by: []
+- name: provider_point_copy
+  kind: table
+  purpose: The receipt of restoring an exact provider namespace into a fresh session's thread.
+  owner_module: Points (facet of the provider port)
+  words: 15 §8. Receipt for restoring an exact provider namespace into a fresh session.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/provider_point_copy.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: the provider's own vault
   kind: other
   purpose: Holds a key a provider holds, with a host list
@@ -3551,6 +4503,34 @@ entries:
   note: A code function, not a PostgreSQL function.
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: read_attempt_answers
+  kind: function
+  purpose: Read the ordered, authenticated answers to one unit attempt's requests.
+  owner_module: Session recorder
+  words: '13 §5.3: only ordered, authenticated answer refs to this exact unit and attempt.'
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_attempt_answers.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_candidate_operation
+  kind: function
+  purpose: Read the committed target observation of an output revision's registration for its originating attempt.
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 5.1: resolve a committed target observation for the originating attempt.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_candidate_operation.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: read_capacity
   kind: function
   purpose: The free slots of every work process, read by the tick
@@ -3574,6 +4554,192 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: read_child_exchange
+  kind: function
+  purpose: Read the named child's current exchange in an active caller session.
+  owner_module: Subagent broker
+  words: Load only the named unit's current child exchange in an active parent session.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_child_exchange.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_command
+  kind: function
+  purpose: Read one durable command receipt while the worker is offline.
+  owner_module: Command desk
+  words: Read a single durable command receipt while the worker is offline.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_command.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_covered_result
+  kind: function
+  purpose: Read a calling attempt's sealed callee result and exported heads.
+  owner_module: Run ledger
+  words: 12 section 9.7. Reconcile only this caller attempt's sealed child and exported heads.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_covered_result.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_export_deliveries
+  kind: function
+  purpose: Reopen a run's frozen export selections and destination observations.
+  owner_module: Export publisher
+  words: Reopen a run's frozen selections and destination observations, including unchanged results.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_export_deliveries.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_fork_source
+  kind: function
+  purpose: Recheck a fork source's full scope and read it for a group preview.
+  owner_module: Fork planner
+  words: 15 §5.2. Recheck complete source scope before reading any sibling for a group preview.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_fork_source.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_money_account
+  kind: function
+  purpose: Read a sponsor's run allocation, pinned price and posted receipts at a fixed watermark.
+  owner_module: Budget and limiter
+  words: A sponsor may reopen its own pinned run price and posted receipts at a fixed watermark.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_money_account.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_output_revision
+  kind: function
+  purpose: Read one exact output revision after checking its run and custody use.
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 8: the exact revision''s record, after checking its run and custody use.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_output_revision.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_record_workspace
+  kind: function
+  purpose: Read the bounded historical projection of a run for a declared records binding.
+  owner_module: Session recorder
+  words: The bounded historical projection used by a declared records binding.
+  where: ../../specs/mc/19-reading-the-record.md#s8
+  stated_in:
+  - ../../specs/mc/19-reading-the-record.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_record_workspace.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_review_packet
+  kind: function
+  purpose: The historical callable of 1.6.13 to 1.6.16 that returns a checkpoint round's packet; 14 now uses the
+    named read `read_task_round`.
+  owner_module: Run ledger
+  words: Historical 1.6.13-16 callable ABI. Chapter 14 now uses the read_task_round named read.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by: null
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_review_packet.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code. Cut
+    in contract 1.6.13 under the retired word "review packet" (the canon writes "checkpoint packet"). Contract rule
+    5 keeps every 1.x function until 2.0.0, which renames it to `read_checkpoint_packet`; nothing new takes the
+    word (owner decision 2026-12-08, MCB-116 Session 4).
+  ruled_by: []
+- name: read_run_feed
+  kind: function
+  purpose: Capture a consistent snapshot or ordered suffix of a run's feed and persist its scoped resume mark.
+  owner_module: Run feed
+  words: Capture a consistent snapshot or ordered suffix, then persist its scoped resume mark.
+  where: ../../specs/mc/18-streaming.md#s8
+  stated_in:
+  - ../../specs/mc/18-streaming.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_run_feed.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_stage_hold
+  kind: function
+  purpose: Read the current versioned terminal hold of a unit attempt, for its designated reviewer only.
+  owner_module: Session recorder
+  words: '14 section 5.3: present the current versioned terminal request only to the designated reviewer.'
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_stage_hold.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_task_round
+  kind: read
+  purpose: The immutable packet of a checkpoint round, under the presenting reviewer's current rights.
+  owner_module: Run ledger
+  words: 14 §8. Resolve the immutable packet under the presenting reviewer's current rights.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/reads/read_task_round.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: read_workspace_snapshot
+  kind: function
+  purpose: Read the collected workspace snapshot of one producer attempt for a decider, without access to its session
+    log.
+  owner_module: Transfer planner
+  words: '13 transfer: a decider can seal the collected snapshot of one exact producer attempt. Returns the source
+    session and content hash without granting access to the session log.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/read_workspace_snapshot.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: record
   kind: other
   purpose: A run's record; every row names the address of the unit it is about
@@ -3645,6 +4811,20 @@ entries:
   - ../../specs/mc/07-record.md#s8-functions 07 8
   decided_by: null
   ruled_by: []
+- name: record_change
+  kind: table
+  purpose: Frozen public descriptors of provider entry transitions, in the run's journal order, for the run feed.
+  owner_module: Run feed
+  words: Frozen public descriptors of provider entry transitions, in the run's journal order.
+  where: ../../specs/mc/18-streaming.md#s8
+  stated_in:
+  - ../../specs/mc/18-streaming.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/record_change.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: record_check
   kind: function
   purpose: Writes one draft check's result, and its lock when it passed, in one transaction
@@ -3666,6 +4846,21 @@ entries:
   stated_in:
   - RUNTIME-PROPOSAL.md#unit
   - RUNTIME-PROPOSAL.md#writes
+- name: record_descriptor
+  kind: function
+  purpose: 'An entry''s record-safe descriptor at its opening, close or abandonment. Internal: no login is granted
+    it.'
+  owner_module: Run feed
+  words: Record-safe entry metadata at the instant of opening, closing or abandonment.
+  where: ../../specs/mc/18-streaming.md#s8
+  stated_in:
+  - ../../specs/mc/18-streaming.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/record_descriptor.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: record_effect_intent
   kind: function
   purpose: Records an effect's intent, by the effect's key; called in mc.unit.effect.v2
@@ -3722,6 +4917,50 @@ entries:
   stated_in:
   - RUNTIME-PROPOSAL.md#operators
   - RUNTIME-PROPOSAL.md#writes
+- name: record_output_outcome
+  kind: function
+  purpose: 'Record a submission''s outcome, and its revision when recorded, when its typed evidence closes. Internal:
+    no login is granted it.'
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 8: called by the recorder when the typed evidence closes.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/record_output_outcome.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: record_permitted
+  kind: function
+  purpose: Check that a presenting principal may read a run's record under a prefix.
+  owner_module: Session recorder
+  words: Recheck the actual presenting principal on every listing, continuation and opening.
+  where: ../../specs/mc/19-reading-the-record.md#s8
+  stated_in:
+  - ../../specs/mc/19-reading-the-record.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/record_permitted.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: record_reader_grant
+  kind: table
+  purpose: A grant to one reader of one run's record under one address prefix, for live reading or for the finished
+    run's archive.
+  owner_module: Session recorder
+  words: Each grant covers one reader, source run and structural subtree.
+  where: ../../specs/mc/19-reading-the-record.md#s8
+  stated_in:
+  - ../../specs/mc/19-reading-the-record.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/record_reader_grant.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: record_receipts
   kind: function
   purpose: Delivery receipts, one row per item; called from deliver_plan
@@ -3756,6 +4995,20 @@ entries:
     references and the pinned knowledge state'
   stated_in:
   - RUNTIME-PROPOSAL.md#writes
+- name: record_resume
+  kind: table
+  purpose: A resume mark of the run feed, meaningful only to the same reader, run and prefix.
+  owner_module: Run feed
+  words: Opaque marks are meaningful only to the same reader, target and filter.
+  where: ../../specs/mc/18-streaming.md#s8
+  stated_in:
+  - ../../specs/mc/18-streaming.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/record_resume.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: the record's store (BellLabs record)
   kind: other
   purpose: Holds the BellLabs record, with embeddings
@@ -3817,6 +5070,20 @@ entries:
     - this recurrence s lock
     why: 'Runtime section 3.2: start_unattended ''writes the exact version and hash into this recurrence''s own
       lock''; a lock in FV-D113''s sense, not a concurrency lock'
+- name: register_steering_file
+  kind: function
+  purpose: Grant an uploaded file in custody to one exact live command destination.
+  owner_module: Command desk
+  words: Grant an uploaded file in custody to one exact live command destination.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/register_steering_file.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: registries the compiler reads
   kind: other
   purpose: manifest schema, kinds, operators, catalog, provider profiles, models, refusal codes; the source of the
@@ -3836,6 +5103,21 @@ entries:
     `stopped`; and a `stale` mark afterwards | `release_link`'
   stated_in:
   - RUNTIME-PROPOSAL.md#chain
+- name: release_budget_waiters
+  kind: function
+  purpose: 'Apply a person''s displayed decisions to eligible budget waiters and assign their one re-admission wake.
+    Internal: no login is granted it.'
+  owner_module: Budget and limiter
+  words: Apply the displayed, eligible task decisions and assign their one re-admission wake.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/release_budget_waiters.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: release_lease
   kind: function
   purpose: 'Releases a lease: the lease row, and an outbox row so that waiting runs get a hint; called from teardown'
@@ -3898,6 +5180,20 @@ entries:
   words: Knowledge Services' `report_revision` is a verification artifact
   stated_in:
   - ../../SYSTEM-DESIGN.md#ownership
+- name: request_run_stop
+  kind: function
+  purpose: Record a person's first stop of a run at a new scope head; a retry returns its original receipt.
+  owner_module: Run ledger
+  words: Record the first authenticated stop at a new scope head; retries return its original receipt.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/request_run_stop.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: request_subagent
   kind: function
   purpose: Writes the subagent request row; the tick admits it
@@ -3929,6 +5225,21 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: resolve_checkpoint
+  kind: function
+  purpose: Resolve a checkpoint round with a signed page act, fenced by the displayed packet, the run and the current
+    producer head.
+  owner_module: Run ledger
+  words: 14 §5. Signed page resolution, fenced by displayed packet, run and current producer head.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/resolve_checkpoint.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: resolve_latest_of
   kind: function
   purpose: Resolve a moving name for the list read.
@@ -3941,6 +5252,21 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: restore_fork_point
+  kind: function
+  purpose: 'Restore a provider point into a destination session''s thread, same unit or an authorized derived run.
+    Internal: no login is granted it.'
+  owner_module: Points (facet of the provider port)
+  words: 15 §8. Native, same-unit provider restore. Cross-run starts need an authorized derived-run seed.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/restore_fork_point.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: retention table
   kind: other
   purpose: Retention per kind of stored thing; gains a row for the workspace snapshot
@@ -3952,14 +5278,65 @@ entries:
     workspace snapshot.
   stated_in:
   - FINAL-QUESTIONS.md#f3 RQ-F3
-- name: the revision (output revision row)
-  kind: table
-  purpose: Names an output revision's content, of any form and size, by hash
-  owner_module: Output ledger
-  where: TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
-  words: An output revision, of any form and size | The revision | Output ledger
+- name: review_control_preview
+  kind: function
+  purpose: Freeze, for a displayed checkpoint control, the reachable units it affects and the generation it closes.
+  owner_module: Run ledger
+  words: A displayed control freezes the concrete reachable units in this scope and the generation it closes.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
   stated_in:
-  - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#tables
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/review_control_preview.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: review_edit_candidate
+  kind: table
+  purpose: A reviewer's prepared replacement for one revision shown in a checkpoint round, before the resolution
+    commits it.
+  owner_module: Output ledger
+  words: A reviewer's prepared replacement for one revision shown in a checkpoint round, before the resolution commits
+    it.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/review_edit_candidate.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: review_edit_input
+  kind: function
+  purpose: Check and prepare a reviewer's replacement for a revision shown in a checkpoint round.
+  owner_module: Output ledger
+  words: Check and prepare a reviewer's replacement for a revision shown in a checkpoint round.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/review_edit_input.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: review_packet_for
+  kind: function
+  purpose: Reauthorize each access to one immutable checkpoint round and return its checkpoint packet.
+  owner_module: Run ledger
+  words: 14 §5.2. Reauthorize each access to a particular immutable round.
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by: null
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/review_packet_for.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code. Cut
+    in contract 1.6.13 under the retired word "review packet" (the canon writes "checkpoint packet"). Contract rule
+    5 keeps every 1.x function until 2.0.0, which renames it to `checkpoint_packet_for`; nothing new takes the word
+    (owner decision 2026-12-08, MCB-116 Session 4).
+  ruled_by: []
 - name: revision of the definition
   kind: other
   purpose: a draft's revision, written by Authoring
@@ -4001,6 +5378,21 @@ entries:
   - ../../specs/mc/04-launch.md#s8-revoke-principal 04 8
   decided_by: null
   ruled_by: []
+- name: rotate_child_window
+  kind: function
+  purpose: Relay a child's window into a new generation with its source summary; a retry after a lost reply returns
+    the same.
+  owner_module: Subagent broker
+  words: A relayed exchange may be retried after its original reply is lost.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/rotate_child_window.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: route receipt
   kind: other
   purpose: Records a paid route's run, joined to the unit
@@ -4059,6 +5451,20 @@ entries:
   words: configuration.json the effective run configuration and every component hash
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#workspace
+- name: run_control_fence
+  kind: table
+  purpose: One open pause per address prefix of a run; overlapping scopes are fenced independently.
+  owner_module: Command desk
+  words: One open pause per prefix; overlapping scopes remain independently fenced.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/run_control_fence.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: run_head
   kind: table
   purpose: 'One row for each scope of a run: its compare-and-set head and its hint flag'
@@ -4177,6 +5583,62 @@ entries:
     already is
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
+- name: run_memory_enabled
+  kind: function
+  purpose: Read a run's sealed stage-memory switch, for a covered launch, without reading memory.
+  owner_module: Transfer planner
+  words: Return the sealed parent switch for a covered launch without reading memory contents.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/run_memory_enabled.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: run_memory_policy
+  kind: table
+  purpose: Whether stage memory is on for each sealed run; runs sealed before it read as on.
+  owner_module: Transfer planner
+  words: Freeze stage-memory access for each sealed run. Historical seals default to enabled.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/run_memory_policy.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: run_money_account
+  kind: table
+  purpose: The USD allocation carved out for a consuming run from its payer's sponsor account.
+  owner_module: Budget and limiter
+  words: 15 §8. One carved-out USD allocation for a real consuming run.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/run_money_account.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: run_money_price
+  kind: table
+  purpose: The price binding observed when the run was admitted, kept for its late usage.
+  owner_module: Budget and limiter
+  words: 15 §8. The price binding observed during admission stays with late usage.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/run_money_price.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: <run>/outline.md
   kind: other
   purpose: the outline of the run, in the record workspace
@@ -4197,6 +5659,20 @@ entries:
   - ../../specs/mc/05-engine.md#s8 05 8
   decided_by: null
   ruled_by: []
+- name: run_prefix_stop
+  kind: table
+  purpose: A permanent stop fence on a subtree of a run, read by the scheduler and the unit gate.
+  owner_module: Command desk
+  words: A permanent fence on a subtree, visible to the scheduler and the unit gate.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/run_prefix_stop.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: run_projection
   kind: read
   purpose: The run's units, edge outcomes, facts and accepted heads, for the test of A8
@@ -4298,6 +5774,36 @@ entries:
   words: Unit on `sandbox_external_job`
   stated_in:
   - RUNTIME-PROPOSAL.md#walk-graph
+- name: sandbox_handoff
+  kind: table
+  purpose: 'A person''s takeover of a paused unit''s sandbox and its return: the phase, the capability epoch, the
+    hashes before and after, and the returned file added to the session.'
+  owner_module: Sandboxes
+  words: 'A person''s takeover of a paused unit''s sandbox and its return: the phase, the capability epoch, the
+    hashes before and after, and the returned file added to the session.'
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/sandbox_handoff.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: sandbox_transfer
+  kind: function
+  purpose: Move a sandbox takeover through its phases, only for the page session and the exact verified act.
+  owner_module: Sandboxes
+  words: Only the page session and the exact verified act can operate this workspace.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/sandbox_transfer.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: save_revision
   kind: function
   purpose: Writes a draft's revision; one transaction each; runs in the API
@@ -4416,6 +5922,21 @@ entries:
   note: 'Mine: no table name given.'
   stated_in:
   - CONTEXT-PROVISION-PROPOSAL.md#limits
+- name: selected_effect_line
+  kind: function
+  purpose: 'Whether every fork selection from the submitting unit up to the original run chooses this line. Internal:
+    no login is granted it.'
+  owner_module: Fork planner
+  words: Recheck each selection from the submitting unit up to the original run.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/selected_effect_line.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: session ceiling counter row
   kind: other
   purpose: a counter row per run for a declared session ceiling, taken in each scope's admission
@@ -4499,6 +6020,50 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: set_record_grant
+  kind: function
+  purpose: Grant or revoke a reader's live subtree or finished-run archive, by the person who owns or approved the
+    run.
+  owner_module: Session recorder
+  words: The person who owns or approved the source selects an existing principal in the same tenant.
+  where: ../../specs/mc/19-reading-the-record.md#s8
+  stated_in:
+  - ../../specs/mc/19-reading-the-record.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/set_record_grant.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: settle_model_usage
+  kind: function
+  purpose: 'Post the original payer''s usage receipts for closed model calls together with the record''s close.
+    Internal: no login is granted it.'
+  owner_module: Budget and limiter
+  words: 15 §8. The record's close and the original payer's usage receipt commit together.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/settle_model_usage.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: settle_output_candidate
+  kind: function
+  purpose: Attach a registration outcome to a revision, by the active claimant only.
+  owner_module: Output ledger
+  words: 13 §8 / 23 §7. Only the active claimant may attach this outcome to this revision.
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/settle_output_candidate.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: settle_unit_attempt
   kind: function
   purpose: 'An attempt settled: the saved result as references and hashes, not a status; called from settle_attempt'
@@ -4597,6 +6162,49 @@ entries:
     becomes the only discovery path |'
   stated_in:
   - ../../SYSTEM-DESIGN.md#ownership
+- name: sponsor_money_account
+  kind: table
+  purpose: 'A sponsor''s shared, versioned USD policy: ceiling, pinned price and posting watermark.'
+  owner_module: Budget and limiter
+  words: 15 §8. The sponsor's shared, versioned USD policy, including its pinned fixture price.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/sponsor_money_account.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: stage_call
+  kind: table
+  purpose: 'One admitted call attempt of a call stage: the callee run, the parent''s launch decision, the workflow
+    called, the input projection and the allocated slots.'
+  owner_module: Run ledger
+  words: One allocation, authority chain and input projection per admitted call attempt.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/stage_call.sql`, stage-graph
+    campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: stage_request
+  kind: table
+  purpose: A versioned decision request to a person from a unit attempt, and the authenticated person's answer.
+  owner_module: Session recorder
+  words: '13 §5.3 / 14 §5.3: a versioned decision request and the authenticated person''s answer.'
+  where: ../../specs/mc/14-human-review-and-holds.md#s8
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/stage_request.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: stage settlements
   kind: other
   purpose: Stage settlements, written to PostgreSQL
@@ -4627,6 +6235,20 @@ entries:
   note: The source lists stamps among records needing schema; no table name is given.
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#limits
+- name: start_covered_call
+  kind: function
+  purpose: Reserve and start a covered callee run of a current calling attempt under its parent's authority.
+  owner_module: Run ledger
+  words: Reserve a child of one concrete, current calling attempt and activate it under its parent's authority.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/start_covered_call.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: START_HERE.md
   kind: other
   purpose: 'The router: sorted by the question you have. At most 3,500 characters'
@@ -4694,6 +6316,64 @@ entries:
   split_from: ''
   also_written:
   - the recurrence function
+- name: steering_authorized
+  kind: function
+  purpose: 'Whether a principal may steer a run: its submitter or person sponsor, with the operation granted. Internal:
+    no login is granted it.'
+  owner_module: Command desk
+  words: Authority is derived from this run's actual submitter or person sponsor and operation grant.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/steering_authorized.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: steering_file
+  kind: table
+  purpose: An immutable file its uploader grants to one exact command destination.
+  owner_module: Command desk
+  words: Immutable file granted by its uploader to an exact command destination.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/steering_file.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: steering_live
+  kind: function
+  purpose: 'Whether a command destination (unit or child session generation) is live and not stopped. Internal:
+    no login is granted it.'
+  owner_module: Command desk
+  words: Whether a command destination (unit or child session generation) is live and not stopped.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/internal/steering_live.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: store_fork_preview
+  kind: function
+  purpose: Register an authorized, expiring fork preview whose plan is in custody; a retry keeps the original expiry.
+  owner_module: Fork planner
+  words: 15 §5.2. Register an authorized, expiring custody plan. Retries keep the original expiration.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/store_fork_preview.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: the stored, hashed gate definition
   kind: other
   purpose: Knowledge Services' stored gate definition, hashed; Mission Control's gate uses it, with workflow-outcome
@@ -4724,25 +6404,43 @@ entries:
   words: '`…/sub:searcher`, and `…/sub:searcher.2` for the second spawn of the same name'
   stated_in:
   - RUNTIME-PROPOSAL.md#subagents
-- name: subagent conversation rows
+- name: subagent_exchange
   kind: table
-  purpose: One row pair per exchange of a subagent conversation through Mission Control's tool; the caller's tool
-    call waits for its reply rows
+  purpose: 'One exchange of a child conversation: its input, reply kind and reply, delivery and consumption'
   owner_module: Subagent broker
   also_written:
   - conversation
   - subagent conversation rows (a row pair per exchange)
+  - subagent conversation rows
   where: RUNTIME-PROPOSAL.md#subagents
   words: Each exchange is a row pair; the caller's tool returns the reply
   stated_in:
   - RUNTIME-PROPOSAL.md#subagents
   - RUNTIME-PROPOSAL.md#engine-modules
+  - ../../specs/mc/12-kinds-of-stage.md#s8
   joined:
     keys:
     - subagent conversation rows
     - conversation
     why: The Subagent broker's conversation rows; not the conversation between a person and the Mission Control
       agent
+  ruled_by:
+  - FV-D213
+- name: subagent_invocation
+  kind: table
+  purpose: One child verb call of a caller's session, fenced by the caller's session and the verified child subpath,
+    with its digest and original reply.
+  owner_module: Subagent broker
+  words: The caller's session and verified child subpath fence a provider's tool-call ID.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/subagent_invocation.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: subagent request row
   kind: table
   purpose: The row by which a subagent spawn is requested, for the tick to admit
@@ -4759,6 +6457,36 @@ entries:
   split_from: ''
   also_written:
   - subagent request
+- name: subagent_session
+  kind: table
+  purpose: 'One child session''s lifetime in its caller''s stage attempt: its profile, path, thread, state and current
+    exchange.'
+  owner_module: Subagent broker
+  words: One lifetime allocation in the caller's sealed stage attempt. Only work may allocate.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/subagent_session.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: subagent_window
+  kind: table
+  purpose: 'A relay of a child''s window: the new generation''s thread, the source summary and the exchange it was
+    taken from.'
+  owner_module: Subagent broker
+  words: Each child relay pins its own thread, source summary and receiving generation.
+  where: ../../specs/mc/12-kinds-of-stage.md#s8
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/subagent_window.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: submissions
   kind: table
   purpose: unit-scoped rows a unit's activities append
@@ -4767,6 +6495,21 @@ entries:
   words: 'rows scoped to that unit: entries, points, usage, submissions, receipts'
   stated_in:
   - RUNTIME-PROPOSAL.md#rules EX-6
+- name: submit_outcome
+  kind: table
+  purpose: 'The outcome of one submit call of a producer session, by operation id: recorded, refused, cut short
+    or declined, with the revision when recorded.'
+  owner_module: Output ledger
+  words: '13-transfer-and-outputs, section 8: operation scope excludes the submitted output name.'
+  where: ../../specs/mc/13-transfer-and-outputs.md#s8
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s8
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/submit_outcome.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: submit_output
   kind: function
   purpose: 'An output submitted: the revision, its hash, the computed part of its digest, check results 1 to 4,
@@ -5169,6 +6912,34 @@ entries:
   words: Set once, at the session's start, from the unit's token reservation.
   stated_in:
   - CONTEXT-PROVISION-PROPOSAL.md#budget
+- name: update_person_catalog
+  kind: function
+  purpose: 'Offline installer: change an enrolled person''s catalog items and record the change.'
+  owner_module: Principal and Grant
+  words: Offline installation only. The recipient has already enrolled a passkey.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/update_person_catalog.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
+- name: update_person_operations
+  kind: function
+  purpose: 'Offline installer: change an enrolled person''s operations and record the change.'
+  owner_module: Principal and Grant
+  words: Offline installation only. The recipient has already enrolled a passkey.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/update_person_operations.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D214
 - name: usage
   kind: table
   purpose: unit-scoped rows a unit's activities append
@@ -5263,6 +7034,38 @@ entries:
   - FV-D110
   ruled_by:
   - FV-D110
+- name: workflow_person_right
+  kind: function
+  purpose: 'Whether a live person holds a right on a workflow: its owner, or a person given that right.'
+  owner_module: Principal and Grant
+  words: 'Whether a live person holds a right on a workflow: its owner, or a person given that right.'
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/functions/workflow_person_right.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code. The
+    canon already holds this under other words: the operation "grant rights on a workflow", the table "grant row"
+    and the term "rights on a workflow"; 22 names the acts `grant_right` and `revoke_grant` on `grant_row`. The
+    code name is registered as it shipped, to be reconciled to the canon''s words at a later major version (owner
+    decision 2026-12-08, MCB-116 Session 4).'
+  ruled_by: []
+- name: workflow_right
+  kind: table
+  purpose: One right (read, review or steer) a workflow's owner gave a person on that workflow.
+  owner_module: Principal and Grant
+  words: One right (read, review or steer) a workflow's owner gave a person on that workflow.
+  where: ../../specs/mc/22-people-and-grants.md#s8
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/workflow_right.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code. The
+    canon already holds this under other words: the operation "grant rights on a workflow", the table "grant row"
+    and the term "rights on a workflow"; 22 names the acts `grant_right` and `revoke_grant` on `grant_row`. The
+    code name is registered as it shipped, to be reconciled to the canon''s words at a later major version (owner
+    decision 2026-12-08, MCB-116 Session 4).'
+  ruled_by: []
 - name: write_audit_row
   kind: function
   purpose: Every contract function that writes an act calls it, in its own transaction; internal

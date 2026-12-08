@@ -124,17 +124,27 @@
     "verify": ["./dev check", "./dev accept 04-launch"]
   },
   {
-    "name": "Knowledge registration and reviewed export delivery",
+    "name": "Candidate dispatcher",
     "specification": "13-transfer-and-outputs",
     "layer": "adapters",
     "paths": [
       "src/mission_control/adapters/knowledge/candidate_dispatcher.py",
-      "src/mission_control/adapters/knowledge/operations.py",
-      "src/mission_control/adapters/local/export_routes.py",
-      "src/mission_control/adapters/local/publication_lookup.py",
-      "src/mission_control/adapters/local/export_publication.py"
+      "src/mission_control/adapters/knowledge/operations.py"
     ],
-    "purpose": "Register a restricted revision, deliver a signed export under its sealed application or knowledge binding, and reconcile each destination's receipt using its original key.",
+    "purpose": "Register a restricted output revision as a Knowledge Services candidate and admit the signed chosen revision, recovering a lost acknowledgement by the original key.",
+    "tests": ["tests/acceptance/test_13_transfer_and_outputs.py"],
+    "verify": ["./dev check", "./dev accept 13-transfer-and-outputs"]
+  },
+  {
+    "name": "Export publication",
+    "specification": "13-transfer-and-outputs",
+    "layer": "adapters",
+    "paths": [
+      "src/mission_control/adapters/local/export_publication.py",
+      "src/mission_control/adapters/local/export_routes.py",
+      "src/mission_control/adapters/local/publication_lookup.py"
+    ],
+    "purpose": "Deliver a signed export under its sealed application binding and reconcile each destination's receipt using its original key.",
     "tests": ["tests/acceptance/test_13_transfer_and_outputs.py"],
     "verify": ["./dev check", "./dev accept 13-transfer-and-outputs"]
   },
@@ -211,7 +221,8 @@
       "src/mission_control/bootstrap/api_process.py",
       "src/mission_control/bootstrap/serving.py",
       "src/mission_control/bootstrap/process_settings.py",
-      "src/mission_control/bootstrap/vendor_mcp.py"
+      "src/mission_control/bootstrap/vendor_mcp.py",
+      "src/mission_control/bootstrap/vendor_keys.py"
     ],
     "purpose": "The process that holds every surface; with the start-up and serving shared by the four processes, and the settings they read",
     "tests": ["tests/tables/startup/", "tests/acceptance/test_01_architecture.py"],
@@ -784,7 +795,7 @@
       "src/mission_control/domain/engine/scheduler/stagger.py"
     ],
     "purpose": "Expand an admitted collection into keyed scopes, enforce concurrency and stagger, and collect the accepted revisions. Compile a planner's proposed stages against the sealed host before admitting inner work.",
-    "tests": ["tests/tables/scheduler/test_scheduler_table.py", "tests/conformance/deep_agents/test_worker_capacity.py", "tools/dev/graph_map_fixture.py"],
+    "tests": ["tests/tables/scheduler/test_scheduler_table.py", "tests/conformance/deep_agents/test_worker_capacity.py", "tools/fixtures/graph/graph_map_fixture.py"],
     "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_scheduler_table.py tests/conformance/deep_agents/test_worker_capacity.py"]
   },
   {
@@ -824,7 +835,7 @@
       "src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py"
     ],
     "purpose": "Publish an approved workflow configuration, validate a caller against its pinned interface, and settle the parent from the exact callee and attempt. A stopped parent wakes an outstanding callback wait in its callee.",
-    "tests": ["tests/tables/operators/test_covered_settlement.py", "tools/dev/graph_covered_fixture.py"],
+    "tests": ["tests/tables/operators/test_covered_settlement.py", "tools/fixtures/graph/graph_covered_fixture.py"],
     "verify": ["./dev check", "python -m pytest tests/tables/operators/test_covered_settlement.py"]
   },
   {
@@ -839,7 +850,7 @@
       "src/mission_control/application/engine/loop_results.py"
     ],
     "purpose": "Resolve each round's exact carry revisions, select the eligible winner under the sealed loop policy, and bind the requested history or selected result for the next reader.",
-    "tests": ["tests/tables/scheduler/test_loop_controller.py", "tools/dev/graph_loop_fixture.py"],
+    "tests": ["tests/tables/scheduler/test_loop_controller.py", "tools/fixtures/graph/graph_loop_fixture.py"],
     "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_loop_controller.py"]
   },
   {
@@ -853,7 +864,7 @@
       "src/mission_control/domain/engine/review_assessment.py"
     ],
     "purpose": "Freeze a checkpoint's selected revisions at one scheduler position and authorize reads of that round. Validate judge independence and derive the verdict score from findings on the bound subject.",
-    "tests": ["tests/tables/scheduler/test_review_assessment.py", "tools/dev/graph_review_proof.py"],
+    "tests": ["tests/tables/scheduler/test_review_assessment.py", "tools/fixtures/graph/graph_review_proof.py"],
     "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_review_assessment.py"]
   }
 ]

@@ -116,6 +116,11 @@ BIND_FORM = SettingForm(_is_host_and_port, "a host and a port, `<host>:<port>`")
 HTTP_FORM = SettingForm(_is_http_url, "an `http://` or `https://` address")
 PATH_FORM = SettingForm(lambda v: bool(v.strip()), "a path")
 TEXT_FORM = SettingForm(lambda v: bool(v.strip()), "a name")
+# The name, never the value, of the environment variable that holds a vendor's key.
+KEY_VARIABLE_FORM = SettingForm(
+    lambda v: bool(re.fullmatch(r"[A-Z][A-Z0-9_]{0,62}", v)) and not v.startswith("MC_"),
+    "an environment variable's name in upper case, outside the `MC_` prefix",
+)
 
 # Every setting of 01's 7.8 that build step 1 reads, with the object storage settings of 07 that
 # the object storage check reads, and its form.
@@ -135,6 +140,8 @@ FORMS: Mapping[str, SettingForm] = {
         lambda v: v.isascii() and v.isdigit() and bool(v.strip("0")), "a positive integer"
     ),
     "MC_HOLD_DIR": PATH_FORM,
+    "MC_OPENAI_KEY_VARIABLE": KEY_VARIABLE_FORM,
+    "MC_ANTHROPIC_KEY_VARIABLE": KEY_VARIABLE_FORM,
     "MC_API_URL": HTTP_FORM,
     "MC_PAGES_ORIGIN": HTTP_FORM,
     "MC_PAGE_KEY_FILE": PATH_FORM,
@@ -161,6 +168,8 @@ MAY_BE_ABSENT = frozenset(
         "MC_PRODUCTION",
         "MC_SEED_DIR",
         "MC_HOLD_DIR",
+        "MC_OPENAI_KEY_VARIABLE",
+        "MC_ANTHROPIC_KEY_VARIABLE",
         "MC_KNOWLEDGE_BINDING_FILE",
         "MC_EXPORT_BINDINGS_FILE",
         "MC_NOTEBOOK_BINDING_FILE",
@@ -214,6 +223,8 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_EXPORT_BINDINGS_FILE",
         "MC_NOTEBOOK_BINDING_FILE",
         "MC_HOLD_DIR",
+        "MC_OPENAI_KEY_VARIABLE",
+        "MC_ANTHROPIC_KEY_VARIABLE",
         "MC_PROVIDER_TABLE_DIR",
         "MC_PRODUCTION",
         *OBJECT_STORAGE,

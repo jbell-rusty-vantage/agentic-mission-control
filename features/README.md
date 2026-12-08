@@ -90,11 +90,13 @@ with the inputs `--input topic="agent SDKs" --input scope='{"deep": true, "depth
 
 ## A run on a vendor model
 
-Only Deep Agents is built, and its model factory builds two kinds of model body: `kind: scripted`
-(refused by a production installation) and `kind: vendor` with `vendor: openai`. Any other is refused
+Only Deep Agents is built. Its model factory builds `kind: scripted` (refused by a production
+installation) and `kind: vendor` with `vendor: openai` or `vendor: anthropic`; any other is refused
 `MODEL_KIND_NOT_BUILT`. For a vendor run, copy a fixture's seed and give its `<seed>/model/default@1.yaml` the
-body `{kind: vendor, vendor: openai, model: <an OpenAI model name>}`. Set `OPENAI_API_KEY` in the
-shell's environment (never on a command line), then `./dev up --seed <that folder>` and `./dev send` as
+body `{kind: vendor, vendor: openai, model: <an OpenAI model name>}`. The work process reads the key from
+`OPENAI_API_KEY`, or from the variable `MC_OPENAI_KEY_VARIABLE` names (for example
+`SECOND_OPENAI_API_KEY`); the shell's value wins, else `./dev` takes it from the ignored `.env`. Never put
+a key on a command line. Then `./dev up --seed <that folder>` and `./dev send` as
 above. A paid run needs the owner's ceiling, and its transcript beside its receipt (`docs/BUILD.md`,
 "Paid fixture transcripts"):
 `./dev evidence RUN_ID --out DIR --receipt RECEIPT.json --objective "what it proves"`.

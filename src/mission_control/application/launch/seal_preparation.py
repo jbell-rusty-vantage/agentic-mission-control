@@ -160,11 +160,11 @@ async def prepare_seal(
             raise RuntimeError("catalog generation changed between sealed configuration batches")
         generation = batch.generation
         items.update(batch.items)
-    for entry in entries:
-        if entry.exact not in items:
-            raise ConfigDefect("item_missing", entry.exact)
-        if items[entry.exact].hash != entry.hash:
-            raise ConfigDefect("hash", entry.exact)
+    for locked in entries:
+        if locked.exact not in items:
+            raise ConfigDefect("item_missing", locked.exact)
+        if items[locked.exact].hash != locked.hash:
+            raise ConfigDefect("hash", locked.exact)
     stage_hashes: dict[Address, Hash] = {}
     leaves: list[str] = []
     for export in out.graph.exports:

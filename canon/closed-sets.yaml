@@ -507,6 +507,7 @@ entries:
   - content
   - stored
   - content_or_stored
+  - optional_stored
   where: ../../specs/mc/07-record.md#s7-kinds 07 7.3
   words: 'body_close: Literal["none", "content", "stored", "content_or_stored"]'
   stated_in:
@@ -520,6 +521,7 @@ entries:
   - none
   - content
   - stored
+  - optional_stored
   where: ../../specs/mc/07-record.md#s7-kinds 07 7.3
   words: 'body_open: Literal["none", "content", "stored"]'
   stated_in:
@@ -1187,6 +1189,7 @@ entries:
   - harness_profile
   - workflow_profile
   - content_type
+  - rubric
   where: ../../specs/mc/08-agent-configuration.md#s3-adds
   words: The sixteen kinds of versioned catalog items.
   stated_in:
@@ -2305,6 +2308,24 @@ entries:
   - ../../specs/mc/02-code-organization-and-build-protocol.md#s3-adds 02 3.2
   decided_by: null
   ruled_by: []
+- name: dispositions of an addressed command
+  members:
+  - accepted
+  - applied
+  - stopped
+  - stale
+  - revoked
+  - unsupported_target
+  where: ../../specs/mc/15-commands-points-and-fork.md#s7
+  words: How an addressed command stands or ended (`addressed_command.disposition`).
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/addressed_command.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: domain records (AIDB)
   members:
   - catalog
@@ -4880,6 +4901,21 @@ entries:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#orientation
   - ANSWERS.md#decisions FV-D127
   - ANSWERS.md#superseded
+- name: kinds of stage request
+  members:
+  - question
+  - terminal_hold
+  - budget
+  where: ../../specs/mc/14-human-review-and-holds.md#s7
+  words: The kinds of a stage request to a person (`stage_request.request_kind`).
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/stage_request.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: kinds of start
   members:
   - a person's launch
@@ -7956,6 +7992,20 @@ entries:
     calls them the application and Knowledge Services.'
   stated_in:
   - TRANSFER-AND-OUTPUTS-PROPOSAL.md#publication
+- name: purposes of a record reader grant
+  members:
+  - live
+  - archive
+  where: ../../specs/mc/19-reading-the-record.md#s7
+  words: 'What a record reader grant is for: reading the live run, or the finished run''s archive (`record_reader_grant.purpose`).'
+  stated_in:
+  - ../../specs/mc/19-reading-the-record.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/record_reader_grant.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: push channels
   members:
   - a socket
@@ -8826,6 +8876,19 @@ entries:
     task |'
   stated_in:
   - TRANSFER-AND-OUTPUTS-PROPOSAL.md#measures
+- name: 'refusal codes: 03-manifest-and-compiler'
+  members:
+  - CONTENT_TYPE_INVALID
+  where: ../../specs/mc/03-manifest-and-compiler.md#s3-adds
+  words: The output content type or profile is incompatible.
+  stated_in:
+  - ../../specs/mc/03-manifest-and-compiler.md#s3-adds
+  decided_by:
+  - FV-D202
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D202
 - name: 'refusal codes: 05-engine'
   members:
   - JOIN_UNREACHABLE
@@ -8835,6 +8898,63 @@ entries:
   - ../../specs/mc/05-engine.md#s7-check 05 7.12
   decided_by: null
   ruled_by: []
+- name: 'refusal codes: 11-context-provision'
+  members:
+  - INLINE_OVER_BUDGET
+  where: ../../specs/mc/11-context-provision.md#s7
+  words: Inline promises must fit the input budget.
+  stated_in:
+  - ../../specs/mc/11-context-provision.md#s7
+  decided_by:
+  - FV-D211
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D211
+- name: 'refusal codes: 12-kinds-of-stage'
+  members:
+  - CALL_INTERFACE_INVALID
+  - EFFECT_RESULT_INVALID
+  - OPERATOR_INVALID
+  where: ../../specs/mc/12-kinds-of-stage.md#s7
+  words: A covered call must match the admitted workflow interface; an effect stage must not promise an output its
+    target cannot produce; an operator declaration must fit its pinned catalog contract.
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: 'refusal codes: 13-transfer-and-outputs'
+  members:
+  - EXPORT_INVALID
+  - HANDOFF_INVALID
+  where: ../../specs/mc/13-transfer-and-outputs.md#s7
+  words: An export must identify one declared root output with a compatible contract; a transfer writer must cover
+    the receiver's declared sources.
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: 'refusal codes: 14-human-review-and-holds'
+  members:
+  - JUDGE_INVALID
+  where: ../../specs/mc/14-human-review-and-holds.md#s7
+  words: A judge requires a pinned rubric, independently bound evidence and an independent model.
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: 'refusal codes: Agent configuration'
   members:
   - ITEM_INVALID
@@ -9102,6 +9222,23 @@ entries:
   stated_in:
   - TRANSFER-AND-OUTPUTS-PROPOSAL.md#who-writes
   - TRANSFER-AND-OUTPUTS-PROPOSAL.md#placement
+- name: reply kinds of a subagent exchange
+  members:
+  - report
+  - question
+  - interrupted
+  - closed
+  - fault
+  where: ../../specs/mc/12-kinds-of-stage.md#s7
+  words: The kinds of a child's reply to an exchange (`subagent_exchange.reply_kind`).
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/subagent_exchange.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: request types
   members:
   - name: decide
@@ -10162,6 +10299,24 @@ entries:
   words: 'every start that arrives from outside with a credential: a webhook, a trigger, a remote request'
   stated_in:
   - PEOPLE-AND-GRANTS-PROPOSAL.md#door
+- name: states of a budget waiter
+  members:
+  - parked
+  - released
+  - consumed
+  - stopped
+  - expired
+  - replaced
+  where: ../../specs/mc/15-commands-points-and-fork.md#s7
+  words: Where a budget waiter stands (`budget_waiter.state`).
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/budget_waiter.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: states of a directive table row
   members:
   - enforced
@@ -10182,6 +10337,53 @@ entries:
     - states of a directive table row
     - enforcement status of a directive
     why: 'FV-D135 section 7.1: enforced, unenforced, waived with an id. The C-7 entry names the first two.'
+- name: states of an export delivery
+  members:
+  - pending
+  - reconciling
+  - delivered
+  - refused
+  where: ../../specs/mc/13-transfer-and-outputs.md#s7
+  words: Where an export delivery stands (`export_delivery.state`).
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/export_delivery.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: states of an operator result
+  members:
+  - claimed
+  - committed
+  - refused
+  where: ../../specs/mc/12-kinds-of-stage.md#s7
+  words: Where an operator result stands (`operator_result.state`).
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/operator_result.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: states of an output candidate
+  members:
+  - pending
+  - registered
+  - refused
+  - reconciling
+  where: ../../specs/mc/13-transfer-and-outputs.md#s7
+  words: Where an output revision's registration at a target stands (`output_candidate.state`).
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s7
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/output_candidate.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: step gate parts
   members:
   - the canon check

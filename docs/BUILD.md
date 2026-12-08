@@ -90,9 +90,14 @@ a model or reasoning level for a session, follow that choice. For live Mission C
 | Small proof or part of a workflow | Up to a few dollars, as the issue's budget says. |
 | Later, a full stage-graph workflow variation | Budget $15-$20 per complete variation run, with a $20 ceiling. |
 
-The model factory builds one vendor today, OpenAI (`kind: vendor`, `vendor: openai`), with the
-owner's `OPENAI_API_KEY` in the work process's environment; an Anthropic model body is refused
-`MODEL_KIND_NOT_BUILT` until an issue builds it. How to seed a vendor run:
+The model factory builds two vendors, OpenAI (`kind: vendor`, `vendor: openai`) and Anthropic
+(`vendor: anthropic`). The work process reads each key from the variable that
+`MC_OPENAI_KEY_VARIABLE` / `MC_ANTHROPIC_KEY_VARIABLE` names, by default `OPENAI_API_KEY` and
+`ANTHROPIC_API_KEY`; set the selector to `SECOND_OPENAI_API_KEY` to bill the second OpenAI
+project. A selected variable that is empty refuses the start rather than falling back to another
+key, and only the variable's name is logged. Locally, `./dev up` and `./dev restart work` take the
+selected variables from the ignored `.env` when the shell lacks them:
+`./dev restart work --set MC_OPENAI_KEY_VARIABLE=SECOND_OPENAI_API_KEY`. How to seed a vendor run:
 [the feature maps](../features/README.md), "A run on a vendor model". Workflow subagents may use the
 same model or a slightly less capable one suited to their role. Include their calls in the run's
 budget.
@@ -206,12 +211,16 @@ decide whether the work is complete.
    the time.
 4. Before a paid or remote call, run the readiness probe.
 
-## Run the unit tests and type checks
+## Run the unit tests and type checks before you commit
 
-Run `./dev check` in the configured clone for the unit tables, repository checks, enforcers and their
-planted violations. `./dev check types` runs the strict mypy enforcer on its own. Both commands
-return zero on success. For integration evidence, use the feature maps' runners or
-`./dev disposable` ([features/README.md](../features/README.md)).
+Before a commit, test the change offline with `./dev check` in the configured clone: the unit
+tables, repository checks, the enforcers of `tools/quality/` and their planted violations. It needs
+no stack and no network, and the `pre-commit` hook runs it on the staged tree (unstaged edits are
+set aside while it runs, so stage everything the change needs). `./dev check types` runs the strict
+mypy enforcer on its own. Both return zero on success. What runs against the stack instead:
+`./dev accept <key>` walks a specification's acceptance file on the running local stack
+(`./dev up`), and the feature maps' runners or `./dev disposable` give integration evidence
+([features/README.md](../features/README.md)).
 
 ## When a session stops
 

@@ -18,10 +18,10 @@ From the checkout root in PowerShell, run the two arms. Ports 18941 and 18942 mu
 
 ```powershell
 $env:DEV_SPECS_DIR = 'D:/dev/BellLabs/.worktrees/MCB-23-record/interviews/specs'
-$env:PYTHONPATH = "$((Get-Location).Path);$((Resolve-Path tools/dev).Path)"
+$env:PYTHONPATH = (Get-Location).Path
 $proof = Join-Path $env:TEMP 'mc-receipt-runs'
-& ./.venv/Scripts/python.exe tools/dev/graph_effect_receipt.py --out $proof --arm confirmed
-& ./.venv/Scripts/python.exe tools/dev/graph_effect_receipt.py --out $proof --arm inconclusive
+& ./.venv/Scripts/python.exe tools/fixtures/graph/graph_effect_receipt.py --out $proof --arm confirmed
+& ./.venv/Scripts/python.exe tools/fixtures/graph/graph_effect_receipt.py --out $proof --arm inconclusive
 ```
 
 Each run directory contains the checked manifest and lock, the launch plan, the receiver observation and the target's SQLite record. In the confirmed arm, one POST commits, its reply is lost, a GET recovers the observation under the original key and the receiver calls `open_reference`. In the inconclusive arm, the effect waits for reconciliation and the receiver stays at attempt zero. To independently reopen a retained run, pass `--out $proof --verify <timestamp/arm directory>` to the same driver.
@@ -50,7 +50,7 @@ Use bearer credentials scoped to the installation. Give each logical act an `MC-
 4. POST `/v1/acts/start` with `run_id`. The installed scheduler and work process now own execution. Poll `/v1/reads/show_run` and page `/v1/reads/list_units`. A hold needs its named action or reconciliation. Starting another run gives it a different identity.
 5. Read `read_output_revision` for the producing address, attempt, output and revision. Use `read_output_body` under the reader's grant, advancing `offset` to each returned `next_offset`. Verify the revision ID and hash of the concatenated bytes. Use `list_entries` and `open` for the receiver's observed use. For publication, obtain the destination's own receipt.
 
-The author, person and reader calls used by the receipt fixture are in [graph_effect_receipt.py](../tools/dev/graph_effect_receipt.py). The console path for a manifest on an already provisioned installation is `.\dev.ps1 send <manifest> --inputs-file <inputs.json>`, followed by `.\dev.ps1 watch <run-id>` and `.\dev.ps1 evidence <run-id>`. Caller profile selection and installation details are in the [feature guide](../features/README.md).
+The author, person and reader calls used by the receipt fixture are in [graph_effect_receipt.py](../tools/fixtures/graph/graph_effect_receipt.py). The console path for a manifest on an already provisioned installation is `.\dev.ps1 send <manifest> --inputs-file <inputs.json>`, followed by `.\dev.ps1 watch <run-id>` and `.\dev.ps1 evidence <run-id>`. Caller profile selection and installation details are in the [feature guide](../features/README.md).
 
 ## Run hosted models inside Deep Agents
 

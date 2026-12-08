@@ -66,6 +66,7 @@ from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
 from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
+from mission_control.bootstrap.vendor_keys import vendor_key
 from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.engine.unit_wire import UnitRef
@@ -88,11 +89,20 @@ async def serve(settings: ProcessSettings) -> int:
         scripted_model_check,
     )
 
+    openai = vendor_key("openai", settings, os.environ)
+    anthropic = vendor_key("anthropic", settings, os.environ)
+    logging.getLogger("mission_control.work").info(
+        "vendor keys: %s",
+        ", ".join(f"{k.vendor} from {k.variable} ({'set' if k.value else 'absent'})"
+                  for k in (openai, anthropic)),
+    )  # fmt: skip
     configure(
         ModelSettings(
-            anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY"),
-            openai_api_key=os.environ.get("OPENAI_API_KEY"),
+            anthropic_api_key=anthropic.value,
+            openai_api_key=openai.value,
             hold_dir=settings.values.get("MC_HOLD_DIR"),
+            openai_key_variable=openai.variable,
+            anthropic_key_variable=anthropic.variable,
         )
     )
 

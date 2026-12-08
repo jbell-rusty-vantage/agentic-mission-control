@@ -458,6 +458,25 @@ entries:
   stated_in:
   - KNOWLEDGE-SERVICES-PROPOSAL.md#catalog
   split_from: apply
+- name: apply_request_answer
+  fields:
+  - choice
+  - request_ref
+  - version
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/14-human-review-and-holds.md#s12
+  words: Answer a versioned stage decision addressed to the signed-in person.
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api, cli,
+    mcp, page.
+  ruled_by:
+  - FV-D213
 - name: approve
   fields:
   - approval_id
@@ -673,6 +692,25 @@ entries:
   words: '`authorize(principal, op, resource) -> Allow \| StepUp \| Deny`'
   stated_in:
   - ../../SYSTEM-DESIGN.md#modules
+- name: begin_takeover
+  fields:
+  - expected_epoch
+  - pause_ref
+  - sandbox
+  - target
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Acquire the paused workspace and fence its previous capability.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are page.
+  ruled_by:
+  - FV-D213
 - name: binding.apply
   fields: null
   callable_by: null
@@ -850,6 +888,27 @@ entries:
       add or move a checkpoint; reorder stages) and the transfer proposal''s list of what a person can change on
       it are one act: an edit of the one workflow manifest the launch plan shows, by a person or the agent, checked
       as it is made. FV-D113 makes each such change a recorded revision of a draft'
+- name: change_workflow_right
+  fields:
+  - enabled
+  - person
+  - right
+  - workflow_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/22-people-and-grants.md#s12
+  words: Change one person's review, read or steer right on the displayed workflow.
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s12
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are page. The
+    canon already holds this under other words: the operation "grant rights on a workflow", the table "grant row"
+    and the term "rights on a workflow"; 22 names the acts `grant_right` and `revoke_grant` on `grant_row`. The
+    code name is registered as it shipped, to be reconciled to the canon''s words at a later major version (owner
+    decision 2026-12-08, MCB-116 Session 4).'
+  ruled_by: []
 - name: changes
   fields:
   - stamp
@@ -942,6 +1001,31 @@ entries:
   - RUNTIME-PROPOSAL.md#unit
   - RUNTIME-PROPOSAL.md#writes
   kind: activity of the agent unit workflow
+- name: choose_line
+  fields:
+  - destination
+  - expected_generation
+  - group
+  callable_by:
+  - person
+  person_only: true
+  where: RUNTIME-PROPOSAL.md#chosen-line
+  words: Moving it is a person's act, a command at the workflow's address
+  note: The command that moves the chosen line; no name is given.
+  stated_in:
+  - RUNTIME-PROPOSAL.md#chosen-line
+  - ../../features/mc/mc.output-delivery.md#decided FV-D62
+  - ANSWERS.md#decisions FV-D62
+  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#person
+  - ../../specs/mc/15-commands-points-and-fork.md#s7
+  split_from: ''
+  also_written:
+  - choose the line
+  - mark the chosen line
+  decided_by:
+  - FV-D62
+  ruled_by:
+  - FV-D213
 - name: chunk
   fields: null
   callable_by: null
@@ -1159,6 +1243,29 @@ entries:
   words: checked against the stored head at every decision by compare-and-set
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#state
+- name: compare_lines
+  fields:
+  - judge_run
+  - left
+  - left_revision
+  - right
+  - right_revision
+  - snapshot_ref
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Freeze or reopen two authorized lines at their accounting and output cutoffs.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, cli,
+    mcp.
+  ruled_by:
+  - FV-D213
 - name: compare two branches
   fields:
   - two branches
@@ -1253,6 +1360,25 @@ entries:
   stated_in:
   - STAGE-GRAPH-PROPOSAL.md#deterministic
   - RUNTIME-PROPOSAL.md#build
+- name: configure_run_budget_policy
+  fields:
+  - expected_version
+  - maximum_usd
+  - price_ref
+  - usd_per_token
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Set the signed-in sponsor's USD ceiling and price policy.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are page.
+  ruled_by:
+  - FV-D213
 - name: confirm a preference
   fields: null
   callable_by: a person
@@ -1893,6 +2019,24 @@ entries:
     why: 'FV-D29''s action, written ''edit'' in the events proposal''s autonomy table (on a rejection held for a
       person) and ''a person''s own edit at a checkpoint'' in the transfer proposal (TO-22). Each: the person''s
       change becomes a new revision under their name'
+- name: edit_output
+  fields:
+  - data_base64
+  - displayed_revision
+  - request_ref
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/13-transfer-and-outputs.md#s12
+  words: Confirm the reviewed replacement of one exact file or text output.
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api.
+  ruled_by:
+  - FV-D213
 - name: emit a declared signal
   fields:
   - the declared name
@@ -2068,6 +2212,25 @@ entries:
   words: '`settle_usage`, `extend`, `grant_lease` (inside admission), `release_lease`'
   stated_in:
   - RUNTIME-PROPOSAL.md#engine-modules
+- name: extend_container_limit
+  fields:
+  - address
+  - limit
+  - position
+  - run_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/12-kinds-of-stage.md#s12
+  words: Increase a held map or loop limit at the displayed run position.
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api.
+  ruled_by:
+  - FV-D213
 - name: extract
   fields: null
   callable_by: null
@@ -2319,6 +2482,25 @@ entries:
     why: '''fork at a point'' is the Stage Graph''s seven-points wording of the fork command (from a point, FV-D54).
       ''A fork that widens is person-only'' (answers, RQ part B; PG 2.1 ''a fork that changes a model, a provider
       or an instruction'') is a rule on the same command, not another operation'
+- name: fork_at_point
+  fields:
+  - destinations
+  - plan_hash
+  - plan_ref
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Start the approved destinations of the displayed fork as one reserved group.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by: null
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are page. The
+    canon already holds this act as the operation "fork" (also written "fork at a point"), and 15 names it `start_fork`;
+    the code name is registered as it shipped, to be reconciled to the canon's words at a later major version (owner
+    decision 2026-12-08, MCB-116 Session 4).
+  ruled_by: []
 - name: get
   fields: null
   callable_by: null
@@ -2565,6 +2747,23 @@ entries:
   - inspect (a mission's state at a recorded point)
   ruled_by:
   - FV-D8
+- name: inspect_takeover
+  fields:
+  - sandbox
+  - target
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Read the capability epoch and transfer receipt of one authorized workspace.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, page.
+  ruled_by:
+  - FV-D213
 - name: interrupt
   fields: null
   callable_by: a person; on API, MCP, CLI and web
@@ -3023,26 +3222,6 @@ entries:
   note: mark_command_applied in section 7.
   stated_in:
   - RUNTIME-PROPOSAL.md#engine-modules
-- name: mark the chosen line
-  fields:
-  - the workflow's address
-  - the fork point
-  - the run whose line is chosen
-  callable_by: a person
-  person_only: true
-  where: RUNTIME-PROPOSAL.md#chosen-line
-  words: Moving it is a person's act, a command at the workflow's address
-  note: The command that moves the chosen line; no name is given.
-  stated_in:
-  - RUNTIME-PROPOSAL.md#chosen-line
-  - ../../features/mc/mc.output-delivery.md#decided FV-D62
-  - ANSWERS.md#decisions FV-D62
-  - TRANSFER-AND-OUTPUTS-PROPOSAL.md#person
-  split_from: ''
-  also_written:
-  - choose the line
-  decided_by:
-  - FV-D62
 - name: materialize
   fields:
   - 'cfg: SealedAgentConfig'
@@ -3727,6 +3906,25 @@ entries:
   note: 'The AI Engineer API route. W-15: callable_by removed, the source does not state it.'
   stated_in:
   - ../../DIMENSIONS.md#columns
+- name: prepare_fork
+  fields:
+  - source
+  - variants
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Freeze a continuation plan at an exact visible checkpoint and prepare its variants.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api, cli,
+    mcp.
+  ruled_by:
+  - FV-D213
 - name: prepare_session
   fields: UnitStart
   callable_by: AgentUnitWorkflow
@@ -4073,6 +4271,25 @@ entries:
   words: Publish one entry of a run result to one target, once
   stated_in:
   - TRANSFER-AND-OUTPUTS-PROPOSAL.md#modules
+- name: publish_workflow
+  fields:
+  - configuration_hash
+  - ref
+  - run_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/12-kinds-of-stage.md#s12
+  words: Publish an approved workflow configuration and its typed interface at an immutable catalog version.
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s12
+  decided_by: null
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api. The
+    canon already holds this act as the operation "publish (a workflow)", whose code spelling `publish` it shares
+    with "publish (an export)"; the code name is registered as it shipped, to be reconciled to the canon's words
+    at a later major version (owner decision 2026-12-08, MCB-116 Session 4).
+  ruled_by: []
 - name: Put
   fields:
   - a notice
@@ -4272,6 +4489,26 @@ entries:
   stated_in:
   - DIRECTIVES.md#register SD-16
   split_from: read
+- name: read_command
+  fields:
+  - id
+  - run_id
+  - sender
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Read the receipt for one addressed command.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, cli,
+    mcp, page.
+  ruled_by:
+  - FV-D213
 - name: read finished record (analysis)
   fields:
   - grant
@@ -4283,6 +4520,128 @@ entries:
   words: Analysis reads finished records as a declared source, under a grant, and each read is recorded
   stated_in:
   - DIRECTIVES.md#register SD-54
+- name: read_money_account
+  fields:
+  - after
+  - run_id
+  - through
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Read the run allocation, displayed budget tasks, sealed price and priced usage.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, page.
+  ruled_by:
+  - FV-D213
+- name: read_output_body
+  fields:
+  - address
+  - attempt
+  - limit
+  - offset
+  - output
+  - revision
+  - run_id
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/13-transfer-and-outputs.md#s12
+  words: Open up to 65,536 exact bytes of an authorized output revision.
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, cli,
+    mcp.
+  ruled_by:
+  - FV-D213
+- name: read_output_revision
+  fields:
+  - address
+  - attempt
+  - output
+  - revision
+  - run_id
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/13-transfer-and-outputs.md#s12
+  words: Read the custody, checks and decision position of one exact output revision.
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, cli,
+    mcp.
+  ruled_by:
+  - FV-D213
+- name: read_run_feed
+  fields:
+  - cursor
+  - limit
+  - prefix
+  - run_id
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/18-streaming.md#s12
+  words: Read a scoped snapshot or resume ordered changes from its cursor.
+  stated_in:
+  - ../../specs/mc/18-streaming.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, cli,
+    mcp, socketio.
+  ruled_by:
+  - FV-D213
+- name: read_stage_hold
+  fields:
+  - address
+  - attempt
+  - run_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/14-human-review-and-holds.md#s12
+  words: Read the versioned terminal hold assigned to the signed-in reviewer.
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, cli,
+    mcp.
+  ruled_by:
+  - FV-D213
+- name: read_task_round
+  fields:
+  - address
+  - round
+  - run_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/14-human-review-and-holds.md#s12
+  words: Read the exact revisions frozen in a checkpoint round available to this reviewer.
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api.
+  ruled_by:
+  - FV-D213
 - name: read the inbox
   fields: null
   callable_by:
@@ -4474,6 +4833,26 @@ entries:
       is the transfer sequence's 'register as a candidate (readable only by this run's judges)'; KS-29 and KS-37
       keep it a candidate bound to its unit until its output is accepted. It is Knowledge Services' Ingress `report`
       operation, whose cluster also holds Evaluate's `report` and so is not joined
+- name: register_context_file
+  fields:
+  - data_base64
+  - ref
+  - target
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Attach immutable file bytes to one addressed generation.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api, cli,
+    mcp, page.
+  ruled_by:
+  - FV-D213
 - name: reject
   fields: null
   callable_by: Steerer (and Owner)
@@ -4701,6 +5080,25 @@ entries:
   - RUNTIME-PROPOSAL.md#engine-modules
   split_from: request
   dispute: D-7
+- name: request_act
+  fields:
+  - fields
+  - operation
+  callable_by:
+  - agent
+  - person
+  person_only: false
+  where: ../../specs/mc/22-people-and-grants.md#s12
+  words: Prepare an exact operation for the represented person to inspect and confirm.
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s12
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api, cli,
+    mcp, page.
+  ruled_by:
+  - FV-D214
 - name: request tool
   fields:
   - request type (and its fields)
@@ -4804,6 +5202,30 @@ entries:
   stated_in:
   - ../../features/mc/mc.human-review.md#design
   split_from: resolve
+- name: resolve_review
+  fields:
+  - action
+  - decision_id
+  - kind
+  - packet_hash
+  - payload
+  - purpose
+  - result_hash
+  - round
+  - task
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/14-human-review-and-holds.md#s12
+  words: Resolve the displayed checkpoint round using an action signed on the person page.
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are page.
+  ruled_by:
+  - FV-D213
 - name: resolve_sources
   fields: null
   callable_by: the run workflow, before the admitting tick
@@ -5023,6 +5445,27 @@ entries:
   words: you return a delivered report in the product, with a reason
   stated_in:
   - FINAL-QUESTIONS.md#k1 RQ-K1
+- name: return_takeover
+  fields:
+  - digest
+  - expected_epoch
+  - filename
+  - handoff
+  - sandbox
+  - target
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Return the selected file and resume its matching workspace pause.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are page.
+  ruled_by:
+  - FV-D213
 - name: review (Knowledge Services, person only)
   fields: null
   callable_by: A person holding the reviewer grant for that domain's knowledge service profile; carried by Mission
@@ -5610,6 +6053,26 @@ entries:
   words: A person may set a shorter time per data class
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#retention
+- name: set_record_grant
+  fields:
+  - enabled
+  - prefix
+  - purpose
+  - reader
+  - run_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/19-reading-the-record.md#s12
+  words: Grant or revoke a reader's live subtree or finished-run archive.
+  stated_in:
+  - ../../specs/mc/19-reading-the-record.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api, cli.
+  ruled_by:
+  - FV-D213
 - name: Set the trigger and the offload size
   fields:
   - trigger
@@ -5638,6 +6101,22 @@ entries:
   words: 'Owner | Everything on the workflow: share it, grant rights, approve, widen, publish, delete'
   stated_in:
   - PEOPLE-AND-GRANTS-PROPOSAL.md#people
+- name: show_act
+  fields:
+  - id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/22-people-and-grants.md#s12
+  words: Read the signed-in person's pending action and its original result.
+  stated_in:
+  - ../../specs/mc/22-people-and-grants.md#s12
+  decided_by:
+  - FV-D214
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `read`; its surfaces are api, page.
+  ruled_by:
+  - FV-D214
 - name: show_approval
   fields:
   - approval_id
@@ -6230,6 +6709,22 @@ entries:
   stated_in:
   - ../../features/mc/mc.sandbox-environment.md#decided FV-D43
   - ../../features/mc/mc.sandbox-environment.md#decided FV-D40
+- name: stop_run
+  fields:
+  - run_id
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: Request a durable stop of an active run and its outstanding work.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  decided_by:
+  - FV-D213
+  note: Registered from Mission Control's code (`.generated/registry.json`, stage-graph campaign checkpoint e7af675b),
+    where the name is declared; the meaning is read from the code. Its mode is `act`; its surfaces are api.
+  ruled_by:
+  - FV-D213
 - name: store by hash, register revision
   fields:
   - bytes

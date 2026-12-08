@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:80b5ca61540552cf455873908c8af9508d0cc20d2aea04f0bd13a06fba4173cf",
+  "contract_hash": "sha256:536d0381bc0aae15055baa6d6f0052bd139e99c2a275354efd579f1583545d20",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -67,6 +67,58 @@
       },
       "position": {
         "type": "integer"
+      },
+      "publications": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "type": "boolean"
+            },
+            "export": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "key": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "terminal_position": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "export",
+            "target",
+            "state",
+            "revision_id",
+            "hash",
+            "terminal_position",
+            "changed",
+            "key"
+          ],
+          "type": "object"
+        },
+        "type": "array"
       },
       "result": {
         "anyOf": [

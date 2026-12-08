@@ -1431,8 +1431,63 @@
               },
               "publish": {
                 "items": {
+                  "additionalProperties": false,
+                  "oneOf": [
+                    {
+                      "not": {
+                        "required": [
+                          "claims"
+                        ]
+                      },
+                      "properties": {
+                        "to": {
+                          "const": "application"
+                        }
+                      },
+                      "required": [
+                        "as"
+                      ]
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "as"
+                        ]
+                      },
+                      "properties": {
+                        "to": {
+                          "const": "knowledge"
+                        }
+                      },
+                      "required": [
+                        "claims"
+                      ]
+                    }
+                  ],
+                  "properties": {
+                    "as": {
+                      "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]*$",
+                      "type": "string"
+                    },
+                    "claims": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "enum": [
+                        "application",
+                        "knowledge"
+                      ]
+                    },
+                    "when": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "to"
+                  ],
                   "type": "object"
                 },
+                "maxItems": 16,
                 "minItems": 1,
                 "type": "array"
               },

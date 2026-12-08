@@ -119,26 +119,36 @@ reason = "The owner-side research fixture reopens the run-bound sealed configura
 specification = "08-agent-configuration section 18.3 and the coordinator catalog mission"
 
 [[allowed]]
-path = "tools/dev/graph_covered_replay.py"
+path = "tools/fixtures/graph/graph_covered_replay.py"
 reason = "The disposable caller fixture replays the original covered-start wrapper as the unit login and checks the single allocation, decision and release in read-only snapshots."
 specification = "12-kinds-of-stage section 9.7"
 
 [[allowed]]
-path = "tools/dev/graph_covered_terminal_replay.py"
+path = "tools/fixtures/graph/graph_covered_terminal_replay.py"
 reason = "The covered-call recovery fixture repeats the terminal projection under the unit login and compares the original allocation before and after delivery."
 specification = "12-kinds-of-stage section 9.7"
 
 [[allowed]]
-path = "tools/dev/graph_loop_evidence.py"
+path = "tools/fixtures/graph/graph_loop_evidence.py"
 reason = "The disposable loop fixture compares sealed iteration plans, session origins, carry, selection and independently reopened output receipts."
 specification = "12-kinds-of-stage section 9.3 and 14-human-review-and-holds"
 
 [[allowed]]
-path = "tools/dev/graph_stagger_witness.py"
+path = "tools/fixtures/graph/graph_stagger_witness.py"
 reason = "The stagger fixture compares recorded admission and model-call events with deadline and fallback decisions for its named run."
 specification = "12-kinds-of-stage section 9.4"
 
 [[allowed]]
-path = "tools/dev/graph_wide_witness.py"
+path = "tools/fixtures/graph/graph_wide_witness.py"
 reason = "The wide fixture reads a consistent snapshot of all 2,046 member intervals and counts each recovered attempt and output across the interrupted scheduler tick."
+specification = "12-kinds-of-stage section 9.4"
+
+[[allowed]]
+path = "tools/fixtures/graph/graph_effect_receipt.py"
+reason = "The effect-receipt fixture's keyed local target keeps its operations, calls and lost replies in its own SQLite file; none of it is Mission Control's database."
+specification = "13-transfer-and-outputs, the effect-receipt fixture"
+
+[[allowed]]
+path = "tools/fixtures/graph/graph_wide_leaf_reader.py"
+reason = "The wide-map leaf reader takes a read-only repeatable-read snapshot of the accepted member addresses of its own run to pace the fixture's reader."
 specification = "12-kinds-of-stage section 9.4"

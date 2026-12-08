@@ -2503,53 +2503,72 @@ entries:
   - FV-D134
 - name: subagent (by the verbs)
   states:
-  - running
-  - waiting on its caller
-  - waiting on a person
-  - finished
-  - closed
+  - name: requested
+    meaning: subagent_spawn was accepted; only the tick starts a child of the tool path
+    where: ../../specs/mc/09-subagents.md#s7-states
+  - name: running
+    meaning: the child works on its pending exchange
+    where: ../../specs/mc/09-subagents.md#s7-states
+  - name: waiting_caller
+    meaning: 'waiting on its caller: it asked back with subagent_ask_back and ended its turn'
+    where: ../../specs/mc/09-subagents.md#s7-states
+  - name: waiting_person
+    meaning: 'waiting on a person: it opened a request to a person'
+    where: ../../specs/mc/09-subagents.md#s7-states
+  - name: finished
+    meaning: its turn ended with a report, an interruption or a fault (the reply's kind says which)
+    where: ../../specs/mc/09-subagents.md#s7-states
+  - name: closed
+    meaning: closed by its caller, or by the engine when the caller's unit or the run ends
+    where: ../../specs/mc/09-subagents.md#s7-states
   transitions:
   - from: null
-    to: running
-    trigger: spawn
+    to: requested
+    trigger: subagent_spawn is accepted
     guard: null
-    by: the calling agent
-    event: subagent start
-  - from: running
-    to: waiting on its caller
-    trigger: ask back
-    guard: null
-    by: the subagent
+    by: the caller
     event: null
-  - from: running
-    to: waiting on a person
-    trigger: the subagent opens a question or an approval for a person
-    guard: null
-    by: the subagent
-    event: one line to the caller that it is waiting on a person
-  - from: running
+  - from: requested
     to: running
-    trigger: send or interrupt
+    trigger: it starts work on the pending exchange
     guard: null
-    by: the calling agent
+    by: the tick
+    event: null
+  - from: waiting_caller
+    to: running
+    trigger: the caller's send exchange; it starts work on it
+    guard: null
+    by: the tick
+    event: null
+  - from: finished
+    to: running
+    trigger: a new exchange (resume, context intact); it starts work on it
+    guard: null
+    by: the tick
     event: null
   - from: running
     to: finished
-    trigger: it reports
+    trigger: its turn ends with a report, or it was interrupted, or its work faulted
     guard: null
-    by: the subagent
-    event: subagent finish
-  - from: finished
-    to: running
-    trigger: resume (context intact)
-    guard: null
-    by: the calling agent
+    by: the child
     event: null
-  - from: finished
-    to: closed
-    trigger: close (releases its sandbox)
+  - from: running
+    to: waiting_caller
+    trigger: subagent_ask_back
     guard: null
-    by: the calling agent
+    by: the child
+    event: null
+  - from: running
+    to: waiting_person
+    trigger: it opens a request to a person
+    guard: null
+    by: the child
+    event: null
+  - from: any but closed
+    to: closed
+    trigger: subagent_close; a running child is stopped first
+    guard: null
+    by: the caller, or the engine when the caller's unit or the run ends
     event: null
   decided_by:
   - FV-D67
@@ -2565,6 +2584,10 @@ entries:
   extractors_reading: true
   stated_in:
   - ANSWERS.md#decisions FV-D67
+  - ../../specs/mc/09-subagents.md#s3-canon
+  - ../../specs/mc/09-subagents.md#s7-states
+  ruled_by:
+  - FV-D208
 - name: takeover
   states:
   - agent in control

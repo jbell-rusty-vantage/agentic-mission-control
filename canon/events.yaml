@@ -453,6 +453,29 @@ entries:
     - compaction record
     why: FV-D79's 'each compaction is recorded' is the compaction entry; FV-D134 also bars calling new stored things
       records
+- name: container.limit_extended
+  fields:
+  - run_id
+  - address
+  - scope
+  - target
+  - observed
+  - previous
+  - limit
+  - person
+  - source
+  written_by: extend_container_limit
+  person_only: false
+  decided_by:
+  - FV-D213
+  where: ../../specs/mc/12-kinds-of-stage.md#s12
+  words: A person raised a held map's or loop's limit at the observed position.
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s12
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/extend_container_limit.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: delivery receipt
   fields:
   - the plan's id
@@ -476,6 +499,42 @@ entries:
   - receipt
   - receipt (delivery receipt per input)
   - receipt (per delivered item)
+- name: effect.confirmed
+  fields:
+  - key
+  - input_hash
+  - state
+  - target
+  written_by: effect_intent
+  person_only: false
+  decided_by:
+  - FV-D213
+  where: ../../specs/mc/12-kinds-of-stage.md#s12
+  words: The supplier confirmed an effect's key and input.
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s12
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/effect_intent.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
+- name: effect.prepared
+  fields:
+  - target
+  - input_hash
+  - key
+  - plan_hash
+  written_by: effect_intent
+  person_only: false
+  decided_by:
+  - FV-D213
+  where: ../../specs/mc/12-kinds-of-stage.md#s12
+  words: An effect's intent was recorded with its stable key, before any supplier received it.
+  stated_in:
+  - ../../specs/mc/12-kinds-of-stage.md#s12
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/effect_intent.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: effect receipt
   fields: null
   written_by: Application (AI Engineer) and Knowledge Services; recorded by the run result
@@ -1289,6 +1348,25 @@ entries:
   note: family Outputs; class decision
   stated_in:
   - EVENTS-AND-HOOKS-PROPOSAL.md#catalogue
+- name: output.edited
+  fields:
+  - actor
+  - request
+  - answer
+  - revision_id
+  - parent
+  written_by: commit_reviewed_edit
+  person_only: false
+  decided_by:
+  - FV-D213
+  where: ../../specs/mc/13-transfer-and-outputs.md#s12
+  words: A reviewed edit replaced an output's accepted revision with a new one.
+  stated_in:
+  - ../../specs/mc/13-transfer-and-outputs.md#s12
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/compare_fork_judge.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: output.published
   fields: null
   written_by: null
@@ -1624,6 +1702,34 @@ entries:
     - resync
     - resynchronization
     why: FV-D111 and SD-68 write the word out; the message is `resync`
+- name: review.resolved
+  fields:
+  - state
+  - actor
+  - passkey
+  - act
+  - run_id
+  - address
+  - round
+  - action
+  - packet_hash
+  - request_id
+  - payload
+  - scope
+  - edited
+  - control
+  written_by: resolve_checkpoint
+  person_only: false
+  decided_by:
+  - FV-D213
+  where: ../../specs/mc/14-human-review-and-holds.md#s12
+  words: A checkpoint round was resolved by a person's signed act.
+  stated_in:
+  - ../../specs/mc/14-human-review-and-holds.md#s12
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/resolve_checkpoint.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: revision stored
   fields:
   - bytes by hash
@@ -1737,6 +1843,21 @@ entries:
   - RUNTIME-PROPOSAL.md#path
   ruled_by:
   - K-414
+- name: run.stop_requested
+  fields:
+  - person
+  written_by: request_run_stop
+  person_only: false
+  decided_by:
+  - FV-D213
+  where: ../../specs/mc/15-commands-points-and-fork.md#s12
+  words: A person asked to stop the run.
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s12
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/functions/apply_control_command.sql`,
+    stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
+  ruled_by:
+  - FV-D213
 - name: secret granted (told to the agent)
   fields: null
   written_by: Mission Control

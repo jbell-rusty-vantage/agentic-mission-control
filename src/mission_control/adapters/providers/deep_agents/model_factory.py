@@ -26,6 +26,9 @@ class ModelSettings:
     openai_api_key: str | None = None
     hold_dir: str | None = None
     anthropic_api_key: str | None = None
+    # The names of the variables the keys came from (`bootstrap/vendor_keys.py`), for refusals.
+    openai_key_variable: str = "OPENAI_API_KEY"
+    anthropic_key_variable: str = "ANTHROPIC_API_KEY"
 
 
 SETTINGS = ModelSettings()
@@ -57,7 +60,7 @@ def _vendor_model(name: str, gateway: str | None = None) -> VendorModel:
     host = gateway or "https://api.openai.com/v1"
     key = "gateway" if gateway else SETTINGS.openai_api_key
     if key is None:
-        raise KeyError("OPENAI_API_KEY")  # as the environment's own lookup failed before 02, 7.2
+        raise KeyError(SETTINGS.openai_key_variable)  # as the environment's lookup failed (02, 7.2)
     sync_transport = httpx.Client(trust_env=False)
     async_transport = httpx.AsyncClient(trust_env=False)
     sync = OpenAI(
@@ -120,7 +123,7 @@ def model_factory(
         if not isinstance(name, str):
             raise ProviderRefused("SCRIPT_INVALID", "model")
         if not SETTINGS.anthropic_api_key:
-            raise KeyError("ANTHROPIC_API_KEY")
+            raise KeyError(SETTINGS.anthropic_key_variable)
         cache_key: tuple[str, str | None, str] = ("anthropic", None, name)
         if vendor_models is not None and cache_key in vendor_models:
             return vendor_models[cache_key]

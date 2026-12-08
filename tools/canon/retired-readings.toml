@@ -183,3 +183,12 @@ except = []
 word = "designed"
 match = "review"
 except = []
+
+# The two SQL functions cut in contract 1.6.13 under the retired word. Rule 5 of the cut (02, 8)
+# keeps every function of a 1.x version until the next major version, so they keep their names
+# until 2.0.0 renames them to `checkpoint_packet_for` and `read_checkpoint_packet`. Nothing new
+# takes the word.
+[[reading]]
+word = "review_packet"
+match = "word"
+except = ["review_packet_for", "read_review_packet"]

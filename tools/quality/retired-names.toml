@@ -126,6 +126,7 @@ match = "word"
 word = "review_packet"
 written = "checkpoint packet"
 match = "word"
+except = ["review_packet_for", "read_review_packet"]
 
 [[retired]]  # "context packet", FV-D161
 word = "context_packet"

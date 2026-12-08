@@ -99,13 +99,23 @@ The read operations show_run and list_units: a run's PostgreSQL status and its u
 - Tests: `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`
 - Verify: `./dev check`, `./dev accept 04-launch`
 
-## Knowledge registration and reviewed export delivery
+## Candidate dispatcher
 
-Register a restricted revision, deliver a signed export under its sealed application or knowledge binding, and reconcile each destination's receipt using its original key.
+Register a restricted output revision as a Knowledge Services candidate and admit the signed chosen revision, recovering a lost acknowledgement by the original key.
 
 - Specification: `13-transfer-and-outputs`
 - Layer: adapters
-- Paths: `src/mission_control/adapters/knowledge/candidate_dispatcher.py`, `src/mission_control/adapters/knowledge/operations.py`, `src/mission_control/adapters/local/export_routes.py`, `src/mission_control/adapters/local/publication_lookup.py`, `src/mission_control/adapters/local/export_publication.py`
+- Paths: `src/mission_control/adapters/knowledge/candidate_dispatcher.py`, `src/mission_control/adapters/knowledge/operations.py`
+- Tests: `tests/acceptance/test_13_transfer_and_outputs.py`
+- Verify: `./dev check`, `./dev accept 13-transfer-and-outputs`
+
+## Export publication
+
+Deliver a signed export under its sealed application binding and reconcile each destination's receipt using its original key.
+
+- Specification: `13-transfer-and-outputs`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/local/export_publication.py`, `src/mission_control/adapters/local/export_routes.py`, `src/mission_control/adapters/local/publication_lookup.py`
 - Tests: `tests/acceptance/test_13_transfer_and_outputs.py`
 - Verify: `./dev check`, `./dev accept 13-transfer-and-outputs`
 
@@ -165,7 +175,7 @@ The process that holds every surface; with the start-up and serving shared by th
 
 - Specification: `01-architecture`
 - Layer: bootstrap
-- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`, `src/mission_control/bootstrap/vendor_mcp.py`
+- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`, `src/mission_control/bootstrap/vendor_mcp.py`, `src/mission_control/bootstrap/vendor_keys.py`
 - Tests: `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -536,7 +546,7 @@ Expand an admitted collection into keyed scopes, enforce concurrency and stagger
 - Specification: `12-kinds-of-stage`
 - Layer: application
 - Paths: `src/mission_control/application/engine/map_expansion.py`, `src/mission_control/application/engine/map_results.py`, `src/mission_control/application/engine/planned_graph.py`, `src/mission_control/domain/engine/compiler/map_contracts.py`, `src/mission_control/domain/engine/scheduler/instances.py`, `src/mission_control/domain/engine/scheduler/map_controller.py`, `src/mission_control/domain/engine/scheduler/stagger.py`
-- Tests: `tests/tables/scheduler/test_scheduler_table.py`, `tests/conformance/deep_agents/test_worker_capacity.py`, `tools/dev/graph_map_fixture.py`
+- Tests: `tests/tables/scheduler/test_scheduler_table.py`, `tests/conformance/deep_agents/test_worker_capacity.py`, `tools/fixtures/graph/graph_map_fixture.py`
 - Verify: `./dev check`, `python -m pytest tests/tables/scheduler/test_scheduler_table.py tests/conformance/deep_agents/test_worker_capacity.py`
 
 ## Operators
@@ -556,7 +566,7 @@ Publish an approved workflow configuration, validate a caller against its pinned
 - Specification: `12-kinds-of-stage`
 - Layer: application
 - Paths: `src/mission_control/application/engine/covered_launch.py`, `src/mission_control/application/launch/workflow_publication.py`, `src/mission_control/domain/engine/compiler/call_contracts.py`, `src/mission_control/adapters/postgres/postgres_covered_calls.py`, `src/mission_control/adapters/temporal/runtime/activities/call_activity.py`, `src/mission_control/adapters/temporal/runtime/workflows/call_unit.py`, `src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py`
-- Tests: `tests/tables/operators/test_covered_settlement.py`, `tools/dev/graph_covered_fixture.py`
+- Tests: `tests/tables/operators/test_covered_settlement.py`, `tools/fixtures/graph/graph_covered_fixture.py`
 - Verify: `./dev check`, `python -m pytest tests/tables/operators/test_covered_settlement.py`
 
 ## Loop controller
@@ -566,7 +576,7 @@ Resolve each round's exact carry revisions, select the eligible winner under the
 - Specification: `12-kinds-of-stage`
 - Layer: domain
 - Paths: `src/mission_control/domain/engine/scheduler/loop_controller.py`, `src/mission_control/domain/engine/scheduler/loop_carry.py`, `src/mission_control/domain/engine/compiler/loop_contracts.py`, `src/mission_control/application/engine/loop_plan.py`, `src/mission_control/application/engine/loop_results.py`
-- Tests: `tests/tables/scheduler/test_loop_controller.py`, `tools/dev/graph_loop_fixture.py`
+- Tests: `tests/tables/scheduler/test_loop_controller.py`, `tools/fixtures/graph/graph_loop_fixture.py`
 - Verify: `./dev check`, `python -m pytest tests/tables/scheduler/test_loop_controller.py`
 
 ## Task rounds
@@ -576,5 +586,5 @@ Freeze a checkpoint's selected revisions at one scheduler position and authorize
 - Specification: `14-human-review-and-holds`
 - Layer: application
 - Paths: `src/mission_control/application/engine/task_rounds.py`, `src/mission_control/domain/engine/scheduler/review_round.py`, `src/mission_control/domain/engine/compiler/judge_rules.py`, `src/mission_control/domain/engine/review_assessment.py`
-- Tests: `tests/tables/scheduler/test_review_assessment.py`, `tools/dev/graph_review_proof.py`
+- Tests: `tests/tables/scheduler/test_review_assessment.py`, `tools/fixtures/graph/graph_review_proof.py`
 - Verify: `./dev check`, `python -m pytest tests/tables/scheduler/test_review_assessment.py`
