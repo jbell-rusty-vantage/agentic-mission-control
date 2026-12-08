@@ -13,15 +13,20 @@ built (the stack, a mission, its evidence) is in [the feature maps](../features/
 
 ## Where things are
 
-Paths are from the BellLabs workspace root, `D:\dev\BellLabs` on the owner's machine.
+Paths are from the BellLabs workspace root, `D:\dev\BellLabs` on the owner's machine. `<specs>` is the
+specifications checkout the build reads, `.worktrees/MCB-23-record` since December 8, 2026: it holds the
+stage-graph sessions and the canon that `canon/SOURCE.toml` pins. The older clone
+`platform/ai-engineer-research-2026-11-02/schema-units` serves the schema units workspace, has its own local
+history and is behind; never point `DEV_SPECS_DIR` or `DEV_CANON_DIR` at it, since a canon pull from it
+would take the canon back.
 
 | What | Where | Session variable |
 | --- | --- | --- |
-| Why it is built: the overview and ambition, read before a first issue | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/OVERVIEW-AND-AMBITION.md` | under `DEV_SPECS_DIR` |
-| The prompt that starts a build session | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/issues/STARTER-PROMPTS.md` | under `DEV_SPECS_DIR` |
-| The issues, in their order, and the page a session starts from | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/issues/README.md` | under `DEV_SPECS_DIR` |
-| The specifications of the spine, 00 to 07 | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/specs/mc/<key>.md` | `DEV_SPECS_DIR` is the folder `specs` |
-| The owner's answers, decisions `FV-D<n>` and statements `ST-<n>` | `platform/ai-engineer-research-2026-11-02/schema-units/interviews/sessions/FV-S1/ANSWERS.md` | under `DEV_CANON_DIR` |
+| Why it is built: the overview and ambition, read before a first issue | `<specs>/interviews/specs/OVERVIEW-AND-AMBITION.md` | under `DEV_SPECS_DIR` |
+| The prompt that starts a build session | `<specs>/interviews/specs/issues/STARTER-PROMPTS.md` | under `DEV_SPECS_DIR` |
+| The issues, in their order, and the page a session starts from | `<specs>/interviews/specs/issues/README.md` | under `DEV_SPECS_DIR` |
+| The specifications of the spine, 00 to 07 | `<specs>/interviews/specs/mc/<key>.md` | `DEV_SPECS_DIR` is the folder `specs` |
+| The owner's answers, decisions `FV-D<n>` and statements `ST-<n>` | `<specs>/interviews/sessions/FV-S1/ANSWERS.md` | under `DEV_CANON_DIR` |
 | The ledger: each tool's state and handoffs | `.ledger/claude/build/`, `.ledger/codex/build/` | `DEV_LEDGER_DIR` is `.ledger` |
 | The readiness probe for outside services | `_local-launchers/readiness.py` | none |
 | Keys | `.secrets/` and this repository's `.env`. Never printed, never committed | none |
