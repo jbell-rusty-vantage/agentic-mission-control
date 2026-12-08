@@ -1,0 +1,8 @@
+# Firecrawl's remote MCP server (https://docs.firecrawl.dev/mcp-server), every tool it serves.
+# The header names the secret `firecrawl_api_key` of the secret store (10, MCB-28); never a value.
+ref: mcp_server:firecrawl@2
+body:
+  transport: http
+  url: https://mcp.firecrawl.dev/v2/mcp
+  headers:
+    Authorization: firecrawl_api_key

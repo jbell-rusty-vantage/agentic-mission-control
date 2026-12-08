@@ -1,0 +1,2522 @@
+{
+  "items": {
+    "agent_profile:deep-research-anthropic@1": {
+      "kind": "agent_profile",
+      "item_hash": "sha256:295ef69ddbb148b2cd8fe0bf657d6f8cea1d737cc7a680617275efe975e2d5d0"
+    },
+    "agent_profile:deep-research@1": {
+      "kind": "agent_profile",
+      "item_hash": "sha256:90aa822a3d0200fc9e4f18be7bd9ddb702d88cf6183f1234e3ae966771a4201c"
+    },
+    "harness_profile:sandbox-default@1": {
+      "kind": "harness_profile",
+      "item_hash": "sha256:fa1e1affb5c46256ca89d47500bd9b6b8d9db4477954d71ecabe52c22ef3a8d7",
+      "recipe": "python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3",
+      "pins": {
+        "image": "python:3.13-slim-bookworm (index digest, Docker Hub, 2026-12-08)",
+        "node": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.xz sha256 9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1 (SHASUMS256.txt)",
+        "uv": "uv==0.13.13 manylinux x86_64 wheel sha256 282acd989aab172885143c209d8ecf3b5cce1d38a8756f243567853039f26dde (PyPI)",
+        "agent-browser": "npm agent-browser@0.45.0 integrity sha512-lzdtbRwTthLy/2FyxYBWpiI7rg6CGojoVjym1UP59hWwdTYDGSO13XwzQiEvYaInvDstHmNC5UBW7rXp6vMXMA== (tag v0.45.0, Apache-2.0)",
+        "chrome": "Chrome for Testing, last known good at build, installed by agent-browser install"
+      }
+    },
+    "harness_profile:sandbox-research@1": {
+      "kind": "harness_profile",
+      "item_hash": "sha256:5e9f76a9d290d5ee5dfca5f4b99393812c263c5adc7c489ddda401d544e6b136",
+      "recipe": "python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3",
+      "pins": {
+        "image": "python:3.13-slim-bookworm (index digest, Docker Hub, 2026-12-08)",
+        "node": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.xz sha256 9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1 (SHASUMS256.txt)",
+        "uv": "uv==0.13.13 manylinux x86_64 wheel sha256 282acd989aab172885143c209d8ecf3b5cce1d38a8756f243567853039f26dde (PyPI)",
+        "agent-browser": "npm agent-browser@0.45.0 integrity sha512-lzdtbRwTthLy/2FyxYBWpiI7rg6CGojoVjym1UP59hWwdTYDGSO13XwzQiEvYaInvDstHmNC5UBW7rXp6vMXMA== (tag v0.45.0, Apache-2.0)",
+        "chrome": "Chrome for Testing, last known good at build, installed by agent-browser install"
+      }
+    },
+    "hook:report-written@1": {
+      "kind": "hook",
+      "item_hash": "sha256:476a20845902aba255952a415e9fde3989288833f4eae0539565266a85258d00"
+    },
+    "instruction_part:deep-research@1": {
+      "kind": "instruction_part",
+      "item_hash": "sha256:bd8528da8618bbeebc885cf6ddee6d472fdaf2ffa5002c07886bb81f73574200"
+    },
+    "mcp_server:firecrawl@2": {
+      "kind": "mcp_server",
+      "item_hash": "sha256:8f942a17a683b49c1b8870783e56de3cbe9a5fdcf3811b06b68b6358284d2d27",
+      "url": "https://mcp.firecrawl.dev/v2/mcp",
+      "definitions_hash": "sha256:343fd2e6ba548d22fb92c44e7cafea16b38f4885a9ee9c0b3116d7cc3f78a138",
+      "tools": 38,
+      "secret": [
+        "firecrawl_api_key"
+      ]
+    },
+    "mcp_server:tavily@2": {
+      "kind": "mcp_server",
+      "item_hash": "sha256:f46cfbccda59241d48f69f695473f65f91f053b96e6b6d329a7569c25715b228",
+      "url": "https://mcp.tavily.com/mcp/",
+      "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
+      "tools": 5,
+      "secret": [
+        "tavily_api_key"
+      ]
+    },
+    "model:claude-opus-5-5@1": {
+      "kind": "model",
+      "item_hash": "sha256:99a4c5f63d52611a7eaddc54339e5da6b59a8aed1db14d0b827357d22ad3e36e",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "key": "anthropic_api_key"
+    },
+    "model:gpt-6-2-astra@1": {
+      "kind": "model",
+      "item_hash": "sha256:42d7e560cbc3b91ff044593654f1a9a81e71a951778a5c9f60428d7560b293f8",
+      "vendor": "openai",
+      "model": "gpt-6.2-astra",
+      "key": "openai_api_key"
+    },
+    "skill:account-firmographic-waterfall@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/account-firmographic-waterfall",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c6ab1c5b99f90230afbf16e945f582e51739df2f853aa4cab8397c4a4063a18d"
+    },
+    "skill:activist-stake-follow-up@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/activist-stake-follow-up",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e33c98b392df537ace9c73d54de1d7a3091724ba683c61883e7db5b6c9e4e71a"
+    },
+    "skill:adverse-event-signal-triage-for-a-marketed-drug@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/adverse-event-signal-triage-for-a-marketed-drug",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:789e58d46885923075555d4b7c2cef4d26f55d1ba99900f06cde3b96e97179a5"
+    },
+    "skill:aer-directive-change-compliance-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/aer-directive-change-compliance-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ad7deacd443817de8fe78b6eaebd4301651ba27af5560123dae729bc9845303c"
+    },
+    "skill:agency-new-business-prospects@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/agency-new-business-prospects",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c076ccd1a847997382ae62bc2519fe3ef094f5f4b7c5795c788b53f288352d25"
+    },
+    "skill:agent-browser@1": {
+      "kind": "skill",
+      "source": "agent-browser",
+      "url": "https://github.com/vercel-labs/agent-browser/tree/f0a98351ec920bd826b22c98dacf8414f04b9832/skills/agent-browser",
+      "commit": "f0a98351ec920bd826b22c98dacf8414f04b9832",
+      "license": "Apache-2.0",
+      "item_hash": "sha256:ad3897527325902a8f50d381a3b04f0f262eaf7476095a626d6cf555b2db0794"
+    },
+    "skill:aircraft-pre-buy-records-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/aircraft-pre-buy-records-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ff82265251b085aad55d11faf213ae5a527acf80b2cd1dd02b968db1caeca039"
+    },
+    "skill:alberta-energy-project-regulatory-tracker@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/alberta-energy-project-regulatory-tracker",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:641634c697f27b74e3c9598ec4aa5cebd50cfff4d3c8bef6dec15462aaf7be43"
+    },
+    "skill:alberta-utility-rate-application-intervention-prep@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/alberta-utility-rate-application-intervention-prep",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6e06ef9eb9102c760b6110cd27fcf0d5dd2a194f9fdedf87400b65427aacc206"
+    },
+    "skill:allergen-aware-group-pizza-order@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/allergen-aware-group-pizza-order",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2dc33e226f893c277280f76c13c5a21283955677b0cc66579b0883ef4397b7a3"
+    },
+    "skill:almond-pollination-hive-move-timing@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/almond-pollination-hive-move-timing",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:84bb18204b5e142216d13a694a93542cc1cda003cd15556fa9b9f85256e8c94e"
+    },
+    "skill:anime-title-licensing-demand-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/anime-title-licensing-demand-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e1b842000ef480a73332133578520c94005c49cf8faaccd86f075e5615874589"
+    },
+    "skill:antibiotic-pipeline-health-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/antibiotic-pipeline-health-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d11b5f4aaf25cee084493d556cf2f5317cc9f47dac66171e019e35df60f9b6c3"
+    },
+    "skill:athlete-endorsement-shortlist@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/athlete-endorsement-shortlist",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7ff414b4847efe5820f807877e0bd93890a6a1509589b49534cc0ca7208af206"
+    },
+    "skill:audiobook-rights-pitch-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/audiobook-rights-pitch-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e18862ea14ff1037446fb00d1c3d47193450a5bd9da6b6652ec7d7fbd97da771"
+    },
+    "skill:audit-planning-risk-scan-for-a-listed-client@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/audit-planning-risk-scan-for-a-listed-client",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b52044f9edbdee07b153fcf53fffbec34ee7e33deca9f988080744bfb00ec313"
+    },
+    "skill:austender-incumbent-and-contract-history-read@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/austender-incumbent-and-contract-history-read",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1f5542a56b79ac18771e8a7793e4f31f8bb146934dcd3652f85022917e236044"
+    },
+    "skill:auto-loan-collateral-value-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/auto-loan-collateral-value-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:0754fb205781e8acdbfef2efee18047f561cdd324db427249388c8e34ef6555a"
+    },
+    "skill:backcountry-permit-and-trip-window-for-an-outfitter@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/backcountry-permit-and-trip-window-for-an-outfitter",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2a07221b137ed9a12fae6d7a0e5e2383c55451ca75d8a1fb860fd5660ddb125b"
+    },
+    "skill:bank-branch-closure-community-impact@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/bank-branch-closure-community-impact",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9b59352831fa12d1ff54c08f8198aa20b5a0f68ca6a80c900ee5466a5e9f2c5a"
+    },
+    "skill:bank-commercial-real-estate-concentration-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/bank-commercial-real-estate-concentration-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:40e1f6631673032b02bd80bd941659bcaab27fbe3c959f9427712789c5cc5bee"
+    },
+    "skill:bank-counterparty-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/bank-counterparty-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:8419d6e8877fbf8a53ad275b85c14453225f79a1b623f3ae6e34cc7334eff348"
+    },
+    "skill:beat-writer-postgame-notes-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/beat-writer-postgame-notes-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c336806d082b3029b5ca9098a7f46fe3e9db0ddfc2a30c6ed7bac99ce301a28f"
+    },
+    "skill:behavioral-health-provider-desert-map@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/behavioral-health-provider-desert-map",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2857fadb5ab63e749b1e8582226c569dd59eba0b2696a5691ae3abbdb6894951"
+    },
+    "skill:bom-second-source-check-for-a-hardware-build@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/bom-second-source-check-for-a-hardware-build",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:8f64947924dda03ad665693f1d0703d068b92b6a1cc0c090c704deebdd3aee32"
+    },
+    "skill:bounced-email-repair@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/bounced-email-repair",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:8a0bb65308664e4efc52b56beb097e6c115bfeed78da902acba72774fabcf957"
+    },
+    "skill:brazil-marketplace-partner-reputation-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/brazil-marketplace-partner-reputation-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d2be10aef1ea8cfa795aae93eca58fa4e1ba2ea89ecae7a2e60f9d8841196699"
+    },
+    "skill:brazil-soybean-crop-estimate-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/brazil-soybean-crop-estimate-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b639202a0dd5784cec5f3728a54115080002a1fa0beb9fdb565143f01c2c6c91"
+    },
+    "skill:breakout-player-merchandise-demand-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/breakout-player-merchandise-demand-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6abeb495faee6b06d4fed0d6cc1d32945d1340cb1d8212c5fa66ff0b77113150"
+    },
+    "skill:buying-committee-map@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/buying-committee-map",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ad7c59c276a0e12370178bc6d9d69f26399e00b985fa630c868726a482915bde"
+    },
+    "skill:calorie-and-allergen-card-for-a-new-dish@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/calorie-and-allergen-card-for-a-new-dish",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a37eabd365cf5031893fc6cfecd4e939e18868098e54f8dd565abcc1c42610cf"
+    },
+    "skill:campaign-receipts-compliance-spot-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/campaign-receipts-compliance-spot-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:86106ef9a703ce2bc6862fffd5de4faddf7064b5cb8ef6c9bee7d486765986c0"
+    },
+    "skill:campsite-booking-with-fallback-and-hazard-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/campsite-booking-with-fallback-and-hazard-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d06a8d906c73642c59fc581bd5cdb1f1b6f1ddaab4bf5e6228df1eb07849e450"
+    },
+    "skill:casting-shortlist-momentum-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/casting-shortlist-momentum-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:129d8e6d59168933c84e526efece9fb3592b2fd7ec83fc8065c7c95775e18d99"
+    },
+    "skill:charter-aircraft-vetting-for-a-jet-broker@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/charter-aircraft-vetting-for-a-jet-broker",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7cfa3495197f693bdeb0f34b2804c64986cbe0e8c293ee7365f93c7330cdc56a"
+    },
+    "skill:classic-consignment-listing-prep@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/classic-consignment-listing-prep",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:43bfb2cf8810b601a1255f70e559315f6f5b17ad3f813393632ea67e906d1412"
+    },
+    "skill:clinical-trial-site-feasibility-scan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/clinical-trial-site-feasibility-scan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:eaaf597c18240931c8836ef095372c280ab8cdc0bd1c121adc6ab446e7fd59cb"
+    },
+    "skill:co-marketing-partner-finder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/co-marketing-partner-finder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1a68b365fc849fdf6ed99d5fafae1bee5bfd3b630ed0cee0b21263c6e58ada9c"
+    },
+    "skill:cocoa-or-coffee-origin-sourcing-risk@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/cocoa-or-coffee-origin-sourcing-risk",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d2c711afb7dfc58a0962b43d5d9642895aec7faf6012dcb89ce38afe97026409"
+    },
+    "skill:collector-car-auction-bid-ceiling@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/collector-car-auction-bid-ceiling",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b1e16640567a32dbcbe8d0670704e689dbef78e013f01f7cb8d7576e420e65a5"
+    },
+    "skill:commercial-tenant-credit-check-before-signing@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/commercial-tenant-credit-check-before-signing",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:3c2f952001d022a256bca0ddfe7788d30c37402a19056fbc135417ac8c04ddb1"
+    },
+    "skill:commodity-pool-operator-due-diligence@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/commodity-pool-operator-due-diligence",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:73ffeb19c6c6a63ada87636cca4b48434f06f0a5080db4548177b17a3ef3d597"
+    },
+    "skill:community-bank-acquisition-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/community-bank-acquisition-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b03c7e635ff785fbe908369aa1ad11eafac80684e692b08b30899f54e685cc26"
+    },
+    "skill:community-health-needs-assessment-data-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/community-health-needs-assessment-data-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:32cdb97b60450eae10eab2ea619cc34e7f818cbcd5674249b4854e97cd09e9ac"
+    },
+    "skill:community-wildfire-defense-grant-case-builder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/community-wildfire-defense-grant-case-builder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1cd49d5eea12603d07c4f8e7c1d89f48d428bf6e37770fba68600d6e28c89c1e"
+    },
+    "skill:competitor-displacement-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/competitor-displacement-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:94926b478d53ae9b5a3d84a29c19b7e6038e37b11653cac3dac50678fe7436bf"
+    },
+    "skill:competitor-displacement-triggers@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/competitor-displacement-triggers",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6ff08059e54dc85ba0c76d994e8b150e0ba9bc3663deb4e031596af8778c5f70"
+    },
+    "skill:competitor-media-mix-map@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/competitor-media-mix-map",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a4e161a61be2a1e237f1efc9c64f03a17d84dfc702748b938d9c0ac5281a6c31"
+    },
+    "skill:competitor-team-build-out-tracker@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/competitor-team-build-out-tracker",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:4e3d761555d516a2569c3e4031c8ea54d0eedd49404dbf7438c95d20eaf0090f"
+    },
+    "skill:connected-medical-device-security-intake@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/connected-medical-device-security-intake",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e5af4f2654c8e3a896812d43bb1114170788c384b0d2e17f62ece19573b2e7d0"
+    },
+    "skill:consign-or-sell-locally-estate-piece-routing@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/consign-or-sell-locally-estate-piece-routing",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f226038cd302fd86972e6ddb8352aeea4690c9275b3486babbe46b96d3e7bee9"
+    },
+    "skill:contract-modification-creep-audit@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/contract-modification-creep-audit",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:88553c46e74f9a68609e569242f6c3f114ea7697ec3d2068a66ed945ddd617d5"
+    },
+    "skill:corporate-ppa-country-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/corporate-ppa-country-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f069986e5e7661f6af8106c64c7054537cdeb18393f7140f0e2bfba3bc8b517a"
+    },
+    "skill:council-district-constituent-issue-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/council-district-constituent-issue-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:de7b2f4d56d47d50acdcbe3503674a6e2b55df3a3e622aaad97cdbf1e07255b1"
+    },
+    "skill:country-elevator-bid-sheet-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/country-elevator-bid-sheet-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c1a0c7638a8258aa0a5d9a7b39a5ba5ffd4c76553b9f9eef1b8096d6ef8539a9"
+    },
+    "skill:country-power-transition-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/country-power-transition-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:bd9441ca5f7d32195ff6031c82f2bf3b381afad7a39dcabef992d922f2776091"
+    },
+    "skill:county-credit-snapshot-for-a-municipal-bond@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/county-credit-snapshot-for-a-municipal-bond",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9e134d453ba46c28ccb91b4a8c819bdabf47c66d210d66014f3857d0349edcdc"
+    },
+    "skill:creative-fatigue-replacement-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/creative-fatigue-replacement-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f050d9f761dd88f2a814a24e2b7d7cda63b3a81fc146f2dca33f0d1020dc8d08"
+    },
+    "skill:creator-outlier-research@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/creator-outlier-research",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:5c3be6c6e714623a7ae64214e8cbc97089b15c7d2cb69eb3ee044179615fe29a"
+    },
+    "skill:creator-outreach-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/creator-outreach-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a17a5a9e89a65d8627c22296bc32a5fa6302864f9e7a974c5a257e2f3e11d09e"
+    },
+    "skill:crm-account-data-refresh@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/crm-account-data-refresh",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:db951b1245fd032b27f46d2d6d883cb6981d04ec6ec7f53025fcb1398d6b4d58"
+    },
+    "skill:crm-export-bulk-match@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/crm-export-bulk-match",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9b9d7193ef3b85fbb9439740895b1964b3cde8a3836ae7528f729f5aeacb19be"
+    },
+    "skill:crop-hail-claim-weather-verification@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/crop-hail-claim-weather-verification",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f24bcd31a3f105b94bec52ab3c0fd0422cc4061a4c881a7d87302a564734757e"
+    },
+    "skill:cross-market-sneaker-resale-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/cross-market-sneaker-resale-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:fca6409f4b7be0f24ab6dbf5643a3ea252546af28b278cdb940d07d0a0391d2b"
+    },
+    "skill:crowded-commodity-positioning-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/crowded-commodity-positioning-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b3c984700781a5b37c3ef5d1986705cb9c50d28ea7fb28b2a1d29b75355895b6"
+    },
+    "skill:crowdfunding-launch-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/crowdfunding-launch-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:af8b27eb9218c93a0a4af54971484fb25252896f4a15604e12d48bdc94d6c6a9"
+    },
+    "skill:dairy-and-livestock-heat-stress-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/dairy-and-livestock-heat-stress-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:715b17a880264832b5b394b6d3ac0a4366481affd04da3f57893bf4bd9d7773e"
+    },
+    "skill:dealership-acquisition-market-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/dealership-acquisition-market-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:dd5c3afab83aca9dc2e49f0fa5f7daf6ea46640f0f3836b6a35735116459c5e4"
+    },
+    "skill:defi-protocol-fundamentals-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/defi-protocol-fundamentals-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:118a3939cd837eda9f26df5e8eeace3df85e90f5eb707012f6eeb708a86230a0"
+    },
+    "skill:destination-demand-pulse-for-a-tour-operator@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/destination-demand-pulse-for-a-tour-operator",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:901db21e0c6a9bdaad95a186241e78242af8a4b4edc65c519d74e2061e8bdbd7"
+    },
+    "skill:dialysis-market-capacity-gap-scan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/dialysis-market-capacity-gap-scan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6f5a7ce96896b6e4e908d277990670dbd3703271de2f4e128d1a801708d002ac"
+    },
+    "skill:diesel-procurement-hedge-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/diesel-procurement-hedge-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1e564fff56fe1e8b794d84c796a73e31624b71d93e5ce3c4537278acf8fa6294"
+    },
+    "skill:discount-code-creator-recruiting-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/discount-code-creator-recruiting-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a91593b4c8dfd88a6334fbd3dd8d37d30bc05762dbd0a7268a99cb96a38a7b37"
+    },
+    "skill:disease-burden-versus-research-attention-gap@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/disease-burden-versus-research-attention-gap",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d690b9f96e1b79d12b6abaed4a299b423b3f9d09bd3819b409b7edace865585d"
+    },
+    "skill:disposal-well-seismicity-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/disposal-well-seismicity-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9100711322682207345371b44fe270bc34038f3ab9a1479c85899d5f87055be9"
+    },
+    "skill:district-federal-spending-town-hall-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/district-federal-spending-town-hall-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:3ac70b0362a003d448a49683a72fdd242290eb300432e6aef379654d9439d44a"
+    },
+    "skill:domain-list-to-firmographics@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/domain-list-to-firmographics",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a044ae58f5d05ceda209462a9ecfc4e9869aac6b8741996c167ba06e59a8e9e1"
+    },
+    "skill:drought-hydro-shortfall-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/drought-hydro-shortfall-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:88dd43aa64bbe339f07362c7a487c5c55f877d6936b3ee6b30867701b55539cf"
+    },
+    "skill:drug-recall-pharmacy-substitution-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/drug-recall-pharmacy-substitution-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:05535d45419d1d14d9f56dcb213774587295532fed0319ecef9a3ff2c3dc9d7f"
+    },
+    "skill:drug-shortage-impact-assessment@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/drug-shortage-impact-assessment",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c992e6c83f07f594e15ccf0109a20858fe1baa624da2d4dc08d5adb4770c02be"
+    },
+    "skill:dynasty-trade-value-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/dynasty-trade-value-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:04d01dd0fe9a55d355d063752d7fbc8a19331bc73b69cf24b4e47b11c9b5557d"
+    },
+    "skill:earnings-claims-vs-hiring-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/earnings-claims-vs-hiring-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:dc2088a90bab2ffaf3401f24c0a08a9b05a1370c7f0d689eebef2544ed5782e5"
+    },
+    "skill:earnings-preview-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/earnings-preview-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ded775e74cb9148375ea45a80f3c4ea8854340163c083349f9805e38a7e83f60"
+    },
+    "skill:earthquake-health-response-first-look@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/earthquake-health-response-first-look",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:df7daaca5f30f232d245e80388d4f2d2d6f222e306d451c8355ba89219f79ddd"
+    },
+    "skill:economic-release-revision-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/economic-release-revision-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:073d8d48f1ea389d008cefb63eac5fcc5cd4896e0ef25a3cff49a45184fa0fa4"
+    },
+    "skill:emerging-market-sovereign-stress-snapshot@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/emerging-market-sovereign-stress-snapshot",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:5f2bf50aeba80bf2a362fb9f770693497ace47cfa95effcbbcc030ae4eb1c7d2"
+    },
+    "skill:equipment-auction-pre-bid-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/equipment-auction-pre-bid-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:335f0f53e9f3ae53ecb354ad8630b3834fa9555c50d6ed1d30756db596815324"
+    },
+    "skill:ev-charging-site-acquisition-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/ev-charging-site-acquisition-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:90955e9266f5eee9daa8476abc411344d05d911423e49e3ee77f081d2c3613fd"
+    },
+    "skill:event-attendee-enrichment@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/event-attendee-enrichment",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:85ccd931d9b79436b64b8ba81e7b7fc828a63a69ab308b27a3b08def2ce53cbb"
+    },
+    "skill:ex-us-launch-market-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/ex-us-launch-market-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d3da629e09b455284126f02ec28f511d831701298af6af1af7592b6fc51fdea5"
+    },
+    "skill:export-nutrient-claim-consistency-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/export-nutrient-claim-consistency-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:3f56b9adb43c6d1cd4fbd3e550134b49e9d18f53a7bb6ab883a7d9c722e3ddc5"
+    },
+    "skill:fantasy-basketball-streaming-planner@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fantasy-basketball-streaming-planner",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:98cc132438895a2ae4773befa4e115b3d81e86cbbc85b7a37e7f6edeb201f606"
+    },
+    "skill:fantasy-football-start-or-sit-consensus@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fantasy-football-start-or-sit-consensus",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:de2fdf1aa16a5303451efbabb99b8ada6f792dd079c0c77773d4f08fc4de56c8"
+    },
+    "skill:fantasy-waiver-breakout-finder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fantasy-waiver-breakout-finder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:435a5ae0ba34a3c1b11205c7d23fa0b69d78ad48e88d019b809fc7edff8c246e"
+    },
+    "skill:farm-and-ranch-listing-land-profile@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/farm-and-ranch-listing-land-profile",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:68090dfff24e2d2392280a55af3b99412f3cac3a0713fda87600169c24692a95"
+    },
+    "skill:farm-operating-loan-stress-test@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/farm-operating-loan-stress-test",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9f6edcf775a7185e99a9f764aa3a076e16dae6aa9ad313f1196f96cf047e1866"
+    },
+    "skill:farmland-parcel-appraisal-fact-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/farmland-parcel-appraisal-fact-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f9057a7a3259f91f98bcd6bef1a95b4b980f60b388205df8dbe3ce47b32cd889"
+    },
+    "skill:federal-revenue-dependence-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/federal-revenue-dependence-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6e17635c0f515922d7a82a344c61aa3967a25470c3d149245f5b13f0e8e4c6de"
+    },
+    "skill:feedlot-placement-margin-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/feedlot-placement-margin-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d2d0ec2e8e4d4dc7737c0547136e9b12650306a0f8da0ae1499386a3af3ba80b"
+    },
+    "skill:fertilizer-to-grain-affordability-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fertilizer-to-grain-affordability-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:187636f9a4af693fd7c9a51c84d88b09f7ceb635f8e9ca1fc991787fea79532a"
+    },
+    "skill:festival-film-acquisition-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/festival-film-acquisition-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9095e33b034adaabc386ed2e8101cac0e5b814be91bc63aaf159838f2e2b533c"
+    },
+    "skill:firecrawl-agent@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-agent",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c4edb73fa34ede9f00454caf56b2aa63c973e2a0ed92926eadd60e44fdc6af19"
+    },
+    "skill:firecrawl-alexandria@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-alexandria",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e995a17911e5b7363cb298f429a009412d8cb12edbeb84e953887e7e784859bb"
+    },
+    "skill:firecrawl-build-interact@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/build/firecrawl-build-interact",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:99748971bd1e8c96ebdd92d2f379b07abe6fcc13df781cb22c7e7577db3a6ee8"
+    },
+    "skill:firecrawl-build-onboarding@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/build/firecrawl-build-onboarding",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:5f4d105494b12291ccb6c76e933d522eccd7c41d88170d82f4c1b9a8c364bb2b"
+    },
+    "skill:firecrawl-build-scrape@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/build/firecrawl-build-scrape",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ad83ddd111dcbceeb16b80daceffedee7128c9bad6fec1d181167229b204976a"
+    },
+    "skill:firecrawl-build-search@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/build/firecrawl-build-search",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:72c95de4e1302ddf127d14e60836c864b90faccf697d4a29c587bd57e7ebcf1f"
+    },
+    "skill:firecrawl-build@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/build/firecrawl-build",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d902f95c872236a55895beb228f5d2c126857e3a75a88602edc85e7273a390ae"
+    },
+    "skill:firecrawl-business-contacts@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-business-contacts",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d7dfbb9d68e1f58cdc30483c1a64af212d1b7881d2a9f2e1fde111b98de54f0b"
+    },
+    "skill:firecrawl-company-directories@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-company-directories",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9de0a76e7ab559658d95e9bc41f6252406a88ba0e313d949ca3feba672f84d0e"
+    },
+    "skill:firecrawl-competitive-intel@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-competitive-intel",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d25403d7d21873ed9d21e6d607c21ba364f89ebc8f832d0e518822e54c5642cc"
+    },
+    "skill:firecrawl-crawl@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-crawl",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:41043d58dca1c2577cd92aa4cb9a27b1ae550e06730cdbe3ba6a892c56b62076"
+    },
+    "skill:firecrawl-dashboard-reporting@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-dashboard-reporting",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a2888a08592efcb16a6b111559d0c0489e5c20ea5c018a0bec1c60b9f3812f2b"
+    },
+    "skill:firecrawl-deep-research@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-deep-research",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ef24877811d867aa38e03a80c83e215467cdeecf6234f928853b55bfe4ac1a30"
+    },
+    "skill:firecrawl-demo-walkthrough@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-demo-walkthrough",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e16e76a24730d3edba5437ecad64f78331a0e2cdc7f319a87463c463a63dad80"
+    },
+    "skill:firecrawl-developer-index@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-developer-index",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9f817d1275e42e1a2da19cb4c4e85b8662af3ad25141bb2a943033e11da725aa"
+    },
+    "skill:firecrawl-download@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-download",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b3acd87620a42a9abf26760b641b0819bb99311e96154bea8e4cf404f6b20bef"
+    },
+    "skill:firecrawl-fantasy-sports@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-fantasy-sports",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9f626927258074b3e1f1c8dcbf89bfb00c23753d0b57971dc3859599ac05593b"
+    },
+    "skill:firecrawl-interact@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-interact",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e9d37e52a5145dd44da9e9dd9d62d0a3ebdf43e1633afba6c5f1a352283583e2"
+    },
+    "skill:firecrawl-job-postings@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-job-postings",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:edc77d6ec2317709c9507069a73df9d31a574f27e78dc85ca29d3bbbc7273f57"
+    },
+    "skill:firecrawl-knowledge-base@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-knowledge-base",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:96d2cbe7508b4ae7703ec62ae60023ca843b98f0429ca2aa13acea57f1cf356f"
+    },
+    "skill:firecrawl-knowledge-ingest@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-knowledge-ingest",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:487807736871172406b0b213a1bac31d2a0bb9bb09997bec8ec9ae8c53c09ca7"
+    },
+    "skill:firecrawl-lead-gen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-lead-gen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ce691ea6c8e040a5dea32bd0dfbd9e8f74956b78e6a81533bd3c3f14118aff11"
+    },
+    "skill:firecrawl-lead-research@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-lead-research",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2bd328f489912f704466cc9c87db00e695d28fdacb342503c1073a0ca331e293"
+    },
+    "skill:firecrawl-map@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-map",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:dd8921483b12d76da7aa72487271c42491790b4840e76f79164f685651c99b15"
+    },
+    "skill:firecrawl-market-research@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-market-research",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:55f424a67aac57e1612fe4429547e4e6138c522596663a7a1ccc8a74f2726a31"
+    },
+    "skill:firecrawl-monitor@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-monitor",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:900ef0d03f28e10bdc990325fc76c1a20a38f2d83eafafb706e8f2bf4fa13ed7"
+    },
+    "skill:firecrawl-parse@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-parse",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:04eb46c9485dfaf35615a7457e33ac0b4b27008015717d426b9d339ae03b8b41"
+    },
+    "skill:firecrawl-qa@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-qa",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:59214ef3551dbf0bf892988fdb51b42b8fe9f3ff2b23ca957d5112af9f981578"
+    },
+    "skill:firecrawl-research-index@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-research-index",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d7cd6880d4920e1ea37754548b005b235b02686a6dcad4d2f740696dd3240aff"
+    },
+    "skill:firecrawl-research-papers@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-research-papers",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:4153e720e39614e825bfa959472b727dfae5ecec6d640ea01dd424e76058a110"
+    },
+    "skill:firecrawl-scrape@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-scrape",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:54efb1fe2482a4e5c1a8999681b708952e92fde51318c0bdda6aa3ce88718080"
+    },
+    "skill:firecrawl-search@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl-search",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:60240284c091f4418827d0f3e335fb62b0e3acbea294a223c49745f9c021b1eb"
+    },
+    "skill:firecrawl-seo-audit@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-seo-audit",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:0eabf9841d908a4bed52489b2c01455c73c234929ff04f08447f337c876df113"
+    },
+    "skill:firecrawl-shop@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-shop",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:493bdc92bb1b9c579ed806b664f5cd1f623fec360faecf0a3b6ceab2f00bf106"
+    },
+    "skill:firecrawl-website-design-clone@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-website-design-clone",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7a96019f7b54237cd7623d2eb383ea6bba1b6ef32c4416f63796efde45930d02"
+    },
+    "skill:firecrawl-workflows@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/workflows/firecrawl-workflows",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e7c870ebc895f1a7dc35e6d20f022da13d7e7740fe57667303bec9476103d885"
+    },
+    "skill:firecrawl@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/core/firecrawl",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b8e9b72c43fb1cd5cae7be441e7887f65447c7d5b1654615a912b982663fcf62"
+    },
+    "skill:fleet-ev-transition-fit-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fleet-ev-transition-fit-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f1ffa073e90b5196144a827874777ac61f312eafa07d36ada9a330b04a41ae7f"
+    },
+    "skill:fleet-recall-and-complaint-sweep@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fleet-recall-and-complaint-sweep",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:3d80049d73c9343152e6a2acdcd99b28b00a8b4fca9979e4bff708b3c8d69b37"
+    },
+    "skill:florida-restaurant-acquisition-first-look@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/florida-restaurant-acquisition-first-look",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d4ec8bdb4dfbed481831ed62d10bafb5f44aad863471c6849975f7af29412c16"
+    },
+    "skill:fomc-odds-cross-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fomc-odds-cross-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:576960d37f38c581c0e633d16fb167ae1156246db8f2cb5de220e42f3631bd23"
+    },
+    "skill:foreign-currency-payment-timing-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/foreign-currency-payment-timing-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d774946bfe19c0102cf8289193926deb11aaa8fcde6f0dc75946900d658b24a1"
+    },
+    "skill:foreign-supplier-ownership-and-sanctions-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/foreign-supplier-ownership-and-sanctions-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:952f7239939605a1614309566ac2c6f3884a5b04bedc244d744a5e0cb1b873f3"
+    },
+    "skill:formulary-addition-evidence-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/formulary-addition-evidence-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2eb7a1187f923c2d9dac5c1a955525380bf6c9c7b909c56016008edfe35c4484"
+    },
+    "skill:fresh-job-search@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fresh-job-search",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:82d7ecbff0fe5ca559f2e28f5f6482f9606bcec7bf2c8ee2a73d706de95180a9"
+    },
+    "skill:freshly-funded-hiring-shortlist@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/freshly-funded-hiring-shortlist",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:bd7c63e82c399db58a534b57136d50ca2f499b333ef0af53847a6f499484dc91"
+    },
+    "skill:funding-trigger-prospect-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/funding-trigger-prospect-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6942b3d3a822659c7de1861716cdc4601a890887ebb250236c9f484c7aaefb56"
+    },
+    "skill:fx-headwind-estimate@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/fx-headwind-estimate",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:39623d8e81f99f2736b4f4e2d16a4a229e5c292120d425943fa962ba86d6e963"
+    },
+    "skill:game-asset-credits-audit@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/game-asset-credits-audit",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:90ae13cdde15cb14da25f60ca59c25f8c43fd11927ebfada92d5ed4946736b30"
+    },
+    "skill:game-day-heat-and-storm-ops-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/game-day-heat-and-storm-ops-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:fec7ca5410f326777fe2324eeba423ae7ae645434e8e6e33c84d652914b59cc3"
+    },
+    "skill:game-level-asset-kit@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/game-level-asset-kit",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e91e2927d0adbeb8b6cd3c059ec4277ef2eb95334af203404f9ea3fd268d615d"
+    },
+    "skill:game-ready-3d-model-shortlist@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/game-ready-3d-model-shortlist",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1ae7a677b887a618198c66bc14b0d4d0c845ba6826288113b23a562e34bdf1b4"
+    },
+    "skill:game-sound-effects-cue-sheet@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/game-sound-effects-cue-sheet",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2e85503271941ed574fba5e2b5e55a0625c4e4f6e985dbf3738dfb8fbfd9d0f9"
+    },
+    "skill:gas-storage-weather-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/gas-storage-weather-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:98c97b1fbebf59b64c0a1009d755947d15ce748dad1e829113060e0f9b4428f9"
+    },
+    "skill:generic-drug-supply-opportunity-scan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/generic-drug-supply-opportunity-scan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7f5b45bcf7785cd59d0cac2b9a3907355688cf0a8c89ff54a9d4872b3765e1c7"
+    },
+    "skill:graded-card-bid-ceilings-for-estate-auctions@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/graded-card-bid-ceilings-for-estate-auctions",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7ba75cb7e574b0d4f0ab4ef0290829c9ef1a91a19d6dff3719869702bc1c8def"
+    },
+    "skill:grain-sale-timing-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/grain-sale-timing-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d2e28d303cfb9b2d19d7f1f3c9e4faca65ef9f61644cf33046aa51653420628f"
+    },
+    "skill:grant-need-statement-data-pack@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/grant-need-statement-data-pack",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:58cadebe1380ee6f8f6717a48b79db2945c8d2802d8c8bfd31bf09061429ada7"
+    },
+    "skill:group-break-pricing-sheet@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/group-break-pricing-sheet",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:69b8044fc587dda1d5323d60d017f59a78555cc514418c9b271041a4ee6c149d"
+    },
+    "skill:guidance-hit-rate-scorecard@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/guidance-hit-rate-scorecard",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:051b40e3ee53b23b7abb2565f78e7266de94e0a0c3f9df3a9c23d78189d12def"
+    },
+    "skill:health-financing-peer-comparison@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/health-financing-peer-comparison",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:04c42c2e30ea2342428614170cfc93d33c3d06c7ae4378c020cbbb06267411af"
+    },
+    "skill:heat-wave-peak-load-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/heat-wave-peak-load-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:22462c8eadb0c9f9c58a9749ccd35efc8e42e5b6b14a71a46a0e5692abeabf9e"
+    },
+    "skill:heating-oil-dealer-winter-buying-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/heating-oil-dealer-winter-buying-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a6a6a42033a85a17f1ef84f680dbb2175df61042dfabfeb818cf67787bbcb5be"
+    },
+    "skill:heatwave-hospital-readiness-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/heatwave-hospital-readiness-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:bd29a937bd9401bfa75b0418aba76a435033d1510b16c377622d5ab460459764"
+    },
+    "skill:hook-swipe-file-for-a-new-vertical@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/hook-swipe-file-for-a-new-vertical",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:cc7d0682a0a85cb7763e5d674763074c2ce58bc3e043d11a3b2f2175017e99bd"
+    },
+    "skill:hurricane-farm-and-ranch-exposure@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/hurricane-farm-and-ranch-exposure",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ba11d46c8f1c9bc3465f387db3cbf2b25793f5a2ef6156c778251f5fbe3607f1"
+    },
+    "skill:hurricane-gulf-coast-fuel-supply-risk@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/hurricane-gulf-coast-fuel-supply-risk",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:485e1ec713756d1f3a6f5a53b52ae5e0692f1d1460cce015365bd3e9fbc5571d"
+    },
+    "skill:hurricane-season-beach-rental-booking-hedge@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/hurricane-season-beach-rental-booking-hedge",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a1baeab805b052e5cda6c04e4cc4a601e595fa94db8ce1cbcd12b6dc3546f43d"
+    },
+    "skill:icp-account-list-builder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/icp-account-list-builder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b82c98abe8a75734250512ef4d5e6e55f356e6b80cda7d82f94c4ef37c8821f2"
+    },
+    "skill:immunization-dropout-country-priority-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/immunization-dropout-country-priority-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:af44663096fa989267c5ec65fe7771c65a65a93256820749cfea219317be9feb"
+    },
+    "skill:imported-ingredient-cost-pass-through@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/imported-ingredient-cost-pass-through",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:39dc450ee199248f19757b63382b1f0e6008fb039a5599fb7fed677a8be89d64"
+    },
+    "skill:inbound-lead-enrichment-and-routing@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/inbound-lead-enrichment-and-routing",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:0427355910fc7a8807e57c5a69ccf98c235b6923a17daabc9300b423c68d2ac3"
+    },
+    "skill:insect-pest-spray-timing-by-degree-days@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/insect-pest-spray-timing-by-degree-days",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:4e1495135fdf76981d7e08b39c7df92039900f43b9b44a05d5d114c4defecdf2"
+    },
+    "skill:insurance-renewal-hazard-file-for-a-property-manager@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/insurance-renewal-hazard-file-for-a-property-manager",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c33f00bb7148205da4cef3a177965b4f2b4b100e1ee2e03a13371044eb622a9c"
+    },
+    "skill:internal-comms@1": {
+      "kind": "skill",
+      "source": "anthropic",
+      "url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/internal-comms",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "license": "Apache-2.0",
+      "item_hash": "sha256:f6ca198b5963e4f274e71eb70701d37e485d0350e84b36f9ae61a28e6938371f"
+    },
+    "skill:interview-prep-pack-from-the-company-s-own-words@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/interview-prep-pack-from-the-company-s-own-words",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d0703b8fa1c9e1c0ef93d8165b0329a3b3ea9b2e6156c1fb71745b7ead1dd267"
+    },
+    "skill:investor-outreach-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/investor-outreach-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9e752c943dc398883227ed25d935206fd79611792f222b818c675d10ca2cc346"
+    },
+    "skill:ipo-filing-comps-sheet@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/ipo-filing-comps-sheet",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b47d918bb36851e054ecfd53a87271a2ff373f3808aa7b9cda7a2848163e411b"
+    },
+    "skill:iron-fortification-gap-scan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/iron-fortification-gap-scan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7f28c3e893c10229e4a3a1c40255a463563cc2cf2fbe7a9cfb578acb523a4cc3"
+    },
+    "skill:irrigation-district-water-demand-outlook@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/irrigation-district-water-demand-outlook",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b8af1d4eae31d3d2539cf65a1223d6afc1a2b4cf4df6af7a2b419aa7689ce5a4"
+    },
+    "skill:laptop-fleet-refresh-quote-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/laptop-fleet-refresh-quote-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:425a061c6aeec6aa2c305dd3f09f1e769d69b5b387bca2312d72f0143b11e9c9"
+    },
+    "skill:loan-player-progress-report@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/loan-player-progress-report",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e1db0cdf56aec835ba3de99966919f74304b35f17abaf636a9be7564abc31d67"
+    },
+    "skill:lobbying-to-vote-influence-map@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/lobbying-to-vote-influence-map",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:cafd36a19c08437dec4f644d3ea2f5b48d5d4c96c919baa5e2d19479f139bc54"
+    },
+    "skill:lookalike-accounts-from-best-customers@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/lookalike-accounts-from-best-customers",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:852f5119dca616a45d8a99642619ec9f06d779079b70d141fb37764e9e8bf50b"
+    },
+    "skill:meal-calorie-and-macro-estimate@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/meal-calorie-and-macro-estimate",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2d6b7e57ead2dab440ecbb39f8f29299cef204da7d2280e90f16e43c2812021a"
+    },
+    "skill:measles-resurgence-early-warning@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/measles-resurgence-early-warning",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:29f2b6ad1f3dfab8ad3245d7bba901c166950f8661937f0ef9167845e375f58d"
+    },
+    "skill:medical-device-recall-and-510-k-lineage-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/medical-device-recall-and-510-k-lineage-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d7baf83cdd5c727c69ab8e3c716faf9000ddb8d368b1effcd3c775ab5471e1e7"
+    },
+    "skill:medtech-country-entry-health-system-scan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/medtech-country-entry-health-system-scan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:54c64d7257c74cb4a7c12a2a3c82b944b70a4630b87c9e7e2d2138eba7678f0a"
+    },
+    "skill:mlb-hitter-regression-radar@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/mlb-hitter-regression-radar",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7b1429b7eb9540c8e1c97e985abfb86f9a8a03b2a6fb96e48629e50568b140df"
+    },
+    "skill:mlb-pitcher-scouting-report@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/mlb-pitcher-scouting-report",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b10b0b45fc05a6cd460a7665e81a64044055daf3923da1bc297b5d0da94b9e9f"
+    },
+    "skill:mosquito-borne-disease-season-outlook@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/mosquito-borne-disease-season-outlook",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:670397ef4f303361c84bfa282c3ccfe652161edcf3badc38432019807a85d00d"
+    },
+    "skill:municipal-energy-upgrade-prospect-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/municipal-energy-upgrade-prospect-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7529044f3b932c37422e43e1881be533d03ad429ae3d23ec35f6ce6ac2c890b3"
+    },
+    "skill:music-discovery-from-charts@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/music-discovery-from-charts",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:38f6827e7623f93b41418fbabcaa26af7a9fe4f7e4772f4ff1a9cee606597ecb"
+    },
+    "skill:national-park-trip-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/national-park-trip-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e3bb98cd1a17dd20bc919c7fdc06a695201e0fc578e5f181e1b6ca5b8151c604"
+    },
+    "skill:network-adequacy-gap-check-for-a-county@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/network-adequacy-gap-check-for-a-county",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9312b1e0b5d2fd703f971c9c2a7b6bc25e0144a1dbf0cd890c336ce1607ca0e7"
+    },
+    "skill:new-car-dealer-quote-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/new-car-dealer-quote-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:12280720a49a8a04b105b3d7f706dfd46010e5d05fe8e12b632968c5bae41df3"
+    },
+    "skill:new-grad-employer-outreach-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/new-grad-employer-outreach-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:93d487ebc0b5f1833017c5cd9e96afe1a55cbf5143a8e47bc4d9a009d2a90171"
+    },
+    "skill:new-store-local-launch-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/new-store-local-launch-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:c7af31e2732dd675989851a07114b4fa7a20dbcc283c14b3675ba3bc72bb2eee"
+    },
+    "skill:nyc-building-ownership-and-distress-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/nyc-building-ownership-and-distress-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:255ac9a601a0c64c65b450ffe1fe983b0f5d8151629142d47b26e7c72a2f0da3"
+    },
+    "skill:offer-salary-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/offer-salary-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1e32f78f5bbe4edc93c93ebe1f083d758d49d454fdbbbf3b36d64fad342771d0"
+    },
+    "skill:opponent-injury-advance-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/opponent-injury-advance-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:269a59251a3c60c62323aca05292023cf1f545dead0a72e627b3ef63ad25693e"
+    },
+    "skill:parcel-zoning-and-hazard-feasibility-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/parcel-zoning-and-hazard-feasibility-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:477f7973b8b38d69eb40ece2bc5b4f4ba1d5bc918da345c4379796ebcf2ad274"
+    },
+    "skill:partner-ecosystem-map@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/partner-ecosystem-map",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:37154255333af5273099b0e1d71c05a75d7e19df2db6484523ab32dadb2f77b4"
+    },
+    "skill:patio-season-opening-date-from-climate-history@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/patio-season-opening-date-from-climate-history",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f5238bdc7d74820f7e98c734fe250dd8de153fc73e885f9160e20a332ee39049"
+    },
+    "skill:pay-one-window-bid-prep@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/pay-one-window-bid-prep",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:05973d357c520e8bbfc9642f3261a705187985a48d6db9423d1bbcc4d98a2686"
+    },
+    "skill:peer-to-peer-rental-vehicle-pick@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/peer-to-peer-rental-vehicle-pick",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:bf800b11f073353d77cb5540584a5f60b1d040eb4ca4555aaf6917c059bf39f9"
+    },
+    "skill:permit-turnaround-peer-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/permit-turnaround-peer-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ce2acacfc06384be8212701d2ff241ae32996faa3734e24ad93bfbfbd40b74e1"
+    },
+    "skill:pitcher-velocity-drop-flag@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/pitcher-velocity-drop-flag",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:4e8724bef6d3f7bda068f3aebb69dfa9c3749d702306c3a7cdf14f41214b2e2e"
+    },
+    "skill:planting-window-go-or-wait@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/planting-window-go-or-wait",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:95576e32de59c9fe055e580473c476d1a9cd459ca72b6d14ca20d0a42558ae36"
+    },
+    "skill:player-prop-edge-finder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/player-prop-edge-finder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a938d7bbe6f8d5e181e3b3af10e05ec029692167430321fa9bf6c8f47803454f"
+    },
+    "skill:podcast-test-buy-plan-from-competitor-footprints@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/podcast-test-buy-plan-from-competitor-footprints",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6502f338fcf6a056315ec9dd7b993269e2bb266d9fe323d1328ccf0b42a42498"
+    },
+    "skill:post-marketing-safety-signal-triage@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/post-marketing-safety-signal-triage",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6cbc0219dee9f56ad82d36424316320882154a1bf7dc472da5249e0930006bbd"
+    },
+    "skill:post-storm-procurement-opportunity-scan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/post-storm-procurement-opportunity-scan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1885db32106d458db8007506522ce300530dc940525be75a93c31df0dfef9e05"
+    },
+    "skill:power-price-spike-explainer@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/power-price-spike-explainer",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:cc7a2d6fe4856fe80d5410af5be9dc01c1590317771ba7e02d97096db5cf36fc"
+    },
+    "skill:pre-call-account-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/pre-call-account-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:98bda6a54b3eeef5bd9c7d42740893d2b399fac4111e41d12b79b112acedddf9"
+    },
+    "skill:pre-travel-clinic-country-health-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/pre-travel-clinic-country-health-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:38359d7170b6d66bee473f73011fa4ffb4a991b3c102f8ef834963ea388721ac"
+    },
+    "skill:prediction-market-game-price-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/prediction-market-game-price-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ceaceba23ca03e6cdb77ab7e0a2476a341fec48451899a0149efcc5201153ef1"
+    },
+    "skill:priority-account-direct-dials@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/priority-account-direct-dials",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:766f2a0c69c46c1ff6377385160a3aa7c635edfca7104c55e8c4f47c1d700ba2"
+    },
+    "skill:produce-recall-traceback-exposure@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/produce-recall-traceback-exposure",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:95e808595ae5f78472cef719ab3022375775413e56c266994680c8656fc32abd"
+    },
+    "skill:product-name-clearance-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/product-name-clearance-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:90ed261414ec9e453ee608d61fb6aa114864f9617e26915d6c6367a748ada90d"
+    },
+    "skill:product-signup-lead-scoring@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/product-signup-lead-scoring",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:6fd68fa7ecc69cd49c7a5e9aae11aa2528717954abc62646bb8d2b5258e71a8f"
+    },
+    "skill:provider-address-and-exclusion-field-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/provider-address-and-exclusion-field-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9d9e39d9f1cb973a3a1f49421c01728c53409c011a39e4f5e8113f84dc222c49"
+    },
+    "skill:referral-specialist-vetting@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/referral-specialist-vetting",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:84693e62d28a5bea7fad6d9681ad0ea0958239762db5d4ee3f78e283581bf26a"
+    },
+    "skill:refinancing-wall-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/refinancing-wall-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:06fcb3b8a589de5b37d92877a9fa42125641594b516e046a4a4bc24569e731cf"
+    },
+    "skill:release-weekend-clash-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/release-weekend-clash-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b0c7ca91371b6c2e73911f4bca23ff97fc64041c7b72c6505940249506ab9fb8"
+    },
+    "skill:repertory-season-programmer@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/repertory-season-programmer",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:bb5ec254a5fba77a198c179f324bf1ac9ecdfd1cd84cac039b32a105d9313125"
+    },
+    "skill:rooftop-solar-payback-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/rooftop-solar-payback-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:08d78fa7e634c837b6540295a8f734bb8439834d689779fb5edd347809dd08bf"
+    },
+    "skill:rv-park-acquisition-demand-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/rv-park-acquisition-demand-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:61f67563688bbaa5a308c8e237074c2f52afb36524f25ab8a76585dfb6584d64"
+    },
+    "skill:salvage-auction-rebuild-economics@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/salvage-auction-rebuild-economics",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:81127711d035e1a360617a3047e6eca81bf2c2af79e846faaadfe227e581a7a6"
+    },
+    "skill:satellite-crop-stress-scouting-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/satellite-crop-stress-scouting-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2006135d3a2fdfa31e1ae8e5658870532f906320a6b6768b1145e7dfabab5c73"
+    },
+    "skill:school-lunch-product-vetting-for-a-food-service-director@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/school-lunch-product-vetting-for-a-food-service-director",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:399cf557f9d9a1ad8cf41e835af0a90174bf61488233ad52a62b406ecb98987a"
+    },
+    "skill:school-menu-sodium-and-allergen-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/school-menu-sodium-and-allergen-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:8976a0b12aeeb79e0a8d93924f7f80226d28264fcd17e330ab2fe76f0fdd3bf6"
+    },
+    "skill:search-first-prospect-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/search-first-prospect-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:d183c995acf7c6c664d916ac433a0346a751511fc534ca919e0ad3377f39d1ed"
+    },
+    "skill:search-season-paid-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/search-season-paid-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2e91e203dacba5da7d5b010b13cdf01b9b8112efd7bae55740fe5e24ee35c232"
+    },
+    "skill:seasonal-content-calendar-from-search-history@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/seasonal-content-calendar-from-search-history",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2c0d7a368239b63ec032533e63e750049741ab9f4737fc74b234b01a8693592f"
+    },
+    "skill:self-storage-demand-check-from-moving-truck-prices@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/self-storage-demand-check-from-moving-truck-prices",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:08f2f8b3f2f69605527cfc83df99ef09206e42186c94fcdd87019a603515af4c"
+    },
+    "skill:service-lane-recall-outreach-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/service-lane-recall-outreach-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:4495a6fe6c3e294a4fe65d99dd18aad2378f2b0b19613fa5a22b7dfdf1b962c7"
+    },
+    "skill:short-seller-report-triage@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/short-seller-report-triage",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:84eb2d538fad1f5336027e24cc23955b709a5208449e29d0d3231258241f23b6"
+    },
+    "skill:short-term-rental-registration-gap-count@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/short-term-rental-registration-gap-count",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:10b6518c66205b9bbe736bd76973bc99fa93efb38d9b66169f91c35362fa8100"
+    },
+    "skill:smart-money-convergence@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/smart-money-convergence",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:aeb7c434276c430401698833beff9158175a4aeb020ef9edc67bb27854f1b66f"
+    },
+    "skill:solar-fleet-underperformance-diagnosis@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/solar-fleet-underperformance-diagnosis",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:22817028cad194e1c6f6a6ef45a1d476a5d7b9a76860cf9ccace9063d08b1a3c"
+    },
+    "skill:specialty-crop-export-container-plan@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/specialty-crop-export-container-plan",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a229b379cb069c293ac76f977d27e20513ea7790c0f9a068495c7c316233d6b8"
+    },
+    "skill:specialty-practice-roll-up-target-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/specialty-practice-roll-up-target-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a17f73a0cede3557f5ee32db12367faeff4138c2be106702b748175f8000f958"
+    },
+    "skill:sports-card-buy-low-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/sports-card-buy-low-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f27cc7eb6bc57dc7504f15958249e73cb085395df4795e04a552cb5081bbc7a2"
+    },
+    "skill:sportsbook-prop-line-market-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/sportsbook-prop-line-market-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:0954cd7b428a325405b947e9ad1b1b9728a81ff66c937381c9adacfb00388ef7"
+    },
+    "skill:stale-contact-refresh@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/stale-contact-refresh",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2ac23039d3172b0923b86d57b309fa51c45284556f140f6f25177a9475f7d346"
+    },
+    "skill:startup-offer-runway-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/startup-offer-runway-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:26bbaac2c0f5c51c1dd109b24e88a38c1518e693d2fef2ad6e210e541a22c82d"
+    },
+    "skill:state-bid-sweep-with-last-award-pricing@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/state-bid-sweep-with-last-award-pricing",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:3bcb9c1c617796c454fdf0aef5c262c1619d779b61da7bce8e2837186df5f93c"
+    },
+    "skill:streaming-library-licensing-gap-finder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/streaming-library-licensing-gap-finder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:21c87579863399f005a607afa995bfefe154e571eb87cb2a6a20cb3fdc4fb4cf"
+    },
+    "skill:subrecipient-risk-check-before-a-pass-through-award@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/subrecipient-risk-check-before-a-pass-through-award",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f5827207c7ed57895b49b44045481a62c22cf7dd3f86aa3d99934936aee61f0a"
+    },
+    "skill:sugar-levy-reformulation-audit@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/sugar-levy-reformulation-audit",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:688d5002d357f838240837c44fe341ffa8a8dc02b2d26c02b46513a96fd15129"
+    },
+    "skill:supplement-claim-evidence-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/supplement-claim-evidence-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:78fced53b2603a7e8b18b46551f7703f2278f215439cbef977bc680f5167934b"
+    },
+    "skill:supplier-recall-and-inspection-sweep-for-a-restaurant-group@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/supplier-recall-and-inspection-sweep-for-a-restaurant-group",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e0ccdf38548b8c92a933359eddd34092451d53cbfb296e5e99cd404f85d673cd"
+    },
+    "skill:sync-placement-track-shortlist@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/sync-placement-track-shortlist",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:1d8d8f393995b6b0000604274d04e07b407b67ac866979dccb62ad4203b6229c"
+    },
+    "skill:table-tennis-rising-prospect-scout@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/table-tennis-rising-prospect-scout",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:94a47d8fa5654abf51054837dc638347e714787732b340820791fe82cff190d9"
+    },
+    "skill:talk-show-guest-booking-heat-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/talk-show-guest-booking-heat-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:f3dc0697627caf87659e3dabbab43e6d627cceef907e1cf12669b74719fac944"
+    },
+    "skill:tavily-entity@1": {
+      "kind": "skill",
+      "source": "tavily",
+      "url": "https://github.com/tavily-ai/skills/tree/7805c202e844e1542d54a2458dbcec8e08245eef/skills/tasks/tavily-entity",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "item_hash": "sha256:a41f8aba206b389ef4712fe23e1ceb42dd0e99a35e17b84a1fdebab547e65d2a"
+    },
+    "skill:tavily-list@1": {
+      "kind": "skill",
+      "source": "tavily",
+      "url": "https://github.com/tavily-ai/skills/tree/7805c202e844e1542d54a2458dbcec8e08245eef/skills/tasks/tavily-list",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "item_hash": "sha256:081a367935d56b0df6a429d03745204bd17514e2a2b054d0b24d8e08cadced13"
+    },
+    "skill:tavily-monitor@1": {
+      "kind": "skill",
+      "source": "tavily",
+      "url": "https://github.com/tavily-ai/skills/tree/7805c202e844e1542d54a2458dbcec8e08245eef/skills/tasks/tavily-monitor",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "item_hash": "sha256:8f68d49f9862cf3b28c6f5f3b2f1efd4fe894813d93e06f4ad108db74b9a292e"
+    },
+    "skill:tavily-research@1": {
+      "kind": "skill",
+      "source": "tavily",
+      "url": "https://github.com/tavily-ai/skills/tree/7805c202e844e1542d54a2458dbcec8e08245eef/skills/tasks/tavily-research",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "item_hash": "sha256:421ef94521b3b7bbb3389329d7c368236986a1a74e3d9a630b639b0a10c45224"
+    },
+    "skill:tavily-sdk@1": {
+      "kind": "skill",
+      "source": "tavily",
+      "url": "https://github.com/tavily-ai/skills/tree/7805c202e844e1542d54a2458dbcec8e08245eef/skills/developers/tavily-sdk",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "item_hash": "sha256:6c026bcaaa0124110d364cf52c75c660ce3e9150e02d77132f44b19c39f22efb"
+    },
+    "skill:tavily-search@1": {
+      "kind": "skill",
+      "source": "tavily",
+      "url": "https://github.com/tavily-ai/skills/tree/7805c202e844e1542d54a2458dbcec8e08245eef/skills/core/tavily-search",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "item_hash": "sha256:e8dea113a4b42c2214648a218a850064a146d0e15d5450975b8ecabadae97b13"
+    },
+    "skill:teaming-partner-finder-from-prime-subawards@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/teaming-partner-finder-from-prime-subawards",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ed8e0ea9c5b855b55407070dfcfe7984b117a34c45edb8368d723e9677a90fa3"
+    },
+    "skill:technical-candidate-sourcing@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/technical-candidate-sourcing",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:da0a5d7d64cddd49b104e4cfeb94812abe6b09382cc33971fe86f2b4a56618ca"
+    },
+    "skill:tee-sheet-rate-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/tee-sheet-rate-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:a54418c3bde403cad2d9519c8e7eecfac869d7a6244e58b0a4b22a151114dc25"
+    },
+    "skill:territory-assignment@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/territory-assignment",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:81b0e50aeffd4547606903948772a724155dad3352a9905f95e08db522aa2343"
+    },
+    "skill:tile-selection-and-installer-shortlist-for-a-kitchen-designe@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/tile-selection-and-installer-shortlist-for-a-kitchen-designe",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:534151736a6ccdef35d1086867a70e7e50a569e3bd58268eb1ad19380c072bcd"
+    },
+    "skill:traffic-intent-account-scoring@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/traffic-intent-account-scoring",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:2adc012c5944864344f97f56109994ca090da4ad7d20ee74dbbdf59188077b0e"
+    },
+    "skill:treasury-auction-preview@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/treasury-auction-preview",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:58f8f715674a00de3f8c3eb6d85703d226da8b39f488e30819a0cf925e3fc106"
+    },
+    "skill:trend-jacking-content-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/trend-jacking-content-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7b176d26e7ffee6fa3e07cd5ba5d032088e77f5c9ce8fb9b97342448ca7899d0"
+    },
+    "skill:trial-site-population-diversity-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/trial-site-population-diversity-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:08b94a5fcef7dad19d1a16cc04f6caf868cfb0718b8ba085008808e3323d9d2f"
+    },
+    "skill:tropical-storm-county-readiness-brief@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/tropical-storm-county-readiness-brief",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:38f245c64bb13b05f3462f7459697d8e8100aac286624b018b8c45d2f265ebbb"
+    },
+    "skill:trucking-carrier-safety-vetting@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/trucking-carrier-safety-vetting",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:7458b6641b5b3bdf415f3cd6d322795717640c19530fab2499b7ab138af14cd3"
+    },
+    "skill:turo-host-fleet-addition-pick@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/turo-host-fleet-addition-pick",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:ae79bdb81898ecdaa0e722300d14441d2a3af7fb89350ef810c4685e5e982cb8"
+    },
+    "skill:tv-series-renewal-signal-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/tv-series-renewal-signal-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:68806d8db74a8b810d32c91b92127f7bbf9593a9e2f79577e945db340bcc1547"
+    },
+    "skill:un-tender-go-or-no-go-with-past-winners@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/un-tender-go-or-no-go-with-past-winners",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:598e0746a01a5cb98a06b2baf1fd92a707d5ec58409155689399af1bb6bb9bb5"
+    },
+    "skill:underpriced-used-car-finder@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/underpriced-used-car-finder",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:4151d69f90707b15a651aa0590fc930125b49454327291d494bf9bb0f44094e5"
+    },
+    "skill:unsigned-artist-a-r-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/unsigned-artist-a-r-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9631e2aaf8f983157fac3d6aac4e648ca39820b1b2a5c405d74ee12eca47833f"
+    },
+    "skill:urgent-care-site-demand-and-drive-time-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/urgent-care-site-demand-and-drive-time-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:31d20c1c7730142ceba43632ab5a6c49aa82c5ac34c03fbd3ccd3e04c7cc5fb0"
+    },
+    "skill:used-car-fair-price-and-hidden-history@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/used-car-fair-price-and-hidden-history",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:81cee7971a244b2c63b4d80f2c767e1732eba3b3fa16072ab0f38b7a4f9b9f85"
+    },
+    "skill:used-combine-and-tractor-trade-quote@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/used-combine-and-tractor-trade-quote",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:e3097ff3281a64465a43c9a2c94e4e6b6e8bd47445cff311d881d09ba278e27d"
+    },
+    "skill:used-equipment-bid-sheet-across-auction-houses@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/used-equipment-bid-sheet-across-auction-houses",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:5b8b3b0192003ec31071a7154ec85862cd52445f5fabbe1a1b14ab065d787621"
+    },
+    "skill:used-vinyl-collection-buy-offer@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/used-vinyl-collection-buy-offer",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:730f37649c71ffa25376c9f7f4869e5db192d17d0ee34596a087881a822e750e"
+    },
+    "skill:vaping-policy-impact-snapshot@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/vaping-policy-impact-snapshot",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:edb70bca062aba0fb05a8df98825902c7e3a5e930dc97260ee3cdfbae15a6941"
+    },
+    "skill:vineyard-harvest-timing-and-smoke-risk@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/vineyard-harvest-timing-and-smoke-risk",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b3e580e0f8fe316526d1ab0b391f44dafe39a8a63d28fded83562a3680a5a4b6"
+    },
+    "skill:webinar-topic-validation@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/webinar-topic-validation",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:117832a39e966b046eef32337d5cccf892e549b031ac6dc6cbb3f788aab9573e"
+    },
+    "skill:website-seo-health-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/website-seo-health-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:3e3070a1c6b41edcdaf02fb28745e09212464ad5535dc78b5b76afd39fea059a"
+    },
+    "skill:weekly-crude-balance-and-positioning@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/weekly-crude-balance-and-positioning",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b252bd3a8f33d3eb11dad917b582cc36368b638a119e205c167f66c91778411f"
+    },
+    "skill:wildfire-shutoff-exposure-for-a-utility@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/wildfire-shutoff-exposure-for-a-utility",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:71c4342ab0b24a242a7f452e9257541511bab213e99277de81181951a6a8abd5"
+    },
+    "skill:wildfire-smoke-sensitive-site-alert-list@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/wildfire-smoke-sensitive-site-alert-list",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:5b94893d88fb97ab9388108a5e42ecb53525c48aa2604a50997d785f25ce2211"
+    },
+    "skill:win-back-offer-benchmark@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/win-back-offer-benchmark",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:b334d4d0fb345164ece503f299d2cd104343536c2b669e9b2aff891fb19c749c"
+    },
+    "skill:wind-lease-prospect-screen@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/wind-lease-prospect-screen",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:55714c92c154fec3a08a25500efe09cc063f6c9bfdfcf1559dacc3389099b16f"
+    },
+    "skill:winning-funnel-teardown@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/winning-funnel-teardown",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:9acf6292e9be35badb66b1d5095249691d576a8c4c74b6529053c5710d420893"
+    },
+    "skill:work-email-waterfall@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/work-email-waterfall",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:34e39b9d25d6584ba712df03df32125f2301a927fcbbfba448995538efb23501"
+    },
+    "skill:wow-forever-guide-consensus-check@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/wow-forever-guide-consensus-check",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:cf86e87567ecdd3aca29d81a5766c99cc522d91375d812a79d9e2c968ef44fc0"
+    },
+    "skill:yc-batch-founder-outreach@1": {
+      "kind": "skill",
+      "source": "firecrawl",
+      "url": "https://github.com/firecrawl/skills/tree/f23a7803fe4c7443b1434753063ee6e83be20165/skills/alexandria/yc-batch-founder-outreach",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "item_hash": "sha256:5b63a46263e8aafac2f51ff2db3b9e518dad50b4fa35f015aa3ed26a93fee953"
+    },
+    "workflow_profile:human-in-the-loop@1": {
+      "kind": "workflow_profile",
+      "item_hash": "sha256:f89c98dcfc8465fbb747fbc93f0595f572688029d393fe3eb958ef1adbae2be9"
+    }
+  },
+  "sources": {
+    "tavily": {
+      "repository": "https://github.com/tavily-ai/skills",
+      "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "roots": [
+        "skills/core",
+        "skills/developers",
+        "skills/tasks"
+      ]
+    },
+    "firecrawl": {
+      "repository": "https://github.com/firecrawl/skills",
+      "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
+      "license": "ISC",
+      "license_file": "LICENSE",
+      "roots": [
+        "skills/core",
+        "skills/build",
+        "skills/workflows",
+        "skills/alexandria"
+      ]
+    },
+    "agent-browser": {
+      "repository": "https://github.com/vercel-labs/agent-browser",
+      "commit": "f0a98351ec920bd826b22c98dacf8414f04b9832",
+      "tag": "v0.45.0",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "skills": [
+        "skills/agent-browser"
+      ]
+    },
+    "anthropic": {
+      "repository": "https://github.com/anthropics/skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "license": "Apache-2.0",
+      "license_file": "skills/internal-comms/LICENSE.txt",
+      "skills": [
+        "skills/internal-comms"
+      ]
+    }
+  },
+  "provider_components": {
+    "packages": {
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "mcp": "2.3.0"
+    },
+    "always_built": {
+      "filesystem middleware and its tools (ls, read_file, write_file, edit_file, delete, glob, grep, execute on a sandbox)": "deepagents.middleware.filesystem.FilesystemMiddleware",
+      "sub-agent (task) middleware, when the stage has a roster": "deepagents.middleware.subagents.SubAgentMiddleware",
+      "summarization (compaction) middleware, the window keeper": "deepagents.middleware.summarization._DeepAgentsSummarizationMiddleware",
+      "skills middleware, reading /skills/": "deepagents.middleware.skills.SkillsMiddleware"
+    },
+    "provider_features": {
+      "todo_list (planning, write_todos)": "langchain.agents.middleware.todo.TodoListMiddleware",
+      "model_call_limit": "langchain.agents.middleware.ModelCallLimitMiddleware",
+      "tool_call_limit": "langchain.agents.middleware.ToolCallLimitMiddleware"
+    },
+    "human_in_the_loop": "the kernel's tool approval, by a workflow profile's gated_tool_classes (08, 7.11); langchain's HumanInTheLoopMiddleware is not given (interrupt_on stays ungiven)",
+    "mcp_tool_adapter": "adapters/providers/deep_agents/mcp_tools.py builds one langchain_core StructuredTool per pinned MCP tool (08, 7.11: the adapter imports no MCP library); langchain-mcp-adapters is not installed"
+  }
+}

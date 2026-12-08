@@ -9,6 +9,10 @@ from mission_control.domain.surface.edge_types import TenantId
 _BINDINGS = {
     ("https://mcp.tavily.com/mcp/", "tavily_search_key"): "TAVILY_API_KEY",
     ("https://mcp.firecrawl.dev/v2/mcp", "firecrawl_scrape_key"): "FIRECRAWL_API_KEY",
+    # The component seed's servers (FV-D264) name the secret store's secrets (10, MCB-28); until
+    # the work and API processes read the store, the same two variables stand behind them.
+    ("https://mcp.tavily.com/mcp/", "tavily_api_key"): "TAVILY_API_KEY",
+    ("https://mcp.firecrawl.dev/v2/mcp", "firecrawl_api_key"): "FIRECRAWL_API_KEY",
 }
 
 

@@ -1,0 +1,9 @@
+# Human-in-the-loop: Mission Control's interrupt for a person's approval is the kernel's tool
+# approval, set by a workflow profile's `gated_tool_classes` (08, 7.11: "an approval is the
+# kernel's Tool approval and never the package's own"). A run under this profile holds each shell
+# command and each MCP tool call for a person's approval.
+ref: workflow_profile:human-in-the-loop@1
+body:
+  settings:
+    gated_tool_classes: [shell, mcp_tools]
+    transfer.profile: transfer_profile:standard@1

@@ -1,0 +1,8 @@
+ref: instruction_part:deep-research@1
+body:
+  text: >-
+    Work toward the stage's goal. Plan with write_todos. Load the skills you need from /skills/
+    before using them. Search with the Tavily tools, read pages with the Firecrawl tools, and use
+    agent-browser through execute when a page needs a real browser. Keep each source's exact URL.
+    Write the report to /workspace/report.md with the internal-comms skill's format, one claim per
+    line with its source, then submit it through the named output.

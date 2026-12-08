@@ -1,0 +1,8 @@
+# Tavily's remote MCP server (https://docs.tavily.com/documentation/mcp), every tool it serves.
+# The header names the secret `tavily_api_key` of the secret store (10, MCB-28); never a value.
+ref: mcp_server:tavily@2
+body:
+  transport: http
+  url: https://mcp.tavily.com/mcp/
+  headers:
+    Authorization: tavily_api_key

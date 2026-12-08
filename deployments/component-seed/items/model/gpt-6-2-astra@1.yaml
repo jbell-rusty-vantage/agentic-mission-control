@@ -1,0 +1,16 @@
+# OpenAI's frontier model (FV-D177), listed by GET /v1/models on 2026-12-08. The key names the
+# secret `openai_api_key` of the secret store (10, MCB-28; 08 R-08-34); never a value.
+ref: model:gpt-6-2-astra@1
+body:
+  kind: vendor
+  vendor: openai
+  api: responses
+  model: gpt-6.2-astra
+  family: gpt-6
+  key: openai_api_key
+  max_input_tokens: 200000
+  features:
+    tool_calling: native
+    structured_output: native
+    image_inputs: native
+    reasoning_output: native

@@ -1,0 +1,22 @@
+# The default sandbox recipe for every Deep Agents stage (FV-D263): a Python runtime, Node, git,
+# ripgrep, jq and uv, on a locked network. Spec 10 R-10-14: an image named by its content hash and
+# the commands that prepare it, run once, as root, in /workspace (10, 7.7 `prepare`). Every
+# download is pinned by version and, where the source publishes one, by SHA-256. The Debian
+# packages are bookworm's at build time; the prepared snapshot keeps what was installed.
+# The pinned Deep Agents package builds the filesystem middleware and its tools, the summarization
+# middleware, the sub-agent (task) middleware and the skills middleware on every stage (08, 7.11);
+# `todo_list` adds the planning middleware and its `write_todos` tool (08, 7.7).
+ref: harness_profile:sandbox-default@1
+body:
+  settings:
+    provider: provider:deep_agents@0.7.43
+    network: locked
+    recipe:
+      image: python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+      setup:
+        - export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git jq libatomic1 ripgrep xz-utils && rm -rf /var/lib/apt/lists/*
+        - curl -fsSL https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.xz -o /tmp/node.tar.xz && echo "9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1  /tmp/node.tar.xz" | sha256sum -c - && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner --exclude=CHANGELOG.md --exclude=README.md --exclude=LICENSE && rm /tmp/node.tar.xz
+        - printf 'uv==0.13.13 --hash=sha256:282acd989aab172885143c209d8ecf3b5cce1d38a8756f243567853039f26dde\n' > /tmp/uv.txt && python3 -m pip install --no-cache-dir --root-user-action=ignore --require-hashes -r /tmp/uv.txt && rm /tmp/uv.txt
+        - python3 --version && node --version && npm --version && git --version && rg --version && jq --version && uv --version
+  features:
+    - key: todo_list

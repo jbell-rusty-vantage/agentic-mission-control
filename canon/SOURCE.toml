@@ -1,6 +1,6 @@
 # canon/SOURCE.toml: written by ./dev canon pull. Never edited by hand.
-commit = "9d9a17e8e5561ffd4f82ffbdc99b9a65a7d6c209"
-date = "2026-12-08T15:14:04-05:00"
+commit = "626647b7eea7bea84136b325056c3e1661a8ea5b"
+date = "2026-12-08T18:09:18-05:00"
 
 [files]
 "cards.yaml" = "sha256:252e47d6390926fb5878421322fc5525a7924c3df2a07817ae68cf83d6e6703d"

@@ -1,0 +1,30 @@
+# The same agent as `agent_profile:deep-research@1`, on Anthropic's frontier model.
+ref: agent_profile:deep-research-anthropic@1
+body:
+  instructions: [instruction_part:deep-research@1]
+  settings:
+    model: model:claude-opus-5-5@1
+    capabilities:
+      - skill:tavily-search@1
+      - skill:tavily-research@1
+      - skill:tavily-entity@1
+      - skill:tavily-list@1
+      - skill:tavily-monitor@1
+      - skill:tavily-sdk@1
+      - skill:firecrawl@1
+      - skill:firecrawl-search@1
+      - skill:firecrawl-scrape@1
+      - skill:firecrawl-crawl@1
+      - skill:firecrawl-map@1
+      - skill:firecrawl-interact@1
+      - skill:firecrawl-agent@1
+      - skill:firecrawl-deep-research-anthropic@1
+      - skill:agent-browser@1
+      - skill:internal-comms@1
+      - mcp_server:tavily@2
+      - mcp_server:firecrawl@2
+    hooks:
+      - use: hook:report-written@1
+        'on': after_file_edit
+        match: /workspace/report.md
+        emit: report-written
