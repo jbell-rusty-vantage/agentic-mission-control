@@ -5,7 +5,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS 
 DECLARE preview_ fork_preview%ROWTYPE; group_ fork_group%ROWTYPE; c_ effective_run_configuration%ROWTYPE;
  d_ effective_run_configuration%ROWTYPE; account_ run_money_account%ROWTYPE; plan_ jsonb; src_ jsonb; line_ jsonb;
  variant_ jsonb; out_ jsonb:='[]'; grant_ jsonb; copy_ jsonb; amount_ numeric; required_ numeric; available_ numeric;
- call_ jsonb; point_ jsonb; target_ uuid; t_ uuid:=current_tenant();
+ call_ jsonb; point_ jsonb; target_ uuid; t_ uuid:=current_tenant(); reviewed_ boolean;
 BEGIN
  SELECT * INTO preview_ FROM fork_preview WHERE tenant_id=t_ AND id=p_ref FOR UPDATE;
  IF NOT FOUND OR NOT steering_authorized(preview_.run_id,p_actor,'fork_at_point') OR NOT record_permitted(preview_.run_id,p_actor,'')
@@ -23,6 +23,17 @@ BEGIN
  IF src_->>'run_id'<>preview_.run_id::text OR jsonb_typeof(p_signed)<>'array'
     OR jsonb_array_length(p_signed)<>jsonb_array_length(plan_->'variants') THEN RETURN jsonb_build_object('state','invalid');END IF;
  PERFORM 1 FROM run WHERE id=preview_.run_id FOR UPDATE;
+ -- A reviewed snapshot is restored from its review point, never from a provider thread. Once the source line
+ -- has frozen a publication there is nothing left to choose between, so it is refused.
+ reviewed_:=src_#>>'{point,kind}'='reviewed snapshot';
+ IF reviewed_ THEN
+   IF NOT EXISTS(SELECT FROM review_point WHERE tenant_id=t_ AND run_id=preview_.run_id AND address=src_->>'address'
+       AND round=(src_->>'generation')::integer AND position=(src_->>'position')::bigint
+       AND act::text=src_#>>'{point,act}' AND packet_hash=src_#>>'{point,packet_hash}') THEN
+     RETURN jsonb_build_object('state','point_unavailable','code','MCF04'); END IF;
+   IF EXISTS(SELECT FROM export_selection WHERE tenant_id=t_ AND run_id=preview_.run_id) THEN
+     RETURN jsonb_build_object('state','source_published'); END IF;
+ END IF;
  IF EXISTS(SELECT FROM effect_invocation WHERE run_id=preview_.run_id AND address IN
      (SELECT x->>'address' FROM jsonb_array_elements(plan_->'frontier') x)) THEN
    RETURN jsonb_build_object('state','effect_already_started'); END IF;
@@ -60,8 +71,13 @@ BEGIN
    IF grant_->>'sponsor_id' IS DISTINCT FROM p_actor::text THEN RAISE EXCEPTION 'fork launch payer changed'; END IF;
    UPDATE run_money_account SET maximum_usd=amount_ WHERE run_id=target_ AND payer=p_actor;
    IF NOT FOUND THEN PERFORM open_run_money(target_,p_actor,(amount_*1000000)::bigint); END IF;
-   copy_:=restore_fork_point(preview_.run_id,src_->>'address',(src_->>'attempt')::integer,(src_->>'generation')::integer,
-      point_->>'thread_id',point_->>'checkpoint_ns',point_->>'checkpoint_id',1,call_->>'thread',target_,1);
+   IF reviewed_ THEN
+     copy_:=jsonb_build_object('restore_level','reviewed snapshot','run_id',preview_.run_id,'address',src_->>'address',
+       'round',(src_->>'generation')::integer,'position',(src_->>'position')::bigint);
+   ELSE
+     copy_:=restore_fork_point(preview_.run_id,src_->>'address',(src_->>'attempt')::integer,(src_->>'generation')::integer,
+        point_->>'thread_id',point_->>'checkpoint_ns',point_->>'checkpoint_id',1,call_->>'thread',target_,1);
+   END IF;
    UPDATE fork_line SET point_copy=copy_ WHERE run_id=target_;
    PERFORM link_fork_heads(target_);
    out_:=out_||jsonb_build_array(line_||jsonb_build_object('origin',copy_,'start',grant_));

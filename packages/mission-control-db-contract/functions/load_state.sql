@@ -48,11 +48,19 @@ AS $$
                                         'revision',selected.revision,'assessment',selected.stated->'assessment')) END
                                   ORDER BY ah.address COLLATE "C", ah.attempt, ah.output), '[]'::jsonb)
           FROM mission_control.accepted_head ah LEFT JOIN LATERAL (
-            SELECT r.revision_id,r.revision,r.stated FROM mission_control.accepted_head_history h
-              JOIN mission_control.output_revision r USING (revision_id)
-              JOIN mission_control.run_journal j ON j.run_id=h.run_id AND j.tx=h.decision_tx AND (j.kind='decision' OR j.event_type='output.edited')
-             WHERE h.run_id=ah.run_id AND h.address=ah.address AND h.output=ah.output
-             ORDER BY j.position DESC LIMIT 1
+            -- A line's own decision wins; a head it has none of was linked from its parent at the fork.
+            SELECT x.revision_id,x.revision,x.stated FROM (
+              (SELECT r.revision_id,r.revision,r.stated,0 AS rank FROM mission_control.accepted_head_history h
+                JOIN mission_control.output_revision r USING (revision_id)
+                JOIN mission_control.run_journal j ON j.run_id=h.run_id AND j.tx=h.decision_tx AND (j.kind='decision' OR j.event_type='output.edited')
+               WHERE h.run_id=ah.run_id AND h.address=ah.address AND h.output=ah.output
+               ORDER BY j.position DESC LIMIT 1)
+              UNION ALL
+              (SELECT r.revision_id,r.revision,r.stated,1 FROM mission_control.accepted_head_history h
+                JOIN mission_control.output_revision r ON r.revision_id=h.revision_id AND r.run_id<>h.run_id
+               WHERE h.run_id=ah.run_id AND h.address=ah.address AND h.output=ah.output
+               ORDER BY h.decision_tx DESC LIMIT 1)) x
+            ORDER BY x.rank LIMIT 1
           ) selected ON TRUE WHERE ah.run_id = p_run_id),
       'settlements', (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('address', a.address, 'attempt', a.attempt,

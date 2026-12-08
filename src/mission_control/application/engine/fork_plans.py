@@ -1,4 +1,11 @@
-"""Prepare a group of continuations from an immutable, authorized provider point (15 §5.2)."""
+"""Prepare a group of continuations from an immutable, authorized point (15 §5.2).
+
+A source is a provider point, or a signed review of a checkpoint that guards an export: the
+entry `<checkpoint>/review:<round>` at the review's position, the checkpoint's attempt and the
+round as its generation. A review restores the reviewed snapshot: its heads and settled units
+are reused and only what comes after the review runs, with no provider thread to copy (15 §9.2
+step 4).
+"""
 
 import re
 from collections.abc import Mapping
@@ -11,6 +18,8 @@ from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.domain.engine.canonical_json import hash_canonical, write_canonical
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import CallContext, OperationEntry
+
+REVIEWED_SNAPSHOT = "reviewed snapshot"
 
 
 @dataclass(frozen=True)
@@ -88,7 +97,17 @@ def _address(definition: str, selected: list[str], concrete: list[str]) -> str:
 def prepare(snapshot: dict[str, Any], variants: tuple[ForkVariant, ...]) -> dict[str, Any]:
     graph = snapshot["graph"]
     selected = snapshot["definition"]
+    reviewed = snapshot["point"].get("kind") == REVIEWED_SNAPSHOT
     reasons = {selected: "resume selected checkpoint"}
+    if reviewed:
+        # The signed review stands; what follows it, and a containing stage's export, runs on.
+        reasons = {
+            name: "after the signed review"
+            for name in graph["order"]
+            if any(edge["source"] == selected for edge in graph["stages"][name]["incoming"])
+        }
+        if parent := selected.rpartition("/")[0]:
+            reasons.setdefault(parent, "recompute containing export")
     # A container recomputes its export. A successor of that container then needs a
     # new result. This propagation never descends back into unchanged sibling keys.
     while True:
@@ -156,7 +175,12 @@ class ForkPlans:
 
     async def preview(self, call: CallContext, request: ForkRequest) -> ForkReply:
         src = request.source
-        if not _valid(request) or min(src.attempt, src.generation, src.position) < 1:
+        review = src.entry == f"{src.address}/review:{src.generation}"
+        if (
+            not _valid(request)
+            or min(src.generation, src.position) < 1
+            or src.attempt < (0 if review else 1)
+        ):
             return ForkReply({"state": "invalid"})
         snapshot = await self.rows.fork_source(call, src)
         if snapshot is None:

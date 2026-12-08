@@ -1,8 +1,11 @@
--- Runs in the terminal transaction, after the journal has been numbered.
+-- Runs in the terminal transaction, after the journal has been numbered, and again when a person chooses a
+-- line that had already ended. A line forked at a reviewed snapshot freezes its parent's revisions, verified
+-- against the parent's signed resolution at the review position.
 CREATE FUNCTION mission_control.freeze_export_selections(p_run uuid,p_complete jsonb) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE r_ run%ROWTYPE; graph_ jsonb; exp_ jsonb; dest_ jsonb; frozen_ jsonb;
  rev_ output_revision%ROWTYPE; claims_ uuid; origin_ uuid; prior_ text; seq_ bigint;
+ source_ uuid; review_ text; round_ integer; cutoff_ bigint;
 BEGIN
  SELECT * INTO r_ FROM run WHERE id=p_run AND tenant_id=current_tenant() AND status='ended' AND accepted;
  IF NOT FOUND OR NOT selected_effect_line(p_run) THEN RETURN; END IF;
@@ -13,16 +16,21 @@ BEGIN
    WHERE d.run_id=p_run AND d.kind='person' AND a.state='used' AND a.configuration_hash=r_.configuration_hash)
  THEN RETURN; END IF;
  PERFORM 1 FROM workflow WHERE id=r_.workflow_id FOR UPDATE;
+ SELECT g.source_run,g.plan#>>'{source,address}',(g.plan#>>'{source,generation}')::integer,(g.plan#>>'{source,position}')::bigint
+   INTO source_,review_,round_,cutoff_ FROM fork_line l JOIN fork_group g ON g.id=l.group_id
+   WHERE l.tenant_id=r_.tenant_id AND l.run_id=p_run AND g.plan#>>'{source,point,kind}'='reviewed snapshot';
  FOR exp_ IN SELECT value FROM jsonb_array_elements(graph_->'exports') LOOP
    frozen_:=p_complete->'reviewed_exports'->(exp_->>'name');
    IF frozen_ IS NULL OR jsonb_array_length(coalesce(frozen_->'guards','[]'))=0 THEN CONTINUE; END IF;
-   SELECT * INTO STRICT rev_ FROM output_revision WHERE tenant_id=r_.tenant_id AND run_id=p_run
-     AND revision_id=(frozen_->>'revision_id')::uuid AND hash=frozen_->>'hash'
-     AND address=exp_->>'source' AND output=exp_->>'output';
+   SELECT o.* INTO STRICT rev_ FROM output_revision o WHERE o.tenant_id=r_.tenant_id
+     AND (o.run_id=p_run OR (source_ IS NOT NULL AND EXISTS(SELECT FROM accepted_head_history h WHERE h.run_id=p_run
+       AND h.revision_id=o.revision_id AND h.address=o.address AND h.output=o.output)))
+     AND o.revision_id=(frozen_->>'revision_id')::uuid AND o.hash=frozen_->>'hash'
+     AND o.address=exp_->>'source' AND o.output=exp_->>'output';
    -- A loop's projected output has a distinct revision. Follow its sealed winning binding.
    SELECT coalesce((a.plan#>>ARRAY['loop_selection',rev_.output,'revision_id'])::uuid,rev_.revision_id)
-     INTO STRICT origin_ FROM unit_attempt a WHERE a.run_id=p_run AND a.address=rev_.address AND a.attempt=rev_.attempt;
-   IF NOT EXISTS(SELECT FROM output_revision v WHERE v.tenant_id=r_.tenant_id AND v.run_id=p_run
+     INTO STRICT origin_ FROM unit_attempt a WHERE a.run_id=rev_.run_id AND a.address=rev_.address AND a.attempt=rev_.attempt;
+   IF NOT EXISTS(SELECT FROM output_revision v WHERE v.tenant_id=r_.tenant_id AND v.run_id=rev_.run_id
      AND v.revision_id=origin_ AND v.hash=rev_.hash) THEN RAISE EXCEPTION 'Export origin mismatch'; END IF;
    FOR dest_ IN SELECT value FROM jsonb_array_elements(exp_->'publish') LOOP
      claims_:=NULL;
@@ -31,13 +39,24 @@ BEGIN
         ON j.run_id=h.run_id AND j.tx=h.decision_tx AND (j.kind='decision' OR j.event_type='output.edited')
         WHERE h.run_id=p_run AND h.address=split_part(dest_->>'claims','.',1)
         AND h.output=split_part(dest_->>'claims','.',2) ORDER BY j.position DESC LIMIT 1;
+       IF claims_ IS NULL AND source_ IS NOT NULL THEN
+         SELECT h.revision_id INTO claims_ FROM accepted_head_history h JOIN output_revision o
+           ON o.revision_id=h.revision_id AND o.run_id<>h.run_id
+           WHERE h.run_id=p_run AND h.address=split_part(dest_->>'claims','.',1)
+           AND h.output=split_part(dest_->>'claims','.',2) ORDER BY h.decision_tx DESC LIMIT 1;
+       END IF;
        IF claims_ IS NULL THEN CONTINUE; END IF;
      END IF;
      -- Verify each signed act and both subjects against the resolution retained by the person desk.
      IF EXISTS (SELECT FROM jsonb_array_elements(frozen_->'guards') g
        WHERE NOT EXISTS (SELECT FROM checkpoint_resolution cr JOIN unit u
-         ON u.run_id=cr.run_id AND u.address=cr.address AND u.status='accepted'
-         WHERE cr.run_id=p_run AND cr.address=g->>'checkpoint' AND cr.round=(g->>'round')::int
+         ON u.run_id=p_run AND u.address=cr.address AND u.status='accepted'
+         WHERE (cr.run_id=p_run OR (cr.run_id=source_ AND cr.address=review_ AND cr.round=round_
+             AND (cr.receipt->>'position')::bigint=cutoff_ AND EXISTS(SELECT FROM review_point rp
+               WHERE rp.tenant_id=r_.tenant_id AND rp.run_id=source_ AND rp.address=cr.address AND rp.round=cr.round
+               AND rp.position=cutoff_ AND rp.act::text=cr.receipt->>'act' AND rp.packet_hash=cr.receipt->>'packet_hash'
+               AND rp.revisions=u.expansion#>'{signed_review,revisions}')))
+           AND cr.address=g->>'checkpoint' AND cr.round=(g->>'round')::int
            AND cr.receipt->>'act'=g->>'act' AND cr.receipt->>'packet_hash'=g->>'packet_hash'
            AND u.expansion#>>'{signed_review,act}'=g->>'act'
            AND (u.expansion#>'{signed_review,revisions}') ? rev_.revision_id::text

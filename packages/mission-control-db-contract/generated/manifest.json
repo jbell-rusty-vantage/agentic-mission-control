@@ -1,6 +1,6 @@
 {
-  "version": "1.6.52",
-  "cut_at": "2026-12-08T16:31:02Z",
+  "version": "1.6.53",
+  "cut_at": "2026-12-08T20:27:04Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -82,7 +82,7 @@
   "sources": [
     {
       "path": "declarations.toml",
-      "sha256": "620baaf514663eb8004db96ab495d4c5a4f62ab7470e99e0ced69018390ad898"
+      "sha256": "e7d7b4da55c998050f98546e00612afed7c77fba045b40db75e199cf533cd6ab"
     },
     {
       "path": "functions/accept_command.sql",
@@ -130,7 +130,7 @@
     },
     {
       "path": "functions/choose_fork_line.sql",
-      "sha256": "038fb839b076a7aaa3116e48f8a5e526afe2ef1fcafa947befd8d7f556a1f3a5"
+      "sha256": "282c7ef9249508a7f47c909734104ff1d36dc5dc6a304fbaa1dc9809910c8491"
     },
     {
       "path": "functions/claim_commands.sql",
@@ -182,7 +182,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "f3c943f1ab75829efe753ec7506e823ff215d2ec88e4bc3efd33fb7dcd3b5b45"
+      "sha256": "c835a1a61e51225afaa692e6833431862647030d86eed8fbf18ae92429ea4939"
     },
     {
       "path": "functions/copy_provider_point.sql",
@@ -238,7 +238,7 @@
     },
     {
       "path": "functions/fork_group_start.sql",
-      "sha256": "eba7055e94f76bfb1a8fa7d7ecdedd18048d01bab5284e65bc24252a2b3fafe0"
+      "sha256": "48d8d327577427749eb22f25c720d1c16e272bd2b2453aa4f46d3cb5d4052e0f"
     },
     {
       "path": "functions/index_catalog_projection.sql",
@@ -254,7 +254,7 @@
     },
     {
       "path": "functions/load_state.sql",
-      "sha256": "25c796543171f374f3f8162a5992c24950a721413e2fe4dc9c53e0b015812ae8"
+      "sha256": "b6f4d17c0401cabc26c460483e303fe48003681155307ca0725c7b2ea2c9425a"
     },
     {
       "path": "functions/mark_blob_lost.sql",
@@ -338,7 +338,7 @@
     },
     {
       "path": "functions/read_fork_source.sql",
-      "sha256": "03d5eb1353a001098072f112f7f9e160b58bd8f13d5734a9820bc635ba5a02d4"
+      "sha256": "2390b31d4bca72a87f3e44a006343feeaa5202b404bb70ab85389de870f6c7b7"
     },
     {
       "path": "functions/read_money_account.sql",
@@ -346,7 +346,7 @@
     },
     {
       "path": "functions/read_output_revision.sql",
-      "sha256": "01ec6312bfaac173a5efa08eb78b962ee6d0f1b41862e199c1368b23bf09fd1d"
+      "sha256": "c768e02348562ad5892068e03c1f0dd5375eb58a0d5c63f39f12b3a52518d883"
     },
     {
       "path": "functions/read_record_workspace.sql",
@@ -410,7 +410,7 @@
     },
     {
       "path": "functions/resolve_checkpoint.sql",
-      "sha256": "abeed10ed1b2bb94d0dec4950154b93de0830d52183d96858facd9924d71bd94"
+      "sha256": "61d4e7a6586a58aab950b0046c2cd4d05f3811846725e479c982e00f7be8e1d2"
     },
     {
       "path": "functions/resolve_latest_of.sql",
@@ -558,7 +558,7 @@
     },
     {
       "path": "internal/freeze_export_selections.sql",
-      "sha256": "0e54261a31a141abd3d5d5aaf3525aadfb65b08d3b3bf9007595388f6f9d91dc"
+      "sha256": "4e886561a0bf0521358c0e03171a81302ed1f256a70c2cb84ece0d1082e8d4b5"
     },
     {
       "path": "internal/increase_run_money.sql",
@@ -566,7 +566,7 @@
     },
     {
       "path": "internal/link_fork_heads.sql",
-      "sha256": "dd070347a7528a9d3d816145853f4df9b56981602e6ef1e7fb946652b5054fe6"
+      "sha256": "a17b5864732e10896f5c83f57a346212f8b6118c6c97d09c8ca8c145d906682f"
     },
     {
       "path": "internal/lock_moved.sql",
@@ -957,6 +957,10 @@
       "sha256": "56540ff1eb6bf6456ee9170ec21f4574625bb133cc418db0317ac4cb4f54559e"
     },
     {
+      "path": "tables/review_point.sql",
+      "sha256": "b983bf31b97a92e3ab29d6b26cfdffe14fe0730d1e6793adae507273b9d4a1c1"
+    },
+    {
       "path": "tables/run.sql",
       "sha256": "0e0e834e88a6ed2662881c3a2604e8a51ab1b0a7dc0036a5845c5146ad4feab3"
     },
@@ -1064,7 +1068,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "69afc5c4fb76cc7ea143ec3e3292221655deb6ee611ce7f33fd4d32778d1ee3f"
+      "sha256": "c4d4f1efdf501ba91bcc327d3f7cab6b46079fa6f27776be665e0c6862248962"
     },
     {
       "path": "generated/wrappers/__init__.py",

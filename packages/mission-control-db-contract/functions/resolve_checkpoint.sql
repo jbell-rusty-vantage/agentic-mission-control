@@ -1,4 +1,6 @@
 -- 14 §5. Signed page resolution, fenced by displayed packet, run and current producer head.
+-- 15 §9.2 step 4: a person's pause on the checkpoint holds it. A signed accept or edit there is kept as the
+-- reviewed snapshot a line can fork from, and the checkpoint opens its next round when the pause is resumed.
 CREATE FUNCTION mission_control.resolve_checkpoint(p_run uuid,p_address text,p_round integer,p_actor uuid,
   p_request text,p_hash text,p_display text,p_act uuid,p_key uuid,p_action text,p_payload jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -15,6 +17,7 @@ DECLARE
   receipt_ jsonb;
   next_ integer;
   pos_ bigint;
+  held_ boolean;
 BEGIN
   SELECT * INTO r FROM mission_control.run WHERE tenant_id=mission_control.current_tenant() AND id=p_run FOR UPDATE;
   display_:=mission_control.review_packet_for(p_run,p_address,p_round,p_actor);
@@ -36,6 +39,8 @@ BEGIN
       SELECT 1 FROM mission_control.checkpoint_resolution WHERE run_id=p_run AND address=p_address AND round=p_round)
     THEN RETURN jsonb_build_object('state','stale_display'); END IF;
   entries_:=display_#>'{packet,entries}';
+  held_:=EXISTS(SELECT 1 FROM mission_control.run_control_fence f WHERE f.run_id=p_run AND f.cleared IS NULL
+    AND f.prefix<>'' AND (p_address=f.prefix OR starts_with(p_address,f.prefix||'/')));
   IF EXISTS(SELECT 1 FROM jsonb_array_elements(entries_) v WHERE NOT EXISTS(
       SELECT 1 FROM mission_control.accepted_head h WHERE h.run_id=p_run AND h.address=v->>'address'
       AND h.output=v->>'output' AND h.hash=v->>'hash' AND h.attempt=(v->>'attempt')::integer
@@ -48,8 +53,10 @@ BEGIN
   IF p_action='accept' THEN
     IF p_payload->'revisions' IS DISTINCT FROM (SELECT jsonb_agg(v->'revision_id') FROM jsonb_array_elements(entries_) v)
       THEN RETURN jsonb_build_object('state','wrong_subject'); END IF;
-    UPDATE mission_control.unit SET status='accepted',wait_reason=NULL,wait_detail=NULL,
-      release_result='release',updated_at=now() WHERE run_id=p_run AND address=p_address;
+    IF NOT held_ THEN
+      UPDATE mission_control.unit SET status='accepted',wait_reason=NULL,wait_detail=NULL,
+        release_result='release',updated_at=now() WHERE run_id=p_run AND address=p_address;
+    END IF;
   ELSIF p_action IN ('revise','redo') THEN
     SELECT v INTO item_ FROM jsonb_array_elements(entries_) v WHERE v->>'address'=p_payload->>'producer';
     IF item_ IS NULL OR (p_action='revise' AND item_->>'revision_id' IS DISTINCT FROM p_payload->>'revision')
@@ -77,7 +84,9 @@ BEGIN
        OR NOT entries_ @> jsonb_build_array(jsonb_build_object('revision_id',cand_.parent)) THEN RETURN jsonb_build_object('state','wrong_subject'); END IF;
     edited_:=commit_reviewed_edit(cand_.parent,p_actor,cand_.id,p_act,cand_.hash,cand_.size::integer,cand_.contract_hash,holder.scope);
     IF edited_->>'state'<>'edited' THEN RETURN edited_; END IF;
-    UPDATE unit SET status='accepted',wait_reason=NULL,wait_detail=NULL,release_result='release',updated_at=now() WHERE run_id=p_run AND address=p_address;
+    IF NOT held_ THEN
+      UPDATE unit SET status='accepted',wait_reason=NULL,wait_detail=NULL,release_result='release',updated_at=now() WHERE run_id=p_run AND address=p_address;
+    END IF;
   ELSIF p_action IN ('go_back','stop') THEN
     control_:=review_control_preview(p_run,p_address,p_round,p_actor,p_action,p_payload->>'stage');
     IF (control_->'payload') IS DISTINCT FROM p_payload THEN RETURN jsonb_build_object('state','stale_frontier'); END IF;
@@ -95,9 +104,16 @@ BEGIN
         WHERE run_id=p_run AND address=p_address;
     END IF;
   ELSE RETURN jsonb_build_object('state','action_unavailable'); END IF;
+  IF held_ AND p_action IN ('accept','edit_it_yourself') THEN
+    UPDATE unit SET status='ready',wait_reason='paused',wait_detail='held_review',release_result=NULL,
+      ready_at=now(),updated_at=now(),expansion=coalesce(expansion,'{}')||jsonb_build_object(
+      'review_round',p_round+1,'prior_packet',p_display) WHERE run_id=p_run AND address=p_address;
+  ELSE
+    held_:=NULL;
+  END IF;
   receipt_:=jsonb_build_object('state','effective','actor',p_actor,'passkey',p_key,'act',p_act,'run_id',p_run,
     'address',p_address,'round',p_round,'action',p_action,'packet_hash',p_display,'request_id',p_request,
-    'payload',p_payload,'scope',holder.scope)||jsonb_strip_nulls(jsonb_build_object('edited',edited_,'control',control_));
+    'payload',p_payload,'scope',holder.scope)||jsonb_strip_nulls(jsonb_build_object('edited',edited_,'control',control_,'held',held_));
   IF p_action IN ('accept','edit_it_yourself') AND EXISTS (
     SELECT FROM effective_run_configuration c, jsonb_array_elements(c.graph::jsonb->'exports') e
     WHERE c.run_id=p_run AND e->'after' ? p_address
@@ -114,6 +130,26 @@ BEGIN
   UPDATE mission_control.run_journal SET position=pos_ WHERE run_id=p_run AND tx=txid_current() AND position IS NULL;
   UPDATE mission_control.run_head SET position=pos_,hint=true,hint_set_at=now() WHERE run_id=p_run AND scope=holder.scope;
   receipt_:=receipt_||jsonb_build_object('position',pos_);
+  -- The reviewed snapshot at this position: its signed act, the heads and the other settled units.
+  INSERT INTO mission_control.review_point(tenant_id,run_id,address,round,act,packet_hash,revisions,heads,settled,held,position)
+  SELECT r.tenant_id,p_run,p_address,p_round,p_act,p_display,u.expansion#>'{signed_review,revisions}',
+    coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY v.address,v.output) FROM (
+      SELECT DISTINCT ON(h.address,h.output) h.address,h.output,h.revision_id,o.attempt,o.hash,o.size,j.position,
+        coalesce((SELECT d->'facts' FROM jsonb_array_elements(j.body->'decisions') d
+          WHERE d->>'address'=h.address AND d->>'status'='accepted' LIMIT 1),'{}') facts
+      FROM accepted_head_history h JOIN output_revision o
+        ON o.tenant_id=h.tenant_id AND o.run_id=h.run_id AND o.revision_id=h.revision_id
+      JOIN run_journal j ON j.tenant_id=h.tenant_id AND j.run_id=h.run_id
+        AND j.tx=h.decision_tx AND (j.kind='decision' OR j.event_type='output.edited')
+      WHERE h.tenant_id=r.tenant_id AND h.run_id=p_run AND j.position<=pos_
+      ORDER BY h.address,h.output,j.position DESC) v),'[]'),
+    coalesce((SELECT jsonb_object_agg(s.address,jsonb_strip_nulls(jsonb_build_object('status',s.status,
+        'attempt',s.attempt,'reason',s.reason,'release_result',s.release_result)))
+      FROM unit s WHERE s.run_id=p_run AND s.address<>p_address
+        AND s.status IN ('accepted','rejected','failed','cancelled','skipped','invalidated') AND NOT s.held),'{}'),
+    coalesce(held_,false),pos_
+  FROM unit u WHERE u.run_id=p_run AND u.address=p_address AND u.expansion#>>'{signed_review,round}'=p_round::text
+    AND u.expansion#>>'{signed_review,act}'=p_act::text;
   INSERT INTO mission_control.checkpoint_resolution VALUES(r.tenant_id,p_run,p_address,p_round,p_actor,p_request,p_hash,receipt_);
   RETURN receipt_;
 END

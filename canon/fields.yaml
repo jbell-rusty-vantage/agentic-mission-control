@@ -28937,6 +28937,194 @@ entries:
     why: EM section 6.2 'A review packet's completeness' opens with what a checkpoint packet carries; SD-159 holds
       the packet to its declared sources.
   dispute: D-5
+- object: review point
+  name: act
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The signed person act that resolved the round.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    act uuid`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and 15 §9.2
+    step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: address
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The checkpoint's address in that run.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    address text`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: heads
+  type: jsonb
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The accepted heads at the review position, each with its revision, hash, size, position and facts.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    heads jsonb`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and 15
+    §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: held
+  type: boolean
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: Whether a person's pause held the checkpoint, so the signature opened the next round instead of releasing
+    it.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    held boolean`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: packet_hash
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The hash of the checkpoint packet the person was shown and signed.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    packet_hash text`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code
+    and 15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: position
+  type: bigint
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: 'The run position of the signed review: the fork source''s cutoff.'
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    position bigint`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: revisions
+  type: jsonb
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The reviewed revisions, in packet order, as the signed review records them.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    revisions jsonb`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: round
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The checkpoint round the person signed.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    round integer`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: run_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The run whose checkpoint was signed.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    run_id uuid`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and 15
+    §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: settled
+  type: jsonb
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The other units settled at the review position, by address, with status, attempt and reason.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    settled jsonb`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
+- object: review point
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Fork planner
+  layer_rule: null
+  words: The tenant that owns the row; every read and write is scoped to the current tenant.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  decided_by: null
+  note: 'Registered from Mission Control''s code (`packages/mission-control-db-contract/tables/review_point.sql:
+    tenant_id uuid`, MCB-116 fork-point build), where the name is declared; the meaning is read from the code and
+    15 §9.2 step 4 with 13 §9''s C/U branch gate.'
+  ruled_by: []
 - object: revoke_approval reply
   name: approval_id
   type: ApprovalId

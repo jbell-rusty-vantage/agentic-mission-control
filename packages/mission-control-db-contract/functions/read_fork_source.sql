@@ -3,6 +3,27 @@ CREATE FUNCTION mission_control.read_fork_source(p_run uuid,p_actor uuid,p_unit 
   p_attempt integer,p_session integer,p_entry text,p_position bigint) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 BEGIN
+ -- A signed review is an exact source too: `<checkpoint>/review:<round>` at its resolved position, whose
+ -- restore level is the reviewed snapshot (its heads and settled units), with no provider thread to copy.
+ IF p_entry=p_unit||'/review:'||p_session THEN
+ RETURN (SELECT jsonb_build_object('run_id',r.id,'line',r.id,'entry',p_entry,'position',rp.position,
+   'address',u.address,'definition',u.stage,'attempt',p_attempt,'generation',rp.round,
+   'point',jsonb_build_object('kind','reviewed snapshot','round',rp.round,'act',rp.act,'packet_hash',rp.packet_hash,
+     'revisions',rp.revisions,'cutoff',rp.position,'held',rp.held,'settled',rp.settled),
+   'scheduler',c.scheduler,'lock_hash',c.lock_hash,'graph',c.graph::jsonb,
+   'graph_hash',c.graph_hash,'manifest_hash',c.manifest_hash,'configuration_hash',c.hash,
+   'stage_configuration_hash',u.configuration_hash,'product_hash',u.product_hash,
+   'price_pin',(SELECT jsonb_build_object('payer',payer,'version',policy_version,'ref',price_ref,'usd_per_token',usd_per_token::text)
+     FROM mission_control.run_money_price WHERE run_id=r.id),'prior_heads',rp.heads)
+ FROM mission_control.run r
+ JOIN mission_control.effective_run_configuration c ON c.run_id=r.id AND c.tenant_id=r.tenant_id
+ JOIN mission_control.unit u ON u.run_id=r.id AND u.address=p_unit AND u.kind='checkpoint' AND u.attempt=p_attempt
+ JOIN mission_control.review_point rp ON rp.tenant_id=r.tenant_id AND rp.run_id=r.id AND rp.address=u.address
+   AND rp.round=p_session AND rp.position=p_position
+ WHERE r.id=p_run AND r.tenant_id=mission_control.current_tenant()
+   AND mission_control.steering_authorized(r.id,p_actor,'prepare_fork')
+   AND mission_control.record_permitted(r.id,p_actor,''));
+ END IF;
  RETURN (SELECT jsonb_build_object('run_id',r.id,'line',r.id,'entry',e.id,'position',e.position,
    'address',u.address,'definition',u.stage,'attempt',e.attempt,'generation',e.session,
    'point',e.facts,'scheduler',c.scheduler,'lock_hash',c.lock_hash,'graph',c.graph::jsonb,

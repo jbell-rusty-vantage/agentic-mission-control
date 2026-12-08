@@ -514,6 +514,10 @@ reason = ""
 scope = "tenant"
 reason = ""
 
+[table.review_point]
+scope = "tenant"
+reason = ""
+
 [function.review_packet_for]
 scope = "tenant"
 reason = ""
@@ -525,8 +529,8 @@ writes = {}
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]
-reads = ["run","person_page_act","checkpoint_resolution","unit","unit_attempt","accepted_head","run_journal"]
-writes = {run=["update"],unit=["update"],run_journal=["update"],run_head=["update"],checkpoint_resolution=["insert"]}
+reads = ["run","person_page_act","checkpoint_resolution","unit","unit_attempt","accepted_head","run_journal","run_control_fence","accepted_head_history","output_revision"]
+writes = {run=["update"],unit=["update"],run_journal=["update"],run_head=["update"],checkpoint_resolution=["insert"],review_point=["insert"]}
 
 [table.sponsor_money_account]
 scope = "tenant"
@@ -555,7 +559,7 @@ writes = {money_posting=["insert"],sponsor_money_account=["update"]}
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]
-reads = ["run","effective_run_configuration","unit","entry","provider_checkpoint","accepted_head_history","output_revision","run_journal"]
+reads = ["run","effective_run_configuration","unit","entry","provider_checkpoint","accepted_head_history","output_revision","run_journal","review_point"]
 writes = {}
 
 [function.store_fork_preview]

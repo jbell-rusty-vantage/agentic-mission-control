@@ -5337,6 +5337,21 @@ entries:
     5 keeps every 1.x function until 2.0.0, which renames it to `checkpoint_packet_for`; nothing new takes the word
     (owner decision 2026-12-08, MCB-116 Session 4).
   ruled_by: []
+- name: review_point
+  kind: table
+  purpose: 'The signed review of a checkpoint that guards an export, kept as an exact fork source: act, round, packet
+    hash, reviewed revisions, the heads and settled units at its position.'
+  owner_module: Fork planner
+  words: The signed review of a checkpoint guarding an export, kept as an exact fork source.
+  where: ../../specs/mc/15-commands-points-and-fork.md#s8
+  stated_in:
+  - ../../specs/mc/15-commands-points-and-fork.md#s8
+  - ../../specs/mc/13-transfer-and-outputs.md#s9-boundaries
+  decided_by: null
+  note: Registered from Mission Control's code (`packages/mission-control-db-contract/tables/review_point.sql`,
+    MCB-116 fork-point build), where the name is declared; the meaning is read from the code and 15 §9.2 step 4
+    with 13 §9's C/U branch gate.
+  ruled_by: []
 - name: revision of the definition
   kind: other
   purpose: a draft's revision, written by Authoring
