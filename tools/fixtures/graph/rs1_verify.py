@@ -32,6 +32,10 @@ from mission_control.adapters.postgres.wrappers.functions import read_export_del
 from mission_control.domain.surface.edge_types import TenantId
 
 TARGETS = {"application/sdk-evidence-report", "knowledge"}
+FORBIDDEN = {
+    "A": "sha256:edd8a6abdcf5e7592b09ff974258b75393c433d989643c16b0c38771dbba2859",
+    "U": "sha256:b741a7cd1b73098cc8d4ae34d707ecb53b2d1d1d8c0117779c3a9e596d26311a",
+}
 CLAIMS = [
     {"claim": "X", "evidence_ids": ["E3"], "position": "disputes", "support": 1},
     {"claim": "X", "evidence_ids": ["E1", "E2"], "position": "supports", "support": 2},
@@ -104,8 +108,11 @@ async def deliveries(args):
                 body = read_application(args.campaign, folder, app["key"], delivered == 0)
                 check(body == report["body"], "Application and KS hold different bytes")
                 delivered += 1
+                check(report["digest"] not in FORBIDDEN.values(), "A or U reached KS")
             else:
                 check(all(r["state"] == "unchanged" and r["key"] is None for r in rows), rows)
+            if (folder / "fork.json").exists():
+                await fork_line(pool, scope, folder, run)
             planner = json.loads((folder / "planner-input.json").read_bytes())
             if products:
                 prior = products[-1]["bytes"].rstrip()
@@ -126,10 +133,21 @@ async def deliveries(args):
             )
             (folder / "signed-report.md").write_bytes(source["text"].encode())
         check(products, "No reviewed arm in the campaign")
+        stored = read_products(args.campaign / "product.sqlite")
+        check(all(row[1]["hash"] not in FORBIDDEN.values() for row in stored), "A or U delivered")
         save(args.campaign / "verified.json", products)
         print([(r["evidence"], r["intents"]) for r in products])
     finally:
         await pool.close()
+
+
+async def fork_line(pool, scope, folder, child):
+    """The chosen child delivered; its parent, the fork source edited to U, froze nothing."""
+    state = json.loads((folder / "fork.json").read_bytes())
+    check(state["child"] == child and state["stage"] == "delivered", "Fork arm not delivered")
+    parent = await read_export_deliveries(pool, scope, UUID(state["parent"]))
+    save(folder / "parent-selections.json", parent)
+    check(parent == [], "The fork source froze a selection")
 
 
 def audit(folder):
