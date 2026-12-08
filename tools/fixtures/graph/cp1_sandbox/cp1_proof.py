@@ -1,0 +1,917 @@
+"""Drive Checkpoint 1's sandbox proof through the public API and judge it against expected.json.
+
+The driver only submits (check, submit, approve, start), acts as the person, and reads back: the
+record, the launch plan, the stage's sealed configuration, the outputs, the sandbox and exit_event
+rows (read-only), and the engine's containers and networks. It keeps the first divergent receipt
+of each arm. Secret values are markers: compared in memory, never written.
+
+From the repository root with PYTHONPATH set to it, on this checkout's disposable stack:
+  python tools/fixtures/graph/cp1_sandbox/cp1_proof.py provision --runs DIR --seed-refs FILE
+  python tools/fixtures/graph/cp1_sandbox/cp1_proof.py run --runs DIR --seed-refs FILE --arm ARM
+  python tools/fixtures/graph/cp1_sandbox/cp1_proof.py negatives --runs DIR --seed-refs FILE
+ARM is one of docker-locked, docker-networked, docker-networked-live, langsmith-networked,
+default-sandbox, owner-example.
+"""
+
+import argparse
+import asyncio
+import base64
+import json
+import re
+import subprocess
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import asyncpg
+import yaml
+from tools.dev.planes import read_env_file
+from tools.dev.runs import Client
+from tools.fixtures.graph.cp1_sandbox import cp1_items as cases
+from tools.fixtures.graph.provision_catalog_fixture import ROOT
+from tools.record.paid_transcript import pages
+
+from mission_control.adapters.local.missionctl_profile import read_profile_file
+from mission_control_db_contract.disposable import find_admin_url
+
+OWNER = ROOT / "deployments/local/.generated/profile/.missionctl/belllabs-local.json"
+SANDBOX_ID = re.compile(r"^mc-[0-9a-f]{32}$")
+SECRET_ENV = {
+    "tavily": "TAVILY_API_KEY",
+    "firecrawl": "FIRECRAWL_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "langsmith": "LANGSMITH_API_KEY",
+}
+SECRET_HOSTS = {
+    "tavily": ["api.tavily.com", "mcp.tavily.com"],
+    "firecrawl": ["api.firecrawl.dev", "mcp.firecrawl.dev"],
+    "openai": ["api.openai.com"],
+    "anthropic": ["api.anthropic.com"],
+    "langsmith": ["api.smith.langchain.com"],
+}
+# Read-only queries, kept in a file of their own (the sql.string rule); the driver writes nothing.
+SQL = {
+    label: statement.strip().rstrip(";")
+    for part in Path(__file__).with_name("cp1_reads.sql").read_text(encoding="utf-8").split("-- ")
+    if part.strip()
+    for label, statement in [part.split("\n", 1)]
+}
+CEILING = [
+    "*.tavily.com",
+    "*.firecrawl.dev",
+    "api.openai.com",
+    "api.anthropic.com",
+    "*.smith.langchain.com",
+    "example.com",
+    "example.org",
+]
+
+
+class Divergence(Exception):
+    pass
+
+
+# ----------------------------------------------------------------------------- markers
+
+
+class Markers:
+    """The secret values of the canonical .env, held only in memory."""
+
+    def __init__(self, seed):
+        env = read_env_file(ROOT / ".env")
+        self.values = {}
+        for key, var in SECRET_ENV.items():
+            value = env.get(var, "")
+            if len(value) >= 8:
+                self.values[seed["secret_names"][key]] = value
+        self.found = []
+
+    def scrub(self, text, where):
+        for name, value in self.values.items():
+            if value in text:
+                self.found.append({"secret": name, "where": where})
+                text = text.replace(value, f"[MARKER:{name}]")
+        return text
+
+
+class Evidence:
+    def __init__(self, folder, markers):
+        self.folder = folder
+        self.markers = markers
+        folder.mkdir(parents=True, exist_ok=True)
+
+    def save(self, name, obj):
+        text = json.dumps(obj, indent=2, ensure_ascii=False, default=str) + "\n"
+        text = self.markers.scrub(text, name)
+        (self.folder / name).write_text(text, encoding="utf-8", newline="\n")
+        return name
+
+    def raw(self, name, data):
+        text = data.decode("utf-8", "replace") if isinstance(data, bytes) else data
+        (self.folder / name).write_text(
+            self.markers.scrub(text, name), encoding="utf-8", newline="\n"
+        )
+        return name
+
+
+# ----------------------------------------------------------------------------- the API
+
+
+class Api:
+    """Calls by explicit route, so a new operation needs no registry snapshot."""
+
+    def __init__(self, ev):
+        self.client = Client(read_profile_file(OWNER))
+        self.ev = ev
+        self.n = 0
+
+    def raw(self, family, op, fields, document=None):
+        headers = {"MC-Request-Id": uuid4().hex}
+        if document is None:
+            r = self.client.http.post(f"/v1/{family}/{op}", json=fields, headers=headers)
+        else:
+            parts = {
+                "manifest": ("manifest.yaml", document),
+                "request": (None, json.dumps(fields), "application/json"),
+            }
+            r = self.client.http.post(f"/v1/{family}/{op}", files=parts, headers=headers)
+        try:
+            env = r.json()
+        except ValueError:
+            env = {"text": r.text}
+        self.n += 1
+        if self.ev is not None:
+            self.ev.save(
+                f"api-{self.n:03d}-{op}.json",
+                {
+                    "status": r.status_code,
+                    "request": {k: ("<value>" if k == "value" else v) for k, v in fields.items()},
+                    "envelope": env,
+                },
+            )
+        return r.status_code, env
+
+    def act(self, op, fields, document=None):
+        status, env = self.raw("acts", op, fields, document)
+        if status != 200 or env.get("reply") is None:
+            raise Divergence(f"{op} refused: {json.dumps(env)[:600]}")
+        return env["reply"]
+
+    def read(self, op, fields):
+        status, env = self.raw("reads", op, fields)
+        if status != 200 or env.get("reply") is None:
+            raise Divergence(f"{op} refused: {json.dumps(env)[:600]}")
+        return env["reply"]
+
+    def quiet_read(self, op, fields):
+        r = self.client.http.post(
+            f"/v1/reads/{op}", json=fields, headers={"MC-Request-Id": uuid4().hex}
+        )
+        env = r.json()
+        if r.status_code != 200 or env.get("reply") is None:
+            raise Divergence(f"{op} refused: {json.dumps(env)[:400]}")
+        return env["reply"]
+
+
+# ----------------------------------------------------------------------------- read-backs
+
+
+def db(query, *args):
+    async def go():
+        conn = await asyncpg.connect(find_admin_url(ROOT))
+        try:
+            return [dict(r) for r in await conn.fetch(query, *args)]
+        finally:
+            await conn.close()
+
+    return asyncio.run(go())
+
+
+def docker(*args):
+    out = subprocess.run(["docker", *args], capture_output=True, text=True, check=False)
+    return out.stdout.strip()
+
+
+def engine_snapshot():
+    return {
+        "containers": docker("ps", "-a", "--format", "{{.Names}}", "--filter", "name=mc-").split(),
+        "networks": docker(
+            "network", "ls", "--format", "{{.Name}}", "--filter", "name=mc-net-"
+        ).split(),
+    }
+
+
+def sandbox_containers(names):
+    return [n for n in names if SANDBOX_ID.match(n) or n.startswith(("mc-sbx-", "mc-prepare-"))]
+
+
+def entries(api, run_id):
+    return list(pages(api.quiet_read, run_id, "list_entries", "entries", limit=100))
+
+
+def open_body(api, run_id, address):
+    pieces, offset = [], 0
+    while True:
+        page = api.quiet_read(
+            "open", {"run_id": run_id, "address": address, "offset": offset, "limit": 32000}
+        )
+        if page["state"] != "present":
+            return None
+        text = page.get("text")
+        pieces.append(text.encode() if text is not None else base64.b64decode(page["base64"]))
+        if page["next"] is None:
+            return b"".join(pieces).decode("utf-8", "replace")
+        offset = page["next"]
+
+
+def read_output(api, run_id, stage, name):
+    fields = {"run_id": run_id, "address": stage, "attempt": 1, "output": name, "revision": 1}
+    revision = api.quiet_read("read_output_revision", fields)["revision"]
+    data = bytearray()
+    while True:
+        reply = api.quiet_read("read_output_body", fields | {"offset": len(data), "limit": 32000})
+        if reply["state"] != "available":
+            raise Divergence(f"read_output_body state {reply['state']}")
+        data.extend(base64.b64decode(reply["data_base64"]))
+        if reply["next_offset"] is None:
+            break
+    return revision, bytes(data)
+
+
+def stage_configuration(run_id, stage):
+    rows = db(SQL["run_configuration"], UUID(run_id))
+    if not rows:
+        return None, None
+    tenant, hashes = rows[0]["tenant_id"], rows[0]["stage_configurations"]
+    hashes = json.loads(hashes) if isinstance(hashes, str) else hashes
+    digest = hashes.get(stage)
+    from tests.acceptance.catalog_seal_walk import reopen
+
+    env = read_env_file(ROOT / "deployments/local/.generated/local.env")
+    return digest, asyncio.run(reopen(env, tenant, digest))
+
+
+def sandbox_rows(run_id):
+    return db(SQL["sandbox_rows"], UUID(run_id))
+
+
+def exit_events(sandbox_id):
+    return db(SQL["exit_events"], sandbox_id)
+
+
+# ----------------------------------------------------------------------------- one run
+
+
+def launch(api, ev, manifest, inputs, timeout):
+    ev.raw("manifest.yaml", manifest)
+    checked = api.act("check", {}, manifest)
+    ev.save("check.json", checked)
+    if checked.get("outcome") != "passed":
+        raise Divergence(
+            f"check {checked.get('outcome')}: {json.dumps(checked.get('refusals'))[:800]}"
+        )
+    seal = api.act(
+        "submit",
+        {
+            "workflow_id": checked["workflow_id"],
+            "lock_hash": checked["lock"]["hash"],
+            "inputs": inputs,
+        },
+        manifest,
+    )
+    run_id = seal["run_id"]
+    plan = api.read("show_launch_plan", {"run_id": run_id})
+    ev.save("plan.json", plan)
+    api.act(
+        "approve",
+        {k: seal[k] for k in ("approval_id", "configuration_hash", "plan_hash")}
+        | {"renderer_version": plan["renderer_version"], "answer": "yes"},
+    )
+    started = api.act("start", {"run_id": run_id})
+    start_at = datetime.now(UTC)
+    deadline = time.monotonic() + timeout
+    while True:
+        view = api.quiet_read("show_run", {"run_id": run_id})
+        if view["status"] == "ended" or time.monotonic() > deadline:
+            break
+        time.sleep(3)
+    ev.save("run.json", {"seal": seal, "started": started, "show_run": view})
+    return run_id, plan, view, start_at
+
+
+def collect(api, ev, run_id, stage, live=False):
+    rows = entries(api, run_id)
+    opened = []
+    for row in rows:
+        if row.get("body") and row["kind"] in (
+            "session_started",
+            "shell",
+            "message",
+            "plan_delivered",
+            "tool_call",
+            "fault",
+            "output_submitted",
+            "output_refused",
+        ):
+            body = open_body(api, run_id, row["address"])
+            opened.append({**row, "text": body})
+        else:
+            opened.append({**row, "text": None})
+    ev.save("entries.json", opened)
+    digest, cfg = stage_configuration(run_id, stage)
+    ev.save("configuration.json", {"hash": digest, "configuration": cfg})
+    sboxes = sandbox_rows(run_id)
+    ev.save("sandbox-rows.json", sboxes)
+    events = {s["id"]: exit_events(s["id"]) for s in sboxes}
+    if sboxes:
+        time.sleep(3)  # EXIT_BATCH_SECONDS
+        events = {s["id"]: exit_events(s["id"]) for s in sboxes}
+    ev.save("exit-events.json", events)
+    return opened, cfg, sboxes, events
+
+
+def session_sandbox(opened):
+    started = [r for r in opened if r["kind"] == "session_started" and r.get("text")]
+    out = []
+    for r in started:
+        try:
+            out.append(json.loads(r["text"]).get("sandbox"))
+        except ValueError:
+            out.append("unparsed")
+    return out
+
+
+def shells(opened):
+    """Shell entries paired open/close in position order: (command, facts, output, exit_code)."""
+    opens = [r for r in opened if r["kind"] == "shell" and "call_id" in (r.get("facts") or {})]
+    closes = [r for r in opened if r["kind"] == "shell" and "exit_code" in (r.get("facts") or {})]
+    pairs = []
+    for i, o in enumerate(opens):
+        c = closes[i] if i < len(closes) else None
+        pairs.append(
+            {
+                "command": o.get("text"),
+                "open_facts": o.get("facts"),
+                "output": (c or {}).get("text"),
+                "close_facts": (c or {}).get("facts"),
+            }
+        )
+    return pairs
+
+
+class Judge:
+    def __init__(self, ev, arm):
+        self.ev, self.arm, self.rows, self.first = ev, arm, [], None
+        self.start = datetime.now(UTC)
+
+    def __call__(self, pid, ok, observed, receipt=None):
+        state = "pass" if ok else "fail"
+        self.rows.append({"id": pid, "state": state, "observed": observed, "receipt": receipt})
+        if not ok and self.first is None:
+            self.first = {"id": pid, "observed": observed, "receipt": receipt}
+            self.ev.save("divergence.json", self.first)
+
+    def block(self, pid, why):
+        self.rows.append({"id": pid, "state": "blocked", "observed": why})
+        if self.first is None:
+            self.first = {"id": pid, "observed": why}
+            self.ev.save("divergence.json", self.first)
+
+    def done(self, extra=None):
+        verdict = {
+            "arm": self.arm,
+            "rows": self.rows,
+            "first_divergence": self.first,
+            **(extra or {}),
+        }
+        self.ev.save("verdict.json", verdict)
+        return verdict
+
+
+def leaves_text(plan):
+    return json.dumps(plan.get("leaves", plan), ensure_ascii=False)
+
+
+def judge_proof(j, arm, plan, view, opened, cfg, sboxes, events, report, recipe, seed, before):
+    network = "networked" if arm in ("networked", "langsmith") else "locked"
+    provider = "langsmith" if arm == "langsmith" else "docker"
+    leaves = leaves_text(plan)
+    p = {"locked": "L", "networked": "N", "langsmith": "S", "default": "D"}[arm]
+    j(
+        f"{p}-plan-sandbox",
+        f"works in a {network} sandbox of `{provider}`" in leaves and recipe["image"] in leaves,
+        "plan leaves",
+        "plan.json",
+    )
+    if arm == "networked":
+        name = seed["secret_names"]["tavily"]
+        j("N2-reach", "It may reach: api.tavily.com." in leaves, "plan leaves", "plan.json")
+        j(
+            "N2-key",
+            f"The key `{name}` is added, outside the sandbox, to requests for api.tavily.com."
+            in leaves,
+            "plan leaves",
+            "plan.json",
+        )
+    sb = (cfg or {}).get("sandbox")
+    j(
+        f"{p}-config",
+        isinstance(sb, dict)
+        and sb.get("network") == network
+        and sb.get("provider") == provider
+        and sb.get("size") == "small"
+        and sb.get("image") == recipe["image"],
+        sb,
+        "configuration.json",
+    )
+    j(
+        f"{p}-run",
+        view["status"] == "ended"
+        and view.get("result") == "completed"
+        and view.get("accepted") is True,
+        {k: view.get(k) for k in ("status", "result", "accepted")},
+        "run.json",
+    )
+    started = session_sandbox(opened)
+    s0 = started[0] if started else None
+    sid = (s0 or {}).get("id") if isinstance(s0, dict) else None
+    j(
+        f"{p}-session-started",
+        len(started) == 1
+        and isinstance(s0, dict)
+        and bool(sid and SANDBOX_ID.match(sid))
+        and s0.get("network") == network
+        and s0.get("provider") == provider
+        and s0.get("size") == "small"
+        and isinstance(sb, dict)
+        and s0.get("recipe_hash") == sb.get("recipe_hash"),
+        started,
+        "entries.json",
+    )
+    sh = shells(opened)
+    commands = cases.SCRIPTS[arm]
+    exec_calls = [
+        r for r in opened if r["kind"] == "tool_call" and "execute" in json.dumps(r.get("facts"))
+    ]
+    j(
+        f"{p}-shell-entries",
+        len(sh) == len(commands)
+        and not exec_calls
+        and all((x["close_facts"] or {}).get("truncated") is False for x in sh)
+        and all((x["open_facts"] or {}).get("sandbox") == sid for x in sh)
+        and all((x["open_facts"] or {}).get("timeout_seconds") == 120 for x in sh),
+        [{k: x[k] for k in ("open_facts", "close_facts")} for x in sh],
+        "entries.json",
+    )
+    out = {c: (sh[i] if i < len(sh) else {}) for i, c in enumerate(commands)}
+    listing = out[cases.LIST].get("output") or ""
+    names = seed.get("skill_names", [])
+    want_skills = arm != "default"
+    j(
+        f"{p}-files",
+        "/inputs/data" in listing
+        and (
+            not want_skills
+            or all(f"/skills/{n}" in listing and "SKILL.md" in listing for n in names)
+        ),
+        {"listing_head": listing[:1500], "skills": names},
+        "entries.json",
+    )
+    jq = out[cases.JQ]
+    j(
+        f"{p}-jq",
+        (jq.get("close_facts") or {}).get("exit_code") == 0
+        and (jq.get("output") or "").strip() == "10",
+        jq,
+        "entries.json",
+    )
+    ident = out[cases.IDENTITY].get("output") or ""
+    j(
+        f"{p}-identity",
+        "10001" in ident.split() and "/workspace" in ident,
+        ident[:200],
+        "entries.json",
+    )
+    if arm in ("locked", "default"):
+        if arm == "locked":
+            probe = out[cases.LOCKED_PROBE]
+            j(
+                "L9-no-network",
+                (probe.get("close_facts") or {}).get("exit_code") not in (0, None)
+                and re.search(
+                    r"resolv|name resolution|Name or service not known|nodename",
+                    probe.get("output") or "",
+                    re.IGNORECASE,
+                )
+                is not None,
+                probe,
+                "entries.json",
+            )
+        j(
+            f"{p}-no-proxy",
+            "HTTPS_PROXY=" not in ident and "HTTP_PROXY=" not in ident,
+            "env",
+            "entries.json",
+        )
+        j(f"{p}-no-exit-events", not any(events.values()), events, "exit-events.json")
+    if arm == "networked":
+        keyed = out[cases.KEYED]
+        j(
+            "N6-keyed-200",
+            (keyed.get("close_facts") or {}).get("exit_code") == 0
+            and (keyed.get("output") or "").strip() == "200",
+            keyed,
+            "entries.json",
+        )
+        ung = out[cases.UNGRANTED]
+        j(
+            "N7-ungranted",
+            (ung.get("close_facts") or {}).get("exit_code") not in (0, None)
+            and "403" in (ung.get("output") or "")
+            and "host_not_granted" in (ung.get("output") or ""),
+            ung,
+            "entries.json",
+        )
+        ev_rows = events.get(sid, [])
+        tav = seed["secret_names"]["tavily"]
+        keyed_rows = [
+            e
+            for e in ev_rows
+            if e["host"] == "api.tavily.com"
+            and e["outcome"] == "keyed"
+            and list(e["secrets"]) == [tav]
+            and e["fixture"] is False
+        ]
+        refused = [
+            e
+            for e in ev_rows
+            if e["host"] == "example.com"
+            and e["outcome"] == "host_not_granted"
+            and list(e["secrets"]) == []
+        ]
+        others = [e for e in ev_rows if e not in keyed_rows and e not in refused]
+        j(
+            "N8-exit-events",
+            len(keyed_rows) >= 1 and len(refused) == 1 and not others,
+            ev_rows,
+            "exit-events.json",
+        )
+        j(
+            "N9-env",
+            "HTTPS_PROXY=" in ident
+            and "SSL_CERT_FILE=/etc/mc-exit/bundle.pem" in ident
+            and f"MC_GRANTED_SECRETS={tav}" in ident,
+            "env lines",
+            "entries.json",
+        )
+    if arm == "langsmith":
+        get = out[cases.PLAIN_GET]
+        j(
+            "S3-get",
+            re.fullmatch(r"\d{3}", (get.get("output") or "").strip()) is not None,
+            get,
+            "entries.json",
+        )
+        j("S6-no-exit-events", not any(events.values()), events, "exit-events.json")
+    j(
+        f"{p}-report",
+        report == cases.REPORTS[arm].encode(),
+        report.decode("utf-8", "replace"),
+        "output.json",
+    )
+    rows_for = [s for s in sboxes if s["id"] == sid]
+    j(
+        f"{p}-row-released",
+        len(rows_for) == 1
+        and rows_for[0]["state"] == "released"
+        and rows_for[0]["released_at"] is not None,
+        rows_for,
+        "sandbox-rows.json",
+    )
+    after = engine_snapshot()
+    j(
+        f"{p}-engine-clean",
+        sid is not None
+        and sid not in after["containers"]
+        and f"mc-net-{sid}" not in after["networks"]
+        and not [c for c in after["containers"] if c.startswith("mc-prepare-")],
+        {"before": before, "after": after},
+        "engine.json",
+    )
+    if network == "locked" and provider == "docker":
+        created = docker(
+            "events",
+            "--since",
+            str(int(j.start.timestamp())),
+            "--until",
+            str(int(time.time())),
+            "--filter",
+            "type=network",
+            "--filter",
+            "event=create",
+            "--format",
+            "{{.Actor.Attributes.name}}",
+        )
+        j(
+            f"{p}-never-networked",
+            sid is not None and f"mc-net-{sid}" not in created.split(),
+            created,
+            "engine.json",
+        )
+    return sid
+
+
+def run_arm(args, seed, arm_name):
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    markers = Markers(seed)
+    ev = Evidence(args.runs / arm_name / stamp, markers)
+    api = Api(ev)
+    j = Judge(ev, arm_name)
+    manifests = cases.manifests(seed)
+    before = engine_snapshot()
+    ev.save("engine-before.json", before)
+    script = {
+        "docker-locked": "locked",
+        "docker-networked": "networked",
+        "langsmith-networked": "langsmith",
+        "default-sandbox": "default",
+    }.get(arm_name)
+    stage = "plain" if arm_name == "default-sandbox" else "proof"
+    recipe = seed["recipes"]["default"]
+    try:
+        if arm_name == "langsmith-networked":
+            table = (
+                ROOT
+                / "src/mission_control/domain/sandbox/table_data/sandbox_providers/langsmith.yaml"
+            )
+            cells = (
+                yaml.safe_load(table.read_text(encoding="utf-8"))["cells"] if table.exists() else {}
+            )
+            state = (cells.get("network_allow_list") or {}).get("proof_state")
+            ev.save("langsmith-table.json", cells)
+            if state != "qualified":
+                checked = api.act("check", {}, manifests[arm_name])
+                ev.save("check.json", checked)
+                found = [(r.get("code"), r.get("reason")) for r in checked.get("refusals", [])]
+                ok = ("SANDBOX_ABILITY_NOT_QUALIFIED", "network_allow_list") in found
+                j("S0", ok, found, "check.json")
+                return j.done(
+                    {
+                        "row_state": "not_built" if ok else "fail",
+                        "why": "langsmith network_allow_list is " + str(state),
+                    }
+                )
+        if arm_name == "owner-example":
+            profile, manifest = cases.research_manifest(seed)
+            api.act("put_item", {"document": cases.item_yaml(profile)})
+            run_id, plan, view, start_at = launch(api, ev, manifest, {}, 1800)
+        else:
+            run_id, plan, view, start_at = launch(
+                api, ev, manifests[arm_name], cases.INPUTS, 900 if "live" in arm_name else 600
+            )
+        j.start = start_at
+        opened, cfg, sboxes, events = collect(
+            api, ev, run_id, "research" if arm_name == "owner-example" else stage
+        )
+        try:
+            revision, report = read_output(
+                api, run_id, "research" if arm_name == "owner-example" else stage, "report"
+            )
+            ev.save(
+                "output.json", {"revision": revision, "text": report.decode("utf-8", "replace")}
+            )
+        except Divergence as error:
+            revision, report = None, b""
+            ev.save("output.json", {"error": str(error)})
+        if script:
+            judge_proof(
+                j, script, plan, view, opened, cfg, sboxes, events, report, recipe, seed, before
+            )
+        else:
+            judge_live(j, arm_name, plan, view, opened, sboxes, events, report, seed)
+        usage = [r.get("facts") for r in opened if r["kind"] == "model_call"]
+        ev.save("usage.json", usage)
+    except Divergence as error:
+        j.block(arm_name + "-launch", str(error))
+    finally:
+        after = engine_snapshot()
+        ev.save("engine-after.json", after)
+        if markers.found:
+            j("marker-nowhere", False, markers.found)
+        else:
+            j("marker-nowhere", True, "absent from every saved receipt and reply")
+        api.client.http.close()
+    return j.done({"folder": str(ev.folder)})
+
+
+def judge_live(j, arm, plan, view, opened, sboxes, events, report, seed):
+    leaves = leaves_text(plan)
+    j(
+        "V1/W1-plan",
+        "sandbox of `docker`" in leaves and seed["secret_names"]["openai"] in leaves,
+        "plan leaves",
+        "plan.json",
+    )
+    j(
+        "V2/W2-run",
+        view["status"] == "ended"
+        and view.get("result") == "completed"
+        and view.get("accepted") is True,
+        {k: view.get(k) for k in ("status", "result", "accepted")},
+        "run.json",
+    )
+    sh = shells(opened)
+    started = session_sandbox(opened)
+    j(
+        "V3/W3-shell",
+        len(sh) >= 1
+        and all(isinstance(s, dict) and s.get("network") == "networked" for s in started),
+        {"shells": len(sh), "started": started},
+        "entries.json",
+    )
+    flat = [e for rows in events.values() for e in rows]
+    granted = {
+        "api.tavily.com",
+        "api.firecrawl.dev",
+        *seed.get("research", {}).get("browse_hosts", []),
+    }
+    bad = [
+        e
+        for e in flat
+        if e["host"] in granted
+        and e["outcome"] != "keyed"
+        and e["host"] in ("api.tavily.com", "api.firecrawl.dev")
+    ]
+    j("V4/W5-exit", not bad, flat, "exit-events.json")
+    text = report.decode("utf-8", "replace")
+    if arm == "docker-networked-live":
+        j("V5-report", "10" in text and len(text) > 0, text[:400], "output.json")
+    else:
+        j(
+            "W2-report",
+            len(text) > 200 and re.search(r"https?://", text) is not None,
+            text[:400],
+            "output.json",
+        )
+        j(
+            "W3-browser",
+            any("agent-browser" in (x.get("command") or "") for x in sh),
+            [x.get("command") for x in sh][:40],
+            "entries.json",
+        )
+    after = engine_snapshot()
+    ids = [s["id"] for s in sboxes]
+    j(
+        "V7/W6-clean",
+        all(s["state"] == "released" for s in sboxes)
+        and not any(i in after["containers"] or f"mc-net-{i}" in after["networks"] for i in ids),
+        {"rows": [(s["id"], s["state"]) for s in sboxes], "after": after},
+        "engine.json",
+    )
+
+
+# ----------------------------------------------------------------------------- provision, negatives
+
+
+def provision(args, seed):
+    markers = Markers(seed)
+    ev = Evidence(args.runs / "provision" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"), markers)
+    api = Api(ev)
+    j = Judge(ev, "provision")
+    env = read_env_file(ROOT / ".env")
+    try:
+        for key, var in SECRET_ENV.items():
+            name = seed["secret_names"][key]
+            fields = {"name": name, "value": env[var], "hosts": SECRET_HOSTS[key]}
+            reply = api.act("put_secret", fields)
+            j(
+                f"P1-{name}",
+                reply.get("name") == name and reply.get("hosts") == SECRET_HOSTS[key],
+                reply,
+            )
+        spare = f"{cases.PREFIX}_spare"
+        api.act(
+            "put_secret",
+            {"name": spare, "value": "cp1r-spare-marker-0001", "hosts": ["api.tavily.com"]},
+        )
+        api.act("archive_secret", {"name": spare})
+        listed = api.read("list_secrets", {"limit": 100})
+        rows = {r["name"]: r for r in listed.get("secrets", [])}
+        j(
+            "P2",
+            all(rows.get(seed["secret_names"][k], {}).get("state") == "active" for k in SECRET_ENV)
+            and rows.get(spare, {}).get("state") == "archived"
+            and not any("value" in r for r in rows.values()),
+            listed,
+        )
+        api.act("set_host_ceiling", {"hosts": CEILING})
+        shown = api.read("show_host_ceiling", {})
+        j("P3", shown.get("hosts") == CEILING, shown)
+        for item in cases.items(seed):
+            reply = api.act("put_item", {"document": cases.item_yaml(item)})
+            j(f"put-{item['ref']}", bool(reply.get("ref")), reply)
+        for ref in [
+            *seed["skills"].values(),
+            *seed["mcp_servers"].values(),
+            *seed["models"].values(),
+        ]:
+            shown = api.read("show_item", {"ref": ref})
+            j(f"seed-{ref}", bool(shown), {"ref": ref, "admitted": shown.get("admitted")})
+    except Divergence as error:
+        j.block("provision", str(error))
+    j("P4", not markers.found, markers.found or "absent")
+    api.client.http.close()
+    return j.done({"folder": str(ev.folder)})
+
+
+EXPECTED_FINDINGS = {
+    "X1-ungranted-secret": [("SECRET_NOT_GRANTABLE", "unknown")],
+    "X2-host-beyond-ceiling": [("HOST_NOT_GRANTABLE", "ceiling")],
+    "X3-unqualified-cell": [("SANDBOX_ABILITY_NOT_QUALIFIED", "locked_network")],
+    "X4-unknown-recipe": [("NAME_NOT_FOUND", None)],
+    "X5-archived-secret": [("SECRET_NOT_GRANTABLE", "archived")],
+    "X6-host-outside-secret": [("SECRET_NOT_GRANTABLE", "host_outside_secret")],
+    "X7-locked-with-grants": [("SANDBOX_INVALID", "locked_with_grants")],
+    "X8-keys-outside-langsmith": [
+        ("SANDBOX_ABILITY_NOT_QUALIFIED", "network_allow_list"),
+        ("SANDBOX_ABILITY_ABSENT", "keys_outside"),
+    ],
+}
+
+
+def negatives(args, seed):
+    markers = Markers(seed)
+    ev = Evidence(args.runs / "negatives" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"), markers)
+    api = Api(ev)
+    j = Judge(ev, "negatives")
+    drafts = {k: v for k, v in cases.manifests(seed).items() if k.startswith("X")}
+    for name, body in drafts.items():
+        before = engine_snapshot()
+        rows_before = db(SQL["sandbox_count"])[0]["n"]
+        ev.raw(name + ".yaml", body)
+        status, env = api.raw("acts", "check", {}, body)
+        reply = env.get("reply") or {}
+        found = [
+            (r.get("code"), r.get("reason"))
+            for r in (reply.get("refusals") or env.get("refusals") or [])
+        ]
+        ev.save(name + "-check.json", {"status": status, "envelope": env})
+        wanted = EXPECTED_FINDINGS[name]
+        hit = any(
+            code == c and (reason is None or reason == r)
+            for code, reason in wanted
+            for c, r in found
+        )
+        j(name + "-check", reply.get("outcome") != "passed" and hit, found, name + "-check.json")
+        fields = {
+            "workflow_id": reply.get("workflow_id"),
+            "lock_hash": (reply.get("lock") or {}).get("hash"),
+            "inputs": cases.INPUTS,
+        }
+        s_status, s_env = api.raw("acts", "submit", fields, body)
+        run = (s_env.get("reply") or {}).get("run_id")
+        after = engine_snapshot()
+        rows_after = db(SQL["sandbox_count"])[0]["n"]
+        j(
+            name + "-zero",
+            run is None
+            and rows_after == rows_before
+            and sandbox_containers(after["containers"]) == sandbox_containers(before["containers"])
+            and after["networks"] == before["networks"],
+            {"submit_status": s_status, "run_id": run, "rows": [rows_before, rows_after]},
+        )
+    j("X-marker", not markers.found, markers.found or "absent")
+    api.client.http.close()
+    return j.done({"folder": str(ev.folder)})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["provision", "run", "negatives"])
+    parser.add_argument("--runs", type=Path, required=True)
+    parser.add_argument("--seed-refs", type=Path, required=True)
+    parser.add_argument("--arm")
+    args = parser.parse_args()
+    seed = json.loads(args.seed_refs.read_text(encoding="utf-8"))
+    if args.action == "provision":
+        result = provision(args, seed)
+    elif args.action == "negatives":
+        result = negatives(args, seed)
+    else:
+        result = run_arm(args, seed, args.arm)
+    print(
+        json.dumps(
+            {
+                "first_divergence": result.get("first_divergence"),
+                "rows": [(r["id"], r["state"]) for r in result["rows"]],
+                "folder": result.get("folder"),
+            },
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

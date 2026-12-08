@@ -1,0 +1,10 @@
+{
+  "note": "Copy to cp1-runs/seed-refs.json and fill from Builder C's RETURN-C.md / STATUS-C.md before the first arm.",
+  "skills": {"tavily": "skill:tavily-search@1", "firecrawl": "skill:firecrawl-scrape@1", "agent_browser": "skill:agent-browser@1", "report": "skill:report-writer@1"},
+  "skill_names": ["tavily-search", "firecrawl-scrape", "agent-browser"],
+  "mcp_servers": {"tavily": "mcp_server:tavily@1", "firecrawl": "mcp_server:firecrawl@1"},
+  "models": {"openai": "model:openai-gpt@1"},
+  "recipes": {"default": {"image": "<image>@sha256:<64 hex>", "setup": []}},
+  "secret_names": {"tavily": "tavily_key", "firecrawl": "firecrawl_key", "openai": "openai_api_key", "anthropic": "anthropic_api_key", "langsmith": "langsmith_api_key"},
+  "research": {"harness": "harness_profile:research-tools@1", "hooks": [], "browse_hosts": ["docs.langchain.com"], "instruction": "Goal: research the current LangChain Deep Agents sandbox backends. Use the Tavily and Firecrawl tools and agent-browser to read at least two primary sources, then write a short sourced Markdown report to /workspace/report.md and submit it as report."}
+}
