@@ -38,7 +38,7 @@ REVIEW = [
     "read_output_body",
     "open",
 ]
-OWNER = [
+ENROLLED = [
     *REVIEW,
     *[
         "orient",
@@ -93,6 +93,16 @@ OWNER = [
         "edit_output",
     ],
 ]
+# Added for the fork arm (spec 15 section 9.2 step 4): the checkpoint pause and resume, the run
+# budget policy a destination's money budget needs, and the held review's next-round edit.
+FORK = [
+    "configure_run_budget_policy",
+    "read_money_account",
+    "prepare_review_edit",
+    "preview_review_control",
+    "set_record_grant",
+]
+OWNER = sorted({*ENROLLED, *FORK})
 READS = ["read_task_round", "read_review_packet", "show_act", "compare_lines", "read_command"]
 
 
@@ -208,6 +218,14 @@ class SignedPage(Client):
         if shown["state"] == "settled":
             return shown["reply"]["reply"]
         return body(self.confirm(act), operation)["reply"]
+
+    def post(self, operation, fields):
+        """An API-only act through the signed-in page session (no passkey ceremony)."""
+        response = self.http.post(
+            "/v1/acts/" + operation, json=dict(fields), headers={"MC-Request-Id": uuid4().hex}
+        )
+        envelope = response.json()
+        return {"http_status": response.status_code} | envelope
 
     def call(self, operation, fields, document=None):
         if operation in SIGNED_OPERATIONS:
