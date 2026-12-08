@@ -237,6 +237,18 @@ entries:
   - ../../specs/mc/07-record.md#s8-append-event 07 8
   decided_by: null
   ruled_by: []
+- name: append_exit_events
+  kind: function
+  purpose: Write a batch of the exit's events, once each (R-10-31).
+  owner_module: Exit
+  words: Write a batch of the exit's events, once each (R-10-31).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: <application>/<tenant>/sha256/<first two characters>/<hash>
   kind: other
   purpose: The key layout of an object in the custody bucket
@@ -384,6 +396,18 @@ entries:
   stated_in:
   - EVALUATION-PROPOSAL.md#loops
   - EVALUATION-PROPOSAL.md#gate
+- name: archive_secret
+  kind: function
+  purpose: Purge one secret's value and keep its record (R-10-36).
+  owner_module: Secrets module
+  words: Purge one secret's value and keep its record (R-10-36).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: artifacts
   kind: other
   purpose: Written by the sandbox-lab feature
@@ -411,6 +435,18 @@ entries:
   - ../../specs/mc/07-record.md#s8-reads 07 8
   decided_by: null
   ruled_by: []
+- name: attempt_sandbox
+  kind: read
+  purpose: The sandbox of one unit attempt, for teardown (R-10-12).
+  owner_module: Sandbox provisioner
+  words: The sandbox of one unit attempt, for teardown (R-10-12).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: <attempt>/session:<g>/bodies/<hash>
   kind: other
   purpose: content, on demand
@@ -1178,6 +1214,18 @@ entries:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s8-functions 06 8
   decided_by: null
   ruled_by: []
+- name: claim_sandbox
+  kind: function
+  purpose: Insert the row of one unit attempt's sandbox, or return the one there (R-10-10).
+  owner_module: Sandbox provisioner
+  words: Insert the row of one unit attempt's sandbox, or return the one there (R-10-10).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: CLAUDE.md
   kind: other
   purpose: A repository instruction file the local session providers load without any declaration (today)
@@ -1997,6 +2045,18 @@ entries:
     unused store is removed or used"), not a table.'
   stated_in:
   - EVALUATION-PROPOSAL.md#today
+- name: exit_event
+  kind: table
+  purpose: One row for each request the exit refused and each it added a key to (R-10-31).
+  owner_module: Exit
+  words: One row for each request the exit refused and each it added a key to (R-10-31).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: export_delivery
   kind: table
   purpose: 'The delivery of one frozen export selection to its destination: its idempotency key, state, lease and
@@ -2396,6 +2456,18 @@ entries:
     tables'
   stated_in:
   - FINAL-QUESTIONS.md#synthesis
+- name: host_ceiling
+  kind: table
+  purpose: 'At most one row for a tenant: its host ceiling; no row means `*` (R-10-76).'
+  owner_module: Secrets module
+  words: 'At most one row for a tenant: its host ceiling; no row means `*` (R-10-76).'
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: human task
   kind: other
   purpose: the row a person answers
@@ -3000,6 +3072,18 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: list_secrets
+  kind: read
+  purpose: A page of the tenant's secrets by name, never a value.
+  owner_module: Secrets module
+  words: A page of the tenant's secrets by name, never a value.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: load_state
   kind: function
   purpose: Contract function, slice 0
@@ -3700,6 +3784,18 @@ entries:
   words: Recorded | The result is stored under a key made of the input, the parameters and the operator's version.
   stated_in:
   - KNOWLEDGE-SERVICES-PROPOSAL.md#operators
+- name: orphan_sandboxes
+  kind: read
+  purpose: The sandboxes of settled attempts the sweep releases (R-10-12).
+  owner_module: Sandbox provisioner
+  words: The sandboxes of settled attempts the sweep releases (R-10-12).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: outbox
   kind: table
   purpose: Holds release intents and events written in a decision's transaction
@@ -4446,6 +4542,18 @@ entries:
   - FV-D113
   ruled_by:
   - FV-D113
+- name: put_secret
+  kind: function
+  purpose: Store or replace one secret, sealed by the caller, with its audit row (R-10-36).
+  owner_module: Secrets module
+  words: Store or replace one secret, sealed by the caller, with its audit row (R-10-36).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: pyproject.toml
   kind: other
   purpose: Holds Mission Control's deepagents pin
@@ -4696,6 +4804,30 @@ entries:
     stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
   ruled_by:
   - FV-D213
+- name: read_sandbox_exit
+  kind: function
+  purpose: What the exit may do for the sandbox at one address (R-10-26).
+  owner_module: Exit
+  words: What the exit may do for the sandbox at one address (R-10-26).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- name: read_secrets
+  kind: function
+  purpose: The rows of the named secrets with their sealed values (R-10-34).
+  owner_module: Secrets module
+  words: The rows of the named secrets with their sealed values (R-10-34).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: read_stage_hold
   kind: function
   purpose: Read the current versioned terminal hold of a unit attempt, for its designated reviewer only.
@@ -5774,13 +5906,15 @@ entries:
   stated_in:
   - DIRECTIVES.md#register SD-26
 - name: sandbox
-  kind: other
-  purpose: Read by the sandbox-lab feature
-  owner_module: null
-  where: ../../features/mc/mc.sandbox-lab.md#design
+  kind: table
+  purpose: One row for each sandbox Mission Control asked a sandbox provider for (R-10-7, R-10-12, R-10-66).
+  owner_module: Sandbox provisioner
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
   words: '**Reads:** `sandbox`'
   stated_in:
   - ../../features/mc/mc.sandbox-lab.md#design
+  ruled_by:
+  - FV-D262
 - name: sandbox_external_job
   kind: other
   purpose: Temporal task queue on which a unit for another provider runs
@@ -5918,6 +6052,18 @@ entries:
   words: Sources covered | Search and capture records, each naming the unit
   stated_in:
   - KNOWLEDGE-SERVICES-PROPOSAL.md#seam
+- name: secret
+  kind: table
+  purpose: One row for each named secret of one tenant, its value sealed (R-10-34).
+  owner_module: Secrets module
+  words: One row for each named secret of one tenant, its value sealed (R-10-34).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: 'secret: path'
   kind: other
   purpose: A manifest path naming a secret, served by the broker
@@ -6035,6 +6181,18 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: set_host_ceiling
+  kind: function
+  purpose: Set the tenant's host ceiling, with its audit row (R-10-76).
+  owner_module: Secrets module
+  words: Set the tenant's host ceiling, with its audit row (R-10-76).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: set_record_grant
   kind: function
   purpose: Grant or revoke a reader's live subtree or finished-run archive, by the person who owns or approved the
@@ -6050,6 +6208,18 @@ entries:
     stage-graph campaign checkpoint e7af675b), where the name is declared; the meaning is read from the code.
   ruled_by:
   - FV-D213
+- name: set_sandbox_state
+  kind: function
+  purpose: Move one sandbox's row (R-10-12).
+  owner_module: Sandbox provisioner
+  words: Move one sandbox's row (R-10-12).
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: settle_model_usage
   kind: function
   purpose: 'Post the original payer''s usage receipts for closed model calls together with the record''s close.
@@ -6126,6 +6296,18 @@ entries:
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#mechanics
   - RUNTIME-PROPOSAL.md#path
+- name: show_host_ceiling
+  kind: read
+  purpose: The tenant's host ceiling; no row reads as `*`.
+  owner_module: Secrets module
+  words: The tenant's host ceiling; no row reads as `*`.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: site
   kind: table
   purpose: 'A row per registrable domain: its name, the hash of its icon, when it was fetched'

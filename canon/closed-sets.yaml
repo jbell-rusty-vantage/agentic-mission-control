@@ -6302,7 +6302,10 @@ entries:
   stated_in:
   - FINAL-QUESTIONS.md#f3 RQ-F3
 - name: named sandbox sizes
-  members: null
+  members:
+  - small
+  - medium
+  - large
   decided_by:
   - FV-D42
   where: ANSWERS.md#decisions FV-D42
@@ -6313,6 +6316,8 @@ entries:
   - ../../features/mc/mc.run-control.md#decided FV-D42
   - ../../features/mc/mc.sandbox-environment.md#decided FV-D42
   - ANSWERS.md#decisions FV-D42
+  ruled_by:
+  - FV-D262
 - name: native forms of a subagent declaration
   members:
   - an agent file
@@ -6600,16 +6605,41 @@ entries:
   - item_retired
   - item_revoked
   - definitions_approved
+  - secret_put
+  - secret_archived
+  - host_ceiling_set
   where: ../../specs/mc/04-launch.md#s3-adds 04 3.2
   words: '`sealed`, `started`, `principal_revoked`: The outcomes of an audit row of this specification, beside `approved`,
     `declined` and `revoked`'
   stated_in:
   - ../../specs/mc/04-launch.md#s3-adds 04 3.2
   - ../../specs/mc/08-agent-configuration.md#s3-adds
+  - ../../specs/mc/10-sandbox-and-environment.md#s3-adds
   decided_by:
   - FV-D205
+  - FV-D262
   ruled_by:
   - FV-D205
+  - FV-D262
+- name: outcomes of an exit event
+  members:
+  - keyed
+  - host_not_granted
+  - own_host
+  - ceiling
+  - private_address
+  - not_a_host
+  - no_address
+  - host_mismatch
+  - port
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  words: The outcome of a request the exit refused or keyed (8, exit_event).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: outcomes of an operation of a batch
   members:
   - inserted
@@ -10337,6 +10367,33 @@ entries:
     - states of a directive table row
     - enforcement status of a directive
     why: 'FV-D135 section 7.1: enforced, unenforced, waived with an id. The C-7 entry names the first two.'
+- name: states of a sandbox row
+  members:
+  - starting
+  - running
+  - stopped
+  - released
+  - failed
+  where: ../../specs/mc/10-sandbox-and-environment.md#s6-sandbox
+  words: SandboxState (7.1).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s6-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- name: states of a secret
+  members:
+  - active
+  - archived
+  where: ../../specs/mc/10-sandbox-and-environment.md#s6-secret
+  words: A secret is active or archived (6.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s6-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: states of an export delivery
   members:
   - pending

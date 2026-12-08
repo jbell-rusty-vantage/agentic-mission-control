@@ -11550,6 +11550,134 @@ entries:
   - ../../specs/mc/06-provider-port-and-deep-agents-adapter.md#s3-adds 06 3.2
   decided_by: null
   ruled_by: []
+- object: exit event
+  name: at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `at` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: fixture
+  type: boolean
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `fixture` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: host
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `host` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `id` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: outcome
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `outcome` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: sandbox_id
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `sandbox_id` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: secrets
+  type: text[]
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `secrets` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: exit event
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Exit
+  layer_rule: null
+  words: The column `tenant_id` of section 8's table of the exit event.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-exit-event
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: experiment (in Knowledge Services)
   name: null
   type: null
@@ -15219,6 +15347,70 @@ entries:
   words: '- {use: emit-on-file-edit@2, on: after_file_edit, match: "reports/*.md", emit: draft_updated}'
   stated_in:
   - EVENTS-AND-HOOKS-PROPOSAL.md#manifest
+- object: host ceiling
+  name: changed_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `changed_at` of section 8's table of the host ceiling.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: host ceiling
+  name: changed_by
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `changed_by` of section 8's table of the host ceiling.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: host ceiling
+  name: hosts
+  type: text[]
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `hosts` of section 8's table of the host ceiling.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: host ceiling
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `tenant_id` of section 8's table of the host ceiling.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-ceiling
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: human task
   name: null
   type: a place in the agent tree
@@ -31401,6 +31593,278 @@ entries:
   words: '`kinds` | Entry kinds to leave out or keep | All'
   stated_in:
   - STREAMING-PROPOSAL.md#scope
+- object: sandbox
+  name: address_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `address_at` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: attempt
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `attempt` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: created_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `created_at` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: exit_address
+  type: inet
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `exit_address` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: grants
+  type: jsonb
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `grants` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: hosts
+  type: text[]
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `hosts` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: id
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `id` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: network
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `network` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: provider
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `provider` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: recipe_hash
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `recipe_hash` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: released_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `released_at` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: run_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `run_id` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: size
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `size` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: started_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `started_at` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: state
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `state` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `tenant_id` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: sandbox
+  name: unit_address
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Sandbox provisioner
+  layer_rule: null
+  words: The column `unit_address` of section 8's table of the sandbox.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-sandbox
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: sandbox handoff
   name: actor
   type: uuid
@@ -32219,6 +32683,150 @@ entries:
   stated_in:
   - PEOPLE-AND-GRANTS-PROPOSAL.md#q-secrets PG-26
   - PEOPLE-AND-GRANTS-PROPOSAL.md#secrets
+- object: secret
+  name: changed_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `changed_at` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: changed_by
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `changed_by` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: created_at
+  type: timestamptz
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `created_at` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: hosts
+  type: text[]
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `hosts` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: key_id
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `key_id` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: name
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `name` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: sealed
+  type: bytea
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `sealed` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: state
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `state` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: secret
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  words: The column `tenant_id` of section 8's table of the secret.
+  where: ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s8-secret
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: secret (key) substitution at the exit
   name: null
   type: null
