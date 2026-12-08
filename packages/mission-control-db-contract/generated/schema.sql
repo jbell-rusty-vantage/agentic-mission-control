@@ -2629,7 +2629,7 @@ BEGIN
   PERFORM use_blob(parent_.tenant_id,p_hash,'entry',fresh::text);
   INSERT INTO output_revision(tenant_id,revision_id,run_id,address,attempt,output,revision,hash,size,media_type,contract_hash,checks,stated)
     VALUES(parent_.tenant_id,fresh,parent_.run_id,parent_.address,parent_.attempt,parent_.output,rev,p_hash,p_size,
-      parent_.media_type,p_contract,'[]','{}');
+      parent_.media_type,p_contract,'[]',coalesce(parent_.stated,'{}')-'assessment');
   INSERT INTO accepted_head_history(tenant_id,run_id,address,output,revision_id,decision_tx)
     VALUES(parent_.tenant_id,parent_.run_id,parent_.address,parent_.output,fresh,txid_current());
   UPDATE accepted_head SET hash=p_hash,size=p_size,accepted_at=now()
@@ -3022,9 +3022,12 @@ BEGIN
        AND h.revision_id=o.revision_id AND h.address=o.address AND h.output=o.output)))
      AND o.revision_id=(frozen_->>'revision_id')::uuid AND o.hash=frozen_->>'hash'
      AND o.address=exp_->>'source' AND o.output=exp_->>'output';
-   -- A loop's projected output has a distinct revision. Follow its sealed winning binding.
-   SELECT coalesce((a.plan#>>ARRAY['loop_selection',rev_.output,'revision_id'])::uuid,rev_.revision_id)
-     INTO STRICT origin_ FROM unit_attempt a WHERE a.run_id=rev_.run_id AND a.address=rev_.address AND a.attempt=rev_.attempt;
+   -- A loop's projected output has a distinct revision. Follow its sealed winning binding. A person's
+   -- reviewed edit of that output is its own origin: the person, not the winning iteration, wrote it.
+   SELECT CASE WHEN e.facts ? 'edited_parent' THEN rev_.revision_id
+     ELSE coalesce((a.plan#>>ARRAY['loop_selection',rev_.output,'revision_id'])::uuid,rev_.revision_id) END
+     INTO STRICT origin_ FROM unit_attempt a JOIN entry e ON e.id=rev_.revision_id
+     WHERE a.run_id=rev_.run_id AND a.address=rev_.address AND a.attempt=rev_.attempt;
    IF NOT EXISTS(SELECT FROM output_revision v WHERE v.tenant_id=r_.tenant_id AND v.run_id=rev_.run_id
      AND v.revision_id=origin_ AND v.hash=rev_.hash) THEN RAISE EXCEPTION 'Export origin mismatch'; END IF;
    FOR dest_ IN SELECT value FROM jsonb_array_elements(exp_->'publish') LOOP
@@ -5287,7 +5290,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '1.6.53';
+  RETURN '1.6.54';
 END
 $$;
 -- role: mc_installation
@@ -5811,7 +5814,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
       THEN jsonb_build_object('state','not_approved')
     ELSE jsonb_build_object('state','approved','run_id',q.run_id,'address',r.address,'attempt',r.attempt,
            'output',r.output,'configuration_hash',a.configuration_hash,'contract_hash',r.contract_hash,
-           'media_type',r.media_type,'scope',u.scope)
+           'media_type',r.media_type,'scope',u.scope,'stated',r.stated-'assessment')
     END
   FROM stage_request q JOIN principal p ON p.id=q.reviewer AND p.kind='person' AND p.revoked_at IS NULL
     AND (p.expires_at IS NULL OR p.expires_at>now())
@@ -7727,7 +7730,7 @@ REVOKE EXECUTE ON FUNCTION mission_control.review_control_preview FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.review_edit_input(p_run uuid,p_task text,p_round integer,p_actor uuid,p_parent uuid,
  p_hash text,p_size integer) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
-DECLARE display_ jsonb; h_ record; candidate_ uuid;
+DECLARE display_ jsonb; h_ record; win_ record; candidate_ uuid;
 BEGIN
  display_:=review_packet_for(p_run,p_task,p_round,p_actor);
  IF display_ IS NULL OR NOT EXISTS(SELECT FROM jsonb_array_elements(display_#>'{packet,entries}') x WHERE x->>'revision_id'=p_parent::text)
@@ -7736,9 +7739,18 @@ BEGIN
  THEN RETURN NULL; END IF;
  SELECT o.*,a.configuration_hash INTO STRICT h_ FROM output_revision o JOIN unit_attempt a ON
   (a.run_id,a.address,a.attempt)=(o.run_id,o.address,o.attempt) WHERE o.revision_id=p_parent;
+ -- A loop's projected export is checked as its winning iteration's producer wrote it: that attempt's seal,
+ -- contract and stated claims, through the sealed loop_selection binding the export freeze follows.
+ SELECT w.output,w.contract_hash,w.stated,wa.configuration_hash INTO win_ FROM unit_attempt a
+   JOIN output_revision w ON w.run_id=a.run_id AND w.hash=h_.hash
+     AND w.revision_id=(a.plan#>>ARRAY['loop_selection',h_.output,'revision_id'])::uuid
+   JOIN unit_attempt wa ON (wa.run_id,wa.address,wa.attempt)=(w.run_id,w.address,w.attempt)
+   WHERE (a.run_id,a.address,a.attempt)=(h_.run_id,h_.address,h_.attempt);
  IF display_#>>'{packet,rejudge_edit}'='true' THEN RETURN jsonb_build_object('state','rejudge_required'); END IF;
- IF p_hash IS NULL THEN RETURN jsonb_build_object('state','editable','configuration_hash',h_.configuration_hash,'output',h_.output,
-     'contract_hash',h_.contract_hash,'media_type',h_.media_type); END IF;
+ IF p_hash IS NULL THEN RETURN jsonb_build_object('state','editable',
+     'contract_hash',coalesce(win_.contract_hash,h_.contract_hash),'media_type',h_.media_type,
+     'output',coalesce(win_.output,h_.output),'configuration_hash',coalesce(win_.configuration_hash,h_.configuration_hash),
+     'stated',coalesce(win_.stated,h_.stated)-'assessment'); END IF;
  IF NOT EXISTS(SELECT FROM blob WHERE tenant_id=current_tenant() AND hash=p_hash AND size=p_size AND state='present') THEN RETURN NULL; END IF;
  INSERT INTO review_edit_candidate(tenant_id,run_id,address,round,actor,parent,hash,size,contract_hash)
    VALUES(current_tenant(),p_run,p_task,p_round,p_actor,p_parent,p_hash,p_size,h_.contract_hash)

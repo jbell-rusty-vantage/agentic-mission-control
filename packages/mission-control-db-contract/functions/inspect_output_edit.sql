@@ -8,7 +8,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
       THEN jsonb_build_object('state','not_approved')
     ELSE jsonb_build_object('state','approved','run_id',q.run_id,'address',r.address,'attempt',r.attempt,
            'output',r.output,'configuration_hash',a.configuration_hash,'contract_hash',r.contract_hash,
-           'media_type',r.media_type,'scope',u.scope)
+           'media_type',r.media_type,'scope',u.scope,'stated',r.stated-'assessment')
     END
   FROM stage_request q JOIN principal p ON p.id=q.reviewer AND p.kind='person' AND p.revoked_at IS NULL
     AND (p.expires_at IS NULL OR p.expires_at>now())

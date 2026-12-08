@@ -62,7 +62,7 @@ class ComputeContracts:
     outputs: tuple[ConfigOutput, ...]
 
 
-def _contracts(raw: Sequence[dict[str, Any]]) -> ComputeContracts:
+def read_compute_contracts(raw: Sequence[dict[str, Any]]) -> ComputeContracts:
     values = []
     for out in raw:
         if "stage" in out:
@@ -99,7 +99,7 @@ async def record_compute_outputs(
     raw_contracts: Sequence[dict[str, Any]],
     receipt: dict[str, Any],
 ) -> None:
-    contracts = _contracts(raw_contracts)
+    contracts = read_compute_contracts(raw_contracts)
     desk = EntrySubmitDesk(contracts, set(), include_standard=True)
     tenant = TenantId(start.unit.tenant)
     checked = []

@@ -28,7 +28,7 @@ BEGIN
   PERFORM use_blob(parent_.tenant_id,p_hash,'entry',fresh::text);
   INSERT INTO output_revision(tenant_id,revision_id,run_id,address,attempt,output,revision,hash,size,media_type,contract_hash,checks,stated)
     VALUES(parent_.tenant_id,fresh,parent_.run_id,parent_.address,parent_.attempt,parent_.output,rev,p_hash,p_size,
-      parent_.media_type,p_contract,'[]','{}');
+      parent_.media_type,p_contract,'[]',coalesce(parent_.stated,'{}')-'assessment');
   INSERT INTO accepted_head_history(tenant_id,run_id,address,output,revision_id,decision_tx)
     VALUES(parent_.tenant_id,parent_.run_id,parent_.address,parent_.output,fresh,txid_current());
   UPDATE accepted_head SET hash=p_hash,size=p_size,accepted_at=now()

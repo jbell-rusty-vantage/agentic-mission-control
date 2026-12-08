@@ -13,7 +13,7 @@ from mission_control_db_contract.install import (
     read_held_version,
 )
 
-TARGET = "1.6.53"
+TARGET = "1.6.54"
 EARLIER = {
     "1.0.0",
     "1.1.0",
@@ -75,6 +75,7 @@ EARLIER = {
     "1.6.50",
     "1.6.51",
     "1.6.52",
+    "1.6.53",
 }
 
 

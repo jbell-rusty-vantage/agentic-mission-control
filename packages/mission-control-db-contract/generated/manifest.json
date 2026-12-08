@@ -1,6 +1,6 @@
 {
-  "version": "1.6.53",
-  "cut_at": "2026-12-08T20:27:04Z",
+  "version": "1.6.54",
+  "cut_at": "2026-12-08T21:10:08Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -182,7 +182,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "c835a1a61e51225afaa692e6833431862647030d86eed8fbf18ae92429ea4939"
+      "sha256": "386175662a3b72cf3b27b32a5e6e8385850b25dee1a228335af559ca1720c2a4"
     },
     {
       "path": "functions/copy_provider_point.sql",
@@ -246,7 +246,7 @@
     },
     {
       "path": "functions/inspect_output_edit.sql",
-      "sha256": "86d37dddb54249a582dbef11b1bbc00ee4a75a49e80cdec950d7aa72ffba03d8"
+      "sha256": "90a2eb7729580e0ddabc608ad309db0174c0a49f77629f83f28a0ec1915fff87"
     },
     {
       "path": "functions/issue_person_enrolment.sql",
@@ -422,7 +422,7 @@
     },
     {
       "path": "functions/review_edit_input.sql",
-      "sha256": "7d06600a1f9dd567a371fce722398c6a57c4298b94275b118236512fef8e05ab"
+      "sha256": "a32ec9c8a601d902b42f45bb6c97650a04ed67cd0583927c151fbb526ad263ef"
     },
     {
       "path": "functions/review_packet_for.sql",
@@ -538,7 +538,7 @@
     },
     {
       "path": "internal/commit_reviewed_edit.sql",
-      "sha256": "a2c9404d1f1b2f2ccd417a1eb45d76c53349f6bfcf08b005c8d1c9e740c69151"
+      "sha256": "aed23999a9aafa0e4dbd1e1298e38993a95ed316fb3a881586b767a0e11c62f4"
     },
     {
       "path": "internal/complete_run.sql",
@@ -558,7 +558,7 @@
     },
     {
       "path": "internal/freeze_export_selections.sql",
-      "sha256": "4e886561a0bf0521358c0e03171a81302ed1f256a70c2cb84ece0d1082e8d4b5"
+      "sha256": "c3bb813df015816b39dee109f14e7593b4800cbad7bbdcf4920f97fb43366cf5"
     },
     {
       "path": "internal/increase_run_money.sql",
@@ -1068,7 +1068,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "c4d4f1efdf501ba91bcc327d3f7cab6b46079fa6f27776be665e0c6862248962"
+      "sha256": "b9b5bddd6e105d9415022474b68efcad7360007333ef36da70719b68e093f1a3"
     },
     {
       "path": "generated/wrappers/__init__.py",

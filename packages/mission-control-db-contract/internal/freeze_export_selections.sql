@@ -27,9 +27,12 @@ BEGIN
        AND h.revision_id=o.revision_id AND h.address=o.address AND h.output=o.output)))
      AND o.revision_id=(frozen_->>'revision_id')::uuid AND o.hash=frozen_->>'hash'
      AND o.address=exp_->>'source' AND o.output=exp_->>'output';
-   -- A loop's projected output has a distinct revision. Follow its sealed winning binding.
-   SELECT coalesce((a.plan#>>ARRAY['loop_selection',rev_.output,'revision_id'])::uuid,rev_.revision_id)
-     INTO STRICT origin_ FROM unit_attempt a WHERE a.run_id=rev_.run_id AND a.address=rev_.address AND a.attempt=rev_.attempt;
+   -- A loop's projected output has a distinct revision. Follow its sealed winning binding. A person's
+   -- reviewed edit of that output is its own origin: the person, not the winning iteration, wrote it.
+   SELECT CASE WHEN e.facts ? 'edited_parent' THEN rev_.revision_id
+     ELSE coalesce((a.plan#>>ARRAY['loop_selection',rev_.output,'revision_id'])::uuid,rev_.revision_id) END
+     INTO STRICT origin_ FROM unit_attempt a JOIN entry e ON e.id=rev_.revision_id
+     WHERE a.run_id=rev_.run_id AND a.address=rev_.address AND a.attempt=rev_.attempt;
    IF NOT EXISTS(SELECT FROM output_revision v WHERE v.tenant_id=r_.tenant_id AND v.run_id=rev_.run_id
      AND v.revision_id=origin_ AND v.hash=rev_.hash) THEN RAISE EXCEPTION 'Export origin mismatch'; END IF;
    FOR dest_ IN SELECT value FROM jsonb_array_elements(exp_->'publish') LOOP

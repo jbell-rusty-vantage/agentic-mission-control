@@ -2,18 +2,23 @@
 
 import base64
 import binascii
+import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
+from mission_control.application.engine.compute_activity import read_compute_contracts
 from mission_control.application.engine.session_collaborators import EntrySubmitDesk
 from mission_control.application.ports.blob_custody_port import BlobBytes, BlobScope, BlobTooLarge
 from mission_control.application.ports.session_recorder_port import SessionRecorderPort
 from mission_control.domain.agents.agent_configuration import (
     ConfigInvalid,
+    ConfigOutput,
+    HistoricalOutput,
     parse_worker_configuration,
 )
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
+from mission_control.domain.engine.operator_contracts import OperatorFailure
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
 
@@ -30,6 +35,39 @@ class EditReply:
     receipt: Mapping[str, JsonValue]
 
 
+@dataclass(frozen=True)
+class EditedOutput:
+    outputs: tuple[ConfigOutput | HistoricalOutput, ...]
+
+
+def edited_contract(
+    raw: bytes, output: str, contract_hash: object
+) -> ConfigOutput | HistoricalOutput | EditReply:
+    """The sealed contract a person's edit is checked against, or the refusal (13 §8, 14 §5.2).
+
+    The producer's sealed configuration is an agent's worker configuration or, for a container's
+    projected output such as a loop's export, a compute configuration. Rejudgement is the
+    checkpoint's sealed `rejudge_edit` policy, which the round's packet carries and the SQL desk
+    applies; a profile's `requires`, checks or candidate registration do not by themselves call for
+    a judge. The deterministic part of the contract still runs on the edited bytes. A declared fact
+    would go stale under an edit, so an output that declares facts keeps its judge.
+    """
+    outputs: tuple[ConfigOutput | HistoricalOutput, ...]
+    try:
+        outputs = tuple(parse_worker_configuration(raw).outputs)
+    except ConfigInvalid:
+        try:
+            outputs = read_compute_contracts(json.loads(raw)["outputs"]).outputs
+        except (ValueError, KeyError, TypeError, OperatorFailure):
+            return EditReply({"state": "invalid", "field": "configuration"})
+    contract = next((row for row in outputs if row.name == output and not row.standard), None)
+    if contract is None or hash_canonical(contract) != contract_hash:
+        return EditReply({"state": "rejudge_required", "field": "contract"})
+    if contract.form not in ("file", "text") or contract.facts:
+        return EditReply({"state": "rejudge_required", "field": "contract"})
+    return contract
+
+
 async def check_edit_bytes(
     custody: BlobBytes,
     call: CallContext,
@@ -42,24 +80,18 @@ async def check_edit_bytes(
     raw = await custody.get(call.tenant, config_hash)
     if hash_bytes(raw) != config_hash:
         return EditReply({"state": "invalid", "field": "configuration"})
-    try:
-        cfg = parse_worker_configuration(raw)
-    except ConfigInvalid:
-        return EditReply({"state": "invalid", "field": "configuration"})
-    output = str(grant["output"])
-    contract = next((row for row in cfg.outputs if row.name == output and not row.standard), None)
-    if (
-        contract is None
-        or hash_canonical(contract) != grant["contract_hash"]
-        or contract.form not in ("file", "text")
-        or contract.facts
-        or getattr(contract, "requires", ())
-        or getattr(contract, "checks", ())
-        or getattr(contract, "candidate_registration", None)
-    ):
-        return EditReply({"state": "rejudge_required", "field": "contract"})
-    result = await EntrySubmitDesk(cfg, set()).submit(
-        str(request_ref), output, digest, len(data), {}, data
+    contract = edited_contract(raw, str(grant["output"]), grant["contract_hash"])
+    if isinstance(contract, EditReply):
+        return contract
+    # The edit keeps its parent's stated claims (facets and cited assertions), never a verdict.
+    stated = grant.get("stated")
+    claims = (
+        {k: v for k, v in stated.items() if k != "assessment"}
+        if isinstance(stated, Mapping)
+        else {}
+    )
+    result = await EntrySubmitDesk(EditedOutput((contract,)), set()).submit(
+        str(request_ref), contract.name, digest, len(data), claims, data
     )
     if result.outcome != "recorded":
         return EditReply(
