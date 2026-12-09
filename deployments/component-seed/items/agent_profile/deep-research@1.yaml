@@ -1,5 +1,6 @@
 # The owner's example agent (ST-97, FV-D264): all Tavily skills, Firecrawl's core skills and its
-# deep-research workflow, agent-browser, a report skill, and the Tavily and Firecrawl MCP servers,
+# deep-research workflow, agent-browser, Knowledge Services' research and verification skills, and
+# the Tavily MCP server (2026-12-09),
 # on OpenAI's frontier model. `agent_profile:deep-research-anthropic@1` is the same on Anthropic's.
 ref: agent_profile:deep-research@1
 body:
@@ -22,9 +23,9 @@ body:
       - skill:firecrawl-agent@1
       - skill:firecrawl-deep-research@1
       - skill:agent-browser@1
-      - skill:internal-comms@1
+      - skill:knowledge-research@1
+      - skill:knowledge-verification@1
       - mcp_server:tavily@2
-      - mcp_server:firecrawl@2
     hooks:
       - use: hook:report-written@1
         'on': after_file_edit

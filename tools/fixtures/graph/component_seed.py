@@ -1,5 +1,8 @@
-"""The real component seed (FV-D264): pinned upstream skills, the Tavily and Firecrawl MCP servers,
-vendor models, Deep Agents harness items and the two sandbox recipes, admitted through the catalog.
+"""The real component seed (FV-D264; the set John named on 2026-12-09): every Tavily skill and the
+Tavily MCP server with its tools, Firecrawl's main skills (its 13 core skills and its four research
+workflows), Vercel's agent-browser skill and Knowledge Services' own verification and research
+skills, with vendor models, Deep Agents harness items and the two sandbox recipes, admitted
+through the catalog. No Anthropic skills and no Firecrawl MCP server.
 
     vendor     copy each upstream skill folder, at its pinned commit, into the component seed
     check      judge every item body with the catalog's own validators, in this process
@@ -50,7 +53,36 @@ SOURCES = {
         "commit": "f23a7803fe4c7443b1434753063ee6e83be20165",
         "license": "ISC",
         "license_file": "LICENSE",
-        "roots": ["skills/core", "skills/build", "skills/workflows", "skills/alexandria"],
+        # The main ones (2026-12-09): every core skill and the four research workflows.
+        "skills": [
+            *(
+                f"skills/core/{name}"
+                for name in (
+                    "firecrawl",
+                    "firecrawl-agent",
+                    "firecrawl-alexandria",
+                    "firecrawl-crawl",
+                    "firecrawl-developer-index",
+                    "firecrawl-download",
+                    "firecrawl-interact",
+                    "firecrawl-map",
+                    "firecrawl-monitor",
+                    "firecrawl-parse",
+                    "firecrawl-research-index",
+                    "firecrawl-scrape",
+                    "firecrawl-search",
+                )
+            ),
+            *(
+                f"skills/workflows/{name}"
+                for name in (
+                    "firecrawl-deep-research",
+                    "firecrawl-research-papers",
+                    "firecrawl-knowledge-ingest",
+                    "firecrawl-knowledge-base",
+                )
+            ),
+        ],
     },
     "agent-browser": {
         "repository": "https://github.com/vercel-labs/agent-browser",
@@ -60,12 +92,14 @@ SOURCES = {
         "license_file": "LICENSE",
         "skills": ["skills/agent-browser"],
     },
-    "anthropic": {
-        "repository": "https://github.com/anthropics/skills",
-        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-        "license": "Apache-2.0",
-        "license_file": "skills/internal-comms/LICENSE.txt",
-        "skills": ["skills/internal-comms"],
+    # Our own (2026-12-09): Knowledge Services' verification and research skills, as they stand;
+    # they will be updated later. No licence file: the owner's repository.
+    "knowledge-services": {
+        "repository": "https://github.com/jbell-rusty-vantage/agent-knowledge-services",
+        "commit": "f0bed402d62c6ecb09fc8f6b5bcfcbc8ecf099c2",
+        "license": "owner's (not for redistribution)",
+        "license_file": None,
+        "skills": ["skills/knowledge-verification", "skills/knowledge-research"],
     },
 }
 
@@ -271,12 +305,25 @@ def vendor(checkouts: dict[str, Path]) -> None:
                 "license": spec["license"],
                 "item_hash": file.hash,
             }
-        shutil.copyfile(checkout / spec["license_file"], target / "LICENSE")
+        if spec["license_file"]:
+            shutil.copyfile(checkout / spec["license_file"], target / "LICENSE")
+        else:
+            (target / "LICENSE").write_text(
+                f"{spec['license']}: {spec['repository']}{NL}", encoding="utf-8", newline=NL
+            )
     pins = json.loads(PINS.read_bytes()) if PINS.exists() else {"items": {}}
+    vendored = {
+        f"skill:{folder.name}@{SKILL_VERSION}"
+        for source in SKILLS.iterdir()
+        if source.is_dir()
+        for folder in source.iterdir()
+        if folder.is_dir()
+    }
     kept = {
         ref: row
         for ref, row in pins["items"].items()
-        if row.get("kind") != "skill" or row.get("source") not in checkouts
+        if row.get("kind") != "skill"
+        or (row.get("source") not in checkouts and ref in vendored and row.get("source") in SOURCES)
     }
     kept = {ref: row for ref, row in kept.items() if row.get("kind") == "skill"}
     for path in sorted(ITEMS.glob("*/*.yaml")):

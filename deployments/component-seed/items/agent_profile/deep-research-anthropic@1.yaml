@@ -20,9 +20,9 @@ body:
       - skill:firecrawl-agent@1
       - skill:firecrawl-deep-research@1
       - skill:agent-browser@1
-      - skill:internal-comms@1
+      - skill:knowledge-research@1
+      - skill:knowledge-verification@1
       - mcp_server:tavily@2
-      - mcp_server:firecrawl@2
     hooks:
       - use: hook:report-written@1
         'on': after_file_edit
