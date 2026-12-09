@@ -464,7 +464,15 @@ def main() -> int:
         help="cut schema VERSION (mc-db-contract cut) | cut release RELEASE (a gate's line 5)",
         add_help=False,
     )
+    sub.add_parser(
+        "secrets",
+        help="secrets list | push [NAME]... [--replace]: the store, filled from .env by"
+        " deployments/local/secrets.toml",
+        add_help=False,
+    )
     argv = sys.argv[1:]
+    if argv and argv[0] == "secrets":
+        return run_in_environment([str(STACK.with_name("secrets_push.py")), *argv[1:]])
     if argv and argv[0] == "aieng":
         return run_in_environment([str(STACK.with_name("aieng_cloud.py")), *argv[1:]])
     if argv and argv[0] == "disposable":
