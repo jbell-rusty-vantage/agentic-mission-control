@@ -37,7 +37,7 @@ def _strip_comment_head(text: str) -> str:
 
 
 def assemble_roles() -> str:
-    """The two owning roles and the seven logins, with no password, each made only when missing."""
+    """The two owning roles and the eight logins, with no password, each made only when missing."""
     parts = [
         "-- The roles of the schema mission_control (01, section 8), created only when missing.\n"
     ]

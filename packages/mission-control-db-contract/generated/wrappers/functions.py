@@ -68,6 +68,13 @@ async def append_entries(
     )
 
 
+async def append_exit_events(
+    pool: LoginPool, scope: Scope, p_tenant_id: UUID | None, p_events: JsonValue | None
+) -> Any:
+    """functions/append_exit_events.sql."""
+    return await call_function(pool, scope, "append_exit_events", (p_tenant_id, p_events))
+
+
 async def apply_child_invocation(
     pool: LoginPool,
     scope: Scope,
@@ -214,6 +221,26 @@ async def approve_item_definitions(
     )
 
 
+async def archive_secret(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_name: str | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+) -> Any:
+    """functions/archive_secret.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "archive_secret",
+        (p_tenant_id, p_name, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id),
+    )
+
+
 async def cancel_covered_call(
     pool: LoginPool,
     scope: Scope,
@@ -344,6 +371,42 @@ async def claim_provider_session(
     """functions/claim_provider_session.sql."""
     return await call_function(
         pool, scope, "claim_provider_session", (p_thread_id, p_driver_drive, p_driver_attempt)
+    )
+
+
+async def claim_sandbox(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_id: str | None,
+    p_provider: str | None,
+    p_run_id: UUID | None,
+    p_unit_address: str | None,
+    p_attempt: int | None,
+    p_recipe_hash: str | None,
+    p_size: str | None,
+    p_network: str | None,
+    p_hosts: list[str] | None,
+    p_grants: JsonValue | None,
+) -> Any:
+    """functions/claim_sandbox.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "claim_sandbox",
+        (
+            p_tenant_id,
+            p_id,
+            p_provider,
+            p_run_id,
+            p_unit_address,
+            p_attempt,
+            p_recipe_hash,
+            p_size,
+            p_network,
+            p_hosts,
+            p_grants,
+        ),
     )
 
 
@@ -967,6 +1030,40 @@ async def put_scoped_principal(
     )
 
 
+async def put_secret(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_name: str | None,
+    p_sealed: bytes | None,
+    p_key_id: str | None,
+    p_hosts: list[str] | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+) -> Any:
+    """functions/put_secret.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "put_secret",
+        (
+            p_tenant_id,
+            p_name,
+            p_sealed,
+            p_key_id,
+            p_hosts,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
+        ),
+    )
+
+
 async def read_attempt_answers(
     pool: LoginPool,
     scope: Scope,
@@ -1149,6 +1246,18 @@ async def read_run_feed(
     return await call_function(
         pool, scope, "read_run_feed", (p_run_id, p_reader, p_prefix, p_mark, p_limit)
     )
+
+
+async def read_sandbox_exit(pool: LoginPool, p_address: str | None) -> Any:
+    """functions/read_sandbox_exit.sql, installation-scoped."""
+    return await call_installation_function(pool, "read_sandbox_exit", (p_address,))
+
+
+async def read_secrets(
+    pool: LoginPool, scope: Scope, p_tenant_id: UUID | None, p_names: list[str] | None
+) -> Any:
+    """functions/read_secrets.sql."""
+    return await call_function(pool, scope, "read_secrets", (p_tenant_id, p_names))
 
 
 async def read_stage_hold(
@@ -1688,6 +1797,26 @@ async def set_catalog_item_state(
     )
 
 
+async def set_host_ceiling(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_hosts: list[str] | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+) -> Any:
+    """functions/set_host_ceiling.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "set_host_ceiling",
+        (p_tenant_id, p_hosts, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id),
+    )
+
+
 async def set_record_grant(
     pool: LoginPool,
     scope: Scope,
@@ -1704,6 +1833,20 @@ async def set_record_grant(
         scope,
         "set_record_grant",
         (p_run_id, p_person, p_reader, p_prefix, p_enabled, p_purpose),
+    )
+
+
+async def set_sandbox_state(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_id: str | None,
+    p_state: str | None,
+    p_exit_address: str | None,
+) -> Any:
+    """functions/set_sandbox_state.sql."""
+    return await call_function(
+        pool, scope, "set_sandbox_state", (p_tenant_id, p_id, p_state, p_exit_address)
     )
 
 

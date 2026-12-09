@@ -29,7 +29,7 @@ ALTER TABLE mission_control.tenant ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.tenant FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.tenant FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (id = mission_control.current_tenant())
   WITH CHECK (id = mission_control.current_tenant());
 -- role: mc_owner
@@ -67,7 +67,7 @@ ALTER TABLE mission_control.run ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -129,7 +129,7 @@ ALTER TABLE mission_control.unit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.unit FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.unit FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -157,7 +157,7 @@ ALTER TABLE mission_control.accepted_head ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.accepted_head FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.accepted_head FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -222,7 +222,7 @@ ALTER TABLE mission_control.unit_attempt ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.unit_attempt FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.unit_attempt FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -325,7 +325,7 @@ ALTER TABLE mission_control.entry ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.entry FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.entry FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -357,7 +357,7 @@ ALTER TABLE mission_control.output_revision ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.output_revision FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.output_revision FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -381,7 +381,7 @@ ALTER TABLE mission_control.accepted_head_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.accepted_head_history FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.accepted_head_history FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -415,7 +415,7 @@ ALTER TABLE mission_control.principal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.principal FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.principal FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -452,7 +452,7 @@ ALTER TABLE mission_control.addressed_command ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.addressed_command FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.addressed_command FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -474,7 +474,7 @@ ALTER TABLE mission_control.workflow ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.workflow FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.workflow FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -539,7 +539,7 @@ ALTER TABLE mission_control.effective_run_configuration ENABLE ROW LEVEL SECURIT
 ALTER TABLE mission_control.effective_run_configuration FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.effective_run_configuration FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -612,7 +612,7 @@ ALTER TABLE mission_control.approval ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.approval FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.approval FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -633,8 +633,8 @@ CREATE TABLE mission_control.audit_row (
   policy_version integer,
   -- reading: "the launch decision" names no foreign key; none is written
   decision_id uuid,
-  -- reading: the six outcomes of build step 2 are a closed set; later specifications widen the CHECK
-  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked', 'item_put', 'item_retired', 'item_revoked', 'definitions_approved')),
+  -- reading: the outcomes are a closed set; later specifications widen the CHECK (10 adds secret_put, secret_archived, host_ceiling_set)
+  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked', 'item_put', 'item_retired', 'item_revoked', 'definitions_approved', 'secret_put', 'secret_archived', 'host_ceiling_set')),
   inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'object'),
   -- reading: `{"text": <the outside user>, "evidence": <a hash>}`: an object whose text is a string and whose
   -- evidence matches the hash pattern
@@ -658,7 +658,7 @@ ALTER TABLE mission_control.audit_row ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.audit_row FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.audit_row FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -685,7 +685,7 @@ ALTER TABLE mission_control.blob ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.blob FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.blob FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -710,7 +710,7 @@ ALTER TABLE mission_control.blob_use ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.blob_use FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.blob_use FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -736,7 +736,7 @@ ALTER TABLE mission_control.stage_request ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.stage_request FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.stage_request FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -761,7 +761,7 @@ ALTER TABLE mission_control.budget_waiter ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.budget_waiter FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.budget_waiter FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -782,7 +782,7 @@ ALTER TABLE mission_control.budget_workspace ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.budget_workspace FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.budget_workspace FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -803,7 +803,7 @@ ALTER TABLE mission_control.catalog_head ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.catalog_head FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.catalog_head FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -845,7 +845,7 @@ ALTER TABLE mission_control.catalog_item ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.catalog_item FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.catalog_item FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -869,7 +869,7 @@ ALTER TABLE mission_control.catalog_projection ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.catalog_projection FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.catalog_projection FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -893,7 +893,7 @@ ALTER TABLE mission_control.lock ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.lock FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.lock FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -956,7 +956,7 @@ ALTER TABLE mission_control.check_result ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.check_result FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.check_result FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -983,7 +983,7 @@ ALTER TABLE mission_control.checkpoint_resolution ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.checkpoint_resolution FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.checkpoint_resolution FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1010,7 +1010,7 @@ ALTER TABLE mission_control.edge_outcome ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.edge_outcome FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.edge_outcome FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1031,7 +1031,7 @@ ALTER TABLE mission_control.effect_invocation ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.effect_invocation FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.effect_invocation FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1056,11 +1056,84 @@ ALTER TABLE mission_control.entry_batch ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.entry_batch FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.entry_batch FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
 CREATE POLICY installation_scope ON mission_control.entry_batch FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.sandbox (
+  tenant_id uuid NOT NULL,
+  id text NOT NULL CHECK (id ~ '^mc-[0-9a-f]{32}$'),
+  provider text NOT NULL CHECK (provider ~ '^[a-z][a-z0-9_]{0,31}$'),
+  run_id uuid NOT NULL,
+  unit_address text NOT NULL,
+  attempt integer NOT NULL CHECK (attempt >= 1),
+  recipe_hash text NOT NULL CHECK (recipe_hash ~ '^sha256:[0-9a-f]{64}$'),
+  size text NOT NULL CHECK (size IN ('small', 'medium', 'large')),
+  network text NOT NULL CHECK (network IN ('locked', 'networked')),
+  hosts text[] NOT NULL CHECK (cardinality(hosts) <= 64),
+  -- reading: "an array of at most 16 objects with the four keys" is held by claim_sandbox; the column holds the array
+  grants jsonb NOT NULL CHECK (jsonb_typeof(grants) = 'array' AND jsonb_array_length(grants) <= 16),
+  state text NOT NULL CHECK (state IN ('starting', 'running', 'stopped', 'released', 'failed')),
+  exit_address inet CHECK (exit_address IS NULL OR state = 'running'),
+  address_at timestamptz,
+  created_at timestamptz NOT NULL,
+  started_at timestamptz,
+  released_at timestamptz,
+  CONSTRAINT sandbox_pkey PRIMARY KEY (tenant_id, id),
+  FOREIGN KEY (run_id, unit_address, attempt) REFERENCES mission_control.unit_attempt (run_id, address, attempt),
+  CHECK (network = 'networked' OR cardinality(hosts) = 0),
+  CHECK ((exit_address IS NULL) = (address_at IS NULL)),
+  CHECK ((state IN ('released', 'failed')) = (released_at IS NOT NULL)),
+  CONSTRAINT sandbox_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+CREATE UNIQUE INDEX sandbox_attempt_key ON mission_control.sandbox (tenant_id, run_id, unit_address, attempt);
+CREATE INDEX sandbox_exit_address_idx ON mission_control.sandbox (exit_address, address_at DESC) WHERE exit_address IS NOT NULL;
+CREATE INDEX sandbox_live_idx ON mission_control.sandbox (tenant_id, state) WHERE state NOT IN ('released', 'failed');
+-- role: mc_owner
+ALTER TABLE mission_control.sandbox ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.sandbox FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.sandbox FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.sandbox FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.exit_event (
+  tenant_id uuid NOT NULL,
+  id uuid NOT NULL,
+  sandbox_id text NOT NULL,
+  at timestamptz NOT NULL,
+  host text NOT NULL CHECK (char_length(host) <= 253),
+  outcome text NOT NULL CHECK (outcome IN ('keyed', 'host_not_granted', 'own_host', 'ceiling', 'private_address',
+                                           'not_a_host', 'no_address', 'host_mismatch', 'port')),
+  secrets text[] NOT NULL,
+  fixture boolean NOT NULL DEFAULT false,
+  CONSTRAINT exit_event_pkey PRIMARY KEY (id),
+  FOREIGN KEY (tenant_id, sandbox_id) REFERENCES mission_control.sandbox (tenant_id, id),
+  CHECK (outcome = 'keyed' OR cardinality(secrets) = 0),
+  CONSTRAINT exit_event_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+CREATE INDEX exit_event_sandbox_idx ON mission_control.exit_event (tenant_id, sandbox_id, at);
+-- role: mc_owner
+ALTER TABLE mission_control.exit_event ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.exit_event FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.exit_event FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.exit_event FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -1083,7 +1156,7 @@ ALTER TABLE mission_control.export_selection ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.export_selection FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.export_selection FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1104,7 +1177,7 @@ ALTER TABLE mission_control.export_delivery ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.export_delivery FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.export_delivery FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1133,7 +1206,7 @@ ALTER TABLE mission_control.fact ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.fact FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.fact FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1154,7 +1227,7 @@ ALTER TABLE mission_control.fork_group ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.fork_group FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.fork_group FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1173,7 +1246,7 @@ ALTER TABLE mission_control.fork_comparison ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.fork_comparison FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.fork_comparison FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1193,7 +1266,7 @@ ALTER TABLE mission_control.fork_line ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.fork_line FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.fork_line FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1220,11 +1293,34 @@ ALTER TABLE mission_control.fork_preview ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.fork_preview FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.fork_preview FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
 CREATE POLICY installation_scope ON mission_control.fork_preview FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.host_ceiling (
+  tenant_id uuid NOT NULL,
+  -- reading: "the one element * or 0 to 256 host patterns" is held by set_host_ceiling; the column bounds the count
+  hosts text[] NOT NULL CHECK (cardinality(hosts) <= 256),
+  changed_at timestamptz NOT NULL,
+  changed_by uuid NOT NULL,
+  CONSTRAINT host_ceiling_pkey PRIMARY KEY (tenant_id),
+  CONSTRAINT host_ceiling_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.host_ceiling ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.host_ceiling FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.host_ceiling FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.host_ceiling FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -1260,7 +1356,7 @@ ALTER TABLE mission_control.launch_decision ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.launch_decision FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.launch_decision FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1297,7 +1393,7 @@ ALTER TABLE mission_control.launch_policy_rule ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.launch_policy_rule FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.launch_policy_rule FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1318,7 +1414,7 @@ ALTER TABLE mission_control.memory_version ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.memory_version FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.memory_version FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1339,7 +1435,7 @@ ALTER TABLE mission_control.memory_use ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.memory_use FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.memory_use FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1364,7 +1460,7 @@ ALTER TABLE mission_control.sponsor_money_account ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.sponsor_money_account FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.sponsor_money_account FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1388,7 +1484,7 @@ ALTER TABLE mission_control.run_money_account ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_money_account FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_money_account FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1420,7 +1516,7 @@ ALTER TABLE mission_control.money_posting ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.money_posting FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.money_posting FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1452,7 +1548,7 @@ ALTER TABLE mission_control.operator_result ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.operator_result FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.operator_result FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1479,7 +1575,7 @@ ALTER TABLE mission_control.output_candidate ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.output_candidate FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.output_candidate FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1501,7 +1597,7 @@ ALTER TABLE mission_control.output_edit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.output_edit FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.output_edit FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1522,7 +1618,7 @@ ALTER TABLE mission_control.person_catalog_revision ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.person_catalog_revision FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.person_catalog_revision FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1546,7 +1642,7 @@ ALTER TABLE mission_control.person_challenge ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.person_challenge FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.person_challenge FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1568,7 +1664,7 @@ ALTER TABLE mission_control.person_enrolment ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.person_enrolment FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.person_enrolment FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1589,7 +1685,7 @@ ALTER TABLE mission_control.person_grant_revision ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.person_grant_revision FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.person_grant_revision FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1613,7 +1709,7 @@ ALTER TABLE mission_control.person_passkey ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.person_passkey FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.person_passkey FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1641,7 +1737,7 @@ ALTER TABLE mission_control.person_page_act ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.person_page_act FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.person_page_act FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1677,7 +1773,7 @@ ALTER TABLE mission_control.provider_checkpoint ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.provider_checkpoint FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.provider_checkpoint FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1709,7 +1805,7 @@ ALTER TABLE mission_control.provider_checkpoint_write ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.provider_checkpoint_write FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.provider_checkpoint_write FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1731,7 +1827,7 @@ ALTER TABLE mission_control.provider_point_copy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.provider_point_copy FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.provider_point_copy FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1754,7 +1850,7 @@ ALTER TABLE mission_control.provider_session ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.provider_session FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.provider_session FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1779,7 +1875,7 @@ ALTER TABLE mission_control.record_change ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.record_change FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.record_change FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1804,7 +1900,7 @@ ALTER TABLE mission_control.record_reader_grant ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.record_reader_grant FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.record_reader_grant FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1828,7 +1924,7 @@ ALTER TABLE mission_control.record_resume ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.record_resume FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.record_resume FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1849,7 +1945,7 @@ ALTER TABLE mission_control.review_edit_candidate ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.review_edit_candidate FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.review_edit_candidate FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1878,7 +1974,7 @@ ALTER TABLE mission_control.review_point ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.review_point FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.review_point FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1903,7 +1999,7 @@ ALTER TABLE mission_control.run_control_fence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_control_fence FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_control_fence FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1929,7 +2025,7 @@ ALTER TABLE mission_control.run_head ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_head FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_head FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1969,7 +2065,7 @@ ALTER TABLE mission_control.run_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_journal FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_journal FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -1988,7 +2084,7 @@ ALTER TABLE mission_control.run_memory_policy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_memory_policy FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_memory_policy FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2013,7 +2109,7 @@ ALTER TABLE mission_control.run_money_price ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_money_price FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_money_price FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2035,7 +2131,7 @@ ALTER TABLE mission_control.run_prefix_stop ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.run_prefix_stop FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.run_prefix_stop FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2060,11 +2156,41 @@ ALTER TABLE mission_control.sandbox_handoff ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.sandbox_handoff FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.sandbox_handoff FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
 CREATE POLICY installation_scope ON mission_control.sandbox_handoff FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.secret (
+  tenant_id uuid NOT NULL,
+  name text NOT NULL CHECK (name ~ '^[a-z][a-z0-9_]{0,63}$'),
+  state text NOT NULL CHECK (state IN ('active', 'archived')),
+  sealed bytea CHECK (sealed IS NULL OR octet_length(sealed) BETWEEN 29 AND 40000),
+  key_id text CHECK (key_id IS NULL OR char_length(key_id) <= 64),
+  -- reading: "1 to 32 elements, each the host pattern or localhost" is held by put_secret; the column bounds the count
+  hosts text[] NOT NULL CHECK (cardinality(hosts) BETWEEN 1 AND 32),
+  created_at timestamptz NOT NULL,
+  changed_at timestamptz NOT NULL,
+  changed_by uuid NOT NULL,
+  CONSTRAINT secret_pkey PRIMARY KEY (tenant_id, name),
+  CHECK ((state = 'active') = (sealed IS NOT NULL)),
+  CHECK ((sealed IS NULL) = (key_id IS NULL)),
+  CONSTRAINT secret_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.secret ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.secret FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.secret FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.secret FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -2091,7 +2217,7 @@ ALTER TABLE mission_control.stage_call ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.stage_call FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.stage_call FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2118,7 +2244,7 @@ ALTER TABLE mission_control.steering_file ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.steering_file FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.steering_file FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2142,7 +2268,7 @@ ALTER TABLE mission_control.subagent_session ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.subagent_session FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.subagent_session FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2166,7 +2292,7 @@ ALTER TABLE mission_control.subagent_exchange ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.subagent_exchange FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.subagent_exchange FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2187,7 +2313,7 @@ ALTER TABLE mission_control.subagent_invocation ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.subagent_invocation FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.subagent_invocation FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2209,7 +2335,7 @@ ALTER TABLE mission_control.subagent_window ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.subagent_window FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.subagent_window FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2239,7 +2365,7 @@ ALTER TABLE mission_control.submit_outcome ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.submit_outcome FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.submit_outcome FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2277,7 +2403,7 @@ ALTER TABLE mission_control.tick_record ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.tick_record FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.tick_record FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -2319,7 +2445,7 @@ ALTER TABLE mission_control.workflow_right ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mission_control.workflow_right FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
 CREATE POLICY tenant_isolation ON mission_control.workflow_right FOR ALL
-  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
@@ -4305,6 +4431,68 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.append_entries FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.append_exit_events(p_tenant_id uuid, p_events jsonb) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_event jsonb;
+  v_at timestamptz;
+  v_count integer := 0;
+  v_one integer;
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  IF jsonb_typeof(p_events) IS DISTINCT FROM 'array' OR jsonb_array_length(p_events) NOT BETWEEN 1 AND 500 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'events', DETAIL = '{}';
+  END IF;
+  FOR v_event IN SELECT value FROM jsonb_array_elements(p_events) LOOP
+    IF jsonb_typeof(v_event) IS DISTINCT FROM 'object'
+       OR (SELECT array_agg(k ORDER BY k COLLATE "C") FROM jsonb_object_keys(v_event) AS k)
+          IS DISTINCT FROM ARRAY['at', 'fixture', 'host', 'id', 'outcome', 'sandbox_id', 'secrets']
+       OR jsonb_typeof(v_event -> 'id') IS DISTINCT FROM 'string'
+       OR (v_event ->> 'id') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+       OR jsonb_typeof(v_event -> 'sandbox_id') IS DISTINCT FROM 'string'
+       OR (v_event ->> 'sandbox_id') !~ '^mc-[0-9a-f]{32}$'
+       OR jsonb_typeof(v_event -> 'at') IS DISTINCT FROM 'string'
+       OR jsonb_typeof(v_event -> 'host') IS DISTINCT FROM 'string'
+       OR char_length(v_event ->> 'host') > 253
+       OR jsonb_typeof(v_event -> 'outcome') IS DISTINCT FROM 'string'
+       OR (v_event ->> 'outcome') NOT IN ('keyed', 'host_not_granted', 'own_host', 'ceiling', 'private_address',
+                                         'not_a_host', 'no_address', 'host_mismatch', 'port')
+       OR jsonb_typeof(v_event -> 'secrets') IS DISTINCT FROM 'array'
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_event -> 'secrets') AS s(name)
+                  WHERE jsonb_typeof(s.name) IS DISTINCT FROM 'string' OR (s.name #>> '{}') !~ '^[a-z][a-z0-9_]{0,63}$')
+       OR ((v_event ->> 'outcome') <> 'keyed' AND jsonb_array_length(v_event -> 'secrets') > 0)
+       OR jsonb_typeof(v_event -> 'fixture') IS DISTINCT FROM 'boolean' THEN
+      RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'events', DETAIL = '{}';
+    END IF;
+    BEGIN
+      v_at := (v_event ->> 'at')::timestamptz;
+    EXCEPTION WHEN others THEN
+      RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'events', DETAIL = '{}';
+    END;
+    IF NOT EXISTS (SELECT 1 FROM mission_control.sandbox
+                   WHERE tenant_id = p_tenant_id AND id = v_event ->> 'sandbox_id') THEN
+      RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'events', DETAIL = '{}';
+    END IF;
+  END LOOP;
+  FOR v_event IN SELECT value FROM jsonb_array_elements(p_events) LOOP
+    INSERT INTO mission_control.exit_event (tenant_id, id, sandbox_id, at, host, outcome, secrets, fixture)
+    VALUES (p_tenant_id, (v_event ->> 'id')::uuid, v_event ->> 'sandbox_id', (v_event ->> 'at')::timestamptz,
+      v_event ->> 'host', v_event ->> 'outcome',
+      ARRAY(SELECT jsonb_array_elements_text(v_event -> 'secrets')), (v_event ->> 'fixture')::boolean)
+    ON CONFLICT (id) DO NOTHING;
+    GET DIAGNOSTICS v_one = ROW_COUNT;
+    v_count := v_count + v_one;
+  END LOOP;
+  RETURN v_count;
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.append_exit_events FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.apply_child_invocation(
   p_run_id uuid, p_parent text, p_attempt integer, p_session integer, p_actor text, p_call text,
   p_digest text, p_verb text, p_name text, p_fields jsonb
@@ -4840,6 +5028,44 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.approve_item_definitions FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.archive_secret(p_tenant_id uuid, p_name text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_state text;
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  IF p_name IS NULL OR p_name !~ '^[a-z][a-z0-9_]{0,63}$' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
+      DETAIL = json_build_object('reason', 'name')::text;
+  END IF;
+  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+     OR p_request_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
+  END IF;
+  SELECT state INTO v_state FROM mission_control.secret
+  WHERE tenant_id = p_tenant_id AND name = p_name FOR UPDATE;
+  IF v_state IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA02', MESSAGE = 'SECRET_NOT_FOUND',
+      DETAIL = json_build_object('name', p_name)::text;
+  END IF;
+  -- A repeat writes nothing.
+  IF v_state = 'active' THEN
+    UPDATE mission_control.secret
+    SET state = 'archived', sealed = NULL, key_id = NULL, changed_at = now(), changed_by = p_subject_id
+    WHERE tenant_id = p_tenant_id AND name = p_name;
+    PERFORM mission_control.write_audit_row(p_audit_id, 'archive_secret', p_request_id, p_subject_id,
+      p_actor_chain, p_authority, NULL, NULL, NULL, 'secret_archived', jsonb_build_object('name', p_name), NULL);
+  END IF;
+  RETURN jsonb_build_object('name', p_name, 'state', 'archived');
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.archive_secret FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.cancel_covered_call(p_run_id uuid,p_address text,p_attempt integer)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE child uuid;
@@ -5098,6 +5324,72 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.claim_provider_session FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.claim_sandbox(p_tenant_id uuid, p_id text, p_provider text, p_run_id uuid, p_unit_address text, p_attempt integer, p_recipe_hash text, p_size text, p_network text, p_hosts text[], p_grants jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_row mission_control.sandbox%ROWTYPE;
+  v_created boolean := false;
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  IF p_id IS NULL OR p_provider IS NULL OR p_run_id IS NULL OR p_unit_address IS NULL OR p_attempt IS NULL
+     OR p_recipe_hash IS NULL OR p_size IS NULL OR p_network IS NULL OR p_hosts IS NULL OR p_grants IS NULL
+     OR p_id !~ '^mc-[0-9a-f]{32}$'
+     OR p_provider !~ '^[a-z][a-z0-9_]{0,31}$'
+     OR p_recipe_hash !~ '^sha256:[0-9a-f]{64}$'
+     OR p_attempt < 1
+     OR p_size NOT IN ('small', 'medium', 'large')
+     OR p_network NOT IN ('locked', 'networked')
+     OR cardinality(p_hosts) > 64
+     OR (p_network = 'locked' AND cardinality(p_hosts) > 0)
+     OR EXISTS (SELECT 1 FROM unnest(p_hosts) AS h(host)
+                WHERE h.host IS NULL OR char_length(h.host) > 253 OR h.host !~ '^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$')
+     OR jsonb_typeof(p_grants) IS DISTINCT FROM 'array' OR jsonb_array_length(p_grants) > 16
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(p_grants) AS g(grant_value)
+                WHERE jsonb_typeof(g.grant_value) IS DISTINCT FROM 'object'
+                   OR (SELECT array_agg(k ORDER BY k COLLATE "C") FROM jsonb_object_keys(g.grant_value) AS k)
+                      IS DISTINCT FROM ARRAY['format', 'header', 'hosts', 'name']
+                   OR jsonb_typeof(g.grant_value -> 'name') IS DISTINCT FROM 'string'
+                   OR (g.grant_value ->> 'name') !~ '^[a-z][a-z0-9_]{0,63}$'
+                   OR jsonb_typeof(g.grant_value -> 'header') IS DISTINCT FROM 'string'
+                   OR jsonb_typeof(g.grant_value -> 'format') IS DISTINCT FROM 'string'
+                   OR jsonb_typeof(g.grant_value -> 'hosts') IS DISTINCT FROM 'array'
+                   OR jsonb_array_length(g.grant_value -> 'hosts') NOT BETWEEN 1 AND 8
+                   OR EXISTS (SELECT 1 FROM jsonb_array_elements(g.grant_value -> 'hosts') AS gh(host)
+                              WHERE jsonb_typeof(gh.host) IS DISTINCT FROM 'string'
+                                 OR char_length(gh.host #>> '{}') > 253
+                                 OR (gh.host #>> '{}') !~ '^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$')) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'sandbox', DETAIL = '{}';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM mission_control.unit_attempt
+                 WHERE tenant_id = p_tenant_id AND run_id = p_run_id AND address = p_unit_address
+                   AND attempt = p_attempt) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'attempt', DETAIL = '{}';
+  END IF;
+  SELECT * INTO v_row FROM mission_control.sandbox WHERE tenant_id = p_tenant_id AND id = p_id;
+  IF FOUND AND (v_row.recipe_hash <> p_recipe_hash OR v_row.run_id <> p_run_id
+                OR v_row.unit_address <> p_unit_address OR v_row.attempt <> p_attempt) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'recipe', DETAIL = '{}';
+  END IF;
+  IF NOT FOUND THEN
+    INSERT INTO mission_control.sandbox (tenant_id, id, provider, run_id, unit_address, attempt, recipe_hash, size,
+      network, hosts, grants, state, created_at)
+    VALUES (p_tenant_id, p_id, p_provider, p_run_id, p_unit_address, p_attempt, p_recipe_hash, p_size, p_network,
+      p_hosts, p_grants, 'starting', now())
+    ON CONFLICT (tenant_id, id) DO NOTHING;
+    v_created := FOUND;
+    SELECT * INTO v_row FROM mission_control.sandbox WHERE tenant_id = p_tenant_id AND id = p_id;
+  END IF;
+  RETURN jsonb_build_object('id', v_row.id, 'provider', v_row.provider, 'state', v_row.state,
+    'recipe_hash', v_row.recipe_hash, 'created', v_created);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.claim_sandbox FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.clear_hint(p_run_id uuid, p_scope text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -5290,7 +5582,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '1.6.54';
+  RETURN '1.6.55';
 END
 $$;
 -- role: mc_installation
@@ -6576,6 +6868,62 @@ $$;
 -- role: mc_installation
 REVOKE EXECUTE ON FUNCTION mission_control.put_scoped_principal FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.put_secret(p_tenant_id uuid, p_name text, p_sealed bytea, p_key_id text, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_created boolean;
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  -- Guard 1: the name, the value, the hosts.
+  IF p_name IS NULL OR p_name !~ '^[a-z][a-z0-9_]{0,63}$' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
+      DETAIL = json_build_object('reason', 'name')::text;
+  END IF;
+  IF p_sealed IS NULL OR octet_length(p_sealed) NOT BETWEEN 29 AND 40000
+     OR p_key_id IS NULL OR p_key_id = '' OR char_length(p_key_id) > 64 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
+      DETAIL = json_build_object('reason', 'value')::text;
+  END IF;
+  IF p_hosts IS NULL OR cardinality(p_hosts) NOT BETWEEN 1 AND 32
+     OR EXISTS (SELECT 1 FROM unnest(p_hosts) AS h(host)
+                WHERE h.host IS NULL
+                   OR (h.host <> 'localhost'
+                       AND (char_length(h.host) > 253 OR h.host !~ '^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$'))) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
+      DETAIL = json_build_object('reason', 'hosts')::text;
+  END IF;
+  -- Guard 2: the act.
+  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+     OR p_request_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
+  END IF;
+  -- Guard 3: at most 500 secrets.
+  IF NOT EXISTS (SELECT 1 FROM mission_control.secret WHERE tenant_id = p_tenant_id AND name = p_name)
+     AND (SELECT count(*) FROM mission_control.secret WHERE tenant_id = p_tenant_id) >= 500 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
+      DETAIL = json_build_object('reason', 'too_many')::text;
+  END IF;
+  INSERT INTO mission_control.secret AS s (tenant_id, name, state, sealed, key_id, hosts, created_at, changed_at,
+    changed_by)
+  VALUES (p_tenant_id, p_name, 'active', p_sealed, p_key_id, p_hosts, now(), now(), p_subject_id)
+  ON CONFLICT (tenant_id, name) DO UPDATE
+    SET state = 'active', sealed = EXCLUDED.sealed, key_id = EXCLUDED.key_id, hosts = EXCLUDED.hosts,
+        changed_at = now(), changed_by = EXCLUDED.changed_by
+  RETURNING (s.xmax = 0) INTO v_created;
+  PERFORM mission_control.write_audit_row(p_audit_id, 'put_secret', p_request_id, p_subject_id, p_actor_chain,
+    p_authority, NULL, NULL, NULL, 'secret_put',
+    jsonb_build_object('name', p_name, 'hosts', to_jsonb(p_hosts), 'sealed_length', octet_length(p_sealed),
+      'sealed_hash', 'sha256:' || encode(sha256(p_sealed), 'hex')), NULL);
+  RETURN jsonb_build_object('name', p_name, 'created', v_created, 'hosts', to_jsonb(p_hosts));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.put_secret FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.read_attempt_answers(p_run_id uuid,p_address text,p_attempt integer)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
  SELECT coalesce(jsonb_agg(jsonb_build_object('request_ref',request_ref,'answer_ref',answer_ref,'position',position,
@@ -7002,6 +7350,57 @@ BEGIN
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.read_run_feed FROM PUBLIC;
+-- role: mc_installation
+CREATE FUNCTION mission_control.read_sandbox_exit(p_address inet) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_result jsonb;
+BEGIN
+  IF p_address IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'sandbox', DETAIL = '{}';
+  END IF;
+  SELECT jsonb_build_object('tenant_id', s.tenant_id, 'application', t.application, 'id', s.id,
+           'hosts', to_jsonb(s.hosts), 'grants', s.grants)
+  INTO v_result
+  FROM mission_control.sandbox AS s
+  JOIN mission_control.tenant AS t ON t.id = s.tenant_id
+  WHERE s.state = 'running' AND s.exit_address = p_address
+  ORDER BY s.address_at DESC
+  LIMIT 1;
+  RETURN v_result;
+END
+$$;
+-- role: mc_installation
+REVOKE EXECUTE ON FUNCTION mission_control.read_sandbox_exit FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.read_secrets(p_tenant_id uuid, p_names text[]) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_result jsonb;
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  IF p_names IS NULL OR cardinality(p_names) > 64
+     OR EXISTS (SELECT 1 FROM unnest(p_names) AS n(name) WHERE n.name IS NULL OR n.name !~ '^[a-z][a-z0-9_]{0,63}$') THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
+      DETAIL = json_build_object('reason', 'name')::text;
+  END IF;
+  SELECT coalesce(jsonb_object_agg(s.name, jsonb_build_object(
+           'state', s.state, 'hosts', to_jsonb(s.hosts),
+           'sealed', CASE WHEN s.sealed IS NULL THEN NULL ELSE translate(encode(s.sealed, 'base64'), E'\n', '') END,
+           'key_id', s.key_id)), '{}'::jsonb)
+  INTO v_result
+  FROM mission_control.secret AS s
+  WHERE s.tenant_id = p_tenant_id AND s.name = ANY (p_names);
+  RETURN v_result;
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.read_secrets FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.read_stage_hold(p_run_id uuid,p_address text,p_attempt integer,p_actor uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -8229,6 +8628,42 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.set_catalog_item_state FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.set_host_ceiling(p_tenant_id uuid, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  IF p_hosts IS NULL
+     OR EXISTS (SELECT 1 FROM unnest(p_hosts) AS h(host)
+                WHERE h.host IS NULL
+                   OR NOT ((h.host = '*' AND cardinality(p_hosts) = 1)
+                           OR (char_length(h.host) <= 253 AND h.host ~ '^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$'))) THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA03', MESSAGE = 'HOST_CEILING_INVALID',
+      DETAIL = json_build_object('reason', 'pattern')::text;
+  END IF;
+  IF cardinality(p_hosts) > 256 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA03', MESSAGE = 'HOST_CEILING_INVALID',
+      DETAIL = json_build_object('reason', 'too_many')::text;
+  END IF;
+  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+     OR p_request_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
+  END IF;
+  INSERT INTO mission_control.host_ceiling (tenant_id, hosts, changed_at, changed_by)
+  VALUES (p_tenant_id, p_hosts, now(), p_subject_id)
+  ON CONFLICT (tenant_id) DO UPDATE SET hosts = EXCLUDED.hosts, changed_at = now(), changed_by = EXCLUDED.changed_by;
+  PERFORM mission_control.write_audit_row(p_audit_id, 'set_host_ceiling', p_request_id, p_subject_id,
+    p_actor_chain, p_authority, NULL, NULL, NULL, 'host_ceiling_set', jsonb_build_object('hosts', to_jsonb(p_hosts)),
+    NULL);
+  RETURN jsonb_build_object('hosts', to_jsonb(p_hosts));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.set_host_ceiling FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.set_record_grant(p_run_id uuid,p_person uuid,p_reader uuid,p_prefix text,p_enabled boolean,p_purpose text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 BEGIN
@@ -8252,6 +8687,44 @@ BEGIN
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.set_record_grant FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.set_sandbox_state(p_tenant_id uuid, p_id text, p_state text, p_exit_address inet) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_state text;
+  v_address inet;
+BEGIN
+  -- The first guard: the tenant is the transaction's.
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'tenant', DETAIL = '{}';
+  END IF;
+  IF p_id IS NULL OR p_state IS NULL OR p_state NOT IN ('running', 'stopped', 'released', 'failed') THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'sandbox', DETAIL = '{}';
+  END IF;
+  SELECT state INTO v_state FROM mission_control.sandbox WHERE tenant_id = p_tenant_id AND id = p_id FOR UPDATE;
+  IF v_state IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'sandbox', DETAIL = '{}';
+  END IF;
+  IF v_state IN ('released', 'failed') AND p_state <> v_state THEN
+    RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'state', DETAIL = '{}';
+  END IF;
+  v_address := CASE WHEN p_state = 'running' THEN p_exit_address END;
+  UPDATE mission_control.sandbox
+  SET state = p_state,
+      exit_address = v_address,
+      address_at = CASE WHEN v_address IS NULL THEN NULL
+                        WHEN exit_address IS NOT DISTINCT FROM v_address AND address_at IS NOT NULL THEN address_at
+                        ELSE now() END,
+      started_at = CASE WHEN p_state = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
+      released_at = CASE WHEN p_state IN ('released', 'failed') AND released_at IS NULL THEN now()
+                         ELSE released_at END
+  WHERE tenant_id = p_tenant_id AND id = p_id;
+  RETURN jsonb_build_object('id', p_id, 'state', p_state);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.set_sandbox_state FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.settle_output_candidate(p_revision_id uuid, p_target text, p_claim_id uuid, p_state text, p_receipt jsonb) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -8691,6 +9164,8 @@ GRANT EXECUTE ON FUNCTION mission_control.approval_effective_state TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.approve_item_definitions TO mc_api;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.archive_secret TO mc_api;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.catalog_item_granted TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.change_workflow_right TO mc_api;
@@ -8735,6 +9210,8 @@ GRANT EXECUTE ON FUNCTION mission_control.previous_workflow_export TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.put_catalog_item TO mc_api;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.put_secret TO mc_api;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_catalog_items TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_command TO mc_api;
@@ -8752,6 +9229,8 @@ GRANT EXECUTE ON FUNCTION mission_control.read_record_workspace TO mc_api;
 GRANT EXECUTE ON FUNCTION mission_control.read_review_packet TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_run_feed TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.read_secrets TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_stage_hold TO mc_api;
 -- role: mc_owner
@@ -8787,6 +9266,8 @@ GRANT EXECUTE ON FUNCTION mission_control.seal_configuration TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.set_catalog_item_state TO mc_api;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.set_host_ceiling TO mc_api;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.set_record_grant TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.start_run TO mc_api;
@@ -8815,6 +9296,8 @@ GRANT SELECT ON mission_control.entry TO mc_api;
 -- role: mc_owner
 GRANT SELECT ON mission_control.fact TO mc_api;
 -- role: mc_owner
+GRANT SELECT ON mission_control.host_ceiling TO mc_api;
+-- role: mc_owner
 GRANT SELECT ON mission_control.launch_decision TO mc_api;
 -- role: mc_owner
 GRANT SELECT ON mission_control.lock TO mc_api;
@@ -8826,6 +9309,8 @@ GRANT SELECT ON mission_control.provider_checkpoint TO mc_api;
 GRANT SELECT ON mission_control.run TO mc_api;
 -- role: mc_owner
 GRANT SELECT ON mission_control.run_journal TO mc_api;
+-- role: mc_owner
+GRANT SELECT ON mission_control.secret TO mc_api;
 -- role: mc_owner
 GRANT SELECT ON mission_control.tick_record TO mc_api;
 -- role: mc_owner
@@ -8880,6 +9365,8 @@ GRANT EXECUTE ON FUNCTION mission_control.claim_operator_result TO mc_unit;
 GRANT EXECUTE ON FUNCTION mission_control.claim_output_candidate TO mc_unit;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.claim_provider_session TO mc_unit;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.claim_sandbox TO mc_unit;
 -- role: mc_installation
 GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_unit;
 -- role: mc_owner
@@ -8917,6 +9404,8 @@ GRANT EXECUTE ON FUNCTION mission_control.read_child_exchange TO mc_unit;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_covered_result TO mc_unit;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.read_secrets TO mc_unit;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.record_alive TO mc_unit;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.record_blob TO mc_unit;
@@ -8930,6 +9419,8 @@ GRANT EXECUTE ON FUNCTION mission_control.report_capacity TO mc_unit;
 GRANT EXECUTE ON FUNCTION mission_control.rotate_child_window TO mc_unit;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.run_memory_enabled TO mc_unit;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.set_sandbox_state TO mc_unit;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.settle_output_candidate TO mc_unit;
 -- role: mc_owner
@@ -8946,6 +9437,8 @@ GRANT SELECT ON mission_control.blob TO mc_unit;
 GRANT SELECT ON mission_control.budget_waiter TO mc_unit;
 -- role: mc_owner
 GRANT SELECT ON mission_control.entry TO mc_unit;
+-- role: mc_owner
+GRANT SELECT ON mission_control.host_ceiling TO mc_unit;
 -- role: mc_owner
 GRANT SELECT ON mission_control.money_posting TO mc_unit;
 -- role: mc_owner
@@ -8965,7 +9458,11 @@ GRANT SELECT ON mission_control.run_money_account TO mc_unit;
 -- role: mc_owner
 GRANT SELECT ON mission_control.run_prefix_stop TO mc_unit;
 -- role: mc_owner
+GRANT SELECT ON mission_control.sandbox TO mc_unit;
+-- role: mc_owner
 GRANT SELECT ON mission_control.sandbox_handoff TO mc_unit;
+-- role: mc_owner
+GRANT SELECT ON mission_control.secret TO mc_unit;
 -- role: mc_owner
 GRANT SELECT ON mission_control.unit TO mc_unit;
 -- role: mc_owner
@@ -8989,6 +9486,18 @@ GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_ingress;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.current_tenant TO mc_ingress;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.append_exit_events TO mc_exit;
+-- role: mc_installation
+GRANT EXECUTE ON FUNCTION mission_control.contract_version TO mc_exit;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.current_tenant TO mc_exit;
+-- role: mc_installation
+GRANT EXECUTE ON FUNCTION mission_control.read_sandbox_exit TO mc_exit;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.read_secrets TO mc_exit;
+-- role: mc_owner
+GRANT SELECT ON mission_control.host_ceiling TO mc_exit;
+-- role: mc_owner
 GRANT INSERT ON mission_control.person_catalog_revision TO mc_installation;
 -- role: mc_owner
 GRANT SELECT ON mission_control.person_challenge TO mc_installation;
@@ -9000,6 +9509,8 @@ GRANT INSERT ON mission_control.person_grant_revision TO mc_installation;
 GRANT SELECT ON mission_control.person_passkey TO mc_installation;
 -- role: mc_owner
 GRANT INSERT, SELECT, UPDATE ON mission_control.principal TO mc_installation;
+-- role: mc_owner
+GRANT SELECT ON mission_control.sandbox TO mc_installation;
 -- role: mc_owner
 GRANT INSERT, SELECT ON mission_control.tenant TO mc_installation;
 -- role: mc_owner

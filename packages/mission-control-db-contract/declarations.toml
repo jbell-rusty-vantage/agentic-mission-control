@@ -11,14 +11,14 @@ reason = ""
 [function.current_tenant]
 scope = "tenant"
 reason = ""
-logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress"]
+logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress", "mc_exit"]
 reads = []
 writes = {}
 
 [function.contract_version]
 scope = "installation"
 reason = "It is called at start-up, before any call, and reads no table"
-logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress"]
+logins = ["mc_api", "mc_decider", "mc_unit", "mc_dispatcher", "mc_views", "mc_drainer", "mc_ingress", "mc_exit"]
 reads = []
 writes = {}
 
@@ -1360,3 +1360,92 @@ reason = ""
 logins = ["mc_api"]
 reads = []
 writes = {}
+
+# 10-sandbox-and-environment, section 8 (contract 1.6.55)
+[table.secret]
+scope = "tenant"
+reason = ""
+
+[table.host_ceiling]
+scope = "tenant"
+reason = ""
+
+[table.sandbox]
+scope = "tenant"
+reason = ""
+
+[table.exit_event]
+scope = "tenant"
+reason = ""
+
+[function.put_secret]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["secret"]
+writes = { secret = ["insert", "update"], audit_row = ["insert"] }
+
+[function.archive_secret]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["secret"]
+writes = { secret = ["update"], audit_row = ["insert"] }
+
+[function.read_secrets]
+scope = "tenant"
+reason = ""
+logins = ["mc_api", "mc_unit", "mc_exit"]
+reads = ["secret"]
+writes = {}
+
+[function.set_host_ceiling]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["host_ceiling"]
+writes = { host_ceiling = ["insert", "update"], audit_row = ["insert"] }
+
+[function.claim_sandbox]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["sandbox", "unit_attempt"]
+writes = { sandbox = ["insert"] }
+
+[function.set_sandbox_state]
+scope = "tenant"
+reason = ""
+logins = ["mc_unit"]
+reads = ["sandbox"]
+writes = { sandbox = ["update"] }
+
+[function.read_sandbox_exit]
+scope = "installation"
+reason = "the exit serves every tenant's sandboxes and learns the tenant from the row its caller's address names"
+logins = ["mc_exit"]
+reads = ["sandbox", "tenant"]
+writes = {}
+
+[function.append_exit_events]
+scope = "tenant"
+reason = ""
+logins = ["mc_exit"]
+reads = ["sandbox"]
+writes = { exit_event = ["insert"] }
+
+[read.list_secrets]
+logins = ["mc_api", "mc_unit"]
+tables = ["secret"]
+
+[read.show_host_ceiling]
+logins = ["mc_api", "mc_unit", "mc_exit"]
+tables = ["host_ceiling"]
+
+[read.orphan_sandboxes]
+logins = ["mc_unit"]
+tables = ["sandbox", "unit_attempt"]
+
+[read.attempt_sandbox]
+logins = ["mc_unit"]
+tables = ["sandbox"]

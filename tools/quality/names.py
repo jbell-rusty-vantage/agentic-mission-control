@@ -111,14 +111,22 @@ def read_retired(tree: Tree) -> list[RetiredWord]:
     return found
 
 
-def judge_name(name: str, rows: list[RetiredWord], whole_name_rows: bool) -> str | None:
+def judge_name(
+    name: str, rows: list[RetiredWord], whole_name_rows: bool, path: str = ""
+) -> str | None:
     """What is wrong with a name, or None: the first `word` row it holds, or, where the name is a
-    file's or a class's, the `name` row it is."""
+    file's or a class's, the `name` row it is. A `name` row's `except` lists the paths of files
+    that keep the name for another thing than the retired module (10's table `sandbox`)."""
     words = split_words(name)
     for row in rows:
         if row.match == "word" and holds_word(words, row.word, row.excepts):
             return f'"{name}" holds the retired word "{row.word}"'
-        if row.match == "name" and whole_name_rows and "_".join(words) == row.word:
+        if (
+            row.match == "name"
+            and whole_name_rows
+            and "_".join(words) == row.word
+            and path not in row.excepts
+        ):
             return f'"{name}" is the retired module name "{row.word}"'
     return None
 
@@ -133,7 +141,7 @@ def find_retired(tree: Tree) -> Iterator[Violation]:
     rows = read_retired(tree)
     for path in [*tree.files("src"), *tree.files("packages")]:
         pure = PurePosixPath(path)
-        wrong = judge_name(pure.stem, rows, whole_name_rows=True)
+        wrong = judge_name(pure.stem, rows, whole_name_rows=True, path=path)
         if wrong:
             yield Violation("retired", path, wrong)
         if pure.suffix == ".py":

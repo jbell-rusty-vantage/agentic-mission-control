@@ -13,7 +13,7 @@ from mission_control_db_contract.install import (
     read_held_version,
 )
 
-TARGET = "1.6.54"
+TARGET = "1.6.55"
 EARLIER = {
     "1.0.0",
     "1.1.0",
@@ -76,6 +76,7 @@ EARLIER = {
     "1.6.51",
     "1.6.52",
     "1.6.53",
+    "1.6.54",
 }
 
 
@@ -93,8 +94,24 @@ def upgrade(connection: psycopg.Connection) -> str:
             raise ContractError(f"no upgrade to {TARGET} from {held}")
         versions = find_versions_folder()
         previous = set(_statements(versions, held))
+        # 10's login mc_exit (1.6.55): made when missing, as roles.sql makes it on a new install.
+        connection.execute("""DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mc_exit') THEN
+              CREATE ROLE mc_exit LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+                NOINHERIT NOREPLICATION;
+            END IF;
+          END $$""")
         connection.execute("SET LOCAL ROLE mc_owner")
         connection.execute("GRANT CREATE ON SCHEMA mission_control TO mc_installation")
+        connection.execute("GRANT USAGE ON SCHEMA mission_control TO mc_exit")
+        # 10's three audit outcomes (1.6.55): the table's CREATE is not rerun on an upgrade.
+        connection.execute("""ALTER TABLE mission_control.audit_row
+            DROP CONSTRAINT IF EXISTS audit_row_outcome_check,
+            ADD CONSTRAINT audit_row_outcome_check CHECK (outcome IN ('sealed','approved',
+              'declined',
+              'revoked','started','principal_revoked','item_put','item_retired','item_revoked',
+              'definitions_approved','secret_put','secret_archived',
+              'host_ceiling_set'))""")
         # PostgreSQL names this two-column check unit_check on historical installs.
         # A clean 1.6.8 assigns that same name to a different check.
         for (name,) in connection.execute(
@@ -220,6 +237,14 @@ def upgrade(connection: psycopg.Connection) -> str:
             ):
                 continue
             connection.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
+            if statement.startswith("CREATE POLICY "):
+                # A policy whose roles changed (1.6.55 adds mc_exit) is made again.
+                head = statement.split()
+                connection.execute(
+                    sql.SQL("DROP POLICY IF EXISTS {} ON {}").format(
+                        sql.Identifier(head[2]), sql.SQL(head[4])
+                    )
+                )
             if statement.startswith("CREATE FUNCTION"):
                 statement = statement.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1)
             connection.execute(statement)

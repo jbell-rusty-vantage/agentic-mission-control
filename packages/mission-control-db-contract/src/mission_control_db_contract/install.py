@@ -143,7 +143,7 @@ def install_from(
     the version `version`."""
     for login in logins:
         if login not in LOGINS:
-            raise ContractError(f"{login} is not one of the seven logins")
+            raise ContractError(f"{login} is not one of the eight logins")
     with connection.transaction():
         held = read_held_version(connection)
         if held is not None and held != version:
@@ -187,7 +187,8 @@ def _install_new(connection: psycopg.Connection, folder: Path) -> None:
     connection.execute("CREATE SCHEMA mission_control AUTHORIZATION mc_owner")
     connection.execute("SET ROLE mc_owner")
     connection.execute("GRANT USAGE, CREATE ON SCHEMA mission_control TO mc_installation")
-    for login in LOGINS:
+    # An earlier version's roles.sql makes fewer logins (1.6.55 adds mc_exit): each it makes.
+    for login in (login for login in LOGINS if f"rolname = '{login}'" in roles_sql):
         connection.execute(
             sql.SQL("GRANT USAGE ON SCHEMA mission_control TO {}").format(sql.Identifier(login))
         )

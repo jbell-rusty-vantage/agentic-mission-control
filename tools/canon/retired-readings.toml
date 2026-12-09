@@ -157,7 +157,8 @@ except = []
 [[reading]]
 word = "sandbox"
 match = "name"
-except = []
+# 10's table `sandbox` (section 8) is a row of a sandbox, not the retired module: kept by its path.
+except = ["packages/mission-control-db-contract/tables/sandbox.sql"]
 
 [[reading]]
 word = "plan"

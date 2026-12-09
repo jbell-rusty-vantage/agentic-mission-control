@@ -78,6 +78,28 @@ async def attempt_outputs(
     return [row_types.AttemptOutputsRow(**row) for row in rows]
 
 
+ATTEMPT_SANDBOX = (
+    "-- 10-sandbox-and-environment, section 8, Read `attempt_sandbox.sql`: the sandbox of one unit attempt, for `teardown` (R-10-12).\n"
+    "-- parameters: tenant_id uuid, run_id uuid, unit_address text, attempt integer\n"
+    "SELECT id, provider, state\n"
+    "FROM mission_control.sandbox\n"
+    "WHERE tenant_id = $1::uuid AND run_id = $2::uuid AND unit_address = $3::text AND attempt = $4::integer"
+)
+
+
+async def attempt_sandbox(
+    pool: LoginPool,
+    scope: Scope,
+    tenant_id: UUID | None,
+    run_id: UUID | None,
+    unit_address: str | None,
+    attempt: int | None,
+) -> list[row_types.AttemptSandboxRow]:
+    """reads/attempt_sandbox.sql."""
+    rows = await run_read(pool, scope, ATTEMPT_SANDBOX, (tenant_id, run_id, unit_address, attempt))
+    return [row_types.AttemptSandboxRow(**row) for row in rows]
+
+
 BLOB_STATE = (
     "-- 07-record, section 8, Read `blob_state.sql`: one row or none, for the transaction's tenant: `state text`, `size bigint`, `media_type text`, `data_class text`, `outside boolean`.\n"
     "-- parameters: hash text\n"
@@ -308,6 +330,25 @@ async def list_catalog_items(
     return [row_types.ListCatalogItemsRow(**row) for row in rows]
 
 
+LIST_SECRETS = (
+    "-- 10-sandbox-and-environment, section 8, Read `list_secrets.sql`: a page of the tenant's secrets by name, never `sealed`.\n"
+    "-- parameters: tenant_id uuid, after text, row_limit integer\n"
+    "SELECT name, state, hosts, changed_at\n"
+    "FROM mission_control.secret\n"
+    'WHERE tenant_id = $1::uuid AND name COLLATE "C" > $2::text COLLATE "C"\n'
+    'ORDER BY name COLLATE "C"\n'
+    "LIMIT $3::integer"
+)
+
+
+async def list_secrets(
+    pool: LoginPool, scope: Scope, tenant_id: UUID | None, after: str | None, row_limit: int | None
+) -> list[row_types.ListSecretsRow]:
+    """reads/list_secrets.sql."""
+    rows = await run_read(pool, scope, LIST_SECRETS, (tenant_id, after, row_limit))
+    return [row_types.ListSecretsRow(**row) for row in rows]
+
+
 LOCK_BY_HASH = (
     "-- 03-manifest-and-compiler, section 8, Read `lock_by_hash.sql`: one lock by its tenant and hash.\n"
     "-- parameters: tenant_id uuid, hash text\n"
@@ -323,6 +364,31 @@ async def lock_by_hash(
     """reads/lock_by_hash.sql."""
     rows = await run_read(pool, scope, LOCK_BY_HASH, (tenant_id, hash_))
     return [row_types.LockByHashRow(**row) for row in rows]
+
+
+ORPHAN_SANDBOXES = (
+    "-- 10-sandbox-and-environment, section 8, Read `orphan_sandboxes.sql`: the sandboxes the sweep releases (R-10-12).\n"
+    "-- parameters: tenant_id uuid, row_limit integer\n"
+    "SELECT s.id, s.provider\n"
+    "FROM mission_control.sandbox AS s\n"
+    "JOIN mission_control.unit_attempt AS a\n"
+    "  ON a.tenant_id = s.tenant_id AND a.run_id = s.run_id\n"
+    " AND a.address = s.unit_address AND a.attempt = s.attempt\n"
+    "WHERE s.tenant_id = $1::uuid\n"
+    "  AND s.state NOT IN ('released', 'failed')\n"
+    "  AND a.settled_at IS NOT NULL\n"
+    "  AND a.settled_at < now() - interval '10 minutes'\n"
+    'ORDER BY s.created_at, s.id COLLATE "C"\n'
+    "LIMIT $2::integer"
+)
+
+
+async def orphan_sandboxes(
+    pool: LoginPool, scope: Scope, tenant_id: UUID | None, row_limit: int | None
+) -> list[row_types.OrphanSandboxesRow]:
+    """reads/orphan_sandboxes.sql."""
+    rows = await run_read(pool, scope, ORPHAN_SANDBOXES, (tenant_id, row_limit))
+    return [row_types.OrphanSandboxesRow(**row) for row in rows]
 
 
 OUTPUT_REVISION_AT = (
@@ -722,6 +788,21 @@ async def session_newest_fault(
     """reads/session_newest_fault.sql."""
     rows = await run_read(pool, scope, SESSION_NEWEST_FAULT, (run_id, session_address, fault_kinds))
     return [row_types.SessionNewestFaultRow(**row) for row in rows]
+
+
+SHOW_HOST_CEILING = (
+    "-- 10-sandbox-and-environment, section 8, Read `show_host_ceiling.sql`: the tenant's host ceiling; no row reads as `*`.\n"
+    "-- parameters: tenant_id uuid\n"
+    "SELECT hosts, changed_at FROM mission_control.host_ceiling WHERE tenant_id = $1::uuid"
+)
+
+
+async def show_host_ceiling(
+    pool: LoginPool, scope: Scope, tenant_id: UUID | None
+) -> list[row_types.ShowHostCeilingRow]:
+    """reads/show_host_ceiling.sql."""
+    rows = await run_read(pool, scope, SHOW_HOST_CEILING, (tenant_id,))
+    return [row_types.ShowHostCeilingRow(**row) for row in rows]
 
 
 TICK_REPLY = (

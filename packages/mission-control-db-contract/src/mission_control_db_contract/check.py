@@ -30,6 +30,8 @@ INSTALLATION_FUNCTIONS = frozenset({
     "update_person_operations", "update_person_catalog",
     "contract_version", "create_tenant", "find_principal", "put_principal",
     "put_scoped_principal", "tenant_application", "report_capacity", "read_capacity",
+    # 10: the exit serves every tenant's sandboxes and learns the tenant from its caller's address.
+    "read_sandbox_exit",
 })  # fmt: skip
 WRITE_PRIVILEGES = ("INSERT", "UPDATE", "DELETE", "TRUNCATE")
 SEARCH_PATH = "search_path=mission_control, pg_temp"

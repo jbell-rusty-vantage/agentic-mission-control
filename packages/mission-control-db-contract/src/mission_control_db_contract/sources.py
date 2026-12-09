@@ -23,6 +23,7 @@ LOGINS = (
     "mc_views",
     "mc_drainer",
     "mc_ingress",
+    "mc_exit",
 )
 OWNING_ROLES = ("mc_owner", "mc_installation")
 # The roles of a tenant table's policy tenant_isolation (01, section 8).
@@ -120,7 +121,7 @@ def _check_logins(logins: tuple[str, ...], where: str) -> None:
     for login in logins:
         if login not in LOGINS:
             raise ContractError(
-                f"declarations.toml: {where}: {login} is not one of the seven logins"
+                f"declarations.toml: {where}: {login} is not one of the eight logins"
             )
 
 

@@ -300,6 +300,7 @@ match = "name"
 word = "sandbox"
 written = "Expression evaluator, Notice inbox, Signal ingress, Provenance walker, Export publisher, Sandbox provisioner"
 match = "name"
+except = ["packages/mission-control-db-contract/tables/sandbox.sql"]
 
 [[retired]]  # "`because` (on a stage)", FV-D167
 word = "because"

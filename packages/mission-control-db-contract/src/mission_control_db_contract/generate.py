@@ -47,6 +47,7 @@ PYTHON_TYPES = {
     "timestamp with time zone": "datetime", "date": "date", "bytea": "bytes",
     "text[]": "list[str]", "uuid[]": "list[UUID]", "integer[]": "list[int]",
     "bigint[]": "list[int]", "jsonb[]": "list[JsonValue]", "interval": "timedelta",
+    "inet": "str",  # 10: a sandbox's exit address, given as its text form
 }  # fmt: skip
 SCOPE_MODULE = "mission_control.adapters.postgres.scope"
 

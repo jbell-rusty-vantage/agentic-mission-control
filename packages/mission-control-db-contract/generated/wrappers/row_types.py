@@ -12,6 +12,7 @@ JsonValue = Any
 __all__ = [
     "ApprovalViewRow",
     "AttemptOutputsRow",
+    "AttemptSandboxRow",
     "BlobStateRow",
     "CheckResultByLockRow",
     "CheckResultByManifestRow",
@@ -19,7 +20,9 @@ __all__ = [
     "LastApprovedConfigurationRow",
     "LaunchViewRow",
     "ListCatalogItemsRow",
+    "ListSecretsRow",
     "LockByHashRow",
+    "OrphanSandboxesRow",
     "OutputRevisionAtRow",
     "ProviderCheckpointGetRow",
     "ProviderCheckpointListRow",
@@ -33,6 +36,7 @@ __all__ = [
     "RunUnitsRow",
     "SessionEntriesRow",
     "SessionNewestFaultRow",
+    "ShowHostCeilingRow",
     "TickReplyRow",
     "UnitEntriesRow",
     "UnitGateRow",
@@ -75,6 +79,15 @@ class AttemptOutputsRow:
     facts: JsonValue | None
     revision_id: str | None
     revision: int
+
+
+@dataclass(frozen=True)
+class AttemptSandboxRow:
+    """A row of reads/attempt_sandbox.sql."""
+
+    id: str
+    provider: str
+    state: str
 
 
 @dataclass(frozen=True)
@@ -236,6 +249,16 @@ class ListCatalogItemsRow:
 
 
 @dataclass(frozen=True)
+class ListSecretsRow:
+    """A row of reads/list_secrets.sql."""
+
+    name: str
+    state: str
+    hosts: list[str]
+    changed_at: datetime
+
+
+@dataclass(frozen=True)
 class LockByHashRow:
     """A row of reads/lock_by_hash.sql."""
 
@@ -245,6 +268,14 @@ class LockByHashRow:
     written_by: str
     subject_id: UUID
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class OrphanSandboxesRow:
+    """A row of reads/orphan_sandboxes.sql."""
+
+    id: str
+    provider: str
 
 
 @dataclass(frozen=True)
@@ -497,6 +528,14 @@ class SessionNewestFaultRow:
     abandoned_reason: str | None
     recorded_at: datetime
     body_state: str | None
+
+
+@dataclass(frozen=True)
+class ShowHostCeilingRow:
+    """A row of reads/show_host_ceiling.sql."""
+
+    hosts: list[str]
+    changed_at: datetime
 
 
 @dataclass(frozen=True)
