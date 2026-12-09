@@ -8782,6 +8782,21 @@ entries:
   - ../../specs/mc/04-launch.md#s3-adds 04 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of SANDBOX_INVALID
+  members:
+  - no_recipe
+  - unknown_recipe
+  - locked_with_grants
+  - secret_twice
+  - reserved_env
+  where: ../../specs/mc/10-sandbox-and-environment.md#s7-codes
+  words: The reasons a sandbox of a stage is not valid; `unknown_recipe` is the lead's reading of FV-D263.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s7-codes
+  decided_by:
+  - FV-D263
+  ruled_by:
+  - FV-D263
 - name: reasons of SCHEMA_INVALID
   members:
   - too_large
