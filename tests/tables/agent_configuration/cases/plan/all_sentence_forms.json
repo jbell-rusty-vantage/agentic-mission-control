@@ -9,7 +9,8 @@
   ],
   "expect": {
     "leaves": [
-      "Stage `research` calls the MCP server `mcp_server:fixture@1` at `127.0.0.1`: tool calls and their arguments are sent there."
+      "Stage `research` calls the MCP server `mcp_server:fixture@1` at `127.0.0.1`: tool calls and their arguments are sent there.",
+      "Stage `research` works in a locked sandbox of `docker`, size `small`, built from `ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:5adee0041109ab30b5afbcef1c48d0b6a833365289434e95a404668d4d0a60ff` (the installation's default recipe)."
     ],
     "rules_and_hooks": [
       "Stage `research`: the hook `hook:protect@1` at `before_file_edit` matching `/protected/*`, refuses: Nothing under /protected/ is written.",

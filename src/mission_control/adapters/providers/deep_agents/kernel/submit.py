@@ -20,6 +20,7 @@ from mission_control.adapters.providers.deep_agents.code_change import verify_ch
 from mission_control.adapters.providers.deep_agents.kernel.hook_types import ToolHandler, ToolResult
 from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN, RunContext
 from mission_control.adapters.providers.deep_agents.script_hold import wait_for_hold
+from mission_control.adapters.providers.deep_agents.session_files import session_file
 from mission_control.application.ports.blob_custody_port import BlobTooLarge
 from mission_control.application.ports.provider_port import SubmitAnswer
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration, uses_row_schema
@@ -77,7 +78,7 @@ async def submit_value(
     verified_form = None
     if contract and contract.form == "code_change":
         path = value.get("patch") if isinstance(value, dict) else None
-        file = request.state.get("files", {}).get(path) if isinstance(path, str) else None
+        file = await session_file(run, request.state, path)
         if file is None or not isinstance(value, dict):
             return refused(
                 name, "form", "Submit a workspace patch and pinned base.", hash_canonical(value)
@@ -107,7 +108,7 @@ async def submit_value(
             ), None
         data, media, verified_form = write_canonical(dict(evidence)), "application/json", "receipt"
     elif contract and contract.form == "file":
-        file = request.state.get("files", {}).get(value) if isinstance(value, str) else None
+        file = await session_file(run, request.state, value)
         if file is None:
             return refused(
                 name, "form", "Submit an existing file path.", hash_canonical(value)
@@ -254,7 +255,7 @@ class SubmitMiddleware(AgentMiddleware):
             else None
         )
         if isinstance(path, str):
-            source = request.state.get("files", {}).get(path)
+            source = await session_file(run, request.state, path)
             if source is not None:
                 source_hash = hash_bytes(file_bytes(source))
         request_hash = hash_canonical({"arguments": call["args"], "file_hash": source_hash})

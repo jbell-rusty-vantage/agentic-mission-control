@@ -49,7 +49,19 @@ async def drive_exchange(
         cfg.model.body, profile.name, adapter.production, vendor_models=adapter._vendor_models
     )
     graph = build_child(
-        cfg, model, profile, TenantId(unit.tenant), adapter.caller, saver=saver, interactive=True
+        cfg,
+        model,
+        profile,
+        TenantId(unit.tenant),
+        adapter.caller,
+        saver=saver,
+        interactive=True,
+        backend=adapter.sandbox_backend(
+            unit,
+            adapter.sandboxes.ref_of(unit, cfg.sandbox.provider)
+            if adapter.sandboxes is not None and cfg.sandbox is not None
+            else None,
+        ),
     )
     address = replace(unit, address=unit.address + "/sub:" + name)
     identity = hash_canonical(cfg)

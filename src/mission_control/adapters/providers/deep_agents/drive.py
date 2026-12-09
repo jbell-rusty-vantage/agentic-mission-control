@@ -47,6 +47,7 @@ from .mapper import StreamMapper
 from .release_decision import ReleaseDecision
 from .run_context import CURRENT_RUN, RunContext
 from .script_hold import wait_for_hold
+from .session_files import backend_of, place_files
 
 
 async def _record_input(
@@ -119,9 +120,15 @@ async def _input(
                     f"Retained obligations\n{document['block']}",
                 )
             )
+        backend = backend_of(run.spec.native)
+        if backend is not None:
+            # 10, 7.10: inputs under /inputs, skills under /skills and a restored workspace are
+            # placed in the sandbox before the first turn; the files channel stays empty.
+            await place_files(backend, files)
+            files = {}
         return {
             "messages": opening_messages,
-            "files": files,
+            **({"files": files} if files or backend is None else {}),
         }
     if klass in {"at_point", "mid_turn"}:
         if getattr(ctx, "resume_from_pause", False) is True:
@@ -405,6 +412,8 @@ async def drive(
         run.cfg.skills if isinstance(run.cfg, EffectiveAgentConfig) else (),
         session.session,
     )
+    if (backend := backend_of(spec.native)) is not None:
+        mapper.sandbox = backend.id
     ctx.record.batch.owner = (thread, ctx.driver)
     with tracing_context(enabled=False):
         # Recovery may need to traverse many durable checkpoints before the stream starts.

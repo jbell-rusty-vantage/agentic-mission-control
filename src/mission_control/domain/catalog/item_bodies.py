@@ -324,8 +324,17 @@ def _attachment(value: JsonValue, p: str) -> None:
 
 
 def _settings(kind: str, settings: dict[str, JsonValue]) -> None:
+    from jsonschema import Draft202012Validator
+
+    from mission_control.domain.sandbox.sandbox_fragments import PROFILE_SETTINGS
+
     for key, value in settings.items():
         p = _pointer("/settings", key)
+        if key in PROFILE_SETTINGS:  # 10, 7.2: the six sandbox settings
+            schema, kinds = PROFILE_SETTINGS[key]
+            if kind not in kinds or not Draft202012Validator(dict(schema)).is_valid(value):
+                _fail(p)
+            continue
         if key not in (
             "provider",
             "model",

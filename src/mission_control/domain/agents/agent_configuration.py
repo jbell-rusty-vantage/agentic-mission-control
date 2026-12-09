@@ -38,8 +38,13 @@ from mission_control.domain.engine.compiler.manifest_types import (
     content_type_ref,
 )
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.sandbox.sandbox_configuration import (
+    SandboxConfig,
+    sandbox_lines,
+    stage_sandbox,
+)
 
-CONFIG_VERSION = "1.0"
+CONFIG_VERSION = "1.1"
 
 
 @dataclass(frozen=True)
@@ -188,6 +193,10 @@ class EffectiveAgentConfig:
     )
     session_graph: Literal["root", "subgraph"] = field(
         default="root", metadata={"canonical_default": True, "omit_default": True}
+    )
+    # 10, 7.4: the stage's sandbox (FV-D263: every agent stage sealed from 1.6.55 has one).
+    sandbox: SandboxConfig | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
     )
 
 
@@ -343,7 +352,7 @@ def plan_lines(cfg: EffectiveAgentConfig, address: str) -> PlanLines:
         f"Stage `{address}` drops the hook `{ref}` that a profile attaches."
         for ref in cfg.dropped.get("hooks", ())
     )
-    return PlanLines(leaves, tuple(rules))
+    return PlanLines((*leaves, *sandbox_lines(cfg.sandbox, address)), tuple(rules))
 
 
 class LockedItems:
@@ -586,6 +595,7 @@ def build_agent_config(
         memory_handoff=str(memory.get("handoff", "own")),
         session_graph=session_graph,
         memory_budget=cast(int, budget.get("memory", 1500)),
+        sandbox=stage_sandbox(env),
     )
 
 

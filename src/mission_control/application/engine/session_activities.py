@@ -42,6 +42,7 @@ from mission_control.application.ports.provider_port import (
 )
 from mission_control.application.ports.remote_server_port import RemoteServerProbe
 from mission_control.application.ports.run_ledger_port import LedgerRefusal
+from mission_control.application.ports.sandbox_provisioner_port import SandboxProvisionerPort
 from mission_control.application.record.blob_custody import BlobCustody, BlobLost
 from mission_control.application.record.session_recorder import RecordSink, SessionRecorder
 from mission_control.domain.agents.agent_configuration import (
@@ -118,6 +119,7 @@ class SessionActivities:
         children: ChildBroker | None = None,
         memory_pin: Callable[[UnitRef, int], Awaitable[Mapping[str, JsonValue] | None]]
         | None = None,
+        sandboxes: SandboxProvisionerPort | None = None,
     ) -> None:
         self.providers = providers
         self.units = units
@@ -129,6 +131,7 @@ class SessionActivities:
         self.probe = probe
         self.pins = pins
         self.releases = NoReleaseRead()
+        self.sandboxes = sandboxes
 
     async def configuration(self, state: SessionState) -> WorkerConfiguration:
         try:
@@ -160,7 +163,15 @@ class SessionActivities:
         provider = self.table.row(cfg.provider)
         if adapter is None or provider is None or adapter.pin.version != provider.pin:
             raise ProviderRefused("PROVIDER_PIN_MISMATCH")
-        spec = await adapter.materialize(cfg, comp, None, state.unit, state.session)
+        sealed = getattr(cfg, "sandbox", None)
+        if sealed is not None and self.sandboxes is None:
+            raise ProviderRefused("SANDBOX_UNAVAILABLE", "lost")
+        sandbox = (
+            self.sandboxes.ref_of(state.unit, sealed.provider)
+            if sealed is not None and self.sandboxes is not None
+            else None
+        )
+        spec = await adapter.materialize(cfg, comp, sandbox, state.unit, state.session)
         if state.session_ref is not None and (
             spec.ref.handle != {"thread_id": state.session_ref}
             or spec.instruction_hash != state.instruction_hash
@@ -215,6 +226,12 @@ class SessionActivities:
                 await check_session_definitions(
                     cfg.mcp_servers, TenantId(state.unit.tenant), self.probe
                 )
+            sealed = getattr(cfg, "sandbox", None)
+            if sealed is not None:
+                if self.sandboxes is None:
+                    raise ProviderRefused("SANDBOX_UNAVAILABLE", "lost")
+                # 10, A2: claim and start the attempt's sandbox (FV-D263: every agent stage).
+                await self.sandboxes.provide(state.unit, sealed)
             adapter, spec, _ = await self.materialize(state, cfg)
             return await self.record_start(state, cfg, adapter, spec)
         except ProviderRefused as error:
@@ -256,6 +273,11 @@ class SessionActivities:
                 "instruction_hash": spec.instruction_hash,
                 "tools_hash": spec.tools_hash,
                 "composition_hash": spec.composition_hash,
+                **(
+                    {"sandbox": fact}
+                    if (fact := _sandbox_fact(cfg, self.sandboxes, state.unit)) is not None
+                    else {}
+                ),
             },
             body=Content(
                 write_canonical(
@@ -670,3 +692,25 @@ class SessionActivities:
 
     async def teardown(self, state: SessionState) -> None:
         await self.units.read_gate(state.unit)
+        if self.sandboxes is not None:
+            # 10, A4: the attempt's sandbox is released whatever its outcome, then a short sweep.
+            await self.sandboxes.release_attempt(state.unit)
+            await self.sandboxes.sweep_sandboxes(
+                TenantId(state.unit.tenant), state.unit.application, 10, False
+            )
+
+
+def _sandbox_fact(
+    cfg: WorkerConfiguration, sandboxes: SandboxProvisionerPort | None, unit: UnitRef
+) -> JsonValue:
+    """`session_started`'s member `sandbox` (R-10-65); null with no sandbox."""
+    sealed = getattr(cfg, "sandbox", None)
+    if sealed is None or sandboxes is None:
+        return None
+    return {
+        "id": sandboxes.ref_of(unit, sealed.provider).id,
+        "network": sealed.network,
+        "provider": sealed.provider,
+        "recipe_hash": sealed.recipe_hash,
+        "size": sealed.size,
+    }

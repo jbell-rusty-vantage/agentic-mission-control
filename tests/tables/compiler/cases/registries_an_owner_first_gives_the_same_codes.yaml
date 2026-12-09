@@ -16,12 +16,14 @@ expect:
     - capabilities
     - approval_policy
     - grants
+    - network
     - test_access
     - test_reach
     PLANNER_GRAPH_TOO_WIDE:
     - capabilities
     - approval_policy
     - grants
+    - network
     - test_access
     - test_reach
 mode: draft

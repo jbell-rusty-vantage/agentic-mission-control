@@ -1,0 +1,50 @@
+ref: "model:sandbox-proof@1"
+body:
+  # Scripted replies for the sandbox proof (10, AC-4 with FV-D263): the byte oracle needs exact
+  # calls; the sandbox, its recipe, jq, node, the skill and the file tools are real.
+  kind: scripted
+  scripts:
+    tally:                                   # a declared recipe installing node and jq, locked
+      replies:
+        - tool_calls:
+            - name: ls
+              args: {path: /inputs/data}
+            - name: execute
+              args: {command: "ls -R /inputs /skills && node --version && jq --version"}
+          usage: {input_tokens: 200, output_tokens: 40}
+        - tool_calls:
+            - name: read_file
+              args: {file_path: /skills/jq-filters/SKILL.md}
+            - name: execute
+              args: {command: "jq '{total: ([.items[].n] | add), count: (.items | length)}' /inputs/data/data > tally.json && cat tally.json"}
+          usage: {input_tokens: 300, output_tokens: 40}
+        - tool_calls:
+            - name: execute
+              args: {command: "python3 -c \"import socket; socket.create_connection(('1.1.1.1', 443), 3)\" || echo no-network"}
+          usage: {input_tokens: 320, output_tokens: 30}
+        - tool_calls:
+            - name: submit_output
+              args: {output: tally, value: /tally.json, stated: {}}
+          usage: {input_tokens: 340, output_tokens: 20}
+      when_exhausted: stop
+    plain:                                   # no environment.sandbox: the default sandbox (FV-D263)
+      replies:
+        - tool_calls:
+            - name: ls
+              args: {path: /inputs/note}
+            - name: execute
+              args: {command: "id -u && pwd && python3 --version && wc -c /inputs/note/note"}
+          usage: {input_tokens: 150, output_tokens: 30}
+        - tool_calls:
+            - name: write_file
+              args: {file_path: /echo.txt, content: "default sandbox\n"}
+          usage: {input_tokens: 160, output_tokens: 30}
+        - tool_calls:
+            - name: execute
+              args: {command: "cat echo.txt /inputs/note/note > summary.md && cat summary.md"}
+          usage: {input_tokens: 170, output_tokens: 30}
+        - tool_calls:
+            - name: submit_output
+              args: {output: summary, value: /summary.md, stated: {}}
+          usage: {input_tokens: 180, output_tokens: 20}
+      when_exhausted: stop

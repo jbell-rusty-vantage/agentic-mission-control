@@ -43,7 +43,6 @@ from _enforcer import (  # noqa: E402 (the enforcers' folder is not a package)
     list_enforcers,
 )
 
-
 # 7.3's table: the 42 rules that need nothing, by enforcer (`contract`'s need the stack). The
 # enforcers' own `--rules` must give exactly these (AC-2; 02's build question 33 on its "41").
 RULES_OF_7_3 = {

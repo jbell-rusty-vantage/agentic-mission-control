@@ -1,5 +1,5 @@
 {
-  "kind": "shell",
+  "kind": "file_read",
   "body": "none",
   "error": "KIND_NOT_BUILT"
 }

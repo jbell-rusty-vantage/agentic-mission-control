@@ -1,0 +1,22 @@
+ref: "skill:jq-filters@1"
+body:
+  files:
+    SKILL.md: |
+      ---
+      name: jq-filters
+      description: Summarize JSON files in the sandbox with the jq command line, without reading them into the conversation.
+      ---
+      # jq filters
+
+      Use `jq` through the `execute` tool to read a JSON file where it lies, and write the
+      result to a file of your workspace; never paste a whole JSON file into the conversation.
+
+      - Count the members of an array: `jq '.items | length' FILE`
+      - Sum one field: `jq '[.items[].n] | add' FILE`
+      - Keep the members that pass a test: `jq '[.items[] | select(.n > 1)]' FILE`
+      - Write the result as JSON: `jq '{total: ([.items[].n] | add)}' FILE > result.json`
+
+      Read `reference.md` for the flags used most.
+    reference.md: |
+      `-r` prints strings without quotes. `-c` prints one line. `-s` reads every input into one
+      array. `--arg name value` binds `$name`. A filter that fails exits with a code other than 0.

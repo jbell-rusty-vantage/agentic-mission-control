@@ -140,7 +140,7 @@ docker-compose.local.yml
 # Misc sandbox artifacts
 tmp/
 temp/
-sandbox/
+/sandbox/
 .sandbox/
 agent-sandbox/
 sandbox-work/agentic-capability-probe/

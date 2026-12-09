@@ -133,15 +133,18 @@ _BUILT = (
         "lifecycle",
         "engine",
         ("attempt", "session"),
-        _facts(
-            "open",
-            provider="string",
-            pin="string",
-            model="string",
-            configuration_hash="hash",
-            instruction_hash="hash",
-            tools_hash="hash",
-            composition_hash="hash",
+        (
+            *_facts(
+                "open",
+                provider="string",
+                pin="string",
+                model="string",
+                configuration_hash="hash",
+                instruction_hash="hash",
+                tools_hash="hash",
+                composition_hash="hash",
+            ),
+            FactSpec("sandbox", "object", "open", False, True, optional=True),  # 10, R-10-65
         ),
         body_open="content",
     ),
@@ -355,10 +358,21 @@ _BUILT = (
         owner="11",
     ),
     relay,
+    _kind(  # 10, 7.11: one for each command run in a sandbox
+        "shell",
+        "tools",
+        "agent",
+        ("call_id",),
+        _facts("open", call_id="string", sandbox="string", timeout_seconds="integer")
+        + _facts("close", exit_code="integer_or_null", truncated="boolean"),
+        body_open="content",
+        body_close="content_or_stored",
+        owner="10",
+    ),
 )
 
 _UNBUILT: tuple[tuple[Family, str, str], ...] = (
-    ("tools", "10", "shell file_read file_edit"),
+    ("tools", "10", "file_read file_edit"),
     ("tools", "08", "web_search web_read"),
     ("tools", "23", "knowledge_read knowledge_write"),
     ("people", "14", "request approval"),

@@ -1,0 +1,17 @@
+{
+  "case_set": "tests/conformance/sandbox/docker_cells.py::snapshot_restore",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "cell": "snapshot_restore",
+  "outcome": "passed",
+  "input_hash": "sha256:65f82b04e2da56bc94d89b3c6154b00bb3dfc24733fbd2a1e93dd2d861c9368e",
+  "observations": {
+    "members": [
+      "d",
+      "d/a.txt",
+      "link"
+    ],
+    "bytes": 10240
+  },
+  "ran_at": "2026-12-08T23:25:51.806268+00:00"
+}

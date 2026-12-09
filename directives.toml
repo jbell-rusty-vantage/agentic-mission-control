@@ -243,6 +243,7 @@ paths = [
     "src/mission_control/application/engine/session_window.py",
     "src/mission_control/application/engine/session_definitions.py",
     "src/mission_control/application/ports/provider_port.py",
+    "src/mission_control/application/ports/sandbox_provisioner_port.py",
     "src/mission_control/application/authoring/hook_routes.py",
     "src/mission_control/application/edge/request_parse.py",
     "src/mission_control/application/edge/request_verifier.py",

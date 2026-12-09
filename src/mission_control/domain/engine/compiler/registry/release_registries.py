@@ -31,6 +31,8 @@ def release_registries(
     )
     from mission_control.domain.launch.launch_codes import LAUNCH_CODES
     from mission_control.domain.record.record_codes import RECORD_CODES
+    from mission_control.domain.sandbox.sandbox_checks import SANDBOX_CODES, SandboxRules
+    from mission_control.domain.sandbox.sandbox_fragments import SANDBOX_FRAGMENT
     from mission_control.domain.search.provider_checks import (
         PROVIDER_CODES,
         PROVIDER_MAPPER,
@@ -71,6 +73,7 @@ def release_registries(
     for fragment in fragments(judges=dynamic_stages):
         result.register_fragment(fragment)
     result.register_fragment(EXPORTS)
+    result.register_fragment(SANDBOX_FRAGMENT)
     for code in (
         *compiler_entries(),
         *CATALOG_CODES,
@@ -79,6 +82,7 @@ def release_registries(
         *LAUNCH_CODES,
         *RECORD_CODES,
         *TRANSFER_CODES,
+        *SANDBOX_CODES,
         RUN_NOT_FOUND,
     ):
         result.register_code(code)
@@ -88,6 +92,7 @@ def release_registries(
         FollowsLimits(),
         HooksPerProvider(),
         TransferContracts(),
+        SandboxRules(),
     ):
         result.register_check(check)
     result.register_check(SESSION_CELLS)

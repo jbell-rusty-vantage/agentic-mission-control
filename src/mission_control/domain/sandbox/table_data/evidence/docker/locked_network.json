@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/sandbox/docker_cells.py::locked_network",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "cell": "locked_network",
+  "outcome": "passed",
+  "input_hash": "sha256:0dbd325adc7e49236f347ce82ca3489bb2d85586c45f7a97c3ce2ea10a0dfec4",
+  "observations": {
+    "interfaces": [
+      "lo"
+    ],
+    "network_mode": "none"
+  },
+  "ran_at": "2026-12-08T23:25:47.952591+00:00"
+}

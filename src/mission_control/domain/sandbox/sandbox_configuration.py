@@ -1,0 +1,134 @@
+"""The sandbox of a stage, as sealed (10, 7.4), with FV-D263's installation default.
+
+Pure. FV-D263 (2026-12-08) replaces "a stage with no recipe runs as before": every agent stage
+works in a sandbox, and a stage whose layers give no recipe gets the installation's default
+recipe, locked, size `small`. `stage_sandbox` therefore never answers None for an agent stage; a
+configuration sealed before this version holds no `sandbox` and keeps the state backend.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import cast
+
+from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.sandbox.sandbox_provider_table import named_recipes
+from mission_control.domain.sandbox.sandbox_rules import (
+    NetworkRule,
+    Recipe,
+    SecretGrant,
+    SizeName,
+    recipe_hash,
+)
+
+DEFAULT_PROVIDER = "docker"
+DEFAULT_RECIPE = "default"  # the installation's named recipe a stage with none gets (FV-D263)
+SETTINGS = ("sandbox_provider", "network", "recipe", "sandbox_size", "sandbox_env", "grants")
+PLAN_COMMAND_CHARS = 200
+
+
+@dataclass(frozen=True)
+class SandboxConfig:
+    provider: str
+    network: NetworkRule
+    image: str
+    setup: tuple[str, ...]
+    recipe_hash: Hash
+    size: SizeName
+    hosts: tuple[str, ...] = ()
+    secrets: tuple[SecretGrant, ...] = ()
+    env: Mapping[str, str] = field(default_factory=dict)
+    default_recipe: bool = field(
+        default=False, metadata={"canonical_default": True, "omit_default": True}
+    )
+
+    @property
+    def recipe(self) -> Recipe:
+        return Recipe(self.image, self.setup)
+
+
+def _value(values: Mapping[str, object], name: str) -> object | None:
+    found = values.get(name)
+    return getattr(found, "value", found) if found is not None else None
+
+
+def stage_recipe(raw: object) -> Recipe | None:
+    """A recipe written inline, or the installation recipe a name gives; None for a name the
+    installation has not (compile refuses it: `SANDBOX_INVALID`, `unknown_recipe`)."""
+    if isinstance(raw, Mapping):
+        setup = raw.get("setup", ())
+        return Recipe(
+            str(raw["image"]),
+            tuple(str(c) for c in cast(Sequence[object], setup)) if setup else (),
+        )
+    return named_recipes().get(str(raw if raw is not None else DEFAULT_RECIPE))
+
+
+def stage_sandbox(
+    values: Mapping[str, object], default_provider: str = DEFAULT_PROVIDER
+) -> SandboxConfig:
+    """`values` are a stage's effective environment values (03's `EffectiveValue` by name)."""
+    raw = _value(values, "recipe")
+    recipe = stage_recipe(raw)
+    if recipe is None:
+        raise ValueError(f"no recipe is named {raw!r}")
+    default = raw is None
+    grants = _value(values, "grants")
+    grants = grants if isinstance(grants, Mapping) else {}
+    hosts = sorted({str(h).lower() for h in cast(Sequence[object], grants.get("hosts", ()))})
+    secrets = []
+    seen: set[str] = set()
+    for entry in cast(Sequence[Mapping[str, object]], grants.get("secrets", ())):
+        name = str(entry["secret"]).removeprefix("secret:")
+        if name in seen:
+            continue
+        seen.add(name)
+        secrets.append(
+            SecretGrant(
+                name,
+                tuple(str(h) for h in cast(Sequence[object], entry.get("hosts", ()))),
+                str(entry.get("header", "Authorization")),
+                str(entry.get("format", "Bearer {value}")),
+            )
+        )
+    env = _value(values, "sandbox_env")
+    return SandboxConfig(
+        str(_value(values, "sandbox_provider") or default_provider),
+        cast(NetworkRule, _value(values, "network") or "locked"),
+        recipe.image,
+        recipe.setup,
+        recipe_hash(recipe),
+        cast(SizeName, _value(values, "sandbox_size") or "small"),
+        tuple(hosts),
+        tuple(sorted(secrets, key=lambda g: g.name)),
+        {str(k): str(v) for k, v in sorted(env.items())} if isinstance(env, Mapping) else {},
+        default,
+    )
+
+
+def sandbox_lines(sandbox: SandboxConfig | None, address: str) -> tuple[str, ...]:
+    if sandbox is None:
+        return ()
+    origin = " (the installation's default recipe)" if sandbox.default_recipe else ""
+    lines = [
+        f"Stage `{address}` works in a {sandbox.network} sandbox of `{sandbox.provider}`, size "
+        f"`{sandbox.size}`, built from `{sandbox.image}`{origin}."
+    ]
+    for command in sandbox.setup:
+        if len(command) > PLAN_COMMAND_CHARS:
+            more = len(command) - PLAN_COMMAND_CHARS
+            lines.append(
+                f"Its recipe runs: `{command[:PLAN_COMMAND_CHARS]}` ({more} characters more)."
+            )
+        else:
+            lines.append(f"Its recipe runs: `{command}`.")
+    if sandbox.network == "networked":
+        lines.append("It may reach: " + ", ".join(sandbox.hosts) + ".")
+    for grant in sandbox.secrets:
+        lines.append(
+            f"The key `{grant.name}` is added, outside the sandbox, to requests for "
+            + ", ".join(grant.hosts)
+            + "."
+        )
+    return tuple(lines)

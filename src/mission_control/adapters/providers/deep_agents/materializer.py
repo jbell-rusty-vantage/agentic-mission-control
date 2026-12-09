@@ -47,6 +47,7 @@ from .kernel.submit import SubmitMiddleware
 from .kernel.tool_approval import ToolApprovalMiddleware
 from .mcp_tools import mcp_tools
 from .model_factory import ModelCache, model_factory
+from .sandbox_backend import ContractSandbox
 from .script_hold import ScriptHoldMiddleware
 from .scripted_model import ScriptedChatModel
 from .transcript_tool import transcript_tool
@@ -72,11 +73,17 @@ def materialize(
     production: bool,
     vendor_models: ModelCache,
     caller: RemoteToolCaller | None = None,
+    sandbox: ContractSandbox | None = None,
 ) -> SessionSpec:
     model = model_factory(
         cfg.model.body, unit.address.rsplit("/", 1)[-1], production, vendor_models=vendor_models
     )
-    backend = StateBackend()
+    sealed = cfg.sandbox if isinstance(cfg, EffectiveAgentConfig) else None
+    if (sealed is None) != (sandbox is None):
+        raise ProviderRefused("CONFIGURATION_CHANGED", "sandbox")
+    # FV-D263: a configuration sealed with a sandbox works in it, with the file tools and
+    # `execute`; one sealed before 1.6.55 keeps the in-memory state backend.
+    backend: StateBackend | ContractSandbox = sandbox if sandbox is not None else StateBackend()
     filesystem = FilesystemMiddleware(
         backend=backend,
         tool_token_limit_before_evict=comp.offload_size,
@@ -146,7 +153,9 @@ def materialize(
     if isinstance(cfg, EffectiveAgentConfig):
         for profile in cfg.roster:
             child_cfg = child_configuration(cfg, profile)
-            native = build_child(child_cfg, model, profile, TenantId(unit.tenant), caller)
+            native = build_child(
+                child_cfg, model, profile, TenantId(unit.tenant), caller, backend=sandbox
+            )
             children[profile.name] = (child_cfg, native)
     broker_tools = parent_tools() if children else []
     graph = create_deep_agent(
@@ -177,6 +186,7 @@ def materialize(
     graph.__dict__["mc_children"] = children
     graph.__dict__["mc_model"] = model
     graph.__dict__["mc_verified_delivery"] = comp.verified_delivery
+    graph.__dict__["mc_backend"] = sandbox
     tools = cast(ToolNode, graph.builder.nodes["tools"].runnable).tools_by_name
     # The node registers execute for dispatch. The filesystem wrapper gates it on the backend.
     unavailable, _, _ = filesystem._unsupported_tools_and_execution_state(set(tools))
@@ -194,6 +204,8 @@ def materialize(
                 *comp.tools,
             ]
             if name == "<mission_control>"
+            else (["execute"] if sandbox is not None else [])
+            if name == "<execute>"
             else [name, "task"]
             if name == "grep" and children
             else [name]
@@ -253,7 +265,15 @@ def materialize(
         *(PlacedItem("mcp:" + server.ref, "tools", server.definitions_hash) for server in servers),
         PlacedItem("model", "model", hash_canonical(cfg.model.body)),
         PlacedItem("harness_profile", "harness_profile", hash_canonical("mission_control")),
-        PlacedItem("backend", "backend", hash_canonical("StateBackend")),
+        PlacedItem(
+            "backend",
+            "backend",
+            hash_canonical(
+                [sealed.provider, sealed.recipe_hash, sealed.size, sealed.network]
+                if sealed is not None
+                else "StateBackend"
+            ),
+        ),
     )
     ref = SessionRef(
         unit, session, {"thread_id": thread_id(unit.run_id, unit.address, unit.attempt, session)}
@@ -267,7 +287,7 @@ def materialize(
         enclosed.add_edge(START, "agent")
         enclosed.add_edge("agent", END)
         session_graph = enclosed.compile(checkpointer=saver, name=unit.address)
-        for key in ("mc_children", "mc_model", "mc_verified_delivery"):
+        for key in ("mc_children", "mc_model", "mc_verified_delivery", "mc_backend"):
             vars(session_graph)[key] = vars(graph)[key]
     return SessionSpec(
         pin,

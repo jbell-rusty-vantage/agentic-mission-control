@@ -75,8 +75,14 @@ class AgentUnitWorkflow:
         self.drives = carried.drives if carried else 0
         try:
             if carried is None:
+                # 10, section 10: a sandbox's recipe may take minutes; the activity beats.
                 s = await workflow.execute_activity(
-                    "prepare_session", u, result_type=SessionState, **SHORT
+                    "prepare_session",
+                    u,
+                    result_type=SessionState,
+                    start_to_close_timeout=timedelta(minutes=15),
+                    heartbeat_timeout=timedelta(seconds=30),
+                    retry_policy=RETRY,
                 )
                 if not s.stop:
                     s = await workflow.execute_activity(

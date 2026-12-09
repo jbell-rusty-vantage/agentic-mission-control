@@ -190,6 +190,123 @@
           "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
           "type": "string"
         },
+        "sandbox": {
+          "additionalProperties": false,
+          "properties": {
+            "env": {
+              "additionalProperties": {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              "maxProperties": 32,
+              "propertyNames": {
+                "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+              },
+              "type": "object"
+            },
+            "grants": {
+              "additionalProperties": false,
+              "properties": {
+                "hosts": {
+                  "items": {
+                    "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                },
+                "secrets": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "format": {
+                        "maxLength": 200,
+                        "pattern": "^[^\\n\\r]*\\{value\\}[^\\n\\r]*$",
+                        "type": "string"
+                      },
+                      "header": {
+                        "not": {
+                          "pattern": "(?i)^(host|content-length|transfer-encoding|connection|proxy-authorization)$"
+                        },
+                        "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$",
+                        "type": "string"
+                      },
+                      "hosts": {
+                        "items": {
+                          "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+                          "type": "string"
+                        },
+                        "maxItems": 8,
+                        "minItems": 1,
+                        "type": "array"
+                      },
+                      "secret": {
+                        "pattern": "^secret:[a-z][a-z0-9_]{0,63}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "secret",
+                      "hosts"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "network": {
+              "enum": [
+                "locked",
+                "networked"
+              ]
+            },
+            "provider": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            "recipe": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "image": {
+                      "pattern": "^[a-z0-9][a-z0-9._/:-]{0,254}@sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "setup": {
+                      "items": {
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "maxItems": 32,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "image"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "size": {
+              "enum": [
+                "small",
+                "medium",
+                "large"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "subagents": {
           "additionalProperties": false,
           "properties": {
@@ -1320,6 +1437,123 @@
         "provider": {
           "pattern": "^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@([0-9][0-9a-z.]*|latest)$",
           "type": "string"
+        },
+        "sandbox": {
+          "additionalProperties": false,
+          "properties": {
+            "env": {
+              "additionalProperties": {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              "maxProperties": 32,
+              "propertyNames": {
+                "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+              },
+              "type": "object"
+            },
+            "grants": {
+              "additionalProperties": false,
+              "properties": {
+                "hosts": {
+                  "items": {
+                    "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                },
+                "secrets": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "format": {
+                        "maxLength": 200,
+                        "pattern": "^[^\\n\\r]*\\{value\\}[^\\n\\r]*$",
+                        "type": "string"
+                      },
+                      "header": {
+                        "not": {
+                          "pattern": "(?i)^(host|content-length|transfer-encoding|connection|proxy-authorization)$"
+                        },
+                        "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$",
+                        "type": "string"
+                      },
+                      "hosts": {
+                        "items": {
+                          "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+                          "type": "string"
+                        },
+                        "maxItems": 8,
+                        "minItems": 1,
+                        "type": "array"
+                      },
+                      "secret": {
+                        "pattern": "^secret:[a-z][a-z0-9_]{0,63}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "secret",
+                      "hosts"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "network": {
+              "enum": [
+                "locked",
+                "networked"
+              ]
+            },
+            "provider": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            "recipe": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "image": {
+                      "pattern": "^[a-z0-9][a-z0-9._/:-]{0,254}@sha256:[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "setup": {
+                      "items": {
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "maxItems": 32,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "image"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+                  "type": "string"
+                }
+              ]
+            },
+            "size": {
+              "enum": [
+                "small",
+                "medium",
+                "large"
+              ]
+            }
+          },
+          "type": "object"
         },
         "subagents": {
           "additionalProperties": false,

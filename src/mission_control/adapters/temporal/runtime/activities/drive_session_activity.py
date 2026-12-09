@@ -43,7 +43,16 @@ class SessionActivityRegistrations:
 
     @registered
     async def prepare_session(self, start: UnitStart) -> SessionState:
-        return await self.sessions.prepare_session(start)
+        async def beat() -> None:
+            while True:
+                activity.heartbeat()
+                await asyncio.sleep(20)
+
+        beating = asyncio.create_task(beat())
+        try:
+            return await self.sessions.prepare_session(start)
+        finally:
+            beating.cancel()
 
     @registered
     async def deliver_plan(self, state: SessionState) -> SessionState:

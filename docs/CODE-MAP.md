@@ -588,3 +588,23 @@ Freeze a checkpoint's selected revisions at one scheduler position and authorize
 - Paths: `src/mission_control/application/engine/task_rounds.py`, `src/mission_control/domain/engine/scheduler/review_round.py`, `src/mission_control/domain/engine/compiler/judge_rules.py`, `src/mission_control/domain/engine/review_assessment.py`
 - Tests: `tests/tables/scheduler/test_review_assessment.py`, `tools/fixtures/graph/graph_review_proof.py`
 - Verify: `./dev check`, `python -m pytest tests/tables/scheduler/test_review_assessment.py`
+
+## Sandbox rules
+
+The sandbox's constants, sizes, recipes and ids; the key `environment.sandbox` with its six settings; the compile check `sandbox_rules` and its codes; the sandbox sealed in each agent stage's effective configuration, with FV-D263's installation default recipe; and the sandbox provider table, whose cells are qualified only by conformance evidence against the real provider.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: domain
+- Paths: `src/mission_control/domain/sandbox/sandbox_rules.py`, `src/mission_control/domain/sandbox/sandbox_fragments.py`, `src/mission_control/domain/sandbox/sandbox_checks.py`, `src/mission_control/domain/sandbox/sandbox_configuration.py`, `src/mission_control/domain/sandbox/sandbox_provider_table.py`, `src/mission_control/domain/sandbox/table_data/`
+- Tests: `tests/tables/compiler/`, `tests/tables/agent_configuration/`, `tests/conformance/sandbox/`
+- Verify: `./dev check`, `uv run python tests/conformance/sandbox/docker_cells.py`
+
+## Sandbox provisioner
+
+Provides, snapshots, restores, stops, resumes, releases and sweeps the sandbox of an attempt, its row written only through `claim_sandbox` and `set_sandbox_state`; Mission Control's own sandbox provider runs it on a Docker Engine, locked with no network, built from its recipe's prepared image.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/sandbox/sandbox_provisioner.py`, `src/mission_control/application/ports/sandbox_provisioner_port.py`, `src/mission_control/adapters/sandbox/docker_sandbox.py`, `src/mission_control/adapters/sandbox/docker_cli.py`, `src/mission_control/adapters/sandbox/__init__.py`, `src/mission_control/adapters/postgres/postgres_sandbox_rows.py`
+- Tests: `tests/conformance/sandbox/`
+- Verify: `uv run python tests/conformance/sandbox/docker_cells.py`, `./dev check`

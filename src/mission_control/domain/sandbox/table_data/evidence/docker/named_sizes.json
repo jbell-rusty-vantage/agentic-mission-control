@@ -1,0 +1,12 @@
+{
+  "case_set": "tests/conformance/sandbox/docker_cells.py::named_sizes",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "cell": "named_sizes",
+  "outcome": "passed",
+  "input_hash": "sha256:ea738a39ebcc5d2b8720e80b319e148fa530f2f88b8e717f710dfdd1e1912f46",
+  "observations": {
+    "small": "2147483648 1000000000"
+  },
+  "ran_at": "2026-12-08T23:25:43.947799+00:00"
+}

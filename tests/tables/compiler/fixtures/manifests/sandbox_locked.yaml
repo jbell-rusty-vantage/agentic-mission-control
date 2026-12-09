@@ -1,0 +1,42 @@
+# 10's first proof with FV-D263 (MCB-29): `tally` declares a locked sandbox whose recipe installs a
+# runtime (Node) and a CLI (jq); `plain` declares none and works in the installation's default
+# sandbox. Run: ./dev up --seed tests/tables/compiler/fixtures/seed_sandbox, then
+# ./dev send tests/tables/compiler/fixtures/manifests/sandbox_locked.yaml --inputs-file <inputs>.
+manifest_version: 1
+workflow:
+  key: sandbox-locked
+  inputs:
+    - {name: data, schema: "schema:text@1"}
+    - {name: brief, schema: "schema:text@1"}
+    - {name: note, schema: "schema:text@1"}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:sandbox-proof@latest"
+    capabilities: ["skill:jq-filters@1"]
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: tally
+      kind: agent
+      instruction: "Total the items of the data file with jq in the sandbox, and submit the result file."
+      environment:
+        sandbox:
+          network: locked
+          size: small
+          recipe:
+            image: "ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:5adee0041109ab30b5afbcef1c48d0b6a833365289434e95a404668d4d0a60ff"
+            setup:
+              - "apt-get update -qq && apt-get install -y -qq --no-install-recommends jq nodejs >/dev/null"
+      inputs:
+        - {name: data, from: inputs.data, placement: file}
+        - {name: brief, from: inputs.brief, placement: reference}
+        - {name: note, from: inputs.note, placement: inline}
+      outputs:
+        - {name: tally, form: file, media_type: application/json, max_bytes: 4096}
+    - key: plain
+      kind: agent
+      instruction: "Echo the note in a summary file and submit it."
+      inputs:
+        - {name: note, from: inputs.note, placement: file}
+      outputs:
+        - {name: summary, form: file, media_type: text/markdown, max_bytes: 4096}

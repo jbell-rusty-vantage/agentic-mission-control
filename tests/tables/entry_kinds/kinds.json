@@ -14,7 +14,7 @@
   "session_ended": true,
   "relay": true,
   "reasoning": true,
-  "shell": false,
+  "shell": true,
   "file_read": false,
   "file_edit": false,
   "web_search": false,

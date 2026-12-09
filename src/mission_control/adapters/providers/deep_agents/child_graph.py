@@ -29,12 +29,13 @@ def build_child(
     *,
     saver: Any = None,
     interactive: bool = False,
+    backend: Any = None,
 ) -> Any:
     instructions = (
         "\n\n".join(part.text for part in cfg.instruction_sections) or profile.description
     )
     filesystem = FilesystemMiddleware(
-        backend=StateBackend(),
+        backend=backend if backend is not None else StateBackend(),
         tool_token_limit_before_evict=(cfg.window.offload_size if cfg.window else 20000),
         human_message_token_limit_before_evict=None,
     )

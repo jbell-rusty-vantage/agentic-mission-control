@@ -159,6 +159,10 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_OBJECT_STORAGE_REGION": TEXT_FORM,
     "MC_OBJECT_STORAGE_BUCKET": SettingForm(lambda v: bool(BUCKET.match(v)), "a bucket's name"),
     "MC_OBJECT_STORAGE_ACCESS_KEY_FILE": PATH_FORM,
+    "MC_SANDBOX_PROVIDER": SettingForm(
+        lambda v: bool(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", v)), "a sandbox provider's key"
+    ),
+    "MC_SANDBOX_DOCKER_HOST": TEXT_FORM,
 }
 # The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
 # `MC_PRODUCTION` false.
@@ -175,6 +179,8 @@ MAY_BE_ABSENT = frozenset(
         "MC_NOTEBOOK_BINDING_FILE",
         "MC_PAGES_ORIGIN",
         "MC_PAGE_KEY_FILE",
+        "MC_SANDBOX_PROVIDER",
+        "MC_SANDBOX_DOCKER_HOST",
     }
 )
 OBJECT_STORAGE = (
@@ -227,6 +233,8 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_ANTHROPIC_KEY_VARIABLE",
         "MC_PROVIDER_TABLE_DIR",
         "MC_PRODUCTION",
+        "MC_SANDBOX_PROVIDER",
+        "MC_SANDBOX_DOCKER_HOST",
         *OBJECT_STORAGE,
     ),
     "ingress": (

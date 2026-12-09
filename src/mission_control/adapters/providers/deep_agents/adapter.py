@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Mapping
 from copy import copy
 from dataclasses import replace
 from importlib.metadata import entry_points
@@ -60,6 +61,8 @@ from .kernel.keeper_slot import compact, count_text
 from .materializer import materialize
 from .model_factory import ModelCache
 from .run_context import CURRENT_RUN
+from .sandbox_backend import ContractSandbox
+from .session_files import workspace_files
 
 if TYPE_CHECKING:
     from mission_control.application.record.session_recorder import RecordSink
@@ -75,6 +78,7 @@ class DeepAgentsAdapter:
         production: bool,
         caller: RemoteToolCaller | None = None,
         notebook: WorkspaceNotebook | None = None,
+        sandboxes: Any = None,
     ) -> None:
         if entry_points(group="deepagents.harness_profiles"):
             raise ProviderRefused("PROVIDER_DRIFT", "profile_source")
@@ -86,6 +90,7 @@ class DeepAgentsAdapter:
         self.store = store
         self.caller = caller
         self.notebook = notebook
+        self.sandboxes = sandboxes  # the Sandbox provisioner (10, 7.6)
 
         self.production = production
         self._vendor_models: ModelCache = {}
@@ -105,6 +110,7 @@ class DeepAgentsAdapter:
         unit: UnitRef,
         session: int,
     ) -> SessionSpec:
+        backend = self.sandbox_backend(unit, sandbox)
         spec = materialize(
             self.pin,
             cfg,
@@ -115,6 +121,7 @@ class DeepAgentsAdapter:
             self.production,
             self._vendor_models,
             self.caller,
+            backend,
         )
         vars(spec.native)["mc_config"] = cfg
         if comp.loop_origins:
@@ -137,6 +144,19 @@ class DeepAgentsAdapter:
                 messages.extend(await saved_messages(saver, selected))
             vars(spec.native)["mc_prior_loop_messages"] = messages
         return spec
+
+    def sandbox_backend(self, unit: UnitRef, sandbox: SandboxRef | None) -> ContractSandbox | None:
+        if sandbox is None:
+            return None
+        if self.sandboxes is None:
+            raise ProviderRefused("SANDBOX_UNAVAILABLE", "lost")
+        return ContractSandbox(self.sandboxes.handle(unit, sandbox))
+
+    async def _sandbox_of(self, unit: UnitRef) -> ContractSandbox | None:
+        if self.sandboxes is None:
+            return None
+        ref = await self.sandboxes.attempt_ref(unit)
+        return self.sandbox_backend(unit, ref) if ref is not None else None
 
     async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery:
         return await deliver(self.custody, spec, plan)
@@ -177,8 +197,13 @@ class DeepAgentsAdapter:
         return saver, config, True
 
     async def collect(self, session: SessionRef) -> tuple[CollectedOutput, ...]:
-        saver, config, live = await self._read_session(session)
-        files = await saved_files(saver, config, live=live)
+        backend = await self._sandbox_of(session.unit)
+        if backend is not None:
+            # 10, 7.10: on a sandbox the workspace is in the sandbox, read before its release.
+            files: Mapping[str, Any] = await workspace_files(backend)
+        else:
+            saver, config, live = await self._read_session(session)
+            files = await saved_files(saver, config, live=live)
         outputs = []
         for path, file in files.items():
             if path.startswith("/inputs/"):
@@ -250,10 +275,16 @@ class DeepAgentsAdapter:
         return result
 
     async def snapshot(self, session: SessionRef) -> SnapshotRef:
-        raise ProviderRefused("STEP_ABSENT", "snapshot")
+        ref = await self.sandboxes.attempt_ref(session.unit) if self.sandboxes else None
+        if ref is None:
+            raise ProviderRefused("STEP_ABSENT", "snapshot")
+        return cast(SnapshotRef, await self.sandboxes.snapshot_workspace(session.unit, ref))
 
     async def restore(self, spec: SessionSpec, snap: SnapshotRef) -> None:
-        raise ProviderRefused("STEP_ABSENT", "restore")
+        ref = await self.sandboxes.attempt_ref(spec.unit) if self.sandboxes else None
+        if ref is None:
+            raise ProviderRefused("STEP_ABSENT", "restore")
+        await self.sandboxes.restore_workspace(spec.unit, ref, snap)
 
     async def resume_at(self, spec: SessionSpec, point: PointHandle, *, fork: bool) -> SessionRef:
         unit = spec.unit

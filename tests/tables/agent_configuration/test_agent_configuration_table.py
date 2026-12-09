@@ -29,6 +29,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     LockEntry,
     Schema,
 )
+from mission_control.domain.sandbox.sandbox_configuration import stage_sandbox
 
 TABLE = Path(__file__).parent
 FIXTURES = TABLE.parents[1] / "acceptance/data/08_agent_configuration"
@@ -82,8 +83,11 @@ def test_sealed_configuration(catalog_stage):
     cfg = build_agent_config(*catalog_stage)
     old = json.loads((TABLE / "effective_configuration.json").read_bytes())
     assert encode_value(parse_agent_config(json.dumps(old).encode())) == old
+    # 1.1 (10, 7.4; FV-D263): a stage with no recipe is sealed with the installation's default.
     fresh = dict(
         old,
+        version="1.1",
+        sandbox=encode_value(stage_sandbox({})),
         outputs=[
             dict(item, max_bytes=bound)
             for item, bound in zip(old["outputs"], (20000, 65536, 65536, 65536), strict=True)

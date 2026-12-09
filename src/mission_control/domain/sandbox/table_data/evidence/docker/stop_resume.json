@@ -1,0 +1,12 @@
+{
+  "case_set": "tests/conformance/sandbox/docker_cells.py::stop_resume",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "cell": "stop_resume",
+  "outcome": "passed",
+  "input_hash": "sha256:a3bde9e5076e8bded694f013b2c50857c314df317bc85d0e7f418805a069c5ea",
+  "observations": {
+    "kept": true
+  },
+  "ran_at": "2026-12-08T23:26:04.274241+00:00"
+}

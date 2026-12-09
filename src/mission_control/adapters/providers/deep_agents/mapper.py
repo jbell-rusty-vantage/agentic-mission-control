@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 def tool_kind(name: str) -> str:
     if name == "task":
         return "subagent_call"
+    if name == "execute":  # 10, 7.11: a command in the sandbox is a `shell` entry
+        return "shell"
     if name in {
         "shell",
         "file_read",
@@ -60,10 +62,13 @@ class StreamMapper:
         self.point: PointHandle | None = None
         self.wait_id: str | None = None
         self.release_anchor: str | None = None
+        self.sandbox: str | None = None
 
     async def _open_call(
         self, identity: str, tool: str, model_step: int | None = None
-    ) -> PendingCall:
+    ) -> PendingCall | None:
+        if tool == "execute" and identity not in self.calls:
+            return None  # opened with its command, by `pending_call`
         if identity not in self.calls:
             kind = tool_kind(tool)
             facts = {"call_id": identity, "tool": tool}
@@ -76,8 +81,27 @@ class StreamMapper:
         return self.calls[identity]
 
     async def pending_call(self, call: ToolCall) -> None:
-        if identity := call.get("id"):
-            pending = await self._open_call(identity, call["name"])
+        identity = call.get("id")
+        if not identity:
+            return
+        if call["name"] == "execute" and identity not in self.calls:
+            from mission_control.domain.sandbox.sandbox_rules import DEFAULT_COMMAND_SECONDS
+
+            args = call["args"]
+            await self.sink.open(
+                "shell",
+                (identity,),
+                facts={
+                    "call_id": identity,
+                    "sandbox": self.sandbox or "",
+                    "timeout_seconds": int(args.get("timeout") or DEFAULT_COMMAND_SECONDS),
+                },
+                body=Content(str(args.get("command", "")).encode(), "text/plain"),
+            )
+            self.calls[identity] = PendingCall("shell", monotonic_ns(), "execute", args)
+            return
+        pending = await self._open_call(identity, call["name"])
+        if pending is not None:
             pending.arguments = call["args"]
 
     async def close_message(self, message: AIMessage) -> None:
@@ -129,6 +153,20 @@ class StreamMapper:
                     arguments = message.response_metadata.get(
                         "mc_effective_arguments", pending.arguments
                     )
+                    if pending.kind == "shell":
+                        artifact = message.artifact if isinstance(message.artifact, dict) else {}
+                        await self.sink.close(
+                            "shell",
+                            (message.tool_call_id,),
+                            facts={
+                                "exit_code": artifact.get("exit_code")
+                                if message.status != "error"
+                                else None,
+                                "truncated": bool(artifact.get("truncated", False)),
+                            },
+                            body=Content(str(message.content).encode(), "text/plain"),
+                        )
+                        continue
                     payload = write_canonical({"arguments": arguments, "result": message.content})
                     await self.sink.close(
                         pending.kind,

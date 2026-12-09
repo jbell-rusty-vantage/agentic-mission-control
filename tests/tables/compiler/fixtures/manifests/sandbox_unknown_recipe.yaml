@@ -1,0 +1,39 @@
+# 10's first proof with FV-D263 (MCB-29): `tally` declares a locked sandbox whose recipe installs a
+# runtime (Node) and a CLI (jq); `plain` declares none and works in the installation's default
+# sandbox. Run: ./dev up --seed tests/tables/compiler/fixtures/seed_sandbox, then
+# ./dev send tests/tables/compiler/fixtures/manifests/sandbox_locked.yaml --inputs-file <inputs>.
+manifest_version: 1
+workflow:
+  key: sandbox-unknown-recipe
+  inputs:
+    - {name: data, schema: "schema:text@1"}
+    - {name: brief, schema: "schema:text@1"}
+    - {name: note, schema: "schema:text@1"}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:sandbox-proof@latest"
+    capabilities: ["skill:jq-filters@1"]
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: tally
+      kind: agent
+      instruction: "Total the items of the data file with jq in the sandbox, and submit the result file."
+      environment:
+        sandbox:
+          network: locked
+          size: small
+          recipe: nonexistent
+      inputs:
+        - {name: data, from: inputs.data, placement: file}
+        - {name: brief, from: inputs.brief, placement: reference}
+        - {name: note, from: inputs.note, placement: inline}
+      outputs:
+        - {name: tally, form: file, media_type: application/json, max_bytes: 4096}
+    - key: plain
+      kind: agent
+      instruction: "Echo the note in a summary file and submit it."
+      inputs:
+        - {name: note, from: inputs.note, placement: file}
+      outputs:
+        - {name: summary, form: file, media_type: text/markdown, max_bytes: 4096}

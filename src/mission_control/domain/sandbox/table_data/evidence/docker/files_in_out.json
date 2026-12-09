@@ -1,0 +1,13 @@
+{
+  "case_set": "tests/conformance/sandbox/docker_cells.py::files_in_out",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "cell": "files_in_out",
+  "outcome": "passed",
+  "input_hash": "sha256:19f32f87770598479827588c6cf84819fd3b919fbe7103ec5f3e12d7c17afd69",
+  "observations": {
+    "binary_bytes": 1024,
+    "refused": "permission_denied"
+  },
+  "ran_at": "2026-12-08T23:25:42.403686+00:00"
+}

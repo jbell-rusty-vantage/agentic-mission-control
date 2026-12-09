@@ -1,0 +1,14 @@
+key: langsmith
+hosted: true
+needs_secret: langsmith_api_key
+largest: large
+stand_in: false
+cells:
+  build_from_recipe:  {level: native, proof_state: documented, at: "2026-12-05", detail: "A snapshot from an image, then captured."}
+  snapshot_restore:   {level: emulated, proof_state: documented, at: "2026-12-05", detail: "The neutral archive."}
+  stop_resume:        {level: native, proof_state: documented, at: "2026-12-05", detail: "Stop and start of the sandbox."}
+  named_sizes:        {level: native, proof_state: documented, at: "2026-12-05", detail: "The size's processors and memory."}
+  network_allow_list: {level: native, proof_state: documented, at: "2026-12-05", detail: "An organisation's restricted egress replaces the list."}
+  keys_outside:       {level: absent, proof_state: documented, at: "2026-12-05", detail: "A key handed to LangSmith is not built (O-10-6)."}
+  files_in_out:       {level: native, proof_state: documented, at: "2026-12-05", detail: "The service's file calls."}
+  locked_network:     {level: native, proof_state: documented, at: "2026-12-05", detail: "An organisation's restricted egress replaces the list."}

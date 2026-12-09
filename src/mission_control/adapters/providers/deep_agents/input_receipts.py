@@ -89,6 +89,13 @@ async def verify_placement(run: RunContext, state: Mapping[str, Any]) -> None:
         ):
             raise ProviderRefused("CONFIGURATION_CHANGED", "missing_restore_receipt")
     actual = state.get("files", {})
+    backend = getattr(run.spec.native, "__dict__", {}).get("mc_backend")
+    if backend is not None and files:
+        from .session_files import file_data
+
+        # 10, 7.10: on a sandbox the delivered files are verified where they were placed.
+        got = await backend.adownload_files(list(files))
+        actual = {f.path: file_data(f.content) for f in got if f.content is not None}
     if opener.content != text:
         raise ProviderRefused("CONFIGURATION_CHANGED", "inline_delivery")
     for path, expected in files.items():

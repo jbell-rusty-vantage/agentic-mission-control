@@ -866,5 +866,23 @@
     "purpose": "Freeze a checkpoint's selected revisions at one scheduler position and authorize reads of that round. Validate judge independence and derive the verdict score from findings on the bound subject.",
     "tests": ["tests/tables/scheduler/test_review_assessment.py", "tools/fixtures/graph/graph_review_proof.py"],
     "verify": ["./dev check", "python -m pytest tests/tables/scheduler/test_review_assessment.py"]
+  },
+  {
+    "name": "Sandbox rules",
+    "specification": "10-sandbox-and-environment",
+    "layer": "domain",
+    "paths": ["src/mission_control/domain/sandbox/sandbox_rules.py", "src/mission_control/domain/sandbox/sandbox_fragments.py", "src/mission_control/domain/sandbox/sandbox_checks.py", "src/mission_control/domain/sandbox/sandbox_configuration.py", "src/mission_control/domain/sandbox/sandbox_provider_table.py", "src/mission_control/domain/sandbox/table_data/"],
+    "purpose": "The sandbox's constants, sizes, recipes and ids; the key `environment.sandbox` with its six settings; the compile check `sandbox_rules` and its codes; the sandbox sealed in each agent stage's effective configuration, with FV-D263's installation default recipe; and the sandbox provider table, whose cells are qualified only by conformance evidence against the real provider.",
+    "tests": ["tests/tables/compiler/", "tests/tables/agent_configuration/", "tests/conformance/sandbox/"],
+    "verify": ["./dev check", "uv run python tests/conformance/sandbox/docker_cells.py"]
+  },
+  {
+    "name": "Sandbox provisioner",
+    "specification": "10-sandbox-and-environment",
+    "layer": "adapters",
+    "paths": ["src/mission_control/adapters/sandbox/sandbox_provisioner.py", "src/mission_control/application/ports/sandbox_provisioner_port.py", "src/mission_control/adapters/sandbox/docker_sandbox.py", "src/mission_control/adapters/sandbox/docker_cli.py", "src/mission_control/adapters/sandbox/__init__.py", "src/mission_control/adapters/postgres/postgres_sandbox_rows.py"],
+    "purpose": "Provides, snapshots, restores, stops, resumes, releases and sweeps the sandbox of an attempt, its row written only through `claim_sandbox` and `set_sandbox_state`; Mission Control's own sandbox provider runs it on a Docker Engine, locked with no network, built from its recipe's prepared image.",
+    "tests": ["tests/conformance/sandbox/"],
+    "verify": ["uv run python tests/conformance/sandbox/docker_cells.py", "./dev check"]
   }
 ]

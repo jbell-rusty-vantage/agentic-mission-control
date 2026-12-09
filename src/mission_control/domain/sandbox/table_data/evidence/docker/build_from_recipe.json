@@ -1,0 +1,14 @@
+{
+  "case_set": "tests/conformance/sandbox/docker_cells.py::build_from_recipe",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "cell": "build_from_recipe",
+  "outcome": "passed",
+  "input_hash": "sha256:11aadd84ae3509af61845b60b617e65b2c9ed260f65d9293ce10f030472ad270",
+  "observations": {
+    "jq": "42",
+    "user": "10001",
+    "prepared_again": true
+  },
+  "ran_at": "2026-12-08T23:25:36.982891+00:00"
+}

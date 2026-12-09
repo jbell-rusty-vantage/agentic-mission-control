@@ -1,0 +1,4 @@
+# FV-D263: the installation's default recipe, which every agent stage with no recipe of its own gets.
+name: default
+image: "ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:5adee0041109ab30b5afbcef1c48d0b6a833365289434e95a404668d4d0a60ff"
+setup: []

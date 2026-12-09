@@ -12,6 +12,8 @@ from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.findings import Refusal
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.sandbox.sandbox_rules import SandboxRef as SandboxRef
+from mission_control.domain.sandbox.sandbox_rules import SnapshotRef as SnapshotRef
 from mission_control.domain.search.provider_table import SessionClass as SessionClass
 
 if TYPE_CHECKING:
@@ -25,8 +27,6 @@ if TYPE_CHECKING:
 
 # Later contracts supply inhabitants for these capabilities. Step two has none.
 type Receipt = Never
-type SandboxRef = Never
-type SnapshotRef = Never
 type ProviderRequest = str | Mapping[str, JsonValue]
 
 

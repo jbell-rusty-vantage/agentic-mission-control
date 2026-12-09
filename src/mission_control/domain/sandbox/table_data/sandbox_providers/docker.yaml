@@ -1,0 +1,14 @@
+key: docker
+hosted: false
+needs_secret: null
+largest: large
+stand_in: false
+cells:
+  build_from_recipe:  {level: emulated, proof_state: qualified, at: "2026-12-08", detail: "A container carried through the recipe and committed."}
+  snapshot_restore:   {level: emulated, proof_state: qualified, at: "2026-12-08", detail: "The neutral archive."}
+  stop_resume:        {level: native, proof_state: qualified, at: "2026-12-08", detail: "docker stop and docker start."}
+  named_sizes:        {level: native, proof_state: qualified, at: "2026-12-08", detail: "--memory and --cpus of the size."}
+  network_allow_list: {level: emulated, proof_state: documented, at: "2026-12-05", detail: "The exit."}
+  keys_outside:       {level: emulated, proof_state: documented, at: "2026-12-05", detail: "The exit."}
+  files_in_out:       {level: emulated, proof_state: qualified, at: "2026-12-08", detail: "A tar through a command of the adapter's own."}
+  locked_network:     {level: native, proof_state: qualified, at: "2026-12-08", detail: "--network none."}

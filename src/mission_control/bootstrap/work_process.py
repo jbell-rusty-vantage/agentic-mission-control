@@ -24,9 +24,13 @@ from mission_control.adapters.postgres.postgres_child_broker import PostgresChil
 from mission_control.adapters.postgres.postgres_compute_cache import PostgresComputeCache
 from mission_control.adapters.postgres.postgres_covered_calls import PostgresCoveredCalls
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
+from mission_control.adapters.postgres.postgres_sandbox_rows import PostgresSandboxRows
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
+from mission_control.adapters.sandbox.docker_cli import DockerCli
+from mission_control.adapters.sandbox.docker_sandbox import DockerSandbox
+from mission_control.adapters.sandbox.sandbox_provisioner import SandboxProvisioner
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.adapters.temporal.runtime.activities.call_activity import CallActivities
 from mission_control.adapters.temporal.runtime.activities.child_exchange_activity import (
@@ -61,6 +65,7 @@ from mission_control.application.engine.loop_results import loop_outputs
 from mission_control.application.engine.map_results import map_outputs, subgraph_outputs
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
@@ -77,6 +82,17 @@ from mission_control.interfaces.http.health import Health, make_app
 from mission_control.release import RELEASE
 
 PROCESS: ProcessName = "work"
+
+
+def sandbox_provisioner(
+    settings: ProcessSettings, pool: AsyncpgLoginPool, custody: object
+) -> SandboxProvisioner:
+    """10, 7.6 and 7.7: the provisioner with Mission Control's own sandbox provider."""
+    key = settings.values.get("MC_SANDBOX_PROVIDER") or "docker"
+    if key != "docker":
+        raise ValueError(f"MC_SANDBOX_PROVIDER: no sandbox provider `{key}` is built")
+    docker = DockerSandbox(DockerCli(os.environ, settings.values.get("MC_SANDBOX_DOCKER_HOST")))
+    return SandboxProvisioner({"docker": docker}, PostgresSandboxRows(pool), custody)  # type: ignore[arg-type]
 
 
 async def serve(settings: ProcessSettings) -> int:
@@ -125,12 +141,14 @@ async def serve(settings: ProcessSettings) -> int:
         registries,
     )
     remote = vendor_mcp_client(settings.production)
+    sandboxes = sandbox_provisioner(settings, pool, custody)
     adapter = DeepAgentsAdapter(
         custody,
         CheckpointStore(pool, custody),
         settings.production,
         remote,
         notebook=configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE")),
+        sandboxes=sandboxes,
     )
     pins = tomllib.loads(
         (files("mission_control.adapters.providers.deep_agents") / "pins.toml").read_text()
@@ -175,6 +193,7 @@ async def serve(settings: ProcessSettings) -> int:
             remote,
             children.service,
             memory_pin,
+            sandboxes,
         )
     )
     reporter = CapacityReporter(
@@ -262,9 +281,25 @@ async def serve(settings: ProcessSettings) -> int:
             tasks.create_task(reporter.run_forever())
             tasks.create_task(serve_worker(worker, client, settings.installation, RELEASE))
 
+    async def verify_sandboxes() -> Refusal | None:
+        # 10, 7.7: the Docker Engine answers, or the work process does not start; then one sweep
+        # of the installation's orphaned sandboxes (A4).
+        docker = cast(DockerSandbox, sandboxes.providers["docker"])
+        ran = await docker.cli.run(["version", "-f", "{{.Server.Version}}"])
+        if ran.code != 0:
+            raise ServiceUnavailable("sandbox:docker")
+        await sandboxes.sweep_engine()
+        return None
+
     try:
         startup = startup_of(
-            PROCESS, (pool,), (check, NamedCheck("scripted_model", verify_scripted))
+            PROCESS,
+            (pool,),
+            (
+                check,
+                NamedCheck("scripted_model", verify_scripted),
+                NamedCheck("sandbox_host", verify_sandboxes),
+            ),
         )
         return await run_process(
             PROCESS, make_app(health), settings.text(BINDS[PROCESS]), health, startup, connect

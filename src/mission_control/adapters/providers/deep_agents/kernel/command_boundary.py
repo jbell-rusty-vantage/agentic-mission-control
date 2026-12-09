@@ -17,6 +17,14 @@ from mission_control.adapters.providers.deep_agents.input_receipts import (
 from mission_control.adapters.providers.deep_agents.kernel.hook_types import ToolHandler, ToolResult
 from mission_control.adapters.providers.deep_agents.kernel.keeper_slot import relay_window
 from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN, RunContext
+from mission_control.adapters.providers.deep_agents.session_files import (
+    backend_of,
+    place_files,
+    session_file,
+)
+from mission_control.adapters.providers.deep_agents.session_files import (
+    workspace_files as workspace_files_of,
+)
 from mission_control.application.ports.provider_port import KeepBlock
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import Content, EntryActor
@@ -45,12 +53,18 @@ class CommandBoundaryMiddleware(AgentMiddleware):
                     and message.status != "error"
                 ):
                     args = message.response_metadata.get("mc_effective_arguments", call["args"])
+                    run = CURRENT_RUN.get()
+                    opened = args.get("file_path", args.get("reference"))
+                    held = request.state.get("files", {})
+                    if backend_of(run.spec.native) is not None and isinstance(opened, str):
+                        found = await session_file(run, request.state, opened)
+                        held = {opened: found} if found is not None else {}
                     await record_open(
-                        CURRENT_RUN.get(),
+                        run,
                         call["name"],
-                        args.get("file_path", args.get("reference")),
+                        opened,
                         call["id"],
-                        request.state.get("files", {}),
+                        held,
                         request.state.get("messages", []),
                     )
         return result
@@ -87,7 +101,8 @@ async def command_updates(
             "attempt": unit.attempt,
             "generation": run.spec.session,
         }
-        workspace_files = state.get("files", {})
+        backend = backend_of(run.spec.native)
+        workspace_files = await workspace_files_of(backend) if backend else state.get("files", {})
         if not isinstance(workspace_files, dict):
             raise ValueError("The provider workspace files must be a mapping")
         files_for_notebook = {k: v for k, v in workspace_files.items() if workspace_path(k)}
@@ -147,5 +162,9 @@ async def command_updates(
         )
     if not updates:
         return None
+    backend = backend_of(run.spec.native)
+    if backend is not None and files:
+        await place_files(backend, files)
+        files = {}
     await run.ctx.record.flush()
     return {"messages": updates, **({"files": files} if files else {})}
