@@ -17,6 +17,7 @@ import argparse
 import asyncio
 import base64
 import json
+import os
 import re
 import subprocess
 import time
@@ -64,9 +65,33 @@ CEILING = [
     "api.openai.com",
     "api.anthropic.com",
     "*.smith.langchain.com",
+    "docs.langchain.com",
+    "github.com",
     "example.com",
     "example.org",
 ]
+
+
+def missionctl(*words, value=None):
+    """`missionctl` as a person runs it on this disposable stack, a secret's value on stdin."""
+    profile = ROOT / "deployments/local/.generated/profile"
+    exe = ROOT / ".venv/Scripts/missionctl.exe"
+    done = subprocess.run(
+        [str(exe), *words, "--json"],
+        cwd=ROOT,
+        input=None if value is None else value + "\n",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=120,
+        env={**os.environ, "HOME": str(profile), "USERPROFILE": str(profile)},
+    )
+    try:
+        envelope = json.loads(done.stdout)
+    except ValueError:
+        envelope = {"stdout": done.stdout[-400:], "stderr": done.stderr[-400:]}
+    return done.returncode, envelope
 
 
 class Divergence(Exception):
@@ -738,7 +763,8 @@ def run_arm(args, seed, arm_name):
             start_at = datetime.fromisoformat(view["started_at"].replace("Z", "+00:00"))
         elif arm_name == "owner-example":
             profile, manifest = cases.research_manifest(seed)
-            api.tool("put_item", {"document": cases.item_yaml(profile)})
+            if profile["body"] is not None:
+                api.tool("put_item", {"document": cases.item_yaml(profile)})
             run_id, plan, view, start_at = launch(api, ev, manifest, {}, 1800)
         else:
             run_id, plan, view, start_at = launch(
@@ -859,18 +885,27 @@ def provision(args, seed):
             raise LookupError("the secret store is not integrated (MCB-28)")
         for key, var in SECRET_ENV.items():
             name = seed["secret_names"][key]
-            fields = {"name": name, "value": env[var], "hosts": SECRET_HOSTS[key]}
-            reply = api.act("put_secret", fields)
+            words = ["put_secret", "--name", name]
+            for host in SECRET_HOSTS[key]:
+                words += ["--hosts", host]
+            code, envelope = missionctl(*words, value=env[var])
+            ev.save(f"missionctl-put_secret-{name}.json", {"exit": code, "envelope": envelope})
+            reply = envelope.get("reply") or {}
             j(
                 f"P1-{name}",
                 reply.get("name") == name and reply.get("hosts") == SECRET_HOSTS[key],
                 reply,
             )
         spare = f"{cases.PREFIX}_spare"
-        api.act(
+        code, envelope = missionctl(
             "put_secret",
-            {"name": spare, "value": "cp1r-spare-marker-0001", "hosts": ["api.tavily.com"]},
+            "--name",
+            spare,
+            "--hosts",
+            "api.tavily.com",
+            value="cp1r-spare-marker-0001",
         )
+        ev.save("missionctl-put_secret-spare.json", {"exit": code, "envelope": envelope})
         api.act("archive_secret", {"name": spare})
         listed = api.read("list_secrets", {"limit": 100})
         rows = {r["name"]: r for r in listed.get("secrets", [])}
@@ -971,9 +1006,40 @@ def negatives(args, seed):
     return j.done({"folder": str(ev.folder)})
 
 
+def sandboxes(args, seed):
+    """FV-D263 over RS-1 runs: every agent session in a sandbox, every row released."""
+    markers = Markers(seed)
+    ev = Evidence(args.runs / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"), markers)
+    api = Api(None)
+    j = Judge(ev, "sandboxes")
+    after = engine_snapshot()
+    for run_id in args.run_ids:
+        rows = entries(api, run_id)
+        started = [r for r in rows if r["kind"] == "session_started"]
+        for r in started:
+            if r.get("body"):
+                r["text"] = open_body(api, run_id, r["address"])
+        members = session_sandbox(started)
+        sboxes = sandbox_rows(run_id)
+        ev.save(f"{run_id}.json", {"session_sandbox": members, "sandbox_rows": sboxes})
+        j(
+            f"R5-{run_id}",
+            bool(members)
+            and all(isinstance(m, dict) and SANDBOX_ID.match(m.get("id", "")) for m in members)
+            and len(sboxes) >= len(members)
+            and all(s["state"] == "released" for s in sboxes)
+            and not any(s["id"] in after["containers"] for s in sboxes),
+            {"sessions": len(members), "rows": [(s["id"], s["state"]) for s in sboxes]},
+            f"{run_id}.json",
+        )
+    api.client.http.close()
+    return j.done({"folder": str(ev.folder)})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["provision", "run", "negatives"])
+    parser.add_argument("action", choices=["provision", "run", "negatives", "sandboxes"])
+    parser.add_argument("--run-ids", nargs="*", default=[], help="sandboxes: the runs to read")
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--seed-refs", type=Path, required=True)
     parser.add_argument("--arm")
@@ -986,6 +1052,8 @@ def main():
         result = provision(args, seed)
     elif args.action == "negatives":
         result = negatives(args, seed)
+    elif args.action == "sandboxes":
+        result = sandboxes(args, seed)
     else:
         result = run_arm(args, seed, args.arm)
     print(

@@ -306,6 +306,10 @@ def research_manifest(seed):
     if research.get("hooks"):
         settings["hooks"] = research["hooks"]
     profile = {"ref": f"agent_profile:{PREFIX}-research@1", "body": {"settings": settings}}
+    if research.get("agent"):
+        # The seed's own agent profile (Builder C): every Tavily skill, Firecrawl's core skills,
+        # agent-browser, the report skill, both MCP servers and the report hook on its model.
+        profile = {"ref": research["agent"], "body": None}
     stage = {
         "key": "research",
         "kind": "agent",
