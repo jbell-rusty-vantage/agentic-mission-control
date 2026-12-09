@@ -1,0 +1,2 @@
+ref: "model:ac10@1"
+body: {"kind":"scripted","scripts":{"lookup":{"replies":[{"tool_calls":[{"name":"mcp__keyed__lookup","args":{"query":"keys"}}],"usage":{"input_tokens":10,"output_tokens":10}},{"tool_calls":[{"name":"submit_output","args":{"output":"report","value":"Keyed lookup done.","stated":{}}}],"usage":{"input_tokens":10,"output_tokens":10}}],"when_exhausted":"stop"}}}

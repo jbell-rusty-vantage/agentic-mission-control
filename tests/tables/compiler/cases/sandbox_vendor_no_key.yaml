@@ -1,0 +1,34 @@
+# 10, 18.4: a `vendor` model item put before MCB-28, with no `key`, is refused at compile by name:
+# SECRET_NOT_GRANTABLE, no_key (R-10-83). Catches the clause on a model's key removed.
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:keyless@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+seed_files:
+  model/keyless@1.yaml: |
+    ref: model:keyless@1
+    body:
+      kind: vendor
+      vendor: openai
+      model: gpt-5.4-nano-2026-03-17
+      max_input_tokens: 32000
+      features: {tool_calling: native, structured_output: native, image_inputs: absent, reasoning_output: native}
+expect:
+  outcome: refused
+  refusals:
+  - code: SECRET_NOT_GRANTABLE
+    reason: no_key
+    where: /workflow/stages/research/model

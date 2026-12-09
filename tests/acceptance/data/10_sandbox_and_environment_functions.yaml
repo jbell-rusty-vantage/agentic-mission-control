@@ -1,0 +1,55 @@
+# 10, 18.5: the database cases of section 8, by group, walked by tests/acceptance/sandbox_contract_walk.py
+# through 01's wrappers on the login each function names, with the tenant's scope. Each case names what
+# it expects: a reply's fields, or a SQLSTATE with its message and detail. The walk computes no expected
+# value; it reads these.
+secret:
+  put_new: {hosts: [keyed.fixture.test, localhost], expect: {created: true}}
+  replace_archived: {expect: {created: false, state_after: active}}
+  invalid:
+    - {field: p_name, value: "Bad-Name", state: MCA01, message: SECRET_INVALID, reason: name}
+    - {field: p_name, value: null, state: MCA01, message: SECRET_INVALID, reason: name}
+    - {field: p_sealed, value: short, state: MCA01, message: SECRET_INVALID, reason: value}
+    - {field: p_key_id, value: "", state: MCA01, message: SECRET_INVALID, reason: value}
+    - {field: p_hosts, value: [], state: MCA01, message: SECRET_INVALID, reason: hosts}
+    - {field: p_hosts, value: ["not a host"], state: MCA01, message: SECRET_INVALID, reason: hosts}
+    - {field: p_hosts, value: ["*"], state: MCA01, message: SECRET_INVALID, reason: hosts}
+    - {field: p_request_id, value: null, state: MCA99, message: act}
+  too_many: {limit: 500, state: MCA01, message: SECRET_INVALID, reason: too_many}
+  archive: {repeat_audit_rows: 1, unknown: {state: MCA02, message: SECRET_NOT_FOUND}}
+  read: {too_many_names: 65, state: MCA01, message: SECRET_INVALID, reason: name}
+ceiling:
+  every: ["*"]
+  patterns: 256
+  invalid:
+    - {hosts: ["*", "a.example.com"], state: MCA03, message: HOST_CEILING_INVALID, reason: pattern}
+    - {count: 257, state: MCA03, message: HOST_CEILING_INVALID, reason: too_many}
+  repeat_audit_rows: 1
+sandbox:
+  recipe_hash: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  other_recipe: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+  claim: {state: starting, created: true, repeat_created: false}
+  refused:
+    - {case: other_recipe, state: MCA99, message: recipe}
+    - {case: no_attempt, state: MCA99, message: attempt}
+    - {case: locked_with_hosts, state: MCA99, message: sandbox}
+  moves:
+    - {to: running, address: "10.211.0.5", state: running}
+    - {to: running, address: "10.211.0.5", state: running}
+    - {to: stopped, address: null, state: stopped}
+    - {to: released, address: null, state: released}
+  refused_moves:
+    - {to: running, state: MCA99, message: state}
+    - {to: starting, state: MCA99, message: sandbox}
+exit:
+  address: "10.211.0.9"
+  events_limit: 500
+  refused:
+    - {case: too_many, state: MCA99, message: events}
+    - {case: unknown_sandbox, state: MCA99, message: events}
+reads:
+  list_page: 1
+  orphan_minutes: 10
+tenant:
+  state: MCA99
+  message: tenant
+  functions: [put_secret, archive_secret, read_secrets, set_host_ceiling, claim_sandbox, set_sandbox_state, append_exit_events]

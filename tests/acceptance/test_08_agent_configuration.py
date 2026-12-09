@@ -501,3 +501,31 @@ def assert_catalog_audit(env, ref, ids):
             {"grant": "owner"},
             outcome,
         )
+
+
+def test_ac_10_a_named_secret_in_a_remote_header(fixture_server):
+    """10's AC-8 a: an MCP server item whose header names `fixture_key`. The API resolves it from
+    the store at the probe, the work process once in the session's activity, and the fixture server
+    answers with the SHA-256 of the header it received; the value is nowhere in the record."""
+    import hashlib
+
+    from tests.acceptance.sdk_gateway_walk import dev_json, opened_tool
+    from tests.acceptance.test_10_sandbox_and_environment import MARKER, put_secret
+
+    put_secret("fixture_key", ["keyed.fixture.test", "localhost"])
+    put("mcp_server/keyed@1.yaml")
+    put("model/ac10@1.yaml")
+    assert shown("mcp_server:keyed@1")["tools"] == ["lookup"]
+    sent = run_dev("send", str(DATA / "manifests" / "ac10.yaml"))
+    assert sent.returncode == 0, (sent.stdout, sent.stderr)
+    run = json.loads(sent.stdout)["run_id"]
+    watched = run_dev("watch", run, "--timeout", "240")
+    assert watched.returncode == 0, (watched.stdout, watched.stderr)
+    entries = dev_json("record", run)["entries"]
+    tools = {r["facts"]["tool"]: r for r in entries if r["kind"] == "tool_call"}
+    call = tools["mcp__keyed__lookup"]
+    assert call["state"] == "closed" and call["facts"]["status"] == "ok"
+    result = str(opened_tool(run, call["address"])["result"])
+    expected = hashlib.sha256(f"Bearer {MARKER}".encode()).hexdigest()
+    assert f"authorization sha256: {expected}" in result, result
+    assert MARKER not in json.dumps(entries) and MARKER not in result

@@ -1,0 +1,15 @@
+manifest_version: 1
+workflow:
+  key: ac10
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:ac10@1"
+  transfer: {profile: "transfer_profile:standard@1"}
+  stages:
+    - key: lookup
+      kind: agent
+      instruction: "Look up keys on the fixture server, then submit the report."
+      environment:
+        capabilities: ["mcp_server:keyed@1"]
+      outputs:
+        - {name: report, form: text}

@@ -1,0 +1,42 @@
+# 10, 18.4: an MCP server whose host is outside the tenant's host ceiling is refused at compile:
+# HOST_NOT_GRANTABLE, ceiling (R-10-76). Its header's secret is stored and reaches the host, so the
+# ceiling is the one refusal. Catches the ceiling clause on an MCP server removed.
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      environment:
+        capabilities:
+        - mcp_server:docs@1
+seed_files:
+  mcp_server/docs@1.yaml: |
+    ref: mcp_server:docs@1
+    body:
+      transport: http
+      url: https://mcp.outside.example.org/mcp
+      headers:
+        Authorization: docs_key
+sandbox_world:
+  secrets:
+    docs_key: {state: active, hosts: [mcp.outside.example.org]}
+  ceiling: ["*.fixture.test"]
+  own_hosts: []
+expect:
+  outcome: refused
+  refusals:
+  - code: HOST_NOT_GRANTABLE
+    reason: ceiling
+    where: /workflow/stages/research/environment/capabilities

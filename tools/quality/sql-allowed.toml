@@ -157,3 +157,13 @@ specification = "12-kinds-of-stage section 9.4"
 path = "tools/fixtures/graph/rs1_application.py"
 reason = "The RS-1 application receiver keeps its deliveries, calls and lost replies in its own SQLite file, and gives the drivers their independent reads of it; none of it is Mission Control's database."
 specification = "13-transfer-and-outputs section 9.2, the RS-1 publication fixture"
+
+[[allowed]]
+path = "tests/acceptance/test_10_sandbox_and_environment.py"
+reason = "10's AC-1 reads the secret and audit rows as mc_owner to show the marker is nowhere and a repeat writes no second audit row"
+specification = "10-sandbox-and-environment section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/sandbox_contract_walk.py"
+reason = "10's database cases (18.5) read audit rows and a settled unit attempt as mc_owner, and make the 500 rows of too_many in a transaction they roll back"
+specification = "10-sandbox-and-environment section 18.5"

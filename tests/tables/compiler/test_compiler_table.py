@@ -35,7 +35,9 @@ The world:
 - `forecast`: a forecast, as data, given to `check_forecast` after a `draft` compile whose result
   has a resolved graph; its findings are added to the compile's for `outcome` and the lists, as
   the draft check (MCB-10) will add them; the lock is judged on the compile's own result;
-- `fit_stage`: for `fit`, the manifest pointer of the stage judged on every provider of the table.
+- `fit_stage`: for `fit`, the manifest pointer of the stage judged on every provider of the table;
+- `sandbox_world`: the values of 10's lookup `sandbox_rules` (`secrets`, `ceiling`, `own_hosts`), as
+  `SandboxWorld` serves them; absent, no secret, the ceiling `*` and no own host.
 
 What it expects (`expect`):
 - `outcome` (`passed`, `refused`, `open`); with it, a `draft` compile's own result holds a lock
@@ -268,6 +270,11 @@ def read_provider_table(case: Mapping[str, Any]) -> ProviderTableSlice:
     return FixtureTable(str(version), cells, routes=routes)
 
 
+# The lookup `sandbox_rules` of the case being run (10, 7.3); `run_case` sets it.
+SANDBOX_WORLD: dict[str, Any] = {}
+NO_SANDBOX_WORLD = {"secrets": {}, "ceiling": ["*"], "own_hosts": []}
+
+
 def count_reads(
     compiler: Compiler,
     document: bytes,
@@ -349,7 +356,8 @@ def _make_world(
                 else None
                 for name in known
                 for event in LIFECYCLE_EVENTS
-            }
+            },
+            "sandbox_rules": dict(SANDBOX_WORLD or NO_SANDBOX_WORLD),
         },
         read_at=WorldRead(RELEASE, read.generation, table.version),
     )
@@ -665,6 +673,8 @@ class CaseRun:
 def run_case(case: Mapping[str, Any], tmp: Path, document: bytes | None = None) -> CaseRun:
     seed = write_seed(tmp, case)
     compiler = make_compiler(case, seed)
+    SANDBOX_WORLD.clear()
+    SANDBOX_WORLD.update({**NO_SANDBOX_WORLD, **(case.get("sandbox_world") or {})})
     return replace(_run_mode(case, compiler, seed, document), registries=compiler.registries)
 
 

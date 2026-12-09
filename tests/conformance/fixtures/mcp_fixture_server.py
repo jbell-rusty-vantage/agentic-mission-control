@@ -1,11 +1,17 @@
-"""A loopback MCP fixture whose switch changes its served list between probes."""
+"""A loopback MCP fixture whose switch changes its served list between probes.
+
+`lookup` answers with the SHA-256 of the `Authorization` header it received, in hexadecimal, or
+`none`, and never with the header itself (10, 7.12, the row for 08): a walk can tell the header
+arrived without the value being returned.
+"""
 
 import argparse
 import asyncio
+import hashlib
 from pathlib import Path
 
 from mcp import Tool
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 
 
 def serve(port: int, switch: Path) -> None:
@@ -18,9 +24,11 @@ def serve(port: int, switch: Path) -> None:
     server = FixtureServer("catalog-fixture")
 
     @server.tool()
-    def lookup(query: str) -> str:
+    def lookup(query: str, ctx: Context) -> str:
         """Look up a fixture query."""
-        return f"fixture: {query}"
+        header = (ctx.headers or {}).get("authorization")
+        received = hashlib.sha256(header.encode()).hexdigest() if header else "none"
+        return f"fixture: {query}; authorization sha256: {received}"
 
     @server.tool()
     def lookup_more(query: str) -> str:

@@ -10,6 +10,18 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-28 · Keys come from the tenant's secret store
+
+Contract 1.6.55 cuts spec 10's section 8 whole. It adds the tables `secret`, `host_ceiling`, `sandbox` and `exit_event`, their eight functions and four reads, and the login `mc_exit`. The owner stores a key once with `missionctl put_secret --name openai_api_key --hosts api.openai.com`. The value goes on standard input or in `--value-file`, never on the command line. The API seals the value with AES-256-GCM under the key file `MC_SECRETS_KEY_FILE`, which `./dev up` writes once. The database holds only sealed bytes, and the audit row holds the name, the hosts and the sealed value's length and hash.
+
+No process reads a key from its environment. `bootstrap/vendor_keys.py`, `bootstrap/vendor_mcp.py` and the `.env` key injection are gone. A `vendor` or `gateway` model item must name its `key`. Each session activity resolves the model's key and every MCP header's secret from the store once. Its sinks redact those exact values. The API resolves an MCP server's header at each probe.
+
+The check `sandbox_rules` refuses a model with no key and any secret the store lacks or has archived, each by name. It also refuses a secret sent to a host outside its own hosts, an MCP host outside the ceiling, a granted host outside the ceiling or of Mission Control's own, and a secret grant outside its hosts.
+
+On builder A's disposable stack, run `fb2ba4af-b96a-5991-ad2a-0b7d2b81f878` used `gpt-5.4-nano` with the key from the store and was accepted. On the integrated head, run `7aca8e7d-6364-5b1a-a72c-cd04792fdf20` repeated it inside the default Docker sandbox. Together they spent about USD 0.002.
+
+`./dev accept 10-sandbox-and-environment` walks AC-1 (the five operations, then 18.5's database cases from `tests/acceptance/data/10_sandbox_and_environment_functions.yaml`) and AC-2 (the drafts the check refuses). 08's AC-10 walks a header naming `fixture_key`: the fixture MCP server answers with the SHA-256 of the header it received. Open: the exit's two functions wait for `mc_exit`'s password (MCB-30), and the three reviews are still owed.
+
 ## MCB-136 · A fresh Codex coordinator can select and run a research workflow
 
 Give the coordinator a research brief, the published authoring skill and a scoped Mission Control credential. It can discover admitted worker skills, individual MCP tools, harness features and workflow components, compare provider fit, then check and submit its own contract. The operator approves the sealed plan through the person-authorized API. The [operator comparison](../evidence/proofs/coordinator-catalog/comparison.html) links the actual queries, ranked candidates, opened descriptions, manifests, approved locks, tool replies and accepted reports.

@@ -1,0 +1,5 @@
+# The bytes of one row moved to another name do not open (associated data).
+value: sandbox-walk-marker-0001
+sealed: {tenant: 00000000-0000-0000-0000-000000000001, name: fixture_key}
+opened: {tenant: 00000000-0000-0000-0000-000000000001, name: other_key}
+expect: fails

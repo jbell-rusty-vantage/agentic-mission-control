@@ -30,6 +30,7 @@ from mission_control.domain.sandbox.sandbox_rules import (
     RESERVED_ENV,
     VENDOR_HOSTS,
     host_matches,
+    hosts_narrow,
     size_within,
 )
 
@@ -214,6 +215,63 @@ def _setting(stage: ResolvedStage, field: str) -> object:
     return setting.value if setting is not None else None
 
 
+def _has_grants(value: object) -> bool:
+    if isinstance(value, Mapping):
+        return "grants" in value or any(_has_grants(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_has_grants(v) for v in value)
+    return False
+
+
+def _grant_findings(
+    stage: ResolvedStage,
+    secrets: Mapping[object, object],
+    ceiling: Sequence[str],
+    own: Sequence[str],
+) -> list[DraftFinding]:
+    """7.3's clauses on a stage's granted hosts and secrets (R-10-28, R-10-39, R-10-76)."""
+    grants = _value(stage, "grants")
+    if not isinstance(grants, Mapping):
+        return []
+    out: list[DraftFinding] = []
+    address = stage.address
+    raw_hosts = grants.get("hosts")
+    hosts = [str(h) for h in raw_hosts] if isinstance(raw_hosts, (list, tuple)) else []
+    for host in hosts:
+        bare = host.removeprefix("*.")
+        if any(host_matches(p, bare) or host_matches(host, p.removeprefix("*.")) for p in own):
+            out.append(_finding("HOST_NOT_GRANTABLE", "mission_control", stage,
+                                f"`{host}` cannot be granted: `mission_control`."))  # fmt: skip
+    outside = [h for h in hosts if not hosts_narrow([h], ceiling)]
+    if outside:
+        out.append(_finding("HOST_NOT_GRANTABLE", "ceiling", stage,
+                            f"`{', '.join(outside)}` cannot be granted: `ceiling`."))  # fmt: skip
+    raw_secrets = grants.get("secrets")
+    for grant in raw_secrets if isinstance(raw_secrets, (list, tuple)) else ():
+        if not isinstance(grant, Mapping):
+            continue
+        name = str(grant.get("secret", "")).removeprefix("secret:")
+        raw = grant.get("hosts")
+        granted = [str(h) for h in raw] if isinstance(raw, (list, tuple)) else []
+        row = secrets.get(name)
+        reason = None
+        if not isinstance(row, Mapping):
+            reason = "unknown"
+        elif row.get("state") != "active":
+            reason = "archived"
+        else:
+            own_hosts = row.get("hosts")
+            listed = [str(h) for h in own_hosts] if isinstance(own_hosts, list) else []
+            if not hosts_narrow(granted, listed):
+                reason = "host_outside_secret"
+            elif not hosts_narrow(granted, hosts):
+                reason = "host_not_granted"
+        if reason:
+            what = f"`secret:{name}` cannot be granted to `{address}`: `{reason}`."
+            out.append(_finding("SECRET_NOT_GRANTABLE", reason, stage, what))
+    return out
+
+
 class SandboxRules:
     name = "sandbox_rules"
     owner = OWNER
@@ -234,7 +292,10 @@ class SandboxRules:
     def lookup_keys(self, document: Mapping[str, object], world: CompileWorld) -> Sequence[str]:
         # Read only where an item the compile read sends a secret: a vendor or gateway model, or
         # an MCP server (its URL meets the ceiling). A scripted-only draft reads nothing more.
-        for item in world.items.values():
+        catalog = world.catalog.items.values() if world.catalog is not None else ()
+        if _has_grants(document) or any(_has_grants(i.body) for i in catalog):
+            return LOOKUP_KEYS
+        for item in (*world.items.values(), *catalog):
             kind = str(item.ref).partition(":")[0]
             if kind == "mcp_server" or (
                 kind == "model" and item.body.get("kind") in ("vendor", "gateway")
@@ -248,11 +309,14 @@ class SandboxRules:
         secrets = raw_secrets if isinstance(raw_secrets, Mapping) else {}
         raw_ceiling = values.get("ceiling")
         ceiling = [str(h) for h in raw_ceiling] if isinstance(raw_ceiling, list) else [EVERY_HOST]
+        raw_own = values.get("own_hosts")
+        own = [str(h) for h in raw_own] if isinstance(raw_own, list) else []
         findings: list[DraftFinding] = []
         for stage in graph.stages.values():
             if stage.opens_session:
                 findings.extend(self.judge(stage))
                 findings.extend(self._keys(stage, world, secrets, ceiling))
+                findings.extend(_grant_findings(stage, secrets, ceiling, own))
         return findings
 
     def judge(self, stage: ResolvedStage) -> list[DraftFinding]:
@@ -391,15 +455,16 @@ class SandboxRules:
                 continue
             if not any(host_matches(p, host) for p in ceiling):
                 found.append(_key_finding(
-                    "HOST_NOT_GRANTABLE", "ceiling", join(stage.where, "capabilities"),
+                    "HOST_NOT_GRANTABLE", "ceiling",
+                    join(stage.where, "environment", "capabilities"),
                     f"`{host}` cannot be granted: `ceiling` (the MCP server `{ref}`).",
                 ))  # fmt: skip
             headers = server.body.get("headers")
             for name in headers.values() if isinstance(headers, Mapping) else ():
-                sends.append((str(name), host, str(ref), "capabilities"))
+                sends.append((str(name), host, str(ref), "environment/capabilities"))
         for name, host, ref, field in sends:
             row = secrets.get(name)
-            where = join(stage.where, field)
+            where = join(stage.where, *field.split("/"))
             reason = None
             if not isinstance(row, Mapping):
                 reason = "unknown"
