@@ -257,9 +257,12 @@ class SessionActivities:
             if not isinstance(cfg, HistoricalStageConfiguration) and cfg.mcp_servers:
                 if self.probe is None:
                     raise ProviderRefused("CONFIGURATION_CHANGED", "probe")
-                await check_session_definitions(
-                    cfg.mcp_servers, TenantId(state.unit.tenant), self.probe
-                )
+                # The probe sends each server's header with the values this activity resolved
+                # (10, 7.5 rule 3); the work process's client holds no resolver of its own.
+                keys = await self.keys(state, cfg)
+                with_keys = getattr(self.probe, "with_keys", None)
+                probe = with_keys(keys) if with_keys is not None else self.probe
+                await check_session_definitions(cfg.mcp_servers, TenantId(state.unit.tenant), probe)
             sealed = getattr(cfg, "sandbox", None)
             if sealed is not None:
                 if self.sandboxes is None:
