@@ -1,0 +1,78 @@
+{
+  "case_set": "tests/conformance/sandbox/exit/exit_cases.py",
+  "sandbox_provider": "docker",
+  "exit": "mitmproxy 12.3.1",
+  "outcome": "passed",
+  "cases": [
+    {
+      "row": "1 whose connection",
+      "outcome": "passed",
+      "observed": {
+        "status": 403,
+        "body": "no_sandbox",
+        "event": null
+      }
+    },
+    {
+      "row": "2 what is asked",
+      "outcome": "passed",
+      "observed": {
+        "port": "port",
+        "plain_host_mismatch": "host_mismatch"
+      }
+    },
+    {
+      "row": "3 where it goes",
+      "outcome": "passed",
+      "observed": {
+        "status": 403,
+        "reason": "host_not_granted",
+        "resolved": [
+          "own.fixture.test",
+          "own.fixture.test",
+          "own.fixture.test",
+          "own.fixture.test"
+        ]
+      }
+    },
+    {
+      "row": "4 no key: a tunnel",
+      "outcome": "passed",
+      "observed": {
+        "body": "none"
+      }
+    },
+    {
+      "row": "5 a key",
+      "outcome": "passed",
+      "observed": {
+        "keyed": true,
+        "kept_connection_keyed": true,
+        "host_mismatch": 403,
+        "hosts_moved": "none"
+      }
+    },
+    {
+      "row": "1 the database unavailable",
+      "outcome": "passed",
+      "observed": {
+        "status": 503
+      }
+    },
+    {
+      "row": "7 what is written",
+      "outcome": "passed",
+      "observed": {
+        "events": 6
+      }
+    },
+    {
+      "row": "6 a destination that fails",
+      "outcome": "passed",
+      "observed": {
+        "status": 502
+      }
+    }
+  ],
+  "ran_at": "2026-12-09T03:09:07.566939+00:00"
+}

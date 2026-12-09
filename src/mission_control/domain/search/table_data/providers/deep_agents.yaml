@@ -151,16 +151,20 @@ cells:
   keys_outside:
     level: native
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
-    detail: "Credentials resolve in the work process and never enter a sandbox."
+    proof_state: qualified
+    at: "2026-12-08"
+    suite: "tests/conformance/deep_agents/keys_outside"
+    run: "evidence/deep_agents/keys_outside.json"
+    detail: "Credentials resolve in the work process and never enter a sandbox; a sandbox's key is added outside it, at the exit (10, 7.8)."
   network_allow_list:
-    level: absent
+    level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
+    proof_state: qualified
+    at: "2026-12-08"
     route: "sandbox"
-    detail: "The package has none; the sandbox keeps it, and 10 names its enforcement when the sandbox is built."
+    suite: "tests/conformance/deep_agents/network_allow_list"
+    run: "evidence/deep_agents/network_allow_list.json"
+    detail: "The package has none; the sandbox keeps it: a networked sandbox reaches only granted hosts, through the exit (10, 7.8)."
   spend_stop:
     level: emulated
     stability: ga

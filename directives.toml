@@ -1211,3 +1211,135 @@ enforcer = "./dev accept 08-agent-configuration"
 test = "tests/conformance/deep_agents/mcp_servers"
 state = "enforced"
 waiver = ""
+
+# 10, 16.3: the rows of build step 3 (MCB-30).
+
+[[directive]]
+id = "SD-4"
+rule = "A key or secret never enters a sandbox or a context window"
+paths = ["src/mission_control/adapters/sandbox/exit/exit_proxy.py", "src/mission_control/adapters/sandbox/docker_sandbox.py", "src/mission_control/adapters/providers/deep_agents/model_factory.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-105"
+rule = "A sandbox is addressable by id from any worker; nothing a later step needs is in a worker-local folder"
+paths = ["src/mission_control/adapters/sandbox/sandbox_provisioner.py", "src/mission_control/domain/sandbox/sandbox_rules.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-144"
+rule = "A key is substituted at the exit in headers only, unless declared otherwise, and an exchange or a signature that uses it runs on the host. Applies SD-4"
+paths = ["src/mission_control/domain/sandbox/exit_rules.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/exit_rules"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-144"
+rule = "A key is substituted at the exit in headers only, unless declared otherwise, and an exchange or a signature that uses it runs on the host. Applies SD-4"
+paths = ["src/mission_control/adapters/sandbox/exit/exit_proxy.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/conformance/sandbox/exit"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-145"
+rule = "A revoked key, host or grant stops working in running work at its next boundary"
+paths = ["src/mission_control/adapters/sandbox/exit/exit_proxy.py", "src/mission_control/application/people/secrets_module.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-169"
+rule = "A browser or desktop an agent drives never reaches Mission Control's sign-in or approval pages, and holds no person's credential"
+paths = ["src/mission_control/domain/sandbox/exit_rules.py", "src/mission_control/domain/sandbox/sandbox_checks.py"]
+enforcer_kind = "runtime"
+enforcer = "./dev check"
+test = "tests/tables/exit_rules"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-7"
+rule = "An unknown outcome is never recorded as done or as failed"
+paths = ["src/mission_control/adapters/providers/deep_agents/classify.py", "src/mission_control/adapters/providers/deep_agents/sandbox_backend.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-52"
+rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
+paths = ["src/mission_control/adapters/sandbox/docker_sandbox.py", "src/mission_control/adapters/sandbox/langsmith_sandbox.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/conformance/sandbox/docker_cells.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-64"
+rule = "Every run records the hash of every harness component it ran with, down to instruction sections, tool descriptions, hooks and profiles"
+paths = ["src/mission_control/adapters/providers/deep_agents/materializer.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-104"
+rule = "A unit never outlives its run, and a called run never outlives its caller: each checks at every boundary and stops when the run above it is not active"
+paths = ["src/mission_control/adapters/sandbox/sandbox_provisioner.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-122"
+rule = "A local Mission Control and a deployed one are the same system: the same processes with the same roles, each fully functional. They differ in size and in where a service is hosted"
+paths = ["deployments/local/compose.yaml", "deployments/exit/Dockerfile", "tools/dev/stack.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-125"
+rule = "No file's bytes pass through a context window on their way to or from Knowledge Services, and no credential enters a sandbox to move them"
+paths = ["src/mission_control/adapters/sandbox/docker_sandbox.py", "src/mission_control/adapters/sandbox/langsmith_sandbox.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/conformance/sandbox/docker_cells.py"
+state = "enforced"
+waiver = ""
+
+[[directive]]
+id = "SD-164"
+rule = "A zero-cost run uses the same processes as a deployment. Only models and provider APIs are replaced, by a declared component the record names, and an installation marked for production refuses it. Extends SD-122"
+paths = ["src/mission_control/adapters/sandbox/exit/exit_proxy.py"]
+enforcer_kind = "test"
+enforcer = "./dev accept 10-sandbox-and-environment"
+test = "tests/acceptance/test_10_sandbox_and_environment.py"
+state = "enforced"
+waiver = ""

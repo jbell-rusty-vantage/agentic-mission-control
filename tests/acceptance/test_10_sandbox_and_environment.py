@@ -2,7 +2,8 @@
 
 AC-1 walks the five operations through `missionctl` (the value on standard input, never an argument)
 and then section 8's database cases (18.5, file 3). AC-2 walks the drafts the check refuses. The
-other criteria are MCB-29's and MCB-30's; each is `not_built` until `built.toml` lists it.
+other criteria are MCB-29's and MCB-30's; each is `not_built` until `built.toml` lists it. The
+exit's walks, AC-3, AC-5, AC-6, AC-7, AC-9 and AC-11 b, are in `exit_walks.py`.
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ import subprocess
 from pathlib import Path
 from uuid import UUID, uuid4
 
+import pytest
 import yaml
+from tests.acceptance import exit_walks
 from tests.acceptance.launch_sql_parity import _owner
 from tests.acceptance.sandbox_contract_walk import run_sandbox_contract_walk
 from tests.acceptance.test_01_architecture import ROOT, console_script, read_env, run_dev
@@ -219,3 +222,40 @@ def test_ac_2_drafts_the_check_refuses() -> None:
     finally:
         restart()
     assert secretctl("show_host_ceiling")["hosts"] == ["*"]
+
+
+# ------------------------------------------------------------------- the exit's walks (MCB-30)
+
+
+@pytest.fixture(scope="module")
+def exit_fixture():
+    """File 4, before the first criterion of issue 3 (18.3): the server, the exit and the work
+    process restarted with the fixture settings, and all of it undone after the file."""
+    with exit_walks.fixture_server() as fixture:
+        yield fixture
+
+
+def test_ac_3_the_proof_of_the_step(exit_fixture) -> None:
+    exit_walks.ac_3(exit_fixture)
+
+
+def test_ac_5_a_prepared_snapshot_reused(exit_fixture) -> None:
+    exit_walks.ac_5()
+
+
+def test_ac_6_a_worker_lost(exit_fixture) -> None:
+    exit_walks.ac_6(exit_fixture)
+
+
+def test_ac_7_an_archived_key_at_the_exit(exit_fixture) -> None:
+    exit_walks.ac_7(exit_fixture)
+
+
+def test_ac_9_two_tenants_at_once(exit_fixture) -> None:
+    exit_walks.ac_9(exit_fixture)
+
+
+def test_ac_11_b_langsmith_refused_while_documented() -> None:
+    # Reported `not_built` (built.toml does not list AC-11) while LangSmith's network cells are
+    # `documented`; the walk fails if the check lets the stage through.
+    assert exit_walks.ac_11_b() in ("not_built", "passed")

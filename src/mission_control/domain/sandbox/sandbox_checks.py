@@ -16,12 +16,15 @@ from mission_control.domain.agents.agent_fragments import world_item
 from mission_control.domain.engine.compiler.compile_types import (
     CodeEntry,
     CompileWorld,
+    ProviderCells,
     ResolvedGraph,
     ResolvedStage,
 )
+from mission_control.domain.engine.compiler.contracts.contract_resolver import read_cell
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
-from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
+from mission_control.domain.engine.compiler.stage_cells import judge_cell
 from mission_control.domain.sandbox.sandbox_configuration import installation_provider, stage_recipe
 from mission_control.domain.sandbox.sandbox_provider_table import judge_ability, sandbox_providers
 from mission_control.domain.sandbox.sandbox_rules import (
@@ -506,3 +509,56 @@ class SandboxRules:
                     f"(`{ref}` sends it to `{host}`).",
                 ))  # fmt: skip
         return found
+
+
+_CELL_CODES = ("GUARANTEE_ABSENT", "CELL_NOT_QUALIFIED", "CELL_NOT_STABLE", "EXPERIENCE_MISSING")
+
+
+class KeysPerProvider:
+    """10, 7.3 check 2, phase `cells`: a stage's needs on its model provider's cells. Its clauses
+    are registered as their cells are `qualified` (the build order): `network_allow_list` and
+    `keys_outside` by MCB-30. The clause on `sandbox_isolation` waits for its cell (MCB-29)."""
+
+    name = "keys_per_provider"
+    owner = OWNER
+    phase: ClassVar[Literal["cells"]] = "cells"
+    codes = _CELL_CODES
+
+    def lookup_keys(self, document: Mapping[str, object], world: CompileWorld) -> Sequence[str]:
+        return ()
+
+    def run(
+        self, stage: ResolvedStage, cells: ProviderCells, where: JsonPointer, world: CompileWorld
+    ) -> Sequence[DraftFinding]:
+        if not stage.opens_session:
+            return ()
+        needs: dict[str, str] = {}
+        grants = _value(stage, "grants")
+        secrets = grants.get("secrets") if isinstance(grants, Mapping) else None
+        if secrets or _names_a_key(stage, world):
+            needs["keys_outside"] = "keep keys outside the agent"
+        if str(_value(stage, "network") or "locked") == "networked":
+            needs["network_allow_list"] = "reach only granted hosts"
+        findings = []
+        for key, need in needs.items():
+            found = judge_cell(
+                read_cell(cells, key), where, stage.address, cells.provider, need, stage.where
+            )
+            if found:
+                findings.append(found)
+        return findings
+
+
+def _names_a_key(stage: ResolvedStage, world: CompileWorld) -> bool:
+    """The stage's model names a `key`, or an MCP server of its capabilities names a header."""
+    refs = [_value(stage, "model")]
+    capabilities = _value(stage, "capabilities")
+    if isinstance(capabilities, (list, tuple)):
+        refs += list(capabilities)
+    for ref in refs:
+        if not isinstance(ref, str):
+            continue
+        item = world_item(world, Ref(ref))
+        if item is not None and (item.body.get("key") or item.body.get("headers")):
+            return True
+    return False

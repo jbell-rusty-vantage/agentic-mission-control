@@ -10,6 +10,16 @@ What a later session must know when an issue closes: which issue closed, which i
 John (specification 02, A9 step 8; R-02-54). The working notes stay in the ledger, `.ledger/<side>/build/`;
 this page is what lasts. Start a session at [BUILD](BUILD.md).
 
+## MCB-30 · The exit and LangSmith's sandbox
+
+The stack runs a fifth process, the exit (`bootstrap/exit_process.py`, image `deployments/exit/Dockerfile`, compose service `exit`, container `mc-exit`, login `mc_exit`). It is mitmproxy 12.3.1 used as a library (`adapters/sandbox/exit/`) and judges every connection from a sandbox by `domain/sandbox/exit_rules.py`: a host not granted, Mission Control's own (`MC_OWN_HOSTS`), outside the ceiling or at a private address is refused 403 with the word as reason and body. A granted key is added only in a header, over TLS, to the grant's and the secret's current hosts; TLS ends only for a keyed host, under an authority `./dev up` writes (`.generated/exit-authority.pem`). Values and hosts are held at most `MC_EXIT_CACHE_SECONDS`. Every decision is an `exit_event` row written through `append_exit_events`. `./dev restart exit --set K=V` restarts it with settings for that start only and rejoins `mc-fixture` and every `mc-net-*`.
+
+A `networked` Docker sandbox gets an `--internal` /29 of its own cut from `MC_SANDBOX_SUBNETS`, the exit joined to it as `mc-exit`, the proxy variables and the bundle with the exit's authority; release disconnects and removes the network. The LangSmith adapter (`adapters/sandbox/langsmith_sandbox.py`) sits at B's port with its key from the store; its cells stay `documented` because the BellLabs organisation has no plan (every call 403 "no plan found"), so a stage on `langsmith` is refused `SANDBOX_ABILITY_NOT_QUALIFIED`.
+
+Proven through the API on a disposable stack: run `1ae09c41-2e7d-5415-a96e-4eef7a2ff876` (Tavily 200 with its key added outside, `example.com` refused `host_not_granted`, the marker nowhere, row released, engine clean). That run and the exit's case set (`tests/conformance/sandbox/exit/exit_cases.py`, all eight rows of 7.8 passed) qualify docker's and 06's `network_allow_list` and `keys_outside`; `keys_per_provider` now holds those two clauses. Spend: USD 0.00.
+
+Written, waiting for a stack slot: `./dev accept 10-sandbox-and-environment` walks AC-3, AC-5, AC-6, AC-7 and AC-9 (`tests/acceptance/exit_walks.py`, fixture server `tests/conformance/fixtures/exit_fixture_server.py` on `mc-fixture`); AC-11 b reports `not_built` while LangSmith is `documented`. Open: AC-10 b and AC-11 a need a LangSmith plan; the `sandbox_isolation` clause waits for its cell.
+
 ## MCB-28 · Keys come from the tenant's secret store
 
 Contract 1.6.55 cuts spec 10's section 8 whole. It adds the tables `secret`, `host_ceiling`, `sandbox` and `exit_event`, their eight functions and four reads, and the login `mc_exit`. The owner stores a key once with `missionctl put_secret --name openai_api_key --hosts api.openai.com`. The value goes on standard input or in `--value-file`, never on the command line. The API seals the value with AES-256-GCM under the key file `MC_SECRETS_KEY_FILE`, which `./dev up` writes once. The database holds only sealed bytes, and the audit row holds the name, the hosts and the sealed value's length and hash.

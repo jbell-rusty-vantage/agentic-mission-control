@@ -31,7 +31,11 @@ def release_registries(
     )
     from mission_control.domain.launch.launch_codes import LAUNCH_CODES
     from mission_control.domain.record.record_codes import RECORD_CODES
-    from mission_control.domain.sandbox.sandbox_checks import SANDBOX_CODES, SandboxRules
+    from mission_control.domain.sandbox.sandbox_checks import (
+        SANDBOX_CODES,
+        KeysPerProvider,
+        SandboxRules,
+    )
     from mission_control.domain.sandbox.sandbox_fragments import SANDBOX_FRAGMENT
     from mission_control.domain.search.provider_checks import (
         PROVIDER_CODES,
@@ -93,6 +97,7 @@ def release_registries(
         HooksPerProvider(),
         TransferContracts(),
         SandboxRules(),
+        KeysPerProvider(),
     ):
         result.register_check(check)
     result.register_check(SESSION_CELLS)

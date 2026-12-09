@@ -1,0 +1,21 @@
+{
+  "case_set": "tests/conformance/deep_agents/network_allow_list",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "network_allow_list",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "networked_run",
+      "source": "AC-3 through the API: cp1_proof.py run --arm docker-networked (D6)",
+      "run": "1ae09c41-2e7d-5415-a96e-4eef7a2ff876",
+      "outcome": "passed"
+    },
+    {
+      "name": "exit_case_set",
+      "source": "tests/conformance/sandbox/exit/exit_cases.py",
+      "outcome": "passed"
+    }
+  ],
+  "ran_at": "2026-12-09T03:05:20.389164+00:00"
+}
