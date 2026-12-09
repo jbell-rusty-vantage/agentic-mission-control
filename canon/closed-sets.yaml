@@ -13400,3 +13400,18 @@ entries:
   - ../../specs/mc/04-launch.md#s3-adds 04 3.2
   decided_by: null
   ruled_by: []
+- name: search families
+  members:
+  - component
+  - tool
+  - capability
+  - workflow
+  - example
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: 'Families: component, tool, capability, workflow, example.'
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  decided_by:
+  - FV-D265
+  ruled_by:
+  - FV-D265

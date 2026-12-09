@@ -45870,3 +45870,423 @@ entries:
   note: Retention; no field name is given.
   stated_in:
   - ANSWERS.md#decisions FV-D144
+- object: catalog search doc
+  name: tenant_id
+  type: uuid
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The tenant the row belongs to.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: doc_ref
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: 'The searchable thing''s ref: the item''s ref, or it with a `#<part>/<name>` suffix.'
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: item_ref
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The catalog item version the row was built from.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: hash
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The item's immutable hash the row was built from.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: definitions_hash
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The pinned tool definitions' hash the row was built from, for an MCP server.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: parent_ref
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The row it sits under; none for the item's own row.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: family
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: component, tool, capability, workflow or example.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: kind
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The catalog kind, or the part's kind (file, tool, feature, capability, stage, example).
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: title
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The searched title, weighted highest.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: summary
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: One line of what it is, weighted second.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: body
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The searched text; describe returns it in slices.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: keywords
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Extra words to match, weighted lowest.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: facets
+  type: object
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: 'Filter values: uses, provider, collection, server, enabled and others.'
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: catalog search doc
+  name: terms
+  type: tsvector
+  allowed_values: null
+  required: true
+  default: null
+  set_by: index_catalog_search
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The weighted full-text terms, generated from title, summary, body and keywords.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find request
+  name: families
+  type: list of strings
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The families to search; none for all.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find request
+  name: kinds
+  type: list of strings
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: The kinds to search; none for all.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find request
+  name: collection
+  type: string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Only rows of this collection.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find request
+  name: mcp_server
+  type: string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Only tools of this MCP server's ref.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find request
+  name: uses
+  type: string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Only rows whose item names this ref.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find request
+  name: group
+  type: string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: 'none, or item: one row for each item, with its hits; a search with no family or kind groups by item.'
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find reply
+  name: counts
+  type: list
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: How many matches of each family and kind, before paging.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: find reply
+  name: collapsed
+  type: list
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: For each collection with more than three matches, how many more were folded.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: orient reply
+  name: collections
+  type: list
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Each collection with its row count.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: orient reply
+  name: providers
+  type: list
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Each provider with its row count.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: orient reply
+  name: servers
+  type: list
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Each MCP server with its tool count.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: describe request
+  name: children_offset
+  type: integer
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: Where the page of children starts.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: describe reply
+  name: children
+  type: list
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: One page of the rows under the one described.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: describe reply
+  name: children_total
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Mission Control
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: How many rows are under the one described.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: publish_workflow request
+  name: description
+  type: string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: What the workflow does, for search.
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: publish_workflow request
+  name: examples
+  type: list
+  allowed_values: null
+  required: false
+  default: null
+  set_by: the caller
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+  words: 'At most 20 examples: a name, a description and inputs, each searchable and launchable.'
+  stated_in:
+  - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
