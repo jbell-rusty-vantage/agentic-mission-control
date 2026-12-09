@@ -1268,6 +1268,24 @@ entries:
   words: Stability | ga, beta, preview, as the provider labels it
   stated_in:
   - SEARCH-AND-NAVIGATION-PROPOSAL.md#cell
+- name: cells of a sandbox provider
+  members:
+  - build_from_recipe
+  - snapshot_restore
+  - stop_resume
+  - named_sizes
+  - network_allow_list
+  - keys_outside
+  - files_in_out
+  - locked_network
+  where: ../../specs/mc/10-sandbox-and-environment.md#s7-table
+  words: The seven abilities of FV-D43 and `locked_network`, each a cell of a sandbox provider's data file.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s7-table
+  decided_by:
+  - FV-D263
+  ruled_by:
+  - FV-D263
 - name: the chain
   members:
   - name: Evidence
@@ -9132,6 +9150,23 @@ entries:
   - ../../specs/mc/05-engine.md#s3-adds 05 3.2
   decided_by: null
   ruled_by: []
+- name: 'refusal codes: Sandbox and environment'
+  members:
+  - SANDBOX_INVALID
+  - SANDBOX_PROVIDER_UNKNOWN
+  - SANDBOX_PROVIDER_ABSENT
+  - SANDBOX_ABILITY_ABSENT
+  - SANDBOX_ABILITY_NOT_QUALIFIED
+  - SANDBOX_UNAVAILABLE
+  - SNAPSHOT_TOO_LARGE
+  where: ../../specs/mc/10-sandbox-and-environment.md#s7-codes
+  words: 10 registers the codes of its sandbox check and of a session's sandbox.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s7-codes
+  decided_by:
+  - FV-D263
+  ruled_by:
+  - FV-D263
 - name: 'refusal codes: scoped coordinator discovery'
   members:
   - CATALOG_STAMP_CHANGED
