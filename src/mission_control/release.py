@@ -7,5 +7,5 @@ It is not a setting. A release serves a contract version `v` with
 
 RELEASE = "dev"
 # The public command and fork operations require the versioned task and accounting contracts.
-CONTRACT_MIN = (1, 6, 52)
-CONTRACT_BELOW = (2, 0, 0)
+CONTRACT_MIN = (2, 0, 0)
+CONTRACT_BELOW = (3, 0, 0)

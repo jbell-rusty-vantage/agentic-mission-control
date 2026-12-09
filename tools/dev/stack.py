@@ -1,6 +1,7 @@
 """The local stack: `./dev up`, `./dev down`, `./dev restart` (02, 7.4; 07, 7.7 and 9.10).
 
-    ./dev up [--fresh] [--seed DIR]  the stack from deployments/local/compose.yaml, the installer,
+    ./dev up [--fresh] [--seed DIR] [--database stack|PLANE [--yes-remote]]
+                                     the stack from deployments/local/compose.yaml, the installer,
                                      then the four processes; `--seed` starts api and work on a
                                      seed folder (MC_SEED_DIR), such as a fixture's scripted model
     ./dev down                       stop the processes and the services; the volumes stay
@@ -756,7 +757,101 @@ def give_back_claim(text: str | None = None) -> None:
 # ------------------------------------------------------------------------------ verbs
 
 
-def up(fresh: bool, seed: Path | None = None) -> int:
+# ----------------------------------------------------------------------- the database target
+# Which PostgreSQL the four processes and the installer use (owner, 2026-12-09): the stack's own
+# (`stack`, the default: compose's `postgres`, database `mission_control`), or a plane registered in
+# tools/dev/planes.toml: a local stack on its port (such as `aieng-local`, the canonical AI Engineer
+# database) or a remote one (such as `aieng-db`, only with --yes-remote). A plane is chosen once
+# with `./dev up --database NAME` and kept in local.env (DEV_DATABASE_TARGET) until changed. On a
+# plane the schema is the AI Engineer release's: this stack never installs or upgrades it there and
+# refuses a plane whose Mission Control schema is not the version this release serves.
+
+STACK_DATABASE = "stack"
+DATABASE_TARGET = "DEV_DATABASE_TARGET"
+STACK_ADMIN = "DEV_STACK_DATABASE_URL_ADMIN"
+
+
+def read_target_admin(name: str, yes_remote: bool) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A registered plane and its admin connection, after the registry's own refusals."""
+    sys.path.insert(0, str(ROOT / "tools" / "dev"))
+    import planes
+
+    registry = planes.load()
+    try:
+        plane = registry.plane(name)
+        if plane.get("kind") != "postgres" or plane.get("posture") in ("retired", "protected"):
+            raise StackError(
+                f"--database {name}: a {plane.get('posture')} {plane.get('kind')} plane; "
+                "the processes write, so name a disposable or protected-local postgres plane"
+            )
+        if plane.get("location") == "remote" and not yes_remote:
+            raise StackError(f"--database {name} is remote: add --yes-remote, with the owner's go")
+        credential = planes.resolve(registry, name, "admin")
+        planes.guard_identity(name, plane, credential)
+    except planes.PlaneError as error:
+        raise StackError(f"--database {name}: {error.message} ({error.fix})") from None
+    return plane, credential.connect
+
+
+def build_login_url(login: str, password: str, connect: dict[str, Any], host: str) -> str:
+    query = f"?sslmode={connect['sslmode']}" if connect.get("sslmode") else ""
+    secret = quote(password, safe="")
+    return f"postgresql://{login}:{secret}@{host}:{connect['port']}/{connect['dbname']}{query}"
+
+
+def point_at_database(local_env: Path, env: dict[str, str], name: str, yes_remote: bool) -> str:
+    """Rewrite local.env's database settings for the target named, keeping every password; for a
+    plane, check that it holds the Mission Control schema this release serves. The target."""
+    lines = local_env.read_text(encoding="utf-8").splitlines()
+    values = dict(env)
+    if STACK_ADMIN not in values:
+        values[STACK_ADMIN] = values["MC_DATABASE_URL_ADMIN"]
+    if name == STACK_DATABASE:
+        stack = urlsplit(values[STACK_ADMIN])
+        connect = {"port": stack.port, "dbname": "mission_control"}
+        host, admin = "127.0.0.1", values[STACK_ADMIN]
+    else:
+        plane, connect = read_target_admin(name, yes_remote)
+        host = str(connect["host"])
+        admin = build_login_url(str(connect["user"]), str(connect["password"]), connect, host)
+        with psycopg.connect(admin, connect_timeout=10) as connection:
+            held = read_held_version(connection)
+        from mission_control.bootstrap.install import choose_version
+
+        served = choose_version()
+        if held != served:
+            fix = (
+                "install it with aiengineer/agent-engineer-db-contract's install-ai-engineer.mjs"
+                if held is None
+                else "bring the plane to the AI Engineer release that pins it, or this tree to it"
+            )
+            raise StackError(
+                f"--database {name} holds Mission Control schema {held}; this release serves "
+                f"{served}: {fix}"
+            )
+        say(f"database: plane {name} ({plane.get('location')}), Mission Control schema {held}")
+    for login in LOGINS:
+        setting = name_login_setting(login)
+        if setting in values:
+            password = unquote(urlsplit(values[setting]).password or "")
+            values[setting] = build_login_url(login, password, connect, host)
+    values["MC_DATABASE_URL_ADMIN"] = admin
+    values[DATABASE_TARGET] = name
+    written = {key for key in values if key not in env}
+    out = []
+    for line in lines:
+        key = line.partition("=")[0]
+        out.append(f"{key}={values[key]}" if key in values and "=" in line else line)
+    out.extend(f"{key}={values[key]}" for key in sorted(written))
+    write_private(local_env, "\n".join(out) + "\n")
+    env.clear()
+    env.update(values)
+    return name
+
+
+def up(
+    fresh: bool, seed: Path | None = None, database: str | None = None, yes_remote: bool = False
+) -> int:
     tree = find_tree()
     folder = find_generated_folder(ROOT)
     if tree != ROOT:
@@ -823,12 +918,19 @@ def up(fresh: bool, seed: Path | None = None) -> int:
             env,
             {exit_url: f"postgresql://mc_exit:{secret}@127.0.0.1:{pg}/mission_control"},
         )
-    compose("up", "--detach", "--wait", "postgres", "temporal-store", "object-storage")
-    wait_for("postgres", is_postgres_answering)
+    target = point_at_database(
+        local_env, env, database or env.get(DATABASE_TARGET, STACK_DATABASE), yes_remote
+    )
+    own = target == STACK_DATABASE
+    compose("up", "--detach", "--wait", *(["postgres"] if own else []), "temporal-store",
+            "object-storage")  # fmt: skip
+    if own:
+        wait_for("postgres", is_postgres_answering)
     apply_temporal_schema()
     compose("up", "--detach", "temporal")
     make_temporal_ready(env)
-    make_admin(env)
+    if own:
+        make_admin(env)
     wait_for("object-storage", lambda: head_bucket(env))
     version = run_installer(env)
     add_missing_settings(
@@ -848,7 +950,8 @@ def up(fresh: bool, seed: Path | None = None) -> int:
             started.append(process)
     if not started:
         say("the four processes are MCB-3's and are not built yet: none started")
-    print(json.dumps({"stack": "up", "fresh": fresh, "first_run": first, "schema_version": version,
+    print(json.dumps({"stack": "up", "fresh": fresh, "first_run": first, "database": target,
+                      "schema_version": version,
                       "processes": started, "seed": None if seed is None else str(seed)},
                      indent=2))  # fmt: skip
     return 0
@@ -921,7 +1024,15 @@ def write_exit_files(folder: Path, env: dict[str, str], overrides: dict[str, str
     (folder / EXIT_FIXTURE).mkdir(exist_ok=True)
     url = urlsplit(env[name_login_setting("mc_exit")])
     password = quote(unquote(url.password or ""), safe="")
-    inside = f"postgresql://mc_exit:{password}@postgres:5432/mission_control"
+    if env.get(DATABASE_TARGET, STACK_DATABASE) == STACK_DATABASE:
+        inside = f"postgresql://mc_exit:{password}@postgres:5432/mission_control"
+    else:
+        # A plane: the host's loopback is host.docker.internal from inside the exit's container.
+        host = (
+            "host.docker.internal" if url.hostname in ("127.0.0.1", "localhost") else url.hostname
+        )
+        query = f"?{url.query}" if url.query else ""
+        inside = f"postgresql://mc_exit:{password}@{host}:{url.port}{url.path}{query}"
     settings = {
         "MC_INSTALLATION": env["MC_INSTALLATION"],
         "MC_DATABASE_URL_EXIT": inside,
@@ -1101,6 +1212,16 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     p_up.add_argument("--fresh", action="store_true", help="remove the volumes and the files first")
     p_up.add_argument(
+        "--database",
+        metavar="TARGET",
+        help="the PostgreSQL to use, kept in local.env until changed: `stack` (this stack's own,"
+        " the default) or a postgres plane of tools/dev/planes.toml, e.g. aieng-local (the"
+        " canonical AI Engineer database) or aieng-db (remote, with --yes-remote)",
+    )
+    p_up.add_argument(
+        "--yes-remote", action="store_true", help="allow a remote --database, with the owner's go"
+    )
+    p_up.add_argument(
         "--seed",
         type=Path,
         metavar="DIR",
@@ -1142,7 +1263,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.seed is not None and not args.seed.is_dir():
                 say(f"--seed {args.seed} is not a folder")
                 return 2
-            return up(args.fresh, None if args.seed is None else args.seed.resolve())
+            return up(
+                args.fresh,
+                None if args.seed is None else args.seed.resolve(),
+                args.database,
+                args.yes_remote,
+            )
         if args.verb == "down":
             return down()
         if args.verb == "restart":
