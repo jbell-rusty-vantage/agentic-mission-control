@@ -1,0 +1,32 @@
+manifest_version: 1
+workflow:
+  key: broken-on-purpose
+  workflow_profile: workflow_profile:human-in-the-loop@1
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+  stages:
+    - key: research
+      kind: agent
+      instrucion: Research the topic.
+      agent_profile: agent_profile:deep-research@1
+      outputs:
+        - name: report
+          form: file
+          profile: contract_profile:report@1
+        - name: claims
+          form: collection
+          schema: schema:claim@1
+    - key: summarize
+      kind: agent
+      instruction: Summarize.
+      inputs:
+        - name: report
+          from: research.summary
+      outputs:
+        - name: summary
+          form: text
+  exports:
+    - name: summary
+      from: summarize.summary

@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "cut_at": "2026-12-09T20:46:20Z",
+  "version": "2.0.1",
+  "cut_at": "2026-12-09T22:54:41Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -98,7 +98,7 @@
     },
     {
       "path": "functions/catalog_find.sql",
-      "sha256": "5d9f992a55a5af3f507a297254cf5f2fa85ef22572b28cc2fd85b1879d0363b1"
+      "sha256": "cd39cdf24d5bf486e894fdd4bea3598055a573b703190bbd2419644a19a97836"
     },
     {
       "path": "functions/catalog_item_granted.sql",
@@ -170,7 +170,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "f05823dcc90c3a631903421b4de0365ac7fc83de70b4fe21c4056ccf18ba4ad0"
+      "sha256": "73b68887bd411895cd6fe477e4ffd5be509ddc0bc015c998cf36175daca30a92"
     },
     {
       "path": "functions/copy_provider_point.sql",
@@ -1108,7 +1108,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "19fd1a4cd647d847e94d307f20986c6d8cee6233d42e2a47d141e81bc268c9c9"
+      "sha256": "2e1ea97ba16dfdbb4f9a56301e29e1b0a1e516d460d291db4d5b32b7f9ea0227"
     },
     {
       "path": "generated/wrappers/__init__.py",

@@ -5178,6 +5178,7 @@ DECLARE
   v_or tsquery;
   v_q tsquery;
   v_term text;
+  v_parts text[] := ARRAY[]::text[];
 BEGIN
   v_head := mission_control.read_catalog_items(p_tenant_id, p_principal_id, ARRAY[]::text[])->>'generation';
   IF v_limit NOT BETWEEN 1 AND 10 OR v_group NOT IN ('none', 'item')
@@ -5195,7 +5196,10 @@ BEGIN
       FROM jsonb_array_elements_text(coalesce(p_request->'terms', '[]'::jsonb)) t LOOP
     CONTINUE WHEN v_term = '';
     v_q := to_tsquery('english'::regconfig, v_term || ':*');
-    CONTINUE WHEN numnode(v_q) = 0;
+    CONTINUE WHEN numnode(v_q) = 0;  -- a stop word: neither a lexeme nor a part of a word
+    IF char_length(v_term) >= 3 THEN
+      v_parts := v_parts || lower(v_term);
+    END IF;
     v_and := CASE WHEN v_and IS NULL THEN v_q ELSE v_and && v_q END;
     v_or := CASE WHEN v_or IS NULL THEN v_q ELSE v_or || v_q END;
   END LOOP;
@@ -5221,7 +5225,10 @@ BEGIN
         WHEN coalesce(p_request->>'normal', '') <> '' AND f.facets->>'title_key' = p_request->>'normal' THEN 4
         WHEN v_and IS NOT NULL AND f.terms @@ v_and THEN 3
         WHEN v_or IS NOT NULL AND f.terms @@ v_or THEN 2
-        WHEN v_browse THEN 1 ELSE 0 END AS score,
+        WHEN v_browse THEN 1
+        WHEN cardinality(v_parts) > 0 AND EXISTS (SELECT FROM unnest(v_parts) w
+          WHERE strpos(lower(f.title || ' ' || f.summary || ' ' || f.keywords), w) > 0) THEN 1
+        ELSE 0 END AS score,
       CASE WHEN v_or IS NULL THEN 0 ELSE ts_rank_cd(f.terms, v_or, 1) END AS rank
     FROM filtered f
   ), matched AS (
@@ -5237,7 +5244,8 @@ BEGIN
     WHERE NOT v_collapse OR g.facets->>'collection' IS NULL OR g.in_collection <= 3
   ), ordered AS (
     SELECT sh.*, CASE sh.score WHEN 5 THEN 'exact ref' WHEN 4 THEN 'exact title'
-        WHEN 3 THEN 'all words' WHEN 2 THEN 'some words' ELSE 'browse' END AS basis,
+        WHEN 3 THEN 'all words' WHEN 2 THEN 'some words'
+        WHEN 1 THEN CASE WHEN v_browse THEN 'browse' ELSE 'inside a word' END END AS basis,
       row_number() OVER (ORDER BY sh.score DESC, sh.rank DESC, sh.doc_ref COLLATE "C") AS n
     FROM shown sh
   ), anchor AS (
@@ -5803,7 +5811,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '2.0.0';
+  RETURN '2.0.1';
 END
 $$;
 -- role: mc_installation

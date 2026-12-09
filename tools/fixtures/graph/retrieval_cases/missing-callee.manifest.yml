@@ -1,0 +1,52 @@
+# Composition: a call stage runs the published workflow research-review as its own run and reads
+# its export; this workflow only frames the question and summarizes the reviewed report.
+manifest_version: 1
+workflow:
+  key: delegate-call-missing
+  title: Frame a question, delegate it to research-review, summarize the result
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:claude-opus-5-5@1
+  inputs:
+    - name: topic
+      form: text
+      required: true
+      max_bytes: 2000
+  stages:
+    - key: frame
+      kind: agent
+      instruction: Turn the topic into one precise research question.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: topic
+          from: inputs.topic
+      outputs:
+        - name: question
+          form: text
+          media_type: text/plain
+          max_bytes: 4000
+    - key: delegated
+      kind: call
+      workflow: workflow:research-reveiw@1
+      inputs:
+        - name: question
+          from: frame.question
+    - key: summarize
+      kind: agent
+      instruction: Summarize the reviewed report in five bullets for a busy reader.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: report
+          from: delegated.report
+          placement: file
+      outputs:
+        - name: summary
+          form: text
+          media_type: text/markdown
+  exports:
+    - name: summary
+      form: text
+      from: summarize.summary
+      required: true
