@@ -9638,8 +9638,8 @@ entries:
   - docker
   - langsmith
   where: ../../specs/mc/10-sandbox-and-environment.md#s7-table
-  words: The keys of the sandbox providers Mission Control has built; `daytona` is the installation's default (FV-D263
-    as amended 2026-12-09) and needs the secret `daytona_api_key`.
+  words: The keys of the sandbox providers Mission Control has built; `docker` is the installation's default
+    (FV-D263, kept by the owner's ruling OR-1 of 2026-12-09); `daytona` is opt-in and needs the secret `daytona_api_key`.
   stated_in:
   - ../../specs/mc/10-sandbox-and-environment.md#s7-table
   decided_by:
