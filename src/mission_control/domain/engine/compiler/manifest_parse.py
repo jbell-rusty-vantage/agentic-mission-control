@@ -96,10 +96,33 @@ FORMS_WITH_MEDIA_TYPE = ("file", "text")
 
 
 def _invalid(
-    reason: str, where: str, what: str, why: str = SCHEMA_WHY, edit: Edit | None = None
+    reason: str,
+    where: str,
+    what: str,
+    why: str = SCHEMA_WHY,
+    edit: Edit | None = None,
+    text: str | None = None,
 ) -> DraftFinding:
-    text = _remedy_text(reason, where, edit)
+    text = text or _remedy_text(reason, where, edit)
     return DraftFinding("SCHEMA_INVALID", reason, JsonPointer(where), what, why, Remedy(text, edit))
+
+
+def _listed(values: Sequence[object], limit: int = 12) -> str:
+    shown = [f"`{v}`" for v in values[:limit]]
+    return ", ".join(shown) + (f" and {len(values) - limit} more" if len(values) > limit else "")
+
+
+def _options(schema: object, key: str) -> list[object]:
+    """The values the schema allows for `key` of an object, when it lists them (enum or const)."""
+    properties = schema.get("properties") if isinstance(schema, Mapping) else None
+    prop = properties.get(key) if isinstance(properties, Mapping) else None
+    if not isinstance(prop, Mapping):
+        return []
+    if isinstance(prop.get("enum"), list):
+        return list(prop["enum"])
+    if "const" in prop:
+        return [prop["const"]]
+    return []
 
 
 def _remedy_text(reason: str, where: str, edit: Edit | None) -> str:
@@ -163,14 +186,23 @@ def _from_error(
     if validator in ("additionalProperties", "unevaluatedProperties"):
         allowed = _allowed_keys(error, kind_keys)
         extras = [k for k in instance if k not in allowed] if isinstance(instance, dict) else []
-        return [
-            _invalid(
-                "unknown_key",
-                join(where, key),
-                f"`{key}` is not a key the manifest schema has at `{where or '/'}`.",
+        found = []
+        for key in extras:
+            near = nearest_one(key, allowed)
+            hint = (
+                f"Rename `{key}` to `{near}`, or remove it."
+                if near
+                else f"Remove `{key}`; the keys here are {_listed(sorted(allowed))}."
             )
-            for key in extras
-        ]
+            found.append(
+                _invalid(
+                    "unknown_key",
+                    join(where, key),
+                    f"`{key}` is not a key the manifest schema has at `{where or '/'}`.",
+                    text=hint,
+                )
+            )
+        return found
     if validator == "required":
         missing = [k for k in cast(list[str], error.validator_value) if k not in instance]
         found = []
@@ -179,7 +211,10 @@ def _from_error(
             if where == "" and key == "manifest_version":
                 edit = Edit("add", JsonPointer("/manifest_version"), 1)
             what = f"`{where or '/'}` has no `{key}`, which the manifest schema requires there."
-            found.append(_invalid("missing_key", where, what, edit=edit))
+            # What the key may hold, from the schema itself, so the fix needs no second lookup.
+            options = _options(error.schema, key)
+            text = f"Add `{key}`: one of {_listed(options)}." if options and edit is None else None
+            found.append(_invalid("missing_key", where, what, edit=edit, text=text))
         return found
     if validator == "type":
         expected = error.validator_value

@@ -122,6 +122,35 @@ def provider_pointer(stage: ResolvedStage) -> JsonPointer:
     return stage.where
 
 
+# Where in the manifest each layer of a stage's settings is named (SD-165: every setting records
+# the layer that set it), so a refusal about a setting points at the line an author changes.
+_LAYER_FIELD = {
+    "agent_profile": "agent_profile",
+    "harness_profile": "harness_profile",
+    "instruction_part": "agent_profile",
+}
+
+
+def setting_source(stage: ResolvedStage, name: str) -> tuple[JsonPointer, str]:
+    """The pointer that set the stage's setting `name`, and a phrase naming that layer: the
+    stage's own `environment/<name>`, the workflow's, the profile field the stage names, or the
+    workflow's `workflow_profile`. A stage in a body or fragment falls back to its own pointer."""
+    value = stage.environment.values.get(name)
+    layer = value.set_by if value is not None else "stage"
+    profile = stage.decl.kind_fields.get(_LAYER_FIELD.get(layer, ""))
+    if layer == "stage":
+        return join(stage.where, "environment", name), "the stage's own environment"
+    if layer == "workflow":
+        return JsonPointer(f"/workflow/environment/{name}"), "the workflow's environment"
+    if layer == "workflow_profile":
+        return JsonPointer("/workflow/workflow_profile"), "the workflow's workflow_profile"
+    if layer in _LAYER_FIELD:
+        named = f"`{profile}`" if isinstance(profile, str) else f"the stage's {layer}"
+        field = _LAYER_FIELD[layer]
+        return join(stage.where, field), f"{named} (the stage's `{field}`)"
+    return stage.where, f"the {layer.replace('_', ' ')} layer"
+
+
 def read_cells_at_pin(table: ProviderTableSlice, provider: Ref) -> ProviderCells | str:
     """The provider's row at its pin, or why there is none: `not_in_table` or `not_at_pin`."""
     name, version = split_ref(provider)
@@ -234,12 +263,26 @@ def judge_stage(
         found = judge_cell(
             read_cell(row, cell_name), where, stage.address, provider, need, stage_where=stage.where
         )
+        if found is not None and cell_name.startswith("approval_"):
+            found = _gate_source(found, stage, cell_name.removeprefix("approval_"))
         if found is not None:
             out.drafts.append(found)
     for check in registries.cells_checks():  # 6.
         for draft in check.run(stage, row, where, world):
             out.drafts.append(registries.accept(check, draft))
     return out
+
+
+def _gate_source(found: DraftFinding, stage: ResolvedStage, klass: str) -> DraftFinding:
+    """A gate the provider cannot keep is a setting's demand, not the provider's choice: point at
+    the layer that set `gated_tool_classes` and name the ways out."""
+    where, layer = setting_source(stage, "gated_tool_classes")
+    why = f"{found.why} `gated_tool_classes` includes `{klass}`, set by {layer}."
+    text = (
+        f"Remove `{klass}` from `gated_tool_classes` (or choose a workflow_profile without it), "
+        f"or {found.remedy.text[0].lower()}{found.remedy.text[1:]}"
+    )
+    return replace(found, where=where, why=why, remedy=Remedy(text))
 
 
 def list_cells_to_judge(stage: ResolvedStage) -> list[tuple[str, str]]:

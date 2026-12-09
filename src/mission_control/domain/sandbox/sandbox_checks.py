@@ -9,6 +9,7 @@ Control's own hosts read MCB-28's store and are MCB-28's and MCB-30's.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import ClassVar, Literal
 from urllib.parse import urlsplit
 
@@ -24,7 +25,7 @@ from mission_control.domain.engine.compiler.contracts.contract_resolver import r
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
-from mission_control.domain.engine.compiler.stage_cells import judge_cell
+from mission_control.domain.engine.compiler.stage_cells import judge_cell, setting_source
 from mission_control.domain.sandbox.sandbox_configuration import installation_provider, stage_recipe
 from mission_control.domain.sandbox.sandbox_provider_table import judge_ability, sandbox_providers
 from mission_control.domain.sandbox.sandbox_rules import (
@@ -463,7 +464,7 @@ class SandboxRules:
                 )
                 if not isinstance(key, str):
                     found.append(_key_finding(
-                        "SECRET_NOT_GRANTABLE", "no_key", join(stage.where, "model"),
+                        "SECRET_NOT_GRANTABLE", "no_key", setting_source(stage, "model")[0],
                         f"`{model_ref}` names no key: a vendor or gateway model is called "
                         f"only with a stored secret (stage `{stage.decl.key}`).",
                     ))  # fmt: skip
@@ -490,7 +491,9 @@ class SandboxRules:
                 sends.append((str(name), host, str(ref), "environment/capabilities"))
         for name, host, ref, field in sends:
             row = secrets.get(name)
-            where = join(stage.where, *field.split("/"))
+            # The line to change is where the model or capability was set, which may be a
+            # profile the stage names rather than the stage itself (SD-165).
+            where, layer = setting_source(stage, field.rsplit("/", 1)[-1])
             reason = None
             if not isinstance(row, Mapping):
                 reason = "unknown"
@@ -503,11 +506,18 @@ class SandboxRules:
                 ):
                     reason = "host_outside_secret"
             if reason:
-                found.append(_key_finding(
+                finding = _key_finding(
                     "SECRET_NOT_GRANTABLE", reason, where,
                     f"`secret:{name}` cannot be granted to `{stage.decl.key}`: `{reason}` "
-                    f"(`{ref}` sends it to `{host}`).",
-                ))  # fmt: skip
+                    f"(`{ref}`, set by {layer}, sends it to `{host}`).",
+                )  # fmt: skip
+                fix = {
+                    "unknown": f"The owner stores `{name}` for `{host}` (`./dev secrets push`, "
+                    f"or `put_secret`), or set another `{field.rsplit('/', 1)[-1]}`.",
+                    "archived": f"The owner stores `{name}` again, or set another item.",
+                    "host_outside_secret": f"The owner adds `{host}` to the hosts of `{name}`.",
+                }[reason]
+                found.append(replace(finding, remedy=Remedy(fix)))
         return found
 
 

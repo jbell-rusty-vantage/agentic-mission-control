@@ -31,4 +31,4 @@ expect:
   refusals:
   - code: SECRET_NOT_GRANTABLE
     reason: no_key
-    where: /workflow/stages/research/model
+    where: /workflow/environment/model

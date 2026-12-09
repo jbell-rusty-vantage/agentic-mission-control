@@ -429,10 +429,22 @@ class CompileResult:
 
 
 @dataclass(frozen=True)
+class SourceLocation:
+    """Where a finding's pointer lands in the manifest's text: 1-based line and column, and
+    whether that is the node itself (`exact`) or its nearest written ancestor."""
+
+    pointer: JsonPointer
+    line: int
+    column: int
+    exact: bool
+
+
+@dataclass(frozen=True)
 class ValidateResult:
     refusals: tuple[Refusal, ...]
     open_items: tuple[OpenItem, ...]
     not_checked: tuple[str, ...]
+    locations: tuple[SourceLocation, ...] = ()
 
 
 @dataclass(frozen=True)

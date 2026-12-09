@@ -195,3 +195,46 @@ def apply_edit(document: Mapping[str, object], edit: Edit) -> Mapping[str, objec
             parent[index] = value
         return result
     raise PointerError(f"{edit.pointer}: its parent holds no keys")
+
+
+def locate(
+    value: object, positions: Mapping[tuple[str | int, ...], tuple[int, int]], pointer: str
+) -> tuple[int, int, bool] | None:
+    """The 1-based line and column a finding's pointer addresses in the manifest, and whether the
+    node itself was found (`True`) or only its nearest written ancestor (`False`): a pointer may
+    name a stage, binding or output by its key or name, and may address a field a profile set,
+    which the manifest never wrote. None when not even the document's root has a position."""
+    try:
+        tokens = split(pointer)
+    except PointerError:
+        return None
+    path: list[str | int] = []
+    exact = True
+    for token in tokens:
+        if isinstance(value, Mapping) and token in value:
+            path.append(token)
+            value = value[token]
+        elif isinstance(value, list):
+            index = int(token) if token.isdigit() and int(token) < len(value) else None
+            if index is None:
+                index = next(
+                    (
+                        i
+                        for i, row in enumerate(value)
+                        if isinstance(row, Mapping) and token in (row.get("key"), row.get("name"))
+                    ),
+                    None,
+                )
+            if index is None:
+                exact = False
+                break
+            path.append(index)
+            value = value[index]
+        else:
+            exact = False
+            break
+    while path and tuple(path) not in positions:
+        path.pop()
+        exact = False
+    at = positions.get(tuple(path))
+    return None if at is None else (at[0] + 1, at[1] + 1, exact)

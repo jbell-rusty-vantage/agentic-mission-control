@@ -16,6 +16,7 @@ from mission_control.domain.engine.canonical_json import (
     hash_bytes,
     write_canonical,
 )
+from mission_control.domain.engine.compiler.authoring_requests import source_locations
 from mission_control.domain.engine.compiler.compile_types import (
     Address,
     CompileResult,
@@ -24,6 +25,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     GraphIR,
     Lock,
     ResolvedStage,
+    SourceLocation,
     WorldRead,
 )
 from mission_control.domain.engine.compiler.compile_types import PrincipalId as WorldOwner
@@ -134,6 +136,7 @@ class CheckReply:
     lock: Lock | None
     read_at: WorldRead
     workflow_id: WorkflowId
+    locations: tuple[SourceLocation, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -291,6 +294,11 @@ class DraftCheck:
             lock,
             world.read_at,
             workflow_id,
+            source_locations(
+                manifest,
+                [*(r.where for r in refusals), *(i.where for i in result.open_items)]
+                + [w.where for w in warnings],
+            ),
         )
 
 
@@ -323,28 +331,47 @@ def _short_line(fields: dict[str, JsonValue]) -> dict[str, JsonValue]:
 
 
 def bounded_reply(reply: CheckReply) -> BoundedCheckReply:
-    """Render the recorded value within 03 section 14.2's character limits."""
+    """Render the recorded value within 03 section 14.2's character limits. Each finding carries
+    the 1-based `line` of its pointer in the manifest (and `column`, and `exact: false` when only
+    an ancestor was written there), so an author edits the right line without a second read."""
+    at = {str(loc.pointer): loc for loc in reply.locations}
+
+    def placed(doc: dict[str, JsonValue], where: str) -> dict[str, JsonValue]:
+        loc = at.get(where)
+        if loc is None:
+            return doc
+        doc = {**doc, "line": loc.line, "column": loc.column}
+        return doc if loc.exact else {**doc, "exact": False}
+
     refusals: list[Document] = []
     for refusal in reply.refusals[:3]:
         detail = json.loads(write_detail(refusal))
-        refusals.append({**detail, "detail_ref": refusal.detail_ref})
+        refusals.append(placed({**detail, "detail_ref": refusal.detail_ref}, refusal.where))
     for refusal in reply.refusals[3:13]:
         refusals.append(
             _short_line(
-                {
-                    "code": refusal.code,
-                    "reason": refusal.reason,
-                    "where": refusal.where,
-                    "see": refusal.see,
-                }
+                placed(
+                    {
+                        "code": refusal.code,
+                        "reason": refusal.reason,
+                        "where": refusal.where,
+                        "see": refusal.see,
+                    },
+                    refusal.where,
+                )
             )
         )
     open_items = [
-        _short_line({"code": i.code, "where": i.where, "what": i.what})
+        _short_line(placed({"code": i.code, "where": i.where, "what": i.what}, i.where))
         for i in reply.open_items[:10]
     ]
     warnings = [
-        _short_line({"code": w.code, "reason": w.reason, "where": w.where, "remedy": w.remedy.text})
+        _short_line(
+            placed(
+                {"code": w.code, "reason": w.reason, "where": w.where, "remedy": w.remedy.text},
+                w.where,
+            )
+        )
         for w in reply.warnings[:5]
     ]
     lock = None

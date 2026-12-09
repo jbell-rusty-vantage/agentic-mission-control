@@ -301,7 +301,8 @@ CODES_OF_03: tuple[CodeEntry, ...] = (
     _warning(
         "FORECAST_UNAVAILABLE",
         (),
-        "The Window composer could not make the forecast.",
-        "Check again later; the lock is still returned.",
+        "No forecast was made: this release has no Window composer yet (NoWindowComposer), so"
+        " every check returns this warning.",
+        "Nothing to fix in the manifest; the lock is still returned and launch does not need it.",
     ),
 )

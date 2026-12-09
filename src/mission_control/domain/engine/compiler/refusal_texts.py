@@ -43,12 +43,26 @@ def write_outside_dialect(
 ) -> DraftFinding:
     """SCHEMA_OUTSIDE_DIALECT, naming every keyword outside the dialect and its pointer inside the
     schema document (5.7)."""
-    listed = ", ".join(f"`{keyword}` at `{pointer}`" for keyword, pointer in outside)
+    # `additionalProperties` is listed both when it is absent and when it is not `false`: either
+    # way the object is open, and the dialect closes every object.
+    open_objects = [p for k, p in outside if k == "additionalProperties"]
+    others = [(k, p) for k, p in outside if k != "additionalProperties"]
+    parts = [f"uses `{keyword}` at `{pointer}`" for keyword, pointer in others]
+    if open_objects:
+        at = ", ".join(f"`{p.removesuffix('/additionalProperties') or '/'}`" for p in open_objects)
+        parts.append(f"leaves the object at {at} open: its `additionalProperties` is not `false`")
+    text = "Write the schema inside the dialect of section 5.7."
+    if open_objects:
+        text = (
+            "Add `additionalProperties: false` to every object schema"
+            + (", and remove the keywords named" if others else "")
+            + "; a new version of the schema item is needed, as items are immutable."
+        )
     return DraftFinding(
         "SCHEMA_OUTSIDE_DIALECT",
         None,
         where,
-        f"The schema `{schema_ref}` uses {listed}, outside the dialect.",
+        f"The schema `{schema_ref}` {' and '.join(parts)}, outside the dialect.",
         "A keyword outside the dialect is refused by name at compile, never guessed at.",
-        Remedy("Write the schema inside the dialect of section 5.7."),
+        Remedy(text),
     )
