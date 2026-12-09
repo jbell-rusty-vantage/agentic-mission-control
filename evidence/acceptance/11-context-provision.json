@@ -1,0 +1,73 @@
+{
+  "key": "11-context-provision",
+  "commit": "37e4422e9b01b6da38b2c1b00c31f6eead755cc0",
+  "at": "2026-12-09T04:52:53Z",
+  "release": "dev",
+  "versions": {
+    "python": "3.13.18",
+    "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "temporal_server": "1.31.0",
+    "contract": "1.6.55",
+    "providers": {
+      "anthropic": "0.120.2",
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "langchain-anthropic": "1.7.13",
+      "langchain-core": "1.8.5",
+      "langchain-openai": "1.8.5",
+      "langgraph": "1.2.24"
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-1",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-2",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-3",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-4",
+      "outcome": "pass",
+      "seconds": 45.543,
+      "runs": [
+        {
+          "run": "17400db0-888c-5727-97bb-10b2f7ed068a",
+          "reads": [
+            "watch: completed",
+            "list_entries summarize/attempt:1/session:1: 75",
+            "open summarize/attempt:1/session:1/entry:56: summary, cut and keep block"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-5",
+      "outcome": "pass",
+      "seconds": 91.229
+    },
+    {
+      "id": "AC-6",
+      "outcome": "fail",
+      "seconds": 93.294
+    },
+    {
+      "id": "AC-7",
+      "outcome": "fail",
+      "seconds": 269.089
+    },
+    {
+      "id": "AC-8",
+      "outcome": "not_built",
+      "seconds": 0
+    }
+  ]
+}

@@ -172,3 +172,13 @@ specification = "10-sandbox-and-environment section 18.5"
 path = "tests/acceptance/exit_walks.py"
 reason = "The exit's walks read each run's sandbox and exit_event rows as mc_owner in the run's tenant (AC-3, AC-6, AC-9)."
 specification = "10-sandbox-and-environment section 18.3"
+
+[[allowed]]
+path = "tests/acceptance/test_09_subagents.py"
+reason = "09's walks read the sealed stage configuration and the subagent_session and subagent_invocation rows as mc_owner, read-only, to show each child's profile, hash and address"
+specification = "09-subagents section 18"
+
+[[allowed]]
+path = "tests/acceptance/test_22_people_and_grants.py"
+reason = "22's walks read the principal, person_passkey, person_challenge and audit rows as mc_owner, read-only, to show the sign-in, the replay refusals and the approval's passkey authority"
+specification = "22-people-and-grants section 18"

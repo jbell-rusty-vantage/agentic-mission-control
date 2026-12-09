@@ -1,0 +1,20 @@
+manifest_version: 1
+workflow:
+  key: ac1-subagents
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:ac-delegate@1"
+    subagents:
+      roster:
+        - {use: "agent_profile:ac-searcher@1", name: searcher, description: "Finds sources on a topic."}
+        - {use: "agent_profile:ac-critic@1", name: reviewer, description: "Reviews a draft."}
+  transfer: {profile: "transfer_profile:standard@1"}
+  stages:
+    - key: research
+      kind: agent
+      instruction: "Ask your subagents for sources and a review, then submit the report."
+      environment:
+        capabilities: ["skill:ac-notes@1"]
+        subagents: {max_alive: 2}
+      outputs:
+        - {name: report, form: text}

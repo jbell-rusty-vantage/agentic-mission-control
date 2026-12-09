@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from typing import cast
 from uuid import UUID
 
+import asyncpg
+
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.application.ports.sandbox_provisioner_port import SandboxRow
@@ -84,3 +86,14 @@ class PostgresSandboxRows:
         # No read gives rows by id at 1.6.55: an id the engine holds is taken as live, so the
         # listed sweep never removes a sandbox an attempt may still use.
         return [SandboxRow(i, "docker", "running") for i in ids]
+
+    async def holds_tenant(self, tenant: TenantId, application: str) -> bool:
+        """Whether this installation holds the tenant and its application. One Docker Engine may
+        serve several installations, whose sandboxes carry tenants this database does not know."""
+        try:
+            held = await functions.tenant_application(self.pool, tenant)
+        except asyncpg.PostgresError as error:
+            if getattr(error, "sqlstate", None) == "MC712":  # TENANT_UNKNOWN
+                return False
+            raise
+        return str(held) == application

@@ -6,10 +6,12 @@
 It walks `tests/acceptance/test_<key>.py`, the key's `-` written `_` (7.2, "An acceptance file"),
 and writes `evidence/acceptance/<key>.json` whatever the outcome: `key`, `commit`, `at`, `release`,
 `versions` and `criteria`, one for each criterion the file declares in its literal `CRITERIA`, in
-order, each `pass`, `fail` or `not_built`. A criterion that `tests/acceptance/built.toml` does not
-list is `not_built`, and its test is not run. One that it lists is `fail` when the file has no test
-for it, or when its test fails or is skipped. A criterion's test is a function
-`test_ac_<n>_<words>`. It exits 1 on any `fail`, and 2 when it could not run.
+order, each `pass`, `fail` or `not_built`, with `runs` when its walks noted the runs they drove and
+the reads they made (`tests/acceptance/support/receipts.py`; the gate of step 3 reads them). A
+criterion that `tests/acceptance/built.toml` does not list is `not_built`, and its test is not run.
+One that it lists is `fail` when the file has no test for it, or when its test fails or is skipped.
+A criterion's test is a function `test_ac_<n>_<words>`. It exits 1 on any `fail`, and 2 when it
+could not run.
 
 Every walk is made against the stack `./dev up` started (18.3), and holds the stack's claim while
 it walks: `tools/dev/stack.py claim` takes it when it is free, and waits while another session
@@ -26,6 +28,7 @@ from __future__ import annotations
 import ast
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -97,27 +100,40 @@ def read_built_criteria(key: str) -> set[str]:
     return set(listed)
 
 
-def run_tests(uv: str, file: Path, tests: list[str]) -> dict[str, tuple[bool, float]]:
-    """Run the named tests of the file; each test's name, whether it passed, and its seconds."""
+Receipts = dict[str, list[dict[str, object]]]
+
+
+def run_tests(
+    uv: str, file: Path, tests: list[str]
+) -> tuple[dict[str, tuple[bool, float]], Receipts]:
+    """Run the named tests of the file; each test's name, whether it passed, and its seconds; and
+    the receipts its walks noted (`tests/acceptance/support/receipts.py`), by test."""
     relative = file.relative_to(ROOT).as_posix()
     with tempfile.TemporaryDirectory() as folder:
         report = Path(folder) / "junit.xml"
+        noted = Path(folder) / "receipts.jsonl"
         done = subprocess.run(
             [uv, "run", "--no-sync", "pytest", "-p", "no:cacheprovider", f"--junitxml={report}",
              *(f"{relative}::{test}" for test in tests)],
             cwd=ROOT,
             check=False,
+            env={**os.environ, "DEV_ACCEPT_RECEIPTS": str(noted)},
         )  # fmt: skip
         if not report.is_file():
             raise AcceptanceError(f"pytest exited {done.returncode} and wrote no report")
         tree = ET.parse(report)  # pytest's own report, written just now
+        receipts: Receipts = {}
+        if noted.is_file():
+            for line in noted.read_text(encoding="utf-8").splitlines():
+                row = json.loads(line)
+                receipts.setdefault(str(row.pop("test")), []).append(row)
     results: dict[str, tuple[bool, float]] = {}
     for case in tree.iter("testcase"):
         failed = any(child.tag in {"failure", "error", "skipped"} for child in case)
         name = case.get("name", "").partition("[")[0]
         passed, seconds = results.get(name, (True, 0.0))
         results[name] = (passed and not failed, seconds + float(case.get("time", "0")))
-    return results
+    return results, receipts
 
 
 def read_head_commit() -> str:
@@ -255,7 +271,7 @@ def accept_one(key: str) -> int:
     taken = take_stack_claim(uv)
     try:
         versions = read_versions(uv)  # first: a stack that is down stops the walk before it writes
-        ran = run_tests(uv, file, selected) if selected else {}
+        ran, receipts = run_tests(uv, file, selected) if selected else ({}, {})
     finally:
         if taken is not None:
             give_back_stack_claim(uv, taken)
@@ -267,9 +283,14 @@ def accept_one(key: str) -> int:
         own = [ran.get(test, (False, 0.0)) for test in tests.get(criterion, [])]
         passed = bool(own) and all(ok for ok, _ in own)
         seconds = round(sum(s for _, s in own), 3)
-        results.append(
-            {"id": criterion, "outcome": "pass" if passed else "fail", "seconds": seconds}
-        )
+        row: dict[str, object] = {
+            "id": criterion,
+            "outcome": "pass" if passed else "fail",
+            "seconds": seconds,
+        }
+        if runs := [r for test in tests.get(criterion, []) for r in receipts.get(test, [])]:
+            row["runs"] = runs  # what the walk drove and read back (receipts.py)
+        results.append(row)
     evidence = {
         "key": key,
         "commit": read_head_commit(),

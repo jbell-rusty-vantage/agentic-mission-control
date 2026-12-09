@@ -176,16 +176,19 @@ class SandboxProvisioner:
             await provider.release(tenant, SandboxRef(row.provider, row.id))
 
     async def sweep_engine(self) -> int:
-        """A4 at a work process's start: each tenant's orphaned rows, then its stray sandboxes."""
+        """A4 at a work process's start: each tenant's orphaned rows, then its stray sandboxes.
+        Only this installation's tenants: an engine shared with another installation holds
+        sandboxes of tenants this database does not know, and those are not this one's to sweep."""
         from uuid import UUID
 
         released = 0
         for provider in self.providers.values():
             scopes = getattr(provider, "scopes", None)
             for tenant, application in await scopes() if scopes else ():
-                released += await self.sweep_sandboxes(
-                    TenantId(UUID(tenant)), application, SWEEP_ROWS, True
-                )
+                held = TenantId(UUID(tenant))
+                if not await self.rows.holds_tenant(held, application):
+                    continue
+                released += await self.sweep_sandboxes(held, application, SWEEP_ROWS, True)
         return released
 
     async def sweep_sandboxes(

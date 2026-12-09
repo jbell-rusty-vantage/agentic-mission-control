@@ -1,0 +1,7 @@
+# The people 22's walks enrol, each with the operations `tools/dev/enrol_person.py --operation`
+# gives it. In the built shape a person's grant is this list, fixed at enrolment (MCB-34 built
+# its grants as operation lists and workflow rights, changed offline only); 22's patterns
+# `owner`, `viewer` and `approver` are not built.
+signer: [show_status]  # AC-1: enrols, signs in, reads its status
+approver: [approve, request_act, show_act, show_approval, show_launch_plan, show_status]  # AC-3 a
+second: [request_act, show_act, show_approval, show_status]  # AC-3 b: holds no `approve`

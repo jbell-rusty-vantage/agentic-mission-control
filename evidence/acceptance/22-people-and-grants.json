@@ -1,0 +1,79 @@
+{
+  "key": "22-people-and-grants",
+  "commit": "37e4422e9b01b6da38b2c1b00c31f6eead755cc0",
+  "at": "2026-12-09T04:54:43Z",
+  "release": "dev",
+  "versions": {
+    "python": "3.13.18",
+    "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "temporal_server": "1.31.0",
+    "contract": "1.6.55",
+    "providers": {
+      "anthropic": "0.120.2",
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "langchain-anthropic": "1.7.13",
+      "langchain-core": "1.8.5",
+      "langchain-openai": "1.8.5",
+      "langgraph": "1.2.24"
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-1",
+      "outcome": "pass",
+      "seconds": 6.564
+    },
+    {
+      "id": "AC-2",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-3",
+      "outcome": "pass",
+      "seconds": 90.733,
+      "runs": [
+        {
+          "run": "25b3997d-78e7-5db3-9f3e-7104d97c2265",
+          "reads": [
+            "show_approval d39abc09-c0fb-5d99-9fcc-4353061161ef: approved on /acts/33beea24-ad69-4095-b6eb-9c7d5c0e4e45",
+            "start: decision_kind person, sponsor john",
+            "audit_row approve/approved: passkey",
+            "show_approval cfe727e4-0240-5711-8a33-a27564596ea6: pending after KIND_NOT_ALLOWED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-4",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-5",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-6",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-7",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-8",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-9",
+      "outcome": "not_built",
+      "seconds": 0
+    }
+  ]
+}

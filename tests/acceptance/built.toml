@@ -23,3 +23,8 @@
 "06-provider-port-and-deep-agents-adapter" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9"]
 "08-agent-configuration" = ["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6", "AC-7", "AC-8", "AC-9", "AC-10"]  # AC-10: MCB-28
 "10-sandbox-and-environment" = ["AC-1", "AC-2", "AC-3", "AC-5", "AC-6", "AC-7", "AC-9"]  # MCB-28: AC-1 with 18.5's database cases; AC-2 a and b. MCB-30: AC-3, 5, 6, 7, 9 (AC-11 b stays not_built while LangSmith's network cells are documented)
+# MCB-37 (FV-D261, path b): the parts of step 3 built in the stage-graph campaign's shape, walked as
+# built; every other criterion of these files is `not_built` and carried in evidence/step-3/gate.json.
+"09-subagents" = ["AC-1", "AC-2", "AC-3", "AC-8"]  # MCB-27: the roster and the native task
+"11-context-provision" = ["AC-4", "AC-5", "AC-6", "AC-7"]  # MCB-32: the Window keeper
+"22-people-and-grants" = ["AC-1", "AC-3"]  # MCB-33 a and MCB-34 b: passkey sign-in and approval

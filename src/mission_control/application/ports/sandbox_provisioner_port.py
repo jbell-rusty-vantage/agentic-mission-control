@@ -110,6 +110,7 @@ class SandboxRows(Protocol):
     async def known(
         self, tenant: TenantId, application: str, ids: Sequence[str]
     ) -> Sequence[SandboxRow]: ...
+    async def holds_tenant(self, tenant: TenantId, application: str) -> bool: ...
 
 
 class SandboxProvisionerPort(Protocol):

@@ -1,0 +1,18 @@
+manifest_version: 1
+workflow:
+  key: ac-window-big
+  transfer: {profile: "transfer_profile:standard@1"}
+  inputs:
+    - {name: topic, max_bytes: 2000}
+  stages:
+    - key: summarize
+      kind: agent
+      instruction: "Summarize the topic into a short report."
+      agent_profile: "agent_profile:ac-window-writer@1"
+      harness_profile: "harness_profile:ac-window-harness@1"
+      environment: {model: "model:ac-window-big@1"}
+      inputs:
+        - {name: topic, from: inputs.topic, placement: inline}
+      outputs:
+        - {name: report, profile: "contract_profile:report@1"}
+      context: {working_window: 10000, mode: compact, budget: {inputs_inline: 1000}}

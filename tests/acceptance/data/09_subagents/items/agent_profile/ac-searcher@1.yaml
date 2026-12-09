@@ -1,0 +1,2 @@
+ref: "agent_profile:ac-searcher@1"
+body: {"instructions":["instruction_part:ac-search-brief@1"],"settings":{"capabilities":["skill:ac-notes@1"]}}

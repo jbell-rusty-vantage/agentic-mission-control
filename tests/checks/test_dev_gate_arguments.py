@@ -318,3 +318,47 @@ def test_a_gate_without_its_issue_is_refused(
 ) -> None:
     assert dev_gate.main(argv) == 2
     assert "--issue MCB-<n>" in capsys.readouterr().err
+
+
+def test_step_three_carries_only_ruled_criteria_and_reads_its_named_set(tmp_path: Path) -> None:
+    """Defect: a `not_built` criterion passes gate 3 with no owner's ruling (FV-D261), or a named
+    criterion passes line 3 with no run its walk drove (MCB-37, FV-D251)."""
+    named = {f"{key}/{ac}" for key, ac in dev_gate.STEP_THREE_NAMED}
+    reports = {}
+    for key, count in dev_gate.STEP_THREE_CRITERIA.items():
+        criteria = []
+        for i in range(1, count + 1):
+            row: dict[str, object] = {"id": f"AC-{i}", "outcome": "pass"}
+            if f"{key}/AC-{i}" in named:
+                row["runs"] = [{"run": f"run-{key}-{i}", "reads": ["show_run"]}]
+            criteria.append(row)
+        report = {"key": key, "commit": "head", "criteria": criteria}
+        reports[f"{key}.json"] = json.dumps(report).encode()
+    reports["03-manifest-and-compiler.json"] = reports["03-manifest-and-compiler.json"].replace(
+        b'"AC-16", "outcome": "pass"', b'"AC-16", "outcome": "not_built"'
+    )
+    reports["11-context-provision.json"] = reports["11-context-provision.json"].replace(
+        b'"AC-1", "outcome": "pass"', b'"AC-1", "outcome": "not_built"'
+    )
+    ruling = {"issue": "MCB-31", "ruling": "FV-D261", "reason": "the composer is carried"}
+    carried = [{"criterion": "11-context-provision/AC-1", **ruling}]
+    assert dev_gate.acceptance_proof(tmp_path, "head", 3, reports, all_suites=False)[0] == "fail"
+    outcome, details = dev_gate.acceptance_proof(
+        tmp_path, "head", 3, reports, all_suites=False, carried=carried
+    )
+    assert outcome == "pass", details
+    assert any("AC-16: not_built; due at Step 4" in d for d in details)
+    outcome, lines = dev_gate.step_three_proof(reports, carried)
+    assert outcome == "pass", lines
+    assert "named 11-context-provision/AC-1: carried by FV-D261 (MCB-31)" in lines
+    assert dev_gate.step_three_proof(reports, [])[0] == "fail"
+    runs = b'"runs": [{"run": "run-09-subagents-1", '
+    bare = reports["09-subagents.json"].replace(runs, b'"x": [{')
+    assert dev_gate.step_three_proof({**reports, "09-subagents.json": bare}, carried)[0] == "fail"
+    # At step 4, 03's AC-16 is due: reported `not_built`, it fails.
+    assert (
+        dev_gate.acceptance_proof(tmp_path, "head", 4, reports, all_suites=False, carried=carried)[
+            0
+        ]
+        == "fail"
+    )

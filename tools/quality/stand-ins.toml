@@ -10,7 +10,8 @@ name = "mint_agent"
 path = "src/mission_control/bootstrap/install.py"
 stands_in_for = "22's credential for each agent conversation"
 specification = "04-launch"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-33 open).
+ends_at_step = 5
 
 [[standin]]
 name = "LaunchGate.start"
@@ -25,7 +26,8 @@ name = "OwnerAuthority"
 path = "src/mission_control/application/edge/owner_authority.py"
 stands_in_for = "22's authority resolver over grant rows (O-01-3)"
 specification = "01-architecture"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-33 open).
+ends_at_step = 5
 
 # MCB-3 (01's 2.4): the installer mints the owner's credential, in place of 22's browser sign-in.
 [[standin]]
@@ -33,7 +35,8 @@ name = "the installer's minting of the owner's credential"
 path = "src/mission_control/bootstrap/install.py"
 stands_in_for = "22's browser sign-in: the owner's credential minted at 7.9 steps 7 and 8"
 specification = "01-architecture"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-33 open).
+ends_at_step = 5
 
 # MCB-3 (01's 2.4): the generator's ceilings count tokens as bytes over four, until 11's counter.
 [[standin]]
@@ -41,14 +44,16 @@ name = "approximate_tokens"
 path = "src/mission_control/domain/surface/surface_generator.py"
 stands_in_for = "11's token counter, in check_ceilings (A4): the byte count divided by four, rounded up"
 specification = "01-architecture"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-31 open).
+ends_at_step = 5
 
 [[standin]]
 name = "catalog_item_granted"
 path = "packages/mission-control-db-contract/functions/catalog_item_granted.sql"
 stands_in_for = "22's grant rows behind a catalog item's granted"
 specification = "08-agent-configuration"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-36 open).
+ends_at_step = 5
 
 [[standin]]
 name = "development_seed"
@@ -104,14 +109,16 @@ name = "relay"
 path = "src/mission_control/domain/record/entry_kinds.py"
 stands_in_for = "the relay entry's payload, 11's"
 specification = "07-record"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-32 open).
+ends_at_step = 5
 
 [[standin]]
 name = "NoWindowComposer"
 path = "src/mission_control/application/authoring/draft_check.py"
 stands_in_for = "11's Window composer: forecast raises ForecastUnavailable until step 3"
 specification = "03-manifest-and-compiler"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-31 open).
+ends_at_step = 5
 
 [[standin]]
 name = "CheckRequest"
@@ -132,35 +139,32 @@ name = "make_fit"
 path = "src/mission_control/application/authoring/fit.py"
 stands_in_for = "22's workflow owner: at step 2 the call's subject owns the draft"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-34 open).
+ends_at_step = 5
 
 [[standin]]
 name = "compose_step_two"
 path = "src/mission_control/domain/context/composition_stand_in.py"
 stands_in_for = "11's context composition"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-31 open).
+ends_at_step = 5
 
 [[standin]]
 name = "FixedWindowKeeper"
 path = "src/mission_control/application/engine/session_collaborators.py"
 stands_in_for = "11's window keeper and handoff note"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-32 open).
+ends_at_step = 5
 
 [[standin]]
 name = "no subagent broker"
 path = "src/mission_control/application/engine/session_activities.py"
 stands_in_for = "09's subagent broker"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
-
-[[standin]]
-name = "no sandbox"
-path = "src/mission_control/application/engine/session_activities.py"
-stands_in_for = "10's sandbox provisioning"
-specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-27 open).
+ends_at_step = 5
 
 [[standin]]
 name = "NoReleaseRead"
@@ -223,14 +227,16 @@ name = "model token source"
 path = "src/mission_control/adapters/providers/deep_agents/kernel/recorder.py"
 stands_in_for = "11's twelve sources and its exact count by section"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-31 open).
+ends_at_step = 5
 
 [[standin]]
 name = "KeeperSlotMiddleware"
 path = "src/mission_control/adapters/providers/deep_agents/kernel/keeper_slot.py"
 stands_in_for = "The ladder's steps, which 11's Window keeper decides"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-32 open).
+ends_at_step = 5
 
 [[standin]]
 name = "ToolApprovalMiddleware"
@@ -244,7 +250,8 @@ name = "SubagentCeilingMiddleware"
 path = "src/mission_control/adapters/providers/deep_agents/kernel/subagent_ceiling.py"
 stands_in_for = "09's roster and its ceilings"
 specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3
+# Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-27 open).
+ends_at_step = 5
 
 [[standin]]
 name = "CommandBoundaryMiddleware"

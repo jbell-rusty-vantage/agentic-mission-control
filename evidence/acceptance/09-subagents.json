@@ -1,0 +1,90 @@
+{
+  "key": "09-subagents",
+  "commit": "37e4422e9b01b6da38b2c1b00c31f6eead755cc0",
+  "at": "2026-12-09T04:44:10Z",
+  "release": "dev",
+  "versions": {
+    "python": "3.13.18",
+    "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "temporal_server": "1.31.0",
+    "contract": "1.6.55",
+    "providers": {
+      "anthropic": "0.120.2",
+      "deepagents": "0.7.43",
+      "langchain": "1.5.2",
+      "langchain-anthropic": "1.7.13",
+      "langchain-core": "1.8.5",
+      "langchain-openai": "1.8.5",
+      "langgraph": "1.2.24"
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-1",
+      "outcome": "fail",
+      "seconds": 211.545
+    },
+    {
+      "id": "AC-2",
+      "outcome": "fail",
+      "seconds": 213.045
+    },
+    {
+      "id": "AC-3",
+      "outcome": "fail",
+      "seconds": 214.464
+    },
+    {
+      "id": "AC-4",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-5",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-6",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-7",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-8",
+      "outcome": "pass",
+      "seconds": 73.564,
+      "runs": [
+        {
+          "run": "c1dab461-67e1-5756-b8d0-33fa4653e08a",
+          "reads": [
+            "watch: completed",
+            "evidence: receipt accepted, report matches",
+            "record: 75 entries",
+            "open research/attempt:1/session:1/entry:1: placements",
+            "open of mcp__fixture__lookup and write_file"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AC-9",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-10",
+      "outcome": "not_built",
+      "seconds": 0
+    },
+    {
+      "id": "AC-11",
+      "outcome": "not_built",
+      "seconds": 0
+    }
+  ]
+}

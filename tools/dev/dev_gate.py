@@ -12,6 +12,11 @@ starts at line 1; the rulings already written stand):
 3. The step's proof: `./dev up --fresh`, then `./dev accept all` with every criterion `pass`.
    Build step 1 runs no workflow, so it has no demanding workflow (9.1; FV-D174).
    Step 2 runs F1 with scripted cognition and reads its record through the API and missionctl.
+   Step 3 reads its named set (MCB-37, FV-D251): 08's AC-3 and AC-4, 09's AC-1, 10's AC-2 and
+   AC-3, 11's AC-1 and AC-4, 22's AC-3 and AC-6, each `pass` with the runs its walks drove and
+   read back, or carried. A criterion reported `not_built` passes the line only when
+   `evidence/step-<n>/gate.json` carries it: a row of its `carried`, written before the gate
+   with the owner's ruling (FV-D261), which every run of the gate keeps.
 4. The gate's review: the brief (the sweep's candidates, what line 3 reported, the step's whole
    diff from `step-<n-1>` to H, and where the step's specifications are: `DEV_SPECS_DIR/mc/`) is
    written to `<ledger>/<side>/build/gate-<n>/brief-gate.md`, the ledger and the side found as
@@ -60,6 +65,8 @@ RELEASE_FILE = "src/mission_control/release.py"
 SHIPPED = "src/mission_control/shipped"
 CI_JOBS = ("check", "accept", "commits")
 F1_EVIDENCE = "evidence/step-2/f1.json"
+# The gate's evidence file: also where the owner's carried rulings are written before a gate.
+GATE_EVIDENCE = "evidence/step-{step}/gate.json"
 STEP_ONE_CRITERIA = {
     "00-canon-and-provenance": 4,
     "01-architecture": 14,
@@ -73,6 +80,29 @@ STEP_TWO_CRITERIA = {
     "06-provider-port-and-deep-agents-adapter": 9,
     "07-record": 11,
 }
+STEP_THREE_CRITERIA = {
+    **STEP_TWO_CRITERIA,
+    "08-agent-configuration": 12,
+    "09-subagents": 11,
+    "10-sandbox-and-environment": 12,
+    "11-context-provision": 8,
+    "22-people-and-grants": 9,
+}
+REQUIRED = {1: STEP_ONE_CRITERIA, 2: STEP_TWO_CRITERIA, 3: STEP_THREE_CRITERIA}
+# MCB-37's smallest set of criteria that together prove step 3, for line 3 under FV-D251.
+STEP_THREE_NAMED = (
+    ("08-agent-configuration", "AC-3"),
+    ("08-agent-configuration", "AC-4"),
+    ("09-subagents", "AC-1"),
+    ("10-sandbox-and-environment", "AC-2"),
+    ("10-sandbox-and-environment", "AC-3"),
+    ("11-context-provision", "AC-1"),
+    ("11-context-provision", "AC-4"),
+    ("22-people-and-grants", "AC-3"),
+    ("22-people-and-grants", "AC-6"),
+)
+# 03 §18.3: AC-16 (planner fragments, 12) is walked at build step 4; before that it is reported.
+DUE_LATER = {("03-manifest-and-compiler", "AC-16"): 4}
 
 
 @dataclass
@@ -91,6 +121,26 @@ class Gate:
     lines: list[Line] = field(default_factory=list)
     f1_digest: str = ""
     acceptance_digests: dict[str, str] = field(default_factory=dict)
+    # The owner's rulings that carry a criterion past this gate, from the gate's evidence file.
+    carried: list[dict[str, str]] = field(default_factory=list)
+
+
+def read_carried(step: int) -> list[dict[str, str]]:
+    """The `carried` rows of `evidence/step-<n>/gate.json`: each names `criterion`
+    (`<key>/AC-<n>`), `issue`, `ruling` (an owner decision, FV-D<n>) and `reason`."""
+    path = ROOT / GATE_EVIDENCE.format(step=step)
+    if not path.is_file():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8")).get("carried", [])
+    keys = ("criterion", "issue", "ruling", "reason")
+    if not isinstance(rows, list) or not all(
+        isinstance(r, dict)
+        and all(isinstance(r.get(k), str) and r[k] for k in keys)
+        and re.fullmatch(r"FV-D[0-9]+", r["ruling"])
+        for r in rows
+    ):
+        raise ValueError(f"{path.name}: every carried row names criterion, issue, ruling, reason")
+    return rows
 
 
 def run(*command: str, check: bool = False) -> subprocess.CompletedProcess[str]:
@@ -213,10 +263,24 @@ def line_3(gate: Gate) -> tuple[str, list[str]]:
         return "fail", ["./dev accept all did not pass", *tail(accepted)]
     folder = ROOT / "evidence" / "acceptance"
     reports = read_reports(folder)
-    outcome, details = acceptance_proof(folder, gate.head, gate.step, reports)
-    if outcome != "pass" or gate.step != 2:
+    if gate.carried:
+        outcome, details = acceptance_proof(
+            folder, gate.head, gate.step, reports, carried=gate.carried
+        )
+    else:
+        outcome, details = acceptance_proof(folder, gate.head, gate.step, reports)
+    if outcome != "pass" or gate.step < 2:
         return outcome, details
     gate.acceptance_digests = {name: digest(data) for name, data in reports.items()}
+    if gate.step == 3:
+        named, receipts = step_three_proof(reports, gate.carried)
+        return named, [
+            *details,
+            *receipts,
+            *(f"evidence/acceptance/{n} {v}" for n, v in gate.acceptance_digests.items()),
+        ]
+    if gate.step != 2:
+        return outcome, details
     uv = find_uv()
     if uv is None:
         return "fail", [UV_MISSING]
@@ -248,6 +312,34 @@ def step_one_proof(folder: Path, head: str, *, all_suites: bool = True) -> tuple
     return acceptance_proof(folder, head, 1, all_suites=all_suites)
 
 
+def step_three_proof(
+    reports: dict[str, bytes], carried: list[dict[str, str]]
+) -> tuple[str, list[str]]:
+    """Line 3's named set of step 3 (MCB-37, FV-D251): each criterion `pass` with at least one run
+    its walk drove and read back, or carried by the owner's ruling."""
+    held = {row["criterion"]: row for row in carried}
+    problems, lines = [], []
+    for key, criterion in STEP_THREE_NAMED:
+        name = f"{key}/{criterion}"
+        rows = {r["id"]: r for r in json.loads(reports[f"{key}.json"])["criteria"]}
+        row = rows.get(criterion, {})
+        if row.get("outcome") == "pass":
+            runs = row.get("runs") or []
+            if not runs:
+                problems.append(f"{name}: pass, but its walk noted no run it drove")
+                continue
+            for run in runs:
+                lines.append(f"named {name}: {run['run']} read back: {'; '.join(run['reads'])}")
+        elif name in held:
+            ruling = held[name]
+            lines.append(f"named {name}: carried by {ruling['ruling']} ({ruling['issue']})")
+        else:
+            problems.append(f"{name}: {row.get('outcome', 'missing')} and not carried")
+    if problems:
+        return "fail", problems
+    return "pass", ["step 3's named set (MCB-37, FV-D251) passed or carried", *lines]
+
+
 def read_reports(folder: Path) -> dict[str, bytes]:
     return {path.name: path.read_bytes() for path in sorted(folder.glob("*.json"))}
 
@@ -259,12 +351,14 @@ def acceptance_proof(
     reports: dict[str, bytes] | None = None,
     *,
     all_suites: bool = True,
+    carried: list[dict[str, str]] | None = None,
 ) -> tuple[str, list[str]]:
     if reports is None:
         reports = read_reports(folder)
     problems = []
     deferred = []
-    required = STEP_TWO_CRITERIA if step == 2 else STEP_ONE_CRITERIA
+    held = {row["criterion"]: row for row in carried or []}
+    required = REQUIRED.get(step, STEP_THREE_CRITERIA)
     expected_ids = {
         key: {f"AC-{i}" for i in range(1, count + 1)} for key, count in required.items()
     }
@@ -273,20 +367,20 @@ def acceptance_proof(
         for path in (ROOT / "tests/acceptance").glob("test_*.py")
     }
     if all_suites:
-        for key in sorted(suites.keys() & STEP_TWO_CRITERIA.keys()):
+        for key in sorted(suites.keys() & (required.keys() | STEP_TWO_CRITERIA.keys())):
             suite = suites[key]
             declared = read_declared_criteria(
                 ast.parse(suite.read_text(encoding="utf-8")), suite.name
             )
-            if step == 2 and not expected_ids.get(key, set()).issubset(declared):
+            if step >= 2 and not expected_ids.get(key, set()).issubset(declared):
                 problems.append(f"{key}: acceptance suite omits a required criterion")
             expected_ids.setdefault(key, set()).update(declared)
-        if step == 2:
+        if step >= 2:
             problems.extend(
-                f"missing Step 2 acceptance suite for {key}"
+                f"missing Step {step} acceptance suite for {key}"
                 for key in sorted(required.keys() - suites.keys())
             )
-    if step == 2:
+    if step >= 2:
         # A later step's suite may report alongside the historical spine.
         known_reports = {f"{key}.json" for key in suites.keys() | expected_ids.keys()}
         unexpected = reports.keys() - known_reports
@@ -317,13 +411,18 @@ def acceptance_proof(
         if actual != expected or len(criteria) != len(expected):
             problems.append(f"{key}: expected one result for each declared acceptance criterion")
         for row in criteria:
-            # 03 §18.3 assigns AC-16 to Step 4. Its report is still required.
-            if step in (1, 2) and (key, row["id"], row["outcome"]) == (
-                "03-manifest-and-compiler",
-                "AC-16",
-                "not_built",
-            ):
-                deferred.append(f"{key}/AC-16: not_built; due at Step 4 (03 §18.3)")
+            # A criterion its specification places at a later step (03 §18.3: AC-16 at Step 4)
+            # is reported `not_built` before it; its report is still required.
+            due = DUE_LATER.get((key, row["id"]))
+            if due is not None and step < due and row["outcome"] == "not_built":
+                deferred.append(f"{key}/{row['id']}: not_built; due at Step {due} (03 §18.3)")
+                continue
+            ruling = held.get(f"{key}/{row['id']}")
+            if ruling is not None and row["outcome"] == "not_built":
+                deferred.append(
+                    f"{key}/{row['id']}: not_built; carried by {ruling['ruling']} "
+                    f"({ruling['issue']}): {ruling['reason']}"
+                )
                 continue
             if row["outcome"] != "pass":
                 problems.append(f"{key}: {row['id']} {row['outcome']}")
@@ -402,6 +501,7 @@ def line_5(gate: Gate) -> tuple[str, list[str]]:
         proof = ROOT / F1_EVIDENCE
         if not proof.is_file() or digest(proof.read_bytes()) != gate.f1_digest:
             return "fail", ["the scripted F1 evidence has changed since line 3"]
+    if gate.step >= 2:
         current = read_reports(ROOT / "evidence/acceptance")
         if {name: digest(data) for name, data in current.items()} != gate.acceptance_digests:
             return "fail", ["the acceptance reports have changed since line 3"]
@@ -423,17 +523,18 @@ def line_5(gate: Gate) -> tuple[str, list[str]]:
             for suite in (ROOT / "tests/acceptance").glob("test_*.py")
         )
     paths = [p for p in staged if (ROOT / p).exists()]
-    if gate.step == 2:
+    if gate.step >= 2:
         paths.extend(f"evidence/acceptance/{name}" for name in gate.acceptance_digests)
     git("add", "--all", "--", *paths)
-    if gate.step == 2:
+    if gate.step >= 2:
         indexed = run("git", "ls-files", "-z", "--", "evidence/acceptance/*.json", check=True)
         expected = {
             f"evidence/acceptance/{name}": value for name, value in gate.acceptance_digests.items()
         }
         if set(indexed.stdout.split("\0")[:-1]) != expected.keys():
             return "fail", ["staged acceptance report set differs from line 3"]
-        for path, value in {**expected, F1_EVIDENCE: gate.f1_digest}.items():
+        proofs = {F1_EVIDENCE: gate.f1_digest} if gate.step == 2 else {}
+        for path, value in {**expected, **proofs}.items():
             blob = subprocess.check_output(["git", "cat-file", "blob", ":" + path], cwd=ROOT)
             if digest(blob) != value:
                 return "fail", [f"staged {path} differs from line 3"]
@@ -475,11 +576,18 @@ def write_evidence(gate: Gate) -> None:
         "at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "lines": [asdict(line) for line in gate.lines],
     }
+    if gate.carried:
+        document["carried"] = gate.carried  # the owner's rulings stand across runs of the gate
     (folder / "gate.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
 
 def gate(step: int, issue: str) -> int:
     state = Gate(step, issue)
+    try:
+        state.carried = read_carried(step)
+    except (ValueError, OSError) as error:
+        print(f"gate {step}: {error}", file=sys.stderr)
+        return 2
     names = ("check and CI", "sweep", "proof", "review", "release cut", "tag")
     state.lines = [Line(n, name) for n, name in enumerate(names, start=1)]
     candidates: list[str] = []

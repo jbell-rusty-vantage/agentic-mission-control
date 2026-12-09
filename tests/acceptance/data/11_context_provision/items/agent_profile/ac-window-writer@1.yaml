@@ -1,0 +1,2 @@
+ref: "agent_profile:ac-window-writer@1"
+body: {"instructions": ["instruction_part:ac-brief@1", "instruction_part:ac-window-style@1"], "settings": {"capabilities": ["skill:ac-notes@1"]}}

@@ -19,6 +19,7 @@ import yaml
 from tests.acceptance import exit_walks
 from tests.acceptance.launch_sql_parity import _owner
 from tests.acceptance.sandbox_contract_walk import run_sandbox_contract_walk
+from tests.acceptance.support.receipts import note
 from tests.acceptance.test_01_architecture import ROOT, console_script, read_env, run_dev
 from tests.acceptance.test_03_manifest_and_compiler import check, restart
 
@@ -209,7 +210,10 @@ def test_ac_2_drafts_the_check_refuses() -> None:
              "SANDBOX_INVALID", "locked_with_grants"),
         ]  # fmt: skip
         for change, code, reason in cases:
-            holds(draft(change), code, reason)
+            reply = draft(change)
+            holds(reply, code, reason)
+            # A check starts no run: its receipt is the stored check result (MCB-37's named set).
+            note(f"check_result:{reply['check_result']}", f"check refused {code}/{reason}")
         # AC-2 b: a vendor model item with no key is refused by 08's check of the body.
         path = ROOT / "tests/acceptance/data/10_sandbox_and_environment/vendor-no-key@1.yaml"
         refusal = secretctl("put_item", str(path), refused=True)

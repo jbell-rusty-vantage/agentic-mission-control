@@ -45,9 +45,10 @@ def install():
     original_drive, original_classify = adapter.drive, drive.classify
     original_hold = script_hold.wait_for_hold
 
-    async def observing_drive(custody, ref, spec, ctx):
+    async def observing_drive(custody, ref, spec, ctx, *notebook):
+        # `drive` takes the session's notebook after its context (drive.py).
         if ref.unit.address != "scan":
-            return await original_drive(custody, ref, spec, ctx)
+            return await original_drive(custody, ref, spec, ctx, *notebook)
         recording = SessionRecording()
         path = folder / f"execution-{ctx.driver[0]}-{ctx.driver[1]}.json"
         state = {
@@ -88,7 +89,7 @@ def install():
             patch.object(script_hold, "wait_for_hold", at_hold),
             patch.object(submit, "wait_for_hold", at_hold),
         ):
-            result = await original_drive(custody, ref, spec, ctx)
+            result = await original_drive(custody, ref, spec, ctx, *notebook)
             await asyncio.to_thread(write)
             return result
 

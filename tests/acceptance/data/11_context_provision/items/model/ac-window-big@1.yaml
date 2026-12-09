@@ -1,0 +1,2 @@
+ref: "model:ac-window-big@1"
+body: {"kind": "scripted", "scripts": {"summarize": {"replies": [{"text": "Reading.", "usage": {"input_tokens": 16000, "output_tokens": 10}}], "when_exhausted": "stop"}}}

@@ -219,10 +219,9 @@ def materialize(
                 *comp.tools,
             ]
             if name == "<mission_control>"
-            else (["execute"] if sandbox is not None else [])
+            # The package's `task` follows the filesystem tools, `execute` among them.
+            else [*(["execute"] if sandbox is not None else []), *(["task"] if children else [])]
             if name == "<execute>"
-            else [name, "task"]
-            if name == "grep" and children
             else [name]
         )
     ]:

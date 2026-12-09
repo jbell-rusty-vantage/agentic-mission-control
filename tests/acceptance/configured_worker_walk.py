@@ -4,6 +4,7 @@ import json
 from time import monotonic, sleep
 
 from tests.acceptance.sdk_gateway_walk import approve_start, dev_json, opened_tool, submit
+from tests.acceptance.support.receipts import note
 from tests.acceptance.test_08_agent_configuration import DATA, command, read_env, run_dev, shown
 from tools.dev.runs import open_client, record
 
@@ -72,6 +73,9 @@ def assert_worker_run(destination, seal, definition_hash):
     assert (
         write["result"] == "Refused by hook `hook:protect@1`: Nothing under /protected/ is written."
     )
+    note(run, "watch: completed", "evidence: receipt accepted, report matches",
+         f"record: {len(entries)} entries", f"open {session['address']}: placements",
+         "open of mcp__fixture__lookup and write_file")  # fmt: skip
     print(
         json.dumps({"run_id": run, "receipt": str(out / "receipt.json"), "external_spend_usd": 0})
     )
@@ -99,6 +103,8 @@ def changed_definitions(switch, destination):
             client.http.close()
         assert all(row["kind"] != "model_call" for row in rows)
         (fault,) = faults
+        facts = fault["facts"]
+        note(run, f"record: fault {facts['code']}/{facts['reason']}, no model_call")
         assert (
             fault["facts"]["code"] == "REMOTE_DEFINITIONS_CHANGED"
             and fault["facts"]["reason"] == "added"
