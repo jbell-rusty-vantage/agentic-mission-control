@@ -315,7 +315,13 @@ class SessionActivities:
             },
             body=Content(
                 write_canonical(
-                    {"pins": dict(self.pins), "model": cfg.model.ref, "placements": placements}
+                    {
+                        "pins": dict(self.pins),
+                        "model": cfg.model.ref,
+                        "placements": placements,
+                        # 10, 5.6 and 7.10: the body names the sandbox, null with none (R-10-65).
+                        "sandbox": _sandbox_fact(cfg, self.sandboxes, state.unit),
+                    }
                 ),
                 "application/json",
             ),

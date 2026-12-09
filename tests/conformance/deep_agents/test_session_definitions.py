@@ -33,6 +33,8 @@ async def test_concurrent_comparison_respects_first_failure(reply, expected):
             ref=f"mcp_server:{name}@1",
             hash="sha256:" + "0" * 64,
             definitions=(pinned,),
+            tools=("original",),
+            exposed=False,
         )
         for name in ("alpha", "beta")
     ]
@@ -71,3 +73,46 @@ async def test_concurrent_comparison_respects_first_failure(reply, expected):
             (CatalogUse(servers[0].ref, servers[0].hash),),
         )
     assert seen == ["alpha", "beta"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("served", "expected"),
+    [
+        (
+            (
+                ToolDefinition("given", "", {}),
+                ToolDefinition("extra", "", {}),
+                ToolDefinition("new", "", {}),
+            ),
+            None,
+        ),
+        ((ToolDefinition("given", "", {}), ToolDefinition("new", "", {})), None),
+        ((ToolDefinition("given", "changed", {}), ToolDefinition("extra", "", {})), "changed"),
+        ((ToolDefinition("extra", "", {}),), "removed"),
+    ],
+)
+async def test_an_item_naming_its_tools_is_compared_on_them(served, expected):
+    """Lead's reading (CP1): a tool the server adds, or one no session is given, is no drift of an
+    item that names its `tools`; a given tool removed or changed still refuses."""
+    server = SimpleNamespace(
+        name="alpha",
+        url="alpha",
+        headers={},
+        ref="mcp_server:alpha@1",
+        hash="sha256:" + "0" * 64,
+        definitions=(ToolDefinition("given", "", {}), ToolDefinition("extra", "", {})),
+        tools=("given",),
+        exposed=True,
+    )
+
+    class Probe:
+        async def served(self, tenant, url, headers):
+            return served
+
+    if expected is None:
+        await check_session_definitions([server], "tenant", Probe())
+    else:
+        with pytest.raises(ProviderRefused) as caught:
+            await check_session_definitions([server], "tenant", Probe())
+        assert (caught.value.code, caught.value.reason) == ("REMOTE_DEFINITIONS_CHANGED", expected)

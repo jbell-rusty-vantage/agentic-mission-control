@@ -116,6 +116,8 @@ class ConfigMcpServer:
     metering: Mapping[str, str] | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
     )
+    # The item names the tools its sessions are given (08's `tools`): its pin is compared on them.
+    exposed: bool = field(default=False, metadata={"canonical_default": True, "omit_default": True})
 
 
 @dataclass(frozen=True)
@@ -416,6 +418,7 @@ def _capabilities(
                         cast(Hash, pin["hash"]),
                         caps.set_by,
                         cast(Mapping[str, str] | None, c.body.get("metering")),
+                        exposed="tools" in c.body,
                     )
                 )
             else:

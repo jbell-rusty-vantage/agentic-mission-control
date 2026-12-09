@@ -22,7 +22,6 @@ from mission_control.adapters.sandbox.docker_cli import DockerCli
 from mission_control.adapters.sandbox.docker_sandbox import DockerSandbox, prepared_tag
 from mission_control.application.ports.sandbox_provisioner_port import RecipeFailed
 from mission_control.domain.engine.canonical_json import hash_canonical
-from mission_control.domain.sandbox.sandbox_provider_table import named_recipes
 from mission_control.domain.sandbox.sandbox_rules import (
     Recipe,
     SandboxRef,
@@ -35,7 +34,12 @@ from mission_control.domain.surface.edge_types import TenantId
 ROOT = Path(__file__).resolve().parents[3]
 EVIDENCE = ROOT / "src/mission_control/domain/sandbox/table_data/evidence/docker"
 TENANT = TenantId(uuid.UUID("00000000-0000-4000-8000-00000000c0f1"))
-BASE = named_recipes()["default"]
+# A light recipe of the conformance cases alone: the base image the cells were first qualified on
+# (sh, python3, tar, timeout, mkdir, chown), so a case builds in seconds.
+BASE = Recipe(
+    "ghcr.io/astral-sh/uv:python3.15-trixie-slim"
+    "@sha256:5adee0041109ab30b5afbcef1c48d0b6a833365289434e95a404668d4d0a60ff",
+)
 WITH_JQ = Recipe(
     BASE.image,
     (

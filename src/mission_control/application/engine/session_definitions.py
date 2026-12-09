@@ -7,7 +7,11 @@ from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.application.ports.remote_server_port import RemoteServerProbe
 from mission_control.domain.agents.agent_configuration import ConfigMcpServer
-from mission_control.domain.agents.remote_definitions import ProbeFailed, compare_definitions
+from mission_control.domain.agents.remote_definitions import (
+    DefinitionsDifference,
+    ProbeFailed,
+    compare_definitions,
+)
 from mission_control.domain.record.entry_types import CatalogUse
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -28,6 +32,18 @@ async def check_session_definitions(
         if isinstance(reply, BaseException):
             raise reply
         diff = compare_definitions(server.definitions, reply)
+        if server.exposed:
+            exposed = set(server.tools)
+            # Lead's reading (CP1, owner to confirm): an item that names the tools its sessions
+            # are given (08's `tools`) is compared on those tools. A tool the server adds, or
+            # one the session is never given, is not what was approved for the session; an
+            # exposed tool removed or changed still refuses (SD-97). An item that names no
+            # `tools` is compared whole, as 08's A6 and 9.6 say.
+            diff = DefinitionsDifference(
+                (),
+                tuple(n for n in diff.removed if n in exposed),
+                tuple(n for n in diff.changed if n in exposed),
+            )
         for reason, names in (
             ("added", diff.added),
             ("removed", diff.removed),

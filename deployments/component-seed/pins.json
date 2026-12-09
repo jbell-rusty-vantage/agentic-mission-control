@@ -42,7 +42,7 @@
     },
     "mcp_server:firecrawl@2": {
       "kind": "mcp_server",
-      "item_hash": "sha256:8f942a17a683b49c1b8870783e56de3cbe9a5fdcf3811b06b68b6358284d2d27",
+      "item_hash": "sha256:ff1f6803b42e2ebf1cdd18e8e0b61c7045c9030a1d6ed80532755ec44cab8dad",
       "url": "https://mcp.firecrawl.dev/v2/mcp",
       "definitions_hash": "sha256:343fd2e6ba548d22fb92c44e7cafea16b38f4885a9ee9c0b3116d7cc3f78a138",
       "tools": 38,
@@ -52,7 +52,7 @@
     },
     "mcp_server:tavily@2": {
       "kind": "mcp_server",
-      "item_hash": "sha256:f46cfbccda59241d48f69f695473f65f91f053b96e6b6d329a7569c25715b228",
+      "item_hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
       "url": "https://mcp.tavily.com/mcp/",
       "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
       "tools": 5,

@@ -1,4 +1,4 @@
-# Tavily's remote MCP server (https://docs.tavily.com/documentation/mcp), every tool it serves.
+# Tavily's remote MCP server (https://docs.tavily.com/documentation/mcp): every tool it served when pinned.
 # The header names the secret `tavily_api_key` of the secret store (10, MCB-28); never a value.
 ref: mcp_server:tavily@2
 body:
@@ -6,3 +6,11 @@ body:
   url: https://mcp.tavily.com/mcp/
   headers:
     Authorization: tavily_api_key
+  # The tools a session is given (08, 7.2). A session start compares the pin on these alone, so a
+  # tool the server adds later is not drift (lead's reading, CP1).
+  tools:
+    - tavily_crawl
+    - tavily_extract
+    - tavily_map
+    - tavily_research
+    - tavily_search

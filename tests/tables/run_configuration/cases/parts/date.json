@@ -3,8 +3,8 @@
     "date": "2026-12-02"
   },
   "expect": {
-    "stable_hash": "sha256:b112e6ab13673ce8715522cda325d7ae6a27bda59623300ae0e030c9e95d105b",
+    "stable_hash": "sha256:95c536238a49c70a01e8aafa2dea7c86d2b7ecd224bdb91037af043f7844cb6b",
     "per_run_hash": "sha256:3a4c8c61ff27fc1e17a22d0e8e0a31b27653630116ff8d93b3ae87bcb1ccd6bb",
-    "hash": "sha256:6133b9ec146de50a37eaa486ce5f6b9179b790210ed17c5d5d81c2163398426a"
+    "hash": "sha256:dce1f63cb27d766d66bb5bae4dc4a302b0e76c56a7c0e9efa5ef609eb514c1e7"
   }
 }

@@ -10,8 +10,8 @@
     ]
   },
   "expect": {
-    "stable_hash": "sha256:b112e6ab13673ce8715522cda325d7ae6a27bda59623300ae0e030c9e95d105b",
+    "stable_hash": "sha256:95c536238a49c70a01e8aafa2dea7c86d2b7ecd224bdb91037af043f7844cb6b",
     "per_run_hash": "sha256:a669ee6be81f36c287677e45159148b841222df11371e88e3ac5ee9b59eaafd9",
-    "hash": "sha256:7e035af00c85765224c7543dbcd4175b5d9a3808107c07bb0c3ea534917d3b6f"
+    "hash": "sha256:6d43c0d06729af72dfa6e3182862ad0a19f81955ff34ae2558b06aacf4c0a4a2"
   }
 }
