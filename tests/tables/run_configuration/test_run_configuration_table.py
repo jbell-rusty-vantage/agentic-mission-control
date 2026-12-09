@@ -4,7 +4,6 @@ The case stores the expected bytes and hashes. Variants change one input to the 
 """
 
 import json
-from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -38,16 +37,6 @@ from mission_control.domain.launch.run_configuration import (
     hash_of,
     input_bytes,
 )
-from mission_control.domain.sandbox.sandbox_configuration import use_installation_provider
-
-
-@pytest.fixture(autouse=True)
-def _docker_installation() -> Iterator[None]:
-    """These cases seal on an installation whose `MC_SANDBOX_PROVIDER` is `docker`; the default,
-    Daytona, needs the tenant's key (the compiler case `sandbox_daytona_key_absent`)."""
-    use_installation_provider("docker")
-    yield
-    use_installation_provider(None)
 
 
 @dataclass(frozen=True)

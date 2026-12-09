@@ -11,7 +11,7 @@ From the repository root with PYTHONPATH set to it, on this checkout's disposabl
   python tools/fixtures/graph/cp1_sandbox/cp1_proof.py negatives --runs DIR --seed-refs FILE
 ARM is one of docker-locked, docker-networked, docker-networked-live, langsmith-networked,
 default-sandbox, owner-example, daytona-locked, owner-example-daytona. `default-sandbox` lands
-on the installation's default provider, `--default-provider` (daytona unless the stack sets
+on the installation's default provider, `--default-provider` (docker unless the stack sets
 MC_SANDBOX_PROVIDER).
 """
 
@@ -1095,7 +1095,7 @@ def main():
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--seed-refs", type=Path, required=True)
     parser.add_argument("--arm")
-    parser.add_argument("--default-provider", default="daytona")
+    parser.add_argument("--default-provider", default="docker")
     parser.add_argument("--verify-run", help="run: judge this run instead of launching one")
     parser.add_argument("--skip-secrets", action="store_true", help="provision without MCB-28")
     parser.add_argument("--only", nargs="*", help="negatives: draft name prefixes to run")

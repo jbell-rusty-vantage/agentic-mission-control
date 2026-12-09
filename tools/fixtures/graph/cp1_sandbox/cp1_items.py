@@ -235,7 +235,7 @@ def manifests(seed):
     plain["key"] = "plain"
     plain["inputs"] = [b for b in plain["inputs"] if b["name"] != "guide"]
     out["default-sandbox"] = workflow(f"{PREFIX}-default", plain)
-    # Daytona (the installation's default provider since 2026-12-09): the locked proof stage on it.
+    # Daytona (opt-in; Docker is the installation's default, OR-1): the locked proof stage on it.
     out["daytona-locked"] = workflow(
         f"{PREFIX}-daytona-locked",
         proof_stage(

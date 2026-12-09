@@ -22,10 +22,10 @@ from mission_control.domain.sandbox.sandbox_rules import (
     recipe_hash,
 )
 
-# The installation's default sandbox provider, for a stage whose layers name none (FV-D263 as
-# amended by the owner on 2026-12-09: "default sandbox = Daytona"; Docker stays selectable, by a
-# stage's `environment.sandbox.provider` or the installation setting `MC_SANDBOX_PROVIDER`).
-DEFAULT_PROVIDER = "daytona"
+# The installation's default sandbox provider, for a stage whose layers name none (FV-D263, kept
+# by the owner's ruling OR-1 of 2026-12-09: Docker stays the default). Daytona is opt-in, by a
+# stage's `environment.sandbox.provider` or the installation setting `MC_SANDBOX_PROVIDER`.
+DEFAULT_PROVIDER = "docker"
 PROVIDERS_BUILT = ("daytona", "docker", "langsmith")
 _installation = {"provider": DEFAULT_PROVIDER}
 

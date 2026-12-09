@@ -1,10 +1,9 @@
-# 10, 7.3 with FV-D263 as amended 2026-12-09: a stage that names no sandbox works on the
-# installation's default provider, Daytona, which is called only with the tenant's stored
-# `daytona_api_key`. Without it, check refuses by name (SANDBOX_PROVIDER_ABSENT); naming Docker in
-# the stage would pass. Catches a silent fallback to Docker, or the key clause removed.
+# 10, 7.3: a stage that names the hosted provider Daytona (opt-in; Docker is the installation's
+# default, OR-1) is called only with the tenant's stored `daytona_api_key`. Without it, check
+# refuses by name (SANDBOX_PROVIDER_ABSENT); naming Docker in the stage would pass. Catches a
+# silent fallback to Docker, or the key clause removed.
 mode: draft
 seed: f0
-without_daytona_key: true
 sandbox_world:
   secrets: {}
 manifest_text: |
@@ -19,6 +18,9 @@ manifest_text: |
     stages:
     - key: research
       kind: agent
+      environment:
+        sandbox:
+          provider: daytona
       outputs:
       - name: report
         form: text

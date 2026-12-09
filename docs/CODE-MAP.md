@@ -661,7 +661,7 @@ The hosted sandbox provider `langsmith`: a client built at each call from the te
 
 ## Daytona sandbox
 
-The hosted sandbox provider `daytona`, the installation's default: Daytona's v2 API with a client built at each call from the tenant's daytona_api_key, the recipe built once as a named image, Daytona's network policy as the network (block_all, allow_domains), its errors turned into codes without their text.
+The hosted sandbox provider `daytona`, opt-in (Docker is the installation's default, OR-1): Daytona's v2 API with a client built at each call from the tenant's daytona_api_key, the recipe built once as a named image, Daytona's network policy as the network (block_all, allow_domains), its errors turned into codes without their text.
 
 - Specification: `10-sandbox-and-environment`
 - Layer: adapters

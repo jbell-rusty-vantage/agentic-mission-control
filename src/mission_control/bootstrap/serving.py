@@ -267,8 +267,8 @@ def start(
 
 
 def installation_provider(settings: ProcessSettings) -> str:
-    """The installation's default sandbox provider, `MC_SANDBOX_PROVIDER` or Daytona (FV-D263 as
-    amended 2026-12-09), set once for this process's compile, seal and planned stages."""
+    """The installation's default sandbox provider, `MC_SANDBOX_PROVIDER` or Docker (FV-D263,
+    OR-1), set once for this process's compile, seal and planned stages."""
     from mission_control.domain.sandbox.sandbox_configuration import use_installation_provider
 
     return use_installation_provider(settings.values.get("MC_SANDBOX_PROVIDER"))

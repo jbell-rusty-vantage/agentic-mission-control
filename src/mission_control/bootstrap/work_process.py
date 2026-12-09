@@ -150,7 +150,7 @@ def sandbox_provisioner(
     secrets_module: SecretsModule | None = None,
 ) -> SandboxProvisioner:
     """10, 7.6 to 7.9: the provisioner with Mission Control's own sandbox provider, networked
-    through the exit, and the hosted ones (Daytona, the installation's default, and LangSmith)
+    through the exit, and the hosted ones (Daytona, opt-in, and LangSmith)
     where the installation holds a secrets key."""
     key = installation_provider(settings)
     docker = DockerSandbox(

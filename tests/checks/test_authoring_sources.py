@@ -1,7 +1,6 @@
 """Defect: provider startup or the World reader's inputs used by prepare_submission are not
 immutable (03 A9, 06 A6)."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from shutil import copytree
 
@@ -20,18 +19,7 @@ from mission_control.domain.engine.compiler.authoring_requests import (
 )
 from mission_control.domain.engine.compiler.findings import write_detail
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
-from mission_control.domain.sandbox.sandbox_configuration import use_installation_provider
 from mission_control.domain.search.provider_table import ProviderTableReader
-
-
-@pytest.fixture(autouse=True)
-def _docker_installation() -> Iterator[None]:
-    """These cases seal on an installation whose `MC_SANDBOX_PROVIDER` is `docker`; the default,
-    Daytona, needs the tenant's key (the compiler case `sandbox_daytona_key_absent`)."""
-    use_installation_provider("docker")
-    yield
-    use_installation_provider(None)
-
 
 TESTS = Path(__file__).parents[1]
 FILES = TESTS / "tables/compiler/fixtures"
