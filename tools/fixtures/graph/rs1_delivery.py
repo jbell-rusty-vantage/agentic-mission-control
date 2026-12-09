@@ -386,6 +386,29 @@ def restart(settings):
         subprocess.run(command, env=env, cwd=ROOT, check=True)
 
 
+def store_gateway_key(folder):
+    """The scripted supplier's key: the gateway model items name `secret:gateway_key` (10,
+    R-10-83), sent to the loopback supplier. The owner stores it with `missionctl put_secret`, the
+    value on standard input; a fixture value, not a credential."""
+    profile = GENERATED / "profile"
+    done = subprocess.run(
+        [
+            str(ROOT / ".venv/Scripts/missionctl.exe"),
+            *("put_secret", "--name", "gateway_key", "--hosts", "localhost", "--json"),
+        ],
+        cwd=ROOT,
+        input="rs1-fixture-gateway-0001\n",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=120,
+        env=dict(os.environ, HOME=str(profile), USERPROFILE=str(profile)),
+    )
+    require(done.returncode == 0, f"put_secret gateway_key refused: {done.stdout[-400:]}")
+    save(folder / "gateway-key.json", json.loads(done.stdout).get("reply"))
+
+
 def provision(args):
     folder = args.campaign / "provision"
     folder.mkdir(parents=True, exist_ok=True)
@@ -395,6 +418,7 @@ def provision(args):
     bodies = catalog(args.supplier_port)
     fixture = Fixture(OWNER, None, {}, "rs1-" + uuid4().hex[:8] + "-")
     fixture.mint("publisher", "publisher", "publisher", [], [r.split("@")[0] for r in bodies])
+    store_gateway_key(folder)
     put_catalog(folder, fixture, bodies)
     overlay = seed_overlay(folder)
     settings = {

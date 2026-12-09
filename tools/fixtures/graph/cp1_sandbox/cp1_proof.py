@@ -411,9 +411,18 @@ def shells(opened):
         if r["kind"] != "shell":
             continue
         facts = r.get("facts") or {}
+        text, command = r.get("text"), None
+        try:
+            # From 5dbe2c28 the close body is {"command", "output"} (lead's reading Q-CP1-9).
+            body = json.loads(text or "")
+            if isinstance(body, dict) and "output" in body:
+                text, command = body["output"], body.get("command")
+        except ValueError:
+            pass
         pairs.append(
             {
-                "output": r.get("text"),
+                "command": command,
+                "output": text,
                 "open_facts": facts,
                 "close_facts": facts,
                 "state": r["state"],
@@ -856,7 +865,12 @@ def judge_live(j, arm, plan, view, opened, sboxes, events, report, seed):
         )
         j(
             "W3-browser",
-            any("agent-browser" in (x.get("command") or "") for x in sh),
+            any(
+                "agent-browser" in (x.get("command") or "")
+                and any(w in (x.get("command") or "") for w in (" open ", " snapshot"))
+                and (x.get("close_facts") or {}).get("exit_code") == 0
+                for x in sh
+            ),
             [x.get("command") for x in sh][:40],
             "entries.json",
         )
