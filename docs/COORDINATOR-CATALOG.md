@@ -4,13 +4,13 @@ Use the schema 1.1.5 runtime checkout and its pinned environment. Keep the insta
 
 ## Seed the live research catalog
 
-Verify the installation, API origin, tenant UUID, and schema 1.1.5 before publishing. Configure the API and work processes with `MC_VENDOR_MCP_TENANT` and the corresponding `TAVILY_API_KEY` and `FIRECRAWL_API_KEY` through their secret environment. Both processes resolve each authorization header only for its configured tenant and exact vendor endpoint. Use the installer's scoped publisher profile granting the 14 families in [the live catalog](../deployments/live-research/items). The publisher reads its API origin from that profile.
+Verify the installation, API origin, tenant UUID, and schema 1.1.5 before publishing. Store the vendors' keys as the tenant's secrets (`missionctl put_secret --name tavily_api_key --hosts mcp.tavily.com`, the value on standard input; likewise `firecrawl_api_key`). The API resolves an MCP server's header from the store at each probe, and the work process once in each session activity (spec 10, 7.5). Use the installer's scoped publisher profile granting the 14 families in [the live catalog](../deployments/live-research/items). The publisher reads its API origin from that profile.
 
 From a trusted operator process with the same tenant and vendor environment, capture a fresh authenticated tool inventory. This lists schemas without invoking either research tool. Set `$publisherProfile` to the publisher profile file and `$evidence` to an existing operator receipt directory.
 
 ```powershell
 $inventory = Join-Path $evidence 'vendor-inventory.json'
-uv run --no-sync python tools/dev/probe_live_catalog.py --tenant $env:MC_VENDOR_MCP_TENANT | Set-Content -Encoding utf8 $inventory
+# tools/dev/probe_live_catalog.py read keys from the environment and is retired (MCB-28): put_item probes the server through the store.
 if ($LASTEXITCODE) { throw 'Vendor inventory verification failed' }
 foreach ($pass in 'first', 'repeat') {
     uv run --no-sync python tools/dev/seed_live_catalog.py --profile $publisherProfile --vendor-inventory $inventory | Set-Content -Encoding utf8 (Join-Path $evidence "seed-$pass.json")

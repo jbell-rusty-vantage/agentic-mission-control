@@ -27,10 +27,13 @@ def test_case(path, monkeypatch):
     )
 
     def check():
-        monkeypatch.setattr(
-            model_factory_module, "SETTINGS", ModelSettings(openai_api_key="synthetic-test-key")
+        monkeypatch.setattr(model_factory_module, "SETTINGS", ModelSettings())
+        body = case["body"]
+        if body.get("kind") in ("vendor", "gateway"):
+            body = {**body, "key": "model_key"}
+        model = model_factory(
+            body, "scan", case.get("production", False), keys={"model_key": "synthetic-test-key"}
         )
-        model = model_factory(case["body"], "scan", case.get("production", False))
         if "vendor_name" in case:
             try:
                 assert (

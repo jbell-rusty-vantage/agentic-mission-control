@@ -20,17 +20,20 @@ from mission_control.adapters.local.export_publication import ExportPublisher
 from mission_control.adapters.local.export_routes import ExportRoutes
 from mission_control.adapters.local.idempotent_effects import IdempotentEffects
 from mission_control.adapters.local.workspace_notebook import configured as configured_notebook
+from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_child_broker import PostgresChildBroker
 from mission_control.adapters.postgres.postgres_compute_cache import PostgresComputeCache
 from mission_control.adapters.postgres.postgres_covered_calls import PostgresCoveredCalls
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.postgres.postgres_sandbox_rows import PostgresSandboxRows
+from mission_control.adapters.postgres.postgres_secret_store import PostgresSecretStore
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.sandbox.docker_cli import DockerCli
 from mission_control.adapters.sandbox.docker_sandbox import DockerSandbox
 from mission_control.adapters.sandbox.sandbox_provisioner import SandboxProvisioner
+from mission_control.adapters.secret_store.value_cipher import ValueCipher
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.adapters.temporal.runtime.activities.call_activity import CallActivities
 from mission_control.adapters.temporal.runtime.activities.child_exchange_activity import (
@@ -65,14 +68,13 @@ from mission_control.application.engine.loop_results import loop_outputs
 from mission_control.application.engine.map_results import map_outputs, subgraph_outputs
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
 from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
-from mission_control.bootstrap.vendor_keys import vendor_key
-from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.json_value import JsonValue
@@ -105,22 +107,9 @@ async def serve(settings: ProcessSettings) -> int:
         scripted_model_check,
     )
 
-    openai = vendor_key("openai", settings, os.environ)
-    anthropic = vendor_key("anthropic", settings, os.environ)
-    logging.getLogger("mission_control.work").info(
-        "vendor keys: %s",
-        ", ".join(f"{k.vendor} from {k.variable} ({'set' if k.value else 'absent'})"
-                  for k in (openai, anthropic)),
-    )  # fmt: skip
-    configure(
-        ModelSettings(
-            anthropic_api_key=anthropic.value,
-            openai_api_key=openai.value,
-            hold_dir=settings.values.get("MC_HOLD_DIR"),
-            openai_key_variable=openai.variable,
-            anthropic_key_variable=anthropic.variable,
-        )
-    )
+    # No key is read from this process's environment: a model's key and each MCP header's secret
+    # are the tenant's, resolved from the store once in each session activity (10, 7.10; R-10-83).
+    configure(ModelSettings(hold_dir=settings.values.get("MC_HOLD_DIR")))
 
     registries = release_registries()
     table = configured_table(PROCESS, settings, registries)
@@ -140,8 +129,11 @@ async def serve(settings: ProcessSettings) -> int:
         logging.getLogger("mission_control.record"),
         registries,
     )
-    remote = vendor_mcp_client(settings.production)
     sandboxes = sandbox_provisioner(settings, pool, custody)
+    secrets = SecretsModule(
+        PostgresSecretStore(pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
+    )
+    remote = McpServerClient(settings.production)
     adapter = DeepAgentsAdapter(
         custody,
         CheckpointStore(pool, custody),
@@ -149,6 +141,7 @@ async def serve(settings: ProcessSettings) -> int:
         remote,
         notebook=configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE")),
         sandboxes=sandboxes,
+        secrets=secrets,
     )
     pins = tomllib.loads(
         (files("mission_control.adapters.providers.deep_agents") / "pins.toml").read_text()
@@ -194,6 +187,7 @@ async def serve(settings: ProcessSettings) -> int:
             children.service,
             memory_pin,
             sandboxes,
+            secrets,
         )
     )
     reporter = CapacityReporter(

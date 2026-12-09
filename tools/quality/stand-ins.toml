@@ -259,10 +259,3 @@ path = "src/mission_control/adapters/providers/deep_agents/kernel/budget_middlew
 stands_in_for = "15's lines of a declared budget"
 specification = "06-provider-port-and-deep-agents-adapter"
 ends_at_step = 4
-
-[[standin]]
-name = "model_factory vendor key"
-path = "src/mission_control/adapters/providers/deep_agents/model_factory.py"
-stands_in_for = "10's resolution of keys"
-specification = "06-provider-port-and-deep-agents-adapter"
-ends_at_step = 3

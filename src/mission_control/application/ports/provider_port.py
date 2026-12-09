@@ -153,6 +153,8 @@ class ProviderPort(Protocol):
         sandbox: SandboxRef | None,
         unit: UnitRef,
         session: int,
+        *,
+        keys: Mapping[str, str] | None = None,
     ) -> SessionSpec: ...
 
     async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery: ...

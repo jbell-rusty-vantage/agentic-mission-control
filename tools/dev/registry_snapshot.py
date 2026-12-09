@@ -24,6 +24,10 @@ from mission_control.application.engine.steering import command_entries
 from mission_control.application.engine.task_rounds import packet_operation, review_operation
 from mission_control.application.launch.launch_operations import launch_entries
 from mission_control.application.people.page_acts import person_operations
+from mission_control.application.people.secret_operations import (
+    SECRET_OPERATIONS,
+    secret_entries,
+)
 from mission_control.application.people.takeover import takeover_entries
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
@@ -59,6 +63,7 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
         *takeover_entries(unbound, unbound, unbound),
         edit_operation(unbound),
         *catalog_entries(unbound),
+        *secret_entries(dict.fromkeys(SECRET_OPERATIONS, unbound)),
         *run_read_entries(unbound),
         *entry_read_entries(unbound, unbound, unbound, unbound, unbound, unbound),
     )

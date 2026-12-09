@@ -67,6 +67,10 @@ class CallContext:
         return isinstance(operations, list) and name in operations
 
 
+# 01's mark for a secret field (10, 7.12): a request field `missionctl` reads from standard input
+# or a file, never from an argument, and never echoes; published as a write-only string.
+SecretText = NewType("SecretText", str)
+
 # (call, request) -> reply | Refusal | tuple[Refusal, ...]
 Handler = Callable[[CallContext, Any], Awaitable[Any]]
 # (request) -> reply | Refusal | tuple[Refusal, ...]; pure

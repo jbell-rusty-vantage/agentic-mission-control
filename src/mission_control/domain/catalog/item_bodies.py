@@ -124,15 +124,18 @@ def _model(file: ItemFile, production: bool) -> None:
     if route == "scripted":
         if production:
             raise ItemRefused("SCRIPTED_MODEL_REFUSED", "scripted", {"ref": file.ref})
+        if "key" in b:  # a scripted model has no key and asks for none (10, 7.12, row 08)
+            _fail("/key")
         return
     if route not in ("vendor", "gateway"):
         _fail("/kind")
     _keys(
         b,
-        "kind model features max_input_tokens " + ("vendor" if route == "vendor" else "base_url"),
-        "key family cache_prefix_min_bytes api"
+        "kind model features max_input_tokens key "
+        + ("vendor" if route == "vendor" else "base_url"),
+        "family cache_prefix_min_bytes api"
         if route == "vendor"
-        else "key vendor family cache_prefix_min_bytes",
+        else "vendor family cache_prefix_min_bytes",
     )
     for label in ("vendor", "family"):
         if label in b and not _text(b[label], MAX_MODEL_NAME):

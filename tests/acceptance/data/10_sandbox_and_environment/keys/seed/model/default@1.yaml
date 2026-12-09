@@ -1,0 +1,19 @@
+ref: "model:default@1"
+body:
+  # 06's body for F0's stages (06, section 5.8): one script for each stage key.
+  kind: scripted
+  scripts:
+    scan:                                    # sdks, schema:sdk-list@1, fact sdk_count
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: sdks, value: {sdk_count: 1, sdks: [{name: "x", version: "1"}]}, stated: {}}
+          usage: {input_tokens: 120, output_tokens: 40}
+      when_exhausted: stop
+    summarize:                               # summary, text, text/markdown
+      replies:
+        - tool_calls:
+            - name: submit_output
+              args: {output: summary, value: "One SDK: x, version 1.", stated: {}}
+          usage: {input_tokens: 90, output_tokens: 20}
+      when_exhausted: stop

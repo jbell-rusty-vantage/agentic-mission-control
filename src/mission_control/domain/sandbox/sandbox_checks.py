@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import ClassVar, Literal
+from urllib.parse import urlsplit
 
+from mission_control.domain.agents.agent_fragments import world_item
 from mission_control.domain.engine.compiler.compile_types import (
     CodeEntry,
     CompileWorld,
@@ -19,11 +21,19 @@ from mission_control.domain.engine.compiler.compile_types import (
 )
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
+from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.sandbox.sandbox_configuration import DEFAULT_PROVIDER, stage_recipe
 from mission_control.domain.sandbox.sandbox_provider_table import judge_ability, sandbox_providers
-from mission_control.domain.sandbox.sandbox_rules import OWNER, RESERVED_ENV, size_within
+from mission_control.domain.sandbox.sandbox_rules import (
+    EVERY_HOST,
+    OWNER,
+    RESERVED_ENV,
+    VENDOR_HOSTS,
+    host_matches,
+    size_within,
+)
 
-SANDBOX_CODES = (
+_SANDBOX_ONLY: tuple[CodeEntry, ...] = (
     CodeEntry(
         "SANDBOX_INVALID",
         "refusal",
@@ -115,7 +125,62 @@ SANDBOX_CODES = (
         "Remove files from the workspace.",
     ),
 )
+
+
+def _code(code: str, reasons: Sequence[str], kind: Literal["fixable", "needs_person"], meaning: str,
+          remedy: str, retry: bool = False) -> CodeEntry:  # fmt: skip
+    return CodeEntry(code, "refusal", OWNER, tuple(reasons), kind, retry, meaning, remedy)
+
+
+# The Secrets module's codes and the clause on keys (7.3, 7.5), MCB-28.
+SECRET_CODES = (
+    _code(
+        "HOST_NOT_GRANTABLE",
+        ("ceiling", "mission_control"),
+        "needs_person",
+        "A host reaches a run only inside the ceiling the owner set, and never Mission "
+        "Control's own (SD-143; SD-169).",
+        "The owner widens the ceiling, or the grant is removed.",
+    ),
+    _code(
+        "SECRET_NOT_GRANTABLE",
+        ("unknown", "archived", "no_key", "host_outside_secret", "host_not_granted"),
+        "needs_person",
+        "A secret reaches a run only by name, to hosts its owner listed (SD-143).",
+        "The owner stores the secret or widens its hosts, or the grant is removed.",
+    ),
+    _code(
+        "SECRET_UNAVAILABLE",
+        ("archived", "unknown", "cipher"),
+        "needs_person",
+        "A secret that is archived or gone stops working at its next use (SD-145).",
+        "The owner stores the secret again.",
+    ),
+    _code(
+        "SECRET_INVALID",
+        ("name", "value", "hosts", "limit", "too_many"),
+        "fixable",
+        "A secret has a name, a value and the hosts it may be sent to.",
+        "Correct the field named.",
+    ),
+    _code(
+        "SECRET_NOT_FOUND",
+        (),
+        "fixable",
+        "A secret is archived by the name it was stored under.",
+        "Use list_secrets.",
+    ),
+    _code(
+        "HOST_CEILING_INVALID",
+        ("pattern", "too_many"),
+        "fixable",
+        "A ceiling is `*`, or at most 256 host names, each with at most one leading `*.`.",
+        "Correct the pattern named.",
+    ),
+)
+SANDBOX_CODES = (*_SANDBOX_ONLY, *SECRET_CODES)
 _ENTRIES = {entry.code: entry for entry in SANDBOX_CODES}
+LOOKUP_KEYS = ("secrets", "ceiling", "own_hosts")
 
 
 def _value(stage: ResolvedStage, name: str) -> object | None:
@@ -133,6 +198,22 @@ def _finding(code: str, reason: str | None, stage: ResolvedStage, what: str) -> 
     return DraftFinding(code, reason, where, what, entry.meaning, Remedy(entry.what_to_change))
 
 
+def _key_finding(code: str, reason: str | None, where: str, what: str) -> DraftFinding:
+    entry = _ENTRIES[code]
+    return DraftFinding(code, reason, where, what, entry.meaning, Remedy(entry.what_to_change))  # type: ignore[arg-type]
+
+
+def _host_of(url: object) -> str | None:
+    if not isinstance(url, str):
+        return None
+    return urlsplit(url).hostname
+
+
+def _setting(stage: ResolvedStage, field: str) -> object:
+    setting = stage.environment.values.get(field)
+    return setting.value if setting is not None else None
+
+
 class SandboxRules:
     name = "sandbox_rules"
     owner = OWNER
@@ -143,19 +224,35 @@ class SandboxRules:
         "SANDBOX_PROVIDER_ABSENT",
         "SANDBOX_ABILITY_ABSENT",
         "SANDBOX_ABILITY_NOT_QUALIFIED",
+        "HOST_NOT_GRANTABLE",
+        "SECRET_NOT_GRANTABLE",
     )
 
     def __init__(self, default_provider: str = DEFAULT_PROVIDER) -> None:
         self.default_provider = default_provider
 
     def lookup_keys(self, document: Mapping[str, object], world: CompileWorld) -> Sequence[str]:
+        # Read only where an item the compile read sends a secret: a vendor or gateway model, or
+        # an MCP server (its URL meets the ceiling). A scripted-only draft reads nothing more.
+        for item in world.items.values():
+            kind = str(item.ref).partition(":")[0]
+            if kind == "mcp_server" or (
+                kind == "model" and item.body.get("kind") in ("vendor", "gateway")
+            ):
+                return LOOKUP_KEYS
         return ()
 
     def run(self, graph: ResolvedGraph, world: CompileWorld) -> Sequence[DraftFinding]:
+        values = world.lookups.get(self.name, {})
+        raw_secrets = values.get("secrets")
+        secrets = raw_secrets if isinstance(raw_secrets, Mapping) else {}
+        raw_ceiling = values.get("ceiling")
+        ceiling = [str(h) for h in raw_ceiling] if isinstance(raw_ceiling, list) else [EVERY_HOST]
         findings: list[DraftFinding] = []
         for stage in graph.stages.values():
             if stage.opens_session:
                 findings.extend(self.judge(stage))
+                findings.extend(self._keys(stage, world, secrets, ceiling))
         return findings
 
     def judge(self, stage: ResolvedStage) -> list[DraftFinding]:
@@ -252,3 +349,72 @@ class SandboxRules:
                 )
             )
         return out
+
+    def _keys(
+        self,
+        stage: ResolvedStage,
+        world: CompileWorld,
+        secrets: Mapping[object, object],
+        ceiling: Sequence[str],
+    ) -> list[DraftFinding]:
+        found: list[DraftFinding] = []
+        sends: list[tuple[str, str, str, str]] = []  # (secret, host, item ref, pointer field)
+        model_ref = _setting(stage, "model")
+        model = world_item(world, Ref(model_ref)) if isinstance(model_ref, str) else None
+        if model is not None:
+            body = model.body
+            route = body.get("kind")
+            if route in ("vendor", "gateway"):
+                key = body.get("key")
+                host = (
+                    VENDOR_HOSTS.get(str(body.get("vendor")))
+                    if route == "vendor"
+                    else _host_of(body.get("base_url"))
+                )
+                if not isinstance(key, str):
+                    found.append(_key_finding(
+                        "SECRET_NOT_GRANTABLE", "no_key", join(stage.where, "model"),
+                        f"`{model_ref}` names no key: a vendor or gateway model is called "
+                        f"only with a stored secret (stage `{stage.decl.key}`).",
+                    ))  # fmt: skip
+                elif host:
+                    sends.append((key, host, str(model_ref), "model"))
+        capabilities = _setting(stage, "capabilities")
+        for ref in capabilities if isinstance(capabilities, (list, tuple)) else ():
+            if not str(ref).startswith("mcp_server:"):
+                continue
+            server = world_item(world, Ref(str(ref)))
+            if server is None:
+                continue
+            host = _host_of(server.body.get("url"))
+            if host is None:
+                continue
+            if not any(host_matches(p, host) for p in ceiling):
+                found.append(_key_finding(
+                    "HOST_NOT_GRANTABLE", "ceiling", join(stage.where, "capabilities"),
+                    f"`{host}` cannot be granted: `ceiling` (the MCP server `{ref}`).",
+                ))  # fmt: skip
+            headers = server.body.get("headers")
+            for name in headers.values() if isinstance(headers, Mapping) else ():
+                sends.append((str(name), host, str(ref), "capabilities"))
+        for name, host, ref, field in sends:
+            row = secrets.get(name)
+            where = join(stage.where, field)
+            reason = None
+            if not isinstance(row, Mapping):
+                reason = "unknown"
+            elif row.get("state") != "active":
+                reason = "archived"
+            else:
+                hosts = row.get("hosts")
+                if not any(
+                    host_matches(str(p), host) for p in (hosts if isinstance(hosts, list) else [])
+                ):
+                    reason = "host_outside_secret"
+            if reason:
+                found.append(_key_finding(
+                    "SECRET_NOT_GRANTABLE", reason, where,
+                    f"`secret:{name}` cannot be granted to `{stage.decl.key}`: `{reason}` "
+                    f"(`{ref}` sends it to `{host}`).",
+                ))  # fmt: skip
+        return found

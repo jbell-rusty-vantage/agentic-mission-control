@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
@@ -63,6 +64,14 @@ KERNEL_ORDER = (
 )
 
 
+def with_keys(
+    caller: RemoteToolCaller | None, keys: Mapping[str, str] | None
+) -> RemoteToolCaller | None:
+    """The session's MCP caller over the values its activity resolved (10, 7.10)."""
+    rebind = getattr(caller, "with_keys", None)
+    return rebind(dict(keys or {})) if callable(rebind) else caller
+
+
 def materialize(
     pin: ProviderPin,
     cfg: WorkerConfiguration,
@@ -74,9 +83,14 @@ def materialize(
     vendor_models: ModelCache,
     caller: RemoteToolCaller | None = None,
     sandbox: ContractSandbox | None = None,
+    keys: Mapping[str, str] | None = None,
 ) -> SessionSpec:
     model = model_factory(
-        cfg.model.body, unit.address.rsplit("/", 1)[-1], production, vendor_models=vendor_models
+        cfg.model.body,
+        unit.address.rsplit("/", 1)[-1],
+        production,
+        vendor_models=vendor_models,
+        keys=keys,
     )
     sealed = cfg.sandbox if isinstance(cfg, EffectiveAgentConfig) else None
     if (sealed is None) != (sandbox is None):
@@ -84,6 +98,7 @@ def materialize(
     # FV-D263: a configuration sealed with a sandbox works in it, with the file tools and
     # `execute`; one sealed before 1.6.55 keeps the in-memory state backend.
     backend: StateBackend | ContractSandbox = sandbox if sandbox is not None else StateBackend()
+    caller = with_keys(caller, keys)
     filesystem = FilesystemMiddleware(
         backend=backend,
         tool_token_limit_before_evict=comp.offload_size,

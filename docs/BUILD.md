@@ -96,13 +96,13 @@ a model or reasoning level for a session, follow that choice. For live Mission C
 | Later, a full stage-graph workflow variation | Budget $15-$20 per complete variation run, with a $20 ceiling. |
 
 The model factory builds two vendors, OpenAI (`kind: vendor`, `vendor: openai`) and Anthropic
-(`vendor: anthropic`). The work process reads each key from the variable that
-`MC_OPENAI_KEY_VARIABLE` / `MC_ANTHROPIC_KEY_VARIABLE` names, by default `OPENAI_API_KEY` and
-`ANTHROPIC_API_KEY`; set the selector to `SECOND_OPENAI_API_KEY` to bill the second OpenAI
-project. A selected variable that is empty refuses the start rather than falling back to another
-key, and only the variable's name is logged. Locally, `./dev up` and `./dev restart work` take the
-selected variables from the ignored `.env` when the shell lacks them:
-`./dev restart work --set MC_OPENAI_KEY_VARIABLE=SECOND_OPENAI_API_KEY`. How to seed a vendor run:
+(`vendor: anthropic`). A `vendor` or `gateway` model item names its `key`, a secret of the tenant's
+store (MCB-28, spec 10 section 7.5): the owner stores it once with
+`missionctl put_secret --name openai_api_key --hosts api.openai.com --json`, the value on standard
+input, never on the command line. The work process resolves the key from the store once in each
+session activity; no process reads a key from its environment, and the check refuses a model whose
+key the store cannot give (`SECRET_NOT_GRANTABLE`). The second OpenAI project is a second secret
+(`second_openai_api_key`) that a model item names. How to seed a vendor run:
 [the feature maps](../features/README.md), "A run on a vendor model". Workflow subagents may use the
 same model or a slightly less capable one suited to their role. Include their calls in the run's
 budget.

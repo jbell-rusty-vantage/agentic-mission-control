@@ -1,5 +1,11 @@
-"""Resolve the sealed model body at materialization."""
+"""Resolve the sealed model body at materialization.
 
+A `vendor` or `gateway` model names its key, a secret of the tenant's store, which the session
+activity resolved once and hands here in `keys` (10, 7.10; R-10-43). No key is read from the
+process's environment (R-10-83).
+"""
+
+import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -21,14 +27,9 @@ from .scripted_model import SELF_TEST_BODY, ModelBody, ScriptedChatModel
 @dataclass(frozen=True)
 class ModelSettings:
     """What the factory needs of the process's settings, read in `bootstrap/` (02, 7.2) and given
-    once at start-up by `configure`: the vendor's key and the folder of the scripted holds."""
+    once at start-up by `configure`: the folder of the scripted holds. Never a key."""
 
-    openai_api_key: str | None = None
     hold_dir: str | None = None
-    anthropic_api_key: str | None = None
-    # The names of the variables the keys came from (`bootstrap/vendor_keys.py`), for refusals.
-    openai_key_variable: str = "OPENAI_API_KEY"
-    anthropic_key_variable: str = "ANTHROPIC_API_KEY"
 
 
 SETTINGS = ModelSettings()
@@ -51,16 +52,24 @@ class AnthropicModel(ChatAnthropic):
 
 
 ConfiguredModel = VendorModel | AnthropicModel
-ModelCache = dict[tuple[str, str | None, str], ConfiguredModel]
+ModelCache = dict[tuple[str, str | None, str, str], ConfiguredModel]
 
 
-def _vendor_model(name: str, gateway: str | None = None) -> VendorModel:
+def _key_of(body: Mapping[str, JsonValue], keys: Mapping[str, str]) -> tuple[str, str]:
+    """The model's key and a digest of it for the cache, from `keys` alone."""
+    name = body.get("key")
+    if not isinstance(name, str):
+        raise ProviderRefused("SECRET_UNAVAILABLE", "unknown")
+    value = keys.get(name)
+    if not value:
+        raise ProviderRefused("SECRET_UNAVAILABLE", "unknown")
+    return value, hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _vendor_model(name: str, key: str, gateway: str | None = None) -> VendorModel:
     # Build both transports explicitly: SDK and LangChain defaults otherwise consult
     # environment-selected proxies, organizations, gateway headers and base URLs.
     host = gateway or "https://api.openai.com/v1"
-    key = "gateway" if gateway else SETTINGS.openai_api_key
-    if key is None:
-        raise KeyError(SETTINGS.openai_key_variable)  # as the environment's lookup failed (02, 7.2)
     sync_transport = httpx.Client(trust_env=False)
     async_transport = httpx.AsyncClient(trust_env=False)
     sync = OpenAI(
@@ -114,6 +123,7 @@ def model_factory(
     production: bool,
     *,
     vendor_models: ModelCache | None = None,
+    keys: Mapping[str, str] | None = None,
 ) -> ConfiguredModel | ScriptedChatModel:
     kind = body.get("kind")
     if ":" in str(body.get("model_name", body.get("model", ""))):
@@ -122,14 +132,13 @@ def model_factory(
         name = body.get("model")
         if not isinstance(name, str):
             raise ProviderRefused("SCRIPT_INVALID", "model")
-        if not SETTINGS.anthropic_api_key:
-            raise KeyError(SETTINGS.anthropic_key_variable)
-        cache_key: tuple[str, str | None, str] = ("anthropic", None, name)
+        key, digest = _key_of(body, keys or {})
+        cache_key: tuple[str, str | None, str, str] = ("anthropic", None, name, digest)
         if vendor_models is not None and cache_key in vendor_models:
             return vendor_models[cache_key]
         anthropic = AnthropicModel(
             model=name,
-            api_key=SecretStr(SETTINGS.anthropic_api_key),
+            api_key=SecretStr(key),
             base_url="https://api.anthropic.com",
             max_retries=0,
             http_client=httpx.Client(trust_env=False),
@@ -151,10 +160,11 @@ def model_factory(
             raise ProviderRefused("SCRIPT_INVALID", "model")
         responses = kind == "vendor" and body.get("api") == "responses"
         route = "gateway" if endpoint else "openai"
-        cache_key = ("openai.responses" if responses else route, endpoint, name)
+        key, digest = _key_of(body, keys or {})
+        cache_key = ("openai.responses" if responses else route, endpoint, name, digest)
         if vendor_models is not None and cache_key in vendor_models:
             return vendor_models[cache_key]
-        model = _vendor_model(name, endpoint)
+        model = _vendor_model(name, key, endpoint)
         if responses:
             model.use_responses_api = True
             model.store = False

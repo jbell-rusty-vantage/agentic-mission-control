@@ -165,7 +165,7 @@ The command line of Mission Control: its commands from the snapshot, its profile
 
 - Specification: `01-architecture`
 - Layer: interfaces
-- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/missionctl_help.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
+- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_files.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/missionctl_help.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
 - Tests: `tests/tables/missionctl/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -175,7 +175,7 @@ The process that holds every surface; with the start-up and serving shared by th
 
 - Specification: `01-architecture`
 - Layer: bootstrap
-- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`, `src/mission_control/bootstrap/vendor_mcp.py`, `src/mission_control/bootstrap/vendor_keys.py`
+- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`
 - Tests: `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -258,6 +258,16 @@ Read and author tenant catalog items, load the shipped versions at startup and a
 - Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_types.py`, `src/mission_control/application/catalog/catalog_operations.py`, `src/mission_control/application/catalog/navigation.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
 - Tests: `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
+
+## Secret store
+
+Seal, store, resolve and archive a tenant's secrets by name, and its host ceiling; the one module that holds the installation's secrets key.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/secret_store/`, `src/mission_control/application/ports/secret_store_port.py`, `src/mission_control/adapters/postgres/postgres_secret_store.py`
+- Tests: `tests/tables/value_cipher/`
+- Verify: `./dev check`
 
 ## Catalog items
 
@@ -595,7 +605,7 @@ The sandbox's constants, sizes, recipes and ids; the key `environment.sandbox` w
 
 - Specification: `10-sandbox-and-environment`
 - Layer: domain
-- Paths: `src/mission_control/domain/sandbox/sandbox_rules.py`, `src/mission_control/domain/sandbox/sandbox_fragments.py`, `src/mission_control/domain/sandbox/sandbox_checks.py`, `src/mission_control/domain/sandbox/sandbox_configuration.py`, `src/mission_control/domain/sandbox/sandbox_provider_table.py`, `src/mission_control/domain/sandbox/table_data/`
+- Paths: `src/mission_control/domain/sandbox/sandbox_rules.py`, `src/mission_control/domain/sandbox/sandbox_fragments.py`, `src/mission_control/domain/sandbox/sandbox_checks.py`, `src/mission_control/domain/sandbox/sandbox_configuration.py`, `src/mission_control/domain/sandbox/sandbox_provider_table.py`, `src/mission_control/domain/sandbox/table_data/`, `src/mission_control/domain/agents/secret_names.py`
 - Tests: `tests/tables/compiler/`, `tests/tables/agent_configuration/`, `tests/conformance/sandbox/`
 - Verify: `./dev check`, `uv run python tests/conformance/sandbox/docker_cells.py`
 

@@ -45,6 +45,8 @@ dependencies = [
   "uvicorn[standard]>=0.35,<1",
   "mcp==2.3.0",
   "webauthn>=2.2,<3",
+  # 10, 7.5: ValueCipher seals a secret's value (AES-256-GCM); the version uv.lock resolved.
+  "cryptography==51.0.0",
 ]
 
 [project.scripts]
@@ -296,6 +298,7 @@ homes = [
   "drivers.temporal -> mission_control.adapters.temporal",
   "drivers.storage -> mission_control.adapters.storage",
   "drivers.mcp -> mission_control.adapters.mcp",
+  "drivers.cryptography -> mission_control.adapters.secret_store",
   "providers.*.packages -> mission_control.adapters.providers.*",
   "services.*.packages -> mission_control.adapters.services.*",
 ]

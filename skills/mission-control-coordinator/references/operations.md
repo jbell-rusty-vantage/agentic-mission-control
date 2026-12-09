@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:8ab8abe51f2efa94259a11853a401b50799b619a8a6620991a40159e0e2b8ccb`
+Release `dev` · Registry `sha256:ae2c19f9995eceb9e1c6fe2dbd0f41df33dc2f53d1ccc2b4d460d1c802175894`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
@@ -28,3 +28,5 @@ These are agent-visible reads and authoring actions at publication. Use the curr
 | [`submit`](submit.json) | Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer. | `manifest`, `workflow_id`, `lock_hash` |
 | [`compare_lines`](compare_lines.json) | Freeze or reopen two authorized lines at their accounting and output cutoffs. | `left`, `right` |
 | [`read_command`](read_command.json) | Read the receipt for one addressed command. | `run_id`, `sender`, `id` |
+| [`list_secrets`](list_secrets.json) | List the tenant's secrets by name, a page at a time, with their states and hosts. No value is ever shown. | None |
+| [`show_host_ceiling`](show_host_ceiling.json) | Show the tenant's host ceiling. | None |

@@ -20,6 +20,7 @@ from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import config_for
 from .child_graph import build_child
+from .materializer import with_keys
 from .model_factory import model_factory
 from .run_context import CURRENT_RUN, RunContext
 
@@ -45,15 +46,20 @@ async def drive_exchange(
         session,
     )
     await saver.claim(ctx.driver, thread_id=thread)
+    keys = await adapter.resolve_keys(cfg, unit)
     model = model_factory(
-        cfg.model.body, profile.name, adapter.production, vendor_models=adapter._vendor_models
+        cfg.model.body,
+        profile.name,
+        adapter.production,
+        vendor_models=adapter._vendor_models,
+        keys=keys,
     )
     graph = build_child(
         cfg,
         model,
         profile,
         TenantId(unit.tenant),
-        adapter.caller,
+        with_keys(adapter.caller, keys),
         saver=saver,
         interactive=True,
         backend=adapter.sandbox_backend(

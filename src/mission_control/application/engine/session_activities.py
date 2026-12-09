@@ -26,6 +26,7 @@ from mission_control.application.engine.session_definitions import check_session
 from mission_control.application.engine.session_window import SessionWindowKeeper
 from mission_control.application.engine.standard_revisions import write_standards
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.people.secrets_module import SecretResolver, SecretUnavailable
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.provider_port import (
     BudgetAccount,
@@ -52,6 +53,7 @@ from mission_control.domain.agents.agent_configuration import (
     WorkerConfiguration,
     parse_worker_configuration,
 )
+from mission_control.domain.agents.secret_names import secret_names
 from mission_control.domain.context.composition_stand_in import compose_step_two
 from mission_control.domain.context.window_rules import WindowSettings
 from mission_control.domain.engine.canonical_json import (
@@ -120,6 +122,7 @@ class SessionActivities:
         memory_pin: Callable[[UnitRef, int], Awaitable[Mapping[str, JsonValue] | None]]
         | None = None,
         sandboxes: SandboxProvisionerPort | None = None,
+        secrets: SecretResolver | None = None,
     ) -> None:
         self.providers = providers
         self.units = units
@@ -132,6 +135,28 @@ class SessionActivities:
         self.pins = pins
         self.releases = NoReleaseRead()
         self.sandboxes = sandboxes
+        self.secrets = secrets
+        # The values each session's activity resolved, so its sinks redact them exactly (R-10-44).
+        self._exact: dict[tuple[str, str, int, int], tuple[str, ...]] = {}
+
+    async def keys(self, state: SessionState, cfg: WorkerConfiguration) -> Mapping[str, str]:
+        """Every secret the configuration uses, resolved once in this activity (10, 7.10)."""
+        names = secret_names(cfg)
+        if not names:
+            return {}
+        if self.secrets is None:
+            raise ProviderRefused("SECRET_UNAVAILABLE", "unknown")
+        unit = state.unit
+        try:
+            keys = await self.secrets.resolve(
+                BlobScope(TenantId(unit.tenant), unit.application), names
+            )
+        except SecretUnavailable as error:
+            raise ProviderRefused("SECRET_UNAVAILABLE", error.reason) from None
+        self._exact[(str(unit.run_id), unit.address, unit.attempt, state.session)] = tuple(
+            value for value in keys.values() if len(value) >= 8
+        )
+        return keys
 
     async def configuration(self, state: SessionState) -> WorkerConfiguration:
         try:
@@ -171,7 +196,8 @@ class SessionActivities:
             if sealed is not None and self.sandboxes is not None
             else None
         )
-        spec = await adapter.materialize(cfg, comp, sandbox, state.unit, state.session)
+        keys = await self.keys(state, cfg)
+        spec = await adapter.materialize(cfg, comp, sandbox, state.unit, state.session, keys=keys)
         if state.session_ref is not None and (
             spec.ref.handle != {"thread_id": state.session_ref}
             or spec.instruction_hash != state.instruction_hash
@@ -201,7 +227,15 @@ class SessionActivities:
         return replace(state, stop=True) if gate_gone(gate) else state
 
     def sink(self, state: SessionState) -> RecordSink:
-        return self.record.sink(state.unit, state.session, provider=state.provider)
+        unit = state.unit
+        return self.record.sink(
+            unit,
+            state.session,
+            provider=state.provider,
+            exact=self._exact.get(
+                (str(unit.run_id), unit.address, unit.attempt, state.session), ()
+            ),
+        )
 
     async def refusal(self, state: SessionState, error: ProviderRefused) -> None:
         sink = self.sink(state)

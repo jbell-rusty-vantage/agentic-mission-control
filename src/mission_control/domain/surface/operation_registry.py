@@ -32,6 +32,7 @@ from mission_control.domain.surface.edge_types import (
     OperationMode,
     PrincipalKind,
     RegistrySnapshot,
+    SecretText,
     Surface,
     ToolGroup,
 )
@@ -205,6 +206,8 @@ def _shape(
         return {}
     if isinstance(t, typing.TypeAliasType):
         return _shape(t.__value__, bytes_ok, seen)
+    if t is SecretText:
+        return {"type": "string", "writeOnly": True}
     base = _unwrap_new_type(t)
     origin = get_origin(t)
     if origin is Literal:

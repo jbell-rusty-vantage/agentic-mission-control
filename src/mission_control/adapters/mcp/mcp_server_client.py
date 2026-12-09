@@ -2,9 +2,9 @@
 
 import asyncio
 import socket
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -14,6 +14,12 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, TextContent
 from pydantic import ValidationError
 
+from mission_control.application.people.secrets_module import (
+    FixedResolver,
+    SecretResolver,
+    SecretUnavailable,
+)
+from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.remote_server_port import RemoteToolResult
 from mission_control.domain.agents.remote_definitions import (
     PROBE_SECONDS,
@@ -40,10 +46,23 @@ def _cause(exc: Exception) -> ProbeFailed:
     return ProbeFailed("unreachable")
 
 
+def header_value(header: str, value: str) -> str:
+    """An `Authorization` header carries the secret as a bearer token; any other, as it is."""
+    return f"Bearer {value}" if header.lower() == "authorization" else value
+
+
 @dataclass(frozen=True)
 class McpServerClient:
+    """A server's headers name secrets of the tenant's store (08, 7.6; 10, 7.5 rule 3): the API
+    resolves them through the Secrets module at each probe, a session through the
+    `FixedResolver` of the values its activity resolved once."""
+
     production: bool
-    resolve_secret: Callable[[TenantId, str, str, str], str | None] | None = None
+    resolver: SecretResolver | None = None
+    application: str = ""
+
+    def with_keys(self, keys: Mapping[str, str]) -> "McpServerClient":
+        return replace(self, resolver=FixedResolver(keys))
 
     @asynccontextmanager
     async def _connect(
@@ -52,15 +71,19 @@ class McpServerClient:
         try:
             async with asyncio.timeout(PROBE_SECONDS):
                 values = {}
-                for header, name in headers.items():
-                    value = (
-                        self.resolve_secret(tenant, url, header, name)
-                        if self.resolve_secret
-                        else None
-                    )
-                    if not value:
+                if headers:
+                    if self.resolver is None:
                         raise ProbeFailed("secret")
-                    values[header] = value
+                    try:
+                        found = await self.resolver.resolve(
+                            BlobScope(tenant, self.application), sorted(set(headers.values()))
+                        )
+                    except SecretUnavailable:
+                        raise ProbeFailed("secret") from None
+                    values = {
+                        header: header_value(header, found[name])
+                        for header, name in headers.items()
+                    }
                 async with httpx2.AsyncClient(
                     headers=values, trust_env=False, timeout=PROBE_SECONDS
                 ) as http:

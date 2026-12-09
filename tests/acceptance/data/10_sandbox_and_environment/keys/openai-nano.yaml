@@ -1,0 +1,18 @@
+manifest_version: 1
+workflow:
+  key: keyed-openai-nano
+  inputs:
+    - {name: topic, schema: "schema:text@1"}
+  environment:
+    provider: "provider:deep_agents@latest"
+    model: "model:openai-nano@1"
+  transfer:
+    profile: "transfer_profile:standard@1"
+  stages:
+    - key: note
+      kind: agent
+      instruction: "Write one short sentence about the topic, then submit it as the output note."
+      inputs:
+        - {name: topic, from: inputs.topic}
+      outputs:
+        - {name: note, form: text, media_type: text/plain}

@@ -7,6 +7,8 @@ applications = ["ai_engineer", "biotech"]
 
 [drivers]
 mcp = ["mcp"]
+# Only src/mission_control/adapters/secret_store/ imports the cipher (10, 7.5).
+cryptography = ["cryptography"]
 # Only src/mission_control/adapters/postgres/ imports the database driver (`imports.driver`).
 postgres = ["asyncpg"]
 # Only src/mission_control/adapters/temporal/ imports Temporal's SDK.

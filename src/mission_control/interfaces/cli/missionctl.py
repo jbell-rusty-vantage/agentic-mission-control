@@ -42,7 +42,6 @@ from mission_control.application.edge.request_parse import accept_request_id
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     JsonValue,
-    Refusal,
     RegistrySnapshot,
 )
 from mission_control.domain.surface.local_operations import LOCAL_OPERATIONS
@@ -55,18 +54,11 @@ from mission_control.domain.surface.surface_generator import (
     to_wire,
 )
 from mission_control.interfaces.cli.missionctl_client import call_server
+from mission_control.interfaces.cli.missionctl_files import Refused, read_file
 from mission_control.interfaces.cli.missionctl_help import HELP_WORDS, asks_for_help, render_help
 from mission_control.release import RELEASE
 
 GLOBAL_VALUES = ("--profile", "--server", "--request-id")
-
-
-class Refused(Exception):
-    """A refusal `missionctl` builds itself: printed as the envelope, with its exit."""
-
-    def __init__(self, refusal: Refusal) -> None:
-        super().__init__(refusal.why)
-        self.refusal = refusal
 
 
 # ------------------------------------------------------------------------------- the snapshot
@@ -191,6 +183,9 @@ def read_flags(
                 raise Refused(request_invalid(name, "missing_field", field=flag))
             value = tokens[index]
             index += 1
+        if spec.form == "secret":
+            fields[spec.field] = read_file(value, name, secret=True)
+            continue
         if spec.form == "json":
             try:
                 fields[spec.field] = json.loads(value)
@@ -206,23 +201,19 @@ def read_flags(
             fields[spec.field] = convert(value, schemas.get(spec.field))
     fields.update(repeated)
     for spec in command.flags:
+        if spec.form == "secret" and spec.field not in fields:
+            fields[spec.field] = read_file("-", name, secret=True)
+    for spec in command.flags:
         if spec.required and spec.field not in fields:
             raise Refused(request_invalid(name, "missing_field", field=spec.flag))
     document = None
     if command.document_field is not None:
         if not positional:
             raise Refused(request_invalid(name, "missing_field", field=command.document_field))
-        document = read_document(positional.pop(0), name)
+        document = read_file(positional.pop(0), name)
     if positional:
         raise Refused(request_invalid(name, "unknown_field", field=positional[0]))
     return fields, document
-
-
-def read_document(path: str, name: str) -> bytes:
-    try:
-        return sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
-    except OSError:
-        raise Refused(request_invalid(name, "document_unreadable", path=path)) from None
 
 
 # --------------------------------------------------------------------------------- the output

@@ -4,9 +4,6 @@ import json
 from pathlib import Path
 from uuid import UUID
 
-import pytest
-
-from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.catalog.catalog_items import (
     ToolDefinition,
     read_item_file,
@@ -37,47 +34,3 @@ def test_deployment_uses_admissible_catalog_bodies_and_the_served_vendor_schema(
         if item.kind == "schema":
             assert not find_outside_dialect(item.body["document"])
         validate_body(item, production=True)
-
-
-@pytest.mark.parametrize(
-    ("tenant", "url", "header", "secret", "expected"),
-    [
-        (
-            TENANT,
-            "https://mcp.tavily.com/mcp/",
-            "Authorization",
-            "tavily_search_key",
-            "Bearer example",
-        ),
-        (
-            TENANT,
-            "https://mcp.firecrawl.dev/v2/mcp",
-            "authorization",
-            "firecrawl_scrape_key",
-            "Bearer second",
-        ),
-        (
-            TenantId(UUID(int=2)),
-            "https://mcp.tavily.com/mcp/",
-            "Authorization",
-            "tavily_search_key",
-            None,
-        ),
-        (TENANT, "https://elsewhere.example/mcp/", "Authorization", "tavily_search_key", None),
-        (TENANT, "https://mcp.tavily.com/mcp/?x=y", "Authorization", "tavily_search_key", None),
-        (TENANT, "https://mcp.tavily.com/mcp/", "X-Forwarded-For", "tavily_search_key", None),
-        (TENANT, "https://mcp.tavily.com/mcp/", "Authorization", "firecrawl_scrape_key", None),
-    ],
-)
-def test_only_the_named_tenant_and_vendor_endpoint_receive_their_key(
-    tenant, url, header, secret, expected
-):
-    client = vendor_mcp_client(
-        True,
-        {
-            "MC_VENDOR_MCP_TENANT": str(TENANT),
-            "TAVILY_API_KEY": "example",
-            "FIRECRAWL_API_KEY": "second",
-        },
-    )
-    assert client.resolve_secret(tenant, url, header, secret) == expected

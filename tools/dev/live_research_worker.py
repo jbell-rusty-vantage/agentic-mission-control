@@ -322,7 +322,7 @@ def work(path):
 
     budget = Budget(path)
     vendor_model = model_factory._vendor_model
-    remote_factory = work_process.vendor_mcp_client
+    remote_factory = work_process.McpServerClient
     build_model = materializer.model_factory
 
     def selected_model(body, *args, **kwargs):
@@ -438,7 +438,7 @@ def work(path):
 
     materializer.model_factory = selected_model
     model_factory._vendor_model = make_model
-    work_process.vendor_mcp_client = GuardedRemote
+    work_process.McpServerClient = GuardedRemote
     return work_process.main()
 
 

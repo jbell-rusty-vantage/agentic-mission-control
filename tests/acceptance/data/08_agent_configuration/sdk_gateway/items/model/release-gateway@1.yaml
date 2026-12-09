@@ -9,3 +9,4 @@ body:
     reasoning_output: native
   max_input_tokens: 32000
   base_url: http://127.0.0.1:8796/v1
+  key: gateway_key

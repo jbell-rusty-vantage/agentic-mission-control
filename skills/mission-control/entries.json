@@ -16,6 +16,11 @@
       "command_line": "missionctl approve_definitions --ref <ref>"
     },
     {
+      "name": "archive_secret",
+      "summary": "Archive a secret: its value is purged and its name kept. It stops working at the next boundary.",
+      "command_line": "missionctl archive_secret --name <name>"
+    },
+    {
       "name": "check",
       "summary": "Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock.",
       "command_line": "missionctl check <manifest>"
@@ -51,6 +56,11 @@
       "command_line": "missionctl list_items"
     },
     {
+      "name": "list_secrets",
+      "summary": "List the tenant's secrets by name, a page at a time, with their states and hosts. No value is ever shown.",
+      "command_line": "missionctl list_secrets"
+    },
+    {
       "name": "list_units",
       "summary": "List a run's units in address order with status, wait reason, release result and seven times.",
       "command_line": "missionctl list_units --run-id <run_id>"
@@ -74,6 +84,11 @@
       "name": "put_item",
       "summary": "Put one version of a catalog item from an item file. A version that exists is never changed.",
       "command_line": "missionctl put_item <document>"
+    },
+    {
+      "name": "put_secret",
+      "summary": "Store a secret of the tenant by name, with the hosts it may be sent to. The value is sealed and never returned.",
+      "command_line": "missionctl put_secret --name <name> --hosts <hosts>"
     },
     {
       "name": "read_command",
@@ -131,6 +146,11 @@
       "command_line": "missionctl revoke_principal --principal-id <principal_id>"
     },
     {
+      "name": "set_host_ceiling",
+      "summary": "Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public host.",
+      "command_line": "missionctl set_host_ceiling --hosts <hosts>"
+    },
+    {
       "name": "set_record_grant",
       "summary": "Grant or revoke a reader's live subtree or finished-run archive.",
       "command_line": "missionctl set_record_grant --run-id <run_id> --reader <reader> --prefix <prefix> --enabled"
@@ -139,6 +159,11 @@
       "name": "show_approval",
       "summary": "Show an approval's state, its short code and the link a person opens to answer it.",
       "command_line": "missionctl show_approval --approval-id <approval_id>"
+    },
+    {
+      "name": "show_host_ceiling",
+      "summary": "Show the tenant's host ceiling.",
+      "command_line": "missionctl show_host_ceiling"
     },
     {
       "name": "show_item",

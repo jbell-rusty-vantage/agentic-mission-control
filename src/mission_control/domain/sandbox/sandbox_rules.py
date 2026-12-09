@@ -217,3 +217,22 @@ def size_within(size: SizeName, bound: SizeName) -> bool:
 
 def is_sandbox_id(name: str) -> bool:
     return re.fullmatch(SANDBOX_ID, name) is not None
+
+
+# The Secrets module's limits and patterns (7.5), MCB-28.
+MAX_SECRET_HOSTS = 32  # hosts of one secret
+LOCALHOST = "localhost"  # a secret's own host outside production only (7.5)
+EVERY_HOST = "*"  # only a host ceiling holds it
+SecretState = Literal["active", "archived"]
+# The vendor's API host a `vendor` model's key is sent to (7.3, R-10-37).
+VENDOR_HOSTS: Mapping[str, str] = {"openai": "api.openai.com", "anthropic": "api.anthropic.com"}
+
+
+def is_secret_name(name: object) -> bool:
+    return isinstance(name, str) and re.fullmatch(SECRET_NAME, name) is not None
+
+
+def is_host_pattern(text: object) -> bool:
+    return (
+        isinstance(text, str) and len(text) <= 253 and re.fullmatch(HOST_PATTERN, text) is not None
+    )

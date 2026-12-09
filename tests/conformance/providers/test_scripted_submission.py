@@ -386,11 +386,14 @@ def test_vendor_environment_is_closed(monkeypatch):
         "LANGSMITH_GATEWAY_API_KEY",
     ):
         monkeypatch.setenv(key, "https://unselected.invalid")
-    monkeypatch.setattr(
-        model_factory_module, "SETTINGS", ModelSettings(openai_api_key="unit-test-key")
-    )
+    monkeypatch.setattr(model_factory_module, "SETTINGS", ModelSettings())
     monkeypatch.setenv("OPENAI_CUSTOM_HEADERS", "X-Unrequested: do-not-send")
-    model = model_factory({"kind": "vendor", "vendor": "openai", "model": "test"}, "scan", False)
+    model = model_factory(
+        {"kind": "vendor", "vendor": "openai", "model": "test", "key": "model_key"},
+        "scan",
+        False,
+        keys={"model_key": "unit-test-key"},
+    )
     try:
         for client in (model.root_client, model.root_async_client):
             assert str(client.base_url) == "https://api.openai.com/v1/"

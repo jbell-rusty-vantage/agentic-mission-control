@@ -61,7 +61,7 @@ class ToolSpec:
 class FlagSpec:
     flag: str  # "--" and the field's name with "_" written "-"
     field: str
-    form: Literal["value", "switch", "repeat", "json"]
+    form: Literal["value", "switch", "repeat", "json", "secret"]
     required: bool
 
 
@@ -150,9 +150,11 @@ def mcp_tools(s: RegistrySnapshot, kind: PrincipalKind) -> tuple[ToolSpec, ...]:
     return tuple(sorted(tools, key=lambda tool: (_GROUP_ORDER.index(tool.group), tool.name)))
 
 
-def _flag_form(schema: JsonValue) -> Literal["value", "switch", "repeat", "json"]:
+def _flag_form(schema: JsonValue) -> Literal["value", "switch", "repeat", "json", "secret"]:
     if not isinstance(schema, dict) or not schema:
         return "json"
+    if schema.get("writeOnly") is True:
+        return "secret"
     kind = schema.get("type")
     if kind == "boolean":
         return "switch"
@@ -174,10 +176,13 @@ def cli_commands(s: RegistrySnapshot) -> tuple[CommandSpec, ...]:
         required = set(listed) if isinstance(listed, list) else set()
         flags = tuple(
             FlagSpec(
-                flag="--" + field.replace("_", "-"),
+                # A secret field is read from a file, or from standard input when no file is given.
+                flag="--"
+                + field.replace("_", "-")
+                + ("-file" if _flag_form(schema) == "secret" else ""),
                 field=field,
                 form=_flag_form(schema),
-                required=field in required,
+                required=field in required and _flag_form(schema) != "secret",
             )
             for field, schema in properties.items()
             if field != facts.document_field

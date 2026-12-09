@@ -116,11 +116,6 @@ BIND_FORM = SettingForm(_is_host_and_port, "a host and a port, `<host>:<port>`")
 HTTP_FORM = SettingForm(_is_http_url, "an `http://` or `https://` address")
 PATH_FORM = SettingForm(lambda v: bool(v.strip()), "a path")
 TEXT_FORM = SettingForm(lambda v: bool(v.strip()), "a name")
-# The name, never the value, of the environment variable that holds a vendor's key.
-KEY_VARIABLE_FORM = SettingForm(
-    lambda v: bool(re.fullmatch(r"[A-Z][A-Z0-9_]{0,62}", v)) and not v.startswith("MC_"),
-    "an environment variable's name in upper case, outside the `MC_` prefix",
-)
 
 # Every setting of 01's 7.8 that build step 1 reads, with the object storage settings of 07 that
 # the object storage check reads, and its form.
@@ -140,8 +135,6 @@ FORMS: Mapping[str, SettingForm] = {
         lambda v: v.isascii() and v.isdigit() and bool(v.strip("0")), "a positive integer"
     ),
     "MC_HOLD_DIR": PATH_FORM,
-    "MC_OPENAI_KEY_VARIABLE": KEY_VARIABLE_FORM,
-    "MC_ANTHROPIC_KEY_VARIABLE": KEY_VARIABLE_FORM,
     "MC_API_URL": HTTP_FORM,
     "MC_PAGES_ORIGIN": HTTP_FORM,
     "MC_PAGE_KEY_FILE": PATH_FORM,
@@ -163,6 +156,9 @@ FORMS: Mapping[str, SettingForm] = {
         lambda v: bool(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", v)), "a sandbox provider's key"
     ),
     "MC_SANDBOX_DOCKER_HOST": TEXT_FORM,
+    # 10, 7.12, the row for 01: the secrets key file, and Mission Control's own host names.
+    "MC_SECRETS_KEY_FILE": PATH_FORM,
+    "MC_OWN_HOSTS": TEXT_FORM,
 }
 # The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
 # `MC_PRODUCTION` false.
@@ -172,8 +168,6 @@ MAY_BE_ABSENT = frozenset(
         "MC_PRODUCTION",
         "MC_SEED_DIR",
         "MC_HOLD_DIR",
-        "MC_OPENAI_KEY_VARIABLE",
-        "MC_ANTHROPIC_KEY_VARIABLE",
         "MC_KNOWLEDGE_BINDING_FILE",
         "MC_EXPORT_BINDINGS_FILE",
         "MC_NOTEBOOK_BINDING_FILE",
@@ -181,6 +175,9 @@ MAY_BE_ABSENT = frozenset(
         "MC_PAGE_KEY_FILE",
         "MC_SANDBOX_PROVIDER",
         "MC_SANDBOX_DOCKER_HOST",
+        "MC_OWN_HOSTS",
+        # Absent: the process refuses at its first act on a secret (the cipher reads the file).
+        "MC_SECRETS_KEY_FILE",
     }
 )
 OBJECT_STORAGE = (
@@ -209,6 +206,8 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_ISSUER_JWKS",
         "MC_INSTALLATION_FILE",
         "MC_PRODUCTION",
+        "MC_SECRETS_KEY_FILE",
+        "MC_OWN_HOSTS",
         *OBJECT_STORAGE,
     ),
     "scheduler": (
@@ -225,12 +224,12 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         *TEMPORAL,
         "MC_WORK_HEALTH_BIND",
         "MC_AGENT_SLOTS",
+        "MC_SECRETS_KEY_FILE",
+        "MC_OWN_HOSTS",
         "MC_KNOWLEDGE_BINDING_FILE",
         "MC_EXPORT_BINDINGS_FILE",
         "MC_NOTEBOOK_BINDING_FILE",
         "MC_HOLD_DIR",
-        "MC_OPENAI_KEY_VARIABLE",
-        "MC_ANTHROPIC_KEY_VARIABLE",
         "MC_PROVIDER_TABLE_DIR",
         "MC_PRODUCTION",
         "MC_SANDBOX_PROVIDER",

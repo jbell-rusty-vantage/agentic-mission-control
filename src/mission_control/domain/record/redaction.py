@@ -21,6 +21,8 @@ class RedactionPattern:
 class RedactionPatterns:
     version: str
     patterns: tuple[RedactionPattern, ...]
+    # The values a session's activity resolved, replaced before the patterns (07; 10, R-10-44).
+    exact: tuple[str, ...] = ()
 
 
 class RedactionFileError(ValueError):
@@ -57,6 +59,9 @@ def load_redaction_patterns(path: Path) -> RedactionPatterns:
 
 
 def redact(text: str, patterns: RedactionPatterns) -> str:
+    for value in sorted(patterns.exact, key=len, reverse=True):
+        if len(value) >= 8:
+            text = text.replace(value, "[redacted]")
     for pattern in patterns.patterns:
         text = pattern.regex.sub(f"[redacted:{pattern.name}]", text)
     return text

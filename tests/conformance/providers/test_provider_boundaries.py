@@ -50,14 +50,19 @@ def test_missing_named_kernel_is_refused(monkeypatch):
 def test_vendor_pools_closed(monkeypatch):
     from mission_control.adapters.providers.deep_agents.model_factory import model_factory
 
-    monkeypatch.setattr(
-        model_factory_module, "SETTINGS", ModelSettings(openai_api_key="offline-test")
-    )
+    monkeypatch.setattr(model_factory_module, "SETTINGS", ModelSettings())
     sample = case([{"text": "ok"}])
-    body = {"kind": "vendor", "vendor": "openai", "model": "offline"}
+    body = {"kind": "vendor", "vendor": "openai", "model": "offline", "key": "model_key"}
     cache = sample.adapter._vendor_models
-    model = model_factory(body, "scan", False, vendor_models=cache)
-    assert model_factory(body, "scan", False, vendor_models=cache) is model
+    model = model_factory(
+        body, "scan", False, vendor_models=cache, keys={"model_key": "offline-test-key"}
+    )
+    assert (
+        model_factory(
+            body, "scan", False, vendor_models=cache, keys={"model_key": "offline-test-key"}
+        )
+        is model
+    )
     responses = model_factory({**body, "api": "responses"}, "scan", False, vendor_models=cache)
     assert responses is not model and responses.use_responses_api and responses.store is False
     asyncio.run(sample.adapter.aclose())
@@ -110,17 +115,19 @@ async def test_sealed_vendors_are_distinct_and_ignore_ambient_headers(monkeypatc
     monkeypatch.setattr(
         model_factory_module,
         "SETTINGS",
-        ModelSettings(openai_api_key="test", anthropic_api_key="test"),
+        ModelSettings(),
     )
     cache = {}
     bodies = [
-        {"kind": "vendor", "vendor": "anthropic", "model": "m"},
-        {"kind": "vendor", "vendor": "openai", "model": "anthropic|m"},
+        {"kind": "vendor", "vendor": "anthropic", "model": "m", "key": "model_key"},
+        {"kind": "vendor", "vendor": "openai", "model": "anthropic|m", "key": "model_key"},
     ]
     sample = case([])
     sample.adapter._vendor_models = cache
     models = {
-        body["vendor"]: model_factory_module.model_factory(body, "scan", True, vendor_models=cache)
+        body["vendor"]: model_factory_module.model_factory(
+            body, "scan", True, vendor_models=cache, keys={"model_key": "offline-test-key"}
+        )
         for body in (reversed(bodies) if reverse else bodies)
     }
     assert isinstance(models["anthropic"], model_factory_module.AnthropicModel)

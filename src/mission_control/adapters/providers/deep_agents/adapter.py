@@ -17,7 +17,8 @@ from langchain_core.runnables import RunnableConfig
 from mission_control.adapters.local.workspace_notebook import WorkspaceNotebook
 from mission_control.adapters.postgres.scope import Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
-from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.application.people.secrets_module import SecretResolver, SecretUnavailable
+from mission_control.application.ports.blob_custody_port import BlobBytes, BlobScope
 from mission_control.application.ports.provider_port import (
     CollectedOutput,
     Composition,
@@ -39,6 +40,7 @@ from mission_control.application.ports.provider_port import (
 )
 from mission_control.application.ports.remote_server_port import RemoteToolCaller
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration
+from mission_control.domain.agents.secret_names import secret_names
 from mission_control.domain.engine.canonical_json import Hash, write_canonical
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
@@ -79,6 +81,7 @@ class DeepAgentsAdapter:
         caller: RemoteToolCaller | None = None,
         notebook: WorkspaceNotebook | None = None,
         sandboxes: Any = None,
+        secrets: SecretResolver | None = None,
     ) -> None:
         if entry_points(group="deepagents.harness_profiles"):
             raise ProviderRefused("PROVIDER_DRIFT", "profile_source")
@@ -91,6 +94,7 @@ class DeepAgentsAdapter:
         self.caller = caller
         self.notebook = notebook
         self.sandboxes = sandboxes  # the Sandbox provisioner (10, 7.6)
+        self.secrets = secrets
 
         self.production = production
         self._vendor_models: ModelCache = {}
@@ -109,6 +113,8 @@ class DeepAgentsAdapter:
         sandbox: SandboxRef | None,
         unit: UnitRef,
         session: int,
+        *,
+        keys: Mapping[str, str] | None = None,
     ) -> SessionSpec:
         backend = self.sandbox_backend(unit, sandbox)
         spec = materialize(
@@ -122,8 +128,10 @@ class DeepAgentsAdapter:
             self._vendor_models,
             self.caller,
             backend,
+            keys,
         )
         vars(spec.native)["mc_config"] = cfg
+        vars(spec.native)["mc_keys"] = dict(keys or {})
         if comp.loop_origins:
             messages = []
             for origin in comp.loop_origins:
@@ -157,6 +165,20 @@ class DeepAgentsAdapter:
             return None
         ref = await self.sandboxes.attempt_ref(unit)
         return self.sandbox_backend(unit, ref) if ref is not None else None
+
+    async def resolve_keys(self, cfg: WorkerConfiguration, unit: UnitRef) -> Mapping[str, str]:
+        """The keys a child's exchange uses, resolved once for it, as a session activity does."""
+        names = secret_names(cfg)
+        if not names:
+            return {}
+        if self.secrets is None:
+            raise ProviderRefused("SECRET_UNAVAILABLE", "unknown")
+        try:
+            return await self.secrets.resolve(
+                BlobScope(TenantId(unit.tenant), unit.application), names
+            )
+        except SecretUnavailable as error:
+            raise ProviderRefused("SECRET_UNAVAILABLE", error.reason) from None
 
     async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery:
         return await deliver(self.custody, spec, plan)

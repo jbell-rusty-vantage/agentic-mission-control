@@ -2,6 +2,7 @@
 
 import base64
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime
 from logging import Logger
 from typing import Literal, cast
@@ -68,9 +69,17 @@ class SessionRecorder(EntryReads):
         self.log = log
 
     def sink(
-        self, unit: UnitRef, session: int, sub: str | None = None, *, provider: str | None
+        self,
+        unit: UnitRef,
+        session: int,
+        sub: str | None = None,
+        *,
+        provider: str | None,
+        exact: Sequence[str] = (),
     ) -> "RecordSink":
-        return RecordSink(self, unit, session, sub, provider)
+        """`exact`: the values the session's activity resolved, each of 8 characters or more,
+        which `redact` replaces with `[redacted]` before the patterns (10, 7.12, row 07)."""
+        return RecordSink(self, unit, session, sub, provider, exact)
 
     async def list_submitted(self, unit: UnitRef) -> Sequence[SavedOutput]:
         return await self.port.attempt_outputs(
@@ -97,8 +106,10 @@ class RecordSink:
         session: int,
         sub: str | None,
         provider: str | None,
+        exact: Sequence[str] = (),
     ) -> None:
         self.recorder = recorder
+        self.patterns = replace(recorder.patterns, exact=tuple(v for v in exact if len(v) >= 8))
         self.batch = EntryBatch(recorder.port, unit, session, sub, recorder.log, MAX_OPS, MAX_BYTES)
         self.provider = provider
         self.open_data: dict[str, tuple[bool, Mapping[str, JsonValue], Trust]] = {}
@@ -135,7 +146,7 @@ class RecordSink:
             raise RecordError(
                 "PAYLOAD_INVALID", {"kind": kind, "phase": phase, "reason": exc.reason}
             ) from exc
-        return redact_facts(kind, facts, self.recorder.patterns)
+        return redact_facts(kind, facts, self.patterns)
 
     async def _body(self, key: str, body: Content | StoredBody | None, trust: Trust) -> JsonValue:
         if body is None:
@@ -151,7 +162,7 @@ class RecordSink:
             }
         if len(body.media_type) > 255 or not MEDIA_TYPE.fullmatch(body.media_type.lower()):
             raise RecordError("PAYLOAD_INVALID", {"reason": "media_type"})
-        prepared = decide_body(body, self.recorder.patterns)
+        prepared = decide_body(body, self.patterns)
         lost = False
         inline = None
         if prepared.inline:

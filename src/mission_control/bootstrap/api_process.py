@@ -21,6 +21,7 @@ from pathlib import Path
 from mission_control.adapters.local.ceremony_signer import CeremonySigner, PageCredentialKeys
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys, read_issuer_key
 from mission_control.adapters.local.workspace_notebook import configured as configured_notebook
+from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.passkeys.passkey_verifier import PasskeyVerifier
 from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
 from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
@@ -28,9 +29,11 @@ from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunc
 from mission_control.adapters.postgres.postgres_people import PostgresPeople
 from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
+from mission_control.adapters.postgres.postgres_secret_store import PostgresSecretStore
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
+from mission_control.adapters.secret_store.value_cipher import ValueCipher
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.authoring.authoring_operations import (
@@ -67,6 +70,9 @@ from mission_control.application.engine.task_rounds import packet_operation, rev
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.people.page_acts import person_operations
+from mission_control.application.people.sandbox_world import SandboxWorld
+from mission_control.application.people.secret_operations import secret_operations
+from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk, takeover_entries
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
@@ -86,7 +92,6 @@ from mission_control.bootstrap.serving import (
     startup_of,
     unreadable,
 )
-from mission_control.bootstrap.vendor_mcp import vendor_mcp_client
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
@@ -201,9 +206,12 @@ class ApiProcess:
         compiler = Compiler(release_registries(), CelExpressionEvaluator())
         installation = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
         tenant, owner = installation.tenant_id, installation.owner_principal
+        self.secrets = SecretsModule(
+            PostgresSecretStore(self.pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
+        )
         catalog = Catalog(
             PostgresCatalog(self.pool),
-            vendor_mcp_client(settings.production),
+            McpServerClient(settings.production, self.secrets, installation.application),
             settings.production,
             owner,
         )
@@ -261,6 +269,14 @@ class ApiProcess:
             ),
         )
         world.register_lookup("hooks_per_provider", HookRoutes(table))
+        world.register_lookup(
+            "sandbox_rules",
+            SandboxWorld(
+                self.secrets,
+                installation.application,
+                [h for h in settings.values.get("MC_OWN_HOSTS", "").split(",") if h],
+            ),
+        )
         draft = DraftCheck(
             world,
             compiler,
@@ -307,6 +323,7 @@ class ApiProcess:
                 (
                     *make_authoring_operations(draft),
                     *catalog_operations(catalog, str(table.version)),
+                    *secret_operations(self.secrets, settings.production),
                     fit_entry(world, compiler, table),
                     *make_launch_operations(self.launch),
                     *command_entries(

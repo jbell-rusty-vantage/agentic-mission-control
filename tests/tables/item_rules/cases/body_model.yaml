@@ -12,7 +12,8 @@
         "structured_output": "absent",
         "image_inputs": "absent",
         "reasoning_output": "native"
-      }
+      },
+      "key": "openai_api_key"
     }
   }
 }

@@ -1,0 +1,14 @@
+# A real OpenAI model whose key is the tenant's secret `openai_api_key` (10, 7.10; MCB-28): the work
+# process resolves it from the store once in each session activity, never from its environment.
+ref: model:openai-nano@1
+body:
+  kind: vendor
+  vendor: openai
+  model: gpt-5.4-nano-2026-03-17
+  key: openai_api_key
+  max_input_tokens: 32000
+  features:
+    tool_calling: native
+    structured_output: native
+    image_inputs: absent
+    reasoning_output: native

@@ -1,0 +1,13 @@
+# A model whose key the owner archives (10, AC-2 b): the check refuses the stage by the secret's name.
+ref: model:archived-probe@1
+body:
+  kind: vendor
+  vendor: openai
+  model: gpt-5.4-nano-2026-03-17
+  key: archived_probe_key
+  max_input_tokens: 32000
+  features:
+    tool_calling: native
+    structured_output: native
+    image_inputs: absent
+    reasoning_output: native
