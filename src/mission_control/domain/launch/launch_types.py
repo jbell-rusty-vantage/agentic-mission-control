@@ -89,6 +89,13 @@ class StablePart:
     publication_targets: Mapping[str, str] | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
     )
+    # 10, 7.4 (R-10-63): every secret and host the run's stages name, sorted; never a value.
+    secrets: tuple[str, ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
+    hosts: tuple[str, ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)

@@ -132,3 +132,19 @@ def sandbox_lines(sandbox: SandboxConfig | None, address: str) -> tuple[str, ...
             + "."
         )
     return tuple(lines)
+
+
+def hosts_of(cfg: object) -> tuple[str, ...]:
+    """Every host the configuration reaches (10, 7.4): the sandbox's granted hosts and the URL
+    host of each MCP server, sorted, each once."""
+    from urllib.parse import urlsplit
+
+    found: set[str] = set()
+    sandbox = getattr(cfg, "sandbox", None)
+    if sandbox is not None:
+        found.update(sandbox.hosts)
+    for server in getattr(cfg, "mcp_servers", ()):
+        host = urlsplit(server.url).hostname
+        if host:
+            found.add(host.lower())
+    return tuple(sorted(found))

@@ -36,6 +36,10 @@ def items_of(kind: ChangeKind, config: EffectiveRunConfiguration) -> Mapping[str
         return {f"ceiling {name}": value for name, value in stable.ceilings.items()}
     if kind == "publication_targets":
         return dict(stable.publication_targets or {})
+    if kind == "keys":
+        return dict.fromkeys(stable.secrets, "secret")
+    if kind == "hosts":
+        return dict.fromkeys(stable.hosts, "host")
     if kind == "data_class" and stable.data_class is not None:
         return {"data_class": stable.data_class}
     return {}

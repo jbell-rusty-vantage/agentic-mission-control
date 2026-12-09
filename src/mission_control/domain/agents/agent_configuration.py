@@ -354,7 +354,24 @@ def plan_lines(cfg: EffectiveAgentConfig, address: str) -> PlanLines:
         f"Stage `{address}` drops the hook `{ref}` that a profile attaches."
         for ref in cfg.dropped.get("hooks", ())
     )
-    return PlanLines((*leaves, *sandbox_lines(cfg.sandbox, address)), tuple(rules))
+    return PlanLines(
+        (*leaves, *sandbox_lines(cfg.sandbox, address), *key_lines(cfg, address)), tuple(rules)
+    )
+
+
+def key_lines(cfg: EffectiveAgentConfig, address: str) -> tuple[str, ...]:
+    """10, 5.8 and 7.4: whatever the sandbox, one sentence for the model's key and one for each
+    secret an MCP server's header names; never a value."""
+    lines = []
+    key = cfg.model.body.get("key")
+    if isinstance(key, str):
+        lines.append(f"Stage `{address}` uses the key `{key}` for the model `{cfg.model.ref}`.")
+    for server in cfg.mcp_servers:
+        for name in sorted(set(server.headers.values())):
+            lines.append(
+                f"Stage `{address}` uses the key `{name}` for the MCP server `{server.ref}`."
+            )
+    return tuple(lines)
 
 
 class LockedItems:

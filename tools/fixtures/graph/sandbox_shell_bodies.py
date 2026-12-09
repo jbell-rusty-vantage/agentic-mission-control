@@ -27,14 +27,15 @@ def main() -> int:
     for row in pages(client.read, args.run_id, "list_entries", "entries", limit=100, budget=32000):
         if row["kind"] != "shell":
             continue
-        output = read_body(client, args.run_id, row["address"]).decode(errors="replace")
+        body = json.loads(read_body(client, args.run_id, row["address"]))
         print(
             json.dumps(
                 {
                     "address": row["address"],
                     "sandbox": row["facts"].get("sandbox"),
                     "exit_code": row["facts"].get("exit_code"),
-                    "output": output,
+                    "command": body["command"],
+                    "output": body["output"],
                 }
             )
         )

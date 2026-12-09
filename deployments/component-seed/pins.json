@@ -2,11 +2,11 @@
   "items": {
     "agent_profile:deep-research-anthropic@1": {
       "kind": "agent_profile",
-      "item_hash": "sha256:295ef69ddbb148b2cd8fe0bf657d6f8cea1d737cc7a680617275efe975e2d5d0"
+      "item_hash": "sha256:49c5956d0eb0d6412a3eddd9e6df1ddd7c5b067e9c21445ebe653f120dac76c5"
     },
     "agent_profile:deep-research@1": {
       "kind": "agent_profile",
-      "item_hash": "sha256:90aa822a3d0200fc9e4f18be7bd9ddb702d88cf6183f1234e3ae966771a4201c"
+      "item_hash": "sha256:8fffa5258212fd7545c20ec4ee55c246035c001cd80374703ece86eb726d3746"
     },
     "harness_profile:sandbox-default@1": {
       "kind": "harness_profile",

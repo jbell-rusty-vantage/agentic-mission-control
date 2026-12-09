@@ -1,6 +1,7 @@
 # The report hook (FV-D264, ST-97). A hook acts on its own session only and writes nothing
-# (SD-46; 08, 7.5): this one observes the agent's own write of its report file and, as attached by
-# `agent_profile:deep-research@1`, emits the declared signal `report-written` for the stage.
+# (SD-46; 08, 7.5): this one observes the agent's own write of its report file, as attached by
+# `agent_profile:deep-research@1`. It emits no signal: a hook's signal is not built yet
+# (08's HOOK_INVALID, `emit_not_built`).
 ref: hook:report-written@1
 body:
   events: [after_file_edit]

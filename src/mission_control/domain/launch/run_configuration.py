@@ -89,6 +89,8 @@ def build_configuration(
     date: str,
     settings: LaunchSettings,
     memory_enabled: bool = True,
+    secrets: tuple[str, ...] = (),
+    hosts: tuple[str, ...] = (),
 ) -> EffectiveRunConfiguration:
     graph = submission.graph
     stages: dict[Address, StageSeal] = {}
@@ -122,6 +124,8 @@ def build_configuration(
         None,
         settings.scheduler,
         {p.target: p.pin for e in graph.exports for p in e.publish} or None,
+        tuple(sorted(set(secrets))),
+        tuple(sorted(set(hosts))),
     )
     per_run = PerRunPart(
         run_id,

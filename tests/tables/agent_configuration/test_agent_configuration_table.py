@@ -128,6 +128,8 @@ def test_case(catalog_stage, path):
             hooks=(hook, replace(hook, match=None, action=observe), replace(hook, action=rewrite)),
             dropped={"hooks": tuple(case["dropped"])},
         )
+        if "model_body" in case:  # 10, 5.8: a vendor model names the key it is called with
+            cfg = replace(cfg, model=replace(cfg.model, body=case["model_body"]))
         assert encode_value(plan_lines(cfg, case["address"])) == case["expect"]
 
 

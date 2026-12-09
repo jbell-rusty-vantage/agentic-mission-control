@@ -164,7 +164,20 @@ class StreamMapper:
                                 else None,
                                 "truncated": bool(artifact.get("truncated", False)),
                             },
-                            body=Content(str(message.content).encode(), "text/plain"),
+                            # One body is kept for an entry (07): the close's replaces the
+                            # open's, so it holds the command (7.11's open body) beside the
+                            # output the session received (lead's reading, owner to confirm).
+                            body=Content(
+                                write_canonical(
+                                    {
+                                        "command": str(
+                                            (pending.arguments or {}).get("command", "")
+                                        ),
+                                        "output": str(message.content),
+                                    }
+                                ),
+                                "application/json",
+                            ),
                         )
                         continue
                     payload = write_canonical({"arguments": arguments, "result": message.content})

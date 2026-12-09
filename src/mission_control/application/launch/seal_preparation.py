@@ -19,6 +19,7 @@ from mission_control.domain.agents.agent_configuration import (
     plan_lines,
     standing_text,
 )
+from mission_control.domain.agents.secret_names import secret_names
 from mission_control.domain.catalog.catalog_items import MAX_REFS
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.compile_types import Address, CatalogItem
@@ -40,6 +41,7 @@ from mission_control.domain.launch.run_configuration import (
     decode_configuration,
     input_bytes,
 )
+from mission_control.domain.sandbox.sandbox_configuration import hosts_of
 from mission_control.domain.surface.edge_types import CallContext, JsonValue
 from mission_control.domain.surface.edge_types import TenantId as BlobTenant
 
@@ -167,6 +169,8 @@ async def prepare_seal(
             raise ConfigDefect("hash", locked.exact)
     stage_hashes: dict[Address, Hash] = {}
     leaves: list[str] = []
+    run_secrets: set[str] = set()
+    run_hosts: set[str] = set()
     for export in out.graph.exports:
         for target in export.publish:
             leaves.append(
@@ -259,6 +263,8 @@ async def prepare_seal(
                 call.tenant, encode_agent_config(cfg), "application/json"
             )
             lines = plan_lines(cfg, address)
+            run_secrets.update(secret_names(cfg))
+            run_hosts.update(hosts_of(cfg))
             leaves.extend(lines.leaves)
             rules.extend(lines.rules_and_hooks)
         elif stage.kind == "subgraph" and "graph_from" in stage.kind_fields:
@@ -306,7 +312,16 @@ async def prepare_seal(
     rules.extend(follows_lines(cast(list[Mapping[str, JsonValue]], workflow.get("follows", []))))
     product = await put_json(out.result)
     config = build_configuration(
-        out, run_id, product, stage_hashes, tuple(input_refs), date, settings, memory_enabled
+        out,
+        run_id,
+        product,
+        stage_hashes,
+        tuple(input_refs),
+        date,
+        settings,
+        memory_enabled,
+        tuple(run_secrets),
+        tuple(run_hosts),
     )
     document = await put_json(config)
     previous_hash = await previous_hash_reader()

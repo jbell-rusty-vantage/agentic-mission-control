@@ -18,7 +18,7 @@ body:
       - skill:firecrawl-map@1
       - skill:firecrawl-interact@1
       - skill:firecrawl-agent@1
-      - skill:firecrawl-deep-research-anthropic@1
+      - skill:firecrawl-deep-research@1
       - skill:agent-browser@1
       - skill:internal-comms@1
       - mcp_server:tavily@2
@@ -27,4 +27,3 @@ body:
       - use: hook:report-written@1
         'on': after_file_edit
         match: /workspace/report.md
-        emit: report-written

@@ -29,4 +29,3 @@ body:
       - use: hook:report-written@1
         'on': after_file_edit
         match: /workspace/report.md
-        emit: report-written
