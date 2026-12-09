@@ -2,9 +2,9 @@
 
 Run by `test_10_sandbox_and_environment.py` (file 1) from
 `data/10_sandbox_and_environment_functions.yaml` (file 3), through 01's wrappers with the tenant's
-scope; the exit's two functions on `mc_exit` once the installer gives that login a password
-(MCB-30), and not walked before. The 500 rows of `too_many` are made as `mc_owner` inside a
-transaction that is rolled back after the refusal.
+scope; the exit's two functions on `mc_exit` (MCB-30's login), while the walk's own sandbox row
+runs at a test address. The rows are claimed for attempts the walk makes as `mc_owner`. The 500 rows
+of `too_many` are made as `mc_owner` inside a transaction that is rolled back after the refusal.
 """
 
 from __future__ import annotations
@@ -38,6 +38,11 @@ async def refused(call, state, message, **detail):
     assert all(found.get(k) == v for k, v in detail.items()), found
 
 
+def _json(value: object) -> dict:
+    """A jsonb column, whether the session's codec decoded it or not."""
+    return json.loads(value) if isinstance(value, (str, bytes)) else dict(value)  # type: ignore[call-overload]
+
+
 class Walk:
     def __init__(self, env: dict[str, str]) -> None:
         installation = yaml.safe_load(Path(env["MC_INSTALLATION_FILE"]).read_bytes())
@@ -48,8 +53,9 @@ class Walk:
         self.api = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
         self.unit = AsyncpgLoginPool("mc_unit", env["MC_DATABASE_URL_UNIT"])
         self.admin = AsyncpgLoginPool("mc_owner", env["MC_DATABASE_URL_ADMIN"])
-        self.exit_url = env.get("MC_DATABASE_URL_EXIT")
+        self.exit = AsyncpgLoginPool("mc_exit", env["MC_DATABASE_URL_EXIT"])
         self.prefix = "w" + uuid4().hex[:8]
+        self.settled = datetime.now(UTC)
         self.cases = yaml.safe_load(CASES.read_text(encoding="utf-8"))
 
     def name(self, word: str) -> str:
@@ -82,16 +88,7 @@ class Walk:
             rows = await connection.fetch(
                 "SELECT inputs FROM mission_control.audit_row WHERE operation = $1", operation
             )
-        return sum(json.loads(r["inputs"]).get(key) == value for r in rows)
-
-    async def attempt(self) -> asyncpg.Record:
-        async with _owner(self.admin, self.scope) as connection:
-            row = await connection.fetchrow(
-                "SELECT run_id, address, attempt, settled_at FROM mission_control.unit_attempt "
-                "WHERE settled_at IS NOT NULL ORDER BY settled_at LIMIT 1"
-            )
-        assert row is not None, "the walk needs one settled unit attempt (07's F0 walk makes one)"
-        return row
+        return sum(_json(r["inputs"]).get(key) == value for r in rows)
 
     def claim(self, attempt, recipe, *, sid=None, network="locked", hosts=(), **changes):
         args = {
@@ -111,7 +108,7 @@ class Walk:
         return functions.set_sandbox_state(self.unit, self.scope, **args)
 
     async def close(self) -> None:
-        for pool in (self.api, self.unit, self.admin):
+        for pool in (self.api, self.unit, self.exit, self.admin):
             await pool.close()
 
 
@@ -193,16 +190,45 @@ async def ceiling_group(w: Walk) -> None:
     await w.ceiling(case["every"])  # leave the tenant's ceiling `*` for the walks that follow
 
 
-async def sandbox_group(w: Walk) -> str:
+async def free_attempts(w: Walk, count: int) -> list[asyncpg.Record]:
+    """Attempts that claimed no sandbox, made as `mc_owner`: each a copy of the oldest settled
+    attempt under the next attempt number of its unit. Every agent attempt of a run claims its own
+    sandbox (FV-D263), so a stack holds none to spare; the copy is settled, as the original was."""
+    made = []
+    async with _owner(w.admin, w.scope) as connection:
+        for _ in range(count):
+            made.append(await connection.fetchrow(
+                "INSERT INTO mission_control.unit_attempt SELECT (jsonb_populate_record("
+                "NULL::mission_control.unit_attempt, to_jsonb(a) || jsonb_build_object('attempt', "
+                "(SELECT max(b.attempt) + 1 FROM mission_control.unit_attempt AS b "
+                "WHERE b.run_id = a.run_id AND b.address = a.address)))).* "
+                "FROM mission_control.unit_attempt AS a WHERE a.settled_at IS NOT NULL "
+                "ORDER BY a.settled_at LIMIT 1 "
+                "RETURNING run_id, address, attempt, settled_at"))  # fmt: skip
+    assert all(made), "the walk needs one settled unit attempt (run 03's F0 first)"
+    return made
+
+
+async def sandbox_row(w: Walk, sid: str) -> asyncpg.Record:
+    async with _owner(w.admin, w.scope) as connection:
+        row = await connection.fetchrow(
+            "SELECT state, exit_address::text AS address, started_at, released_at "
+            "FROM mission_control.sandbox WHERE id = $1", sid)  # fmt: skip
+    assert row is not None
+    return row
+
+
+def sid_of(w: Walk, attempt) -> str:
+    return sandbox_id(w.tenant, str(attempt["run_id"]), attempt["address"], attempt["attempt"])
+
+
+async def sandbox_group(w: Walk) -> tuple[str, str]:
+    """Claims two sandboxes; returns them, both `starting`."""
     case = w.cases["sandbox"]
-    attempt = await w.attempt()
-    sid = sandbox_id(w.tenant, str(attempt["run_id"]), attempt["address"], attempt["attempt"])
-    existing = await reads.attempt_sandbox(
-        w.unit, w.scope, w.tenant, attempt["run_id"], attempt["address"], attempt["attempt"]
-    )
+    attempt, second = await free_attempts(w, 2)
+    sid = sid_of(w, attempt)
     first = await w.claim(attempt, case["recipe_hash"])
-    if not existing:
-        assert first["state"] == case["claim"]["state"] and first["created"] is True
+    assert first.items() >= {"id": sid, "state": case["claim"]["state"], "created": True}.items()
     again = await w.claim(attempt, case["recipe_hash"])
     assert again["created"] is case["claim"]["repeat_created"] and again["id"] == sid
     for bad in case["refused"]:
@@ -212,32 +238,33 @@ async def sandbox_group(w: Walk) -> str:
             gone = {"run_id": uuid4(), "address": "nowhere", "attempt": 1}
             call = w.claim(gone, case["recipe_hash"])
         else:
-            call = w.claim(attempt, case["recipe_hash"], sid="mc-" + "f" * 32,
-                           hosts=("a.example.com",))  # fmt: skip
+            call = w.claim(second, case["recipe_hash"], hosts=("a.example.com",))
         await refused(call, bad["state"], bad["message"])
-    if first["state"] in ("released", "failed"):
-        return sid  # a repeat of the walk on the same stack: the row already moved
-    for move in case["moves"]:
-        moved = await w.move(sid, move["to"], move["address"])
-        assert moved == {"id": sid, "state": move["state"]}
-    for bad in case["refused_moves"]:
-        await refused(w.move(sid, bad["to"]), bad["state"], bad["message"])
-    return sid
+    other = await w.claim(second, case["recipe_hash"], network="networked",
+                          hosts=("a.example.com",))  # fmt: skip
+    assert other["created"] is True
+    w.settled = attempt["settled_at"]
+    return sid, other["id"]
 
 
-async def exit_group(w: Walk, sid: str) -> None:
-    case = w.cases["exit"]
-    attempt = await w.attempt()
-    try:
-        pool = AsyncpgLoginPool("mc_exit", w.exit_url) if w.exit_url else None
-        if pool is not None:
-            async with pool.acquire():
-                pass
-    except (OSError, asyncpg.PostgresError):
-        pool = None
-    if pool is None:
-        print("exit group: mc_exit has no password yet (MCB-30's process); not walked")
-        return
+async def moves_and_exit(w: Walk, sid: str, newer: str) -> None:
+    """set_sandbox_state's moves, and the exit's two functions on `mc_exit` while a row runs."""
+    case, exits = w.cases["sandbox"], w.cases["exit"]
+    address = exits["address"]
+    moves = case["moves"]
+    assert await w.move(sid, moves[0]["to"], address) == {"id": sid, "state": "running"}
+    started = (await sandbox_row(w, sid))["started_at"]
+    assert started is not None
+    assert await w.move(sid, moves[1]["to"], address) == {"id": sid, "state": "running"}
+    assert (await sandbox_row(w, sid))["started_at"] == started
+    # orphan_sandboxes: a running row of an attempt settled more than ten minutes ago.
+    orphans = {row.id for row in await reads.orphan_sandboxes(w.unit, w.scope, w.tenant, 500)}
+    old = w.settled < datetime.now(UTC) - timedelta(minutes=w.cases["reads"]["orphan_minutes"])
+    assert (sid in orphans) is old, (sid, w.settled)
+    seen = await functions.read_sandbox_exit(w.exit, address)
+    assert seen["id"] == sid and str(seen["tenant_id"]) == str(w.tenant), seen
+    await w.move(newer, "running", address)  # the newer address_at at the same address wins
+    assert (await functions.read_sandbox_exit(w.exit, address))["id"] == newer
     event = {
         "id": str(uuid4()),
         "sandbox_id": sid,
@@ -247,20 +274,31 @@ async def exit_group(w: Walk, sid: str) -> None:
         "secrets": [],
         "fixture": False,
     }
-    assert await functions.append_exit_events(pool, w.scope, w.tenant, [event]) == 1
-    assert await functions.append_exit_events(pool, w.scope, w.tenant, [event]) == 0
-    many = [event | {"id": str(uuid4())} for _ in range(case["events_limit"] + 1)]
-    await refused(functions.append_exit_events(pool, w.scope, w.tenant, many), "MCA99", "events")
+    append = functions.append_exit_events
+    assert await append(w.exit, w.scope, w.tenant, [event]) == 1
+    assert await append(w.exit, w.scope, w.tenant, [event]) == 0
+    async with _owner(w.admin, w.scope) as connection:
+        written = await connection.fetchval(
+            "SELECT outcome FROM mission_control.exit_event WHERE id = $1", UUID(event["id"])
+        )
+    assert written == "ceiling"
+    many = [event | {"id": str(uuid4())} for _ in range(exits["events_limit"] + 1)]
     unknown = [event | {"id": str(uuid4()), "sandbox_id": "mc-" + "e" * 32}]
-    await refused(functions.append_exit_events(pool, w.scope, w.tenant, unknown), "MCA99",
-                  "events")  # fmt: skip
-    # A released row's address is known to the exit no longer.
-    assert await functions.read_sandbox_exit(pool, case["address"]) is None
-    del attempt
-    await pool.close()
+    for bad in exits["refused"]:
+        given = many if bad["case"] == "too_many" else unknown
+        await refused(append(w.exit, w.scope, w.tenant, given), bad["state"], bad["message"])
+    for move in moves[2:]:
+        assert await w.move(sid, move["to"], move["address"]) == {"id": sid, "state": move["state"]}
+        row = await sandbox_row(w, sid)
+        assert row["address"] is None and row["state"] == move["state"]
+    assert (await sandbox_row(w, sid))["released_at"] is not None
+    await w.move(newer, "released")
+    assert await functions.read_sandbox_exit(w.exit, address) is None  # released: no address
+    for bad in case["refused_moves"]:
+        await refused(w.move(sid, bad["to"]), bad["state"], bad["message"])
 
 
-async def reads_group(w: Walk) -> None:
+async def reads_group(w: Walk, sid: str) -> None:
     first = w.name("a_page")
     await w.put(first)
     await w.put(w.name("b_page"))
@@ -270,16 +308,13 @@ async def reads_group(w: Walk) -> None:
     assert following[0].name == w.name("b_page")
     none = await reads.attempt_sandbox(w.unit, w.scope, w.tenant, uuid4(), "nowhere", 1)
     assert none == []
-    orphans = await reads.orphan_sandboxes(w.unit, w.scope, w.tenant, 1)
-    assert len(orphans) <= 1
-    attempt = await w.attempt()
-    old = attempt["settled_at"] < datetime.now(UTC) - timedelta(minutes=10)
-    assert not orphans or old
+    orphans = {row.id for row in await reads.orphan_sandboxes(w.unit, w.scope, w.tenant, 500)}
+    assert sid not in orphans  # released
 
 
 async def tenant_group(w: Walk, sid: str) -> None:
     case = w.cases["tenant"]
-    attempt = await w.attempt()
+    (attempt,) = await free_attempts(w, 1)
     for other in (uuid4(), None):
         calls = {
             "put_secret": w.put(w.name("t"), p_tenant_id=other),
@@ -288,13 +323,10 @@ async def tenant_group(w: Walk, sid: str) -> None:
             "set_host_ceiling": w.ceiling(["*"], p_tenant_id=other),
             "claim_sandbox": w.claim(attempt, w.cases["sandbox"]["recipe_hash"], p_tenant_id=other),
             "set_sandbox_state": w.move(sid, "released", p_tenant_id=other),
-            "append_exit_events": functions.append_exit_events(w.unit, w.scope, other, []),
+            "append_exit_events": functions.append_exit_events(w.exit, w.scope, other, []),
         }
         assert sorted(calls) == sorted(case["functions"])
-        for name, call in calls.items():
-            if name == "append_exit_events":
-                call.close()  # mc_unit holds no grant on it; the exit group calls it as mc_exit
-                continue
+        for call in calls.values():
             await refused(call, case["state"], case["message"])
 
 
@@ -303,10 +335,10 @@ async def _walk(env: dict[str, str]) -> None:
     try:
         await secret_group(w)
         await ceiling_group(w)
-        sid = await sandbox_group(w)
-        await reads_group(w)
+        sid, newer = await sandbox_group(w)
+        await moves_and_exit(w, sid, newer)
+        await reads_group(w, sid)
         await tenant_group(w, sid)
-        await exit_group(w, sid)
     finally:
         await w.close()
 

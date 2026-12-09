@@ -238,9 +238,26 @@ def test_ac_4_remote_definition_recovery(fixture_server):
     changed_definitions(fixture_server, find_generated_folder(ROOT) / "runs")
 
 
+def stored_vendor_key(name="openai_api_key", variable="OPENAI_API_KEY", host="api.openai.com"):
+    """The vendor key a model item names, put in the tenant's store from the clone's `.env` when the
+    store lacks it (10, R-10-83: the check refuses a key the store lacks). Its value goes on
+    standard input and is never printed; this walk only checks and seals, so nothing is spent."""
+    from tests.acceptance.test_10_sandbox_and_environment import secretctl
+
+    names = {line["name"] for line in secretctl("list_secrets", "--limit", "100")["secrets"]}
+    if name in names:
+        return
+    lines = (ROOT / ".env").read_text(encoding="utf-8").splitlines()
+    (value,) = [line.split("=", 1)[1].strip().strip('"') for line in lines
+                if line.startswith(variable + "=")]  # fmt: skip
+    assert value, f"{variable} is empty in .env"
+    secretctl("put_secret", "--name", name, "--hosts", host, value=value)
+
+
 def test_ac_3_sdk_research_seal():
     from tests.acceptance import sdk_research_walk
 
+    stored_vendor_key()
     folder = DATA / "sdk_research"
     with sdk_research_walk.sources(ROOT):
         generation = sdk_research_walk.seed(folder, command)
