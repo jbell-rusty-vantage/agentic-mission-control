@@ -61,10 +61,148 @@ def _incompatible(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
     return False
 
 
+# The params that name a field of each input row, and what the operator needs that field to be
+# (operators.py reads them with `_get`/`_keys`): a non-null scalar, a string, a number, or a list
+# of non-empty string IDs. `[]` marks a list of objects whose `field` names the row field.
+_ROW_FIELDS: Mapping[str, tuple[tuple[str, str], ...]] = {
+    "count_support": (("claim_key", "scalar"), ("value_key", "scalar"), ("evidence_key", "ids")),
+    "dedupe": (("key", "scalar"),),
+    "group_by": (("key", "scalar"),),
+    "packetize": (("key", "scalar"),),
+    "select_best": (("score", "number"),),
+    "vote": (("field", "string"),),
+    "normalize": (("field", "string"),),
+    "coverage_check": (("subject_key", "scalar"),),
+    "top_k": (("by[]", "scalar"),),
+    "sort": (("by[]", "scalar"),),
+    "select": (("fields[]", "any"),),
+    "agreement_check": (("fields[]", "any"),),
+}
+_NEEDS = {
+    "scalar": "a non-null scalar (not an object or a list)",
+    "string": "a string",
+    "number": "a number",
+    "ids": "a list of non-empty string IDs",
+    "any": "present in every row",
+}
+
+
+def _field_schema(row: Mapping[str, Any], path: str) -> tuple[Mapping[str, Any] | None, bool]:
+    """The schema of `path` (a key, or a JSON pointer) inside a row schema, and whether the row
+    schema says for certain that the field is absent (a closed object without it)."""
+    tokens = (
+        [path]
+        if not path.startswith("/")
+        else [t.replace("~1", "/").replace("~0", "~") for t in path[1:].split("/")]
+    )
+    node: Mapping[str, Any] = row
+    for token in tokens:
+        props = node.get("properties")
+        if isinstance(props, Mapping) and isinstance(props.get(token), Mapping):
+            node = props[token]
+        elif (
+            node.get("type") == "array"
+            and token.isdigit()
+            and isinstance(node.get("items"), Mapping)
+        ):
+            node = node["items"]
+        else:
+            return None, node.get("additionalProperties") is False
+    return node, False
+
+
+def _fits(schema: Mapping[str, Any], need: str) -> bool:
+    types = _types(schema)
+    if not types:
+        return True  # an untyped field: the dialect leaves it to the run
+    if need == "scalar":
+        return not types <= {"object", "array", "null"}
+    if need == "string":
+        return "string" in types
+    if need == "number":
+        return bool(types & {"number", "integer"})
+    if need == "ids":
+        items = schema.get("items")
+        return "array" in types and isinstance(items, Mapping) and _types(items) <= {"string"}
+    return True
+
+
+def _row_field_findings(stage: ResolvedStage, implementation: str, refuse: Any) -> None:
+    """Each param that names a row field, held to the schema of the rows bound to `rows`: the
+    field exists (when the row schema is closed) and has the type the operator needs. A mismatch
+    here would otherwise fail only at run time, after the paid stages before it."""
+    roles = _ROW_FIELDS.get(implementation)
+    params = stage.decl.kind_fields.get("params")
+    if not roles or not isinstance(params, Mapping):
+        return
+    rows = [n for n in stage.needs if n.binding == "rows" and n.binding_form != "collect"]
+    sources = [s for need in rows for s in need.sources if s.promise is not None]
+    for source in sources:
+        promise = source.promise
+        if promise is None:
+            continue
+        whole = _schema_of(promise)
+        row = whole.get("items") if isinstance(whole, Mapping) else None
+        if not isinstance(row, Mapping) or not row:
+            continue
+        schema_ref = promise.schema.ref if promise.schema else source.source
+        for spec, need in roles:
+            name, _, many = spec.partition("[")
+            value = params.get(name)
+            if many:
+                entries = value if isinstance(value, list) else []
+                named = [
+                    (
+                        join(
+                            stage.where,
+                            "params",
+                            name,
+                            i,
+                            *(("field",) if isinstance(e, Mapping) else ()),
+                        ),
+                        e.get("field") if isinstance(e, Mapping) else e,
+                    )
+                    for i, e in enumerate(entries)
+                ]
+            else:
+                named = [(join(stage.where, "params", name), value)]
+            for where, path in named:
+                if not isinstance(path, str) or not path:
+                    continue
+                field, absent = _field_schema(row, path)
+                if field is None and absent:
+                    refuse(
+                        "params",
+                        where,
+                        f"`{name}` names `{path}`, which the rows of `{source.source}` "
+                        f"(`{schema_ref}`) do not have.",
+                        f"Name a field of `{schema_ref}`: "
+                        + ", ".join(f"`{k}`" for k in (row.get("properties") or {})),
+                    )
+                elif field is not None and not _fits(field, need):
+                    refuse(
+                        "params",
+                        where,
+                        f"`{name}` names `{path}`, which is {_shown(field)} in the rows of "
+                        f"`{source.source}` (`{schema_ref}`); `{implementation}` needs "
+                        f"{_NEEDS[need]}.",
+                        f"Name a field that is {_NEEDS[need]}, or have the producer submit rows "
+                        f"whose `{path}` is {_NEEDS[need]}.",
+                    )
+
+
+def _shown(schema: Mapping[str, Any]) -> str:
+    types = sorted(_types(schema))
+    items = schema.get("items")
+    if types == ["array"] and isinstance(items, Mapping) and _types(items):
+        return f"a list of {'/'.join(sorted(_types(items)))}"
+    return "/".join(types) or "untyped"
+
+
 def _findings(stage: ResolvedStage, body: Mapping[str, Any]) -> list[DraftFinding]:
     findings = []
 
-    def refuse(reason: str, where: JsonPointer, message: str) -> None:
+    def refuse(reason: str, where: JsonPointer, message: str, text: str | None = None) -> None:
         findings.append(
             DraftFinding(
                 OPERATOR_INVALID.code,
@@ -72,7 +210,7 @@ def _findings(stage: ResolvedStage, body: Mapping[str, Any]) -> list[DraftFindin
                 where,
                 message,
                 OPERATOR_INVALID.meaning,
-                Remedy(OPERATOR_INVALID.what_to_change),
+                Remedy(text or OPERATOR_INVALID.what_to_change),
             )
         )
 
@@ -117,6 +255,7 @@ def _findings(stage: ResolvedStage, body: Mapping[str, Any]) -> list[DraftFindin
                 need.where,
                 f"The source type is incompatible with input {need.binding!r}.",
             )
+    _row_field_findings(stage, str(body["implementation"]), refuse)
     result = body["result_schema"]
     properties = result.get("properties", {})
     for contract in stage.outputs.outputs.values():

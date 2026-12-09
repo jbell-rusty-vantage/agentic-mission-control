@@ -40,6 +40,20 @@ Each run directory contains the checked manifest and lock, the launch plan, the 
 
 The target receives an `Idempotency-Key` header and a JSON body containing `key`, `input_hash`, `target`, `run_id`, `address` and `inputs`. Its status probe is a GET to the same endpoint with a `key` query parameter and the same header. Both successful responses return `state: confirmed`, the matching key and input hash, and, for a receipt-producing target, nonempty `operation_id` and `destination` strings. Persist the target result before acknowledging the POST so recovery can retrieve the original observation.
 
+## Compose without launching
+
+`compose` is the authoring command. An agent or a person sends a manifest, as multipart part
+`manifest` to `POST /v1/acts/compose`, and gets one reply:
+- `validate`'s offline findings, with `locations`;
+- when those pass, `check`'s compile against the catalog: every refusal and open item with its
+  manifest `line` and `column`, and the lock on a pass;
+- `launched: false`, always;
+- `next`, saying what to fix or how to launch.
+
+Nothing is sealed or started. To launch, `submit`, a person `approve`s the plan, then `start`.
+Human-in-the-loop mechanisms: [HUMAN-IN-THE-LOOP](HUMAN-IN-THE-LOOP.md). Worked manifests to copy:
+`find families=["workflow"]` and `describe` (the seed in `deployments/workflow-seed/`).
+
 ## Call the API from another application
 
 Use bearer credentials scoped to the installation. Give each logical act an `MC-Request-Id` and reuse it when recovering that request after a lost reply. Check the response envelope for a reply or refusals. The check operation also returns its compile outcome in the reply.

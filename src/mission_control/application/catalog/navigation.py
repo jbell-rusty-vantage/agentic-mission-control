@@ -298,7 +298,15 @@ class Navigation:
             raise ItemRefused("ITEM_INVALID", "limit")
         if request.after is not None and request.stamp is None:
             raise ItemRefused("ITEM_INVALID", "after")
-        narrowed = request.families is not None or request.kinds is not None
+        # Group by item only for an open search. A family or kind, or a filter that selects rows
+        # inside one item (a server's tools, a provider's features and capabilities), asks for
+        # those rows themselves: grouping would fold them into their one parent.
+        narrowed = (
+            request.families is not None
+            or request.kinds is not None
+            or request.mcp_server is not None
+            or request.provider is not None
+        )
         group = request.group or ("none" if narrowed else "item")
 
         def prefix(identity: str | None) -> str:

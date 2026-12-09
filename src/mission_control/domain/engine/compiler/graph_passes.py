@@ -12,6 +12,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from mission_control.domain.engine.compiler.accepted_names import find_item
 from mission_control.domain.engine.compiler.compile_state import (
     CLOSED_BODIES,
     Compilation,
@@ -28,6 +29,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
     ONE_WORD_SOURCES,
     SELECTOR_WORDS,
     JsonPointer,
+    Ref,
     StageInputBinding,
 )
 from mission_control.domain.engine.compiler.refusal_texts import (
@@ -520,6 +522,12 @@ def _reference_finding(
             "is judged against the lock by `check`."
         )
         return None
+    if fragment is not None and fragment.callee is not None:
+        # A callee the catalog does not hold has unknown exports, not missing ones: its own
+        # NAME_NOT_FOUND is the one refusal to fix, and a binding refusal here would only echo it.
+        written = producer.decl.kind_fields.get(fragment.callee)
+        if isinstance(written, str) and find_item(state.world, Ref(written)) is None:
+            return None
     near = nearest_one(source.rest, declared)
     edit = Edit("replace", source.where, f"{source.stage}.{near}") if near is not None else None
     what = (

@@ -13,7 +13,11 @@ import argparse
 from pathlib import Path
 from typing import Any, Never
 
-from mission_control.application.authoring.authoring_operations import check_entry, validate_entry
+from mission_control.application.authoring.authoring_operations import (
+    check_entry,
+    compose_entry,
+    validate_entry,
+)
 from mission_control.application.authoring.fit import fit_operation
 from mission_control.application.catalog.catalog_operations import catalog_entries
 from mission_control.application.engine.fork_groups import group_operations
@@ -51,6 +55,7 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
     entries = (
         validate_entry(),
         check_entry(unbound),
+        compose_entry(unbound),
         fit_operation(unbound),
         *launch_entries(unbound),
         *command_entries(unbound, unbound, unbound, unbound, unbound),
