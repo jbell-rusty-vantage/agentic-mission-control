@@ -1,7 +1,7 @@
 {
   "key": "10-sandbox-and-environment",
-  "commit": "01455b36601ab7f38d91f8dd1d7323e0e24d9dc4",
-  "at": "2026-12-09T02:49:14Z",
+  "commit": "5ab7598a14925bb0b842890fee16084c16f81e2f",
+  "at": "2026-12-09T04:35:41Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
@@ -22,17 +22,17 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 31.403
+      "seconds": 39.931
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 51.115
+      "seconds": 59.926
     },
     {
       "id": "AC-3",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 102.606
     },
     {
       "id": "AC-4",
@@ -41,18 +41,18 @@
     },
     {
       "id": "AC-5",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 49.604
     },
     {
       "id": "AC-6",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 639.304
     },
     {
       "id": "AC-7",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "pass",
+      "seconds": 94.703
     },
     {
       "id": "AC-8",
@@ -61,8 +61,8 @@
     },
     {
       "id": "AC-9",
-      "outcome": "not_built",
-      "seconds": 0
+      "outcome": "fail",
+      "seconds": 36.561
     },
     {
       "id": "AC-10",

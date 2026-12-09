@@ -16,6 +16,7 @@ import contextlib
 import datetime as dt
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -55,7 +56,13 @@ IMAGE = (
     "@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3"
 )
 RECIPE = {"image": IMAGE, "setup": ["mkdir -p /workspace/notes"]}
-CHANGED = {"image": IMAGE, "setup": ["mkdir -p /workspace/notes /workspace/drafts"]}
+
+
+def changed_recipe() -> dict:
+    """A recipe no earlier walk built: AC-5's changed recipe builds exactly once."""
+    return {"image": IMAGE, "setup": [f"mkdir -p /workspace/notes /workspace/d{uuid4().hex[:8]}"]}
+
+
 KEYED_HASH = hashlib.sha256(f"Bearer {MARKER}".encode()).hexdigest()
 USAGE = {"input_tokens": 10, "output_tokens": 10}
 
@@ -160,6 +167,8 @@ class Fixture:
 @contextlib.contextmanager
 def fixture_server() -> Iterator[Fixture]:
     """File 4, started as 18.3 writes it; leaving removes the server, its network, the settings."""
+    # `./dev` runs under Git Bash on Windows, which would rewrite `K=/run/...` into a Windows path.
+    os.environ.setdefault("MSYS2_ARG_CONV_EXCL", "*")
     env = read_env()
     container = exit_container(env)
     generated = find_generated_folder(ROOT) / "exit-fixture"
@@ -287,8 +296,23 @@ def shells(run: str) -> list[dict]:
     return [e for e in entries(run) if e["kind"] == "shell"]
 
 
-def output_of(entry: dict) -> str:
-    return str(entry.get("body") or entry.get("facts", {}).get("output") or "")
+def output_of(run: str, entry: dict) -> str:
+    """A `shell` entry's close body, `{"command", "output"}`, opened by its address."""
+    parts, offset = [], 0
+    while True:
+        page = command("open", "--run-id", run, "--address", entry["address"],
+                       "--offset", offset, "--limit", 32000)  # fmt: skip
+        assert page["state"] == "present", page
+        parts.append(page["text"] if page.get("text") is not None else "")
+        if page["next"] is None:
+            break
+        offset = page["next"]
+    text = "".join(parts)
+    try:
+        body = json.loads(text)
+    except ValueError:
+        return text
+    return str(body.get("output", text)) if isinstance(body, dict) else text
 
 
 def rows(run: str) -> tuple[list[dict], list[dict]]:
@@ -333,7 +357,7 @@ def ac_3(fixture: Fixture) -> str:
     watch(run)
     found = shells(run)
     assert len(found) == 4, found
-    outputs = [output_of(e) for e in found]
+    outputs = [output_of(run, e) for e in found]
     assert KEYED_HASH in outputs[0], outputs[0]
     assert "none" in outputs[1], outputs[1]
     assert "host_not_granted" in outputs[2], outputs[2]
@@ -350,29 +374,31 @@ def ac_3(fixture: Fixture) -> str:
     return run
 
 
+def prepared_images() -> dict[str, str]:
+    listed = docker("images", "--no-trunc", "--format", "{{.Repository}}:{{.Tag}} {{.ID}}")
+    return dict(line.split(" ", 1) for line in listed.stdout.splitlines()
+                if line.startswith("mc-prepared:"))  # fmt: skip
+
+
 def ac_5() -> None:
-    """A prepared snapshot reused: the second run builds nothing; a changed recipe builds once."""
+    """A prepared snapshot reused: the second run builds nothing; a changed recipe builds once.
+    Read from the engine's images (its event buffer is too short on a shared engine)."""
     prefix = "ac5-" + uuid4().hex[:6]
     put_items(prefix, ["true"], RECIPE)
     path = manifest(prefix, None, network="locked")
     first = send(path)
     watch(first)
-    since = str(int(time.time()))
+    after_first = prepared_images()
     second = send(path)
     watch(second)
-    events = docker("events", "--since", since, "--until", str(int(time.time()) + 1),
-                    "--filter", "type=container",
-                    "--format", "{{.Actor.Attributes.name}}")  # fmt: skip
-    assert "mc-prepare-" not in events.stdout, events.stdout
+    assert prepared_images() == after_first  # nothing built, nothing replaced
     changed = "ac5c-" + uuid4().hex[:6]
-    put_items(changed, ["true"], CHANGED)
-    since = str(int(time.time()))
+    put_items(changed, ["true"], changed_recipe())
     third = send(manifest(changed, None, network="locked"))
     watch(third, 900)
-    built = docker("events", "--since", since, "--until", str(int(time.time()) + 1),
-                   "--filter", "type=container", "--filter", "event=create",
-                   "--format", "{{.Actor.Attributes.name}}")  # fmt: skip
-    assert sum(1 for n in built.stdout.split() if n.startswith("mc-prepare-")) == 1, built.stdout
+    after_third = prepared_images()
+    assert len(set(after_third) - set(after_first)) == 1, (after_first, after_third)
+    assert all(after_third[t] == i for t, i in after_first.items())
 
 
 def ac_6(fixture: Fixture) -> None:
@@ -387,8 +413,10 @@ def ac_6(fixture: Fixture) -> None:
         time.sleep(2)
     fixture.restart_work()
     run_dev("watch", run, "--timeout", "600")
-    found = [e for e in shells(run) if "sleep 30" in json.dumps(e)]
-    assert len(found) == 1 and found[0]["state"] in ("abandoned", "closed"), found
+    found = shells(run)
+    # The first command, `sleep 30`, was open when the worker went: closed `abandoned`, once.
+    assert found and found[0]["state"] == "abandoned", found
+    assert sum(e["state"] == "abandoned" for e in found) == 1, found
     sandboxes, _ = rows(run)
     assert all(s["state"] == "released" for s in sandboxes)
     assert all(engine_clean(s["id"]) for s in sandboxes)
@@ -414,7 +442,7 @@ def ac_7(fixture: Fixture) -> None:
         time.sleep(1)
     assert command("archive_secret", "--name", "ac_seven")["state"] == "archived"
     watch(run)
-    outputs = [output_of(e) for e in shells(run)]
+    outputs = [output_of(run, e) for e in shells(run)]
     assert KEYED_HASH in outputs[0] and "none" in outputs[2], outputs
     reply = check(manifest(prefix, keyed_grants("ac_seven")).read_bytes())
     found = {(r["code"], r["reason"]) for r in reply["refusals"]}
@@ -460,9 +488,13 @@ def _second_tenant(env: dict[str, str]) -> tuple[object, str]:
     from tools.dev.runs import Client
 
     from mission_control.adapters.local.missionctl_profile import MissionctlProfile
+    from mission_control.adapters.mcp.mcp_server_client import McpServerClient
+    from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
     from mission_control.adapters.postgres.scope import AsyncpgLoginPool
     from mission_control.adapters.postgres.wrappers import functions
+    from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR, Catalog
     from mission_control.bootstrap.process_settings import read_settings
+    from mission_control.domain.surface.edge_types import PrincipalId, TenantId
 
     subject = "sandbox-ac-9-" + uuid4().hex[:8]
     issuer = read_settings("api", env).issuer
@@ -470,6 +502,7 @@ def _second_tenant(env: dict[str, str]) -> tuple[object, str]:
         "application"
     ]
     tenant = uuid4()
+    owner = PrincipalId(uuid4())
 
     async def create() -> None:
         installer = AsyncpgLoginPool(
@@ -477,11 +510,16 @@ def _second_tenant(env: dict[str, str]) -> tuple[object, str]:
         )
         try:
             await functions.create_tenant(installer, tenant, application, subject)
-            await functions.put_principal(
-                installer, uuid4(), tenant, "person", issuer, subject, None
-            )
+            await functions.put_principal(installer, owner, tenant, "person", issuer, subject, None)
         finally:
             await installer.close()
+        # Tenant B's catalog holds the shipped items, as the API loads them for the first tenant.
+        api = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
+        try:
+            catalog = Catalog(PostgresCatalog(api), McpServerClient(False), False, owner)
+            await catalog.load_shipped(TenantId(tenant), [SHIPPED_SEED_DIR])
+        finally:
+            await api.close()
 
     asyncio.run(create())
     token = mint_credential(read_issuer_key(Path(env["MC_ISSUER_KEY_FILE"])), issuer, subject,
@@ -502,7 +540,10 @@ def ac_9(fixture: Fixture) -> None:
     prefix = "ac9-" + uuid4().hex[:6]
     put_items(prefix, [hold, fetch(f"https://{HOSTS[0]}/")], RECIPE)
     for item in _items_yaml(prefix, [hold, fetch(f"https://{HOSTS[1]}/")], RECIPE):
-        other.call("put_item", {}, item)
+        parts = {"document": ("item.yaml", item), "request": (None, "{}", "application/json")}
+        put = other.http.post("/v1/acts/put_item", files=parts,
+                              headers={"MC-Request-Id": uuid4().hex})  # fmt: skip
+        assert put.status_code == 200, put.text
     mine = manifest(prefix, keyed_grants())
     theirs = manifest(prefix, {"hosts": [HOSTS[1]]})
     runs: dict[str, str] = {}
