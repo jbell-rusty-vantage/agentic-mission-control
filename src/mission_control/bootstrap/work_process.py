@@ -14,6 +14,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import cast
 
+import certifi
+
 from mission_control.adapters.compute_runner import run_bounded
 from mission_control.adapters.knowledge.candidate_dispatcher import CandidateDispatcher
 from mission_control.adapters.local.export_publication import ExportPublisher
@@ -31,7 +33,13 @@ from mission_control.adapters.postgres.postgres_session_recorder import Postgres
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.sandbox.docker_cli import DockerCli
-from mission_control.adapters.sandbox.docker_sandbox import DockerSandbox
+from mission_control.adapters.sandbox.docker_sandbox import DEFAULT_SUBNETS, DockerSandbox
+from mission_control.adapters.sandbox.langsmith_sandbox import (
+    DEFAULT_ENDPOINT as LANGSMITH_ENDPOINT,
+)
+from mission_control.adapters.sandbox.langsmith_sandbox import SECRET as LANGSMITH_SECRET
+from mission_control.adapters.sandbox.langsmith_sandbox import LangSmithSandbox
+from mission_control.adapters.sandbox.langsmith_sandbox import ResolveKey as LangSmithResolveKey
 from mission_control.adapters.sandbox.sandbox_provisioner import SandboxProvisioner
 from mission_control.adapters.secret_store.value_cipher import ValueCipher
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
@@ -69,8 +77,10 @@ from mission_control.application.engine.map_results import map_outputs, subgraph
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.people.secrets_module import SecretsModule
+from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import ProviderRefused
+from mission_control.application.ports.sandbox_provisioner_port import ExitAccess
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
@@ -86,15 +96,64 @@ from mission_control.release import RELEASE
 PROCESS: ProcessName = "work"
 
 
+def exit_access_of(settings: ProcessSettings) -> ExitAccess | None:
+    """10, 7.7 and 7.8 rule 4: how a networked sandbox reaches the exit. The bundle is the public
+    authorities, the exit's authority's certificate, and outside production the fixture authority's
+    (rule 8); never a key. None without `MC_EXIT_AUTHORITY_CERT_FILE`: no networked start."""
+    cert_file = settings.values.get("MC_EXIT_AUTHORITY_CERT_FILE")
+    if not cert_file:
+        return None
+    authority = Path(cert_file).read_bytes()
+    bundle = Path(certifi.where()).read_bytes().rstrip() + b"\n" + authority
+    fixture = settings.values.get("MC_EXIT_FIXTURE_AUTHORITY_FILE")
+    if fixture and not settings.production:
+        bundle = bundle.rstrip() + b"\n" + Path(fixture).read_bytes()
+    return ExitAccess(
+        proxy_url=settings.values.get("MC_SANDBOX_EXIT_URL") or "http://mc-exit:8080",
+        container=settings.values.get("MC_SANDBOX_EXIT_CONTAINER") or "mc-exit",
+        bundle_pem=bundle,
+        authority_pem=authority,
+    )
+
+
+def langsmith_key(pool: AsyncpgLoginPool, secrets_module: SecretsModule) -> LangSmithResolveKey:
+    """7.5 rule 3: the tenant's `langsmith_api_key`, resolved at each call to LangSmith on
+    `mc_unit`, for LangSmith's client alone."""
+
+    async def resolve(tenant: TenantId) -> str:
+        application = str(await functions.tenant_application(pool, tenant))
+        found = await secrets_module.resolve(BlobScope(tenant, application), [LANGSMITH_SECRET])
+        return found[LANGSMITH_SECRET]
+
+    return resolve
+
+
 def sandbox_provisioner(
-    settings: ProcessSettings, pool: AsyncpgLoginPool, custody: object
+    settings: ProcessSettings,
+    pool: AsyncpgLoginPool,
+    custody: object,
+    secrets_module: SecretsModule | None = None,
 ) -> SandboxProvisioner:
-    """10, 7.6 and 7.7: the provisioner with Mission Control's own sandbox provider."""
+    """10, 7.6 to 7.9: the provisioner with Mission Control's own sandbox provider, networked
+    through the exit, and LangSmith's where the installation holds a secrets key."""
     key = settings.values.get("MC_SANDBOX_PROVIDER") or "docker"
-    if key != "docker":
+    if key not in ("docker", "langsmith"):
         raise ValueError(f"MC_SANDBOX_PROVIDER: no sandbox provider `{key}` is built")
-    docker = DockerSandbox(DockerCli(os.environ, settings.values.get("MC_SANDBOX_DOCKER_HOST")))
-    return SandboxProvisioner({"docker": docker}, PostgresSandboxRows(pool), custody)  # type: ignore[arg-type]
+    docker = DockerSandbox(
+        DockerCli(os.environ, settings.values.get("MC_SANDBOX_DOCKER_HOST")),
+        settings.values.get("MC_SANDBOX_SUBNETS") or DEFAULT_SUBNETS,
+    )
+    providers: dict[str, object] = {"docker": docker}
+    if secrets_module is not None:
+        resolve = langsmith_key(pool, secrets_module)
+        endpoint = settings.values.get("MC_LANGSMITH_ENDPOINT") or LANGSMITH_ENDPOINT
+        providers["langsmith"] = LangSmithSandbox(resolve, endpoint)
+    return SandboxProvisioner(
+        providers,  # type: ignore[arg-type]
+        PostgresSandboxRows(pool),
+        custody,  # type: ignore[arg-type]
+        exit_access_of(settings),
+    )
 
 
 async def serve(settings: ProcessSettings) -> int:
@@ -129,10 +188,10 @@ async def serve(settings: ProcessSettings) -> int:
         logging.getLogger("mission_control.record"),
         registries,
     )
-    sandboxes = sandbox_provisioner(settings, pool, custody)
     secrets = SecretsModule(
         PostgresSecretStore(pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
     )
+    sandboxes = sandbox_provisioner(settings, pool, custody, secrets)
     remote = McpServerClient(settings.production)
     adapter = DeepAgentsAdapter(
         custody,

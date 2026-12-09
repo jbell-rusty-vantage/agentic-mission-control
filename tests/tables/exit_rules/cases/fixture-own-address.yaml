@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "hosts": [
+      "keyed.fixture.test"
+    ],
+    "secrets": [
+      {
+        "name": "tavily_api_key",
+        "hosts": [
+          "api.tavily.com"
+        ],
+        "header": "Authorization",
+        "format": "Bearer {value}"
+      }
+    ],
+    "own_hosts": [
+      "mc.belllabs.test",
+      "*.mc.belllabs.test"
+    ],
+    "ceiling": [
+      "*"
+    ],
+    "fixtures": [
+      [
+        "keyed.fixture.test",
+        "172.30.0.10"
+      ]
+    ]
+  },
+  "host": "keyed.fixture.test",
+  "addresses": [
+    "172.30.0.10"
+  ],
+  "expected": {
+    "allow": true,
+    "add": []
+  }
+}

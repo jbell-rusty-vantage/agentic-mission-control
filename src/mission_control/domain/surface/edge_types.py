@@ -28,7 +28,7 @@ OperationMode = Literal["read", "act"]  # SD-172
 Transport = Literal["api", "mcp", "socketio", "page"]  # how a call arrived
 Surface = Literal["api", "mcp", "cli", "socketio", "sdk", "page"]  # what is generated for an entry
 ToolGroup = Literal["find_and_author", "launch_and_watch", "steer", "points_and_forks", "people"]
-ProcessName = Literal["api", "scheduler", "work", "ingress"]
+ProcessName = Literal["api", "scheduler", "work", "ingress", "exit"]
 FailureKind = Literal["passing", "fixable", "needs_person"]  # FV-D56; the same type as 03's
 
 TenantId = NewType("TenantId", UUID)

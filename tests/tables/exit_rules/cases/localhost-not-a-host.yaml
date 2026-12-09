@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "hosts": [
+      "localhost"
+    ],
+    "secrets": [
+      {
+        "name": "tavily_api_key",
+        "hosts": [
+          "api.tavily.com"
+        ],
+        "header": "Authorization",
+        "format": "Bearer {value}"
+      }
+    ],
+    "own_hosts": [
+      "mc.belllabs.test",
+      "*.mc.belllabs.test"
+    ],
+    "ceiling": [
+      "*"
+    ]
+  },
+  "host": "localhost",
+  "addresses": [
+    "127.0.0.1"
+  ],
+  "expected": {
+    "allow": false,
+    "refusal": "not_a_host"
+  }
+}

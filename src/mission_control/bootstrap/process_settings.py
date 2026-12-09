@@ -33,6 +33,7 @@ BINDS: Mapping[ProcessName, str] = {
     "scheduler": "MC_SCHEDULER_HEALTH_BIND",
     "work": "MC_WORK_HEALTH_BIND",
     "ingress": "MC_INGRESS_BIND",
+    "exit": "MC_EXIT_HEALTH_BIND",
 }
 
 

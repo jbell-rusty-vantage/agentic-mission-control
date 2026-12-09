@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "hosts": [
+      "api.tavily.com",
+      "*.example.org",
+      "pypi.org"
+    ],
+    "secrets": [
+      {
+        "name": "tavily_api_key",
+        "hosts": [
+          "api.tavily.com"
+        ],
+        "header": "Authorization",
+        "format": "Bearer {value}"
+      }
+    ],
+    "own_hosts": [
+      "mc.belllabs.test",
+      "*.mc.belllabs.test"
+    ],
+    "ceiling": [
+      "*"
+    ]
+  },
+  "host": "api.tavily.com",
+  "opened": {},
+  "expected": []
+}

@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "hosts": [
+      "mc.belllabs.test"
+    ],
+    "secrets": [
+      {
+        "name": "tavily_api_key",
+        "hosts": [
+          "api.tavily.com"
+        ],
+        "header": "Authorization",
+        "format": "Bearer {value}"
+      }
+    ],
+    "own_hosts": [
+      "mc.belllabs.test",
+      "*.mc.belllabs.test"
+    ],
+    "ceiling": [
+      "*"
+    ]
+  },
+  "host": "mc.belllabs.test",
+  "addresses": [
+    "93.184.216.34"
+  ],
+  "expected": {
+    "allow": false,
+    "refusal": "own_host"
+  }
+}

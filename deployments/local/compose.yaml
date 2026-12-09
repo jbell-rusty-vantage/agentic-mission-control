@@ -82,6 +82,28 @@ services:
       - object-storage-data:/data
     restart: unless-stopped
 
+  exit:
+    # The exit, the fifth process (10, 7.8): the one way out of a networked sandbox. `./dev up` builds
+    # it, writes `.generated/exit.env` and its authority, and starts it once the installer has made the
+    # login `mc_exit`. It publishes no port: a networked sandbox reaches it on the sandbox's own network
+    # as `mc-exit`, where the work process joins it; its health answer is inside the container only.
+    build:
+      context: ../..
+      dockerfile: deployments/exit/Dockerfile
+    image: mission-control-exit:local
+    container_name: ${MC_SANDBOX_EXIT_CONTAINER:-mc-exit}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .generated/exit.env
+        required: false
+    volumes:
+      - ./.generated/exit-authority.pem:/run/secrets/exit-authority.pem:ro
+      - ./.generated/secrets-key.json:/run/secrets/secrets-key.json:ro
+      - ./.generated/exit-fixture:/run/secrets/exit-fixture:ro
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   temporal-data:

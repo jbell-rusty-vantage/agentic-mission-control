@@ -67,8 +67,9 @@ PROCESS_LOGINS: Mapping[ProcessName, tuple[str, ...]] = {
     "scheduler": ("mc_decider", "mc_dispatcher", "mc_views", "mc_drainer"),
     "work": ("mc_unit",),
     "ingress": ("mc_ingress",),
+    "exit": ("mc_exit",),  # 10, 7.8: the fifth process
 }
-# The seven logins, in the order of the table above (R-01-16).
+# The eight logins, in the order of the table above (R-01-16).
 LOGINS: tuple[str, ...] = tuple(login for logins in PROCESS_LOGINS.values() for login in logins)
 
 
@@ -156,9 +157,27 @@ FORMS: Mapping[str, SettingForm] = {
         lambda v: bool(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", v)), "a sandbox provider's key"
     ),
     "MC_SANDBOX_DOCKER_HOST": TEXT_FORM,
-    # 10, 7.12, the row for 01: the secrets key file, and Mission Control's own host names.
+    # The exit's (10, 7.8).
+    "MC_EXIT_BIND": BIND_FORM,
+    "MC_EXIT_HEALTH_BIND": BIND_FORM,
+    "MC_EXIT_AUTHORITY_FILE": PATH_FORM,
     "MC_SECRETS_KEY_FILE": PATH_FORM,
-    "MC_OWN_HOSTS": TEXT_FORM,
+    "MC_OWN_HOSTS": SettingForm(
+        lambda v: all(bool(p.strip()) for p in v.split(",")), "host patterns joined by `,`"
+    ),
+    "MC_EXIT_CACHE_SECONDS": SettingForm(
+        lambda v: v.isascii() and v.isdigit() and 0 <= int(v) <= 60, "an integer from 0 to 60"
+    ),
+    "MC_EXIT_FIXTURE_HOSTS": SettingForm(
+        lambda v: all("=" in p for p in v.split(",") if p.strip()),
+        "`<host>=<address>` pairs joined by `,`",
+    ),
+    "MC_EXIT_FIXTURE_AUTHORITY_FILE": PATH_FORM,
+    "MC_SANDBOX_SUBNETS": TEXT_FORM,
+    "MC_SANDBOX_EXIT_CONTAINER": TEXT_FORM,
+    "MC_SANDBOX_EXIT_URL": HTTP_FORM,
+    "MC_EXIT_AUTHORITY_CERT_FILE": PATH_FORM,
+    "MC_LANGSMITH_ENDPOINT": HTTP_FORM,
 }
 # The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
 # `MC_PRODUCTION` false.
@@ -175,9 +194,18 @@ MAY_BE_ABSENT = frozenset(
         "MC_PAGE_KEY_FILE",
         "MC_SANDBOX_PROVIDER",
         "MC_SANDBOX_DOCKER_HOST",
+        "MC_EXIT_BIND",
+        "MC_EXIT_HEALTH_BIND",
         "MC_OWN_HOSTS",
-        # Absent: the process refuses at its first act on a secret (the cipher reads the file).
+        "MC_EXIT_CACHE_SECONDS",
+        "MC_EXIT_FIXTURE_HOSTS",
+        "MC_EXIT_FIXTURE_AUTHORITY_FILE",
+        "MC_SANDBOX_SUBNETS",
+        "MC_SANDBOX_EXIT_CONTAINER",
+        "MC_SANDBOX_EXIT_URL",
+        "MC_EXIT_AUTHORITY_CERT_FILE",
         "MC_SECRETS_KEY_FILE",
+        "MC_LANGSMITH_ENDPOINT",
     }
 )
 OBJECT_STORAGE = (
@@ -187,6 +215,15 @@ OBJECT_STORAGE = (
     "MC_OBJECT_STORAGE_ACCESS_KEY_FILE",
 )
 TEMPORAL = ("MC_TEMPORAL_ADDRESS", "MC_TEMPORAL_NAMESPACE")
+# The work process's settings of a networked sandbox and of LangSmith's (10, 7.7 to 7.9).
+SANDBOX_EXIT = (
+    "MC_SANDBOX_SUBNETS",
+    "MC_SANDBOX_EXIT_CONTAINER",
+    "MC_SANDBOX_EXIT_URL",
+    "MC_EXIT_AUTHORITY_CERT_FILE",
+    "MC_EXIT_FIXTURE_AUTHORITY_FILE",
+    "MC_LANGSMITH_ENDPOINT",
+)
 
 # The settings each reads at build step 1 (01, 7.8; 5.9's column "Read by").
 READS: Mapping[Reader, tuple[str, ...]] = {
@@ -234,6 +271,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_PRODUCTION",
         "MC_SANDBOX_PROVIDER",
         "MC_SANDBOX_DOCKER_HOST",
+        *SANDBOX_EXIT,
         *OBJECT_STORAGE,
     ),
     "ingress": (
@@ -241,6 +279,19 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         login_setting("mc_ingress"),
         "MC_INGRESS_BIND",
         "MC_PRODUCTION",
+    ),
+    "exit": (
+        "MC_INSTALLATION",
+        login_setting("mc_exit"),
+        "MC_EXIT_BIND",
+        "MC_EXIT_HEALTH_BIND",
+        "MC_EXIT_AUTHORITY_FILE",
+        "MC_SECRETS_KEY_FILE",
+        "MC_OWN_HOSTS",
+        "MC_PRODUCTION",
+        "MC_EXIT_CACHE_SECONDS",
+        "MC_EXIT_FIXTURE_HOSTS",
+        "MC_EXIT_FIXTURE_AUTHORITY_FILE",
     ),
     "install": (
         "MC_INSTALLATION",

@@ -13,7 +13,10 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import io
+import ipaddress
 import json
+import tarfile
 import time
 from collections.abc import Sequence
 from typing import Literal, cast
@@ -45,6 +48,14 @@ from mission_control.domain.sandbox.sandbox_rules import (
 from mission_control.domain.surface.edge_types import TenantId
 
 KEY = "docker"
+# The networked start (7.7): the range the sandbox networks are cut from, and the files and
+# variables by which a program in the sandbox finds the exit and trusts what it is shown.
+DEFAULT_SUBNETS = "10.212.0.0/16"
+SUBNET_TRIES = 32
+EXIT_FOLDER = "/etc/mc-exit"
+BUNDLE_FILE = f"{EXIT_FOLDER}/bundle.pem"
+PROXY_VARIABLES = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
+BUNDLE_VARIABLES = ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS")
 TOOLS = ("sh", "python3", "tar", "timeout", "mkdir", "chown")
 # One fixed script of the adapter (7.7): `put` writes files, `get` reads them, `archive` packs the
 # workspace as a POSIX pax tar, `unpack` restores one. Requests and answers are JSON or a tar.
@@ -211,8 +222,9 @@ class DockerHandle:
 class DockerSandbox:
     key = KEY
 
-    def __init__(self, cli: DockerCli) -> None:
+    def __init__(self, cli: DockerCli, subnets: str = DEFAULT_SUBNETS) -> None:
         self.cli = cli
+        self.subnets = subnets
 
     async def find(self, tenant: TenantId, ref: SandboxRef) -> Literal["running", "stopped"] | None:
         ran = await self.cli.run(["inspect", "--type", "container", "-f", "{{.State.Running}}",
@@ -299,16 +311,25 @@ class DockerSandbox:
     async def start(
         self, spec: SandboxSpec, prepared: str, exit_access: ExitAccess | None
     ) -> str | None:
-        if spec.network != "locked" or exit_access is not None:
-            # The networked start through the exit is MCB-30's (7.7's networked row).
+        if spec.network == "networked" and exit_access is None:
+            # A networked sandbox reaches out through the exit alone (R-10-24): none, no start.
             raise ServiceUnavailable("sandbox:docker")
         size = SIZES[spec.size]
         env: list[str] = ["-e", f"HOME={WORKSPACE}"]
         for name, value in spec.env:
             env += ["-e", f"{name}={value}"]
         env += ["-e", "MC_GRANTED_SECRETS=" + ",".join(g.name for g in spec.secrets)]
+        network = "none"
+        if spec.network == "networked" and exit_access is not None:
+            network = await self._network(spec.ref)
+            await self._join_exit(network, exit_access.container)
+            for name in PROXY_VARIABLES:
+                env += ["-e", f"{name}={exit_access.proxy_url}"]
+            env += ["-e", "NODE_USE_ENV_PROXY=1"]
+            for name in BUNDLE_VARIABLES:
+                env += ["-e", f"{name}={BUNDLE_FILE}"]
         args = [
-            "create", "--name", spec.ref.id, "--network", "none",
+            "create", "--name", spec.ref.id, "--network", network,
             "--user", SANDBOX_USER, "--workdir", WORKSPACE,
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "512",
             "--memory", str(size.memory_bytes), "--cpus", str(size.processors),
@@ -319,21 +340,93 @@ class DockerSandbox:
         ran = await self.cli.run(args)
         if ran.code != 0 and b"already in use" not in ran.err:
             raise DockerFailed(args, ran)
+        if network == "none" or exit_access is None:
+            await self.cli.check(["start", spec.ref.id])
+            return None
+        await self._copy(
+            spec.ref,
+            (("bundle.pem", exit_access.bundle_pem), ("authority.pem", exit_access.authority_pem)),
+        )
         await self.cli.check(["start", spec.ref.id])
-        return None
+        return await self._address(spec.ref, network)
+
+    # ---------------------------------------------------------- the networked start (7.7, MCB-30)
+
+    async def _network(self, ref: SandboxRef) -> str:
+        """`docker network create --internal --subnet <a /29> mc-net-<id>`: the /29 numbered by the
+        first 4 bytes of the id's SHA-256 modulo the count, the next on an overlap, 32 tries."""
+        name = f"mc-net-{ref.id}"
+        if (await self.cli.run(["network", "inspect", name])).code == 0:
+            return name
+        blocks = list(ipaddress.ip_network(self.subnets).subnets(new_prefix=29))
+        first = int.from_bytes(hashlib.sha256(ref.id.encode()).digest()[:4], "big") % len(blocks)
+        for step in range(SUBNET_TRIES):
+            block = blocks[(first + step) % len(blocks)]
+            args = ["network", "create", "--internal", "--subnet", str(block),
+                    "--label", f"mc.sandbox={ref.id}", name]  # fmt: skip
+            ran = await self.cli.run(args)
+            if ran.code == 0 or b"already exists" in ran.err:
+                return name
+            if b"overlap" not in ran.err.lower():
+                raise DockerFailed(args, ran)
+        raise ServiceUnavailable("sandbox:docker")
+
+    async def _join_exit(self, network: str, container: str) -> None:
+        """The exit joins the sandbox's own network as `mc-exit`, its only other member."""
+        args = ["network", "connect", "--alias", "mc-exit", network, container]
+        ran = await self.cli.run(args)
+        if ran.code != 0 and b"already exists" not in ran.err:
+            raise DockerFailed(args, ran)
+
+    async def _copy(self, ref: SandboxRef, files: Sequence[tuple[str, bytes]]) -> None:
+        """`docker cp -` of a tar read from standard input into `/etc/mc-exit` of the created
+        container, each file readable by the sandbox's user and written by none (7.7)."""
+        buffer = io.BytesIO()
+        with tarfile.TarFile(fileobj=buffer, mode="w") as archive:
+            for name, data in files:
+                info = tarfile.TarInfo(name)
+                info.size, info.mode = len(data), 0o444
+                archive.addfile(info, io.BytesIO(data))
+        await self.cli.check(["cp", "-", f"{ref.id}:{EXIT_FOLDER}"], buffer.getvalue())
+
+    async def _address(self, ref: SandboxRef, network: str) -> str:
+        """The sandbox's address on its own network: the address the exit sees it by."""
+        ran = await self.cli.check(
+            ["inspect", "--format", "{{json .NetworkSettings.Networks}}", ref.id]
+        )
+        found = json.loads(ran.text or "{}") or {}
+        address = str((found.get(network) or {}).get("IPAddress") or "")
+        if not address:
+            raise ServiceUnavailable("sandbox:docker")
+        return address
 
     async def stop(self, tenant: TenantId, ref: SandboxRef) -> None:
         await self.cli.check(["stop", "-t", "10", ref.id])
 
     async def resume(self, tenant: TenantId, ref: SandboxRef) -> str | None:
         await self.cli.check(["start", ref.id])
-        return None
+        network = f"mc-net-{ref.id}"
+        if (await self.cli.run(["network", "inspect", network])).code != 0:
+            return None
+        return await self._address(ref, network)
 
     async def release(self, tenant: TenantId, ref: SandboxRef) -> None:
         await self.cli.run(["rm", "-f", "-v", ref.id])
         network = f"mc-net-{ref.id}"
         if (await self.cli.run(["network", "inspect", network])).code == 0:
+            # The exit's join first: a network with a member left is not removed.
+            for member in await self._members(network):
+                await self.cli.run(["network", "disconnect", "--force", network, member])
             await self.cli.run(["network", "rm", network])
+
+    async def _members(self, network: str) -> list[str]:
+        ran = await self.cli.run(
+            ["network", "inspect", "--format", "{{json .Containers}}", network]
+        )
+        if ran.code != 0:
+            return []
+        found = json.loads(ran.text or "{}") or {}
+        return [str(member.get("Name")) for member in found.values() if member.get("Name")]
 
     async def running(self, tenant: TenantId) -> tuple[str, ...]:
         ran = await self.cli.check(

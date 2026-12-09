@@ -45,8 +45,13 @@ dependencies = [
   "uvicorn[standard]>=0.35,<1",
   "mcp==2.3.0",
   "webauthn>=2.2,<3",
-  # 10, 7.5: ValueCipher seals a secret's value (AES-256-GCM); the version uv.lock resolved.
-  "cryptography==51.0.0",
+  # 10, 7.5: ValueCipher seals a secret's value (AES-256-GCM). 50.0.2: the highest the pinned
+  # mitmproxy 12.3.1 accepts (`cryptography>=42.0,<=50.0.2`), for the exit (7.8).
+  "cryptography==50.0.2",
+  # Exact: the exit is built on it as a library, read at this pin (10, 7.8 rule 6; D-READING).
+  "mitmproxy==12.3.1",
+  # The public authorities the exit and a networked sandbox trust (10, 7.7 and 7.8).
+  "certifi>=2026.11.20",
 ]
 
 [project.scripts]
@@ -299,6 +304,7 @@ homes = [
   "drivers.storage -> mission_control.adapters.storage",
   "drivers.mcp -> mission_control.adapters.mcp",
   "drivers.cryptography -> mission_control.adapters.secret_store",
+  "drivers.exit -> mission_control.adapters.sandbox.exit",
   "providers.*.packages -> mission_control.adapters.providers.*",
   "services.*.packages -> mission_control.adapters.services.*",
 ]

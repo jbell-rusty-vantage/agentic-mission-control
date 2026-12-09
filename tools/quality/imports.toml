@@ -18,6 +18,8 @@ temporal = ["temporalio"]
 storage = ["aioboto3", "aiobotocore", "botocore"]
 # Only src/mission_control/domain/engine/expressions/ imports the CEL library (`imports.cel`).
 cel = ["cel_expr_python"]
+# Only src/mission_control/adapters/sandbox/exit/ imports the proxy library (10, 7.8 rule 6).
+exit = ["mitmproxy"]
 
 # Only src/mission_control/adapters/providers/deep_agents/ imports these; only
 # bootstrap/work_process.py and adapters/providers/conformance/ import that folder (06; O-02-8).

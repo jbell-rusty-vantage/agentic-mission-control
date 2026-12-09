@@ -812,6 +812,17 @@ def up(fresh: bool, seed: Path | None = None) -> int:
             local_env,
             local_env.read_text(encoding="utf-8").rstrip() + f"\nMC_SECRETS_KEY_FILE={key_file}\n",
         )
+    exit_url = name_login_setting("mc_exit")
+    if exit_url not in env:
+        # The exit's login (10, 7.8), added to an installation written before it: the installer
+        # sets its password to this one, as for every login.
+        pg = urlsplit(env["MC_DATABASE_URL_ADMIN"]).port
+        secret = make_random_text(32, string.ascii_letters + string.digits)
+        add_missing_settings(
+            local_env,
+            env,
+            {exit_url: f"postgresql://mc_exit:{secret}@127.0.0.1:{pg}/mission_control"},
+        )
     compose("up", "--detach", "--wait", "postgres", "temporal-store", "object-storage")
     wait_for("postgres", is_postgres_answering)
     apply_temporal_schema()
@@ -820,6 +831,15 @@ def up(fresh: bool, seed: Path | None = None) -> int:
     make_admin(env)
     wait_for("object-storage", lambda: head_bucket(env))
     version = run_installer(env)
+    add_missing_settings(
+        local_env,
+        env,
+        {
+            "MC_SANDBOX_EXIT_CONTAINER": exit_container_name(),
+            "MC_EXIT_AUTHORITY_CERT_FILE": str(folder / EXIT_AUTHORITY_CERT),
+        },
+    )
+    start_exit(folder, env)
     started = []
     for process in PROCESSES:
         if is_process_built(process):
@@ -832,6 +852,116 @@ def up(fresh: bool, seed: Path | None = None) -> int:
                       "processes": started, "seed": None if seed is None else str(seed)},
                      indent=2))  # fmt: skip
     return 0
+
+
+# ------------------------------------------------------------------------------- the exit
+
+EXIT_SERVICE = "exit"
+EXIT_AUTHORITY = "exit-authority.pem"
+EXIT_AUTHORITY_CERT = "exit-authority-cert.pem"
+EXIT_ENV = "exit.env"
+SECRETS_KEY = "secrets-key.json"
+EXIT_FIXTURE = "exit-fixture"
+# What the exit reads inside its container, where compose mounts the files (compose.yaml, `exit`).
+EXIT_MOUNTS = {
+    "MC_EXIT_AUTHORITY_FILE": f"/run/secrets/{EXIT_AUTHORITY}",
+    "MC_SECRETS_KEY_FILE": f"/run/secrets/{SECRETS_KEY}",
+}
+
+
+def exit_container_name() -> str:
+    """`mc-exit` for the local stack; a disposable stack's own name beside it, so two stacks run."""
+    project = read_project()
+    return "mc-exit" if project == "mission-control-local" else f"mc-exit-{project[-8:]}"
+
+
+def add_missing_settings(local_env: Path, env: dict[str, str], settings: dict[str, str]) -> None:
+    """Upgrade a `local.env` in place with settings it lacks, keeping every value it has."""
+    missing = {k: v for k, v in settings.items() if k not in env}
+    if missing:
+        text = local_env.read_text(encoding="utf-8").rstrip() + "\n"
+        write_private(local_env, text + "".join(f"{k}={v}\n" for k, v in missing.items()))
+        env.update(missing)
+
+
+def write_exit_authority(authority: Path, certificate: Path, installation: str) -> None:
+    """The exit's authority, written once (7.8 rule 4): an RSA 2048 key in TraditionalOpenSSL PEM
+    followed by its certificate, the shape the pinned mitmproxy reads (`certs.CertStore`); and the
+    certificate alone, for the work process. Never overwritten."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import serialization
+    from mitmproxy import certs
+
+    if not authority.exists():
+        key, cert = certs.create_ca(
+            organization=f"Mission Control {installation}", cn="Mission Control exit", key_size=2048
+        )
+        pem_key = key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.TraditionalOpenSSL,
+            serialization.NoEncryption(),
+        )
+        pem_cert = cert.public_bytes(serialization.Encoding.PEM)
+        write_private(authority, (pem_key + pem_cert).decode("ascii"))
+    first = x509.load_pem_x509_certificates(authority.read_bytes())[0]
+    certificate.write_bytes(first.public_bytes(serialization.Encoding.PEM))
+
+
+def write_exit_files(folder: Path, env: dict[str, str], overrides: dict[str, str]) -> None:
+    """The exit's authority (once), its certificate for the work process, and `exit.env` (10, 7.8
+    rule 4; 7.12, the row for 02). The exit reaches PostgreSQL on the compose network as
+    `postgres`."""
+    write_exit_authority(
+        folder / EXIT_AUTHORITY, folder / EXIT_AUTHORITY_CERT, env["MC_INSTALLATION"]
+    )
+    if not (folder / SECRETS_KEY).is_file():
+        from mission_control.adapters.secret_store.value_cipher import mint_key_file_text
+
+        write_private(folder / SECRETS_KEY, mint_key_file_text() + "\n")
+    (folder / EXIT_FIXTURE).mkdir(exist_ok=True)
+    url = urlsplit(env[name_login_setting("mc_exit")])
+    password = quote(unquote(url.password or ""), safe="")
+    inside = f"postgresql://mc_exit:{password}@postgres:5432/mission_control"
+    settings = {
+        "MC_INSTALLATION": env["MC_INSTALLATION"],
+        "MC_DATABASE_URL_EXIT": inside,
+        "MC_EXIT_BIND": "0.0.0.0:8080",
+        "MC_EXIT_HEALTH_BIND": "127.0.0.1:8081",
+        **EXIT_MOUNTS,
+        "MC_PRODUCTION": env.get("MC_PRODUCTION", "false"),
+        **overrides,
+    }
+    write_private(
+        folder / EXIT_ENV,
+        "# Written by ./dev up for the exit (10, 7.8). Never committed.\n"
+        + "".join(f"{k}={v}\n" for k, v in settings.items()),
+    )
+
+
+def start_exit(folder: Path, env: dict[str, str], overrides: dict[str, str] | None = None) -> None:
+    """Build and start the exit; with `overrides` (`./dev restart exit --set`), for that start only,
+    joined again to `mc-fixture` and every `mc-net-` network it served."""
+    container = env["MC_SANDBOX_EXIT_CONTAINER"]
+    joined = exit_networks(container)
+    write_exit_files(folder, env, overrides or {})
+    compose("up", "--detach", "--build", "--force-recreate", "--wait", EXIT_SERVICE)
+    for network in joined:
+        subprocess.run(
+            ["docker", "network", "connect", "--alias", "mc-exit", network, container],
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+
+
+def exit_networks(container: str) -> list[str]:
+    """The sandbox and fixture networks the exit's container is joined to now."""
+    done = subprocess.run(
+        ["docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", container],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    if done.returncode != 0:
+        return []
+    names = json.loads(done.stdout or "{}") or {}
+    return [n for n in names if n.startswith("mc-net-") or n == "mc-fixture"]
 
 
 def seeded(process: str, seed: Path | None) -> dict[str, str]:
@@ -904,6 +1034,10 @@ def restart(process: str, settings: list[str]) -> int:
     local_env = find_generated_folder(ROOT) / "local.env"
     if not local_env.is_file():
         raise StackError("the local stack is not up: ./dev up")
+    if process == EXIT_SERVICE:
+        start_exit(find_generated_folder(ROOT), read_env_file(local_env), overrides)
+        say("exit is up and its health check answers inside its container")
+        return 0
     stop_process(process)
     start_process(process, read_env_file(local_env), overrides)
     say(f"{process} is up and its health check answers 200")
@@ -985,7 +1119,7 @@ def main(argv: list[str] | None = None) -> int:
         " shell sets MC_SEED_DIR.",
         formatter_class=raw,
     )  # fmt: skip
-    p_restart.add_argument("process", choices=sorted(PROCESSES))
+    p_restart.add_argument("process", choices=sorted([*PROCESSES, EXIT_SERVICE]))
     p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     p_agent = sub.add_parser(
         "agent", help="mint an agent's credential and missionctl profile", formatter_class=raw,

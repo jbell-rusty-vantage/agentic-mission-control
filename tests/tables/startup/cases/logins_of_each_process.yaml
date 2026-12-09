@@ -5,3 +5,4 @@ logins:
   scheduler: [mc_decider, mc_dispatcher, mc_views, mc_drainer]
   work: [mc_unit]
   ingress: [mc_ingress]
+  exit: [mc_exit]  # 10, 7.8: the fifth process

@@ -618,3 +618,43 @@ Provides, snapshots, restores, stops, resumes, releases and sweeps the sandbox o
 - Paths: `src/mission_control/adapters/sandbox/sandbox_provisioner.py`, `src/mission_control/application/ports/sandbox_provisioner_port.py`, `src/mission_control/adapters/sandbox/docker_sandbox.py`, `src/mission_control/adapters/sandbox/docker_cli.py`, `src/mission_control/adapters/sandbox/__init__.py`, `src/mission_control/adapters/postgres/postgres_sandbox_rows.py`
 - Tests: `tests/conformance/sandbox/`
 - Verify: `uv run python tests/conformance/sandbox/docker_cells.py`, `./dev check`
+
+## Exit rules
+
+The exit's pure decision (A1): a host's name judged before it is resolved, Mission Control's own hosts and private addresses refused before any grant, the granted hosts within the tenant's ceiling, and the headers a keyed request receives over TLS only.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: domain
+- Paths: `src/mission_control/domain/sandbox/exit_rules.py`
+- Tests: `tests/tables/exit_rules/`
+- Verify: `./dev check`
+
+## Exit
+
+The proxy every networked sandbox of Mission Control's own reaches out through: whose connection by its address, granted hosts tunnelled unread, a granted key added outside over TLS, each refusal and keyed request an exit event; the installation's exit authority, and the cipher that opens a stored key.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/sandbox/exit/`, `src/mission_control/adapters/postgres/postgres_exit.py`, `src/mission_control/adapters/secret_store/`
+- Tests: `tests/tables/exit_rules/`
+- Verify: `./dev check`, `./dev up`
+
+## Exit process
+
+The fifth process, on the login mc_exit, run as the container mc-exit: its start-up checks, its production refusals and the proxy served on MC_EXIT_BIND with a health answer inside the container.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: bootstrap
+- Paths: `src/mission_control/bootstrap/exit_process.py`
+- Tests: `tests/tables/startup/`
+- Verify: `./dev check`, `./dev up`
+
+## Langsmith sandbox
+
+The hosted sandbox provider `langsmith`: a client built at each call from the tenant's langsmith_api_key, LangSmith's own access control as the network, its errors turned into codes without their text.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/sandbox/langsmith_sandbox.py`
+- Tests: none
+- Verify: `./dev check`
