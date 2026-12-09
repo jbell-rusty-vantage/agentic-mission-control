@@ -1,0 +1,95 @@
+{
+ "step": "find full text skills verify claims",
+ "operation": "find",
+ "request": {
+  "query": "verify claims citations",
+  "kinds": [
+   "skill"
+  ],
+  "limit": 5
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "b19cf9213e044e769feba7446e9721dd",
+  "reply": {
+   "stamp": "d93eda249135048c4239879785685d50835bfa16383857a2b1fc0dbfe8b5e269",
+   "results": [
+    {
+     "ref": "skill:knowledge-verification@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "knowledge-verification — Runs admitted Knowledge Verification operations through the ks CLI and the verify_* platform MCP tools. Use when verifying an extraction, running a structured extraction, parsing a registered artifact, capturing a benchmark source, running or comparing an extraction benchmar",
+     "basis": "all words",
+     "hash": "sha256:b1ab28575ab29b48198dbada2ef8ebee7ca262f0a2bcb51a1c51a719ecb4edaa",
+     "definitions_hash": null,
+     "item": "skill:knowledge-verification@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "skill:firecrawl-research-papers@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "firecrawl-research-papers — Find and synthesize research papers, whitepapers, PDFs, technical reports, and academic sources with Firecrawl Research, using semantic paper search, related-paper expansion, and in-body verification over Firecrawl's paper index — largely biomedical and life-science liter",
+     "basis": "all words",
+     "hash": "sha256:4153e720e39614e825bfa959472b727dfae5ecec6d640ea01dd424e76058a110",
+     "definitions_hash": null,
+     "item": "skill:firecrawl-research-papers@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "skill:knowledge-research@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "knowledge-research — Research method and verification for a knowledge base, loaded before a task searches for sources, captures evidence, states or checks a claim, or hands research back.",
+     "basis": "some words",
+     "hash": "sha256:92e5d168c185dc9701688e6d6319e19d8951be55e020d009acfab53cf0942b59",
+     "definitions_hash": null,
+     "item": "skill:knowledge-research@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "skill:firecrawl-research-index@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "firecrawl-research-index — Find the papers that answer a research query in Firecrawl's research paper index — a corpus of paper abstracts whose largest share is biomedical and life-science literature (PubMed, bioRxiv, medRxiv), alongside arXiv preprints in CS, physics, and math — using semantic sear",
+     "basis": "some words",
+     "hash": "sha256:d7cd6880d4920e1ea37754548b005b235b02686a6dcad4d2f740696dd3240aff",
+     "definitions_hash": null,
+     "item": "skill:firecrawl-research-index@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "skill:firecrawl-deep-research@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "firecrawl-deep-research — Produce an intensive, cited analytical report: executive summary, multi-angle findings, contrarian views, open questions, and full sources. Use only when the user needs rigorous synthesis of a complex topic (scientific, technical, policy, or market-analytical) that cannot b",
+     "basis": "some words",
+     "hash": "sha256:ef24877811d867aa38e03a80c83e215467cdeecf6234f928853b55bfe4ac1a30",
+     "definitions_hash": null,
+     "item": "skill:firecrawl-deep-research@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 12,
+   "counts": [
+    {
+     "family": "component",
+     "kind": "skill",
+     "count": 12
+    }
+   ],
+   "collapsed": [],
+   "next": "d476ab50470a1c6898d058740e4ad04f667073959963be8d6386676e46faf7ba"
+  }
+ }
+}

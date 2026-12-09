@@ -1,0 +1,73 @@
+{
+ "step": "find workflow pattern loop until",
+ "operation": "find",
+ "request": {
+  "query": "loop until carry",
+  "families": [
+   "workflow"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "286ae56452b34582b2c3fa4b64d20e22",
+  "reply": {
+   "stamp": "d93eda249135048c4239879785685d50835bfa16383857a2b1fc0dbfe8b5e269",
+   "results": [
+    {
+     "ref": "workflow:report-optimizer@1",
+     "family": "workflow",
+     "kind": "workflow",
+     "line": "report-optimizer — An evaluator-optimizer loop: a writer revises the carried report, a judge on another model scores it, and the loop stops at score 80 or keeps the best of three.",
+     "basis": "all words",
+     "hash": "sha256:02f96dad83759ddc7ce3121af6dac6af5294cdb421ea1fbb5983f245ffd1f8f6",
+     "definitions_hash": null,
+     "item": "workflow:report-optimizer@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:report-optimizer@1#stage/reports",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "reports — loop stage",
+     "basis": "all words",
+     "hash": "sha256:02f96dad83759ddc7ce3121af6dac6af5294cdb421ea1fbb5983f245ffd1f8f6",
+     "definitions_hash": null,
+     "item": "workflow:report-optimizer@1",
+     "parent": "workflow:report-optimizer@1",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:report-optimizer@1#stage/reports/write",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "reports/write — Read any prior report and its critique, improve the evidence and submit the revised report.",
+     "basis": "all words",
+     "hash": "sha256:02f96dad83759ddc7ce3121af6dac6af5294cdb421ea1fbb5983f245ffd1f8f6",
+     "definitions_hash": null,
+     "item": "workflow:report-optimizer@1",
+     "parent": "workflow:report-optimizer@1",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 3,
+   "counts": [
+    {
+     "family": "workflow",
+     "kind": "stage",
+     "count": 2
+    },
+    {
+     "family": "workflow",
+     "kind": "workflow",
+     "count": 1
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

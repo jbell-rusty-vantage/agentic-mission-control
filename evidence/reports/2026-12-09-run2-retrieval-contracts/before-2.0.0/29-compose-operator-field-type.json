@@ -1,0 +1,87 @@
+{
+ "step": "compose operator field type",
+ "operation": "compose",
+ "request": {},
+ "manifest": "tools/fixtures/graph/retrieval_cases/bad-count-support.manifest.yml",
+ "envelope": {
+  "request_id": "8e0e9e96540e494c95ea75653ded63b3",
+  "reply": {
+   "outcome": "refused",
+   "launched": false,
+   "validate": {
+    "refusals": [],
+    "open_items": [],
+    "not_checked": [
+     "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+     "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+     "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+     "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+     "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+    ],
+    "locations": []
+   },
+   "check": {
+    "check_result": "c3b5eeb0-42c8-4f9e-8862-fa93c8806e33",
+    "outcome": "refused",
+    "workflow_id": "c77d014a-cf0b-5a1e-9eea-db629eabe3ea",
+    "manifest_hash": "sha256:61ee9448a191b1a0560947926390072c5b82bab1572efae127d6004db9da21c5",
+    "read_at": {
+     "release": "dev",
+     "catalog_generation": "79",
+     "provider_table_version": "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+    },
+    "counts": {
+     "refusals": 1,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "OPERATOR_INVALID",
+      "fingerprint": "sha256:6eac14a316f662499c5a8350d1a8c052d057132f4b05e933521304a256560605",
+      "kind": "fixable",
+      "reason": "params",
+      "remedy": {
+       "edit": null,
+       "text": "Name a field that is a list of non-empty string IDs, or have the producer submit rows whose `evidence` is a list of non-empty string IDs."
+      },
+      "retry_safe": false,
+      "see": "refusal:OPERATOR_INVALID",
+      "what": "`evidence_key` names `evidence`, which is a list of object in the rows of `dedupe.rows` (`schema:finding-row@1`); `count_support` needs a list of non-empty string IDs.",
+      "where": "/workflow/stages/count/params/evidence_key",
+      "why": "An operator declaration is incompatible with its pinned catalog contract.",
+      "detail_ref": "sha256:262e21b0b25870e143b3cfa81e9b05a31f1590105cf8768a646ae12162b342f4",
+      "line": 69,
+      "column": 23
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     {
+      "code": "FORECAST_UNAVAILABLE",
+      "reason": null,
+      "where": "",
+      "remedy": "Nothing to fix in the manifest; the lock is still returned and launch does not need it.",
+      "line": 3,
+      "column": 1
+     }
+    ],
+    "forecast": null,
+    "forecast_hash": null,
+    "lock": null,
+    "omitted": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 0,
+     "lock_entries": 0,
+     "forecast": 0
+    },
+    "characters": 1689
+   },
+   "next": [
+    "Fix each refusal at its line (where, line, remedy.edit when given), then compose again."
+   ]
+  }
+ }
+}

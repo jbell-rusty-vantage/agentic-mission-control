@@ -1,0 +1,479 @@
+{
+ "api": "http://127.0.0.1:8700",
+ "steps": [
+  {
+   "n": 1,
+   "step": "orient",
+   "file": "01-orient.json",
+   "rows": 268,
+   "kinds": {
+    "capability": 106,
+    "agent_profile": 2,
+    "contract_profile": 4,
+    "feature": 7,
+    "file": 32,
+    "harness_profile": 2,
+    "hook": 1,
+    "instruction_part": 1,
+    "mcp_server": 1,
+    "model": 3,
+    "operator": 21,
+    "provider": 1,
+    "schema": 8,
+    "skill": 26,
+    "transfer_profile": 1,
+    "workflow_profile": 1,
+    "example": 9,
+    "tool": 5,
+    "stage": 30,
+    "workflow": 7
+   }
+  },
+  {
+   "n": 2,
+   "step": "find exact ref skill",
+   "file": "02-find-exact-ref-skill.json",
+   "total": 39,
+   "top": [
+    "exact ref: skill:firecrawl-crawl@1",
+    "all words: skill:firecrawl@1",
+    "all words: skill:firecrawl-search@1",
+    "all words: skill:knowledge-research@1#file/references/tools/firecrawl.md",
+    "some words: skill:firecrawl-scrape@1"
+   ]
+  },
+  {
+   "n": 3,
+   "step": "find exact ref workflow",
+   "file": "03-find-exact-ref-workflow.json",
+   "total": 35,
+   "top": [
+    "exact ref: workflow:triage-route@1",
+    "some words: skill:tavily-sdk@1#file/references/crawl.md",
+    "some words: workflow:delegate-call@1",
+    "some words: workflow:findings-swarm@1",
+    "some words: workflow:question-map@1"
+   ]
+  },
+  {
+   "n": 4,
+   "step": "find exact title agent profile",
+   "file": "04-find-exact-title-agent-profile.json",
+   "total": 2,
+   "top": [
+    "exact title: agent_profile:deep-research@1",
+    "all words: agent_profile:deep-research-anthropic@1"
+   ]
+  },
+  {
+   "n": 5,
+   "step": "find exact title operator",
+   "file": "05-find-exact-title-operator.json",
+   "total": 2,
+   "top": [
+    "exact title: operator:count_support@1",
+    "some words: operator:vote@1"
+   ]
+  },
+  {
+   "n": 6,
+   "step": "find full text tools crawl a site",
+   "file": "06-find-full-text-tools-crawl-a-site.json",
+   "total": 4,
+   "top": [
+    "some words: mcp_server:tavily@2#tool/tavily_crawl",
+    "some words: mcp_server:tavily@2#tool/tavily_map",
+    "some words: mcp_server:tavily@2#tool/tavily_search",
+    "some words: mcp_server:tavily@2#tool/tavily_extract"
+   ]
+  },
+  {
+   "n": 7,
+   "step": "find inside a word site",
+   "file": "07-find-inside-a-word-site.json",
+   "total": 2,
+   "top": [
+    "all words: mcp_server:tavily@2#tool/tavily_search",
+    "all words: mcp_server:tavily@2#tool/tavily_extract"
+   ]
+  },
+  {
+   "n": 8,
+   "step": "find full text skills verify claims",
+   "file": "08-find-full-text-skills-verify-claims.json",
+   "total": 12,
+   "top": [
+    "all words: skill:knowledge-verification@1",
+    "all words: skill:firecrawl-research-papers@1",
+    "some words: skill:knowledge-research@1",
+    "some words: skill:firecrawl-research-index@1",
+    "some words: skill:firecrawl-deep-research@1"
+   ]
+  },
+  {
+   "n": 9,
+   "step": "find server filter extract",
+   "file": "09-find-server-filter-extract.json",
+   "total": 3,
+   "top": [
+    "all words: mcp_server:tavily@2#tool/tavily_extract",
+    "all words: mcp_server:tavily@2#tool/tavily_crawl",
+    "all words: mcp_server:tavily@2#tool/tavily_search"
+   ]
+  },
+  {
+   "n": 10,
+   "step": "find provider filter subagent",
+   "file": "10-find-provider-filter-subagent.json",
+   "total": 9,
+   "top": [
+    "all words: provider:deep_agents@0.7.43#capability/hook_at_after_subagent",
+    "all words: provider:deep_agents@0.7.43#capability/hook_at_before_subagent",
+    "all words: provider:deep_agents@0.7.43#capability/subagent_two_way",
+    "all words: provider:deep_agents@0.7.43#capability/subagent_definition",
+    "all words: provider:deep_agents@0.7.43#capability/subagent_depth"
+   ]
+  },
+  {
+   "n": 11,
+   "step": "find workflow pattern join all",
+   "file": "11-find-workflow-pattern-join-all.json",
+   "total": 2,
+   "top": [
+    "all words: workflow:research-two-vendors@1",
+    "all words: workflow:research-two-vendors@1#stage/compare"
+   ]
+  },
+  {
+   "n": 12,
+   "step": "find workflow pattern loop until",
+   "file": "12-find-workflow-pattern-loop-until.json",
+   "total": 3,
+   "top": [
+    "all words: workflow:report-optimizer@1",
+    "all words: workflow:report-optimizer@1#stage/reports",
+    "all words: workflow:report-optimizer@1#stage/reports/write"
+   ]
+  },
+  {
+   "n": 13,
+   "step": "find stage pattern map item",
+   "file": "13-find-stage-pattern-map-item.json",
+   "total": 2,
+   "top": [
+    "all words: workflow:question-map@1#stage/investigate",
+    "some words: workflow:question-map@1#stage/investigate/research"
+   ]
+  },
+  {
+   "n": 14,
+   "step": "find stage pattern route",
+   "file": "14-find-stage-pattern-route.json",
+   "total": 2,
+   "top": [
+    "all words: workflow:triage-route@1#stage/triage",
+    "some words: workflow:triage-route@1#stage/deep"
+   ]
+  },
+  {
+   "n": 15,
+   "step": "find stage pattern placement file",
+   "file": "15-find-stage-pattern-placement-file.json",
+   "total": 9,
+   "top": [
+    "all words: workflow:research-two-vendors@1#stage/compare",
+    "all words: workflow:delegate-call@1#stage/summarize",
+    "all words: workflow:question-map@1#stage/synthesize",
+    "all words: workflow:findings-swarm@1#stage/synthesize",
+    "all words: workflow:report-optimizer@1#stage/reports/verify"
+   ]
+  },
+  {
+   "n": 16,
+   "step": "find example search",
+   "file": "16-find-example-search.json",
+   "total": 1,
+   "top": [
+    "all words: workflow:question-map@1#example/battery-chemistry"
+   ]
+  },
+  {
+   "n": 17,
+   "step": "find miss",
+   "file": "17-find-miss.json",
+   "total": 0,
+   "top": []
+  },
+  {
+   "n": 18,
+   "step": "find stop words only",
+   "file": "18-find-stop-words-only.json",
+   "total": 0,
+   "top": []
+  },
+  {
+   "n": 19,
+   "step": "describe workflow:question-map@1",
+   "file": "19-describe-workflow:question-map@1.json",
+   "ref": "workflow:question-map@1",
+   "body_chars": 2000,
+   "children": 7
+  },
+  {
+   "n": 20,
+   "step": "describe workflow:question-map@1#stage/investigate",
+   "file": "20-describe-workflow:question-map@1#stage-investigate.json",
+   "ref": "workflow:question-map@1#stage/investigate",
+   "body_chars": 114,
+   "children": 0
+  },
+  {
+   "n": 21,
+   "step": "describe operator:count_support@1",
+   "file": "21-describe-operator:count_support@1.json",
+   "ref": "operator:count_support@1",
+   "body_chars": 202,
+   "children": 0
+  },
+  {
+   "n": 22,
+   "step": "validate deep research fixture",
+   "file": "22-validate-deep-research-fixture.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 23,
+   "step": "compose deep research fixture",
+   "file": "23-compose-deep-research-fixture.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:efa3936a67ac5edb0f3a38ab16ea70df1a33351131af5121fd5c0933a8342c2e",
+   "lock_entries": 27,
+   "next": [
+    "To launch: submit with workflow_id 12e1720a-7644-5979-babb-329364a39d16, lock_hash sha256:efa3936a67ac5edb0f3a38ab16ea70df1a33351131af5121fd5c0933a8342c2e and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 46bc7660-af46-4266-8334-bd5baadcc93b and needs nothing more."
+   ]
+  },
+  {
+   "n": 24,
+   "step": "validate broken on purpose",
+   "file": "24-validate-broken-on-purpose.json",
+   "refusals": [
+    "SCHEMA_INVALID @ /workflow/stages/research/instrucion",
+    "SCHEMA_INVALID @ /workflow/exports/summary",
+    "BINDING_UNCOVERED @ /workflow/stages/summarize/inputs/report/from"
+   ],
+   "located": 3
+  },
+  {
+   "n": 25,
+   "step": "compose broken on purpose",
+   "file": "25-compose-broken-on-purpose.json",
+   "outcome": "refused",
+   "launched": false,
+   "refusals": [
+    "SCHEMA_INVALID @ /workflow/stages/research/instrucion",
+    "SCHEMA_INVALID @ /workflow/exports/summary",
+    "BINDING_UNCOVERED @ /workflow/stages/summarize/inputs/report/from"
+   ],
+   "lock": null,
+   "lock_entries": null,
+   "next": [
+    "Fix each refusal at its line (where, line, remedy.edit when given), then compose again."
+   ]
+  },
+  {
+   "n": 26,
+   "step": "validate missing callee",
+   "file": "26-validate-missing-callee.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 27,
+   "step": "compose missing callee",
+   "file": "27-compose-missing-callee.json",
+   "outcome": "refused",
+   "launched": false,
+   "refusals": [
+    "NAME_NOT_FOUND line 32 @ /workflow/stages/delegated/workflow"
+   ],
+   "lock": null,
+   "lock_entries": 0,
+   "next": [
+    "Fix each refusal at its line (where, line, remedy.edit when given), then compose again."
+   ]
+  },
+  {
+   "n": 28,
+   "step": "validate operator field type",
+   "file": "28-validate-operator-field-type.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 29,
+   "step": "compose operator field type",
+   "file": "29-compose-operator-field-type.json",
+   "outcome": "refused",
+   "launched": false,
+   "refusals": [
+    "OPERATOR_INVALID line 69 @ /workflow/stages/count/params/evidence_key"
+   ],
+   "lock": null,
+   "lock_entries": 0,
+   "next": [
+    "Fix each refusal at its line (where, line, remedy.edit when given), then compose again."
+   ]
+  },
+  {
+   "n": 30,
+   "step": "validate seed delegate-call",
+   "file": "30-validate-seed-delegate-call.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 31,
+   "step": "compose seed delegate-call",
+   "file": "31-compose-seed-delegate-call.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:c0bcc0fbcd142c4677fbecb91ff9656166fc926d5fcac850c3f037c6c047f3d5",
+   "lock_entries": 5,
+   "next": [
+    "To launch: submit with workflow_id 17c8882d-5924-5941-8c5b-ddfc4353c973, lock_hash sha256:c0bcc0fbcd142c4677fbecb91ff9656166fc926d5fcac850c3f037c6c047f3d5 and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result a0c6d7e4-193d-4a62-a953-59e8eb7f7136 and needs nothing more."
+   ]
+  },
+  {
+   "n": 32,
+   "step": "validate seed findings-swarm",
+   "file": "32-validate-seed-findings-swarm.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 33,
+   "step": "compose seed findings-swarm",
+   "file": "33-compose-seed-findings-swarm.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:05cdd912487790572f61bc81b379aeb176c533ee11b02092507c4f4445dd4240",
+   "lock_entries": 34,
+   "next": [
+    "To launch: submit with workflow_id 1fbd3a58-dbb0-5242-a689-09ea788cb92a, lock_hash sha256:05cdd912487790572f61bc81b379aeb176c533ee11b02092507c4f4445dd4240 and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result d6cd44e5-d960-4afa-beef-04dca6bed46d and needs nothing more."
+   ]
+  },
+  {
+   "n": 34,
+   "step": "validate seed question-map",
+   "file": "34-validate-seed-question-map.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 35,
+   "step": "compose seed question-map",
+   "file": "35-compose-seed-question-map.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:ff455e8426a62eb1e58f9ea26862480fba3bbe78870553face43be719816df9f",
+   "lock_entries": 32,
+   "next": [
+    "To launch: submit with workflow_id c110f9c2-7479-5c5d-b4ec-ee01f9144165, lock_hash sha256:ff455e8426a62eb1e58f9ea26862480fba3bbe78870553face43be719816df9f and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 5712f966-3ecc-4a28-bbb3-22c30ce039b0 and needs nothing more."
+   ]
+  },
+  {
+   "n": 36,
+   "step": "validate seed report-optimizer",
+   "file": "36-validate-seed-report-optimizer.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 37,
+   "step": "compose seed report-optimizer",
+   "file": "37-compose-seed-report-optimizer.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:71208aadddcfe708d37321bde0fe3664c38ed45d87d8a3eb09a05936a9d951ff",
+   "lock_entries": 29,
+   "next": [
+    "To launch: submit with workflow_id be0f83e7-572d-502b-9554-a66e10f04ccd, lock_hash sha256:71208aadddcfe708d37321bde0fe3664c38ed45d87d8a3eb09a05936a9d951ff and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 257793de-4d0e-41c1-b5e4-6dfdb3847a6d and needs nothing more."
+   ]
+  },
+  {
+   "n": 38,
+   "step": "validate seed research-review",
+   "file": "38-validate-seed-research-review.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 39,
+   "step": "compose seed research-review",
+   "file": "39-compose-seed-research-review.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:60636000c6c35310a87f8acbce908c11f7b01c8dd270fb08f3d957a82c4b65e2",
+   "lock_entries": 28,
+   "next": [
+    "To launch: submit with workflow_id e7537475-97dc-5800-8753-9573886a11e7, lock_hash sha256:60636000c6c35310a87f8acbce908c11f7b01c8dd270fb08f3d957a82c4b65e2 and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 26bfb33b-9f65-40aa-b3da-5d8c403d0363 and needs nothing more."
+   ]
+  },
+  {
+   "n": 40,
+   "step": "validate seed research-two-vendors",
+   "file": "40-validate-seed-research-two-vendors.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 41,
+   "step": "compose seed research-two-vendors",
+   "file": "41-compose-seed-research-two-vendors.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:ce08276a240eb678d90ead92e4e1bbdd0198658e587863c1673e7e7928966609",
+   "lock_entries": 29,
+   "next": [
+    "To launch: submit with workflow_id 84adb7f7-0ab8-59c1-ad89-1f35bd3d58f5, lock_hash sha256:ce08276a240eb678d90ead92e4e1bbdd0198658e587863c1673e7e7928966609 and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result d1098d33-713c-4d9e-b905-5816c344f15e and needs nothing more."
+   ]
+  },
+  {
+   "n": 42,
+   "step": "validate seed triage-route",
+   "file": "42-validate-seed-triage-route.json",
+   "refusals": [],
+   "located": 0
+  },
+  {
+   "n": 43,
+   "step": "compose seed triage-route",
+   "file": "43-compose-seed-triage-route.json",
+   "outcome": "passed",
+   "launched": false,
+   "refusals": [],
+   "lock": "sha256:03db7f88cf18c55f3acfaed4792df92714a140bcb4a08cb26cf17ce8812b54f6",
+   "lock_entries": 29,
+   "next": [
+    "To launch: submit with workflow_id 246e516d-cbaf-597f-bd96-f673d89c77f0, lock_hash sha256:03db7f88cf18c55f3acfaed4792df92714a140bcb4a08cb26cf17ce8812b54f6 and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result b2c5cc19-c500-4697-8b01-b2dc421c28ab and needs nothing more."
+   ]
+  }
+ ]
+}

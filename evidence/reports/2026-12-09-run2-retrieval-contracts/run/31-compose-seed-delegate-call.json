@@ -1,0 +1,77 @@
+{
+ "step": "compose seed delegate-call",
+ "operation": "compose",
+ "request": {},
+ "manifest": "deployments/workflow-seed/workflows/delegate-call.yml",
+ "envelope": {
+  "request_id": "f2b084902e97422389d3e5390e35d189",
+  "reply": {
+   "outcome": "passed",
+   "launched": false,
+   "validate": {
+    "refusals": [],
+    "open_items": [],
+    "not_checked": [
+     "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+     "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+     "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+     "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+     "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself",
+     "/workflow/stages/summarize/inputs/report/from: `delegated.report`, an export of the workflow `delegated` calls, is judged against the lock by `check`."
+    ],
+    "locations": []
+   },
+   "check": {
+    "check_result": "49108627-5903-4f9c-a790-a342aef75599",
+    "outcome": "passed",
+    "workflow_id": "b6f6bd98-6c09-5819-b53d-83c890d016dc",
+    "manifest_hash": "sha256:1202861a5c8f19d8a2113dceab04c7a4b55093dc1caef948c400cc4fa6629597",
+    "read_at": {
+     "release": "dev",
+     "catalog_generation": "79",
+     "provider_table_version": "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+    },
+    "counts": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 5
+    },
+    "refusals": [],
+    "open_items": [],
+    "warnings": [
+     {
+      "code": "FORECAST_UNAVAILABLE",
+      "reason": null,
+      "where": "",
+      "remedy": "Nothing to fix in the manifest; the lock is still returned and launch does not need it.",
+      "line": 3,
+      "column": 1
+     }
+    ],
+    "forecast": null,
+    "forecast_hash": null,
+    "lock": {
+     "hash": "sha256:c0bcc0fbcd142c4677fbecb91ff9656166fc926d5fcac850c3f037c6c047f3d5",
+     "count": 5,
+     "first": {
+      "written": "harness_profile:sandbox-default@1",
+      "exact": "harness_profile:sandbox-default@1"
+     }
+    },
+    "omitted": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 0,
+     "lock_entries": 4,
+     "forecast": 0
+    },
+    "characters": 1063
+   },
+   "next": [
+    "To launch: submit with workflow_id b6f6bd98-6c09-5819-b53d-83c890d016dc, lock_hash sha256:c0bcc0fbcd142c4677fbecb91ff9656166fc926d5fcac850c3f037c6c047f3d5 and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 49108627-5903-4f9c-a790-a342aef75599 and needs nothing more."
+   ]
+  }
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "step": "validate seed delegate-call",
+ "operation": "validate",
+ "request": {},
+ "manifest": "deployments/workflow-seed/workflows/delegate-call.yml",
+ "envelope": {
+  "request_id": "306df5f552b4472f800e78d8562a33e3",
+  "reply": {
+   "refusals": [],
+   "open_items": [],
+   "not_checked": [
+    "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+    "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+    "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+    "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+    "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself",
+    "/workflow/stages/summarize/inputs/report/from: `delegated.report`, an export of the workflow `delegated` calls, is judged against the lock by `check`."
+   ],
+   "locations": []
+  }
+ }
+}

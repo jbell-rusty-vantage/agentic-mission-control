@@ -1,0 +1,21 @@
+{
+ "step": "validate seed report-optimizer",
+ "operation": "validate",
+ "request": {},
+ "manifest": "deployments/workflow-seed/workflows/report-optimizer.yml",
+ "envelope": {
+  "request_id": "c9cc00b30875451a96c72ec56c72c647",
+  "reply": {
+   "refusals": [],
+   "open_items": [],
+   "not_checked": [
+    "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+    "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+    "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+    "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+    "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+   ],
+   "locations": []
+  }
+ }
+}

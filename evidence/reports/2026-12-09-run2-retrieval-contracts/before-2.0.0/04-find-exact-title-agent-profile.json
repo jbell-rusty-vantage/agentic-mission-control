@@ -1,0 +1,55 @@
+{
+ "step": "find exact title agent profile",
+ "operation": "find",
+ "request": {
+  "query": "deep-research",
+  "kinds": [
+   "agent_profile"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "3589e36819fc44148cc9d2db21fb71fc",
+  "reply": {
+   "stamp": "d93eda249135048c4239879785685d50835bfa16383857a2b1fc0dbfe8b5e269",
+   "results": [
+    {
+     "ref": "agent_profile:deep-research@1",
+     "family": "component",
+     "kind": "agent_profile",
+     "line": "deep-research",
+     "basis": "exact title",
+     "hash": "sha256:d8f87261e1267da9992e200291cca15a2e2332d0e1fad7505eb4b8910006e5e3",
+     "definitions_hash": null,
+     "item": "agent_profile:deep-research@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "agent_profile:deep-research-anthropic@1",
+     "family": "component",
+     "kind": "agent_profile",
+     "line": "deep-research-anthropic",
+     "basis": "all words",
+     "hash": "sha256:c02d51631d54fb522d21ec3214f614a1dc9b82e0fd7a485a6acbff62fb4c2415",
+     "definitions_hash": null,
+     "item": "agent_profile:deep-research-anthropic@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 2,
+   "counts": [
+    {
+     "family": "component",
+     "kind": "agent_profile",
+     "count": 2
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

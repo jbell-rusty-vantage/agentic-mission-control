@@ -1,0 +1,81 @@
+{
+ "step": "find full text tools crawl a site",
+ "operation": "find",
+ "request": {
+  "query": "crawl a site",
+  "families": [
+   "tool"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "9bf84a6016e54407b0ac2149972bff7b",
+  "reply": {
+   "stamp": "d93eda249135048c4239879785685d50835bfa16383857a2b1fc0dbfe8b5e269",
+   "results": [
+    {
+     "ref": "mcp_server:tavily@2#tool/tavily_crawl",
+     "family": "tool",
+     "kind": "tool",
+     "line": "tavily_crawl — Crawl a website starting from a URL. Extracts content from pages with configurable depth and breadth.",
+     "basis": "some words",
+     "hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
+     "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
+     "item": "mcp_server:tavily@2",
+     "parent": "mcp_server:tavily@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "mcp_server:tavily@2#tool/tavily_map",
+     "family": "tool",
+     "kind": "tool",
+     "line": "tavily_map — Map a website's structure. Returns a list of URLs found starting from the base URL.",
+     "basis": "some words",
+     "hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
+     "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
+     "item": "mcp_server:tavily@2",
+     "parent": "mcp_server:tavily@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "mcp_server:tavily@2#tool/tavily_search",
+     "family": "tool",
+     "kind": "tool",
+     "line": "tavily_search — Search the web for current information on any topic. Use for news, facts, or data beyond your knowledge cutoff, and before answering any question about specific facts, figures or recent events. Returns snippets and source URLs. Results are short excerpts; read a page with tavily_extr",
+     "basis": "some words",
+     "hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
+     "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
+     "item": "mcp_server:tavily@2",
+     "parent": "mcp_server:tavily@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "mcp_server:tavily@2#tool/tavily_extract",
+     "family": "tool",
+     "kind": "tool",
+     "line": "tavily_extract — Extract content from URLs. Returns raw page content in markdown or text format. Use it to read a page in full or to confirm a fact found in search results. Pages that could not be read are listed in failed_results; retry a timeout once, then try another source.",
+     "basis": "some words",
+     "hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
+     "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757",
+     "item": "mcp_server:tavily@2",
+     "parent": "mcp_server:tavily@2",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 4,
+   "counts": [
+    {
+     "family": "tool",
+     "kind": "tool",
+     "count": 4
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

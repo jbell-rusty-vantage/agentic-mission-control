@@ -1,0 +1,89 @@
+{
+ "step": "validate broken on purpose",
+ "operation": "validate",
+ "request": {},
+ "manifest": "tools/fixtures/graph/retrieval_cases/broken.manifest.yml",
+ "envelope": {
+  "request_id": "5f0e238cd6cd45758a4fd2b5442f2d4d",
+  "reply": {
+   "refusals": [
+    {
+     "code": "SCHEMA_INVALID",
+     "reason": "unknown_key",
+     "where": "/workflow/stages/research/instrucion",
+     "what": "`instrucion` is not a key the manifest schema has at `/workflow/stages/research`.",
+     "why": "One schema, the one compile reads.",
+     "retry_safe": false,
+     "remedy": {
+      "text": "Rename `instrucion` to `instruction`, or remove it.",
+      "edit": null
+     },
+     "see": "refusal:SCHEMA_INVALID",
+     "kind": "fixable",
+     "fingerprint": "sha256:43660c1ff6d3fed63e7c2000e9a8f609d42e1d306f6cdfba0788a65b57435500",
+     "detail_ref": null
+    },
+    {
+     "code": "SCHEMA_INVALID",
+     "reason": "missing_key",
+     "where": "/workflow/exports/summary",
+     "what": "`/workflow/exports/summary` has no `form`, which the manifest schema requires there.",
+     "why": "One schema, the one compile reads.",
+     "retry_safe": false,
+     "remedy": {
+      "text": "Add `form`: one of `text`, `structured`, `file`, `collection`, `code_change`, `receipt`.",
+      "edit": null
+     },
+     "see": "refusal:SCHEMA_INVALID",
+     "kind": "fixable",
+     "fingerprint": "sha256:b269d1c94a8fc91dee65ece4be0ce006ea443d89af63a4d303bfd1c7c810406d",
+     "detail_ref": null
+    },
+    {
+     "code": "BINDING_UNCOVERED",
+     "reason": "no_such_output",
+     "where": "/workflow/stages/summarize/inputs/report/from",
+     "what": "Stage `summarize` binds `research.summary`. Stage `research` declares no output of that name.",
+     "why": "`research` declares: report, claims.",
+     "retry_safe": false,
+     "remedy": {
+      "text": "Bind an output `research` declares, or declare `summary` on `research`.",
+      "edit": null
+     },
+     "see": "refusal:BINDING_UNCOVERED",
+     "kind": "fixable",
+     "fingerprint": "sha256:01808cf749a1d3188258844249950b74264890d18a6edc6d51fb4d69a9d219fd",
+     "detail_ref": null
+    }
+   ],
+   "open_items": [],
+   "not_checked": [
+    "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+    "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+    "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+    "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+    "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+   ],
+   "locations": [
+    {
+     "pointer": "/workflow/stages/research/instrucion",
+     "line": 12,
+     "column": 19,
+     "exact": true
+    },
+    {
+     "pointer": "/workflow/exports/summary",
+     "line": 31,
+     "column": 7,
+     "exact": true
+    },
+    {
+     "pointer": "/workflow/stages/summarize/inputs/report/from",
+     "line": 26,
+     "column": 17,
+     "exact": true
+    }
+   ]
+  }
+ }
+}

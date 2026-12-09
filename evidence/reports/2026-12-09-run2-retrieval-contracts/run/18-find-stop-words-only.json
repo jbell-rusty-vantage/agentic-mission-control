@@ -1,0 +1,19 @@
+{
+ "step": "find stop words only",
+ "operation": "find",
+ "request": {
+  "query": "the and of"
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "74bbd277fc8249d4a66838178a62d959",
+  "reply": {
+   "stamp": "d93eda249135048c4239879785685d50835bfa16383857a2b1fc0dbfe8b5e269",
+   "results": [],
+   "total": 0,
+   "counts": [],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

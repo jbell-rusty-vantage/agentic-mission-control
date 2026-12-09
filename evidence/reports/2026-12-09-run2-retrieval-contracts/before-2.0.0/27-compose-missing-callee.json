@@ -1,0 +1,88 @@
+{
+ "step": "compose missing callee",
+ "operation": "compose",
+ "request": {},
+ "manifest": "tools/fixtures/graph/retrieval_cases/missing-callee.manifest.yml",
+ "envelope": {
+  "request_id": "3e87446b960244a3a2d007b9ca8c32d2",
+  "reply": {
+   "outcome": "refused",
+   "launched": false,
+   "validate": {
+    "refusals": [],
+    "open_items": [],
+    "not_checked": [
+     "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+     "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+     "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+     "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+     "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself",
+     "/workflow/stages/summarize/inputs/report/from: `delegated.report`, an export of the workflow `delegated` calls, is judged against the lock by `check`."
+    ],
+    "locations": []
+   },
+   "check": {
+    "check_result": "79cdd5c9-aa83-4639-9847-8600c8fbcdcc",
+    "outcome": "refused",
+    "workflow_id": "e9163c66-cd5a-5703-ba6c-511bee04d65d",
+    "manifest_hash": "sha256:9a73661ab14b2cffd6d11074ef2fdc82df050b86545e64ff1775814ab449908d",
+    "read_at": {
+     "release": "dev",
+     "catalog_generation": "79",
+     "provider_table_version": "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+    },
+    "counts": {
+     "refusals": 1,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "NAME_NOT_FOUND",
+      "fingerprint": "sha256:cdeeebb20aec74e71a56904a5a8ea4a2ee146ebcee1f9a876169dba92e4ca817",
+      "kind": "fixable",
+      "reason": null,
+      "remedy": {
+       "edit": null,
+       "text": "Find the item and write its ref."
+      },
+      "retry_safe": false,
+      "see": "refusal:NAME_NOT_FOUND",
+      "what": "`workflow:research-reveiw@1` names nothing in this tenant's catalog.",
+      "where": "/workflow/stages/delegated/workflow",
+      "why": "A name resolves against this tenant's catalog only.",
+      "detail_ref": "sha256:c594181c3591fff1e4ec0dbd2d1ae2e2a55ce356832b488c8af467f83f1dc95e",
+      "line": 32,
+      "column": 17
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     {
+      "code": "FORECAST_UNAVAILABLE",
+      "reason": null,
+      "where": "",
+      "remedy": "Nothing to fix in the manifest; the lock is still returned and launch does not need it.",
+      "line": 3,
+      "column": 1
+     }
+    ],
+    "forecast": null,
+    "forecast_hash": null,
+    "lock": null,
+    "omitted": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 0,
+     "lock_entries": 0,
+     "forecast": 0
+    },
+    "characters": 1448
+   },
+   "next": [
+    "Fix each refusal at its line (where, line, remedy.edit when given), then compose again."
+   ]
+  }
+ }
+}

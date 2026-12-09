@@ -1,0 +1,42 @@
+{
+ "step": "find example search",
+ "operation": "find",
+ "request": {
+  "query": "battery",
+  "families": [
+   "example"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "7bc63ca40c8b495a938ab03730333bfe",
+  "reply": {
+   "stamp": "d93eda249135048c4239879785685d50835bfa16383857a2b1fc0dbfe8b5e269",
+   "results": [
+    {
+     "ref": "workflow:question-map@1#example/battery-chemistry",
+     "family": "example",
+     "kind": "example",
+     "line": "Battery chemistry — A question with independent parts.",
+     "basis": "all words",
+     "hash": "sha256:ffe5cdb7a6d4545b47d265e958eb6e3d4200f1e9d893fb1dd2f52d01f8609654",
+     "definitions_hash": null,
+     "item": "workflow:question-map@1",
+     "parent": "workflow:question-map@1",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 1,
+   "counts": [
+    {
+     "family": "example",
+     "kind": "example",
+     "count": 1
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}
