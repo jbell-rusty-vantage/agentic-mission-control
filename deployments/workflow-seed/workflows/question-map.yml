@@ -1,0 +1,92 @@
+# Fan-out and reduction: a planner splits the question; a map researches each sub-question in
+# parallel (map over, item, max_concurrency, tolerate_failures); operators reduce the findings.
+manifest_version: 1
+workflow:
+  key: question-map
+  title: Split a question, research the parts in parallel, reduce the findings
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:claude-opus-5-5@1
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 4000
+  stages:
+    - key: plan
+      kind: agent
+      instruction: Split the question into two to five independent sub-questions, each with a short key.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: questions
+          form: collection
+          schema: schema:research-question@1
+    - key: investigate
+      kind: map
+      over: plan.questions
+      max_items: 5
+      max_concurrency: 2
+      tolerate_failures: 1
+      body:
+        - key: research
+          kind: agent
+          instruction: Research this sub-question and submit each claim with its sources as a row.
+          agent_profile: agent_profile:deep-research-anthropic@1
+          harness_profile: harness_profile:sandbox-research@1
+          inputs:
+            - name: question
+              from: item
+              placement: inline
+          outputs:
+            - name: findings
+              profile: contract_profile:finding-rows@1
+    - key: check
+      kind: operator
+      operator: operator:validate@1
+      params:
+        schema: schema:finding-row@1
+      inputs:
+        - name: rows
+          from: investigate.results.findings
+      outputs:
+        - name: valid
+          form: collection
+          schema: schema:finding-row@1
+    - key: dedupe
+      kind: operator
+      operator: operator:dedupe@1
+      params:
+        key: /finding
+        conflicts: first
+      inputs:
+        - name: rows
+          from: check.valid
+      outputs:
+        - name: rows
+          profile: contract_profile:finding-rows@1
+    - key: synthesize
+      kind: agent
+      instruction: Write a cited report that answers the question from the deduplicated findings.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: question
+          from: inputs.question
+        - name: findings
+          from: dedupe.rows
+          placement: file
+      outputs:
+        - name: report
+          profile: contract_profile:report@1
+  exports:
+    - name: report
+      form: text
+      from: synthesize.report
+      required: true
+    - name: findings
+      form: collection
+      from: dedupe.rows

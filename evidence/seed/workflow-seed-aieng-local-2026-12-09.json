@@ -1,0 +1,96 @@
+{
+  "api": "http://127.0.0.1:8700",
+  "workflows": [
+    {
+      "file": "research-review.yml",
+      "outcome": "published",
+      "ref": "workflow:research-review@1",
+      "hash": "sha256:eb20ec0eb09090190cb425ff1db9d75d582fa03f7742a9f540545349be5a948d",
+      "created": true,
+      "run_id": "31ad6cb8-d0e3-5b51-b0bf-a929a7b07e6c",
+      "approval": "approved",
+      "lock_hash": "sha256:60636000c6c35310a87f8acbce908c11f7b01c8dd270fb08f3d957a82c4b65e2",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    },
+    {
+      "file": "research-two-vendors.yml",
+      "outcome": "published",
+      "ref": "workflow:research-two-vendors@1",
+      "hash": "sha256:08163289d200129754e508606315ba717a5e9c7f9c40c8c36695834316f1f73a",
+      "created": true,
+      "run_id": "59866a12-1290-557f-b675-c335a3b7929b",
+      "approval": "approved",
+      "lock_hash": "sha256:ce08276a240eb678d90ead92e4e1bbdd0198658e587863c1673e7e7928966609",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    },
+    {
+      "file": "triage-route.yml",
+      "outcome": "published",
+      "ref": "workflow:triage-route@1",
+      "hash": "sha256:3f43ab65bf9874cd097ad33b385562468f1a843900c7502e4432ef45791dfb7e",
+      "created": true,
+      "run_id": "19b48a9f-1aa5-5d34-aa24-34d18bb5197c",
+      "approval": "approved",
+      "lock_hash": "sha256:03db7f88cf18c55f3acfaed4792df92714a140bcb4a08cb26cf17ce8812b54f6",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    },
+    {
+      "file": "question-map.yml",
+      "outcome": "published",
+      "ref": "workflow:question-map@1",
+      "hash": "sha256:ffe5cdb7a6d4545b47d265e958eb6e3d4200f1e9d893fb1dd2f52d01f8609654",
+      "created": true,
+      "run_id": "576eb811-e50f-5948-9c62-30004d7b6ac5",
+      "approval": "approved",
+      "lock_hash": "sha256:ff455e8426a62eb1e58f9ea26862480fba3bbe78870553face43be719816df9f",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    },
+    {
+      "file": "report-optimizer.yml",
+      "outcome": "published",
+      "ref": "workflow:report-optimizer@1",
+      "hash": "sha256:02f96dad83759ddc7ce3121af6dac6af5294cdb421ea1fbb5983f245ffd1f8f6",
+      "created": true,
+      "run_id": "ea8fcd6b-ab47-593e-a93d-c908bd1995b4",
+      "approval": "approved",
+      "lock_hash": "sha256:71208aadddcfe708d37321bde0fe3664c38ed45d87d8a3eb09a05936a9d951ff",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    },
+    {
+      "file": "findings-swarm.yml",
+      "outcome": "published",
+      "ref": "workflow:findings-swarm@1",
+      "hash": "sha256:19aea30bbf1e516c19de7aed905ef9234a489403baf1a4297c776b5ca7e1d4fa",
+      "created": true,
+      "run_id": "26af4a0d-bd2f-5168-9c68-3dd3b0067338",
+      "approval": "approved",
+      "lock_hash": "sha256:05cdd912487790572f61bc81b379aeb176c533ee11b02092507c4f4445dd4240",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    },
+    {
+      "file": "delegate-call.yml",
+      "outcome": "published",
+      "ref": "workflow:delegate-call@1",
+      "hash": "sha256:356d46573e50ce9df9c1f53315ab233d44574f175d1ed93a139fcd3b9f34786c",
+      "created": true,
+      "run_id": "079ffe5a-2ffd-5282-a137-bdd9cbfad687",
+      "approval": "approved",
+      "lock_hash": "sha256:c0bcc0fbcd142c4677fbecb91ff9656166fc926d5fcac850c3f037c6c047f3d5",
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ]
+    }
+  ]
+}

@@ -323,6 +323,9 @@ class PublishWorkflowRequest:
     configuration_hash: Hash
     description: str | None = None
     examples: tuple[Mapping[str, JsonValue], ...] = ()
+    # The sealed manifest's text, held to its `manifest_hash`: the published workflow then carries
+    # it as a worked example, and search indexes its stages' activation, bindings and contracts.
+    manifest: str | None = None
 
 
 @dataclass(frozen=True)

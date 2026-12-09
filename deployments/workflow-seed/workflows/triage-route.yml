@@ -1,0 +1,92 @@
+# Activation, routing and failure: a triage decision routes to a quick or a deep branch (route
+# exclusive, else); the deep branch falls back on failure (on_fail route); the answer collects
+# whichever branch ran (collect, optional).
+manifest_version: 1
+workflow:
+  key: triage-route
+  title: Triage a question to a quick answer or deep research, with a fallback
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:claude-opus-5-5@1
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 4000
+  stages:
+    - key: triage
+      kind: agent
+      instruction: Decide whether the question needs deep research or a quick answer, and say why.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: decision
+          form: structured
+          schema: schema:triage@1
+          facts:
+            - name: depth
+              pointer: /depth
+              type: string
+      routes:
+        - mode: exclusive
+          branches:
+            - when: triage.depth == "deep"
+              release: [deep]
+          else: [quick]
+    - key: quick
+      kind: agent
+      instruction: Answer the question briefly from what you know, and say what you are unsure of.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: answer
+          form: text
+          media_type: text/markdown
+    - key: deep
+      kind: agent
+      instruction: Research the question and submit a cited markdown report.
+      agent_profile: agent_profile:deep-research@1
+      harness_profile: harness_profile:sandbox-research@1
+      attempts: 2
+      on_fail:
+        route: fallback
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: report
+          profile: contract_profile:report@1
+    - key: fallback
+      kind: agent
+      instruction: The deep research failed. Answer as well as you can and say what is missing.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: answer
+          form: text
+          media_type: text/markdown
+    - key: answer
+      kind: agent
+      instruction: Write the final answer from whichever result arrived.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: results
+          collect: [quick.answer, deep.report, fallback.answer]
+          required: false
+      outputs:
+        - name: answer
+          form: text
+          media_type: text/markdown
+  exports:
+    - name: answer
+      form: text
+      from: answer.answer
+      required: true

@@ -1,0 +1,98 @@
+# Operators and the parallel swarm: two independent researchers (parallel roots) produce finding
+# rows; operators merge, deduplicate and count support with no model turn; a person reviews.
+manifest_version: 1
+workflow:
+  key: findings-swarm
+  title: Independent researchers, findings merged and counted, then reviewed
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 4000
+  stages:
+    - key: web
+      kind: agent
+      instruction: Research the question on the web. Submit each claim as a row with the URLs that support it.
+      agent_profile: agent_profile:deep-research@1
+      harness_profile: harness_profile:sandbox-research@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: findings
+          form: collection
+          schema: schema:sourced-claim@1
+    - key: papers
+      kind: agent
+      instruction: Research the question in papers and primary sources. Submit each claim as a row with the URLs that support it.
+      agent_profile: agent_profile:deep-research-anthropic@1
+      harness_profile: harness_profile:sandbox-research@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: findings
+          form: collection
+          schema: schema:sourced-claim@1
+    - key: merge
+      kind: operator
+      operator: operator:concat@1
+      inputs:
+        - name: collections
+          collect: [web.findings, papers.findings]
+      outputs:
+        - name: rows
+          form: collection
+          schema: schema:sourced-claim@1
+    - key: dedupe
+      kind: operator
+      operator: operator:dedupe@1
+      params:
+        key: /claim
+        conflicts: keep_distinct
+      inputs:
+        - name: rows
+          from: merge.rows
+      outputs:
+        - name: rows
+          form: collection
+          schema: schema:sourced-claim@1
+    - key: count
+      kind: operator
+      operator: operator:count_support@1
+      params:
+        claim_key: claim
+        evidence_key: sources
+      inputs:
+        - name: rows
+          from: dedupe.rows
+      outputs:
+        - name: claims
+          form: collection
+          schema: schema:supported-claim@1
+    - key: synthesize
+      kind: agent
+      instruction: Write a report ranked by support; name claims only one researcher found.
+      harness_profile: harness_profile:sandbox-default@1
+      environment:
+        model: model:claude-opus-5-5@1
+      inputs:
+        - name: claims
+          from: count.claims
+          placement: file
+      outputs:
+        - name: report
+          profile: contract_profile:report@1
+    - key: review
+      kind: checkpoint
+      packet: [synthesize.report, count.claims]
+  exports:
+    - name: report
+      form: text
+      from: synthesize.report
+      required: true
+      after: [review]

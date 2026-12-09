@@ -1,0 +1,3 @@
+# A triage decision a route reads through the fact `depth`.
+ref: schema:triage@1
+body: {document: {type: object, properties: {depth: {enum: [quick, deep]}, reason: {type: string, maxLength: 1000}}, required: [depth, reason], additionalProperties: false}}

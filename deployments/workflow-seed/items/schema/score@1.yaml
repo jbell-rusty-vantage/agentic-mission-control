@@ -1,0 +1,3 @@
+# A judge's verdict on a report, for a loop's `until`, `score_fact` and `progress_fact`.
+ref: schema:score@1
+body: {document: {type: object, properties: {accepted: {type: boolean}, progress: {type: boolean}, score: {type: integer, minimum: 0, maximum: 100}, notes: {type: string, maxLength: 4000}}, required: [accepted, progress, score, notes], additionalProperties: false}}

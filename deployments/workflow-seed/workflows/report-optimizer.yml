@@ -1,0 +1,77 @@
+# Iteration: an evaluator-optimizer loop. A writer revises the report (carry), a judge on another
+# vendor's model scores it, and the loop stops when the score passes (until) or keeps the best.
+manifest_version: 1
+workflow:
+  key: report-optimizer
+  title: Write, judge and revise a report until it scores 80
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 4000
+  stages:
+    - key: reports
+      kind: loop
+      session: fresh
+      max_iterations: 3
+      patience: 2
+      until: verify.accepted && verify.score >= 80
+      on_exhausted: accept_best
+      carry:
+        - output: report
+          from: write.report
+      body:
+        - key: write
+          kind: agent
+          instruction: Read any prior report and its critique, improve the evidence and submit the revised report.
+          agent_profile: agent_profile:deep-research@1
+          harness_profile: harness_profile:sandbox-research@1
+          inputs:
+            - name: question
+              from: inputs.question
+            - name: prior
+              from: carry.report
+              required: false
+          outputs:
+            - name: report
+              profile: contract_profile:report@1
+        - key: verify
+          kind: agent
+          instruction: Score the report from 0 to 100 for accuracy, sourcing and coverage of the question.
+          harness_profile: harness_profile:sandbox-default@1
+          environment:
+            model: model:claude-opus-5-5@1
+          inputs:
+            - name: question
+              from: inputs.question
+            - name: subject
+              from: write.report
+              placement: file
+          outputs:
+            - name: verdict
+              form: structured
+              schema: schema:score@1
+              facts:
+                - name: accepted
+                  pointer: /accepted
+                  type: boolean
+                - name: progress
+                  pointer: /progress
+                  type: boolean
+                - name: score
+                  pointer: /score
+                  type: integer
+      exports:
+        - output: report
+          from: write.report
+      score_fact: verify.score
+      progress_fact: verify.progress
+  exports:
+    - name: report
+      form: text
+      from: reports.report
+      required: true

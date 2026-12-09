@@ -298,15 +298,26 @@ def _workflow(docs: _Docs, name: str, facets: dict[str, object]) -> None:
         return [r for r in value if isinstance(r, Mapping)] if isinstance(value, list) else []
 
     stages, examples = rows("stages"), rows("examples")
+    listed = body.get("patterns")
+    patterns = [p for p in listed if isinstance(p, str)] if isinstance(listed, list) else []
     facets["stage_kinds"] = sorted({_text(s, "kind") for s in stages if _text(s, "kind")})
+    facets["patterns"] = patterns
     facets["content_types"] = sorted(
         {_text(p, "schema") or _text(p, "media_type") for p in exports} - {""}
     )
     lines = [f"input {_text(p, 'name')}: {_text(p, 'schema') or _text(p, 'form')}" for p in inputs]
     lines += [f"export {_text(p, 'name')} from {_text(p, 'from')}" for p in exports]
     lines += [
-        f"stage {_text(s, 'key')} ({_text(s, 'kind')}): {_text(s, 'summary')}" for s in stages
+        f"stage {_text(s, 'address') or _text(s, 'key')} ({_text(s, 'kind')}): "
+        f"{_text(s, 'summary')}"
+        for s in stages
     ]
+    if patterns:
+        lines.append("patterns: " + ", ".join(patterns))
+    # The body is the outline, then the sealed manifest itself when the publisher gave it: a
+    # describe of the workflow is a worked example to copy from.
+    if manifest := _text(body, "manifest"):
+        lines += ["", "manifest:", manifest]
     summary = _text(body, "description") or (
         f"Published workflow: {len(inputs)} inputs, {len(exports)} exports, {len(stages)} stages"
     )
@@ -317,22 +328,29 @@ def _workflow(docs: _Docs, name: str, facets: dict[str, object]) -> None:
         _text(body, "title") or name,
         summary,
         "\n".join(lines),
-        " ".join(_text(p, "name") for p in (*inputs, *exports)),
+        " ".join([*(_text(p, "name") for p in (*inputs, *exports)), *patterns]),
         facets,
     )
     for stage in stages:
-        key = _text(stage, "key")
-        if not key:
+        address = _text(stage, "address") or _text(stage, "key")
+        if not address:
             continue
+        own = stage.get("patterns")
+        words = [p for p in own if isinstance(p, str)] if isinstance(own, list) else []
+        detail = {
+            k: stage[k] for k in ("activation", "inputs", "contracts", "fields") if stage.get(k)
+        }
         docs.add(
-            f"{docs.item.ref}#stage/{key}",
+            f"{docs.item.ref}#stage/{address}",
             "workflow",
             "stage",
-            key,
-            _text(stage, "summary"),
-            "\n".join(_strings(stage)),
-            " ".join(_strings(stage.get("outputs"))),
-            {"stage_kind": _text(stage, "kind")},
+            address,
+            _text(stage, "summary") or f"{_text(stage, 'kind')} stage",
+            json.dumps(detail, ensure_ascii=False, sort_keys=True, indent=1)
+            if detail
+            else "\n".join(_strings(stage)),
+            " ".join([*words, *_strings(stage.get("outputs"))]),
+            {"stage_kind": _text(stage, "kind"), "patterns": words, "workflow": docs.item.ref},
         )
     for example in examples:
         key = _text(example, "name")

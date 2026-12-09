@@ -15,6 +15,7 @@ from mission_control.application.catalog.catalog import Catalog
 from mission_control.application.ports.catalog_port import CatalogRefused
 from mission_control.domain.catalog.catalog_items import ItemRefused
 from mission_control.domain.catalog.component_discovery import normalize, stamp
+from mission_control.domain.catalog.workflow_outline import PATTERNS
 from mission_control.domain.surface.edge_types import CallContext, JsonValue
 from mission_control.release import RELEASE
 
@@ -67,19 +68,41 @@ _GUIDE: dict[str, tuple[str, tuple[str, ...], str, str]] = {
         "describe the ref: its level, limit and proof",
     ),
     "workflow": (
-        "a published workflow: inputs, exports, stages and examples",
+        "a published workflow, a worked example of the manifest language: inputs, exports, the "
+        "stage-graph patterns it uses (see patterns) and its sealed manifest",
         ("uses",),
-        'find query="evidence report" families=["workflow"]',
-        "describe the ref: stages and examples as children",
+        'find query="join all fan-in" families=["workflow"]',
+        "describe the ref: the outline then the whole manifest; stages and examples as children",
     ),
     "stage": (
-        "one stage of a published workflow",
+        "one stage of a published workflow: its activation (after, join, when, routes, on_fail), "
+        "input bindings (from, collect, placement), output contracts and kind's fields",
         (),
-        'find query="review" kinds=["stage"]',
-        "describe the ref: its kind, instruction and outputs",
+        'find query="map over" kinds=["stage"]',
+        "describe the ref: the stage's exact syntax as JSON",
+    ),
+    "operator": (
+        "a built-in operator for an `operator` stage: deterministic compute over rows, no model "
+        "turn (validate, dedupe, concat, count_support, vote, top_k, ...)",
+        ("uses",),
+        'find query="deduplicate rows" kinds=["operator"]',
+        "describe the ref: its input, params and result schemas",
+    ),
+    "schema": (
+        "a JSON schema an output, an input or an operator names; every object closes with "
+        "additionalProperties: false",
+        ("uses",),
+        'find query="finding row" kinds=["schema"]',
+        "describe the ref: the schema document",
+    ),
+    "contract_profile": (
+        "an output contract to name with `profile:`: its form, schema and checks",
+        ("uses",),
+        'find query="report" kinds=["contract_profile"]',
+        "describe the ref: the fields it sets",
     ),
     "example": (
-        "an example: a workflow's sample inputs or a skill's example file",
+        "an example: a workflow's launchable sample inputs or a skill's example file",
         ("collection",),
         'find query="research" families=["example"]',
         "describe the ref: the example in full",
@@ -125,6 +148,9 @@ class OrientReply:
     servers: tuple[FacetValue, ...]
     release: str
     provider_table: str
+    # The stage-graph pattern words a workflow or stage row can carry, by group: search with
+    # them (`find query="loop until" families=["workflow"]`).
+    patterns: Mapping[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -264,6 +290,7 @@ class Navigation:
             _values(page["servers"]),
             RELEASE,
             self.provider_version,
+            PATTERNS,
         )
 
     async def find(self, call: CallContext, request: FindRequest) -> FindReply:

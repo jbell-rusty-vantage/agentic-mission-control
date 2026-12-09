@@ -11,7 +11,10 @@ from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import scope_of
 from mission_control.application.ports.catalog_port import CatalogRefused
 from mission_control.domain.catalog.catalog_items import ItemRefused, parse_ref
+from mission_control.domain.catalog.workflow_outline import outline
+from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.findings import Refusal
+from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 from mission_control.domain.launch import launch_types as t
 from mission_control.domain.launch.run_configuration import decode_configuration
 from mission_control.domain.surface.edge_types import CallContext, JsonValue
@@ -29,9 +32,12 @@ async def publish(
             "publish_workflow", "wrong_type", field="ref", expected="an exact workflow ref"
         )
     view = await gate.rows.launch_view(scope_of(call), req.run_id)
+    # An approved launch (12 §6): the person's approval of this exact configuration, whether or
+    # not the run has started since. Publishing starts nothing, so a workflow can be published,
+    # and found, before anyone pays for a run of it (2026-12-09, for the workflow seed).
     if (
         not view
-        or not view.decision_id
+        or not (view.decision_id or view.approval_state == "approved")
         or view.approval_hash != req.configuration_hash
         or view.configuration_hash != req.configuration_hash
     ):
@@ -93,6 +99,20 @@ async def publish(
         "title": ref.item,
         "stages": [_stage_summary(key, stage) for key, stage in sorted(graph["stages"].items())],
     }
+    if req.manifest is not None:
+        raw = req.manifest.encode("utf-8")
+        parsed = read_document(raw)
+        if hash_bytes(raw) != stable.manifest_hash or not isinstance(parsed, ParsedDocument):
+            return request_invalid(
+                "publish_workflow",
+                "wrong_type",
+                field="manifest",
+                expected="the approved run's manifest, byte for byte (its manifest_hash)",
+            )
+        shown = outline(parsed.value)
+        body["manifest"] = req.manifest
+        body["patterns"] = shown["patterns"]
+        body["stages"] = shown["stages"]
     if req.description:
         body["description"] = req.description[:2000]
     if req.examples:

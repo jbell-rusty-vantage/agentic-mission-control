@@ -1,0 +1,78 @@
+# Activation and bindings: a diamond. One brief feeds two researchers on different vendors' models
+# (parallel, fan-out); a comparer waits for both (join all) and reads their reports as files.
+manifest_version: 1
+workflow:
+  key: research-two-vendors
+  title: Two researchers on different models, compared
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:claude-opus-5-5@1
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 4000
+  stages:
+    - key: scope
+      kind: agent
+      instruction: Turn the question into a research brief that names what a good answer must cover.
+      harness_profile: harness_profile:sandbox-default@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: brief
+          form: text
+          media_type: text/markdown
+          max_bytes: 8000
+    - key: research_openai
+      kind: agent
+      instruction: Research the brief and submit a cited markdown report.
+      agent_profile: agent_profile:deep-research@1
+      harness_profile: harness_profile:sandbox-research@1
+      inputs:
+        - name: brief
+          from: scope.brief
+          placement: inline
+      outputs:
+        - name: report
+          profile: contract_profile:report@1
+    - key: research_anthropic
+      kind: agent
+      instruction: Research the brief and submit a cited markdown report.
+      agent_profile: agent_profile:deep-research-anthropic@1
+      harness_profile: harness_profile:sandbox-research@1
+      inputs:
+        - name: brief
+          from: scope.brief
+          placement: inline
+      outputs:
+        - name: report
+          profile: contract_profile:report@1
+    - key: compare
+      kind: agent
+      instruction: >-
+        Compare the two reports against the brief. Submit one reconciled report that keeps every
+        claim both support and names each disagreement with its sources.
+      harness_profile: harness_profile:sandbox-default@1
+      after: [research_openai, research_anthropic]
+      join: all
+      inputs:
+        - name: brief
+          from: scope.brief
+        - name: left
+          from: research_openai.report
+          placement: file
+        - name: right
+          from: research_anthropic.report
+          placement: file
+      outputs:
+        - name: report
+          profile: contract_profile:report@1
+  exports:
+    - name: report
+      form: text
+      from: compare.report
+      required: true
