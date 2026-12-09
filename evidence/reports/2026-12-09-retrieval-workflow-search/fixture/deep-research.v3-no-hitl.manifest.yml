@@ -1,0 +1,46 @@
+# Retrieval-to-contract fixture (2026-12-09): every ref below was found through POST /v1/reads/find
+# on the seeded aieng-local catalog (stamp in fixture/17-compose-refs.json).
+manifest_version: 1
+workflow:
+  key: deep_research_fixture
+  title: Deep research with signed review
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:gpt-6-2-astra@1
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 4000
+  stages:
+    - key: research
+      kind: agent
+      instruction: >-
+        Research the question with the web and knowledge skills you hold. Write the cited report to
+        /workspace/report.md and submit it as `report`. Submit each claim with its evidence as a row
+        of `findings`.
+      agent_profile: agent_profile:deep-research@1
+      harness_profile: harness_profile:sandbox-research@1
+      inputs:
+        - name: question
+          from: inputs.question
+      outputs:
+        - name: report
+          media_type: text/markdown
+          profile: contract_profile:report@1
+          max_bytes: 200000
+        - name: findings
+          form: collection
+          schema: schema:finding-row@1
+    - key: review
+      kind: checkpoint
+      packet: [research.report, research.findings]
+  exports:
+    - name: report
+      from: research.report
+      form: text
+      media_type: text/markdown
+      required: true
+      after: [review]

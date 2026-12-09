@@ -1,0 +1,1125 @@
+{
+ "date": "2026-12-09",
+ "api": "http://127.0.0.1:8700",
+ "database": "aieng-local (AI Engineer 0.13.0, Mission Control schema 2.0.0)",
+ "how_to_call": {
+  "read": "POST /v1/reads/{name} JSON body",
+  "act": "POST /v1/acts/{name}",
+  "manifest_ops": "multipart: part `request` (JSON) and part `manifest` (YAML bytes); put_item uses part `document`",
+  "headers": [
+   "Authorization: Bearer <owner token from ~/.missionctl/belllabs-local.json>",
+   "MC-Request-Id: <uuid>"
+  ],
+  "scripts": [
+   "fixture/mc.sh",
+   "fixture/mcf.sh"
+  ]
+ },
+ "code": {
+  "catalog_crud": [
+   "src/mission_control/application/catalog/catalog_operations.py",
+   "src/mission_control/application/catalog/catalog.py",
+   "src/mission_control/domain/catalog/catalog_items.py",
+   "src/mission_control/domain/catalog/item_bodies.py",
+   "src/mission_control/adapters/postgres/postgres_catalog.py",
+   "packages/mission-control-db-contract/functions/put_catalog_item.sql",
+   "packages/mission-control-db-contract/functions/set_catalog_item_state.sql"
+  ],
+  "workflow_publication": [
+   "src/mission_control/application/launch/launch_operations.py",
+   "src/mission_control/application/launch/workflow_publication.py",
+   "src/mission_control/domain/catalog/workflow_outline.py"
+  ],
+  "search": [
+   "src/mission_control/application/catalog/navigation.py",
+   "src/mission_control/domain/catalog/component_discovery.py",
+   "packages/mission-control-db-contract/functions/catalog_find.sql",
+   "packages/mission-control-db-contract/functions/catalog_orient.sql",
+   "packages/mission-control-db-contract/functions/catalog_describe.sql",
+   "packages/mission-control-db-contract/functions/index_catalog_search.sql"
+  ],
+  "contract_validate_check": [
+   "src/mission_control/application/authoring/authoring_operations.py",
+   "src/mission_control/domain/engine/compiler/authoring_requests.py",
+   "src/mission_control/application/authoring/draft_check.py",
+   "src/mission_control/domain/engine/compiler/compiler.py",
+   "src/mission_control/domain/engine/compiler/manifest_parse.py",
+   "src/mission_control/domain/engine/compiler/stage_cells.py",
+   "src/mission_control/domain/engine/compiler/manifest_pointer.py"
+  ]
+ },
+ "search_scoring": {
+  "5": "exact ref",
+  "4": "exact title",
+  "3": "all words (full text, AND, prefix of stemmed lexemes)",
+  "2": "some words (OR)",
+  "1": "browse (empty query)"
+ },
+ "orient": {
+  "before": {
+   "rows": 195,
+   "kinds": {
+    "capability": 106,
+    "agent_profile": 2,
+    "contract_profile": 4,
+    "feature": 7,
+    "file": 32,
+    "harness_profile": 2,
+    "hook": 1,
+    "instruction_part": 1,
+    "mcp_server": 1,
+    "model": 3,
+    "provider": 1,
+    "schema": 2,
+    "skill": 26,
+    "transfer_profile": 1,
+    "workflow_profile": 1,
+    "tool": 5
+   }
+  },
+  "after_workflow_seed": {
+   "rows": 268,
+   "kinds": {
+    "capability": 106,
+    "agent_profile": 2,
+    "contract_profile": 4,
+    "feature": 7,
+    "file": 32,
+    "harness_profile": 2,
+    "hook": 1,
+    "instruction_part": 1,
+    "mcp_server": 1,
+    "model": 3,
+    "operator": 21,
+    "provider": 1,
+    "schema": 8,
+    "skill": 26,
+    "transfer_profile": 1,
+    "workflow_profile": 1,
+    "example": 9,
+    "tool": 5,
+    "stage": 30,
+    "workflow": 7
+   },
+   "pattern_groups": [
+    "stage kinds",
+    "activation, routing and failure",
+    "bindings and placement",
+    "graph shape",
+    "fan-out, reduction and composition",
+    "iteration and human review",
+    "contracts",
+    "agents"
+   ]
+  }
+ },
+ "retrieval": {
+  "exact": [
+   {
+    "file": "03-exact-ref.json",
+    "request": "skill:firecrawl-crawl@1",
+    "total": 31,
+    "top": [
+     {
+      "ref": "skill:firecrawl-crawl@1",
+      "basis": "exact ref"
+     },
+     {
+      "ref": "skill:firecrawl@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:firecrawl-search@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:knowledge-research@1#file/references/tools/firecrawl.md",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:firecrawl-scrape@1",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "04-exact-ref-server.json",
+    "request": "mcp_server:tavily@2 group=none",
+    "total": 162,
+    "top": [
+     {
+      "ref": "mcp_server:tavily@2",
+      "basis": "exact ref"
+     },
+     {
+      "ref": "skill:tavily-sdk@1#file/references/integrations.md",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:tavily-search@1#file/references/setup.md",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:knowledge-research@1#file/references/tools/tavily.md",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:knowledge-research@1#file/references/tools/routing.md",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "05-exact-title.json",
+    "request": "\"Firecrawl Crawl\" kinds=[skill]",
+    "total": 20,
+    "top": [
+     {
+      "ref": "skill:firecrawl-crawl@1",
+      "basis": "exact title"
+     },
+     {
+      "ref": "skill:firecrawl@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:firecrawl-search@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:firecrawl-monitor@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:firecrawl-agent@1",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "06-exact-title-agent.json",
+    "request": "\"deep-research\" kinds=[agent_profile]",
+    "total": 2,
+    "top": [
+     {
+      "ref": "agent_profile:deep-research@1",
+      "basis": "exact title"
+     },
+     {
+      "ref": "agent_profile:deep-research-anthropic@1",
+      "basis": "all words"
+     }
+    ]
+   }
+  ],
+  "full_text": [
+   {
+    "file": "07-ft-tool.json",
+    "request": "\"crawl a site\" families=[tool]",
+    "total": 4,
+    "top": [
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_crawl",
+      "basis": "some words"
+     },
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_map",
+      "basis": "some words"
+     },
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_search",
+      "basis": "some words"
+     },
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_extract",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "08-ft-server.json",
+    "request": "\"extract\" mcp_server=tavily (grouped: 1 row for 3 tools)",
+    "total": 1,
+    "top": [
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_extract",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "15-server-ungrouped.json",
+    "request": "\"extract\" mcp_server=tavily group=none",
+    "total": 3,
+    "top": [
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_extract",
+      "basis": "all words"
+     },
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_crawl",
+      "basis": "all words"
+     },
+     {
+      "ref": "mcp_server:tavily@2#tool/tavily_search",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "09-ft-skill.json",
+    "request": "\"verify claims citations\" kinds=[skill]",
+    "total": 12,
+    "top": [
+     {
+      "ref": "skill:knowledge-verification@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:firecrawl-research-papers@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "skill:knowledge-research@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "skill:firecrawl-research-index@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "skill:firecrawl-deep-research@1",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "14-page2.json",
+    "request": "page 2 of the above",
+    "total": 12,
+    "top": [
+     {
+      "ref": "skill:tavily-search@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "skill:firecrawl-search@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "skill:agent-browser@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "skill:tavily-list@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "skill:tavily-sdk@1",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "10-ft-feature.json",
+    "request": "\"todo list\" kinds=[feature]",
+    "total": 3,
+    "top": [
+     {
+      "ref": "harness_profile:sandbox-default@1#feature/todo_list",
+      "basis": "exact title"
+     },
+     {
+      "ref": "harness_profile:sandbox-research@1#feature/todo_list",
+      "basis": "exact title"
+     },
+     {
+      "ref": "provider:deep_agents@0.7.43#feature/todo_list",
+      "basis": "exact title"
+     }
+    ]
+   },
+   {
+    "file": "11-ft-cap.json",
+    "request": "\"subagents\" capability provider=deep_agents",
+    "total": 9,
+    "top": [
+     {
+      "ref": "provider:deep_agents@0.7.43#capability/hook_at_after_subagent",
+      "basis": "all words"
+     },
+     {
+      "ref": "provider:deep_agents@0.7.43#capability/hook_at_before_subagent",
+      "basis": "all words"
+     },
+     {
+      "ref": "provider:deep_agents@0.7.43#capability/subagent_two_way",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "12-miss.json",
+    "request": "nonsense",
+    "total": 0,
+    "top": []
+   },
+   {
+    "file": "13-stopwords.json",
+    "request": "stop words only",
+    "total": 0,
+    "top": []
+   }
+  ],
+  "workflow_patterns": [
+   {
+    "file": "41-join-all.json",
+    "request": "\"join all\" families=[workflow]",
+    "total": 2,
+    "top": [
+     {
+      "ref": "workflow:research-two-vendors@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:research-two-vendors@1#stage/compare",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "42-map.json",
+    "request": "\"map over item tolerate_failures\" kinds=[stage]",
+    "total": 2,
+    "top": [
+     {
+      "ref": "workflow:question-map@1#stage/investigate",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:question-map@1#stage/investigate/research",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "43-loop.json",
+    "request": "\"loop until carry\" families=[workflow]",
+    "total": 3,
+    "top": [
+     {
+      "ref": "workflow:report-optimizer@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:report-optimizer@1#stage/reports",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:report-optimizer@1#stage/reports/write",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "45-placement.json",
+    "request": "\"placement file\" kinds=[stage]",
+    "total": 9,
+    "top": [
+     {
+      "ref": "workflow:research-two-vendors@1#stage/compare",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:delegate-call@1#stage/summarize",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:question-map@1#stage/synthesize",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:findings-swarm@1#stage/synthesize",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:report-optimizer@1#stage/reports/verify",
+      "basis": "all words"
+     }
+    ]
+   },
+   {
+    "file": "46-operator.json",
+    "request": "\"count support\" kinds=[operator,stage]",
+    "total": 8,
+    "top": [
+     {
+      "ref": "operator:count_support@1",
+      "basis": "exact title"
+     },
+     {
+      "ref": "workflow:findings-swarm@1#stage/count",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:findings-swarm@1#stage/synthesize",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:findings-swarm@1#stage/web",
+      "basis": "some words"
+     },
+     {
+      "ref": "workflow:findings-swarm@1#stage/papers",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "47-call.json",
+    "request": "\"call workflow\" families=[workflow]",
+    "total": 21,
+    "top": [
+     {
+      "ref": "workflow:delegate-call@1",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:delegate-call@1#stage/delegated",
+      "basis": "all words"
+     },
+     {
+      "ref": "workflow:research-review@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "workflow:report-optimizer@1",
+      "basis": "some words"
+     },
+     {
+      "ref": "workflow:research-two-vendors@1",
+      "basis": "some words"
+     }
+    ]
+   },
+   {
+    "file": "48-example.json",
+    "request": "\"vector databases\" families=[example]",
+    "total": 1,
+    "top": [
+     {
+      "ref": "workflow:research-two-vendors@1#example/vector-databases",
+      "basis": "exact title"
+     }
+    ]
+   }
+  ]
+ },
+ "contract": {
+  "validate": {
+   "refusals": [],
+   "open_items": [],
+   "not_checked": [
+    "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+    "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+    "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+    "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+    "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+   ]
+  },
+  "check_v1": {
+   "file": "20-check.json",
+   "outcome": "refused",
+   "counts": {
+    "refusals": 3,
+    "open_items": 0,
+    "warnings": 1,
+    "lock_entries": 0
+   },
+   "refusals": [
+    {
+     "code": "PROFILE_LOOSENED",
+     "reason": "form",
+     "where": "/workflow/stages/research/outputs/report/form",
+     "line": null,
+     "what": "The output `report` writes `form` `file`; its contract profile gives `text`.",
+     "why": "A contract may tighten a profile, never loosen it.",
+     "remedy": {
+      "edit": {
+       "op": "remove",
+       "pointer": "/workflow/stages/research/outputs/report/form"
+      },
+      "text": "Remove `form`, so that the contract profile's applies."
+     }
+    },
+    {
+     "code": "CELL_NOT_QUALIFIED",
+     "reason": "documented",
+     "where": "/workflow/environment/provider",
+     "line": null,
+     "what": "Stage `research` must gate shell. Provider `provider:deep_agents` is not qualified to gate shell.",
+     "why": "`cell:deep_agents/approval_shell` is `documented` at its pin, not `qualified`.",
+     "remedy": {
+      "edit": null,
+      "text": "Run `fit /workflow/stages/research` to see which providers pass, or run `research` on one of them."
+     }
+    },
+    {
+     "code": "SECRET_NOT_GRANTABLE",
+     "reason": "unknown",
+     "where": "/workflow/stages/research/model",
+     "line": null,
+     "what": "`secret:openai_api_key` cannot be granted to `research`: `unknown` (`model:gpt-6-2-astra@1` sends it to `api.openai.com`).",
+     "why": "A secret reaches a run only by name, to hosts its owner listed (SD-143).",
+     "remedy": {
+      "edit": null,
+      "text": "The owner stores the secret or widens its hosts, or the grant is removed."
+     }
+    }
+   ],
+   "warnings": [
+    "FORECAST_UNAVAILABLE"
+   ]
+  },
+  "check_v2_form_fixed": {
+   "file": "21-check-v2.json",
+   "outcome": "refused",
+   "counts": {
+    "refusals": 2,
+    "open_items": 0,
+    "warnings": 1,
+    "lock_entries": 0
+   },
+   "refusals": [
+    {
+     "code": "CELL_NOT_QUALIFIED",
+     "reason": "documented",
+     "where": "/workflow/environment/provider",
+     "line": null,
+     "what": "Stage `research` must gate shell. Provider `provider:deep_agents` is not qualified to gate shell.",
+     "why": "`cell:deep_agents/approval_shell` is `documented` at its pin, not `qualified`.",
+     "remedy": {
+      "edit": null,
+      "text": "Run `fit /workflow/stages/research` to see which providers pass, or run `research` on one of them."
+     }
+    },
+    {
+     "code": "SECRET_NOT_GRANTABLE",
+     "reason": "unknown",
+     "where": "/workflow/stages/research/model",
+     "line": null,
+     "what": "`secret:openai_api_key` cannot be granted to `research`: `unknown` (`model:gpt-6-2-astra@1` sends it to `api.openai.com`).",
+     "why": "A secret reaches a run only by name, to hosts its owner listed (SD-143).",
+     "remedy": {
+      "edit": null,
+      "text": "The owner stores the secret or widens its hosts, or the grant is removed."
+     }
+    }
+   ],
+   "warnings": [
+    "FORECAST_UNAVAILABLE"
+   ]
+  },
+  "check_v3_no_hitl": {
+   "file": "21-check-v3-no-hitl.json",
+   "outcome": "refused",
+   "counts": {
+    "refusals": 1,
+    "open_items": 0,
+    "warnings": 1,
+    "lock_entries": 0
+   },
+   "refusals": [
+    {
+     "code": "SECRET_NOT_GRANTABLE",
+     "reason": "unknown",
+     "where": "/workflow/stages/research/model",
+     "line": null,
+     "what": "`secret:openai_api_key` cannot be granted to `research`: `unknown` (`model:gpt-6-2-astra@1` sends it to `api.openai.com`).",
+     "why": "A secret reaches a run only by name, to hosts its owner listed (SD-143).",
+     "remedy": {
+      "edit": null,
+      "text": "The owner stores the secret or widens its hosts, or the grant is removed."
+     }
+    }
+   ],
+   "warnings": [
+    "FORECAST_UNAVAILABLE"
+   ]
+  },
+  "check_v3_after_secrets": {
+   "file": "22-check-v3-after-secrets.json",
+   "outcome": "passed",
+   "counts": {
+    "refusals": 0,
+    "open_items": 0,
+    "warnings": 1,
+    "lock_entries": 27
+   },
+   "refusals": [],
+   "warnings": [
+    "FORECAST_UNAVAILABLE"
+   ]
+  }
+ },
+ "workflow_seed": {
+  "receipt": "evidence/seed/workflow-seed-aieng-local-2026-12-09.json",
+  "round1": [
+   {
+    "file": "research-review.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 1,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:70d4096b0521df067fe6185dddec7c767738a5cc79428486736e6fc0dd8b917d",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/report` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/report",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:c8a9d33e7bd9b5d079921ce89de5251a5ea58d115bd17995e3209c4d44b6695f"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "1f32d0ec-85ea-5dd2-bc60-c4535dd56323"
+   },
+   {
+    "file": "research-two-vendors.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 1,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:dd32c2f13d6720d57e2990c1011e5500ab4186847c8b195a00d3b4067c5227f3",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/report` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/report",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:9f987ed06e6db994710f509948d96f5e56ef05d09b228fe0a470b2dda3a2f654"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "84bb17a4-9646-58cf-baca-7088a6e98be0"
+   },
+   {
+    "file": "triage-route.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 1,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:68302e6bf59c488a6b9d06c729513a48e67fb9ac5de36ac6ce95e303742126db",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/answer` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/answer",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:0432a0dd3101507ae071298594a7e0102b6fef91e9561dcf270a55896b34b62f"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "67d8fb63-e9c1-58c8-8890-40e7fff9cf5f"
+   },
+   {
+    "file": "question-map.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 2,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:fa373c9d63e10cc7baf6580135659cc19d8c57a370f5549dd5084b0dbb9e317e",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/report` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/report",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:ec3c040fbc95294fd443400651ad482820237ea35701b3d142aaebe36509c344"
+     },
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:d846bd54921eb527b7e603de6fc5d62ff52d7eaabd231aa17f09c3f684243169",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/findings` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/findings",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:106b0827b460f254d421bd7d3af5d47523ef54a11693f29e2e7f60750ced381a"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "398f3d96-b6ed-508c-99e0-576ffaa78409"
+   },
+   {
+    "file": "report-optimizer.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 1,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:3eacf0c485ddd44e875ba4b573de4bc5c31d5a08b557b18c7b05c9e6f3dd619a",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/report` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/report",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:d96fbe9a4de4513f0b4a005e76baf35794ea179d5ec31d7f9467438e32fd2cdc"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "0b162266-33bd-5e72-8060-a31daa1b2f20"
+   },
+   {
+    "file": "findings-swarm.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 2,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:d6c217574e929def9254a3b7867bda845a7be3efaf7e6e0d916f58edc011c7d0",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/report` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/report",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:5f6d5489b31e1e59769dc133cd9cd1b11d0bc83866b8fa711cc1579ef1e826c3"
+     },
+     {
+      "code": "SCHEMA_OUTSIDE_DIALECT",
+      "fingerprint": "sha256:31e897a89ef1474d00cddcdf7f76122fc23dcedfb3e99119f02eb3c791218100",
+      "kind": "fixable",
+      "reason": null,
+      "remedy": {
+       "edit": null,
+       "text": "Write the schema inside the dialect of section 5.7."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_OUTSIDE_DIALECT",
+      "what": "The schema `schema:claim@1` uses `additionalProperties` at `/additionalProperties`, outside the dialect.",
+      "where": "/workflow/stages/count/outputs/claims/schema",
+      "why": "A keyword outside the dialect is refused by name at compile, never guessed at.",
+      "detail_ref": "sha256:c85b11d42c6af95f172735d769820eab727e4ab6fb1f85f2a1c8289b67cb7853"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "00008ffe-00b5-5f7b-b751-11f24a070821"
+   },
+   {
+    "file": "delegate-call.yml",
+    "outcome": "refused",
+    "counts": {
+     "refusals": 3,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 0
+    },
+    "refusals": [
+     {
+      "code": "SCHEMA_INVALID",
+      "fingerprint": "sha256:3f845e9930283bfab8c3e864503d22d36c58c4ceab5e523f7f996d143183c819",
+      "kind": "fixable",
+      "reason": "missing_key",
+      "remedy": {
+       "edit": null,
+       "text": "Add the key."
+      },
+      "retry_safe": false,
+      "see": "refusal:SCHEMA_INVALID",
+      "what": "`/workflow/exports/summary` has no `form`, which the manifest schema requires there.",
+      "where": "/workflow/exports/summary",
+      "why": "One schema, the one compile reads.",
+      "detail_ref": "sha256:ecb8f97304e181cdba3bf95cb9b87c5cd312597eef01e6dd1b4d180e403d1ace"
+     },
+     {
+      "code": "BINDING_UNCOVERED",
+      "fingerprint": "sha256:d69490decc5257c33506d1d209625c456b511914f02957c3708d661fc1da7f1a",
+      "kind": "fixable",
+      "reason": "no_such_output",
+      "remedy": {
+       "edit": null,
+       "text": "Bind an output `delegated` declares, or declare `report` on `delegated`."
+      },
+      "retry_safe": false,
+      "see": "refusal:BINDING_UNCOVERED",
+      "what": "Stage `summarize` binds `delegated.report`. Stage `delegated` declares no output of that name.",
+      "where": "/workflow/stages/summarize/inputs/report/from",
+      "why": "`delegated` declares: no output.",
+      "detail_ref": "sha256:30691bc1b10bc186d05d8234f3539215f696dcbce31e2697c12791584a597ec3"
+     },
+     {
+      "code": "NAME_NOT_FOUND",
+      "fingerprint": "sha256:17e547b7a3933528a43f46ea660728dc9b5babdae2cdcbdae4b06f33ca72428c",
+      "kind": "fixable",
+      "reason": null,
+      "remedy": {
+       "edit": null,
+       "text": "Find the item and write its ref."
+      },
+      "retry_safe": false,
+      "see": "refusal:NAME_NOT_FOUND",
+      "what": "`workflow:research-review@1` names nothing in this tenant's catalog.",
+      "where": "/workflow/stages/delegated/workflow",
+      "why": "A name resolves against this tenant's catalog only.",
+      "detail_ref": "sha256:08c66a72950877305f825a1409b6e787476e332f6ef0226298f27229a0b3b810"
+     }
+    ],
+    "open_items": [],
+    "warnings": [
+     "FORECAST_UNAVAILABLE"
+    ],
+    "lock": null,
+    "workflow_id": "32e9bb44-fe0a-5a05-ac9f-e580c9725310"
+   }
+  ],
+  "round2_outcomes": {
+   "research-review.yml": "passed",
+   "research-two-vendors.yml": "passed",
+   "triage-route.yml": "passed",
+   "question-map.yml": "passed",
+   "report-optimizer.yml": "passed",
+   "findings-swarm.yml": "passed",
+   "delegate-call.yml": "refused"
+  }
+ },
+ "feedback_loop_after": {
+  "validate_broken": {
+   "refusals": [
+    {
+     "code": "SCHEMA_INVALID",
+     "reason": "unknown_key",
+     "where": "/workflow/stages/research/instrucion",
+     "what": "`instrucion` is not a key the manifest schema has at `/workflow/stages/research`.",
+     "why": "One schema, the one compile reads.",
+     "retry_safe": false,
+     "remedy": {
+      "text": "Rename `instrucion` to `instruction`, or remove it.",
+      "edit": null
+     },
+     "see": "refusal:SCHEMA_INVALID",
+     "kind": "fixable",
+     "fingerprint": "sha256:43660c1ff6d3fed63e7c2000e9a8f609d42e1d306f6cdfba0788a65b57435500",
+     "detail_ref": null
+    },
+    {
+     "code": "SCHEMA_INVALID",
+     "reason": "missing_key",
+     "where": "/workflow/exports/summary",
+     "what": "`/workflow/exports/summary` has no `form`, which the manifest schema requires there.",
+     "why": "One schema, the one compile reads.",
+     "retry_safe": false,
+     "remedy": {
+      "text": "Add `form`: one of `text`, `structured`, `file`, `collection`, `code_change`, `receipt`.",
+      "edit": null
+     },
+     "see": "refusal:SCHEMA_INVALID",
+     "kind": "fixable",
+     "fingerprint": "sha256:b269d1c94a8fc91dee65ece4be0ce006ea443d89af63a4d303bfd1c7c810406d",
+     "detail_ref": null
+    },
+    {
+     "code": "BINDING_UNCOVERED",
+     "reason": "no_such_output",
+     "where": "/workflow/stages/summarize/inputs/report/from",
+     "what": "Stage `summarize` binds `research.summary`. Stage `research` declares no output of that name.",
+     "why": "`research` declares: report, claims.",
+     "retry_safe": false,
+     "remedy": {
+      "text": "Bind an output `research` declares, or declare `summary` on `research`.",
+      "edit": null
+     },
+     "see": "refusal:BINDING_UNCOVERED",
+     "kind": "fixable",
+     "fingerprint": "sha256:01808cf749a1d3188258844249950b74264890d18a6edc6d51fb4d69a9d219fd",
+     "detail_ref": null
+    }
+   ],
+   "open_items": [],
+   "not_checked": [
+    "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+    "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+    "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+    "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+    "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+   ],
+   "locations": [
+    {
+     "pointer": "/workflow/stages/research/instrucion",
+     "line": 12,
+     "column": 19,
+     "exact": true
+    },
+    {
+     "pointer": "/workflow/exports/summary",
+     "line": 31,
+     "column": 7,
+     "exact": true
+    },
+    {
+     "pointer": "/workflow/stages/summarize/inputs/report/from",
+     "line": 26,
+     "column": 17,
+     "exact": true
+    }
+   ]
+  },
+  "check_broken2": {
+   "file": "61-check-broken2.json",
+   "outcome": "refused",
+   "counts": {
+    "refusals": 3,
+    "open_items": 1,
+    "warnings": 1,
+    "lock_entries": 0
+   },
+   "refusals": [
+    {
+     "code": "PROFILE_LOOSENED",
+     "reason": "form",
+     "where": "/workflow/stages/research/outputs/report/form",
+     "line": 16,
+     "what": "The output `report` writes `form` `file`; its contract profile gives `text`.",
+     "why": "A contract may tighten a profile, never loosen it.",
+     "remedy": {
+      "edit": {
+       "op": "remove",
+       "pointer": "/workflow/stages/research/outputs/report/form"
+      },
+      "text": "Remove `form`, so that the contract profile's applies."
+     }
+    },
+    {
+     "code": "SCHEMA_OUTSIDE_DIALECT",
+     "reason": null,
+     "where": "/workflow/stages/research/outputs/claims/schema",
+     "line": 20,
+     "what": "The schema `schema:claim@1` leaves the object at `/` open: its `additionalProperties` is not `false`, outside the dialect.",
+     "why": "A keyword outside the dialect is refused by name at compile, never guessed at.",
+     "remedy": {
+      "edit": null,
+      "text": "Add `additionalProperties: false` to every object schema; a new version of the schema item is needed, as items are immutable."
+     }
+    },
+    {
+     "code": "CELL_NOT_QUALIFIED",
+     "reason": "documented",
+     "where": "/workflow/workflow_profile",
+     "line": 4,
+     "what": "Stage `research` must gate shell. Provider `provider:deep_agents` is not qualified to gate shell. Also: summarize.",
+     "why": "`cell:deep_agents/approval_shell` is `documented` at its pin, not `qualified`. `gated_tool_classes` includes `shell`, set by the workflow's workflow_profile.",
+     "remedy": {
+      "edit": null,
+      "text": "Remove `shell` from `gated_tool_classes` (or choose a workflow_profile without it), or run `fit /workflow/stages/research` to see which providers pass, or run `research` on one of them."
+     }
+    }
+   ],
+   "warnings": [
+    "FORECAST_UNAVAILABLE"
+   ]
+  }
+ },
+ "known_gaps": [
+  "mcp_server filter with default group=item collapses all of a server's tools into one row (pass group=none or kinds=[tool])",
+  "words match as prefixes only: \"site\" does not match \"website\"",
+  "a call stage whose workflow is not found also yields BINDING_UNCOVERED for its outputs (cascade, not suppressed)",
+  "operator params are not checked against the input row schema: count_support evidence_key over finding-row evidence objects passes check and would fail at run time",
+  "FORECAST_UNAVAILABLE on every check: no Window composer exists (NoWindowComposer)",
+  "workflow_profile:human-in-the-loop@1 refuses (CELL_NOT_QUALIFIED approval_shell/approval_mcp_tools are documented, not qualified); see human-in-the-loop-research.md"
+ ]
+}

@@ -1,0 +1,198 @@
+{
+  "checks": [
+    {
+      "file": "research-review.yml",
+      "outcome": "passed",
+      "counts": {
+        "refusals": 0,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 28
+      },
+      "refusals": [],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": {
+        "hash": "sha256:60636000c6c35310a87f8acbce908c11f7b01c8dd270fb08f3d957a82c4b65e2",
+        "count": 28,
+        "first": {
+          "written": "agent_profile:deep-research-anthropic@1",
+          "exact": "agent_profile:deep-research-anthropic@1"
+        }
+      },
+      "workflow_id": "3fa6ed09-3dc8-5aed-a8c9-4ebf5650348b"
+    },
+    {
+      "file": "research-two-vendors.yml",
+      "outcome": "passed",
+      "counts": {
+        "refusals": 0,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 29
+      },
+      "refusals": [],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": {
+        "hash": "sha256:ce08276a240eb678d90ead92e4e1bbdd0198658e587863c1673e7e7928966609",
+        "count": 29,
+        "first": {
+          "written": "agent_profile:deep-research-anthropic@1",
+          "exact": "agent_profile:deep-research-anthropic@1"
+        }
+      },
+      "workflow_id": "cc364dc4-f11d-5b58-ad37-6fc1ba07e48a"
+    },
+    {
+      "file": "triage-route.yml",
+      "outcome": "passed",
+      "counts": {
+        "refusals": 0,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 29
+      },
+      "refusals": [],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": {
+        "hash": "sha256:03db7f88cf18c55f3acfaed4792df92714a140bcb4a08cb26cf17ce8812b54f6",
+        "count": 29,
+        "first": {
+          "written": "agent_profile:deep-research@1",
+          "exact": "agent_profile:deep-research@1"
+        }
+      },
+      "workflow_id": "76b7f282-e3e8-5066-a03e-743c45b1fdae"
+    },
+    {
+      "file": "question-map.yml",
+      "outcome": "passed",
+      "counts": {
+        "refusals": 0,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 32
+      },
+      "refusals": [],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": {
+        "hash": "sha256:ff455e8426a62eb1e58f9ea26862480fba3bbe78870553face43be719816df9f",
+        "count": 32,
+        "first": {
+          "written": "agent_profile:deep-research-anthropic@1",
+          "exact": "agent_profile:deep-research-anthropic@1"
+        }
+      },
+      "workflow_id": "e1b54b16-7db2-5152-80b9-2fdbda6fc8fe"
+    },
+    {
+      "file": "report-optimizer.yml",
+      "outcome": "passed",
+      "counts": {
+        "refusals": 0,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 29
+      },
+      "refusals": [],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": {
+        "hash": "sha256:71208aadddcfe708d37321bde0fe3664c38ed45d87d8a3eb09a05936a9d951ff",
+        "count": 29,
+        "first": {
+          "written": "agent_profile:deep-research@1",
+          "exact": "agent_profile:deep-research@1"
+        }
+      },
+      "workflow_id": "36932a39-87b9-55be-bff7-39a375b5cc6a"
+    },
+    {
+      "file": "findings-swarm.yml",
+      "outcome": "passed",
+      "counts": {
+        "refusals": 0,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 34
+      },
+      "refusals": [],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": {
+        "hash": "sha256:05cdd912487790572f61bc81b379aeb176c533ee11b02092507c4f4445dd4240",
+        "count": 34,
+        "first": {
+          "written": "agent_profile:deep-research-anthropic@1",
+          "exact": "agent_profile:deep-research-anthropic@1"
+        }
+      },
+      "workflow_id": "dabc572f-efd7-5a70-8657-63045a91fe60"
+    },
+    {
+      "file": "delegate-call.yml",
+      "outcome": "refused",
+      "counts": {
+        "refusals": 2,
+        "open_items": 0,
+        "warnings": 1,
+        "lock_entries": 0
+      },
+      "refusals": [
+        {
+          "code": "BINDING_UNCOVERED",
+          "fingerprint": "sha256:c1bd4e851de71f8fb72993f01e98d73e1652de02f1ecbcb9af26ff84892d700f",
+          "kind": "fixable",
+          "reason": "no_such_output",
+          "remedy": {
+            "edit": null,
+            "text": "Bind an output `delegated` declares, or declare `report` on `delegated`."
+          },
+          "retry_safe": false,
+          "see": "refusal:BINDING_UNCOVERED",
+          "what": "Stage `summarize` binds `delegated.report`. Stage `delegated` declares no output of that name.",
+          "where": "/workflow/stages/summarize/inputs/report/from",
+          "why": "`delegated` declares: no output.",
+          "detail_ref": "sha256:a485e6129e960cfdbc36cb8309cf3a7300833a3ce7ca9d60f3a3f99f5723c023"
+        },
+        {
+          "code": "NAME_NOT_FOUND",
+          "fingerprint": "sha256:a8701418e40af96fc22bcfcb5a4778c144eff75193b9c7d957758b5be9332c46",
+          "kind": "fixable",
+          "reason": null,
+          "remedy": {
+            "edit": null,
+            "text": "Find the item and write its ref."
+          },
+          "retry_safe": false,
+          "see": "refusal:NAME_NOT_FOUND",
+          "what": "`workflow:research-review@1` names nothing in this tenant's catalog.",
+          "where": "/workflow/stages/delegated/workflow",
+          "why": "A name resolves against this tenant's catalog only.",
+          "detail_ref": "sha256:cc6df4ae79f5095ef8bbc5bb30ce16c8f0b87eb68da9eed51f45e3677d7c7959"
+        }
+      ],
+      "open_items": [],
+      "warnings": [
+        "FORECAST_UNAVAILABLE"
+      ],
+      "lock": null,
+      "workflow_id": "77ba825d-79ad-579e-a17b-a15976b1d0fe"
+    }
+  ]
+}
