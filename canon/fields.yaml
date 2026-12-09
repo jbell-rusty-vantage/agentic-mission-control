@@ -2669,6 +2669,54 @@ entries:
   - ../../specs/mc/04-launch.md#s7-operations 04 7.6
   decided_by: null
   ruled_by: []
+- object: archive_secret reply
+  name: name
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: archive_secret's reply field name (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: archive_secret reply
+  name: state
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: archive_secret's reply field state (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: archive_secret request
+  name: name
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: archive_secret's request field name (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: assertion
   name: null
   type: null
@@ -18572,6 +18620,70 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- object: list_secrets reply
+  name: next
+  type: text or null
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: list_secrets's reply field next (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: list_secrets reply
+  name: secrets
+  type: list of lines
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: list_secrets's reply field secrets (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: list_secrets request
+  name: after
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: list_secrets's request field after (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: list_secrets request
+  name: limit
+  type: integer
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: list_secrets's request field limit (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: list_units reply
   name: next
   type: str | None
@@ -26163,6 +26275,102 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- object: put_secret reply
+  name: created
+  type: boolean
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: put_secret's reply field created (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: put_secret reply
+  name: hosts
+  type: list of text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: put_secret's reply field hosts (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: put_secret reply
+  name: name
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: put_secret's reply field name (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: put_secret request
+  name: hosts
+  type: list of text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: put_secret's request field hosts (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: put_secret request
+  name: name
+  type: text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: put_secret's request field name (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: put_secret request
+  name: value
+  type: text, marked secret
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: put_secret's request field value (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: a read by an agent
   name: (the reply budget in characters)
   type: characters
@@ -33408,6 +33616,38 @@ entries:
   note: The ticket of a set-aside case; no key named.
   stated_in:
   - DIRECTIVES.md#register SD-162
+- object: set_host_ceiling reply
+  name: hosts
+  type: list of text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: set_host_ceiling's reply field hosts (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
+- object: set_host_ceiling request
+  name: hosts
+  type: list of text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: the caller
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: set_host_ceiling's request field hosts (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: set_record_grant reply
   name: receipt
   type: object
@@ -33851,6 +34091,22 @@ entries:
   - ../../specs/mc/04-launch.md#s7-operations 04 7.6
   decided_by: null
   ruled_by: []
+- object: show_host_ceiling reply
+  name: hosts
+  type: list of text
+  allowed_values: null
+  required: true
+  default: null
+  set_by: Secrets module
+  layer_rule: null
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: show_host_ceiling's reply field hosts (12.2).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - object: show item reply
   name: admitted
   type: bool

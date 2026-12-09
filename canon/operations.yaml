@@ -591,6 +591,20 @@ entries:
   words: Approver | Approve and widen, answer the person's requests
   stated_in:
   - PEOPLE-AND-GRANTS-PROPOSAL.md#people
+- name: archive_secret
+  fields:
+  - name
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: 'Archive a secret: its value is purged and its name kept.'
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: ask back
   fields:
   - a question
@@ -3122,6 +3136,22 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: list_secrets
+  fields:
+  - after
+  - limit
+  callable_by:
+  - person
+  - agent
+  person_only: false
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: List the tenant's secrets by name, a page at a time.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: list_units
   fields:
   - run_id
@@ -4342,6 +4372,22 @@ entries:
   - FV-D205
   ruled_by:
   - FV-D205
+- name: put_secret
+  fields:
+  - name
+  - value
+  - hosts
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: Store a secret of the tenant by name, with the hosts it may be sent to. The value is sealed and never returned.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: qualification command
   fields: null
   callable_by:
@@ -6053,6 +6099,20 @@ entries:
   words: A person may set a shorter time per data class
   stated_in:
   - TRANSCRIPT-AND-OPTIMIZATION-PROPOSAL.md#retention
+- name: set_host_ceiling
+  fields:
+  - hosts
+  callable_by:
+  - person
+  person_only: true
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: Set the tenant's host ceiling.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: set_record_grant
   fields:
   - enabled
@@ -6130,6 +6190,20 @@ entries:
   - ../../specs/mc/04-launch.md#s12-operations 04 12.2
   decided_by: null
   ruled_by: []
+- name: show_host_ceiling
+  fields: []
+  callable_by:
+  - person
+  - agent
+  person_only: false
+  where: ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  words: Show the tenant's host ceiling.
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s12-operations
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: show_item
   fields:
   - ref

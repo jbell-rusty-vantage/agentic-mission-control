@@ -1,5 +1,23 @@
 family: closed_sets
 entries:
+- name: abilities of a sandbox provider (code)
+  members:
+  - build_from_recipe
+  - snapshot_restore
+  - stop_resume
+  - named_sizes
+  - network_allow_list
+  - keys_outside
+  - files_in_out
+  - locked_network
+  where: ../../specs/mc/10-sandbox-and-environment.md#s7-rules
+  words: 'Ability = Literal[...]: FV-D43''s seven, as code, and locked_network.'
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s7-rules
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: abilities of the sandbox contract
   members:
   - build from a recipe
@@ -7667,6 +7685,7 @@ entries:
   - scheduler
   - work
   - ingress
+  - exit
   also_written:
   - Mission Control processes
   - processes and services of Mission Control (14.2)
@@ -7690,6 +7709,7 @@ entries:
       Mission Control agent, Ingress, Temporal, PostgreSQL, object storage, sandboxes.'
   ruled_by:
   - FV-D154
+  - FV-D262
 - name: profile layers
   members:
   - instruction part
@@ -8946,6 +8966,29 @@ entries:
   - ../../specs/mc/05-engine.md#s7-check 05 7.12
   decided_by: null
   ruled_by: []
+- name: 'refusal codes: 10-sandbox-and-environment'
+  members:
+  - SANDBOX_INVALID
+  - SANDBOX_PROVIDER_UNKNOWN
+  - SANDBOX_PROVIDER_ABSENT
+  - SANDBOX_ABILITY_ABSENT
+  - SANDBOX_ABILITY_NOT_QUALIFIED
+  - HOST_NOT_GRANTABLE
+  - SECRET_NOT_GRANTABLE
+  - SANDBOX_UNAVAILABLE
+  - SECRET_UNAVAILABLE
+  - SNAPSHOT_TOO_LARGE
+  - SECRET_INVALID
+  - SECRET_NOT_FOUND
+  - HOST_CEILING_INVALID
+  where: ../../specs/mc/10-sandbox-and-environment.md#s7-codes
+  words: The thirteen codes of 10 (7.3).
+  stated_in:
+  - ../../specs/mc/10-sandbox-and-environment.md#s7-codes
+  decided_by:
+  - FV-D262
+  ruled_by:
+  - FV-D262
 - name: 'refusal codes: 11-context-provision'
   members:
   - INLINE_OVER_BUDGET
