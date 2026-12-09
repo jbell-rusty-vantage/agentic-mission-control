@@ -165,6 +165,26 @@ class Api:
             raise Divergence(f"{op} refused: {json.dumps(env)[:600]}")
         return env["reply"]
 
+    def tool(self, name, fields):
+        """An operation through the MCP surface (put_item takes its document there)."""
+        r = self.client.http.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": fields},
+            },
+        )
+        result = r.json().get("result", {})
+        wire = result.get("structuredContent", {})
+        self.n += 1
+        if self.ev is not None:
+            self.ev.save(f"api-{self.n:03d}-{name}.json", {"status": r.status_code, "wire": wire})
+        if result.get("isError") or wire.get("reply") is None:
+            raise Divergence(f"{name} refused: {json.dumps(wire)[:600]}")
+        return wire["reply"]
+
     def quiet_read(self, op, fields):
         r = self.client.http.post(
             f"/v1/reads/{op}", json=fields, headers={"MC-Request-Id": uuid4().hex}
@@ -178,10 +198,17 @@ class Api:
 # ----------------------------------------------------------------------------- read-backs
 
 
+def tenant_id():
+    installation = ROOT / "deployments/local/.generated/installation.yaml"
+    return str(yaml.safe_load(installation.read_text(encoding="utf-8"))["tenant"]["id"])
+
+
 def db(query, *args):
     async def go():
         conn = await asyncpg.connect(find_admin_url(ROOT))
         try:
+            await conn.execute(SQL["as_owner"])
+            await conn.fetch(SQL["tenant"], tenant_id())
             return [dict(r) for r in await conn.fetch(query, *args)]
         finally:
             await conn.close()
@@ -266,6 +293,8 @@ def exit_events(sandbox_id):
 
 def launch(api, ev, manifest, inputs, timeout):
     ev.raw("manifest.yaml", manifest)
+    declared = {i["name"] for i in yaml.safe_load(manifest)["workflow"].get("inputs", [])}
+    inputs = {k: v for k, v in inputs.items() if k in declared}
     checked = api.act("check", {}, manifest)
     ev.save("check.json", checked)
     if checked.get("outcome") != "passed":
@@ -332,30 +361,37 @@ def collect(api, ev, run_id, stage, live=False):
     return opened, cfg, sboxes, events
 
 
-def session_sandbox(opened):
-    started = [r for r in opened if r["kind"] == "session_started" and r.get("text")]
+def session_sandbox(opened, where="body"):
+    """session_started's member `sandbox`: from the body (spec 10 5.6, 7.10) or, as Builder B
+    records it, from the entry's facts."""
     out = []
-    for r in started:
+    for r in opened:
+        if r["kind"] != "session_started":
+            continue
+        if where == "facts":
+            out.append((r.get("facts") or {}).get("sandbox"))
+            continue
         try:
-            out.append(json.loads(r["text"]).get("sandbox"))
+            out.append(json.loads(r.get("text") or "{}").get("sandbox"))
         except ValueError:
             out.append("unparsed")
     return out
 
 
 def shells(opened):
-    """Shell entries paired open/close in position order: (command, facts, output, exit_code)."""
-    opens = [r for r in opened if r["kind"] == "shell" and "call_id" in (r.get("facts") or {})]
-    closes = [r for r in opened if r["kind"] == "shell" and "exit_code" in (r.get("facts") or {})]
+    """One row per `shell` entry as list_entries gives it: open and close facts merged, the body
+    the output the session received (the command's open body is not returned by `open`)."""
     pairs = []
-    for i, o in enumerate(opens):
-        c = closes[i] if i < len(closes) else None
+    for r in opened:
+        if r["kind"] != "shell":
+            continue
+        facts = r.get("facts") or {}
         pairs.append(
             {
-                "command": o.get("text"),
-                "open_facts": o.get("facts"),
-                "output": (c or {}).get("text"),
-                "close_facts": (c or {}).get("facts"),
+                "output": r.get("text"),
+                "open_facts": facts,
+                "close_facts": facts,
+                "state": r["state"],
             }
         )
     return pairs
@@ -378,6 +414,14 @@ class Judge:
         if self.first is None:
             self.first = {"id": pid, "observed": why}
             self.ev.save("divergence.json", self.first)
+
+    def note(self, pid, ok):
+        """An observation beside expected.json, never a verdict row."""
+        self.rows.append({"id": pid, "state": "note:" + ("yes" if ok else "no")})
+
+    def waits(self, pid, state, why):
+        """A row another builder's work must land first; never a pass, never a divergence."""
+        self.rows.append({"id": pid, "state": state, "observed": why})
 
     def done(self, extra=None):
         verdict = {
@@ -434,7 +478,14 @@ def judge_proof(j, arm, plan, view, opened, cfg, sboxes, events, report, recipe,
         {k: view.get(k) for k in ("status", "result", "accepted")},
         "run.json",
     )
-    started = session_sandbox(opened)
+    in_body = session_sandbox(opened)
+    j(
+        f"{p}-session-started-body-member",
+        len(in_body) == 1 and isinstance(in_body[0], dict),
+        in_body,
+        "entries.json",
+    )
+    started = session_sandbox(opened, "facts")
     s0 = started[0] if started else None
     sid = (s0 or {}).get("id") if isinstance(s0, dict) else None
     j(
@@ -487,6 +538,20 @@ def judge_proof(j, arm, plan, view, opened, cfg, sboxes, events, report, recipe,
         jq,
         "entries.json",
     )
+    context = "\n".join(
+        r.get("text") or "" for r in opened if r["kind"] in ("message", "plan_delivered")
+    )
+    wanted = ["File data: /inputs/data/", "Input topic:\n" + cases.TOPIC]
+    if arm != "default":
+        wanted.append("Reference guide: ")
+    j(
+        f"{p}-context",
+        all(w in context for w in wanted),
+        {w: w in context for w in wanted},
+        "entries.json",
+    )
+    # Not an expected.json row: the CLI's own output, before the package's status line.
+    j.note(f"{p}-jq-first-line", (jq.get("output") or "").split("\n", 1)[0] == "10")
     ident = out[cases.IDENTITY].get("output") or ""
     j(
         f"{p}-identity",
@@ -663,9 +728,17 @@ def run_arm(args, seed, arm_name):
                         "why": "langsmith network_allow_list is " + str(state),
                     }
                 )
-        if arm_name == "owner-example":
+        if args.verify_run:
+            # Judge a run already launched by this driver (its own receipts are in its folder).
+            run_id = args.verify_run
+            plan = api.read("show_launch_plan", {"run_id": run_id})
+            view = api.read("show_run", {"run_id": run_id})
+            ev.save("plan.json", plan)
+            ev.save("run.json", {"show_run": view, "verified_after_the_fact": True})
+            start_at = datetime.fromisoformat(view["started_at"].replace("Z", "+00:00"))
+        elif arm_name == "owner-example":
             profile, manifest = cases.research_manifest(seed)
-            api.act("put_item", {"document": cases.item_yaml(profile)})
+            api.tool("put_item", {"document": cases.item_yaml(profile)})
             run_id, plan, view, start_at = launch(api, ev, manifest, {}, 1800)
         else:
             run_id, plan, view, start_at = launch(
@@ -723,7 +796,7 @@ def judge_live(j, arm, plan, view, opened, sboxes, events, report, seed):
         "run.json",
     )
     sh = shells(opened)
-    started = session_sandbox(opened)
+    started = session_sandbox(opened, "facts")
     j(
         "V3/W3-shell",
         len(sh) >= 1
@@ -782,6 +855,8 @@ def provision(args, seed):
     j = Judge(ev, "provision")
     env = read_env_file(ROOT / ".env")
     try:
+        if args.skip_secrets:
+            raise LookupError("the secret store is not integrated (MCB-28)")
         for key, var in SECRET_ENV.items():
             name = seed["secret_names"][key]
             fields = {"name": name, "value": env[var], "hosts": SECRET_HOSTS[key]}
@@ -809,15 +884,19 @@ def provision(args, seed):
         api.act("set_host_ceiling", {"hosts": CEILING})
         shown = api.read("show_host_ceiling", {})
         j("P3", shown.get("hosts") == CEILING, shown)
+    except (Divergence, LookupError) as error:
+        for pid in ("P1", "P2", "P3"):
+            j.waits(pid, "blocked_on_A", str(error))
+    try:
         for item in cases.items(seed):
-            reply = api.act("put_item", {"document": cases.item_yaml(item)})
+            reply = api.tool("put_item", {"document": cases.item_yaml(item)})
             j(f"put-{item['ref']}", bool(reply.get("ref")), reply)
         for ref in [
             *seed["skills"].values(),
             *seed["mcp_servers"].values(),
             *seed["models"].values(),
         ]:
-            shown = api.read("show_item", {"ref": ref})
+            shown = api.tool("show_item", {"ref": ref})
             j(f"seed-{ref}", bool(shown), {"ref": ref, "admitted": shown.get("admitted")})
     except Divergence as error:
         j.block("provision", str(error))
@@ -830,7 +909,8 @@ EXPECTED_FINDINGS = {
     "X1-ungranted-secret": [("SECRET_NOT_GRANTABLE", "unknown")],
     "X2-host-beyond-ceiling": [("HOST_NOT_GRANTABLE", "ceiling")],
     "X3-unqualified-cell": [("SANDBOX_ABILITY_NOT_QUALIFIED", "locked_network")],
-    "X4-unknown-recipe": [("NAME_NOT_FOUND", None)],
+    "X4a-unknown-recipe-profile": [("NAME_NOT_FOUND", None)],
+    "X4b-unknown-recipe-named": [("NAME_NOT_FOUND", None)],
     "X5-archived-secret": [("SECRET_NOT_GRANTABLE", "archived")],
     "X6-host-outside-secret": [("SECRET_NOT_GRANTABLE", "host_outside_secret")],
     "X7-locked-with-grants": [("SANDBOX_INVALID", "locked_with_grants")],
@@ -846,7 +926,11 @@ def negatives(args, seed):
     ev = Evidence(args.runs / "negatives" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"), markers)
     api = Api(ev)
     j = Judge(ev, "negatives")
-    drafts = {k: v for k, v in cases.manifests(seed).items() if k.startswith("X")}
+    drafts = {
+        k: v
+        for k, v in cases.manifests(seed).items()
+        if k.startswith("X") and (not args.only or any(k.startswith(o) for o in args.only))
+    }
     for name, body in drafts.items():
         before = engine_snapshot()
         rows_before = db(SQL["sandbox_count"])[0]["n"]
@@ -893,6 +977,9 @@ def main():
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--seed-refs", type=Path, required=True)
     parser.add_argument("--arm")
+    parser.add_argument("--verify-run", help="run: judge this run instead of launching one")
+    parser.add_argument("--skip-secrets", action="store_true", help="provision without MCB-28")
+    parser.add_argument("--only", nargs="*", help="negatives: draft name prefixes to run")
     args = parser.parse_args()
     seed = json.loads(args.seed_refs.read_text(encoding="utf-8"))
     if args.action == "provision":

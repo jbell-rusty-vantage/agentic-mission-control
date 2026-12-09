@@ -1,3 +1,9 @@
+-- as_owner
+SET ROLE mc_owner;
+
+-- tenant
+SELECT set_config('mc.tenant_id', $1, false);
+
 -- run_configuration
 SELECT tenant_id, stage_configurations FROM mission_control.effective_run_configuration WHERE run_id=$1;
 

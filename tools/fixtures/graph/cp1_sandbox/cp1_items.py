@@ -137,7 +137,9 @@ def items(seed):
 
 
 def item_yaml(item):
-    return yaml.safe_dump(item, sort_keys=False, allow_unicode=True)
+    # JSON flow inside YAML, as 08's item files are written; the catalog's YAML reader refuses
+    # some of PyYAML's block quoting of the scripted shell commands.
+    return f"ref: {json.dumps(item['ref'])}\nbody: {json.dumps(item['body'], ensure_ascii=False)}\n"
 
 
 def proof_stage(profile, harness_ref, sandbox, instruction=None):
@@ -233,6 +235,15 @@ def manifests(seed):
     plain["inputs"] = [b for b in plain["inputs"] if b["name"] != "guide"]
     out["default-sandbox"] = workflow(f"{PREFIX}-default", plain)
     out.update(negatives(seed, out["docker-networked"]))
+    # X4, the unknown recipe, on the locked manifest (no grant to judge first): (a) the recipe's
+    # carrier, a harness profile, names nothing; (b) a recipe named in the stage that the
+    # installation does not hold (Builder B's named installation recipes).
+    x4a = json.loads(json.dumps(out["docker-locked"]))
+    x4a["workflow"]["stages"][0]["harness_profile"] = f"harness_profile:{PREFIX}-no-such-recipe@1"
+    out["X4a-unknown-recipe-profile"] = x4a
+    x4b = json.loads(json.dumps(out["docker-locked"]))
+    x4b["workflow"]["stages"][0]["environment"]["sandbox"]["recipe"] = f"{PREFIX}-no-such-recipe"
+    out["X4b-unknown-recipe-named"] = x4b
     return {name: yaml.safe_dump(doc, sort_keys=False).encode() for name, doc in out.items()}
 
 
@@ -261,9 +272,6 @@ def negatives(seed, base):
     stage(d)["harness_profile"] = f"harness_profile:{PREFIX}-langsmith@1"
     stage(d)["environment"]["sandbox"] = {"network": "locked", "size": "small"}
     out["X3-unqualified-cell"] = d
-    d = copy()
-    stage(d)["harness_profile"] = f"harness_profile:{PREFIX}-no-such-recipe@1"
-    out["X4-unknown-recipe"] = d
     d = copy()
     grants(d)["secrets"].append({"secret": f"secret:{PREFIX}_spare", "hosts": ["api.tavily.com"]})
     out["X5-archived-secret"] = d
