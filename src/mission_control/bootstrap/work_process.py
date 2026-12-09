@@ -192,7 +192,9 @@ async def serve(settings: ProcessSettings) -> int:
         PostgresSecretStore(pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
     )
     sandboxes = sandbox_provisioner(settings, pool, custody, secrets)
-    remote = McpServerClient(settings.production)
+    # The definitions check of `prepare_session` probes a server with the keys of the store
+    # (10, 7.5 rule 3); a session reads them through its own `FixedResolver`.
+    remote = McpServerClient(settings.production, secrets)
     adapter = DeepAgentsAdapter(
         custody,
         CheckpointStore(pool, custody),

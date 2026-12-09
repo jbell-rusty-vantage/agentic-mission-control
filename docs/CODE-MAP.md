@@ -635,7 +635,7 @@ The proxy every networked sandbox of Mission Control's own reaches out through: 
 
 - Specification: `10-sandbox-and-environment`
 - Layer: adapters
-- Paths: `src/mission_control/adapters/sandbox/exit/`, `src/mission_control/adapters/postgres/postgres_exit.py`, `src/mission_control/adapters/secret_store/`
+- Paths: `src/mission_control/adapters/sandbox/exit/`, `src/mission_control/adapters/postgres/postgres_exit.py`
 - Tests: `tests/tables/exit_rules/`
 - Verify: `./dev check`, `./dev up`
 

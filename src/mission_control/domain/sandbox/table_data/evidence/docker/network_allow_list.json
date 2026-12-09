@@ -1,0 +1,45 @@
+{
+  "case_set": "AC-3 through the API: cp1_proof.py run --arm docker-networked (D6)",
+  "cell": "network_allow_list",
+  "outcome": "passed",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "exit": "mitmproxy 12.3.1",
+  "run": "1ae09c41-2e7d-5415-a96e-4eef7a2ff876",
+  "sandbox": "mc-4655f1246d704b7edd9f3c300484bdd2",
+  "receipts": "MCB-116-roundup/cp1-runs/D/docker-networked/20261209T014604Z",
+  "input_hash": "sha256:251cef0a58d98e17d03b97124b27fafc4646021ef5896b359e13752e063dafc8",
+  "ran_at": "2026-12-09T01:46:56+00:00",
+  "observations": {
+    "granted_host_reached": "api.tavily.com",
+    "refused": {
+      "host": "example.com",
+      "outcome": "host_not_granted"
+    },
+    "exit_events": [
+      {
+        "host": "api.tavily.com",
+        "outcome": "keyed",
+        "secrets": [
+          "tavily_api_key"
+        ],
+        "fixture": false,
+        "at": "2026-12-09 01:46:54.181417+00:00"
+      },
+      {
+        "host": "example.com",
+        "outcome": "host_not_granted",
+        "secrets": [],
+        "fixture": false,
+        "at": "2026-12-09 01:46:56.226129+00:00"
+      }
+    ],
+    "verdict_rows": {
+      "N7-ungranted": "pass",
+      "N8-exit-events": "pass",
+      "N9-env": "pass",
+      "N-row-released": "pass",
+      "N-engine-clean": "pass"
+    }
+  }
+}

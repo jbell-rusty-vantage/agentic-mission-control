@@ -1,0 +1,30 @@
+{
+  "case_set": "AC-3 through the API: cp1_proof.py run --arm docker-networked (D6)",
+  "cell": "keys_outside",
+  "outcome": "passed",
+  "sandbox_provider": "docker",
+  "engine": "29.9.3",
+  "exit": "mitmproxy 12.3.1",
+  "run": "1ae09c41-2e7d-5415-a96e-4eef7a2ff876",
+  "sandbox": "mc-4655f1246d704b7edd9f3c300484bdd2",
+  "receipts": "MCB-116-roundup/cp1-runs/D/docker-networked/20261209T014604Z",
+  "input_hash": "sha256:251cef0a58d98e17d03b97124b27fafc4646021ef5896b359e13752e063dafc8",
+  "ran_at": "2026-12-09T01:46:56+00:00",
+  "observations": {
+    "keyed_request": {
+      "host": "api.tavily.com",
+      "status": "200",
+      "secrets": [
+        "tavily_api_key"
+      ]
+    },
+    "sandbox_environment": "MC_GRANTED_SECRETS=tavily_api_key (a name only)",
+    "value_in_sandbox_record_or_reply": false,
+    "verdict_rows": {
+      "N9-env": "pass",
+      "marker-nowhere": "pass",
+      "N8-exit-events": "pass"
+    },
+    "note": "N6's 200 is the keyed probe's output; the driver's byte oracle also expects the bare body, and the shell entry adds the execute tool's '[Command succeeded with exit code 0]' line"
+  }
+}

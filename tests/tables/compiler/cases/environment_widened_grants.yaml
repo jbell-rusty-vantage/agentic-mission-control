@@ -8,14 +8,6 @@ expect:
     reason: grants
     where: /workflow/stages/summarize/environment/sandbox/grants
     edit: null
-  - code: SANDBOX_ABILITY_NOT_QUALIFIED
-    reason: network_allow_list
-    where: /workflow/stages/scan/environment/sandbox
-    edit: null
-  - code: SANDBOX_ABILITY_NOT_QUALIFIED
-    reason: network_allow_list
-    where: /workflow/stages/summarize/environment/sandbox
-    edit: null
   open_items: []
   warnings: []
 mode: draft
