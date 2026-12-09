@@ -25,6 +25,7 @@ from mission_control.application.ports.catalog_port import (
 )
 from mission_control.domain.agents.remote_definitions import definitions_hash as hash_definitions
 from mission_control.domain.catalog.catalog_items import ItemFile, ToolDefinition
+from mission_control.domain.catalog.component_discovery import SEARCH_VERSION
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.launch.launch_ids import audit_row_id_for
@@ -73,25 +74,34 @@ class PostgresCatalog:
             return self._scopes[tenant]
 
     async def navigate(
-        self, tenant: TenantId, principal: PrincipalId, request: Mapping[str, object]
+        self,
+        tenant: TenantId,
+        principal: PrincipalId,
+        mode: Literal["orient", "find", "describe"],
+        request: Mapping[str, object],
     ) -> Mapping[str, object]:
+        read = {
+            "orient": functions.catalog_orient,
+            "find": functions.catalog_find,
+            "describe": functions.catalog_describe,
+        }[mode]
         with _catalog_guards():
-            result = await functions.navigate_catalog(
+            result = await read(
                 self.pool, await self._scope(tenant), tenant, principal, to_json(request)
             )
         return TypeAdapter(dict[str, object]).validate_python(result)
 
-    async def index_projection(
+    async def index_search(
         self,
         tenant: TenantId,
         principal: PrincipalId,
         ref: Ref,
         digest: Hash,
         definitions_hash: str | None,
-        entries: Sequence[Mapping[str, object]],
+        docs: Sequence[Mapping[str, object]],
     ) -> bool:
         with _catalog_guards():
-            result = await functions.index_catalog_projection(
+            result = await functions.index_catalog_search(
                 self.pool,
                 await self._scope(tenant),
                 tenant,
@@ -99,7 +109,7 @@ class PostgresCatalog:
                 ref,
                 digest,
                 definitions_hash,
-                {"version": 2, "entries": to_json(entries)},
+                {"version": SEARCH_VERSION, "docs": to_json(docs)},
             )
         return bool(result)
 

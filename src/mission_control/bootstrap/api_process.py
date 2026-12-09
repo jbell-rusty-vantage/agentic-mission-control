@@ -210,13 +210,14 @@ class ApiProcess:
         self.secrets = SecretsModule(
             PostgresSecretStore(self.pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
         )
+        table = configured_table(PROCESS, settings, compiler.registries)
         catalog = Catalog(
             PostgresCatalog(self.pool),
             McpServerClient(settings.production, self.secrets, installation.application),
             settings.production,
             owner,
+            table,
         )
-        table = configured_table(PROCESS, settings, compiler.registries)
         development_seed = (
             settings.path("MC_SEED_DIR") if "MC_SEED_DIR" in settings.values else None
         )

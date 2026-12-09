@@ -321,6 +321,8 @@ class PublishWorkflowRequest:
     ref: str
     run_id: RunId
     configuration_hash: Hash
+    description: str | None = None
+    examples: tuple[Mapping[str, JsonValue], ...] = ()
 
 
 @dataclass(frozen=True)

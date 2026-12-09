@@ -38,7 +38,7 @@
     {
       "name": "find",
       "summary": "Search visible components by ref, title, provider or purpose.",
-      "command_line": "missionctl find --query <query>"
+      "command_line": "missionctl find"
     },
     {
       "name": "fit",

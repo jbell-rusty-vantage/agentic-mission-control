@@ -779,18 +779,40 @@ logins = []
 reads = ["principal"]
 writes = {principal = ["update"]}
 
-[table.catalog_projection]
+# 21-search-navigation-and-authoring, the search index (owner, 2026-12-09).
+[table.catalog_search_doc]
 scope = "tenant"
 reason = ""
 
-[function.index_catalog_projection]
+[function.index_catalog_search]
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]
 reads = []
 writes = {}
 
-[function.navigate_catalog]
+[function.catalog_search_missing]    # internal/: reached inside the three reads below
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
+writes = {}
+
+[function.catalog_orient]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.catalog_find]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
+[function.catalog_describe]
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]

@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:ae2c19f9995eceb9e1c6fe2dbd0f41df33dc2f53d1ccc2b4d460d1c802175894`
+Release `dev` · Registry `sha256:91342bbecc2abc2c9ec012bd775c92e980d4556bfe5943d1727de7b6163e2cbb`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
@@ -8,7 +8,7 @@ These are agent-visible reads and authoring actions at publication. Use the curr
 |---|---|---|
 | [`check`](check.json) | Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock. | `manifest` |
 | [`describe`](describe.json) | Inspect a component and its immutable pin at a visible catalog stamp. | `ref`, `stamp` |
-| [`find`](find.json) | Search visible components by ref, title, provider or purpose. | `query` |
+| [`find`](find.json) | Search visible components by ref, title, provider or purpose. | None |
 | [`fit`](fit.json) | Judge one stage of a draft against every provider, with the refusals compile would give on each. | `manifest`, `stage` |
 | [`list_items`](list_items.json) | List catalog items by kind and state, one line for each version, in pages. | None |
 | [`orient`](orient.json) | Identify the caller and count visible, runnable components. | None |

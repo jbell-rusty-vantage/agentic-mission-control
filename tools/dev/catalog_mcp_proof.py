@@ -30,9 +30,6 @@ from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.bootstrap import api_process as api
 from mission_control.bootstrap import install
-from mission_control.domain.catalog.catalog_items import ITEM_KINDS
-from mission_control.domain.catalog.component_discovery import components
-from mission_control.domain.catalog.component_discovery import ranked as offline_ranked
 from mission_control_db_contract.disposable import disposable_database, replace_database
 from mission_control_db_contract.install import install_from
 
@@ -74,39 +71,36 @@ async def listening(app):
             await task
 
 
-async def compare_offline(catalog, tenant, principal, call):
-    rows = []
-    for kind in ITEM_KINDS:
-        rows.extend(await catalog.items_of_kind(tenant, principal, kind))
-    entries = components(rows)
+async def search_cases(call):
+    """Paging walks one ordering without repeats; filters and grouping narrow what is counted."""
     scenarios = (
-        ("", None, None),
-        ("ＳＤＫ release evidence", "schema", None),
-        ("release", None, None),
-        ("schema:visible@1", None, None),
-        ("provider:deep_agents@0.7.43", "feature", "PROVIDER deep_agents 0.7.43"),
-        ("  ", "tool", None),
-        ("ß🚀", None, None),
+        {"query": ""},
+        {"query": "ＳＤＫ release evidence", "kinds": ["schema"]},
+        {"query": "release"},
+        {"query": "schema:visible@1"},
+        {"query": "model call limit", "kinds": ["feature"]},
+        {"query": "  ", "families": ["tool"]},
+        {"query": "ß🚀"},
     )
-    for query, kind, provider in scenarios:
-        expected = offline_ranked(entries, query, kind, provider)
-        args = {"query": query, "limit": 3}
-        if kind is not None:
-            args["kind"] = kind
-        if provider is not None:
-            args["provider"] = provider
-        matches = []
+    for scenario in scenarios:
+        args = {**scenario, "limit": 3}
+        seen, total = [], None
         while True:
             page = await call("find", args)
-            assert page["total"] == len(expected)
-            matches.extend(
-                (r["ref"], r["basis"], r["hash"], r["definitions_hash"]) for r in page["results"]
-            )
+            total = page["total"] if total is None else total
+            assert page["total"] == total
+            seen.extend(r["ref"] for r in page["results"])
+            for row in page["results"]:
+                if "kinds" in scenario:
+                    assert row["kind"] in scenario["kinds"], row
+                if "families" in scenario:
+                    assert row["family"] in scenario["families"], row
             if page["next"] is None:
                 break
-            assert page["next"] != args.get("after")
             args.update(stamp=page["stamp"], after=page["next"])
-        assert matches == [(r.ref, b, r.hash, r.definitions_hash) for r, b in expected]
+        assert len(seen) == len(set(seen)) == total, (scenario, seen, total)
+    exact = await call("find", {"query": "schema:visible@1"})
+    assert exact["results"][0]["basis"] == "exact ref", exact
     return len(scenarios)
 
 
@@ -173,10 +167,12 @@ async def walk(connection, objects):
             other_tenant, coordinator, ["schema:visible@1"]
         )
         assert foreign.resolved["schema:visible@1"] is None and not foreign.items
-        catalog = api.Catalog(api.PostgresCatalog(pool), McpServerClient(False), False, owner)
+        table = read_provider_table(ROOT / "src/mission_control/domain/search/table_data")
+        catalog = api.Catalog(
+            api.PostgresCatalog(pool), McpServerClient(False), False, owner, table
+        )
         await catalog.load_shipped(tenant, [FIXTURE / "seed_f0"])
         compiler = api.Compiler(api.release_registries(), api.CelExpressionEvaluator())
-        table = read_provider_table(ROOT / "src/mission_control/domain/search/table_data")
         world = api.WorldReader(compiler, catalog, api.ProviderTableReader(table))
         world.register_lookup("hooks_per_provider", api.HookRoutes(table))
         rows = PostgresBlobCustody(pool)
@@ -320,36 +316,38 @@ async def walk(connection, objects):
                 "body": {"transport": "http", "url": remote + "/mcp", "tools": ["lookup"]},
             }
             await call("put_item", {"document": json.dumps(document)}, "owner")
-            features = await call("find", {"query": "tool_call_limit", "kind": "feature"})
+            features = await call("find", {"query": "tool_call_limit", "kinds": ["feature"]})
             limits = [
-                x for x in features["results"] if x["ref"].endswith("#feature/tool_call_limit")
+                x
+                for x in features["results"]
+                if x["ref"].startswith("harness_profile:")
+                and x["ref"].endswith("#feature/tool_call_limit")
             ]
-            assert len(limits) == 1
+            assert len(limits) == 1, features
             grouped = await call("describe", {"ref": limits[0]["ref"], "stamp": features["stamp"]})
             assert [x["params"]["tool_name"] for x in json.loads(grouped["body"])] == [
                 "lookup",
                 "second",
             ]
             unlisted = "mcp_server:reader@1#tool/unlisted"
-            excluded = await call("find", {"query": "unlisted", "kind": "tool"})
-            assert excluded["total"] == 0
-            refused = await call(
-                "describe", {"ref": unlisted, "stamp": excluded["stamp"]}, refused=True
-            )
-            assert refused[0]["code"] == "ITEM_NOT_FOUND"
+            # Every served tool is found; one off the pin's allowlist says so (owner, 2026-12-09).
+            excluded = await call("find", {"query": "unlisted", "kinds": ["tool"]})
+            assert [r["ref"] for r in excluded["results"]] == [unlisted], excluded
+            opened = await call("describe", {"ref": unlisted, "stamp": excluded["stamp"]})
+            assert opened["component"]["facets"]["enabled"] is False, opened
             inspected = {}
             for query, kind in (
                 ("release evidence", "tool"),
                 ("model call limit", "feature"),
                 ("reconcile conflicting claims", "skill"),
             ):
-                matches = await call("find", {"query": query, "kind": kind})
+                matches = await call("find", {"query": query, "kinds": [kind]})
                 selected = matches["results"][0]["ref"]
                 detail = await call("describe", {"ref": selected, "stamp": matches["stamp"]})
                 inspected[kind] = detail["component"]
                 if kind == "tool":
                     assert detail["component"]["definitions_hash"]
-                    assert "collection" in json.loads(detail["body"])["input_schema"]["properties"]
+                    assert "collection:" in detail["body"], detail
 
             manifest = (FIXTURE / "manifests/f0.yaml").read_text()
             fit_args = {"manifest": manifest, "stage": "/workflow/stages/scan"}
@@ -360,7 +358,7 @@ async def walk(connection, objects):
             ranked = await call("find", {"query": "SDK release evidence"})
             assert ranked["results"][0]["ref"] == "schema:visible@1", ranked
             await publish("private", "publisher")
-            parity_cases = await compare_offline(catalog, tenant, coordinator, call)
+            parity_cases = await search_cases(call)
             assert before == await call("orient")
             assert fit_before_private == await call("fit", fit_args)
             assert hidden_fit == await call("fit", {**fit_args, "manifest": manifest_hidden})
@@ -409,7 +407,7 @@ async def walk(connection, objects):
                 json.dumps(
                     {
                         "listed": listed,
-                        "offline_parity_cases": parity_cases,
+                        "search_cases": parity_cases,
                         "stamp": before["stamp"],
                         "visible": ranked["total"],
                         "selection": opened["component"],

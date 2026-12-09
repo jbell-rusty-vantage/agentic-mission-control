@@ -92,16 +92,20 @@ class CatalogRefused(Exception):
 
 class CatalogPort(Protocol):
     async def navigate(
-        self, tenant: TenantId, principal: PrincipalId, request: Mapping[str, object]
+        self,
+        tenant: TenantId,
+        principal: PrincipalId,
+        mode: Literal["orient", "find", "describe"],
+        request: Mapping[str, object],
     ) -> Mapping[str, object]: ...
-    async def index_projection(
+    async def index_search(
         self,
         tenant: TenantId,
         principal: PrincipalId,
         ref: Ref,
         digest: Hash,
         definitions_hash: str | None,
-        entries: Sequence[Mapping[str, object]],
+        docs: Sequence[Mapping[str, object]],
     ) -> bool: ...
 
     async def granted(

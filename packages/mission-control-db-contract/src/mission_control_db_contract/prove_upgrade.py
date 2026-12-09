@@ -47,10 +47,13 @@ def prove_upgrade(root: Path) -> None:
                 raise ContractError(f"upgrade from {version} did not settle")
             if db.execute("SELECT id FROM mission_control.run").fetchall() != [(run,)]:
                 raise ContractError(f"upgrade from {version} lost run history")
-            if db.execute("SELECT count(*) FROM mission_control.catalog_projection").fetchone() != (
-                0,
-            ):
-                raise ContractError(f"upgrade from {version} retained obsolete discovery rows")
+            # 2.0.0 (FV-D265): the projection and navigate_catalog are gone; the index is new.
+            if db.execute(
+                "SELECT to_regclass('mission_control.catalog_projection'),"
+                " to_regprocedure('mission_control.navigate_catalog(uuid,uuid,jsonb)'),"
+                " to_regclass('mission_control.catalog_search_doc') IS NOT NULL"
+            ).fetchone() != (None, None, True):
+                raise ContractError(f"upgrade from {version} retained obsolete discovery objects")
             if version == "1.1.4" and db.execute(
                 "SELECT ref FROM mission_control.catalog_item"
             ).fetchall() != [("schema:old@1",)]:

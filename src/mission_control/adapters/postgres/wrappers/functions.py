@@ -252,6 +252,32 @@ async def cancel_covered_call(
     return await call_function(pool, scope, "cancel_covered_call", (p_run_id, p_address, p_attempt))
 
 
+async def catalog_describe(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_principal_id: UUID | None,
+    p_request: JsonValue | None,
+) -> Any:
+    """functions/catalog_describe.sql."""
+    return await call_function(
+        pool, scope, "catalog_describe", (p_tenant_id, p_principal_id, p_request)
+    )
+
+
+async def catalog_find(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_principal_id: UUID | None,
+    p_request: JsonValue | None,
+) -> Any:
+    """functions/catalog_find.sql."""
+    return await call_function(
+        pool, scope, "catalog_find", (p_tenant_id, p_principal_id, p_request)
+    )
+
+
 async def catalog_item_granted(
     pool: LoginPool,
     scope: Scope,
@@ -263,6 +289,19 @@ async def catalog_item_granted(
     """functions/catalog_item_granted.sql."""
     return await call_function(
         pool, scope, "catalog_item_granted", (p_tenant_id, p_principal_id, p_kind, p_item)
+    )
+
+
+async def catalog_orient(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_principal_id: UUID | None,
+    p_request: JsonValue | None,
+) -> Any:
+    """functions/catalog_orient.sql."""
+    return await call_function(
+        pool, scope, "catalog_orient", (p_tenant_id, p_principal_id, p_request)
     )
 
 
@@ -724,7 +763,7 @@ async def fork_group_start(
     )
 
 
-async def index_catalog_projection(
+async def index_catalog_search(
     pool: LoginPool,
     scope: Scope,
     p_tenant_id: UUID | None,
@@ -732,14 +771,14 @@ async def index_catalog_projection(
     p_ref: str | None,
     p_hash: str | None,
     p_definitions_hash: str | None,
-    p_entries: JsonValue | None,
+    p_docs: JsonValue | None,
 ) -> Any:
-    """functions/index_catalog_projection.sql."""
+    """functions/index_catalog_search.sql."""
     return await call_function(
         pool,
         scope,
-        "index_catalog_projection",
-        (p_tenant_id, p_principal_id, p_ref, p_hash, p_definitions_hash, p_entries),
+        "index_catalog_search",
+        (p_tenant_id, p_principal_id, p_ref, p_hash, p_definitions_hash, p_docs),
     )
 
 
@@ -804,19 +843,6 @@ async def mark_command_applied(
         scope,
         "mark_command_applied",
         (p_run_id, p_address, p_attempt, p_generation, p_received, p_claimant, p_boundary),
-    )
-
-
-async def navigate_catalog(
-    pool: LoginPool,
-    scope: Scope,
-    p_tenant_id: UUID | None,
-    p_principal_id: UUID | None,
-    p_request: JsonValue | None,
-) -> Any:
-    """functions/navigate_catalog.sql."""
-    return await call_function(
-        pool, scope, "navigate_catalog", (p_tenant_id, p_principal_id, p_request)
     )
 
 

@@ -1,6 +1,6 @@
 {
-  "version": "1.6.55",
-  "cut_at": "2026-12-08T23:22:05Z",
+  "version": "2.0.0",
+  "cut_at": "2026-12-09T20:46:20Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -40,53 +40,13 @@
     },
     {
       "key": "21-search-navigation-and-authoring",
-      "sha256": "2cbae552cfcfb9dd164796247c799b590921cbc6e5f74c900dddf41911010180"
-    },
-    {
-      "key": "13-transfer-and-outputs",
-      "sha256": "eb4caec3cd30cd757186d437c4b98a42e610ad8b47d70af41039edd8653d6aee"
-    },
-    {
-      "key": "12-kinds-of-stage",
-      "sha256": "c84208b614716160cc3629aeb09d7ed9d4fff3c93aca71b33e3b52b6adf26e29"
-    },
-    {
-      "key": "14-human-review-and-holds",
-      "sha256": "115fc5af4bd7b6e18be2ab083a102348d43b373174c156e46945c2b8b5410228"
-    },
-    {
-      "key": "15-commands-points-and-fork",
-      "sha256": "89082bd4584bd4fcf2daa2b67da2cde61c10d4cad13d55fc2a89cacd8a8a1deb"
-    },
-    {
-      "key": "18-streaming",
-      "sha256": "6b0dc85297403e0aa10138b32bc42a98ae421bd13888a94b4bbb006f94b5c1c3"
-    },
-    {
-      "key": "19-reading-the-record",
-      "sha256": "fdf7db60f111738b3f181406c6c7d45f8c0ababfe89ddfc423831eaf76ad0d1c"
-    },
-    {
-      "key": "09-subagents",
-      "sha256": "6b99e020474e2edb62b96f2e84d272bb538569e9874113798ad4fa003763862d"
-    },
-    {
-      "key": "11-context-provision",
-      "sha256": "a25b1473e58d2be5a423e238df36fa3336d476dc9b399967d903698bfe35902b"
-    },
-    {
-      "key": "22-people-and-grants",
-      "sha256": "5582a877e8ad2c9ce7be088a3b1bf8bedf02fb677ab6fcd70a4e9c54dcc9ab85"
-    },
-    {
-      "key": "10-sandbox-and-environment",
-      "sha256": "1e64968bd5e06ad07b2a88a7802450a5dac315c2f65ffa928abae92c9600576f"
+      "sha256": "bc43c61ee361c574bffb476941a4bc6fb8c6b70471ba3e47c826816cdbdd1b65"
     }
   ],
   "sources": [
     {
       "path": "declarations.toml",
-      "sha256": "822b987ae29b5208b1d07b69480ca8110292e5f77e037ac3160f630f327af51a"
+      "sha256": "1f111ea0e891820d76d915852babc370e28b9fc734e0d93fa42c18f408dbbb34"
     },
     {
       "path": "functions/accept_command.sql",
@@ -133,8 +93,20 @@
       "sha256": "6d042ff4c4183ffb3c7449b9dbb3beac4f42e8a59a2f3d80819ab2587e679efa"
     },
     {
+      "path": "functions/catalog_describe.sql",
+      "sha256": "83da29a3eb031ddeeaa2fc3a9025952f0ff02ce6113296de2e52b72e2a100257"
+    },
+    {
+      "path": "functions/catalog_find.sql",
+      "sha256": "5d9f992a55a5af3f507a297254cf5f2fa85ef22572b28cc2fd85b1879d0363b1"
+    },
+    {
       "path": "functions/catalog_item_granted.sql",
       "sha256": "4bbb0b535312e32e55a8c0866d7bd88422ee21439d88507d1d3f4987ec00ee1e"
+    },
+    {
+      "path": "functions/catalog_orient.sql",
+      "sha256": "45fbe592aead58bcc3206a493d9f68cf189f3a01f0eec604b23cf4912b076756"
     },
     {
       "path": "functions/change_workflow_right.sql",
@@ -198,7 +170,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "3f5b36a9cca3155a1b3d750d25b6d55f6e8e27679837d77e4d21a3061a99fcb9"
+      "sha256": "f05823dcc90c3a631903421b4de0365ac7fc83de70b4fe21c4056ccf18ba4ad0"
     },
     {
       "path": "functions/copy_provider_point.sql",
@@ -257,8 +229,8 @@
       "sha256": "48d8d327577427749eb22f25c720d1c16e272bd2b2453aa4f46d3cb5d4052e0f"
     },
     {
-      "path": "functions/index_catalog_projection.sql",
-      "sha256": "40946acf28b7ccc3636ebbd25c13c92addc376122159d71ec8ea3c113dab5d4c"
+      "path": "functions/index_catalog_search.sql",
+      "sha256": "848b244d8def2e93ea69368aa269b858175331378464c8b58e6634baa21e9ab2"
     },
     {
       "path": "functions/inspect_output_edit.sql",
@@ -279,10 +251,6 @@
     {
       "path": "functions/mark_command_applied.sql",
       "sha256": "3b29d1fb61f06978964fcde414bdb02bee28c34a4c156151acfa73ca1575fc7a"
-    },
-    {
-      "path": "functions/navigate_catalog.sql",
-      "sha256": "b2e86823bf591629a9c4fa758b9ccb68fa1cd613ea09e55eb49ec39060896526"
     },
     {
       "path": "functions/park_budget_unit.sql",
@@ -559,6 +527,10 @@
     {
       "path": "internal/bump_catalog_generation.sql",
       "sha256": "1ff59b836e7689482000723eb35d13d85e7fb3c24b53854dc0dfe98175da0314"
+    },
+    {
+      "path": "internal/catalog_search_missing.sql",
+      "sha256": "e59604a6b77caa2b7fa9a46bf2ee26d3d4f679ae5fea8a952cb7433add9c4f51"
     },
     {
       "path": "internal/catalog_version_key.sql",
@@ -849,8 +821,8 @@
       "sha256": "24f11450d7dada216bc8fde6d6cb3f5f6ccd110e881eeeb5c4ddeebedd3c02be"
     },
     {
-      "path": "tables/catalog_projection.sql",
-      "sha256": "6ce37adf9c5410cd6defac393295d9e72bf28a1d439572feb619dae00a7bbb37"
+      "path": "tables/catalog_search_doc.sql",
+      "sha256": "0eb4d20f2f1d8100d8cf48281d588f0b38e8f9d5b6a87cd720f3e6d3ece1f577"
     },
     {
       "path": "tables/check_result.sql",
@@ -1136,7 +1108,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "dd97b282d3f46ed5650d11e5a2af09add998b3c0cc18d477f2002843c5f163f5"
+      "sha256": "19fd1a4cd647d847e94d307f20986c6d8cee6233d42e2a47d141e81bc268c9c9"
     },
     {
       "path": "generated/wrappers/__init__.py",
@@ -1144,7 +1116,7 @@
     },
     {
       "path": "generated/wrappers/functions.py",
-      "sha256": "f0261341b9f81e6491fbad988b8ee14fbe387a68b749d36e1bcf8ad0b30ac609"
+      "sha256": "c0411ca0b91ce35a0da54505d6859dee845f111c08cf054e9f70637064b34f33"
     },
     {
       "path": "generated/wrappers/reads.py",

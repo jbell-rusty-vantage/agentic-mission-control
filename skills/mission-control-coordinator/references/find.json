@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:dbfcb49e7e77016340994efd89a7fc11ee755d418103ad344d9280f2c51d29a3",
+  "contract_hash": "sha256:e731118daa458127f3eabd754794244857f3a91b5423ea9d3756d2a49ad3dbca",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -19,7 +19,7 @@
             }
           ]
         },
-        "kind": {
+        "collection": {
           "anyOf": [
             {
               "type": "string"
@@ -29,8 +29,63 @@
             }
           ]
         },
+        "families": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "component",
+                  "tool",
+                  "capability",
+                  "workflow",
+                  "example"
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "item"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kinds": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "limit": {
           "type": "integer"
+        },
+        "mcp_server": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "provider": {
           "anyOf": [
@@ -57,20 +112,70 @@
               "type": "null"
             }
           ]
+        },
+        "uses": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
-      "required": [
-        "query"
-      ],
+      "required": [],
       "type": "object"
     },
     "name": "find"
   },
-  "missionctl": "missionctl find --query <query>",
+  "missionctl": "missionctl find",
   "mode": "read",
   "reply_schema": {
     "additionalProperties": false,
     "properties": {
+      "collapsed": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "collection": {
+              "type": "string"
+            },
+            "more": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "collection",
+            "more"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "counts": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "family": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "family",
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "next": {
         "anyOf": [
           {
@@ -88,6 +193,16 @@
             "basis": {
               "type": "string"
             },
+            "collection": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "definitions_hash": {
               "anyOf": [
                 {
@@ -98,11 +213,33 @@
                 }
               ]
             },
+            "family": {
+              "type": "string"
+            },
             "hash": {
+              "type": "string"
+            },
+            "hits": {
+              "type": "integer"
+            },
+            "item": {
+              "type": "string"
+            },
+            "kind": {
               "type": "string"
             },
             "line": {
               "type": "string"
+            },
+            "parent": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "ref": {
               "type": "string"
@@ -110,10 +247,16 @@
           },
           "required": [
             "ref",
+            "family",
+            "kind",
             "line",
             "basis",
             "hash",
-            "definitions_hash"
+            "definitions_hash",
+            "item",
+            "parent",
+            "hits",
+            "collection"
           ],
           "type": "object"
         },
@@ -130,6 +273,8 @@
       "stamp",
       "results",
       "total",
+      "counts",
+      "collapsed",
       "next"
     ],
     "type": "object"

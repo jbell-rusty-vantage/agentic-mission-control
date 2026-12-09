@@ -1,6 +1,8 @@
 """Publish the immutable callable interface of an approved launch (chapter 12 §6)."""
 
 import json
+import re
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from mission_control.application.catalog.catalog_operations import _refusal
@@ -87,9 +89,69 @@ async def publish(
         "calls": sorted(
             {s["kind_fields"]["workflow"] for s in graph["stages"].values() if s["kind"] == "call"}
         ),
+        # For search (21, owner 2026-12-09): what each stage is, and the publisher's examples.
+        "title": ref.item,
+        "stages": [_stage_summary(key, stage) for key, stage in sorted(graph["stages"].items())],
     }
+    if req.description:
+        body["description"] = req.description[:2000]
+    if req.examples:
+        examples = _examples(req.examples)
+        if examples is None:
+            return request_invalid(
+                "publish_workflow",
+                "wrong_type",
+                field="examples",
+                expected="at most 20 examples, each a name, a description and inputs",
+            )
+        body["examples"] = examples
     try:
         row = await gate.catalog.publish_workflow(call, req.ref, body)
     except (ItemRefused, CatalogRefused) as exc:
         return _refusal(exc)
     return t.PublishedWorkflow(str(row.ref), row.hash, row.generation, row.created)
+
+
+def _stage_summary(key: str, stage: Mapping[str, Any]) -> dict[str, JsonValue]:
+    fields = stage.get("kind_fields") if isinstance(stage.get("kind_fields"), Mapping) else {}
+    instruction = fields.get("instruction") if isinstance(fields, Mapping) else None
+    first = (
+        next((line.strip() for line in instruction.splitlines() if line.strip()), "")
+        if isinstance(instruction, str)
+        else ""
+    )
+    listed = stage.get("outputs")
+    outputs: list[Any] = listed if isinstance(listed, list) else []
+    return {
+        "key": key,
+        "kind": str(stage.get("kind", "")),
+        "summary": first[:300],
+        "outputs": [str(o["name"]) for o in outputs if isinstance(o, Mapping) and "name" in o],
+    }
+
+
+def _examples(examples: Sequence[Mapping[str, JsonValue]]) -> list[JsonValue] | None:
+    """At most 20, each with a slug name, a description and an object of inputs."""
+    if len(examples) > 20:
+        return None
+    out: list[JsonValue] = []
+    for example in examples:
+        name, inputs = example.get("name"), example.get("inputs", {})
+        description = example.get("description", "")
+        if (
+            not isinstance(name, str)
+            or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name)
+            or not isinstance(description, str)
+            or len(description) > 2000
+            or not isinstance(inputs, Mapping)
+        ):
+            return None
+        row: dict[str, JsonValue] = {
+            "name": name,
+            "description": description,
+            "inputs": dict(inputs),
+        }
+        if isinstance(title := example.get("title"), str):
+            row["title"] = title[:300]
+        out.append(row)
+    return out

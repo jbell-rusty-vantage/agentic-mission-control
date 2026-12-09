@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:150128a5c7df7874133a827b10d179431ff2ece972f3c7c74e79da6b420f00c6",
+  "contract_hash": "sha256:ebbbf78e9767320b3943b243fcfc8eb330f692a380b6060c51b40a0dc657b3b1",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -9,6 +9,9 @@
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "children_offset": {
+          "type": "integer"
+        },
         "offset": {
           "type": "integer"
         },
@@ -38,6 +41,40 @@
       "body": {
         "type": "string"
       },
+      "children": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "family": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref",
+            "family",
+            "kind",
+            "title",
+            "summary"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "children_total": {
+        "type": "integer"
+      },
       "component": {
         "additionalProperties": false,
         "properties": {
@@ -51,6 +88,13 @@
               }
             ]
           },
+          "facets": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "family": {
+            "type": "string"
+          },
           "hash": {
             "type": "string"
           },
@@ -60,13 +104,20 @@
           "kind": {
             "type": "string"
           },
-          "provider": {
-            "type": "string"
-          },
-          "purpose": {
-            "type": "string"
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "ref": {
+            "type": "string"
+          },
+          "summary": {
             "type": "string"
           },
           "title": {
@@ -75,13 +126,15 @@
         },
         "required": [
           "ref",
-          "kind",
           "item",
-          "hash",
+          "parent",
+          "family",
+          "kind",
           "title",
-          "purpose",
-          "provider",
-          "definitions_hash"
+          "summary",
+          "hash",
+          "definitions_hash",
+          "facets"
         ],
         "type": "object"
       },
@@ -96,7 +149,9 @@
       "stamp",
       "component",
       "body",
-      "omitted"
+      "omitted",
+      "children",
+      "children_total"
     ],
     "type": "object"
   }

@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:b3cf2a1ed14720881ef371c8c70ef7a001bff8fe99232f80c7a2ebce02f8a5dd",
+  "contract_hash": "sha256:3eb114fa5f2d13dd0bd783cb57859ec05b0102c7009bd7d2d37ccc12a681ffab",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -26,6 +26,25 @@
       "caller": {
         "type": "string"
       },
+      "collections": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "counts": {
         "items": {
           "additionalProperties": false,
@@ -33,13 +52,36 @@
             "count": {
               "type": "integer"
             },
+            "drill": {
+              "type": "string"
+            },
+            "example": {
+              "type": "string"
+            },
+            "family": {
+              "type": "string"
+            },
+            "filters": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "kind": {
+              "type": "string"
+            },
+            "result": {
               "type": "string"
             }
           },
           "required": [
+            "family",
             "kind",
-            "count"
+            "count",
+            "result",
+            "filters",
+            "example",
+            "drill"
           ],
           "type": "object"
         },
@@ -48,8 +90,46 @@
       "provider_table": {
         "type": "string"
       },
+      "providers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "release": {
         "type": "string"
+      },
+      "servers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
       },
       "stamp": {
         "type": "string"
@@ -59,6 +139,9 @@
       "caller",
       "stamp",
       "counts",
+      "collections",
+      "providers",
+      "servers",
       "release",
       "provider_table"
     ],

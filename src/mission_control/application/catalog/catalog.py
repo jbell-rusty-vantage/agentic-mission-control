@@ -43,12 +43,13 @@ from mission_control.domain.catalog.catalog_items import (
     version_key,
     with_definitions,
 )
-from mission_control.domain.catalog.component_discovery import discoverable, projection
+from mission_control.domain.catalog.component_discovery import discoverable, search_docs
 from mission_control.domain.catalog.item_bodies import server_address, validate_body
 from mission_control.domain.engine.canonical_json import write_canonical
 from mission_control.domain.engine.compiler.compile_types import CatalogItem, CatalogSlice
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.search.provider_table import ProviderTable
 from mission_control.domain.surface.edge_types import CallContext, PrincipalId, TenantId
 
 SHIPPED_SEED_DIR = Path(__file__).resolve().parents[1] / "authoring" / "seed_items"
@@ -115,19 +116,30 @@ def _cursor(ref: str) -> ListCursor:
 
 class Catalog:
     def __init__(
-        self, port: CatalogPort, probe: RemoteServerProbe, production: bool, owner: PrincipalId
+        self,
+        port: CatalogPort,
+        probe: RemoteServerProbe,
+        production: bool,
+        owner: PrincipalId,
+        provider_table: ProviderTable | None = None,
     ) -> None:
         self.port = port
         self.probe = probe
         self.production = production
         self.owner = owner
+        self.provider_table = provider_table
 
     async def navigate(
-        self, tenant: TenantId, principal: PrincipalId, request: Mapping[str, object]
+        self,
+        tenant: TenantId,
+        principal: PrincipalId,
+        mode: Literal["orient", "find", "describe"],
+        request: Mapping[str, object],
     ) -> Mapping[str, object]:
+        """One search read; a visible item without index rows is indexed, then asked again."""
         missed = 0
         while True:
-            page = await self.port.navigate(tenant, principal, request)
+            page = await self.port.navigate(tenant, principal, mode, request)
             missing = page.get("missing")
             if not isinstance(missing, list):
                 return page
@@ -140,8 +152,13 @@ class Catalog:
                 pin = (row.tool_definitions or {}).get("hash")
                 if pin != stored.definitions_hash:
                     raise CatalogDefect("stored tool definitions differ from their pin", row.ref)
-                written = await self.port.index_projection(
-                    tenant, principal, row.ref, row.hash, stored.definitions_hash, projection(row)
+                written = await self.port.index_search(
+                    tenant,
+                    principal,
+                    row.ref,
+                    row.hash,
+                    stored.definitions_hash,
+                    search_docs(row, self.provider_table),
                 )
                 indexed = indexed or written
             # Revocation or a concurrent publisher can move a pin after it was read. Each

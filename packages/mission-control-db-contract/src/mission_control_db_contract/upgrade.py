@@ -13,7 +13,7 @@ from mission_control_db_contract.install import (
     read_held_version,
 )
 
-TARGET = "1.6.55"
+TARGET = "2.0.0"
 EARLIER = {
     "1.0.0",
     "1.1.0",
@@ -77,6 +77,7 @@ EARLIER = {
     "1.6.52",
     "1.6.53",
     "1.6.54",
+    "1.6.55",
 }
 
 
@@ -172,9 +173,6 @@ def upgrade(connection: psycopg.Connection) -> str:
                 ADD COLUMN catalog_items text[], ADD COLUMN operations text[],
                 ADD CHECK ((catalog_items IS NULL) = (operations IS NULL)),
                 ADD CHECK (operations IS NULL OR kind IN ('agent','person'))""")
-        if held == "1.1.4":
-            # Rebuild version-one derived entries lazily, leaving source pins and rows intact.
-            connection.execute("TRUNCATE mission_control.catalog_projection")
         if held == "1.0.0":
             connection.execute("""ALTER TABLE mission_control.audit_row
                 DROP CONSTRAINT audit_row_outcome_check,
@@ -191,6 +189,18 @@ def upgrade(connection: psycopg.Connection) -> str:
                 DROP CONSTRAINT addressed_command_kind_check,
                 ADD CHECK(kind IN('tell','add_context','interrupt','relay','pause','resume','stop',
                   'raise_budget'))""")
+        # 2.0.0 (FV-D265): the derived search index replaces the projection and
+        # navigate_catalog. Both were derived from catalog items, so nothing is lost; the new
+        # index fills itself the first time a read finds an item without rows.
+        connection.execute("SET LOCAL ROLE mc_owner")
+        connection.execute(
+            "DROP FUNCTION IF EXISTS mission_control.navigate_catalog(uuid, uuid, jsonb)"
+        )
+        connection.execute(
+            "DROP FUNCTION IF EXISTS mission_control.index_catalog_projection"
+            "(uuid, uuid, text, text, text, jsonb)"
+        )
+        connection.execute("DROP TABLE IF EXISTS mission_control.catalog_projection")
         old_find = held in {"1.0.0", "1.1.0", "1.1.1"}
         if old_find:
             connection.execute("SET LOCAL ROLE mc_installation")

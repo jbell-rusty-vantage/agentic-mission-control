@@ -853,27 +853,47 @@ CREATE POLICY installation_scope ON mission_control.catalog_item FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
-CREATE TABLE mission_control.catalog_projection (
+CREATE TABLE mission_control.catalog_search_doc (
   tenant_id uuid NOT NULL,
-  ref text NOT NULL,
-  hash text NOT NULL,
-  definitions_hash text,
-  entries jsonb NOT NULL CHECK (jsonb_typeof(entries) = 'array'),
-  PRIMARY KEY (tenant_id, ref),
-  FOREIGN KEY (tenant_id, ref) REFERENCES mission_control.catalog_item (tenant_id, ref),
-  CONSTRAINT catalog_projection_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+  doc_ref text NOT NULL CHECK (char_length(doc_ref) BETWEEN 1 AND 600),
+  item_ref text NOT NULL,
+  hash text NOT NULL CHECK (hash ~ '^sha256:[0-9a-f]{64}$'),
+  definitions_hash text CHECK (definitions_hash ~ '^sha256:[0-9a-f]{64}$'),
+  parent_ref text,
+  family text NOT NULL CHECK (family IN ('component', 'tool', 'capability', 'workflow', 'example')),
+  kind text NOT NULL CHECK (kind ~ '^[a-z][a-z0-9_]{0,63}$'),
+  title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 300),
+  summary text NOT NULL CHECK (char_length(summary) <= 2000),
+  body text NOT NULL CHECK (octet_length(body) <= 1048576),
+  keywords text NOT NULL CHECK (char_length(keywords) <= 4000),
+  facets jsonb NOT NULL CHECK (jsonb_typeof(facets) = 'object'),
+  terms tsvector GENERATED ALWAYS AS (
+    setweight(to_tsvector('english'::regconfig, title), 'A')
+    || setweight(to_tsvector('english'::regconfig, summary), 'B')
+    || setweight(to_tsvector('english'::regconfig, left(body, 200000)), 'C')
+    || setweight(to_tsvector('english'::regconfig, keywords), 'D')
+  ) STORED,
+  CHECK (doc_ref = item_ref OR starts_with(doc_ref, item_ref || '#')),
+  CHECK ((parent_ref IS NULL) = (doc_ref = item_ref)),
+  PRIMARY KEY (tenant_id, doc_ref),
+  FOREIGN KEY (tenant_id, item_ref) REFERENCES mission_control.catalog_item (tenant_id, ref),
+  CONSTRAINT catalog_search_doc_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
 );
+CREATE INDEX catalog_search_doc_terms_idx ON mission_control.catalog_search_doc USING gin (terms);
+CREATE INDEX catalog_search_doc_item_idx ON mission_control.catalog_search_doc (tenant_id, item_ref);
+CREATE INDEX catalog_search_doc_parent_idx ON mission_control.catalog_search_doc (tenant_id, parent_ref);
+CREATE INDEX catalog_search_doc_facets_idx ON mission_control.catalog_search_doc USING gin (facets jsonb_path_ops);
 -- role: mc_owner
-ALTER TABLE mission_control.catalog_projection ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mission_control.catalog_search_doc ENABLE ROW LEVEL SECURITY;
 -- role: mc_owner
-ALTER TABLE mission_control.catalog_projection FORCE ROW LEVEL SECURITY;
+ALTER TABLE mission_control.catalog_search_doc FORCE ROW LEVEL SECURITY;
 -- role: mc_owner
-CREATE POLICY tenant_isolation ON mission_control.catalog_projection FOR ALL
+CREATE POLICY tenant_isolation ON mission_control.catalog_search_doc FOR ALL
   TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
   USING (tenant_id = mission_control.current_tenant())
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
-CREATE POLICY installation_scope ON mission_control.catalog_projection FOR ALL
+CREATE POLICY installation_scope ON mission_control.catalog_search_doc FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -2676,6 +2696,22 @@ RETURNING generation;
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.bump_catalog_generation FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.catalog_search_missing(p_tenant_id uuid, p_principal_id uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+BEGIN
+  RETURN (SELECT jsonb_agg(m.ref ORDER BY m.ref COLLATE "C") FROM (
+    SELECT i.ref FROM mission_control.catalog_item i WHERE i.tenant_id = p_tenant_id
+      AND i.admitted AND i.runnable AND i.state = 'active'
+      AND mission_control.catalog_item_granted(p_tenant_id, p_principal_id, i.kind, i.item)
+      AND NOT EXISTS (SELECT FROM mission_control.catalog_search_doc d WHERE d.tenant_id = i.tenant_id
+        AND d.doc_ref = i.ref AND d.hash = i.hash AND d.definitions_hash IS NOT DISTINCT FROM i.definitions_hash)
+      ORDER BY i.ref COLLATE "C" LIMIT 8) m);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_search_missing FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.catalog_version_key(p_version text) RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -5085,6 +5121,154 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.cancel_covered_call FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.catalog_describe(p_tenant_id uuid, p_principal_id uuid, p_request jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_head text;
+  v_missing jsonb;
+  v_offset integer := coalesce((p_request->>'offset')::integer, 0);
+  v_children integer := coalesce((p_request->>'children_offset')::integer, 0);
+BEGIN
+  v_head := mission_control.read_catalog_items(p_tenant_id, p_principal_id, ARRAY[]::text[])->>'generation';
+  IF v_offset < 0 OR v_children < 0 OR p_request->>'ref' IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"after"}';
+  END IF;
+  v_missing := mission_control.catalog_search_missing(p_tenant_id, p_principal_id);
+  IF v_missing IS NOT NULL THEN
+    RETURN jsonb_build_object('missing', v_missing);
+  END IF;
+  RETURN jsonb_build_object('generation', v_head, 'reply', (WITH visible AS MATERIALIZED (
+    SELECT d.* FROM mission_control.catalog_item i
+    JOIN mission_control.catalog_search_doc d ON d.tenant_id = i.tenant_id AND d.item_ref = i.ref
+      AND d.hash = i.hash AND d.definitions_hash IS NOT DISTINCT FROM i.definitions_hash
+    WHERE i.tenant_id = p_tenant_id AND i.state = 'active' AND i.admitted AND i.runnable
+      AND mission_control.catalog_item_granted(p_tenant_id, p_principal_id, i.kind, i.item)
+      AND (d.doc_ref = p_request->>'ref' OR d.parent_ref = p_request->>'ref')
+  )
+  SELECT jsonb_build_object(
+    'doc', jsonb_build_object('ref', v.doc_ref, 'item', v.item_ref, 'parent', v.parent_ref,
+      'family', v.family, 'kind', v.kind, 'title', v.title, 'summary', v.summary, 'hash', v.hash,
+      'definitions_hash', v.definitions_hash, 'facets', v.facets - 'title_key'),
+    'body', substr(v.body, v_offset + 1, 2000),
+    'length', length(v.body),
+    'children_total', (SELECT count(*) FROM visible c WHERE c.parent_ref = v.doc_ref),
+    'children', coalesce((SELECT jsonb_agg(jsonb_build_object('ref', c.doc_ref, 'family', c.family,
+        'kind', c.kind, 'title', c.title, 'summary', left(c.summary, 160)) ORDER BY c.doc_ref COLLATE "C")
+      FROM (SELECT * FROM visible c WHERE c.parent_ref = v.doc_ref ORDER BY c.doc_ref COLLATE "C"
+        OFFSET v_children LIMIT 20) c), '[]'::jsonb))
+  FROM visible v WHERE v.doc_ref = p_request->>'ref'));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_describe FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.catalog_find(p_tenant_id uuid, p_principal_id uuid, p_request jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_head text;
+  v_missing jsonb;
+  v_reply jsonb;
+  v_limit integer := coalesce((p_request->>'limit')::integer, 10);
+  v_group text := coalesce(p_request->>'group', 'none');
+  v_collapse boolean := coalesce((p_request->>'collapse')::boolean, true);
+  v_browse boolean := coalesce((p_request->>'browse')::boolean, false);
+  v_and tsquery;
+  v_or tsquery;
+  v_q tsquery;
+  v_term text;
+BEGIN
+  v_head := mission_control.read_catalog_items(p_tenant_id, p_principal_id, ARRAY[]::text[])->>'generation';
+  IF v_limit NOT BETWEEN 1 AND 10 OR v_group NOT IN ('none', 'item')
+    OR jsonb_typeof(coalesce(p_request->'terms', '[]'::jsonb)) <> 'array'
+    OR jsonb_array_length(coalesce(p_request->'terms', '[]'::jsonb)) > 32 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"limit"}';
+  END IF;
+  v_missing := mission_control.catalog_search_missing(p_tenant_id, p_principal_id);
+  IF v_missing IS NOT NULL THEN
+    RETURN jsonb_build_object('missing', v_missing);
+  END IF;
+  -- Each word matches as a prefix of a stemmed lexeme; a word that is only punctuation or a stop
+  -- word adds nothing. `v_and` needs every word, `v_or` any.
+  FOR v_term IN SELECT regexp_replace(t, '[^[:alnum:]]', '', 'g')
+      FROM jsonb_array_elements_text(coalesce(p_request->'terms', '[]'::jsonb)) t LOOP
+    CONTINUE WHEN v_term = '';
+    v_q := to_tsquery('english'::regconfig, v_term || ':*');
+    CONTINUE WHEN numnode(v_q) = 0;
+    v_and := CASE WHEN v_and IS NULL THEN v_q ELSE v_and && v_q END;
+    v_or := CASE WHEN v_or IS NULL THEN v_q ELSE v_or || v_q END;
+  END LOOP;
+  WITH visible AS MATERIALIZED (
+    SELECT d.* FROM mission_control.catalog_item i
+    JOIN mission_control.catalog_search_doc d ON d.tenant_id = i.tenant_id AND d.item_ref = i.ref
+      AND d.hash = i.hash AND d.definitions_hash IS NOT DISTINCT FROM i.definitions_hash
+    WHERE i.tenant_id = p_tenant_id AND i.state = 'active' AND i.admitted AND i.runnable
+      AND mission_control.catalog_item_granted(p_tenant_id, p_principal_id, i.kind, i.item)
+  ), filtered AS (
+    SELECT v.* FROM visible v
+    WHERE (p_request->'families' IS NULL OR jsonb_typeof(p_request->'families') = 'null'
+        OR p_request->'families' ? v.family)
+      AND (p_request->'kinds' IS NULL OR jsonb_typeof(p_request->'kinds') = 'null'
+        OR p_request->'kinds' ? v.kind)
+      AND (p_request->>'collection' IS NULL OR v.facets->>'collection' = p_request->>'collection')
+      AND (p_request->>'provider' IS NULL OR v.facets->>'provider' = p_request->>'provider')
+      AND (p_request->>'server' IS NULL OR (v.kind = 'tool' AND v.parent_ref = p_request->>'server'))
+      AND (p_request->>'uses' IS NULL OR v.facets->'uses' ? (p_request->>'uses'))
+  ), scored AS (
+    SELECT f.*,
+      CASE WHEN lower(f.doc_ref) = p_request->>'fold' THEN 5
+        WHEN coalesce(p_request->>'normal', '') <> '' AND f.facets->>'title_key' = p_request->>'normal' THEN 4
+        WHEN v_and IS NOT NULL AND f.terms @@ v_and THEN 3
+        WHEN v_or IS NOT NULL AND f.terms @@ v_or THEN 2
+        WHEN v_browse THEN 1 ELSE 0 END AS score,
+      CASE WHEN v_or IS NULL THEN 0 ELSE ts_rank_cd(f.terms, v_or, 1) END AS rank
+    FROM filtered f
+  ), matched AS (
+    SELECT s.*, count(*) OVER (PARTITION BY s.item_ref) AS hits,
+      row_number() OVER (PARTITION BY s.item_ref ORDER BY s.score DESC, s.rank DESC, s.doc_ref COLLATE "C") AS in_item
+    FROM scored s WHERE s.score > 0
+  ), grouped AS (
+    SELECT m.*, row_number() OVER (PARTITION BY m.facets->>'collection'
+      ORDER BY m.score DESC, m.rank DESC, m.doc_ref COLLATE "C") AS in_collection
+    FROM matched m WHERE v_group = 'none' OR m.in_item = 1
+  ), shown AS (
+    SELECT g.* FROM grouped g
+    WHERE NOT v_collapse OR g.facets->>'collection' IS NULL OR g.in_collection <= 3
+  ), ordered AS (
+    SELECT sh.*, CASE sh.score WHEN 5 THEN 'exact ref' WHEN 4 THEN 'exact title'
+        WHEN 3 THEN 'all words' WHEN 2 THEN 'some words' ELSE 'browse' END AS basis,
+      row_number() OVER (ORDER BY sh.score DESC, sh.rank DESC, sh.doc_ref COLLATE "C") AS n
+    FROM shown sh
+  ), anchor AS (
+    SELECT CASE WHEN p_request->>'after' IS NULL THEN 0 ELSE
+      (SELECT o.n FROM ordered o WHERE encode(sha256(convert_to((p_request->>'prefix')
+        || to_json(o.doc_ref)::text || ']', 'UTF8')), 'hex') = p_request->>'after') END AS pos
+  ), page AS (
+    SELECT o.* FROM ordered o, anchor a WHERE o.n > a.pos ORDER BY o.n LIMIT v_limit
+  )
+  SELECT jsonb_build_object(
+    'total', (SELECT count(*) FROM ordered),
+    'start', (SELECT pos FROM anchor),
+    'rows', coalesce((SELECT jsonb_agg(jsonb_build_object('ref', p.doc_ref, 'item', p.item_ref,
+        'parent', p.parent_ref, 'family', p.family, 'kind', p.kind, 'title', p.title,
+        'summary', left(p.summary, 300), 'basis', p.basis, 'hash', p.hash,
+        'definitions_hash', p.definitions_hash, 'hits', CASE WHEN v_group = 'item' THEN p.hits ELSE 1 END,
+        'collection', p.facets->>'collection') ORDER BY p.n) FROM page p), '[]'::jsonb),
+    'counts', coalesce((SELECT jsonb_agg(jsonb_build_object('family', family, 'kind', kind, 'count', c)
+        ORDER BY family COLLATE "C", kind COLLATE "C")
+      FROM (SELECT family, kind, count(*) AS c FROM matched GROUP BY 1, 2) k), '[]'::jsonb),
+    'collapsed', coalesce((SELECT jsonb_agg(jsonb_build_object('collection', collection, 'more', c)
+        ORDER BY collection COLLATE "C")
+      FROM (SELECT facets->>'collection' AS collection, count(*) AS c FROM grouped
+        WHERE v_collapse AND facets->>'collection' IS NOT NULL AND in_collection > 3 GROUP BY 1) h), '[]'::jsonb))
+  INTO v_reply;
+  RETURN jsonb_build_object('generation', v_head, 'reply', v_reply);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_find FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.catalog_item_granted(p_tenant_id uuid, p_principal_id uuid, p_kind text, p_item text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -5097,6 +5281,43 @@ SELECT EXISTS (
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.catalog_item_granted FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.catalog_orient(p_tenant_id uuid, p_principal_id uuid, p_request jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_head text;
+  v_missing jsonb;
+BEGIN
+  v_head := mission_control.read_catalog_items(p_tenant_id, p_principal_id, ARRAY[]::text[])->>'generation';
+  v_missing := mission_control.catalog_search_missing(p_tenant_id, p_principal_id);
+  IF v_missing IS NOT NULL THEN
+    RETURN jsonb_build_object('missing', v_missing);
+  END IF;
+  RETURN (WITH visible AS MATERIALIZED (
+    SELECT d.family, d.kind, d.parent_ref, d.facets FROM mission_control.catalog_item i
+    JOIN mission_control.catalog_search_doc d ON d.tenant_id = i.tenant_id AND d.item_ref = i.ref
+      AND d.hash = i.hash AND d.definitions_hash IS NOT DISTINCT FROM i.definitions_hash
+    WHERE i.tenant_id = p_tenant_id AND i.state = 'active' AND i.admitted AND i.runnable
+      AND mission_control.catalog_item_granted(p_tenant_id, p_principal_id, i.kind, i.item)
+  )
+  SELECT jsonb_build_object('generation', v_head, 'reply', jsonb_build_object(
+    'kinds', coalesce((SELECT jsonb_agg(jsonb_build_object('family', family, 'kind', kind, 'count', n)
+      ORDER BY family COLLATE "C", kind COLLATE "C") FROM (SELECT family, kind, count(*) AS n FROM visible
+      GROUP BY 1, 2) k), '[]'::jsonb),
+    'collections', coalesce((SELECT jsonb_agg(jsonb_build_object('value', v, 'count', n) ORDER BY v COLLATE "C")
+      FROM (SELECT facets->>'collection' AS v, count(*) AS n FROM visible
+      WHERE facets->>'collection' IS NOT NULL GROUP BY 1 LIMIT 200) c), '[]'::jsonb),
+    'providers', coalesce((SELECT jsonb_agg(jsonb_build_object('value', v, 'count', n) ORDER BY v COLLATE "C")
+      FROM (SELECT facets->>'provider' AS v, count(*) AS n FROM visible
+      WHERE facets->>'provider' IS NOT NULL GROUP BY 1 LIMIT 200) p), '[]'::jsonb),
+    'servers', coalesce((SELECT jsonb_agg(jsonb_build_object('value', v, 'count', n) ORDER BY v COLLATE "C")
+      FROM (SELECT parent_ref AS v, count(*) AS n FROM visible WHERE kind = 'tool'
+      GROUP BY 1 LIMIT 200) s), '[]'::jsonb))));
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.catalog_orient FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.change_workflow_right(p_workflow_id uuid,p_actor uuid,p_person uuid,p_right text,p_enable boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -5582,7 +5803,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '1.6.55';
+  RETURN '2.0.0';
 END
 $$;
 -- role: mc_installation
@@ -6065,7 +6286,7 @@ END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.fork_group_start FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.index_catalog_projection(p_tenant_id uuid, p_principal_id uuid, p_ref text, p_hash text, p_definitions_hash text, p_entries jsonb) RETURNS boolean
+CREATE FUNCTION mission_control.index_catalog_search(p_tenant_id uuid, p_principal_id uuid, p_ref text, p_hash text, p_definitions_hash text, p_docs jsonb) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
@@ -6075,27 +6296,36 @@ BEGIN
   IF NOT EXISTS (SELECT FROM mission_control.catalog_item i WHERE i.tenant_id = p_tenant_id
     AND i.ref = p_ref AND i.hash = p_hash AND i.definitions_hash IS NOT DISTINCT FROM p_definitions_hash
     AND i.admitted AND i.runnable AND i.state = 'active'
-    AND mission_control.catalog_item_granted(p_tenant_id,p_principal_id,i.kind,i.item) FOR SHARE) THEN
+    AND mission_control.catalog_item_granted(p_tenant_id, p_principal_id, i.kind, i.item) FOR SHARE) THEN
     RETURN false;
   END IF;
-  IF p_entries->>'version' IS DISTINCT FROM '2' OR jsonb_typeof(p_entries->'entries') IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"projection_version"}';
+  IF p_docs->>'version' IS DISTINCT FROM '3' OR jsonb_typeof(p_docs->'docs') IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"search_version"}';
   END IF;
-  IF EXISTS (SELECT e->'component'->>'ref' FROM jsonb_array_elements(p_entries->'entries') AS e
-      GROUP BY 1 HAVING count(*) > 1) THEN
-    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"projection_duplicate"}';
+  IF EXISTS (SELECT e->>'doc_ref' FROM jsonb_array_elements(p_docs->'docs') e GROUP BY 1 HAVING count(*) > 1)
+    OR (SELECT count(*) FROM jsonb_array_elements(p_docs->'docs') e WHERE e->>'doc_ref' = p_ref) <> 1 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"search_duplicate"}';
   END IF;
-  INSERT INTO mission_control.catalog_projection (tenant_id,ref,hash,definitions_hash,entries)
-    VALUES (p_tenant_id,p_ref,p_hash,p_definitions_hash,p_entries->'entries')
-    ON CONFLICT (tenant_id,ref) DO UPDATE SET hash=EXCLUDED.hash,
-      definitions_hash=EXCLUDED.definitions_hash, entries=EXCLUDED.entries
-    WHERE (catalog_projection.hash,catalog_projection.definitions_hash)
-      IS DISTINCT FROM (EXCLUDED.hash,EXCLUDED.definitions_hash);
+  -- One indexer at a time for an item; a second finds the rows written and changes nothing.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_tenant_id::text || ' ' || p_ref, 0));
+  IF EXISTS (SELECT FROM mission_control.catalog_search_doc d WHERE d.tenant_id = p_tenant_id
+    AND d.doc_ref = p_ref AND d.hash = p_hash AND d.definitions_hash IS NOT DISTINCT FROM p_definitions_hash) THEN
+    RETURN true;
+  END IF;
+  DELETE FROM mission_control.catalog_search_doc WHERE tenant_id = p_tenant_id AND item_ref = p_ref;
+  INSERT INTO mission_control.catalog_search_doc (tenant_id, doc_ref, item_ref, hash, definitions_hash,
+      parent_ref, family, kind, title, summary, body, keywords, facets)
+    SELECT p_tenant_id, d.doc_ref, p_ref, p_hash, p_definitions_hash,
+      CASE WHEN d.doc_ref = p_ref THEN NULL ELSE coalesce(d.parent_ref, p_ref) END,
+      d.family, d.kind, d.title, coalesce(d.summary, ''), coalesce(d.body, ''),
+      coalesce(d.keywords, ''), coalesce(d.facets, '{}'::jsonb)
+    FROM jsonb_to_recordset(p_docs->'docs') AS d(doc_ref text, parent_ref text, family text, kind text,
+      title text, summary text, body text, keywords text, facets jsonb);
   RETURN true;
 END
 $$;
 -- role: mc_owner
-REVOKE EXECUTE ON FUNCTION mission_control.index_catalog_projection FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION mission_control.index_catalog_search FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.inspect_output_edit(p_request uuid,p_actor uuid,p_parent uuid,p_hash text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -6281,73 +6511,6 @@ END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.mark_command_applied FROM PUBLIC;
--- role: mc_owner
-CREATE FUNCTION mission_control.navigate_catalog(p_tenant_id uuid, p_principal_id uuid, p_request jsonb) RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
-AS $$
-DECLARE
-  v_head text;
-  v_missing jsonb;
-  v_reply jsonb;
-  v_offset integer := coalesce((p_request->>'offset')::integer,0);
-  v_limit integer := coalesce((p_request->>'limit')::integer,10);
-BEGIN
-  v_head := mission_control.read_catalog_items(p_tenant_id,p_principal_id,ARRAY[]::text[])->>'generation';
-  IF v_limit NOT BETWEEN 1 AND 10 OR v_offset < 0 OR p_request->>'mode' NOT IN ('orient','find','describe') THEN
-    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID', DETAIL = '{"reason":"limit"}';
-  END IF;
-  SELECT jsonb_agg(m.ref ORDER BY m.ref COLLATE "C") INTO v_missing FROM (
-    SELECT i.ref FROM mission_control.catalog_item i WHERE i.tenant_id=p_tenant_id
-      AND i.admitted AND i.runnable AND i.state='active'
-      AND mission_control.catalog_item_granted(p_tenant_id,p_principal_id,i.kind,i.item)
-      AND NOT EXISTS (SELECT FROM mission_control.catalog_projection x WHERE x.tenant_id=i.tenant_id
-        AND x.ref=i.ref AND x.hash=i.hash AND x.definitions_hash IS NOT DISTINCT FROM i.definitions_hash)
-      ORDER BY i.ref COLLATE "C" LIMIT 8) m;
-  IF v_missing IS NOT NULL THEN
-    RETURN jsonb_build_object('missing',v_missing);
-  END IF;
-  WITH visible AS MATERIALIZED (
-    SELECT x.entries FROM mission_control.catalog_item i JOIN mission_control.catalog_projection x
-      ON (x.tenant_id,x.ref,x.hash)=(i.tenant_id,i.ref,i.hash)
-      AND x.definitions_hash IS NOT DISTINCT FROM i.definitions_hash
-    WHERE i.tenant_id=p_tenant_id AND i.state='active' AND i.admitted AND i.runnable
-      AND mission_control.catalog_item_granted(p_tenant_id,p_principal_id,i.kind,i.item)
-  ), entries AS (
-    SELECT e,e->'component' AS c FROM visible, LATERAL jsonb_array_elements(entries) e
-  ), found AS (
-    SELECT c,e, ARRAY(SELECT t FROM jsonb_array_elements_text(e->'terms') t
-      WHERE p_request->'terms' ? t ORDER BY t COLLATE "C") AS overlap FROM entries
-    WHERE p_request->>'mode'='find' AND (p_request->>'kind' IS NULL OR c->>'kind'=p_request->>'kind')
-      AND (p_request->>'provider' IS NULL OR e->>'provider'=p_request->>'provider')
-  ), scored AS (
-    SELECT *, CASE WHEN e->>'fold_ref'=p_request->>'fold' THEN 4
-      WHEN p_request->>'normal'<>'' AND e->>'title'=p_request->>'normal' THEN 3
-      WHEN p_request->>'normal'<>'' AND e->>'provider'=p_request->>'normal' THEN 2
-      WHEN cardinality(overlap)>0 OR (p_request->>'browse')::boolean THEN 1 ELSE 0 END AS score FROM found
-  ), ordered AS (
-    SELECT c, CASE score WHEN 4 THEN 'exact ref' WHEN 3 THEN 'exact title' WHEN 2 THEN 'provider'
-      ELSE coalesce(nullif(array_to_string(overlap,' '),''),'browse') END AS basis,
-      row_number() OVER (ORDER BY score DESC, cardinality(overlap) DESC, (c->>'ref') COLLATE "C") AS n
-      FROM scored WHERE score>0
-  ), anchor AS (
-    SELECT CASE WHEN p_request->>'after' IS NULL THEN 0 ELSE
-      (SELECT n FROM ordered WHERE encode(sha256(convert_to((p_request->>'prefix') || to_json(c->>'ref')::text || ']', 'UTF8')), 'hex')=p_request->>'after') END AS pos
-  ), page AS (
-    SELECT c,basis,n FROM ordered,anchor WHERE n>pos ORDER BY n LIMIT v_limit
-  )
-  SELECT CASE p_request->>'mode'
-    WHEN 'orient' THEN (SELECT jsonb_build_object('counts',coalesce(jsonb_object_agg(kind,num),'{}'::jsonb))
-      FROM (SELECT c->>'kind' AS kind,count(*) AS num FROM entries GROUP BY 1) counts)
-    WHEN 'find' THEN jsonb_build_object('total',(SELECT count(*) FROM ordered),'start',(SELECT pos FROM anchor),
-      'rows',coalesce((SELECT jsonb_agg(jsonb_build_object('component',c,'basis',left(basis,160)) ORDER BY n) FROM page),'[]'::jsonb))
-    WHEN 'describe' THEN (SELECT jsonb_build_object('component',c,'body',substr(e->>'body',v_offset+1,2000),
-      'length',length(e->>'body')) FROM entries WHERE c->>'ref'=p_request->>'ref')
-    END INTO v_reply;
-  RETURN jsonb_build_object('generation',v_head,'reply',v_reply);
-END
-$$;
--- role: mc_owner
-REVOKE EXECUTE ON FUNCTION mission_control.navigate_catalog FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.park_budget_unit(p_run_id uuid,p_address text,p_attempt integer,p_session integer,p_wait_id text,p_snapshot text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -9166,7 +9329,13 @@ GRANT EXECUTE ON FUNCTION mission_control.approve_item_definitions TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.archive_secret TO mc_api;
 -- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.catalog_describe TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.catalog_find TO mc_api;
+-- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.catalog_item_granted TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.catalog_orient TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.change_workflow_right TO mc_api;
 -- role: mc_owner
@@ -9196,13 +9365,11 @@ GRANT EXECUTE ON FUNCTION mission_control.find_principal TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.fork_group_start TO mc_api;
 -- role: mc_owner
-GRANT EXECUTE ON FUNCTION mission_control.index_catalog_projection TO mc_api;
+GRANT EXECUTE ON FUNCTION mission_control.index_catalog_search TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.inspect_output_edit TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.mark_blob_lost TO mc_api;
--- role: mc_owner
-GRANT EXECUTE ON FUNCTION mission_control.navigate_catalog TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.person_act TO mc_api;
 -- role: mc_owner

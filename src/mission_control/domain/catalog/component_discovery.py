@@ -1,36 +1,34 @@
-"""Visible immutable catalog components and their deterministic lexical ordering."""
+"""The search index of one immutable catalog item: one row for each searchable thing in it.
+
+Specification 21 with the owner's design of 2026-12-09. Every item gives a root row; each kind
+adds the rows of its structure: a skill its files and examples, an MCP server its tools (each
+served tool, marked enabled or not by the pin's allowlist), a provider its features and the
+capabilities of its row in the provider table, a harness profile its features, a published
+workflow its stages and examples. Rows carry facets (`uses`, `provider`, `collection`, `server`)
+that the database filters on. Pure: the same item and table give the same rows.
+"""
 
 import json
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass
+from collections.abc import Iterator, Mapping
 from hashlib import sha256
 
 from mission_control.domain.agents.provider_features import PROVIDER_FEATURES
 from mission_control.domain.engine.compiler.compile_types import CatalogItem
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
+from mission_control.domain.search.provider_table import ProviderTable
 
-
-@dataclass(frozen=True)
-class Component:
-    ref: str
-    kind: str
-    item: str
-    hash: str
-    title: str
-    purpose: str
-    provider: str
-    definitions_hash: str | None
+SEARCH_VERSION = 3
+FAMILIES = ("component", "tool", "capability", "workflow", "example")
+_REF = re.compile(r"^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@[0-9a-z][0-9a-z.]*$")
+_FRONT = re.compile(r"\A---\r?\n(.*?)^---\r?\n", re.DOTALL | re.MULTILINE)
+_BODY_LIMIT = 400_000
+_TEXT_LIMIT = 20_000
 
 
 def normalize(value: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", value).casefold()))
-
-
-def _text(body: Mapping[str, object], key: str) -> str:
-    value = body.get(key)
-    return value if isinstance(value, str) else ""
 
 
 def discoverable(row: CatalogItem | None) -> bool:
@@ -39,131 +37,356 @@ def discoverable(row: CatalogItem | None) -> bool:
     )
 
 
-def components(rows: Iterable[CatalogItem]) -> tuple[Component, ...]:
-    result = []
-    for row in rows:
-        if not discoverable(row):
-            continue
-        kind, _, item = row.ref.partition(":")
-        title = _text(row.body, "title") or item.rsplit("@", 1)[0]
-        purpose = _text(row.body, "description") or _text(row.body, "purpose")
-        if kind == "schema" and isinstance(schema := row.body.get("document"), dict):
-            title = _text(schema, "title") or title
-            purpose = _text(schema, "description") or purpose
-        if kind == "skill" and isinstance(files := row.body.get("files"), dict):
-            skill = _text(files, "SKILL.md")
-            metadata = re.match(r"\A---\r?\n(.*?)^---\r?\n", skill, re.DOTALL | re.MULTILINE)
-            if metadata and isinstance(
-                front := read_document(metadata[1].encode()), ParsedDocument
-            ):
-                purpose = _text(front.value, "description")
-        settings = row.body.get("settings")
-        provider = _text(settings, "provider") if isinstance(settings, dict) else ""
-        definitions = row.tool_definitions or {}
-        pin = _text(definitions, "hash") or None
-
-        candidates: list[tuple[str, str, str, str]] = [(row.ref, kind, title, purpose)]
-
-        allowed = row.body.get("tools")
-        tools = definitions.get("tools")
-        if isinstance(tools, list):
-            for tool in tools:
-                if isinstance(tool, dict) and (name := _text(tool, "name")):
-                    if isinstance(allowed, list) and name not in allowed:
-                        continue
-                    candidates.append(
-                        (f"{row.ref}#tool/{name}", "tool", name, _text(tool, "description"))
-                    )
-        features = row.body.get("features")
-        if kind == "harness_profile" and isinstance(features, list):
-            for feature in features:
-                if isinstance(feature, dict) and (key := _text(feature, "key")):
-                    package = provider.removeprefix("provider:").partition("@")[0]
-                    spec = PROVIDER_FEATURES.get(package, {}).get(key)
-                    purpose = spec.description if spec else key.replace("_", " ")
-                    candidates.append((f"{row.ref}#feature/{key}", "feature", key, purpose))
-        for ref, category, name, description in dict.fromkeys(candidates):
-            result.append(
-                Component(
-                    ref,
-                    category,
-                    row.ref,
-                    row.hash,
-                    name[:160],
-                    " ".join(description.split())[:160],
-                    provider,
-                    pin,
-                )
-            )
-
-    return tuple(sorted(result, key=lambda entry: entry.ref))
-
-
 def stamp(tenant: str, caller: str, principal: str, release: str, provider: str, head: str) -> str:
     """The catalog generation includes the current visible item and definitions hashes."""
     data = json.dumps(
-        ["catalog-navigation-v2", tenant, caller, principal, release, provider, head],
+        ["catalog-search-v3", tenant, caller, principal, release, provider, head],
         separators=(",", ":"),
     )
     return sha256(data.encode()).hexdigest()
 
 
-def ranked(
-    entries: tuple[Component, ...], query: str, kind: str | None, provider: str | None = None
-) -> list[tuple[Component, str]]:
-    terms = set(normalize(query).split())
-    scores = []
-    for entry in entries:
-        if kind is not None and kind != entry.kind:
-            continue
-        if provider is not None and normalize(provider) != normalize(entry.provider):
-            continue
-        overlap = terms.intersection(normalize(" ".join((entry.title, entry.purpose))).split())
-        if query.casefold() == entry.ref.casefold():
-            score, basis = 4, "exact ref"
-        elif terms and normalize(query) == normalize(entry.title):
-            score, basis = 3, "exact title"
-        elif terms and normalize(query) == normalize(entry.provider):
-            score, basis = 2, "provider"
-        elif overlap or not query.strip():
-            score, basis = 1, " ".join(sorted(overlap)) or "browse"
-        else:
-            continue
-        scores.append((-score, -len(overlap), entry.ref, entry, basis))
-    return [(entry, basis) for _, _, _, entry, basis in sorted(scores, key=lambda x: x[:3])]
+def _text(body: object, key: str) -> str:
+    value = body.get(key) if isinstance(body, Mapping) else None
+    return value if isinstance(value, str) else ""
 
 
-def projection(item: CatalogItem) -> list[dict[str, object]]:
-    """Project an immutable document once, retaining the offline ranker's Unicode and YAML rules."""
-    entries: list[dict[str, object]] = []
-    for component in components([item]):
-        detail: object = item.body
-        if component.kind == "tool":
-            tools = (item.tool_definitions or {}).get("tools")
-            if isinstance(tools, list):
-                detail = next(
-                    tool for tool in tools if tool["name"] == component.ref.split("#tool/", 1)[1]
-                )
-        elif component.kind == "feature":
-            features = item.body.get("features")
-            if isinstance(features, list):
-                instances = [
-                    feature
-                    for feature in features
-                    if isinstance(feature, dict)
-                    and feature.get("key") == component.ref.split("#feature/", 1)[1]
-                ]
-                detail = instances[0] if len(instances) == 1 else instances
-        entries.append(
-            {
-                "component": asdict(component),
-                "fold_ref": component.ref.casefold(),
-                "title": normalize(component.title),
-                "provider": normalize(component.provider),
-                "terms": sorted(set(normalize(component.title + " " + component.purpose).split())),
-                "body": json.dumps(
-                    detail, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-                ),
-            }
+def _strings(value: object) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        for inner in value.values():
+            yield from _strings(inner)
+    elif isinstance(value, list):
+        for inner in value:
+            yield from _strings(inner)
+
+
+def _uses(item: CatalogItem) -> list[str]:
+    found = {s for s in _strings(item.body) if _REF.match(s) and s != item.ref}
+    return sorted(found)[:200]
+
+
+def _first_line(text: str) -> str:
+    for line in text.splitlines():
+        line = line.strip().lstrip("#").strip()
+        if line:
+            return line
+    return ""
+
+
+def _clip(text: str, limit: int) -> str:
+    text = " ".join(text.split()) if limit <= 2000 else text
+    return text[:limit]
+
+
+def _body_bytes(text: str) -> str:
+    data = text.encode("utf-8")[:_BODY_LIMIT]
+    return data.decode("utf-8", errors="ignore")
+
+
+class _Docs:
+    def __init__(self, item: CatalogItem) -> None:
+        self.item = item
+        self.rows: dict[str, dict[str, object]] = {}
+
+    def add(
+        self,
+        doc_ref: str,
+        family: str,
+        kind: str,
+        title: str,
+        summary: str = "",
+        body: str = "",
+        keywords: str = "",
+        facets: Mapping[str, object] | None = None,
+        parent: str | None = None,
+    ) -> None:
+        if doc_ref in self.rows or len(doc_ref) > 600:
+            return
+        title = _clip(title, 300) or doc_ref[:300]
+        row: dict[str, object] = {
+            "doc_ref": doc_ref,
+            "parent_ref": None if doc_ref == self.item.ref else (parent or self.item.ref),
+            "family": family,
+            "kind": kind,
+            "title": title,
+            "summary": _clip(summary, 2000),
+            "body": _body_bytes(body),
+            "keywords": _clip(keywords, 4000),
+            "facets": {
+                **{k: v for k, v in (facets or {}).items() if v is not None},
+                "title_key": normalize(title),
+            },
+        }
+        self.rows[doc_ref] = row
+
+
+def _skill(docs: _Docs, name: str, facets: dict[str, object]) -> None:
+    body = docs.item.body
+    files = body.get("files") if isinstance(body.get("files"), Mapping) else {}
+    assert isinstance(files, Mapping)
+    skill = files.get("SKILL.md") if isinstance(files.get("SKILL.md"), str) else ""
+    assert isinstance(skill, str)
+    title, summary, text = name, "", skill
+    match = _FRONT.match(skill)
+    if match:
+        text = skill[match.end() :]
+        try:
+            front = read_document(match[1].encode())
+        except (ValueError, RecursionError):
+            front = None
+        if isinstance(front, ParsedDocument):
+            title = _text(front.value, "name") or name
+            summary = _text(front.value, "description")
+    source = body.get("source")
+    for key in ("collection", "repository", "commit", "license"):
+        if value := _text(source, key):
+            facets[key] = value
+    paths = sorted(p for p in files if p != "SKILL.md")
+    docs.add(docs.item.ref, "component", "skill", title, summary, text, " ".join(paths), facets)
+    for path in paths:
+        content = files[path] if isinstance(files[path], str) else ""
+        assert isinstance(content, str)
+        example = path.startswith("examples/") or "/examples/" in path
+        docs.add(
+            f"{docs.item.ref}#{'example' if example else 'file'}/{path}",
+            "example" if example else "component",
+            "example" if example else "file",
+            path,
+            _first_line(content),
+            content,
+            path.replace("/", " "),
+            {k: v for k, v in facets.items() if k == "collection"},
         )
-    return entries
+
+
+def _server(docs: _Docs, name: str, facets: dict[str, object]) -> None:
+    body = docs.item.body
+    definitions = docs.item.tool_definitions or {}
+    served = definitions.get("tools") if isinstance(definitions.get("tools"), list) else []
+    assert isinstance(served, list)
+    listed = body.get("tools")
+    allowed = [t for t in listed if isinstance(t, str)] if isinstance(listed, list) else None
+    tools = [t for t in served if isinstance(t, Mapping) and _text(t, "name")]
+    facets["transport"] = _text(body, "transport") or None
+    summary = _text(body, "description") or (
+        f"MCP server over {_text(body, 'transport') or 'an unknown transport'} "
+        f"serving {len(tools)} tools"
+    )
+    lines = [f"{_text(t, 'name')}: {_first_line(_text(t, 'description'))}" for t in tools]
+    docs.add(
+        docs.item.ref,
+        "component",
+        "mcp_server",
+        _text(body, "title") or name,
+        summary,
+        "\n".join(lines),
+        " ".join(_text(t, "name") for t in tools),
+        facets,
+    )
+    for tool in tools:
+        tool_name = _text(tool, "name")
+        schema = tool.get("inputSchema") or tool.get("input_schema") or {}
+        params = schema.get("properties") if isinstance(schema, Mapping) else None
+        param_lines = [
+            f"{key}: {_text(value, 'description')}"
+            for key, value in (params.items() if isinstance(params, Mapping) else ())
+        ]
+        description = _text(tool, "description")
+        docs.add(
+            f"{docs.item.ref}#tool/{tool_name}",
+            "tool",
+            "tool",
+            tool_name,
+            _first_line(description)[:2000],
+            "\n".join([description, *param_lines]),
+            " ".join(params) if isinstance(params, Mapping) else "",
+            {
+                "server": docs.item.ref,
+                "enabled": allowed is None or tool_name in allowed,
+                "provider": facets.get("provider"),
+            },
+        )
+
+
+def _features(
+    docs: _Docs,
+    package: str,
+    keys: list[str],
+    provider: str,
+    instances: Mapping[str, list[object]] | None = None,
+) -> None:
+    """A feature's row: the package's description, and the item's own settings when it has any."""
+    specs = PROVIDER_FEATURES.get(package, {})
+    for key in keys:
+        spec = specs.get(key)
+        tools = " ".join(spec.tools) if spec else ""
+        own = (instances or {}).get(key)
+        if own:
+            detail = json.dumps(own if len(own) > 1 else own[0], ensure_ascii=False, sort_keys=True)
+        else:
+            detail = json.dumps(spec.params_schema, sort_keys=True) if spec else ""
+        docs.add(
+            f"{docs.item.ref}#feature/{key}",
+            "component",
+            "feature",
+            key,
+            spec.description if spec else key.replace("_", " "),
+            detail,
+            f"{key.replace('_', ' ')} {tools}",
+            {"provider": provider},
+        )
+
+
+def _provider(
+    docs: _Docs, name: str, facets: dict[str, object], table: ProviderTable | None
+) -> None:
+    key = docs.item.ref.rsplit("@", 1)[0]
+    facets["provider"] = docs.item.ref
+    row = table.row(key) if table is not None else None
+    summary = _text(docs.item.body, "description") or (
+        f"Agent provider {name}" + (f", {row.session_class} sessions" if row else "")
+    )
+    docs.add(docs.item.ref, "component", "provider", name, summary, "", name, facets)
+    _features(docs, name, sorted(PROVIDER_FEATURES.get(name, {})), docs.item.ref)
+    if row is None or table is None:
+        return
+    for capability in table.capabilities():
+        cell = row.cells.get(capability.key)
+        if cell is None:
+            continue
+        words = [capability.group, capability.klass, cell.level, cell.stability, cell.proof_state]
+        docs.add(
+            f"{docs.item.ref}#capability/{capability.key}",
+            "capability",
+            "capability",
+            capability.key,
+            cell.detail or f"{capability.key.replace('_', ' ')}: {cell.level}",
+            json.dumps(
+                {
+                    "level": cell.level,
+                    "limit": cell.limit,
+                    "route": cell.route,
+                    "suite": cell.suite,
+                    "at": cell.at,
+                },
+                sort_keys=True,
+            ),
+            " ".join([capability.key.replace("_", " "), *words]),
+            {
+                "provider": docs.item.ref,
+                "group": capability.group,
+                "level": cell.level,
+                "stability": cell.stability,
+                "proof_state": cell.proof_state,
+            },
+        )
+
+
+def _workflow(docs: _Docs, name: str, facets: dict[str, object]) -> None:
+    body = docs.item.body
+
+    def ports(side: str) -> list[Mapping[str, object]]:
+        rows = body.get(side)
+        return [r for r in rows if isinstance(r, Mapping)] if isinstance(rows, list) else []
+
+    inputs, exports = ports("inputs"), ports("exports")
+
+    def rows(key: str) -> list[Mapping[str, object]]:
+        value = body.get(key)
+        return [r for r in value if isinstance(r, Mapping)] if isinstance(value, list) else []
+
+    stages, examples = rows("stages"), rows("examples")
+    facets["stage_kinds"] = sorted({_text(s, "kind") for s in stages if _text(s, "kind")})
+    facets["content_types"] = sorted(
+        {_text(p, "schema") or _text(p, "media_type") for p in exports} - {""}
+    )
+    lines = [f"input {_text(p, 'name')}: {_text(p, 'schema') or _text(p, 'form')}" for p in inputs]
+    lines += [f"export {_text(p, 'name')} from {_text(p, 'from')}" for p in exports]
+    lines += [
+        f"stage {_text(s, 'key')} ({_text(s, 'kind')}): {_text(s, 'summary')}" for s in stages
+    ]
+    summary = _text(body, "description") or (
+        f"Published workflow: {len(inputs)} inputs, {len(exports)} exports, {len(stages)} stages"
+    )
+    docs.add(
+        docs.item.ref,
+        "workflow",
+        "workflow",
+        _text(body, "title") or name,
+        summary,
+        "\n".join(lines),
+        " ".join(_text(p, "name") for p in (*inputs, *exports)),
+        facets,
+    )
+    for stage in stages:
+        key = _text(stage, "key")
+        if not key:
+            continue
+        docs.add(
+            f"{docs.item.ref}#stage/{key}",
+            "workflow",
+            "stage",
+            key,
+            _text(stage, "summary"),
+            "\n".join(_strings(stage)),
+            " ".join(_strings(stage.get("outputs"))),
+            {"stage_kind": _text(stage, "kind")},
+        )
+    for example in examples:
+        key = _text(example, "name")
+        if not key:
+            continue
+        docs.add(
+            f"{docs.item.ref}#example/{key}",
+            "example",
+            "example",
+            _text(example, "title") or key,
+            _text(example, "description"),
+            json.dumps(example, ensure_ascii=False, sort_keys=True, indent=1),
+            key.replace("-", " "),
+            {"workflow": docs.item.ref, "launchable": isinstance(example.get("inputs"), Mapping)},
+        )
+
+
+def _generic(docs: _Docs, kind: str, name: str, facets: dict[str, object]) -> None:
+    body = docs.item.body
+    document = body.get("document")
+    title = _text(document, "title") or _text(body, "title") or name
+    summary = _text(document, "description") or _text(body, "description") or _text(body, "purpose")
+    text = "\n".join(s for s in _strings(body) if not _REF.match(s))[:_TEXT_LIMIT]
+    docs.add(docs.item.ref, "component", kind, title, summary, text, name.replace("-", " "), facets)
+    if kind == "harness_profile":
+        features = body.get("features")
+        instances: dict[str, list[object]] = {}
+        for feature in features if isinstance(features, list) else []:
+            if isinstance(feature, Mapping) and (key := _text(feature, "key")):
+                instances.setdefault(key, []).append(feature)
+        provider = str(facets.get("provider") or "")
+        package = provider.removeprefix("provider:").partition("@")[0]
+        _features(docs, package, sorted(instances), provider, instances)
+
+
+def search_docs(item: CatalogItem, table: ProviderTable | None = None) -> list[dict[str, object]]:
+    """The index rows of one item, the root first, then in ref order."""
+    kind, _, rest = item.ref.partition(":")
+    name = rest.rsplit("@", 1)[0]
+    docs = _Docs(item)
+    settings = item.body.get("settings")
+    facets: dict[str, object] = {"uses": _uses(item)}
+    if provider := _text(settings, "provider"):
+        facets["provider"] = provider
+    match kind:
+        case "skill":
+            _skill(docs, name, facets)
+        case "mcp_server":
+            _server(docs, name, facets)
+        case "provider":
+            _provider(docs, name, facets, table)
+        case "workflow":
+            _workflow(docs, name, facets)
+        case _:
+            _generic(docs, kind, name, facets)
+    root = docs.rows.pop(item.ref)
+    return [root, *(docs.rows[ref] for ref in sorted(docs.rows))]
