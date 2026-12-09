@@ -1,10 +1,10 @@
 # canon/SOURCE.toml: written by ./dev canon pull. Never edited by hand.
-commit = "f1bbc11b72be7142ccd3da13958890d74becc6df"
-date = "2026-12-08T20:36:58-05:00"
+commit = "b07853d9524c0d484048c11cca10bc6cfedb7861"
+date = "2026-12-08T23:31:26-05:00"
 
 [files]
 "cards.yaml" = "sha256:252e47d6390926fb5878421322fc5525a7924c3df2a07817ae68cf83d6e6703d"
-"closed-sets.yaml" = "sha256:b0276b08b1fdfd919f6bd934ab5a41998010bbe44ac2410a9d56b206c0795282"
+"closed-sets.yaml" = "sha256:87633ae2917552e1eeda6f4d18984d107a1507d2d4fe05687eb03ec028bba78a"
 "data.yaml" = "sha256:20c8543a029b2bebf6910bb52f672988d5402f3b71df69f28453beedcad15acd"
 "events.yaml" = "sha256:016efaaee8c3766506222704fa70f56cfbf942aca4b325a5cdb8efcb42dc7762"
 "fields.yaml" = "sha256:ccc1cd3979c5e86734fafa94062da6b459dbec9f430ca299c5954b7cd65f8b70"
