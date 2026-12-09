@@ -8,8 +8,10 @@ resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version == '3.14.*' and sys_platform != 'win32'",
-    "python_full_version < '3.14' and sys_platform == 'win32'",
-    "python_full_version < '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 
 [[package]]
@@ -740,8 +742,10 @@ resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version == '3.14.*' and sys_platform != 'win32'",
-    "python_full_version < '3.14' and sys_platform == 'win32'",
-    "python_full_version < '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "pycparser", marker = "implementation_name != 'PyPy'" },
@@ -1066,6 +1070,22 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/10/bf/8d6ebc7dded797bd0f0160d52188021211f011a2b164ef0ae1dac4587465/cryptography-50.0.2-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:7a8701d6b584d76e909e3d305b7d126b41439876a5aaf76cddc67fc230eafa2e", size = 4897738, upload-time = "2026-09-30T15:29:43.106Z" },
     { url = "https://files.pythonhosted.org/packages/d4/aa/f3f6e0de7e6253b8baa8b2d8fb9d50924fa75cee3d4624bd4bc1208ee923/cryptography-50.0.2-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:ce47f66801c20ec6c6632453bb5960fe38939e9306970b48b3a5a26de7745d94", size = 5058280, upload-time = "2026-09-30T15:29:44.827Z" },
     { url = "https://files.pythonhosted.org/packages/f6/b6/a1faf3a27ae9405fb34b1713cc73b2d8a26b04d5c561578fa2e6ef3e5bb9/cryptography-50.0.2-cp39-abi3-win_amd64.whl", hash = "sha256:4e81d95e5bafc2d6e34e4bed780e53e4d5b9a2f928573428aa4d35fbec1eb0de", size = 3854095, upload-time = "2026-09-30T15:29:46.782Z" },
+]
+
+[[package]]
+name = "daytona"
+version = "2.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "typing-extensions" },
+    { name = "websockets" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f4/dc/230de0a7d333368fdbe7b81082864a22ff59a7da0c9d50d23269a2152e7d/daytona-2.9.0.tar.gz", hash = "sha256:7af2049a1af1a4bd9b67d6425b4ac05636be3675705e44b3af63ff5d6404d844", size = 1523402, upload-time = "2026-12-07T20:58:49.321Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/de/d3/7ec8b77fdb4fc101201ebba7c733f72f375d12bd3c1a5db9b32e3383270c/daytona-2.9.0-py3-none-any.whl", hash = "sha256:10999fdb87b7c240f5ca6631b4721b8f52ee759b1468f2da37db63d593c1f83b", size = 1886631, upload-time = "2026-12-07T20:58:47.612Z" },
 ]
 
 [[package]]
@@ -2613,6 +2633,7 @@ dependencies = [
     { name = "cel-expr-python" },
     { name = "certifi" },
     { name = "cryptography" },
+    { name = "daytona" },
     { name = "deepagents" },
     { name = "httpx" },
     { name = "httpx2" },
@@ -2677,6 +2698,7 @@ requires-dist = [
     { name = "cel-expr-python", specifier = "==0.1.4" },
     { name = "certifi", specifier = ">=2026.11.20" },
     { name = "cryptography", specifier = "==50.0.2" },
+    { name = "daytona", specifier = "==2.9.0" },
     { name = "deepagents", specifier = "==0.7.43" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "httpx2", specifier = "==2.17.0" },

@@ -1,6 +1,7 @@
 """08 A4: one graph, its catalog lock, the sealed bytes and the operator's plan."""
 
 import json
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -29,7 +30,20 @@ from mission_control.domain.engine.compiler.compile_types import (
     LockEntry,
     Schema,
 )
-from mission_control.domain.sandbox.sandbox_configuration import stage_sandbox
+from mission_control.domain.sandbox.sandbox_configuration import (
+    stage_sandbox,
+    use_installation_provider,
+)
+
+
+@pytest.fixture(autouse=True)
+def _docker_installation() -> Iterator[None]:
+    """These cases seal on an installation whose `MC_SANDBOX_PROVIDER` is `docker`; the default,
+    Daytona, needs the tenant's key (the compiler case `sandbox_daytona_key_absent`)."""
+    use_installation_provider("docker")
+    yield
+    use_installation_provider(None)
+
 
 TABLE = Path(__file__).parent
 FIXTURES = TABLE.parents[1] / "acceptance/data/08_agent_configuration"

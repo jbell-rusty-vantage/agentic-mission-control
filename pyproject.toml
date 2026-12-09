@@ -52,6 +52,8 @@ dependencies = [
   "mitmproxy==12.3.1",
   # The public authorities the exit and a networked sandbox trust (10, 7.7 and 7.8).
   "certifi>=2026.11.20",
+  # Exact: Daytona's sandbox provider is built on its v2 API at this pin (10, 7.6; F-READING).
+  "daytona==2.9.0",
 ]
 
 [project.scripts]
@@ -307,6 +309,7 @@ homes = [
   "drivers.mcp -> mission_control.adapters.mcp",
   "drivers.cryptography -> mission_control.adapters.secret_store",
   "drivers.exit -> mission_control.adapters.sandbox.exit",
+  "drivers.daytona -> mission_control.adapters.sandbox.daytona_sandbox",
   "providers.*.packages -> mission_control.adapters.providers.*",
   "services.*.packages -> mission_control.adapters.services.*",
 ]

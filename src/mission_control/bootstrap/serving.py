@@ -264,3 +264,11 @@ def start(
         refused_by = defect(process, error)
         write_refusals(refused_by.refusals, refused_by.request_id)
         return 1
+
+
+def installation_provider(settings: ProcessSettings) -> str:
+    """The installation's default sandbox provider, `MC_SANDBOX_PROVIDER` or Daytona (FV-D263 as
+    amended 2026-12-09), set once for this process's compile, seal and planned stages."""
+    from mission_control.domain.sandbox.sandbox_configuration import use_installation_provider
+
+    return use_installation_provider(settings.values.get("MC_SANDBOX_PROVIDER"))

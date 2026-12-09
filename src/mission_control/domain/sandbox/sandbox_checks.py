@@ -22,7 +22,7 @@ from mission_control.domain.engine.compiler.compile_types import (
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import Ref
-from mission_control.domain.sandbox.sandbox_configuration import DEFAULT_PROVIDER, stage_recipe
+from mission_control.domain.sandbox.sandbox_configuration import installation_provider, stage_recipe
 from mission_control.domain.sandbox.sandbox_provider_table import judge_ability, sandbox_providers
 from mission_control.domain.sandbox.sandbox_rules import (
     EVERY_HOST,
@@ -286,14 +286,23 @@ class SandboxRules:
         "SECRET_NOT_GRANTABLE",
     )
 
-    def __init__(self, default_provider: str = DEFAULT_PROVIDER) -> None:
-        self.default_provider = default_provider
+    def __init__(self, default_provider: str | None = None) -> None:
+        self.fixed_provider = default_provider
+
+    @property
+    def default_provider(self) -> str:
+        return self.fixed_provider or installation_provider()
 
     def lookup_keys(self, document: Mapping[str, object], world: CompileWorld) -> Sequence[str]:
         # Read only where an item the compile read sends a secret: a vendor or gateway model, or
         # an MCP server (its URL meets the ceiling). A scripted-only draft reads nothing more.
         catalog = world.catalog.items.values() if world.catalog is not None else ()
         if _has_grants(document) or any(_has_grants(i.body) for i in catalog):
+            return LOOKUP_KEYS
+        # A hosted sandbox provider's key: the installation's default, or one a stage names.
+        hosted = [k for k, e in sandbox_providers().items() if e.needs_secret]
+        text = str(document)
+        if self.default_provider in hosted or any(f"'{k}'" in text for k in hosted):
             return LOOKUP_KEYS
         for item in (*world.items.values(), *catalog):
             kind = str(item.ref).partition(":")[0]
@@ -314,12 +323,14 @@ class SandboxRules:
         findings: list[DraftFinding] = []
         for stage in graph.stages.values():
             if stage.opens_session:
-                findings.extend(self.judge(stage))
+                findings.extend(self.judge(stage, secrets if "secrets" in values else None))
                 findings.extend(self._keys(stage, world, secrets, ceiling))
                 findings.extend(_grant_findings(stage, secrets, ceiling, own))
         return findings
 
-    def judge(self, stage: ResolvedStage) -> list[DraftFinding]:
+    def judge(
+        self, stage: ResolvedStage, store: Mapping[object, object] | None = None
+    ) -> list[DraftFinding]:
         out: list[DraftFinding] = []
         address = stage.address
         recipe = _value(stage, "recipe")
@@ -344,6 +355,18 @@ class SandboxRules:
                 )
             )
             return out
+        if entry.needs_secret and store is not None:
+            row = store.get(entry.needs_secret)
+            if not isinstance(row, Mapping) or row.get("state") != "active":
+                out.append(
+                    _finding(
+                        "SANDBOX_PROVIDER_ABSENT",
+                        None,
+                        stage,
+                        f"`{key}` needs the key `secret:{entry.needs_secret}`, which the owner "
+                        "has not stored.",
+                    )
+                )
         network = str(_value(stage, "network") or "locked")
         size = str(_value(stage, "sandbox_size") or "small")
         grants = _value(stage, "grants")

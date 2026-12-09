@@ -1,0 +1,29 @@
+# 10, 7.3 with FV-D263 as amended 2026-12-09: a stage that names no sandbox works on the
+# installation's default provider, Daytona, which is called only with the tenant's stored
+# `daytona_api_key`. Without it, check refuses by name (SANDBOX_PROVIDER_ABSENT); naming Docker in
+# the stage would pass. Catches a silent fallback to Docker, or the key clause removed.
+mode: draft
+seed: f0
+without_daytona_key: true
+sandbox_world:
+  secrets: {}
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+expect:
+  outcome: refused
+  refusals:
+  - code: SANDBOX_PROVIDER_ABSENT
+    where: /workflow/stages/research/environment/sandbox

@@ -1,0 +1,14 @@
+{
+  "case_set": "tests/conformance/sandbox/daytona_cells.py::files_in_out",
+  "sandbox_provider": "daytona",
+  "engine": "daytona 2.9.0 (v2 API, api.daytona.com)",
+  "cell": "files_in_out",
+  "outcome": "passed",
+  "input_hash": "sha256:19f32f87770598479827588c6cf84819fd3b919fbe7103ec5f3e12d7c17afd69",
+  "observations": {
+    "binary_bytes": 1024,
+    "refused": "permission_denied",
+    "owner": "10001"
+  },
+  "ran_at": "2026-12-09T04:09:15.357809+00:00"
+}

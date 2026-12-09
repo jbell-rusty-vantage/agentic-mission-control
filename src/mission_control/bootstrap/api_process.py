@@ -86,6 +86,7 @@ from mission_control.bootstrap.provider_settings import (
 )
 from mission_control.bootstrap.serving import (
     RefusedToStart,
+    installation_provider,
     object_storage_of,
     run_process,
     start,
@@ -455,6 +456,7 @@ class ApiProcess:
 
 
 async def serve(settings: ProcessSettings) -> int:
+    installation_provider(settings)  # the default sandbox provider the compile and seal give
     return await ApiProcess(settings).serve()
 
 

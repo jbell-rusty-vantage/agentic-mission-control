@@ -1,0 +1,15 @@
+{
+  "case_set": "tests/conformance/sandbox/daytona_cells.py::build_from_recipe",
+  "sandbox_provider": "daytona",
+  "engine": "daytona 2.9.0 (v2 API, api.daytona.com)",
+  "cell": "build_from_recipe",
+  "outcome": "passed",
+  "input_hash": "sha256:11aadd84ae3509af61845b60b617e65b2c9ed260f65d9293ce10f030472ad270",
+  "observations": {
+    "jq": "42",
+    "user": "10001",
+    "prepared_again": true,
+    "failed_at": 1
+  },
+  "ran_at": "2026-12-09T04:09:39.336091+00:00"
+}

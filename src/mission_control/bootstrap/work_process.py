@@ -32,6 +32,8 @@ from mission_control.adapters.postgres.postgres_secret_store import PostgresSecr
 from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
+from mission_control.adapters.sandbox.daytona_sandbox import SECRET as DAYTONA_SECRET
+from mission_control.adapters.sandbox.daytona_sandbox import DaytonaSandbox
 from mission_control.adapters.sandbox.docker_cli import DockerCli
 from mission_control.adapters.sandbox.docker_sandbox import DEFAULT_SUBNETS, DockerSandbox
 from mission_control.adapters.sandbox.langsmith_sandbox import (
@@ -84,7 +86,13 @@ from mission_control.application.ports.sandbox_provisioner_port import ExitAcces
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
-from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
+from mission_control.bootstrap.serving import (
+    installation_provider,
+    object_storage_of,
+    run_process,
+    start,
+    startup_of,
+)
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.json_value import JsonValue
@@ -116,16 +124,23 @@ def exit_access_of(settings: ProcessSettings) -> ExitAccess | None:
     )
 
 
-def langsmith_key(pool: AsyncpgLoginPool, secrets_module: SecretsModule) -> LangSmithResolveKey:
-    """7.5 rule 3: the tenant's `langsmith_api_key`, resolved at each call to LangSmith on
-    `mc_unit`, for LangSmith's client alone."""
+def provider_key(
+    pool: AsyncpgLoginPool, secrets_module: SecretsModule, name: str
+) -> LangSmithResolveKey:
+    """7.5 rule 3: a hosted sandbox provider's key (`langsmith_api_key`, `daytona_api_key`),
+    resolved from the tenant's store at each call to that provider on `mc_unit`, for its client
+    alone; never read from the process environment."""
 
     async def resolve(tenant: TenantId) -> str:
         application = str(await functions.tenant_application(pool, tenant))
-        found = await secrets_module.resolve(BlobScope(tenant, application), [LANGSMITH_SECRET])
-        return found[LANGSMITH_SECRET]
+        found = await secrets_module.resolve(BlobScope(tenant, application), [name])
+        return found[name]
 
     return resolve
+
+
+def langsmith_key(pool: AsyncpgLoginPool, secrets_module: SecretsModule) -> LangSmithResolveKey:
+    return provider_key(pool, secrets_module, LANGSMITH_SECRET)
 
 
 def sandbox_provisioner(
@@ -135,10 +150,9 @@ def sandbox_provisioner(
     secrets_module: SecretsModule | None = None,
 ) -> SandboxProvisioner:
     """10, 7.6 to 7.9: the provisioner with Mission Control's own sandbox provider, networked
-    through the exit, and LangSmith's where the installation holds a secrets key."""
-    key = settings.values.get("MC_SANDBOX_PROVIDER") or "docker"
-    if key not in ("docker", "langsmith"):
-        raise ValueError(f"MC_SANDBOX_PROVIDER: no sandbox provider `{key}` is built")
+    through the exit, and the hosted ones (Daytona, the installation's default, and LangSmith)
+    where the installation holds a secrets key."""
+    key = installation_provider(settings)
     docker = DockerSandbox(
         DockerCli(os.environ, settings.values.get("MC_SANDBOX_DOCKER_HOST")),
         settings.values.get("MC_SANDBOX_SUBNETS") or DEFAULT_SUBNETS,
@@ -148,6 +162,9 @@ def sandbox_provisioner(
         resolve = langsmith_key(pool, secrets_module)
         endpoint = settings.values.get("MC_LANGSMITH_ENDPOINT") or LANGSMITH_ENDPOINT
         providers["langsmith"] = LangSmithSandbox(resolve, endpoint)
+        providers["daytona"] = DaytonaSandbox(provider_key(pool, secrets_module, DAYTONA_SECRET))
+    if key not in providers:
+        raise ValueError(f"MC_SANDBOX_PROVIDER: `{key}` needs the installation's secrets key")
     return SandboxProvisioner(
         providers,  # type: ignore[arg-type]
         PostgresSandboxRows(pool),

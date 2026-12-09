@@ -272,7 +272,10 @@ def read_provider_table(case: Mapping[str, Any]) -> ProviderTableSlice:
 
 # The lookup `sandbox_rules` of the case being run (10, 7.3); `run_case` sets it.
 SANDBOX_WORLD: dict[str, Any] = {}
-NO_SANDBOX_WORLD = {"secrets": {}, "ceiling": ["*"], "own_hosts": []}
+# The installation's default sandbox provider is Daytona (FV-D263 as amended 2026-12-09): every
+# case's tenant has stored its key, unless the case says `without_daytona_key: true`.
+DAYTONA_KEY = {"state": "active", "hosts": ["api.daytona.com"]}
+NO_SANDBOX_WORLD = {"secrets": {"daytona_api_key": DAYTONA_KEY}, "ceiling": ["*"], "own_hosts": []}
 
 
 def count_reads(
@@ -674,7 +677,10 @@ def run_case(case: Mapping[str, Any], tmp: Path, document: bytes | None = None) 
     seed = write_seed(tmp, case)
     compiler = make_compiler(case, seed)
     SANDBOX_WORLD.clear()
-    SANDBOX_WORLD.update({**NO_SANDBOX_WORLD, **(case.get("sandbox_world") or {})})
+    world = dict(case.get("sandbox_world") or {})
+    if isinstance(world.get("secrets"), Mapping) and not case.get("without_daytona_key"):
+        world["secrets"] = {"daytona_api_key": DAYTONA_KEY, **world["secrets"]}
+    SANDBOX_WORLD.update({**NO_SANDBOX_WORLD, **world})
     return replace(_run_mode(case, compiler, seed, document), registries=compiler.registries)
 
 

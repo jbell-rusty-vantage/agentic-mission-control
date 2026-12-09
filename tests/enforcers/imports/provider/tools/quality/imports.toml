@@ -8,6 +8,7 @@ temporal = ["temporalio"]
 storage = ["aioboto3", "aiobotocore", "botocore"]
 cel = ["cel_expr_python"]
 exit = ["mitmproxy"]
+daytona = ["daytona"]
 
 [providers.deep_agents]
 packages = ["deepagents", "langchain", "langchain_core", "langgraph", "langchain_openai"]

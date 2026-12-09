@@ -1,0 +1,13 @@
+{
+  "case_set": "tests/conformance/sandbox/daytona_cells.py::network_allow_list",
+  "sandbox_provider": "daytona",
+  "engine": "daytona 2.9.0 (v2 API, api.daytona.com)",
+  "cell": "network_allow_list",
+  "outcome": "passed",
+  "input_hash": "sha256:61a646579e6ec9240f62e79ab873aebe80bd31fedebfb9e60aa24b4278d7fbde",
+  "observations": {
+    "granted": "200",
+    "ungranted": "urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"
+  },
+  "ran_at": "2026-12-09T04:11:20.492832+00:00"
+}

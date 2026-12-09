@@ -245,6 +245,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_PRODUCTION",
         "MC_SECRETS_KEY_FILE",
         "MC_OWN_HOSTS",
+        "MC_SANDBOX_PROVIDER",
         *OBJECT_STORAGE,
     ),
     "scheduler": (

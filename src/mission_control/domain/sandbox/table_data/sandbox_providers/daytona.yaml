@@ -1,0 +1,14 @@
+key: daytona
+hosted: true
+needs_secret: daytona_api_key
+largest: large
+stand_in: false
+cells:
+  build_from_recipe:  {level: native, proof_state: qualified, at: "2026-12-09", detail: "A named image built from the recipe (Dockerfile build), cached by recipe hash."}
+  snapshot_restore:   {level: emulated, proof_state: qualified, at: "2026-12-09", detail: "The neutral archive."}
+  stop_resume:        {level: native, proof_state: qualified, at: "2026-12-09", detail: "Stop and start of a persistent sandbox."}
+  named_sizes:        {level: native, proof_state: qualified, at: "2026-12-09", detail: "Fixed cores (two processors each) and GiB of the size."}
+  network_allow_list: {level: native, proof_state: qualified, at: "2026-12-09", detail: "network_policy block_all with allow_domains; Daytona's egress filter re-signs TLS."}
+  keys_outside:       {level: absent, proof_state: documented, at: "2026-12-09", detail: "No rule that adds a key is sent to Daytona (O-10-6)."}
+  files_in_out:       {level: native, proof_state: qualified, at: "2026-12-09", detail: "The toolbox's file calls."}
+  locked_network:     {level: native, proof_state: qualified, at: "2026-12-09", detail: "network_policy block_all."}

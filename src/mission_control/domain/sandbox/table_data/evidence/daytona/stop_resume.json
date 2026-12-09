@@ -1,0 +1,12 @@
+{
+  "case_set": "tests/conformance/sandbox/daytona_cells.py::stop_resume",
+  "sandbox_provider": "daytona",
+  "engine": "daytona 2.9.0 (v2 API, api.daytona.com)",
+  "cell": "stop_resume",
+  "outcome": "passed",
+  "input_hash": "sha256:a3bde9e5076e8bded694f013b2c50857c314df317bc85d0e7f418805a069c5ea",
+  "observations": {
+    "kept": true
+  },
+  "ran_at": "2026-12-09T04:10:23.588222+00:00"
+}

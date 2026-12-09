@@ -1,0 +1,13 @@
+{
+  "case_set": "tests/conformance/sandbox/daytona_cells.py::locked_network",
+  "sandbox_provider": "daytona",
+  "engine": "daytona 2.9.0 (v2 API, api.daytona.com)",
+  "cell": "locked_network",
+  "outcome": "passed",
+  "input_hash": "sha256:0dbd325adc7e49236f347ce82ca3489bb2d85586c45f7a97c3ce2ea10a0dfec4",
+  "observations": {
+    "https": "urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>",
+    "tcp_exit": 1
+  },
+  "ran_at": "2026-12-09T04:09:55.458558+00:00"
+}

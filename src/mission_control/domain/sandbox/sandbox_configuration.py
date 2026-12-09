@@ -22,7 +22,29 @@ from mission_control.domain.sandbox.sandbox_rules import (
     recipe_hash,
 )
 
-DEFAULT_PROVIDER = "docker"
+# The installation's default sandbox provider, for a stage whose layers name none (FV-D263 as
+# amended by the owner on 2026-12-09: "default sandbox = Daytona"; Docker stays selectable, by a
+# stage's `environment.sandbox.provider` or the installation setting `MC_SANDBOX_PROVIDER`).
+DEFAULT_PROVIDER = "daytona"
+PROVIDERS_BUILT = ("daytona", "docker", "langsmith")
+_installation = {"provider": DEFAULT_PROVIDER}
+
+
+def installation_provider() -> str:
+    """The sandbox provider this installation gives a stage that names none."""
+    return _installation["provider"]
+
+
+def use_installation_provider(key: str | None) -> str:
+    """Set once by a process at its start from `MC_SANDBOX_PROVIDER` (the API's compile and seal,
+    and the work process's planned stages, read the same value)."""
+    chosen = key or DEFAULT_PROVIDER
+    if chosen not in PROVIDERS_BUILT:
+        raise ValueError(f"MC_SANDBOX_PROVIDER: no sandbox provider `{chosen}` is built")
+    _installation["provider"] = chosen
+    return chosen
+
+
 DEFAULT_RECIPE = "default"  # the installation's named recipe a stage with none gets (FV-D263)
 SETTINGS = ("sandbox_provider", "network", "recipe", "sandbox_size", "sandbox_env", "grants")
 PLAN_COMMAND_CHARS = 200
@@ -66,7 +88,7 @@ def stage_recipe(raw: object) -> Recipe | None:
 
 
 def stage_sandbox(
-    values: Mapping[str, object], default_provider: str = DEFAULT_PROVIDER
+    values: Mapping[str, object], default_provider: str | None = None
 ) -> SandboxConfig:
     """`values` are a stage's effective environment values (03's `EffectiveValue` by name)."""
     raw = _value(values, "recipe")
@@ -94,7 +116,7 @@ def stage_sandbox(
         )
     env = _value(values, "sandbox_env")
     return SandboxConfig(
-        str(_value(values, "sandbox_provider") or default_provider),
+        str(_value(values, "sandbox_provider") or default_provider or installation_provider()),
         cast(NetworkRule, _value(values, "network") or "locked"),
         recipe.image,
         recipe.setup,

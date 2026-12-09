@@ -1,0 +1,13 @@
+{
+  "case_set": "tests/conformance/sandbox/daytona_cells.py::named_sizes",
+  "sandbox_provider": "daytona",
+  "engine": "daytona 2.9.0 (v2 API, api.daytona.com)",
+  "cell": "named_sizes",
+  "outcome": "passed",
+  "input_hash": "sha256:ea738a39ebcc5d2b8720e80b319e148fa530f2f88b8e717f710dfdd1e1912f46",
+  "observations": {
+    "medium_processors": "2",
+    "medium_memory_gib": 4
+  },
+  "ran_at": "2026-12-09T04:09:44.948330+00:00"
+}

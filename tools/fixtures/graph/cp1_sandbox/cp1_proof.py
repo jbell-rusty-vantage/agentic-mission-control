@@ -10,7 +10,9 @@ From the repository root with PYTHONPATH set to it, on this checkout's disposabl
   python tools/fixtures/graph/cp1_sandbox/cp1_proof.py run --runs DIR --seed-refs FILE --arm ARM
   python tools/fixtures/graph/cp1_sandbox/cp1_proof.py negatives --runs DIR --seed-refs FILE
 ARM is one of docker-locked, docker-networked, docker-networked-live, langsmith-networked,
-default-sandbox, owner-example.
+default-sandbox, owner-example, daytona-locked, owner-example-daytona. `default-sandbox` lands
+on the installation's default provider, `--default-provider` (daytona unless the stack sets
+MC_SANDBOX_PROVIDER).
 """
 
 import argparse
@@ -44,6 +46,7 @@ SECRET_ENV = {
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "langsmith": "LANGSMITH_API_KEY",
+    "daytona": "MC_DAYTONA_API_KEY",
 }
 SECRET_HOSTS = {
     "tavily": ["api.tavily.com", "mcp.tavily.com"],
@@ -51,6 +54,7 @@ SECRET_HOSTS = {
     "openai": ["api.openai.com"],
     "anthropic": ["api.anthropic.com"],
     "langsmith": ["api.smith.langchain.com"],
+    "daytona": ["api.daytona.com"],
 }
 # Read-only queries, kept in a file of their own (the sql.string rule); the driver writes nothing.
 SQL = {
@@ -65,6 +69,7 @@ CEILING = [
     "api.openai.com",
     "api.anthropic.com",
     "*.smith.langchain.com",
+    "api.daytona.com",
     "docs.langchain.com",
     "github.com",
     "example.com",
@@ -472,11 +477,15 @@ def leaves_text(plan):
     return json.dumps(plan.get("leaves", plan), ensure_ascii=False)
 
 
-def judge_proof(j, arm, plan, view, opened, cfg, sboxes, events, report, recipe, seed, before):
+def judge_proof(
+    j, arm, plan, view, opened, cfg, sboxes, events, report, recipe, seed, before, provider=None
+):
     network = "networked" if arm in ("networked", "langsmith") else "locked"
-    provider = "langsmith" if arm == "langsmith" else "docker"
+    provider = provider or ("langsmith" if arm == "langsmith" else "docker")
     leaves = leaves_text(plan)
     p = {"locked": "L", "networked": "N", "langsmith": "S", "default": "D"}[arm]
+    if provider == "daytona":
+        p = "Y" + p
     j(
         f"{p}-plan-sandbox",
         f"works in a {network} sandbox of `{provider}`" in leaves and recipe["image"] in leaves,
@@ -597,7 +606,7 @@ def judge_proof(j, arm, plan, view, opened, cfg, sboxes, events, report, recipe,
         if arm == "locked":
             probe = out[cases.LOCKED_PROBE]
             j(
-                "L9-no-network",
+                f"{p}9-no-network",
                 (probe.get("close_facts") or {}).get("exit_code") not in (0, None)
                 and re.search(
                     r"resolv|name resolution|Name or service not known|nodename",
@@ -738,6 +747,13 @@ def run_arm(args, seed, arm_name):
         "default-sandbox": "default",
     }.get(arm_name)
     stage = "plain" if arm_name == "default-sandbox" else "proof"
+    if arm_name == "daytona-locked":
+        script = "locked"
+    provider = {
+        "daytona-locked": "daytona",
+        "default-sandbox": args.default_provider,
+        "owner-example-daytona": "daytona",
+    }.get(arm_name)
     recipe = seed["recipes"]["default"]
     try:
         if arm_name == "langsmith-networked":
@@ -770,8 +786,8 @@ def run_arm(args, seed, arm_name):
             ev.save("plan.json", plan)
             ev.save("run.json", {"show_run": view, "verified_after_the_fact": True})
             start_at = datetime.fromisoformat(view["started_at"].replace("Z", "+00:00"))
-        elif arm_name == "owner-example":
-            profile, manifest = cases.research_manifest(seed)
+        elif arm_name in ("owner-example", "owner-example-daytona"):
+            profile, manifest = cases.research_manifest(seed, provider or "docker")
             if profile["body"] is not None:
                 api.tool("put_item", {"document": cases.item_yaml(profile)})
             run_id, plan, view, start_at = launch(api, ev, manifest, {}, 1800)
@@ -781,11 +797,11 @@ def run_arm(args, seed, arm_name):
             )
         j.start = start_at
         opened, cfg, sboxes, events = collect(
-            api, ev, run_id, "research" if arm_name == "owner-example" else stage
+            api, ev, run_id, "research" if arm_name.startswith("owner-example") else stage
         )
         try:
             revision, report = read_output(
-                api, run_id, "research" if arm_name == "owner-example" else stage, "report"
+                api, run_id, "research" if arm_name.startswith("owner-example") else stage, "report"
             )
             ev.save(
                 "output.json", {"revision": revision, "text": report.decode("utf-8", "replace")}
@@ -795,10 +811,13 @@ def run_arm(args, seed, arm_name):
             ev.save("output.json", {"error": str(error)})
         if script:
             judge_proof(
-                j, script, plan, view, opened, cfg, sboxes, events, report, recipe, seed, before
-            )
+                j, script, plan, view, opened, cfg, sboxes, events, report, recipe, seed, before,
+                provider,
+            )  # fmt: skip
         else:
-            judge_live(j, arm_name, plan, view, opened, sboxes, events, report, seed)
+            judge_live(j, arm_name, plan, view, opened, sboxes, events, report, seed, provider)
+        if provider == "daytona":
+            judge_daytona(j, sboxes)
         usage = [r.get("facts") for r in opened if r["kind"] == "model_call"]
         ev.save("usage.json", usage)
     except Divergence as error:
@@ -814,11 +833,12 @@ def run_arm(args, seed, arm_name):
     return j.done({"folder": str(ev.folder)})
 
 
-def judge_live(j, arm, plan, view, opened, sboxes, events, report, seed):
+def judge_live(j, arm, plan, view, opened, sboxes, events, report, seed, provider=None):
     leaves = leaves_text(plan)
     j(
         "V1/W1-plan",
-        "sandbox of `docker`" in leaves and seed["secret_names"]["openai"] in leaves,
+        f"sandbox of `{provider or 'docker'}`" in leaves
+        and seed["secret_names"]["openai"] in leaves,
         "plan leaves",
         "plan.json",
     )
@@ -885,6 +905,21 @@ def judge_live(j, arm, plan, view, opened, sboxes, events, report, seed):
     )
 
 
+def judge_daytona(j, sboxes):
+    """Read back from Daytona itself (the owner's key, as the person): every sandbox row of the
+    run names a Daytona sandbox that no longer lives there."""
+    from tools.fixtures.graph.cp1_sandbox.daytona_reads import live_names
+
+    names = live_names(read_env_file(ROOT / ".env")["MC_DAYTONA_API_KEY"])
+    ids = [s["id"] for s in sboxes if s.get("provider") == "daytona"]
+    j(
+        "Y-deleted-on-daytona",
+        bool(ids) and not any(i in names for i in ids),
+        {"rows": ids, "still_on_daytona": [i for i in ids if i in names]},
+        "sandbox-rows.json",
+    )
+
+
 # ----------------------------------------------------------------------------- provision, negatives
 
 
@@ -898,7 +933,7 @@ def provision(args, seed):
         if args.skip_secrets:
             raise LookupError("the secret store is not integrated (MCB-28)")
         for key, var in SECRET_ENV.items():
-            name = seed["secret_names"][key]
+            name = seed["secret_names"].get(key, f"{key}_api_key")
             words = ["put_secret", "--name", name]
             for host in SECRET_HOSTS[key]:
                 words += ["--hosts", host]
@@ -925,7 +960,10 @@ def provision(args, seed):
         rows = {r["name"]: r for r in listed.get("secrets", [])}
         j(
             "P2",
-            all(rows.get(seed["secret_names"][k], {}).get("state") == "active" for k in SECRET_ENV)
+            all(
+                rows.get(seed["secret_names"].get(k, f"{k}_api_key"), {}).get("state") == "active"
+                for k in SECRET_ENV
+            )
             and rows.get(spare, {}).get("state") == "archived"
             and not any("value" in r for r in rows.values()),
             listed,
@@ -1057,6 +1095,7 @@ def main():
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--seed-refs", type=Path, required=True)
     parser.add_argument("--arm")
+    parser.add_argument("--default-provider", default="daytona")
     parser.add_argument("--verify-run", help="run: judge this run instead of launching one")
     parser.add_argument("--skip-secrets", action="store_true", help="provision without MCB-28")
     parser.add_argument("--only", nargs="*", help="negatives: draft name prefixes to run")

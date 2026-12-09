@@ -126,6 +126,7 @@ def items(seed):
         harness("docker", {"sandbox_provider": "docker", "recipe": recipe}),
         harness("langsmith", {"sandbox_provider": "langsmith", "recipe": recipe}),
         harness("plain", {}),
+        harness("daytona", {"sandbox_provider": "daytona", "recipe": recipe}),
     ]
     out += [
         agent_profile(arm, f"model:{PREFIX}-{arm}@1", caps)
@@ -234,6 +235,15 @@ def manifests(seed):
     plain["key"] = "plain"
     plain["inputs"] = [b for b in plain["inputs"] if b["name"] != "guide"]
     out["default-sandbox"] = workflow(f"{PREFIX}-default", plain)
+    # Daytona (the installation's default provider since 2026-12-09): the locked proof stage on it.
+    out["daytona-locked"] = workflow(
+        f"{PREFIX}-daytona-locked",
+        proof_stage(
+            f"agent_profile:{PREFIX}-locked@1",
+            f"harness_profile:{PREFIX}-daytona@1",
+            {"network": "locked", "size": "small"},
+        ),
+    )
     out.update(negatives(seed, out["docker-networked"]))
     # X4, the unknown recipe, on the locked manifest (no grant to judge first): (a) the recipe's
     # carrier, a harness profile, names nothing; (b) a recipe named in the stage that the
@@ -288,8 +298,12 @@ def negatives(seed, base):
     return out
 
 
-def research_manifest(seed):
-    """The owner's example (18.7, ST-97): one goal-directed worker stage on the research seed."""
+def research_manifest(seed, provider="docker"):
+    """The owner's example (18.7, ST-97): one goal-directed worker stage on the research seed.
+
+    On `docker` the sandbox reaches the Tavily and Firecrawl APIs with their keys added by the
+    exit; on `daytona` (no `keys_outside`) it reaches only the pages it browses, and the Tavily and
+    Firecrawl MCP servers, called by the work process with the stored keys, do the searching."""
     names = seed["secret_names"]
     research = seed["research"]
     settings = {
@@ -328,12 +342,14 @@ def research_manifest(seed):
             {"secret": f"secret:{names['firecrawl']}", "hosts": ["api.firecrawl.dev"]},
         ],
     }
+    if provider == "daytona":
+        grants = {"hosts": list(research.get("browse_hosts", []))}
     doc = {
         "manifest_version": 1,
         "workflow": {
             "key": f"{PREFIX}-research",
             "transfer": {"profile": "transfer_profile:standard@1"},
-            "environment": {"sandbox": {"grants": grants}},
+            "environment": {"sandbox": {"provider": provider, "grants": grants}},
             "stages": [stage],
         },
     }

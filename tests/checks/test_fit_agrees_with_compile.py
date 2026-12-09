@@ -1,5 +1,6 @@
 """Defect: `fit` and a comparison draft disagree for a provider of the same table (03 §18.5)."""
 
+from collections.abc import Iterator
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -22,11 +23,22 @@ from mission_control.application.authoring.provider_source import read_provider_
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
+from mission_control.domain.sandbox.sandbox_configuration import use_installation_provider
 from mission_control.domain.search.provider_checks import SessionCellCheck
 from mission_control.domain.search.provider_table import ProviderTableReader
 from mission_control.domain.surface.edge_types import Actor, CallContext, PrincipalId, TenantId
 from mission_control.domain.surface.operation_registry import canonical_json
 from mission_control.domain.surface.surface_generator import to_json
+
+
+@pytest.fixture(autouse=True)
+def _docker_installation() -> Iterator[None]:
+    """These cases seal on an installation whose `MC_SANDBOX_PROVIDER` is `docker`; the default,
+    Daytona, needs the tenant's key (the compiler case `sandbox_daytona_key_absent`)."""
+    use_installation_provider("docker")
+    yield
+    use_installation_provider(None)
+
 
 PROVIDERS = Path(__file__).parents[2] / "src/mission_control/domain/search/table_data"
 SEED = Path(__file__).parents[1] / "tables/compiler/fixtures/seed_f0"

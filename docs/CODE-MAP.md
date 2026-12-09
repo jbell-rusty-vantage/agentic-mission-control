@@ -658,3 +658,13 @@ The hosted sandbox provider `langsmith`: a client built at each call from the te
 - Paths: `src/mission_control/adapters/sandbox/langsmith_sandbox.py`
 - Tests: none
 - Verify: `./dev check`
+
+## Daytona sandbox
+
+The hosted sandbox provider `daytona`, the installation's default: Daytona's v2 API with a client built at each call from the tenant's daytona_api_key, the recipe built once as a named image, Daytona's network policy as the network (block_all, allow_domains), its errors turned into codes without their text.
+
+- Specification: `10-sandbox-and-environment`
+- Layer: adapters
+- Paths: `src/mission_control/adapters/sandbox/daytona_sandbox.py`
+- Tests: `tests/conformance/sandbox/daytona_cells.py`
+- Verify: `./dev check`

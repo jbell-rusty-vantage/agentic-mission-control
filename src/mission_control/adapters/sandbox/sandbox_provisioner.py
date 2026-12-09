@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Protocol
 
+from mission_control.application.people.secrets_module import SecretUnavailable
+from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.application.ports.sandbox_provisioner_port import (
     ArchiveTooLarge,
@@ -199,7 +201,10 @@ class SandboxProvisioner:
                 released += 1
         if listed:
             for key, provider in self.providers.items():
-                ids = await provider.running(tenant)
+                try:
+                    ids = await provider.running(tenant)
+                except (ProviderRefused, ServiceUnavailable, SecretUnavailable):
+                    continue  # a hosted provider whose key this tenant has not stored, or down
                 if not ids:
                     continue
                 known = {r.id: r for r in await self.rows.known(tenant, application, ids)}
