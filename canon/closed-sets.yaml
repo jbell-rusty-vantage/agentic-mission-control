@@ -8279,6 +8279,16 @@ entries:
   - ../../specs/mc/04-launch.md#s3-adds 04 3.2
   decided_by: null
   ruled_by: []
+- name: reasons of SPONSOR_POLICY_REQUIRED
+  members:
+  - missing
+  - allocation_refused
+  where: ANSWERS.md#decisions FV-D268
+  words: '| `SPONSOR_POLICY_REQUIRED` | `missing`, `allocation_refused` |'
+  stated_in:
+  - ANSWERS.md#decisions FV-D268
+  decided_by: FV-D268
+  ruled_by: []
 - name: reasons of APPROVAL_REQUIRED
   members:
   - pending
@@ -9140,6 +9150,7 @@ entries:
   - CONFIGURATION_MISMATCH
   - RUN_NOT_PENDING
   - INPUTS_INVALID
+  - SPONSOR_POLICY_REQUIRED
   where: ../../specs/mc/04-launch.md#s3-adds 04 3.2
   words: '| `LAUNCH_CODES` | The eight `CodeEntry` values the Launch gate registers |'
   stated_in:
