@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:3eb114fa5f2d13dd0bd783cb57859ec05b0102c7009bd7d2d37ccc12a681ffab",
+  "contract_hash": "sha256:8cc236d274d241490dcccfdfe055b2a94ac95d9ceae79bf5bb2ceaa4e07cac94",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -87,6 +87,27 @@
         },
         "type": "array"
       },
+      "forms": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "patterns": {
+        "additionalProperties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "placements": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
       "provider_table": {
         "type": "string"
       },
@@ -143,7 +164,10 @@
       "providers",
       "servers",
       "release",
-      "provider_table"
+      "provider_table",
+      "patterns",
+      "placements",
+      "forms"
     ],
     "type": "object"
   }

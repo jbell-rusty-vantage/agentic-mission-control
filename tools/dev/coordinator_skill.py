@@ -15,7 +15,7 @@ from mission_control.domain.surface.surface_generator import (
 )
 
 SKILL = Path(__file__).resolve().parents[2] / "skills/mission-control-coordinator"
-AUTHOR_ACTS = {"validate", "check", "submit", "start"}
+AUTHOR_ACTS = {"validate", "compose", "check", "submit", "start"}
 DISCOVERY = {"orient", "find", "describe", "fit"}
 
 

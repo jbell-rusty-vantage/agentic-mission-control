@@ -18,7 +18,7 @@ workflow:
       instruction: >-
         Research the question with your web and knowledge skills. Submit a cited markdown report
         as `report` and each claim with its sources as a row of `findings`.
-      agent_profile: agent_profile:deep-research-anthropic@1
+      agent_profile: agent_profile:deep-research-anthropic@2
       harness_profile: harness_profile:sandbox-research@1
       inputs:
         - name: question

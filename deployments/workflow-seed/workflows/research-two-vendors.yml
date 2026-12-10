@@ -30,7 +30,7 @@ workflow:
     - key: research_openai
       kind: agent
       instruction: Research the brief and submit a cited markdown report.
-      agent_profile: agent_profile:deep-research@1
+      agent_profile: agent_profile:deep-research@2
       harness_profile: harness_profile:sandbox-research@1
       inputs:
         - name: brief
@@ -42,7 +42,7 @@ workflow:
     - key: research_anthropic
       kind: agent
       instruction: Research the brief and submit a cited markdown report.
-      agent_profile: agent_profile:deep-research-anthropic@1
+      agent_profile: agent_profile:deep-research-anthropic@2
       harness_profile: harness_profile:sandbox-research@1
       inputs:
         - name: brief

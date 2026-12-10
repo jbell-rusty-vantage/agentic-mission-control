@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -11,7 +12,9 @@ from mission_control.application.ports.catalog_port import CatalogRead, StoredIt
 from mission_control.domain.agents.remote_definitions import definitions_hash
 from mission_control.domain.catalog.catalog_items import ToolDefinition
 from mission_control.domain.catalog.component_discovery import normalize, search_docs
+from mission_control.domain.catalog.workflow_outline import FORMS, PLACEMENTS
 from mission_control.domain.engine.compiler.compile_types import CatalogItem
+from mission_control.domain.engine.compiler.manifest_types import Form, Placement
 
 TABLE = Path(__file__).resolve().parents[3] / "src/mission_control/domain/search/table_data"
 
@@ -192,3 +195,10 @@ async def test_same_ref_reindexes_current_definition_pin_after_losing_compare_an
         "reply": {},
     }
     assert port.indexed == pins
+
+
+def test_orient_describes_every_form_and_placement():
+    """`orient`'s delivery and submission tables cover exactly the manifest's forms and
+    placements (plus `select` and `absent`), so a new form or placement must be described."""
+    assert set(FORMS) == set(get_args(Form))
+    assert set(PLACEMENTS) == set(get_args(Placement)) | {"select", "absent"}

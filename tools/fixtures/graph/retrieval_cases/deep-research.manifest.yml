@@ -21,7 +21,7 @@ workflow:
         Research the question with the web and knowledge skills you hold. Write the cited report to
         /workspace/report.md and submit it as `report`. Submit each claim with its evidence as a row
         of `findings`.
-      agent_profile: agent_profile:deep-research@1
+      agent_profile: agent_profile:deep-research@2
       harness_profile: harness_profile:sandbox-research@1
       inputs:
         - name: question

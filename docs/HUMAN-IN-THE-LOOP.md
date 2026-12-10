@@ -11,7 +11,7 @@ same person surfaces. **The order is not decided.** Research with file:line refe
 | Where it is declared | `gated_tool_classes` in a workflow profile (`workflow_profile:human-in-the-loop@1`: `[shell, mcp_tools]`) or the stage environment | a stage `kind: checkpoint` with `packet: [stage.output, ...]`; an export with `after: [review]` waits for it |
 | Granularity | a class of tools: `shell` (`execute`, so every skill script), `mcp_tools` (every `mcp__<server>__<tool>`), file edits | the whole stage graph position |
 | State on 2026-12-09 | **not built**: compile refuses with `CELL_NOT_QUALIFIED` (`approval_shell`, `approval_mcp_tools` are `documented`) | **built**: `read_task_round`, `resolve_review` (signed page act), pause and fork at a review (STAGE-GRAPH-RUNS) |
-| Seeded example | `workflow_profile:human-in-the-loop@1` | `workflow:research-review@1`, `workflow:findings-swarm@1` |
+| Seeded example | `workflow_profile:human-in-the-loop@1` | `workflow:research-review@2`, `workflow:findings-swarm@2` |
 
 ## 1. Tool-call approval
 

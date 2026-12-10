@@ -1,0 +1,33 @@
+{
+ "step": "describe operator:count_support@1",
+ "operation": "describe",
+ "request": {
+  "ref": "operator:count_support@1",
+  "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628"
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "ffaf09d1a0a94cafac6d8615ddf4303f",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "component": {
+    "ref": "operator:count_support@1",
+    "item": "operator:count_support@1",
+    "parent": null,
+    "family": "component",
+    "kind": "operator",
+    "title": "count_support",
+    "summary": "",
+    "hash": "sha256:30ecbed193c2278b95c6b4cdee59b2ef1d39c677fb0f567c786aaf448d880cd0",
+    "definitions_hash": null,
+    "facets": {
+     "uses": []
+    }
+   },
+   "body": "count_support\nsha256:e10e53a5d4868c2f63171129ba6435e9818bc38f7f5d3ab26f09d4dadb080b3b\nobject\narray\nrows\nobject\nstring\nkeep_distinct\nstring\nstring\nclaim_key\nevidence_key\nobject\nobject\narray\nclaims\nobject",
+   "omitted": 0,
+   "children": [],
+   "children_total": 0
+  }
+ }
+}

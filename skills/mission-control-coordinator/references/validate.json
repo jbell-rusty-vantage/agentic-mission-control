@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:1d4f153b7ba813a7677f8e8739d11215fdbd615eb55eeea0426362d3fb9f9a70",
+  "contract_hash": "sha256:0bdef4120afae5e59aa613ca29d82f145bfce83a551eb33570944c439fc910be",
   "document_field": "manifest",
   "mcp": {
     "_meta": {
@@ -28,6 +28,33 @@
   "reply_schema": {
     "additionalProperties": false,
     "properties": {
+      "locations": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "column": {
+              "type": "integer"
+            },
+            "exact": {
+              "type": "boolean"
+            },
+            "line": {
+              "type": "integer"
+            },
+            "pointer": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pointer",
+            "line",
+            "column",
+            "exact"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "not_checked": {
         "items": {
           "type": "string"

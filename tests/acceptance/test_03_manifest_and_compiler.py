@@ -515,7 +515,12 @@ def test_ac_19_f1_submits(seed: Path) -> None:
         assert checked["outcome"] == "passed" and checked["lock"]["count"] == 10
         assert (
             submit(
-                doc, checked, inputs={"topic": "SDK versions", "scope": {"languages": ["python"]}}
+                doc,
+                checked,
+                inputs={
+                    "topic": "SDK versions",
+                    "scope": {"deep": False, "depth": 1, "vendors": ["python"]},
+                },
             )["reply"]["approval_state"]
             == "pending"
         )

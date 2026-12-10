@@ -1,0 +1,235 @@
+{
+  "api": "http://127.0.0.1:8700",
+  "items": [
+    {
+      "ref": "skill:agent-browser@1",
+      "hash": "sha256:ad3897527325902a8f50d381a3b04f0f262eaf7476095a626d6cf555b2db0794",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl@1",
+      "hash": "sha256:b8e9b72c43fb1cd5cae7be441e7887f65447c7d5b1654615a912b982663fcf62",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-agent@1",
+      "hash": "sha256:c4edb73fa34ede9f00454caf56b2aa63c973e2a0ed92926eadd60e44fdc6af19",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-alexandria@1",
+      "hash": "sha256:e995a17911e5b7363cb298f429a009412d8cb12edbeb84e953887e7e784859bb",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-crawl@1",
+      "hash": "sha256:41043d58dca1c2577cd92aa4cb9a27b1ae550e06730cdbe3ba6a892c56b62076",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-deep-research@1",
+      "hash": "sha256:ef24877811d867aa38e03a80c83e215467cdeecf6234f928853b55bfe4ac1a30",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-developer-index@1",
+      "hash": "sha256:9f817d1275e42e1a2da19cb4c4e85b8662af3ad25141bb2a943033e11da725aa",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-download@1",
+      "hash": "sha256:b3acd87620a42a9abf26760b641b0819bb99311e96154bea8e4cf404f6b20bef",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-interact@1",
+      "hash": "sha256:e9d37e52a5145dd44da9e9dd9d62d0a3ebdf43e1633afba6c5f1a352283583e2",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-knowledge-base@1",
+      "hash": "sha256:96d2cbe7508b4ae7703ec62ae60023ca843b98f0429ca2aa13acea57f1cf356f",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-knowledge-ingest@1",
+      "hash": "sha256:487807736871172406b0b213a1bac31d2a0bb9bb09997bec8ec9ae8c53c09ca7",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-map@1",
+      "hash": "sha256:dd8921483b12d76da7aa72487271c42491790b4840e76f79164f685651c99b15",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-monitor@1",
+      "hash": "sha256:900ef0d03f28e10bdc990325fc76c1a20a38f2d83eafafb706e8f2bf4fa13ed7",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-parse@1",
+      "hash": "sha256:04eb46c9485dfaf35615a7457e33ac0b4b27008015717d426b9d339ae03b8b41",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-research-index@1",
+      "hash": "sha256:d7cd6880d4920e1ea37754548b005b235b02686a6dcad4d2f740696dd3240aff",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-research-papers@1",
+      "hash": "sha256:4153e720e39614e825bfa959472b727dfae5ecec6d640ea01dd424e76058a110",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-scrape@1",
+      "hash": "sha256:54efb1fe2482a4e5c1a8999681b708952e92fde51318c0bdda6aa3ce88718080",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:firecrawl-search@1",
+      "hash": "sha256:60240284c091f4418827d0f3e335fb62b0e3acbea294a223c49745f9c021b1eb",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:knowledge-research@1",
+      "hash": "sha256:92e5d168c185dc9701688e6d6319e19d8951be55e020d009acfab53cf0942b59",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:knowledge-verification@1",
+      "hash": "sha256:b1ab28575ab29b48198dbada2ef8ebee7ca262f0a2bcb51a1c51a719ecb4edaa",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:tavily-entity@1",
+      "hash": "sha256:a41f8aba206b389ef4712fe23e1ceb42dd0e99a35e17b84a1fdebab547e65d2a",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:tavily-list@1",
+      "hash": "sha256:081a367935d56b0df6a429d03745204bd17514e2a2b054d0b24d8e08cadced13",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:tavily-monitor@1",
+      "hash": "sha256:8f68d49f9862cf3b28c6f5f3b2f1efd4fe894813d93e06f4ad108db74b9a292e",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:tavily-research@1",
+      "hash": "sha256:421ef94521b3b7bbb3389329d7c368236986a1a74e3d9a630b639b0a10c45224",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:tavily-sdk@1",
+      "hash": "sha256:6c026bcaaa0124110d364cf52c75c660ce3e9150e02d77132f44b19c39f22efb",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "skill:tavily-search@1",
+      "hash": "sha256:e8dea113a4b42c2214648a218a850064a146d0e15d5450975b8ecabadae97b13",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "agent_profile:deep-research-anthropic@2",
+      "hash": "sha256:a9fc4c3511793522389f7b89dbc0578f6a0b000b7c74b0aaba24c1b781420c30",
+      "created": true,
+      "definitions_hash": null
+    },
+    {
+      "ref": "agent_profile:deep-research@2",
+      "hash": "sha256:3f44d44734273c2548c28c8de4a3da37e0c5a6c882ae58d415ecc65734087335",
+      "created": true,
+      "definitions_hash": null
+    },
+    {
+      "ref": "harness_profile:sandbox-default@1",
+      "hash": "sha256:fa1e1affb5c46256ca89d47500bd9b6b8d9db4477954d71ecabe52c22ef3a8d7",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "harness_profile:sandbox-research@1",
+      "hash": "sha256:5e9f76a9d290d5ee5dfca5f4b99393812c263c5adc7c489ddda401d544e6b136",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "hook:report-written@1",
+      "hash": "sha256:476a20845902aba255952a415e9fde3989288833f4eae0539565266a85258d00",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "instruction_part:deep-research@2",
+      "hash": "sha256:90abc8200005697a3322c980baf32b4f4803e210c3206933b5ac616c5a5f24ec",
+      "created": true,
+      "definitions_hash": null
+    },
+    {
+      "ref": "mcp_server:tavily@2",
+      "hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
+      "created": false,
+      "definitions_hash": "sha256:a4ab2f1bbcdd8972372ccedb6e4d975bbfaa982efc340ded3c0a3851c24d4757"
+    },
+    {
+      "ref": "model:claude-opus-5-5@1",
+      "hash": "sha256:99a4c5f63d52611a7eaddc54339e5da6b59a8aed1db14d0b827357d22ad3e36e",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "model:gpt-6-2-astra@1",
+      "hash": "sha256:42d7e560cbc3b91ff044593654f1a9a81e71a951778a5c9f60428d7560b293f8",
+      "created": false,
+      "definitions_hash": null
+    },
+    {
+      "ref": "workflow_profile:human-in-the-loop@1",
+      "hash": "sha256:f89c98dcfc8465fbb747fbc93f0595f572688029d393fe3eb958ef1adbae2be9",
+      "created": false,
+      "definitions_hash": null
+    }
+  ],
+  "retired": [
+    {
+      "ref": "agent_profile:deep-research-anthropic@1",
+      "replaced_by": "agent_profile:deep-research-anthropic@2"
+    },
+    {
+      "ref": "agent_profile:deep-research@1",
+      "replaced_by": "agent_profile:deep-research@2"
+    },
+    {
+      "ref": "instruction_part:deep-research@1",
+      "replaced_by": "instruction_part:deep-research@2"
+    }
+  ]
+}

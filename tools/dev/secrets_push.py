@@ -79,8 +79,12 @@ def main(argv: list[str] | None = None) -> int:
             hosts = list(entry["hosts"])
             reply = client.call("put_secret", {"name": name, "value": value, "hosts": hosts})
             report.append(
-                {"name": name, "result": "created" if reply["created"] else "replaced",
-                 "from": entry["env"], "hosts": reply["hosts"]}
+                {
+                    "name": name,
+                    "result": "created" if reply["created"] else "replaced",
+                    "from": entry["env"],
+                    "hosts": reply["hosts"],
+                }
             )
         emit(report)
         return 1 if failed else 0

@@ -1,0 +1,124 @@
+{
+ "step": "describe workflow:question-map@2",
+ "operation": "describe",
+ "request": {
+  "ref": "workflow:question-map@2",
+  "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628"
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "2c42caeba53244ae8d3f3104acb475e2",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "component": {
+    "ref": "workflow:question-map@2",
+    "item": "workflow:question-map@2",
+    "parent": null,
+    "family": "workflow",
+    "kind": "workflow",
+    "title": "question-map",
+    "summary": "A planner splits the question into sub-questions; a map researches each in parallel; validate and dedupe operators reduce the findings; a writer synthesizes.",
+    "hash": "sha256:6cef2fffa03b8d98ddc235d1405c81c3453f539627cc3f6f619cf2fe58b95d2e",
+    "definitions_hash": null,
+    "facets": {
+     "uses": [
+      "agent_profile:deep-research-anthropic@2",
+      "contract_profile:finding-rows@1",
+      "contract_profile:report@1",
+      "harness_profile:sandbox-default@1",
+      "harness_profile:sandbox-research@1",
+      "operator:dedupe@1",
+      "operator:validate@1",
+      "schema:finding-row@1",
+      "schema:research-question@1"
+     ],
+     "patterns": [
+      "agent",
+      "agent profile",
+      "binding from",
+      "contract profile",
+      "export",
+      "harness profile",
+      "map",
+      "map item",
+      "map max_concurrency",
+      "map tolerate_failures",
+      "operator",
+      "operator dedupe",
+      "operator validate",
+      "output collection",
+      "output schema",
+      "parallel roots",
+      "placement file",
+      "placement inline",
+      "reduce with operator",
+      "workflow input"
+     ],
+     "stage_kinds": [
+      "agent",
+      "map",
+      "operator"
+     ],
+     "content_types": [
+      "schema:finding-row@1",
+      "text/markdown"
+     ]
+    }
+   },
+   "body": "input question: text\nexport report from synthesize.report\nexport findings from dedupe.rows\nstage plan (agent): Split the question into two to five independent sub-questions, each with a short key.\nstage investigate (map): \nstage investigate/research (agent): Research this sub-question and submit each claim with its sources as a row.\nstage check (operator): \nstage dedupe (operator): \nstage synthesize (agent): Write a cited report that answers the question from the deduplicated findings.\npatterns: agent, agent profile, binding from, contract profile, export, harness profile, map, map item, map max_concurrency, map tolerate_failures, operator, operator dedupe, operator validate, output collection, output schema, parallel roots, placement file, placement inline, reduce with operator, workflow input\n\nmanifest:\n# Fan-out and reduction: a planner splits the question; a map researches each sub-question in\n# parallel (map over, item, max_concurrency, tolerate_failures); operators reduce the findings.\nmanifest_version: 1\nworkflow:\n  key: question-map\n  title: Split a question, research the parts in parallel, reduce the findings\n  transfer:\n    profile: transfer_profile:standard@1\n  environment:\n    provider: provider:deep_agents@0.7.43\n    model: model:claude-opus-5-5@1\n  inputs:\n    - name: question\n      form: text\n      required: true\n      max_bytes: 4000\n  stages:\n    - key: plan\n      kind: agent\n      instruction: Split the question into two to five independent sub-questions, each with a short key.\n      harness_profile: harness_profile:sandbox-default@1\n      inputs:\n        - name: question\n          from: inputs.question\n      outputs:\n        - name: questions\n          form: collection\n          schema: schema:research-question@1\n    - key: investigate\n      kind: map\n      over: plan.questions\n      max_items: 5\n      max_concurrency: 2\n      tolerate_failures: 1\n      body:\n        - key: research\n          kind: agent\n          instruction: Research this sub-qu",
+   "omitted": 1576,
+   "children": [
+    {
+     "ref": "workflow:question-map@2#example/battery-chemistry",
+     "family": "example",
+     "kind": "example",
+     "title": "Battery chemistry",
+     "summary": "A question with independent parts."
+    },
+    {
+     "ref": "workflow:question-map@2#stage/check",
+     "family": "workflow",
+     "kind": "stage",
+     "title": "check",
+     "summary": "operator stage"
+    },
+    {
+     "ref": "workflow:question-map@2#stage/dedupe",
+     "family": "workflow",
+     "kind": "stage",
+     "title": "dedupe",
+     "summary": "operator stage"
+    },
+    {
+     "ref": "workflow:question-map@2#stage/investigate",
+     "family": "workflow",
+     "kind": "stage",
+     "title": "investigate",
+     "summary": "map stage"
+    },
+    {
+     "ref": "workflow:question-map@2#stage/investigate/research",
+     "family": "workflow",
+     "kind": "stage",
+     "title": "investigate/research",
+     "summary": "Research this sub-question and submit each claim with its sources as a row."
+    },
+    {
+     "ref": "workflow:question-map@2#stage/plan",
+     "family": "workflow",
+     "kind": "stage",
+     "title": "plan",
+     "summary": "Split the question into two to five independent sub-questions, each with a short key."
+    },
+    {
+     "ref": "workflow:question-map@2#stage/synthesize",
+     "family": "workflow",
+     "kind": "stage",
+     "title": "synthesize",
+     "summary": "Write a cited report that answers the question from the deduplicated findings."
+    }
+   ],
+   "children_total": 7
+  }
+ }
+}

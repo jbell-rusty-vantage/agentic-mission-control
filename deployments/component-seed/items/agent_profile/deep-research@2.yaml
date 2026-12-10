@@ -1,10 +1,10 @@
 # The owner's example agent (ST-97, FV-D264): all Tavily skills, Firecrawl's core skills and its
 # deep-research workflow, agent-browser, Knowledge Services' research and verification skills, and
 # the Tavily MCP server (2026-12-09),
-# on OpenAI's frontier model. `agent_profile:deep-research-anthropic@1` is the same on Anthropic's.
-ref: agent_profile:deep-research@1
+# on OpenAI's frontier model. `agent_profile:deep-research-anthropic@2` is the same on Anthropic's.
+ref: agent_profile:deep-research@2
 body:
-  instructions: [instruction_part:deep-research@1]
+  instructions: [instruction_part:deep-research@2]
   settings:
     model: model:gpt-6-2-astra@1
     capabilities:

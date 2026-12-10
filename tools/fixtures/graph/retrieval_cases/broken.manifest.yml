@@ -10,7 +10,7 @@ workflow:
     - key: research
       kind: agent
       instrucion: Research the topic.
-      agent_profile: agent_profile:deep-research@1
+      agent_profile: agent_profile:deep-research@2
       outputs:
         - name: report
           form: file

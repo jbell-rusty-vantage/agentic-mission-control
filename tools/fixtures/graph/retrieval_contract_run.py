@@ -10,6 +10,7 @@ Run from the repository root with the root on the import path (tools/fixtures/gr
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -65,7 +66,9 @@ class Run:
             "manifest": source,
             "envelope": envelope,
         }
-        slug = label.lower().replace(" ", "-").replace("/", "-")[:60]
+        # Only portable characters: on Windows a ":" in a name writes the content to an NTFS
+        # stream git never sees (run 2 lost steps 19-21 that way).
+        slug = re.sub(r"[^a-z0-9@._-]+", "-", label.lower()).strip("-")[:60]
         path = self.out / f"{self.n:02d}-{slug}.json"
         path.write_text(
             json.dumps(record, indent=1, ensure_ascii=False) + NL, encoding="utf-8", newline=NL
@@ -135,7 +138,7 @@ def main() -> int:
     stamp = oriented["reply"]["stamp"]
     finds = [
         ("exact ref skill", {"query": "skill:firecrawl-crawl@1"}),
-        ("exact ref workflow", {"query": "workflow:triage-route@1"}),
+        ("exact ref workflow", {"query": "workflow:triage-route@2"}),
         ("exact title agent profile", {"query": "deep-research", "kinds": ["agent_profile"]}),
         ("exact title operator", {"query": "count_support", "kinds": ["operator"]}),
         ("full text tools crawl a site", {"query": "crawl a site", "families": ["tool"]}),
@@ -161,8 +164,8 @@ def main() -> int:
     for label, fields in finds:
         run.step(f"find {label}", "reads", "find", fields)
     for ref in (
-        "workflow:question-map@1",
-        "workflow:question-map@1#stage/investigate",
+        "workflow:question-map@2",
+        "workflow:question-map@2#stage/investigate",
         "operator:count_support@1",
     ):
         run.step(f"describe {ref}", "reads", "describe", {"ref": ref, "stamp": stamp})

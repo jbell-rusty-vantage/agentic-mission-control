@@ -15,7 +15,7 @@ from mission_control.application.catalog.catalog import Catalog
 from mission_control.application.ports.catalog_port import CatalogRefused
 from mission_control.domain.catalog.catalog_items import ItemRefused
 from mission_control.domain.catalog.component_discovery import normalize, stamp
-from mission_control.domain.catalog.workflow_outline import PATTERNS
+from mission_control.domain.catalog.workflow_outline import FORMS, PATTERNS, PLACEMENTS
 from mission_control.domain.surface.edge_types import CallContext, JsonValue
 from mission_control.release import RELEASE
 
@@ -151,6 +151,9 @@ class OrientReply:
     # The stage-graph pattern words a workflow or stage row can carry, by group: search with
     # them (`find query="loop until" families=["workflow"]`).
     patterns: Mapping[str, tuple[str, ...]]
+    # How an agent stage receives each input placement and submits each output form.
+    placements: Mapping[str, str]
+    forms: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -291,6 +294,8 @@ class Navigation:
             RELEASE,
             self.provider_version,
             PATTERNS,
+            PLACEMENTS,
+            FORMS,
         )
 
     async def find(self, call: CallContext, request: FindRequest) -> FindReply:

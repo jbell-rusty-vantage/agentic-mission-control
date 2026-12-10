@@ -1,12 +1,13 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:91342bbecc2abc2c9ec012bd775c92e980d4556bfe5943d1727de7b6163e2cbb`
+Release `dev` · Registry `sha256:cafd0c65db638ee5eaf392b80a2cd00443c1a6c276a4951f992040eeabca96b1`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
 | Operation | Use | Required MCP arguments |
 |---|---|---|
 | [`check`](check.json) | Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock. | `manifest` |
+| [`compose`](compose.json) | Compose a workflow manifest without launching it: validate it, then compile it against the catalog. Returns every finding with its manifest line and, when it passes, the lock. Nothing is sealed or started; launching is submit, a person's approval, then start. | `manifest` |
 | [`describe`](describe.json) | Inspect a component and its immutable pin at a visible catalog stamp. | `ref`, `stamp` |
 | [`find`](find.json) | Search visible components by ref, title, provider or purpose. | None |
 | [`fit`](fit.json) | Judge one stage of a draft against every provider, with the refusals compile would give on each. | `manifest`, `stage` |

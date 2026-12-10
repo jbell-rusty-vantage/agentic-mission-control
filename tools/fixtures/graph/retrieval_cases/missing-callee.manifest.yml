@@ -29,7 +29,7 @@ workflow:
           max_bytes: 4000
     - key: delegated
       kind: call
-      workflow: workflow:research-reveiw@1
+      workflow: workflow:research-reveiw@2
       inputs:
         - name: question
           from: frame.question

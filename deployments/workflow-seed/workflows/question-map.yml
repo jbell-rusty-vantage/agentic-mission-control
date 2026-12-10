@@ -36,7 +36,7 @@ workflow:
         - key: research
           kind: agent
           instruction: Research this sub-question and submit each claim with its sources as a row.
-          agent_profile: agent_profile:deep-research-anthropic@1
+          agent_profile: agent_profile:deep-research-anthropic@2
           harness_profile: harness_profile:sandbox-research@1
           inputs:
             - name: question

@@ -1,0 +1,216 @@
+{
+ "step": "find exact ref workflow",
+ "operation": "find",
+ "request": {
+  "query": "workflow:triage-route@2"
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "e8c5357e80434602bac03c328e9cf915",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [
+    {
+     "ref": "workflow:triage-route@2",
+     "family": "workflow",
+     "kind": "workflow",
+     "line": "triage-route — A triage decision routes exclusively to a quick answer or deep research; deep research falls back on failure; the answer collects whichever branch ran.",
+     "basis": "exact ref",
+     "hash": "sha256:3d05ab8c73bfba26392010bd1718f20251d28c47607eb7b14358a7f2a74db518",
+     "definitions_hash": null,
+     "item": "workflow:triage-route@2",
+     "parent": null,
+     "hits": 6,
+     "collection": null
+    },
+    {
+     "ref": "skill:tavily-sdk@1#file/references/crawl.md",
+     "family": "component",
+     "kind": "file",
+     "line": "references/crawl.md — Crawl & Map API Reference",
+     "basis": "some words",
+     "hash": "sha256:6c026bcaaa0124110d364cf52c75c660ce3e9150e02d77132f44b19c39f22efb",
+     "definitions_hash": null,
+     "item": "skill:tavily-sdk@1",
+     "parent": "skill:tavily-sdk@1",
+     "hits": 7,
+     "collection": null
+    },
+    {
+     "ref": "workflow:delegate-call@2",
+     "family": "workflow",
+     "kind": "workflow",
+     "line": "delegate-call — Composition: a call stage runs the published research-review workflow as its own run and reads its reviewed export; this workflow frames the question and summarizes.",
+     "basis": "some words",
+     "hash": "sha256:e291a31ac4cfa1f1df83b5167516562843bd5a9b578fb3b1cac403aed08f8ecb",
+     "definitions_hash": null,
+     "item": "workflow:delegate-call@2",
+     "parent": null,
+     "hits": 3,
+     "collection": null
+    },
+    {
+     "ref": "skill:knowledge-research@1#file/references/verification.md",
+     "family": "component",
+     "kind": "file",
+     "line": "references/verification.md — Verification: what \"verified\" means and how a claim gets there",
+     "basis": "some words",
+     "hash": "sha256:92e5d168c185dc9701688e6d6319e19d8951be55e020d009acfab53cf0942b59",
+     "definitions_hash": null,
+     "item": "skill:knowledge-research@1",
+     "parent": "skill:knowledge-research@1",
+     "hits": 12,
+     "collection": null
+    },
+    {
+     "ref": "schema:triage@1",
+     "family": "component",
+     "kind": "schema",
+     "line": "triage",
+     "basis": "some words",
+     "hash": "sha256:fbfd1f0db66389d6c0fde21cc5ea13219d85c143502bbe4e263924ae2a0b8461",
+     "definitions_hash": null,
+     "item": "schema:triage@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "provider:deep_agents@0.7.43#capability/return_structured",
+     "family": "capability",
+     "kind": "capability",
+     "line": "return_structured — The route tool is the submit tool's input schema; the route provider_schema needs a real model and is proven at step 8.",
+     "basis": "some words",
+     "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+     "definitions_hash": null,
+     "item": "provider:deep_agents@0.7.43",
+     "parent": "provider:deep_agents@0.7.43",
+     "hits": 106,
+     "collection": null
+    },
+    {
+     "ref": "skill:knowledge-verification@1#file/cli-reference.md",
+     "family": "component",
+     "kind": "file",
+     "line": "cli-reference.md — Knowledge verification CLI reference",
+     "basis": "some words",
+     "hash": "sha256:b1ab28575ab29b48198dbada2ef8ebee7ca262f0a2bcb51a1c51a719ecb4edaa",
+     "definitions_hash": null,
+     "item": "skill:knowledge-verification@1",
+     "parent": "skill:knowledge-verification@1",
+     "hits": 5,
+     "collection": null
+    },
+    {
+     "ref": "skill:firecrawl@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "firecrawl — Any live-web task via the Firecrawl CLI — including ordinary web research: searching the web, reading or extracting pages, gathering sources, discovering site URLs, bulk extraction, downloading a site, change alerts, or pages needing clicks/login — web only; local files route to firecraw",
+     "basis": "some words",
+     "hash": "sha256:b8e9b72c43fb1cd5cae7be441e7887f65447c7d5b1654615a912b982663fcf62",
+     "definitions_hash": null,
+     "item": "skill:firecrawl@1",
+     "parent": null,
+     "hits": 2,
+     "collection": null
+    },
+    {
+     "ref": "skill:firecrawl-search@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "firecrawl-search — Find web sources with query-relevant page excerpts and optional full-page content, and discover workflows, data APIs, and indexes. Use for web research or finding structured records, listings, transcripts, and datasets. Supports semantic tool discovery, domain matching, and progre",
+     "basis": "some words",
+     "hash": "sha256:60240284c091f4418827d0f3e335fb62b0e3acbea294a223c49745f9c021b1eb",
+     "definitions_hash": null,
+     "item": "skill:firecrawl-search@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "skill:firecrawl-alexandria@1",
+     "family": "component",
+     "kind": "skill",
+     "line": "firecrawl-alexandria — Find a direct path to structured data through ready-made workflows, data APIs, and indexes. Follow the search skill to discover and inspect tools, then the scrape skill to execute them.",
+     "basis": "some words",
+     "hash": "sha256:e995a17911e5b7363cb298f429a009412d8cb12edbeb84e953887e7e784859bb",
+     "definitions_hash": null,
+     "item": "skill:firecrawl-alexandria@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 37,
+   "counts": [
+    {
+     "family": "capability",
+     "kind": "capability",
+     "count": 106
+    },
+    {
+     "family": "component",
+     "kind": "feature",
+     "count": 1
+    },
+    {
+     "family": "component",
+     "kind": "file",
+     "count": 29
+    },
+    {
+     "family": "component",
+     "kind": "harness_profile",
+     "count": 2
+    },
+    {
+     "family": "component",
+     "kind": "mcp_server",
+     "count": 1
+    },
+    {
+     "family": "component",
+     "kind": "model",
+     "count": 1
+    },
+    {
+     "family": "component",
+     "kind": "operator",
+     "count": 1
+    },
+    {
+     "family": "component",
+     "kind": "schema",
+     "count": 1
+    },
+    {
+     "family": "component",
+     "kind": "skill",
+     "count": 23
+    },
+    {
+     "family": "example",
+     "kind": "example",
+     "count": 1
+    },
+    {
+     "family": "tool",
+     "kind": "tool",
+     "count": 1
+    },
+    {
+     "family": "workflow",
+     "kind": "stage",
+     "count": 19
+    },
+    {
+     "family": "workflow",
+     "kind": "workflow",
+     "count": 7
+    }
+   ],
+   "collapsed": [],
+   "next": "a08b722daf63e79ab938f9cf15c077eb1268af031ce754412ef5f1e137e8ae70"
+  }
+ }
+}

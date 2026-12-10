@@ -1,0 +1,76 @@
+{
+ "step": "compose deep research fixture",
+ "operation": "compose",
+ "request": {},
+ "manifest": "tools/fixtures/graph/retrieval_cases/deep-research.manifest.yml",
+ "envelope": {
+  "request_id": "826d8f7e163e4e81a1ba2555d460daa9",
+  "reply": {
+   "outcome": "passed",
+   "launched": false,
+   "validate": {
+    "refusals": [],
+    "open_items": [],
+    "not_checked": [
+     "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+     "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+     "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+     "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+     "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+    ],
+    "locations": []
+   },
+   "check": {
+    "check_result": "32e3222e-293d-42c8-bfc5-ab875e18c69e",
+    "outcome": "passed",
+    "workflow_id": "61c7c742-92be-5a61-a0d6-d8d68ae41e0e",
+    "manifest_hash": "sha256:20f4a04f14561eed0c9e8de82df1a43915da7ffad449adb167ac131efc32f5b7",
+    "read_at": {
+     "release": "dev",
+     "catalog_generation": "99",
+     "provider_table_version": "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+    },
+    "counts": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 27
+    },
+    "refusals": [],
+    "open_items": [],
+    "warnings": [
+     {
+      "code": "FORECAST_UNAVAILABLE",
+      "reason": null,
+      "where": "",
+      "remedy": "Nothing to fix in the manifest; the lock is still returned and launch does not need it.",
+      "line": 3,
+      "column": 1
+     }
+    ],
+    "forecast": null,
+    "forecast_hash": null,
+    "lock": {
+     "hash": "sha256:dff18389b6d95a0e3996232c16a5350c85295017cbbee6b6c1f57fb45bd25b5e",
+     "count": 27,
+     "first": {
+      "written": "agent_profile:deep-research@2",
+      "exact": "agent_profile:deep-research@2"
+     }
+    },
+    "omitted": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 0,
+     "lock_entries": 26,
+     "forecast": 0
+    },
+    "characters": 1058
+   },
+   "next": [
+    "To launch: submit with workflow_id 61c7c742-92be-5a61-a0d6-d8d68ae41e0e, lock_hash sha256:dff18389b6d95a0e3996232c16a5350c85295017cbbee6b6c1f57fb45bd25b5e and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 32e3222e-293d-42c8-bfc5-ab875e18c69e and needs nothing more."
+   ]
+  }
+ }
+}

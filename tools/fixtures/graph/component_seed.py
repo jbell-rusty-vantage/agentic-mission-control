@@ -8,6 +8,7 @@ through the catalog. No Anthropic skills and no Firecrawl MCP server.
     check      judge every item body with the catalog's own validators, in this process
     provision  put every item as the owner through `put_item`, approve served MCP definitions, read
                each back admitted and runnable at its pinned hash, and retire replaced stand-ins
+               and superseded versions
 
 Run from the repository root with the root on the import path (tools/fixtures/graph/README.md).
 """
@@ -152,6 +153,15 @@ STAND_INS = {
     "skill:release-search@1": "skill:tavily-search@1",
     "skill:release-reading@1": "skill:firecrawl-scrape@1",
     "skill:release-browser@1": "skill:agent-browser@1",
+}
+
+# Earlier versions of seed items, replaced in this folder by the version named (items are immutable:
+# a change is a new version). `provision` retires each that is still active.
+SUPERSEDED = {
+    # @1 asked for the internal-comms skill's format; the seed holds no such skill (2026-12-09).
+    "instruction_part:deep-research@1": "instruction_part:deep-research@2",
+    "agent_profile:deep-research@1": "agent_profile:deep-research@2",
+    "agent_profile:deep-research-anthropic@1": "agent_profile:deep-research-anthropic@2",
 }
 
 
@@ -422,15 +432,15 @@ def provision(owner_profile: Path, retire_stand_ins: bool) -> dict:
             }
         )
     retired = []
-    if retire_stand_ins:
-        for stand_in, real in STAND_INS.items():
-            result = fixture.rpc(
-                "owner", "tools/call", {"name": "show_item", "arguments": {"ref": stand_in}}
-            )
-            found = None if result["isError"] else result["structuredContent"]["reply"]
-            if found is not None and found["state"] == "active":
-                fixture.call("owner", "retire_item", {"ref": stand_in})
-                retired.append({"ref": stand_in, "replaced_by": real})
+    replaced = {**(STAND_INS if retire_stand_ins else {}), **SUPERSEDED}
+    for old, real in sorted(replaced.items()):
+        result = fixture.rpc(
+            "owner", "tools/call", {"name": "show_item", "arguments": {"ref": old}}
+        )
+        found = None if result["isError"] else result["structuredContent"]["reply"]
+        if found is not None and found["state"] == "active":
+            fixture.call("owner", "retire_item", {"ref": old})
+            retired.append({"ref": old, "replaced_by": real})
     return {"api": fixture.api, "items": rows, "retired": retired}
 
 

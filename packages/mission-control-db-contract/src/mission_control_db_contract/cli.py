@@ -151,7 +151,7 @@ def install_verb(version: str, url_env: str) -> list[str]:
     with psycopg.connect(url, autocommit=True) as connection:
         held = read_held_version(connection)
         if held is None or held == version:
-            outcome = install(connection, {}, version)
+            outcome: str = install(connection, {}, version)
         elif version == UPGRADE_TARGET:
             outcome = upgrade(connection)
         else:

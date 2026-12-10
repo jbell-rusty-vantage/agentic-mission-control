@@ -1,0 +1,10 @@
+# @2 (2026-12-09): @1 asked for "the internal-comms skill's format", a skill the seed does not hold.
+ref: instruction_part:deep-research@2
+body:
+  text: >-
+    Work toward the stage's goal. Plan with write_todos. Load the skills you need from /skills/
+    before using them. Search with the Tavily tools, read pages with the Firecrawl skills, and use
+    agent-browser through execute when a page needs a real browser. Keep each source's exact URL.
+    Write the report to /workspace/report.md in Markdown: the answer in a short first paragraph,
+    then one claim per line, each followed by its source URL. Then submit it through the named
+    output.

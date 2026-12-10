@@ -438,22 +438,26 @@ def bounded_reply(reply: CheckReply) -> BoundedCheckReply:
             # If a segment cannot fit, point to its nearest representable ancestor.
             if len(where) > 300:
                 where = where[:301].rsplit("/", 1)[0]
-            refusals[0] = {
-                "where": where,
-                "remedy": {
-                    "text": "Read the complete refusal and edit using detail_ref.",
-                    "edit": None,
+            # It keeps its manifest line and column, like every other finding.
+            refusals[0] = placed(
+                {
+                    "where": where,
+                    "remedy": {
+                        "text": "Read the complete refusal and edit using detail_ref.",
+                        "edit": None,
+                    },
+                    "code": first.code,
+                    "reason": first.reason,
+                    "kind": first.kind,
+                    "retry_safe": first.retry_safe,
+                    "see": first.see,
+                    "fingerprint": first.fingerprint,
+                    "detail_ref": first.detail_ref,
+                    "what": first.what[:300],
+                    "why": "The full refusal and suggested edit are stored in detail_ref.",
                 },
-                "code": first.code,
-                "reason": first.reason,
-                "kind": first.kind,
-                "retry_safe": first.retry_safe,
-                "see": first.see,
-                "fingerprint": first.fingerprint,
-                "detail_ref": first.detail_ref,
-                "what": first.what[:300],
-                "why": "The full refusal and suggested edit are stored in detail_ref.",
-            }
+                str(first.where),
+            )
             summarized_first = True
         elif lock is not None and lock["first"] is not None:
             lock["first"] = None

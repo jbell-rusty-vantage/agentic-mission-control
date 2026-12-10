@@ -17,7 +17,7 @@ workflow:
     - key: web
       kind: agent
       instruction: Research the question on the web. Submit each claim as a row with the URLs that support it.
-      agent_profile: agent_profile:deep-research@1
+      agent_profile: agent_profile:deep-research@2
       harness_profile: harness_profile:sandbox-research@1
       inputs:
         - name: question
@@ -29,7 +29,7 @@ workflow:
     - key: papers
       kind: agent
       instruction: Research the question in papers and primary sources. Submit each claim as a row with the URLs that support it.
-      agent_profile: agent_profile:deep-research-anthropic@1
+      agent_profile: agent_profile:deep-research-anthropic@2
       harness_profile: harness_profile:sandbox-research@1
       inputs:
         - name: question

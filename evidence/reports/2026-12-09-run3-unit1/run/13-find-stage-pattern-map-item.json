@@ -1,0 +1,55 @@
+{
+ "step": "find stage pattern map item",
+ "operation": "find",
+ "request": {
+  "query": "map item tolerate_failures",
+  "kinds": [
+   "stage"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "df86ba97b919494092bac21a57016e3c",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [
+    {
+     "ref": "workflow:question-map@2#stage/investigate",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "investigate — map stage",
+     "basis": "all words",
+     "hash": "sha256:6cef2fffa03b8d98ddc235d1405c81c3453f539627cc3f6f619cf2fe58b95d2e",
+     "definitions_hash": null,
+     "item": "workflow:question-map@2",
+     "parent": "workflow:question-map@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:question-map@2#stage/investigate/research",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "investigate/research — Research this sub-question and submit each claim with its sources as a row.",
+     "basis": "some words",
+     "hash": "sha256:6cef2fffa03b8d98ddc235d1405c81c3453f539627cc3f6f619cf2fe58b95d2e",
+     "definitions_hash": null,
+     "item": "workflow:question-map@2",
+     "parent": "workflow:question-map@2",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 2,
+   "counts": [
+    {
+     "family": "workflow",
+     "kind": "stage",
+     "count": 2
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "step": "compose seed findings-swarm",
+ "operation": "compose",
+ "request": {},
+ "manifest": "deployments/workflow-seed/workflows/findings-swarm.yml",
+ "envelope": {
+  "request_id": "3cb9f52f37764ff099cb1fa942be1f42",
+  "reply": {
+   "outcome": "passed",
+   "launched": false,
+   "validate": {
+    "refusals": [],
+    "open_items": [],
+    "not_checked": [
+     "names (pass 7): what each catalog ref resolves to; whether it is admitted, runnable, active and granted; a cycle of `call` stages",
+     "layers (pass 8): the layers, and the open item VALUE_MISSING for a provider, a model or the workflow's transfer profile",
+     "contracts (pass 9): the output contracts over their contract profiles, the schema dialect, the checks' runners, and VALUE_MISSING for an output's form or schema",
+     "cells (pass 10): each stage against its provider's cells: its inputs, its outputs and the registered checks of phase `cells`",
+     "registered checks (pass 12, A12): the checks of phase `compile` and of phase `forecast`, and the forecast itself"
+    ],
+    "locations": []
+   },
+   "check": {
+    "check_result": "5d5facc8-b094-4ad9-9ef4-880b08546873",
+    "outcome": "passed",
+    "workflow_id": "2e845e15-adc8-5877-9f40-4399d2c147af",
+    "manifest_hash": "sha256:015c5f4863e8e56ff2f5a41c5e2c9fd1ac8241f3846559924e9d59326ab80e9c",
+    "read_at": {
+     "release": "dev",
+     "catalog_generation": "99",
+     "provider_table_version": "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+    },
+    "counts": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 1,
+     "lock_entries": 34
+    },
+    "refusals": [],
+    "open_items": [],
+    "warnings": [
+     {
+      "code": "FORECAST_UNAVAILABLE",
+      "reason": null,
+      "where": "",
+      "remedy": "Nothing to fix in the manifest; the lock is still returned and launch does not need it.",
+      "line": 3,
+      "column": 1
+     }
+    ],
+    "forecast": null,
+    "forecast_hash": null,
+    "lock": {
+     "hash": "sha256:502a94e88958ec04ff17db1f44058b9c4f379f560733988ce61d3d77df86a65f",
+     "count": 34,
+     "first": {
+      "written": "agent_profile:deep-research-anthropic@2",
+      "exact": "agent_profile:deep-research-anthropic@2"
+     }
+    },
+    "omitted": {
+     "refusals": 0,
+     "open_items": 0,
+     "warnings": 0,
+     "lock_entries": 33,
+     "forecast": 0
+    },
+    "characters": 1078
+   },
+   "next": [
+    "To launch: submit with workflow_id 2e845e15-adc8-5877-9f40-4399d2c147af, lock_hash sha256:502a94e88958ec04ff17db1f44058b9c4f379f560733988ce61d3d77df86a65f and the inputs; a person approves the launch plan; then start.",
+    "Not launching is fine: this composition is recorded as check_result 5d5facc8-b094-4ad9-9ef4-880b08546873 and needs nothing more."
+   ]
+  }
+ }
+}

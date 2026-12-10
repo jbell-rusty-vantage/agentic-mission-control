@@ -3,8 +3,9 @@ built from the component seed, Mission Control's built-in operators and the seed
 
     items    put the seed's schemas and every built-in operator as the owner (`put_item`)
     check    compile each manifest against the catalog (`check`) and print its findings
-    publish  check, submit and approve each manifest as the owner, then `publish_workflow` it with
-             its manifest, description and examples. Nothing is started, so nothing is paid.
+    publish  check, submit and approve each manifest as the owner, then `publish_workflow` it at
+             the index's `version` with its manifest, description and examples, and retire its
+             earlier versions. Nothing is started, so nothing is paid.
 
 Every call goes through the API with the owner's missionctl profile. Run from the repository root
 with the root on the import path (tools/fixtures/graph/README.md), e.g.
@@ -55,8 +56,24 @@ def put_items(client: Client) -> list[dict[str, Any]]:
 
 
 def workflows() -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = tomllib.loads(INDEX.read_text(encoding="utf-8"))["workflow"]
-    return rows
+    """Each workflow's index row, with the seed's `version` it is published at."""
+    index = tomllib.loads(INDEX.read_text(encoding="utf-8"))
+    return [{"version": index["version"], **row} for row in index["workflow"]]
+
+
+def retire_earlier(client: Client, key: str, version: int) -> list[str]:
+    """Retire the workflow's earlier versions that are still active (items are immutable)."""
+    retired = []
+    for earlier in range(1, version):
+        ref = f"workflow:{key}@{earlier}"
+        try:
+            shown = client.call("show_item", {"ref": ref})
+        except Refused:
+            continue
+        if shown["state"] == "active":
+            client.call("retire_item", {"ref": ref})
+            retired.append(ref)
+    return retired
 
 
 def check_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
@@ -103,7 +120,7 @@ def publish_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
     published = client.call(
         "publish_workflow",
         {
-            "ref": f"workflow:{key}@1",
+            "ref": f"workflow:{key}@{entry['version']}",
             "run_id": seal["run_id"],
             "configuration_hash": seal["configuration_hash"],
             "description": entry["description"],
@@ -121,6 +138,7 @@ def publish_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
         "approval": answered["state"],
         "lock_hash": checked["lock"]["hash"],
         "warnings": [w["code"] for w in checked["warnings"]],
+        "retired": retire_earlier(client, key, entry["version"]),
     }
 
 

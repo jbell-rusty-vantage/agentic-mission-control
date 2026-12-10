@@ -1,12 +1,12 @@
 {
   "items": {
-    "agent_profile:deep-research-anthropic@1": {
+    "agent_profile:deep-research-anthropic@2": {
       "kind": "agent_profile",
-      "item_hash": "sha256:c02d51631d54fb522d21ec3214f614a1dc9b82e0fd7a485a6acbff62fb4c2415"
+      "item_hash": "sha256:a9fc4c3511793522389f7b89dbc0578f6a0b000b7c74b0aaba24c1b781420c30"
     },
-    "agent_profile:deep-research@1": {
+    "agent_profile:deep-research@2": {
       "kind": "agent_profile",
-      "item_hash": "sha256:d8f87261e1267da9992e200291cca15a2e2332d0e1fad7505eb4b8910006e5e3"
+      "item_hash": "sha256:3f44d44734273c2548c28c8de4a3da37e0c5a6c882ae58d415ecc65734087335"
     },
     "harness_profile:sandbox-default@1": {
       "kind": "harness_profile",
@@ -36,9 +36,9 @@
       "kind": "hook",
       "item_hash": "sha256:476a20845902aba255952a415e9fde3989288833f4eae0539565266a85258d00"
     },
-    "instruction_part:deep-research@1": {
+    "instruction_part:deep-research@2": {
       "kind": "instruction_part",
-      "item_hash": "sha256:bd8528da8618bbeebc885cf6ddee6d472fdaf2ffa5002c07886bb81f73574200"
+      "item_hash": "sha256:90abc8200005697a3322c980baf32b4f4803e210c3206933b5ac616c5a5f24ec"
     },
     "mcp_server:tavily@2": {
       "kind": "mcp_server",

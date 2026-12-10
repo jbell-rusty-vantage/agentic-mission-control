@@ -31,6 +31,11 @@
       "command_line": "missionctl compare_lines --left <left> --right <right>"
     },
     {
+      "name": "compose",
+      "summary": "Compose a workflow manifest without launching it: validate it, then compile it against the catalog. Returns every finding with its manifest line and, when it passes, the lock. Nothing is sealed or started; launching is submit, a person's approval, then start.",
+      "command_line": "missionctl compose <manifest>"
+    },
+    {
       "name": "describe",
       "summary": "Inspect a component and its immutable pin at a visible catalog stamp.",
       "command_line": "missionctl describe --ref <ref> --stamp <stamp>"

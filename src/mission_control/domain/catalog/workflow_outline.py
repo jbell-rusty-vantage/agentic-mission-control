@@ -100,6 +100,37 @@ PATTERNS: Mapping[str, tuple[str, ...]] = {
         "mcp server",
     ),
 }
+
+# How an agent stage receives each input placement, as the Deep Agents provider delivers it
+# (adapters/providers/deep_agents/delivery.py). `orient` lists them beside the patterns.
+PLACEMENTS: Mapping[str, str] = {
+    "inline": "the bytes are written into the session's first message, under 'Input <binding>:'; "
+    "they count against the window",
+    "file": "the default. The bytes are written to /inputs/<binding>/<output> in the sandbox "
+    "(a collect binding adds the source stage: /inputs/<binding>/<stage>/<output>), and the first "
+    "message names the path as 'File <binding>: <path>'",
+    "reference": "nothing enters the window or the sandbox; the first message names a handle as "
+    "'Reference <binding>: <handle>', which the agent reads through the open_reference tool",
+    "select": "with any placement, a JSON pointer narrows the input to one part before delivery; "
+    "a pointer that matches nothing delivers nothing",
+    "absent": "an optional binding whose producer gave nothing is left out of the first message",
+}
+
+# How an agent submits each output form through `submit_output(output, value, stated)`, as the
+# Deep Agents provider checks it (adapters/providers/deep_agents/kernel/submit.py). A refused
+# submission returns OUTPUT_INVALID to the agent, which may submit again.
+FORMS: Mapping[str, str] = {
+    "text": "value is the text itself, nonempty; stored as text/plain unless the contract names "
+    "a media type",
+    "structured": "value is a JSON value matching the output's schema; stored as canonical JSON",
+    "collection": "value is a JSON array of rows, each matching the output's schema",
+    "file": "value is the path of a file the agent wrote in its sandbox (e.g. "
+    "/workspace/report.md); its bytes are stored, not the path",
+    "code_change": "value is {base_tree, repository, patch, patch_hash, paths}, patch naming a "
+    "patch file in the workspace; it is verified against the pinned base before it is stored",
+    "receipt": "value is {source, revision, target}, naming an operation this attempt committed; "
+    "the stored output is the verified evidence of that operation",
+}
 _SPECIFIC = {
     "agent": ("agent_profile", "harness_profile", "role", "rubric"),
     "operator": ("operator", "params"),

@@ -1,0 +1,39 @@
+{
+ "step": "describe workflow:question-map@2#stage/investigate",
+ "operation": "describe",
+ "request": {
+  "ref": "workflow:question-map@2#stage/investigate",
+  "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628"
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "11fc055522b7426bbcf918530d1cbb7c",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "component": {
+    "ref": "workflow:question-map@2#stage/investigate",
+    "item": "workflow:question-map@2",
+    "parent": "workflow:question-map@2",
+    "family": "workflow",
+    "kind": "stage",
+    "title": "investigate",
+    "summary": "map stage",
+    "hash": "sha256:6cef2fffa03b8d98ddc235d1405c81c3453f539627cc3f6f619cf2fe58b95d2e",
+    "definitions_hash": null,
+    "facets": {
+     "patterns": [
+      "map",
+      "map max_concurrency",
+      "map tolerate_failures"
+     ],
+     "workflow": "workflow:question-map@2",
+     "stage_kind": "map"
+    }
+   },
+   "body": "{\n \"fields\": {\n  \"max_concurrency\": 2,\n  \"max_items\": 5,\n  \"over\": \"plan.questions\",\n  \"tolerate_failures\": 1\n }\n}",
+   "omitted": 0,
+   "children": [],
+   "children_total": 0
+  }
+ }
+}

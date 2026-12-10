@@ -1,0 +1,55 @@
+{
+ "step": "find exact title operator",
+ "operation": "find",
+ "request": {
+  "query": "count_support",
+  "kinds": [
+   "operator"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "a173ca21551c45b19f7130a4dd63ceed",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [
+    {
+     "ref": "operator:count_support@1",
+     "family": "component",
+     "kind": "operator",
+     "line": "count_support",
+     "basis": "exact title",
+     "hash": "sha256:30ecbed193c2278b95c6b4cdee59b2ef1d39c677fb0f567c786aaf448d880cd0",
+     "definitions_hash": null,
+     "item": "operator:count_support@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "operator:vote@1",
+     "family": "component",
+     "kind": "operator",
+     "line": "vote",
+     "basis": "some words",
+     "hash": "sha256:0c6cc1f777b06cc9cd29e480d96d871398ae79ab4819fe84c5470ad1f66627d8",
+     "definitions_hash": null,
+     "item": "operator:vote@1",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 2,
+   "counts": [
+    {
+     "family": "component",
+     "kind": "operator",
+     "count": 2
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

@@ -1,7 +1,7 @@
-# The same agent as `agent_profile:deep-research@1`, on Anthropic's frontier model.
-ref: agent_profile:deep-research-anthropic@1
+# The same agent as `agent_profile:deep-research@2`, on Anthropic's frontier model.
+ref: agent_profile:deep-research-anthropic@2
 body:
-  instructions: [instruction_part:deep-research@1]
+  instructions: [instruction_part:deep-research@2]
   settings:
     model: model:claude-opus-5-5@1
     capabilities:

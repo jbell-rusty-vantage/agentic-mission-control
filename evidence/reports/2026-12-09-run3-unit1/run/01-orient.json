@@ -1,0 +1,361 @@
+{
+ "step": "orient",
+ "operation": "orient",
+ "request": {},
+ "manifest": null,
+ "envelope": {
+  "request_id": "dedfc3167e1c4d75b33a18df9e747093",
+  "reply": {
+   "caller": "32fefa9b-1999-410d-806a-0f776db71955",
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "counts": [
+    {
+     "family": "capability",
+     "kind": "capability",
+     "count": 106,
+     "result": "what a provider keeps at its pinned version: level, stability and proof",
+     "filters": [
+      "provider"
+     ],
+     "example": "find query=\"return files\" families=[\"capability\"]",
+     "drill": "describe the ref: its level, limit and proof"
+    },
+    {
+     "family": "component",
+     "kind": "agent_profile",
+     "count": 2,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "component",
+     "kind": "contract_profile",
+     "count": 4,
+     "result": "an output contract to name with `profile:`: its form, schema and checks",
+     "filters": [
+      "uses"
+     ],
+     "example": "find query=\"report\" kinds=[\"contract_profile\"]",
+     "drill": "describe the ref: the fields it sets"
+    },
+    {
+     "family": "component",
+     "kind": "feature",
+     "count": 7,
+     "result": "a provider feature or middleware a harness profile can switch on",
+     "filters": [
+      "provider"
+     ],
+     "example": "find query=\"todo list\" kinds=[\"feature\"]",
+     "drill": "describe the ref: its settings"
+    },
+    {
+     "family": "component",
+     "kind": "file",
+     "count": 32,
+     "result": "one file of a skill",
+     "filters": [
+      "collection"
+     ],
+     "example": "find query=\"script\" kinds=[\"file\"]",
+     "drill": "describe the ref: the file's text"
+    },
+    {
+     "family": "component",
+     "kind": "harness_profile",
+     "count": 2,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "component",
+     "kind": "hook",
+     "count": 1,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "component",
+     "kind": "instruction_part",
+     "count": 1,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "component",
+     "kind": "mcp_server",
+     "count": 1,
+     "result": "an MCP server: its transport and the tools it serves",
+     "filters": [
+      "provider"
+     ],
+     "example": "find query=\"web search\" kinds=[\"mcp_server\"]",
+     "drill": "describe the ref: its tools as children"
+    },
+    {
+     "family": "component",
+     "kind": "model",
+     "count": 3,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "component",
+     "kind": "operator",
+     "count": 21,
+     "result": "a built-in operator for an `operator` stage: deterministic compute over rows, no model turn (validate, dedupe, concat, count_support, vote, top_k, ...)",
+     "filters": [
+      "uses"
+     ],
+     "example": "find query=\"deduplicate rows\" kinds=[\"operator\"]",
+     "drill": "describe the ref: its input, params and result schemas"
+    },
+    {
+     "family": "component",
+     "kind": "provider",
+     "count": 1,
+     "result": "an agent provider: its features and capabilities",
+     "filters": [],
+     "example": "find query=\"deep agents\" kinds=[\"provider\"]",
+     "drill": "describe the ref: features and capabilities as children"
+    },
+    {
+     "family": "component",
+     "kind": "schema",
+     "count": 8,
+     "result": "a JSON schema an output, an input or an operator names; every object closes with additionalProperties: false",
+     "filters": [
+      "uses"
+     ],
+     "example": "find query=\"finding row\" kinds=[\"schema\"]",
+     "drill": "describe the ref: the schema document"
+    },
+    {
+     "family": "component",
+     "kind": "skill",
+     "count": 26,
+     "result": "a skill: its SKILL.md and the files beside it",
+     "filters": [
+      "collection"
+     ],
+     "example": "find query=\"company funding\" kinds=[\"skill\"]",
+     "drill": "describe the ref: SKILL.md, then its files and examples as children"
+    },
+    {
+     "family": "component",
+     "kind": "transfer_profile",
+     "count": 1,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "component",
+     "kind": "workflow_profile",
+     "count": 1,
+     "result": "a catalog component",
+     "filters": [
+      "provider",
+      "uses"
+     ],
+     "example": "find query=\"...\" kinds=[\"<kind>\"]",
+     "drill": "describe the ref: its document"
+    },
+    {
+     "family": "example",
+     "kind": "example",
+     "count": 9,
+     "result": "an example: a workflow's launchable sample inputs or a skill's example file",
+     "filters": [
+      "collection"
+     ],
+     "example": "find query=\"research\" families=[\"example\"]",
+     "drill": "describe the ref: the example in full"
+    },
+    {
+     "family": "tool",
+     "kind": "tool",
+     "count": 5,
+     "result": "one tool of an MCP server; enabled says whether the pin's allowlist has it",
+     "filters": [
+      "mcp_server"
+     ],
+     "example": "find query=\"crawl a site\" families=[\"tool\"]",
+     "drill": "describe the ref: its description and parameters"
+    },
+    {
+     "family": "workflow",
+     "kind": "stage",
+     "count": 30,
+     "result": "one stage of a published workflow: its activation (after, join, when, routes, on_fail), input bindings (from, collect, placement), output contracts and kind's fields",
+     "filters": [],
+     "example": "find query=\"map over\" kinds=[\"stage\"]",
+     "drill": "describe the ref: the stage's exact syntax as JSON"
+    },
+    {
+     "family": "workflow",
+     "kind": "workflow",
+     "count": 7,
+     "result": "a published workflow, a worked example of the manifest language: inputs, exports, the stage-graph patterns it uses (see patterns) and its sealed manifest",
+     "filters": [
+      "uses"
+     ],
+     "example": "find query=\"join all fan-in\" families=[\"workflow\"]",
+     "drill": "describe the ref: the outline then the whole manifest; stages and examples as children"
+    }
+   ],
+   "collections": [],
+   "providers": [
+    {
+     "value": "provider:deep_agents@0.7.43",
+     "count": 116
+    }
+   ],
+   "servers": [
+    {
+     "value": "mcp_server:tavily@2",
+     "count": 5
+    }
+   ],
+   "release": "dev",
+   "provider_table": "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159",
+   "patterns": {
+    "stage kinds": [
+     "agent",
+     "checkpoint",
+     "operator",
+     "map",
+     "loop",
+     "call",
+     "subgraph",
+     "effect",
+     "knowledge",
+     "wait",
+     "batch"
+    ],
+    "activation, routing and failure": [
+     "after",
+     "join all",
+     "join any",
+     "join first",
+     "join all_settled",
+     "join group",
+     "join quorum",
+     "when",
+     "route exclusive",
+     "route multi",
+     "route else",
+     "on_fail route",
+     "on_fail fail",
+     "on_fail hold",
+     "on_reject",
+     "attempts",
+     "fail_fast"
+    ],
+    "bindings and placement": [
+     "workflow input",
+     "binding from",
+     "binding collect",
+     "binding from_any",
+     "optional binding",
+     "placement inline",
+     "placement file",
+     "placement reference",
+     "map item",
+     "loop carry",
+     "previous output"
+    ],
+    "graph shape": [
+     "single stage",
+     "chain",
+     "fan-out",
+     "fan-in",
+     "parallel roots",
+     "diamond"
+    ],
+    "fan-out, reduction and composition": [
+     "map complete_when",
+     "map max_concurrency",
+     "map tolerate_failures",
+     "call workflow",
+     "reduce with operator"
+    ],
+    "iteration and human review": [
+     "loop until",
+     "loop carry",
+     "loop on_exhausted",
+     "signed review",
+     "review packet",
+     "export after review"
+    ],
+    "contracts": [
+     "output text",
+     "output structured",
+     "output file",
+     "output collection",
+     "output code_change",
+     "output receipt",
+     "output schema",
+     "contract profile",
+     "output facts",
+     "output checks",
+     "export"
+    ],
+    "agents": [
+     "agent profile",
+     "harness profile",
+     "workflow profile",
+     "stage model",
+     "mixed models",
+     "subagents",
+     "skills",
+     "mcp server"
+    ]
+   },
+   "placements": {
+    "inline": "the bytes are written into the session's first message, under 'Input <binding>:'; they count against the window",
+    "file": "the default. The bytes are written to /inputs/<binding>/<output> in the sandbox (a collect binding adds the source stage: /inputs/<binding>/<stage>/<output>), and the first message names the path as 'File <binding>: <path>'",
+    "reference": "nothing enters the window or the sandbox; the first message names a handle as 'Reference <binding>: <handle>', which the agent reads through the open_reference tool",
+    "select": "with any placement, a JSON pointer narrows the input to one part before delivery; a pointer that matches nothing delivers nothing",
+    "absent": "an optional binding whose producer gave nothing is left out of the first message"
+   },
+   "forms": {
+    "text": "value is the text itself, nonempty; stored as text/plain unless the contract names a media type",
+    "structured": "value is a JSON value matching the output's schema; stored as canonical JSON",
+    "collection": "value is a JSON array of rows, each matching the output's schema",
+    "file": "value is the path of a file the agent wrote in its sandbox (e.g. /workspace/report.md); its bytes are stored, not the path",
+    "code_change": "value is {base_tree, repository, patch, patch_hash, paths}, patch naming a patch file in the workspace; it is verified against the pinned base before it is stored",
+    "receipt": "value is {source, revision, target}, naming an operation this attempt committed; the stored output is the verified evidence of that operation"
+   }
+  }
+ }
+}

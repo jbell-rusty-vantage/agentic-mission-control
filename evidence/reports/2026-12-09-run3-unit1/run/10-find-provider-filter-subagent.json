@@ -1,0 +1,93 @@
+{
+ "step": "find provider filter subagent",
+ "operation": "find",
+ "request": {
+  "query": "subagent",
+  "provider": "provider:deep_agents@0.7.43",
+  "limit": 5
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "4787fb390514403d8e5fa816411b82cd",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [
+    {
+     "ref": "provider:deep_agents@0.7.43#capability/hook_at_after_subagent",
+     "family": "capability",
+     "kind": "capability",
+     "line": "hook_at_after_subagent — hook at after subagent: absent",
+     "basis": "all words",
+     "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+     "definitions_hash": null,
+     "item": "provider:deep_agents@0.7.43",
+     "parent": "provider:deep_agents@0.7.43",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "provider:deep_agents@0.7.43#capability/hook_at_before_subagent",
+     "family": "capability",
+     "kind": "capability",
+     "line": "hook_at_before_subagent — hook at before subagent: absent",
+     "basis": "all words",
+     "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+     "definitions_hash": null,
+     "item": "provider:deep_agents@0.7.43",
+     "parent": "provider:deep_agents@0.7.43",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "provider:deep_agents@0.7.43#capability/subagent_two_way",
+     "family": "capability",
+     "kind": "capability",
+     "line": "subagent_two_way — A child delegates and returns.",
+     "basis": "all words",
+     "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+     "definitions_hash": null,
+     "item": "provider:deep_agents@0.7.43",
+     "parent": "provider:deep_agents@0.7.43",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "provider:deep_agents@0.7.43#capability/subagent_definition",
+     "family": "capability",
+     "kind": "capability",
+     "line": "subagent_definition — The adapter builds each child itself and hands it to the package as a compiled child.",
+     "basis": "all words",
+     "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+     "definitions_hash": null,
+     "item": "provider:deep_agents@0.7.43",
+     "parent": "provider:deep_agents@0.7.43",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "provider:deep_agents@0.7.43#capability/subagent_depth",
+     "family": "capability",
+     "kind": "capability",
+     "line": "subagent_depth — No limit of the provider's own; a child has no task tool unless the adapter gives it one.",
+     "basis": "all words",
+     "hash": "sha256:078f1a59d42223ff1cf242f6c87804df72492860362517d9a53e8cc3215cf0c1",
+     "definitions_hash": null,
+     "item": "provider:deep_agents@0.7.43",
+     "parent": "provider:deep_agents@0.7.43",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 9,
+   "counts": [
+    {
+     "family": "capability",
+     "kind": "capability",
+     "count": 9
+    }
+   ],
+   "collapsed": [],
+   "next": "0745c5be49d68e746ab3b5c1a7fcf80caf86593222ab6deb1be36a87ba580d3d"
+  }
+ }
+}

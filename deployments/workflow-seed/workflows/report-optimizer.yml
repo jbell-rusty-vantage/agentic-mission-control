@@ -28,7 +28,7 @@ workflow:
         - key: write
           kind: agent
           instruction: Read any prior report and its critique, improve the evidence and submit the revised report.
-          agent_profile: agent_profile:deep-research@1
+          agent_profile: agent_profile:deep-research@2
           harness_profile: harness_profile:sandbox-research@1
           inputs:
             - name: question

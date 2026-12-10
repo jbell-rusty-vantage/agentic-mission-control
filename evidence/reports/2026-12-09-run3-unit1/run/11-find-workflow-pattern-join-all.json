@@ -1,0 +1,60 @@
+{
+ "step": "find workflow pattern join all",
+ "operation": "find",
+ "request": {
+  "query": "join all",
+  "families": [
+   "workflow"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "d585d32f136648999f7fc40f039e0293",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [
+    {
+     "ref": "workflow:research-two-vendors@2",
+     "family": "workflow",
+     "kind": "workflow",
+     "line": "research-two-vendors — A diamond: a brief fans out to two researchers on OpenAI's and Anthropic's models; a comparer waits for both (join all) and reads their reports as files.",
+     "basis": "all words",
+     "hash": "sha256:c1355dd0ae6d04bf8622f9b4b2c0cfef46f43a29f278819e0a80ae60b55c475b",
+     "definitions_hash": null,
+     "item": "workflow:research-two-vendors@2",
+     "parent": null,
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:research-two-vendors@2#stage/compare",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "compare — Compare the two reports against the brief. Submit one reconciled report that keeps every claim both support and names each disagreement with its sources.",
+     "basis": "all words",
+     "hash": "sha256:c1355dd0ae6d04bf8622f9b4b2c0cfef46f43a29f278819e0a80ae60b55c475b",
+     "definitions_hash": null,
+     "item": "workflow:research-two-vendors@2",
+     "parent": "workflow:research-two-vendors@2",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 2,
+   "counts": [
+    {
+     "family": "workflow",
+     "kind": "stage",
+     "count": 1
+    },
+    {
+     "family": "workflow",
+     "kind": "workflow",
+     "count": 1
+    }
+   ],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}

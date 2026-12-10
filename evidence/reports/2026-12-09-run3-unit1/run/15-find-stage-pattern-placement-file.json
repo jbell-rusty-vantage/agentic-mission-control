@@ -1,0 +1,159 @@
+{
+ "step": "find stage pattern placement file",
+ "operation": "find",
+ "request": {
+  "query": "placement file",
+  "kinds": [
+   "stage"
+  ]
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "6172e26be4ba45d88a16c678cc9b51fe",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [
+    {
+     "ref": "workflow:research-two-vendors@2#stage/compare",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "compare — Compare the two reports against the brief. Submit one reconciled report that keeps every claim both support and names each disagreement with its sources.",
+     "basis": "all words",
+     "hash": "sha256:c1355dd0ae6d04bf8622f9b4b2c0cfef46f43a29f278819e0a80ae60b55c475b",
+     "definitions_hash": null,
+     "item": "workflow:research-two-vendors@2",
+     "parent": "workflow:research-two-vendors@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:delegate-call@2#stage/summarize",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "summarize — Summarize the reviewed report in five bullets for a busy reader.",
+     "basis": "all words",
+     "hash": "sha256:e291a31ac4cfa1f1df83b5167516562843bd5a9b578fb3b1cac403aed08f8ecb",
+     "definitions_hash": null,
+     "item": "workflow:delegate-call@2",
+     "parent": "workflow:delegate-call@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:question-map@2#stage/synthesize",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "synthesize — Write a cited report that answers the question from the deduplicated findings.",
+     "basis": "all words",
+     "hash": "sha256:6cef2fffa03b8d98ddc235d1405c81c3453f539627cc3f6f619cf2fe58b95d2e",
+     "definitions_hash": null,
+     "item": "workflow:question-map@2",
+     "parent": "workflow:question-map@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:findings-swarm@2#stage/synthesize",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "synthesize — Write a report ranked by support; name claims only one researcher found.",
+     "basis": "all words",
+     "hash": "sha256:2de5fd60b1d6dbe672c4dd4a2cbfad033b840f2dbcca71a85717e6b5da1038f3",
+     "definitions_hash": null,
+     "item": "workflow:findings-swarm@2",
+     "parent": "workflow:findings-swarm@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:report-optimizer@2#stage/reports/verify",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "reports/verify — Score the report from 0 to 100 for accuracy, sourcing and coverage of the question.",
+     "basis": "all words",
+     "hash": "sha256:8dd6a2ec55aecbacca1707dff1fdce9ac4ec087c77ddf106954d2afef02705e6",
+     "definitions_hash": null,
+     "item": "workflow:report-optimizer@2",
+     "parent": "workflow:report-optimizer@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:research-two-vendors@2#stage/research_openai",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "research_openai — Research the brief and submit a cited markdown report.",
+     "basis": "some words",
+     "hash": "sha256:c1355dd0ae6d04bf8622f9b4b2c0cfef46f43a29f278819e0a80ae60b55c475b",
+     "definitions_hash": null,
+     "item": "workflow:research-two-vendors@2",
+     "parent": "workflow:research-two-vendors@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:research-two-vendors@2#stage/research_anthropic",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "research_anthropic — Research the brief and submit a cited markdown report.",
+     "basis": "some words",
+     "hash": "sha256:c1355dd0ae6d04bf8622f9b4b2c0cfef46f43a29f278819e0a80ae60b55c475b",
+     "definitions_hash": null,
+     "item": "workflow:research-two-vendors@2",
+     "parent": "workflow:research-two-vendors@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:question-map@2#stage/investigate/research",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "investigate/research — Research this sub-question and submit each claim with its sources as a row.",
+     "basis": "some words",
+     "hash": "sha256:6cef2fffa03b8d98ddc235d1405c81c3453f539627cc3f6f619cf2fe58b95d2e",
+     "definitions_hash": null,
+     "item": "workflow:question-map@2",
+     "parent": "workflow:question-map@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:research-review@2#stage/research",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "research — Research the question with your web and knowledge skills. Submit a cited markdown report as `report` and each claim with its sources as a row of `findings`.",
+     "basis": "some words",
+     "hash": "sha256:e73f5a88944245fd3c8b765c3eec856ae2f24faebc9451939cf16a706ff7b602",
+     "definitions_hash": null,
+     "item": "workflow:research-review@2",
+     "parent": "workflow:research-review@2",
+     "hits": 1,
+     "collection": null
+    },
+    {
+     "ref": "workflow:delegate-call@2#stage/frame",
+     "family": "workflow",
+     "kind": "stage",
+     "line": "frame — Turn the topic into one precise research question.",
+     "basis": "inside a word",
+     "hash": "sha256:e291a31ac4cfa1f1df83b5167516562843bd5a9b578fb3b1cac403aed08f8ecb",
+     "definitions_hash": null,
+     "item": "workflow:delegate-call@2",
+     "parent": "workflow:delegate-call@2",
+     "hits": 1,
+     "collection": null
+    }
+   ],
+   "total": 21,
+   "counts": [
+    {
+     "family": "workflow",
+     "kind": "stage",
+     "count": 21
+    }
+   ],
+   "collapsed": [],
+   "next": "c33101911d26827e5cf2ea59ecd66fb9f119d91411dc009ad2936f961ff87f3b"
+  }
+ }
+}

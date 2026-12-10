@@ -1,13 +1,13 @@
 {
   "key": "08-agent-configuration",
-  "commit": "37e4422e9b01b6da38b2c1b00c31f6eead755cc0",
-  "at": "2026-12-09T04:10:31Z",
+  "commit": "70a36cf917f51f9c38d360e3ec78846c0c6f3282",
+  "at": "2026-12-10T02:25:36Z",
   "release": "dev",
   "versions": {
     "python": "3.13.18",
-    "postgresql": "16.16 (Debian 16.16-1.pgdg13+1)",
+    "postgresql": "17.6",
     "temporal_server": "1.31.0",
-    "contract": "1.6.55",
+    "contract": "2.0.1",
     "providers": {
       "anthropic": "0.120.2",
       "deepagents": "0.7.43",
@@ -22,20 +22,20 @@
     {
       "id": "AC-1",
       "outcome": "pass",
-      "seconds": 163.153
+      "seconds": 186.098
     },
     {
       "id": "AC-2",
       "outcome": "pass",
-      "seconds": 54.211
+      "seconds": 29.092
     },
     {
       "id": "AC-3",
       "outcome": "pass",
-      "seconds": 430.659,
+      "seconds": 219.499,
       "runs": [
         {
-          "run": "2f036c23-b1db-53da-a42c-1a2d2a15aa81",
+          "run": "7eb25e1a-1db2-5ad8-80b9-06aedff714ab",
           "reads": [
             "watch: completed",
             "evidence: receipt accepted, report matches",
@@ -49,16 +49,16 @@
     {
       "id": "AC-4",
       "outcome": "pass",
-      "seconds": 103.061,
+      "seconds": 51.772,
       "runs": [
         {
-          "run": "712e95da-9891-5836-9516-30d5940fb260",
+          "run": "79762712-15ca-5fef-b74d-8ff7323b26ac",
           "reads": [
             "record: fault REMOTE_DEFINITIONS_CHANGED/added, no model_call"
           ]
         },
         {
-          "run": "983d9b6e-01e8-5be2-acb2-8da05c115358",
+          "run": "ae34c893-32f0-5d22-8e8f-3970d3538e8b",
           "reads": [
             "watch: completed",
             "evidence: receipt accepted, report matches",
@@ -72,32 +72,32 @@
     {
       "id": "AC-5",
       "outcome": "pass",
-      "seconds": 59.486
+      "seconds": 33.195
     },
     {
       "id": "AC-6",
       "outcome": "pass",
-      "seconds": 26.566
+      "seconds": 14.732
     },
     {
       "id": "AC-7",
       "outcome": "pass",
-      "seconds": 69.202
+      "seconds": 38.744
     },
     {
       "id": "AC-8",
       "outcome": "pass",
-      "seconds": 1.503
+      "seconds": 0.918
     },
     {
       "id": "AC-9",
       "outcome": "pass",
-      "seconds": 43.377
+      "seconds": 24.323
     },
     {
       "id": "AC-10",
       "outcome": "pass",
-      "seconds": 29.124
+      "seconds": 18.151
     },
     {
       "id": "AC-11",

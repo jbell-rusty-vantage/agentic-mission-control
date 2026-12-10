@@ -1,0 +1,19 @@
+{
+ "step": "find miss",
+ "operation": "find",
+ "request": {
+  "query": "zzqx nonexistentword"
+ },
+ "manifest": null,
+ "envelope": {
+  "request_id": "97945bfb9ab34a108abb7fa55a772d2b",
+  "reply": {
+   "stamp": "13d3dc836ad034773fe607a961821a1b78a185f820183426fa229788a2bcc628",
+   "results": [],
+   "total": 0,
+   "counts": [],
+   "collapsed": [],
+   "next": null
+  }
+ }
+}
