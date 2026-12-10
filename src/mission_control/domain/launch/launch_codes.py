@@ -16,6 +16,22 @@ LAUNCH_CODES = (
         ),
     ),
     CodeEntry(
+        code="SPONSOR_POLICY_REQUIRED",
+        list="refusal",
+        owner="Launch gate",
+        reasons=("missing", "allocation_refused"),
+        kind="needs_person",
+        retry_safe=False,
+        meaning=(
+            "The run has a money ceiling, and its sponsor has no money policy, or the policy has "
+            "no room left for this ceiling beside the sponsor's other open runs."
+        ),
+        what_to_change=(
+            "The sponsor sets or raises their policy with configure_run_budget_policy, then "
+            "sends start again."
+        ),
+    ),
+    CodeEntry(
         code="APPROVAL_NOT_PENDING",
         list="refusal",
         owner="Launch gate",

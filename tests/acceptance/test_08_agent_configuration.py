@@ -64,6 +64,13 @@ def shown(ref):
 
 
 def test_ac_1_shipped_items_and_startup_refusals():
+    # A fresh stack (`./dev up --fresh`) removes the stack's volumes, its object storage among
+    # them. On a shared database (a plane such as aieng-local) that loses the bytes of every blob
+    # the database still lists (2026-12-10). Walk AC-1 on the stack's own database, or on a
+    # disposable stack: `./dev disposable up`.
+    target = read_env().get("DEV_DATABASE_TARGET", "stack")
+    if target != "stack":
+        pytest.skip(f"the stack is on the shared database {target}; walk AC-1 on its own database")
     fresh = run_dev("up", "--fresh")
     assert fresh.returncode == 0, fresh.stderr
     page = command("list_items", "--limit", 25)

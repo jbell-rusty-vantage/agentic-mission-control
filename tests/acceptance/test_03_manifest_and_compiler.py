@@ -67,15 +67,52 @@ def restart(seed: Path | None = None) -> None:
     assert result.returncode == 0, result.stderr
 
 
+def active_refs() -> set[str]:
+    """Every active item version the owner sees, through list_items' pages."""
+    settings = read_env()
+    refs: set[str] = set()
+    after: str | None = None
+    while True:
+        fields: dict[str, object] = {"limit": 25, "state": "active"}
+        if after:
+            fields["after"] = after
+        reply = httpx.post(
+            f"{settings['MC_API_URL']}/v1/reads/list_items",
+            headers=bearer(owner_token(settings)),
+            json=fields,
+            timeout=30,
+        ).json()["reply"]
+        refs.update(line["ref"] for line in reply["lines"])
+        after = reply.get("next")
+        if not reply.get("more") or not after:
+            return refs
+
+
+def retire(refs: set[str]) -> None:
+    settings = read_env()
+    for ref in sorted(refs):
+        httpx.post(
+            f"{settings['MC_API_URL']}/v1/acts/retire_item",
+            headers=bearer(owner_token(settings)),
+            json={"ref": ref},
+            timeout=30,
+        )
+
+
 @pytest.fixture(scope="module")
 def seed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """The walk's seed folders are loaded into the stack's database as the owner's items. Retire
+    what the walk added, so a stack on a shared database keeps the owner's catalog as it was
+    (2026-12-10: the walk left seven test items in aieng-local)."""
     folder = tmp_path_factory.mktemp("compiler") / "seed"
     shutil.copytree(FIXTURES / "seed_f0", folder)
+    before = active_refs()
     try:
         restart(folder)
         yield folder
     finally:
         restart()
+        retire(active_refs() - before)
 
 
 def api(

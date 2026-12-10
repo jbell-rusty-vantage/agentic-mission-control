@@ -367,9 +367,7 @@ class EntryReads:
             return operation_refusal(self.registries, "ADDRESS_INVALID", reason)
         scope = BlobScope(call.tenant, call.application)
         run_id = RunId(request.run_id)
-        if not await self.port.record_permitted(
-            scope, run_id, call.actor_chain[-1].principal, address.address
-        ):
+        if not await self.port.record_permitted(scope, run_id, call.record_reader, address.address):
             return operation_refusal(self.registries, "ENTRY_NOT_FOUND", "no_entry")
         after = request.after
         if after is not None:
@@ -412,7 +410,7 @@ class EntryReads:
             return operation_refusal(self.registries, "SLICE_OUT_OF_RANGE")
         scope = BlobScope(call.tenant, call.application)
         if not await self.port.record_permitted(
-            scope, request.run_id, call.actor_chain[-1].principal, address.address
+            scope, request.run_id, call.record_reader, address.address
         ):
             return operation_refusal(self.registries, "ENTRY_NOT_FOUND", "no_entry")
         # The SQL seq parameter is an integer. A larger number cannot name an entry.

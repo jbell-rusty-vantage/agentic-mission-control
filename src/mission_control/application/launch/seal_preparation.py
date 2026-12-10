@@ -1,8 +1,9 @@
 """Prepare all referenced bytes before the Launch gate opens the seal transaction (04 A1)."""
 
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from decimal import Decimal
 from typing import Literal, Protocol, cast
 
 from jsonschema import Draft202012Validator
@@ -22,7 +23,11 @@ from mission_control.domain.agents.agent_configuration import (
 from mission_control.domain.agents.secret_names import secret_names
 from mission_control.domain.catalog.catalog_items import MAX_REFS
 from mission_control.domain.engine.canonical_json import Hash
-from mission_control.domain.engine.compiler.compile_types import Address, CatalogItem
+from mission_control.domain.engine.compiler.compile_types import (
+    Address,
+    CatalogItem,
+    GraphBinding,
+)
 from mission_control.domain.engine.compiler.manifest_parse import read_manifest
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument
@@ -62,6 +67,39 @@ class PreparedSeal:
 @dataclass(frozen=True)
 class InvalidInputs:
     issues: tuple[tuple[Literal["missing", "unknown", "schema", "too_large"], str], ...]
+
+
+def binding_leaves(address: str, bindings: Sequence[GraphBinding]) -> list[str]:
+    """What each stage receives and how it is placed, so an approver sees the data flow
+    (2026-12-10: the plan named no binding). Placements as `orient` describes them."""
+    out: list[str] = []
+    for binding in bindings:
+        for index, source in enumerate(binding.sources):
+            if source in ("records", "navigation"):
+                continue
+            given = binding.placements[index] if index < len(binding.placements) else None
+            placement = given or "file"
+            output = source.rsplit(".", 1)[-1]
+            where = {
+                "inline": "inline, in its first message",
+                "file": f"as the file /inputs/{binding.name}/{output}",
+                "reference": "by reference, opened with open_reference",
+            }.get(placement, placement)
+            out.append(f"Stage `{address}` receives `{source}` through `{binding.name}`: {where}.")
+    return out
+
+
+def ceiling_leaf(ceilings: Mapping[str, int]) -> str:
+    """The run's money ceiling as words, or that it has none (2026-12-10: the plan's budget
+    section stayed empty while `changed` named the ceiling)."""
+    micros = ceilings.get("run_usd_micros")
+    if micros is None:
+        return "The run has no money ceiling."
+    dollars = Decimal(micros) / 1_000_000
+    return (
+        f"The run has a money ceiling of USD {dollars.normalize():f}; start allocates it under "
+        "the approving sponsor's money policy."
+    )
 
 
 async def prepare_seal(
@@ -182,6 +220,7 @@ async def prepare_seal(
     rules: list[str] = []
     for address in out.graph.order:
         stage = out.graph.stages[address]
+        leaves.extend(binding_leaves(address, stage.bindings))
         if any("records" in binding.sources for binding in stage.bindings):
             if archive is None:
                 return InvalidInputs((("missing", "record_source"),))
@@ -330,6 +369,7 @@ async def prepare_seal(
         if previous_hash is not None
         else None
     )
+    leaves.append(ceiling_leaf(out.graph.ceilings))
     plan = render_plan(config, previous_config, tuple(out.graph.order), tuple(leaves), tuple(rules))
     plan_hash = await put_json(plan)
     hashes = {

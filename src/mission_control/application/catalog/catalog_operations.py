@@ -193,11 +193,12 @@ def _refusal(error: ItemRefused | CatalogRefused) -> Refusal:
     pointer = str(detail.get("pointer", ""))
     reason = error.reason if entry.reasons else None
     text = WHAT.get(error.code, entry.meaning)
+    explain = detail.pop("explain", None)  # a field's own allowed values, when the code is general
     return Refusal(
         error.code,
         reason,
         JsonPointer(pointer),
-        text.format_map(detail),
+        text.format_map(detail) + (f" {explain}" if explain else ""),
         entry.meaning.format_map(detail),
         entry.retry_safe,
         Remedy(entry.what_to_change),

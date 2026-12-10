@@ -28,6 +28,7 @@ from mission_control.application.engine.standard_revisions import write_standard
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.people.secrets_module import SecretResolver, SecretUnavailable
 from mission_control.application.ports.blob_custody_port import BlobScope
+from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.application.ports.provider_port import (
     BudgetAccount,
     Mailbox,
@@ -629,6 +630,28 @@ class SessionActivities:
                 facts={"kind": "uncertain", "code": None, "reason": None},
             )
             await sink.flush()
+            raise
+        except (ServiceUnavailable, StoreUnavailable):
+            raise  # passing: retried, never recorded (SD-11)
+        except Exception as error:
+            # A provider defect (a model API's 401, a library fault) ends the attempt without a
+            # retry; it is recorded as the provider's refusal, with the error's class as its code.
+            # Record which, so the record says why the unit waits on a person (2026-12-10: the
+            # coordinator saw `fault` and nothing else). The first line only, bounded. Writing it
+            # never hides the error itself.
+            try:
+                await sink.open_and_close(
+                    "fault",
+                    (state.session, "", 0, "refused"),
+                    facts={
+                        "kind": "refused",
+                        "code": type(error).__name__,
+                        "reason": str(error).splitlines()[0][:300] if str(error) else None,
+                    },
+                )
+                await sink.flush()
+            except Exception:  # the original error is the one that matters
+                pass
             raise
 
     async def read_release(self, state: SessionState) -> SessionState:

@@ -11,8 +11,9 @@ RECORD_CODES = (
         "fixable",
         False,
         "The address is not an address of the kind this read takes.",
-        "Give an address inside the run: list_entries takes a unit, an attempt or a session; "
-        "open takes an entry.",
+        "Give an address inside the run, as list_units names it: a unit `research`, an attempt "
+        "`research/attempt:1`, a session `research/attempt:1/session:1` for list_entries; an "
+        "entry `research/attempt:1/session:1/entry:4` for open.",
     ),
     CodeEntry(
         "ENTRY_NOT_FOUND",
@@ -21,8 +22,10 @@ RECORD_CODES = (
         ("no_entry", "no_body"),
         "fixable",
         False,
-        "The record holds no entry with a body at that address.",
-        "Take an entry's address from list_entries.",
+        "The record holds no entry you may read at that address: none was written there yet, "
+        "or your credential may not read this run's record.",
+        "For list_entries, give a unit, attempt or session address from list_units (or none, "
+        "for the whole run); for open, an entry address that list_entries returned.",
     ),
     CodeEntry(
         "SLICE_OUT_OF_RANGE",

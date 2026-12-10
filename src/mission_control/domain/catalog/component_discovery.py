@@ -62,6 +62,23 @@ def _strings(value: object) -> Iterator[str]:
             yield from _strings(inner)
 
 
+def _keyed(value: object, path: str = "") -> Iterator[str]:
+    """A body as `key: value` lines, nested keys joined by dots (2026-12-10: a model's describe
+    read "claude-opus / native / anthropic" with no keys)."""
+    if isinstance(value, Mapping):
+        for key, inner in value.items():
+            yield from _keyed(inner, f"{path}.{key}" if path else str(key))
+    elif isinstance(value, list):
+        if value and all(isinstance(v, (str, int, float, bool)) for v in value):
+            yield f"{path}: {', '.join(str(v) for v in value)}"
+        else:
+            for inner in value:
+                yield from _keyed(inner, path)
+    elif isinstance(value, (str, int, float, bool)):
+        text = str(value).lower() if isinstance(value, bool) else str(value)
+        yield f"{path}: {text}" if path else text
+
+
 def _uses(item: CatalogItem) -> list[str]:
     found = {s for s in _strings(item.body) if _REF.match(s) and s != item.ref}
     return sorted(found)[:200]
@@ -373,7 +390,9 @@ def _generic(docs: _Docs, kind: str, name: str, facets: dict[str, object]) -> No
     document = body.get("document")
     title = _text(document, "title") or _text(body, "title") or name
     summary = _text(document, "description") or _text(body, "description") or _text(body, "purpose")
-    text = "\n".join(s for s in _strings(body) if not _REF.match(s))[:_TEXT_LIMIT]
+    text = "\n".join(
+        line for line in _keyed(body) if not _REF.match(line.partition(": ")[2] or line)
+    )[:_TEXT_LIMIT]
     docs.add(docs.item.ref, "component", kind, title, summary, text, name.replace("-", " "), facets)
     if kind == "harness_profile":
         features = body.get("features")

@@ -318,7 +318,9 @@ class ApiProcess:
         takeover = TakeoverDesk(
             PostgresPeople(self.pool), self.notebook, record.custody, starter.wake_command
         )
-        commands = CommandDesk(PostgresRunLedger(self.pool), record.custody, starter.wake_command)
+        commands = CommandDesk(
+            PostgresRunLedger(self.pool), record.custody, starter.wake_command, settings.production
+        )
         try:
             registry, self.snapshot = compose_registry(
                 self.give_sources,

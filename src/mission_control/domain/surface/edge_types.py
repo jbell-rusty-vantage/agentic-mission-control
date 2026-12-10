@@ -60,6 +60,13 @@ class CallContext:
             return self.actor_chain[-1].principal
         return self.subject
 
+    @property
+    def record_reader(self) -> PrincipalId:
+        """Whose read rights a record read uses: as for the catalog, an unscoped delegated agent
+        reads what its subject may read (a derived grant never widens, SD-138); a scoped agent
+        reads only as itself (2026-12-10: the coordinator could not read the run it launched)."""
+        return self.catalog_principal
+
     def allows_operation(self, name: str) -> bool:
         if self.authority.get("grant") != "scoped":
             return True

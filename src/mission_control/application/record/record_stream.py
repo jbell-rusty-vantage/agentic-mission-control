@@ -44,7 +44,7 @@ def record_operations(rows: SessionRecorderPort) -> tuple[OperationEntry, ...]:
         result = await rows.run_feed(
             BlobScope(call.tenant, call.application),
             request.run_id,
-            call.actor_chain[-1].principal,
+            call.record_reader,
             request.prefix,
             request.cursor,
             request.limit,

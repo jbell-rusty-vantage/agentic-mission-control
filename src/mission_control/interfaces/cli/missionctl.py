@@ -54,7 +54,7 @@ from mission_control.domain.surface.surface_generator import (
     to_wire,
 )
 from mission_control.interfaces.cli.missionctl_client import call_server
-from mission_control.interfaces.cli.missionctl_files import Refused, read_file
+from mission_control.interfaces.cli.missionctl_files import Refused, list_items, read_file
 from mission_control.interfaces.cli.missionctl_help import HELP_WORDS, asks_for_help, render_help
 from mission_control.release import RELEASE
 
@@ -194,9 +194,8 @@ def read_flags(
                     request_invalid(name, "wrong_type", field=flag, expected="a JSON value")
                 ) from None
         elif spec.form == "repeat":
-            items = schemas.get(spec.field, {})
-            item = items.get("items") if isinstance(items, dict) else None
-            repeated.setdefault(spec.field, []).append(convert(value, item))
+            given = list_items(value, schemas.get(spec.field, {}), convert)
+            repeated.setdefault(spec.field, []).extend(given)
         else:
             fields[spec.field] = convert(value, schemas.get(spec.field))
     fields.update(repeated)

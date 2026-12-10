@@ -176,13 +176,31 @@ class CommandDesk:
         rows: CommandRows,
         custody: BlobBytes,
         wake: Callable[[str, UUID, str], Awaitable[None]],
+        production: bool = True,
     ) -> None:
         self.wake = wake
         self.rows = rows
         self.custody = custody
+        self.production = production
+
+    def _policy_signer(self, call: CallContext) -> bool:
+        """A sponsor sets their own policy with a fresh passkey on the page. Until step 3's
+        sign-in page exists, an installation not marked for production also takes it from the
+        person themself over the API (2026-12-10, FV-D268): without it no run with a money
+        ceiling could start anywhere."""
+        if call.transport == "page" and call.authority.get("passkey"):
+            return True
+        caller = call.actor_chain[-1]
+        return (
+            not self.production
+            and call.transport == "api"
+            and len(call.actor_chain) == 1
+            and caller.kind == "person"
+            and caller.principal == call.subject
+        )
 
     async def configure_policy(self, call: CallContext, policy: MoneyPolicy) -> CommandReply:
-        if call.transport != "page" or not call.authority.get("passkey"):
+        if not self._policy_signer(call):
             return CommandReply({"state": "fresh_assertion_required"})
         if not 0 <= policy.expected_version < 2**63:
             return CommandReply({"state": "invalid"})
@@ -260,7 +278,9 @@ def command_entries(
         CommandReply,
         "Set the signed-in sponsor's USD ceiling and price policy.",
         None,
-        frozenset({"page"}),
+        # On the API too, for the person themself on an installation not marked for production
+        # (FV-D268); the page with a passkey everywhere.
+        frozenset({"api", "page"}),
         None,
         policy,
     )

@@ -131,6 +131,7 @@ extend-exclude = [
   "graphify-out",
   "internal_hidden_docs",
   ".agents",  # vendored skill reference scripts, not project code
+  "evidence/paid-runs",  # an agent's own helper scripts, kept as its record, not project code
   ".venv-wsl",
   ".tmp*",
   # The planted violations: each breaks one rule on purpose, lint.ruff's a formatting one (02, 18.4).

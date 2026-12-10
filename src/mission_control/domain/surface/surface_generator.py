@@ -155,6 +155,13 @@ def _flag_form(schema: JsonValue) -> Literal["value", "switch", "repeat", "json"
         return "json"
     if schema.get("writeOnly") is True:
         return "secret"
+    # A nullable field (`anyOf` of one type and null) takes the flag of its one type: a list that
+    # may be null is still a repeated flag (2026-12-10: `find --families` took no value at all).
+    variants = schema.get("anyOf")
+    if isinstance(variants, list):
+        concrete = [v for v in variants if isinstance(v, dict) and v.get("type") != "null"]
+        if len(concrete) == 1 and concrete[0].get("type") in ("array", "object", "boolean"):
+            return _flag_form(concrete[0])
     kind = schema.get("type")
     if kind == "boolean":
         return "switch"

@@ -300,7 +300,15 @@ class Navigation:
 
     async def find(self, call: CallContext, request: FindRequest) -> FindReply:
         if not 1 <= request.limit <= 10 or len(request.query) > 300:
-            raise ItemRefused("ITEM_INVALID", "limit")
+            raise ItemRefused(
+                "ITEM_INVALID",
+                "limit",
+                {
+                    "explain": "find takes a limit from 1 to 10 and a query of at most 300 "
+                    "characters; "
+                    "follow `next` for more."
+                },
+            )
         if request.after is not None and request.stamp is None:
             raise ItemRefused("ITEM_INVALID", "after")
         # Group by item only for an open search. A family or kind, or a filter that selects rows

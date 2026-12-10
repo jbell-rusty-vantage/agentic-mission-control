@@ -63,6 +63,17 @@ _WHY = {
         "{named_renderer_version}; the run's launch plan is {plan_hash} at "
         "renderer {renderer_version}."
     ),
+    (
+        "SPONSOR_POLICY_REQUIRED",
+        "missing",
+    ): ("Run {run_id} has a money ceiling, and its sponsor {sponsor} has set no money policy."),
+    (
+        "SPONSOR_POLICY_REQUIRED",
+        "allocation_refused",
+    ): (
+        "Run {run_id}'s money ceiling does not fit in what its sponsor {sponsor}'s policy has "
+        "left beside the sponsor's other open runs."
+    ),
     ("RUN_NOT_PENDING", "ended"): "Run {run_id} has ended: {run_result}.",
     ("RUN_NOT_PENDING", "unknown"): "No run {run_id} is in your tenant.",
     (

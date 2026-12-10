@@ -57,6 +57,13 @@ def _audit(call: CallContext, operation: str) -> tuple[UUID, UUID, JsonValue, Js
     )
 
 
+# The database's own words for a sponsor's money policy at start (internal/open_run_money.sql).
+_SPONSOR_REASONS = {
+    "sponsor_policy_missing": "missing",
+    "sponsor_allocation_refused": "allocation_refused",
+}
+
+
 class PostgresLaunchGate:
     def __init__(self, pool: LoginPool, registries: CompilerRegistries) -> None:
         self.pool = pool
@@ -194,6 +201,27 @@ class PostgresLaunchGate:
         try:
             return await operation
         except asyncpg.PostgresError as error:
+            message = getattr(error, "message", None)
+            if getattr(error, "sqlstate", None) == "MC599" and message in _SPONSOR_REASONS:
+                # A money ceiling with no room under the sponsor's policy is the caller's to
+                # resolve, not an internal fault (2026-12-10: it reached agents as INTERNAL_ERROR).
+                row = await view()
+                return launch_refusal(
+                    self.registries,
+                    "SPONSOR_POLICY_REQUIRED",
+                    _SPONSOR_REASONS[message],
+                    {
+                        "run_id": getattr(row, "run_id", "") if row else "",
+                        "sponsor": (
+                            getattr(row, "sponsor", None) or getattr(row, "answered_by", None)
+                            if row
+                            else None
+                        )
+                        or "the approver",
+                    },
+                    operation=name,
+                    document=row.configuration_hash if row else None,
+                )
             if getattr(error, "sqlstate", None) != "MC400":
                 raise
             detail = json.loads(getattr(error, "detail", None) or "{}")

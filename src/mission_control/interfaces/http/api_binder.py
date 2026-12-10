@@ -141,6 +141,28 @@ class ApiBinder:
             return fields, await held.read()
         return fields, held.encode("utf-8") if isinstance(held, str) else None
 
+    def read_like_mcp(
+        self, name: str, fields: JsonValue, document: bytes | None, presented: Presented
+    ) -> tuple[JsonValue, bytes | None, Presented]:
+        """A JSON body takes what an MCP tool's arguments take (2026-12-10, the coordinator was
+        refused both): the document field as text (`manifest` for compose, check, submit) and
+        `request_id`, which the `MC-Request-Id` header still wins over."""
+        if not isinstance(fields, dict):
+            return fields, document, presented
+        fields = dict(fields)
+        document_field = self.documents.get(name)
+        text = fields.get(document_field) if document_field else None
+        if document_field and isinstance(text, str):
+            fields.pop(document_field)
+            document = text.encode("utf-8")
+        if "request_id" in fields:
+            stated = stated_request_id(fields.pop("request_id"))
+            if presented.request_id is None:
+                from dataclasses import replace
+
+                presented = replace(presented, request_id=stated)
+        return fields, document, presented
+
     async def call(self, request: Request, mode: OperationMode) -> Response:
         name = request.path_params["name"]
         presented = Presented(
@@ -169,6 +191,7 @@ class ApiBinder:
             fields, document = await self.read_multipart(request, name)
         else:
             fields, document = read_json(await request.body()), None
+            fields, document, presented = self.read_like_mcp(name, fields, document, presented)
         result = await self.dispatcher.dispatch(name, mode, presented, fields, document)
         return answer(result, self.snapshot)
 
