@@ -375,18 +375,28 @@ Read seed catalog items, provider cells and registered lookups at a consistent g
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/workflow/world_reader.py`
+- Paths: `src/mission_control/application/workflow/world_reader.py`, `src/mission_control/application/ports/world_port.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
 ## Draft compiler
 
-Compile a selection, put its refusal details in custody, then record its result and lock in one database transaction.
+Compile a draft against one world, store its refusal details and record the result and lock. Recompile a locked draft for launch and cut its check reply to 8,000 characters.
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/workflow/draft_compiler.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
+- Paths: `src/mission_control/application/workflow/draft_compiler.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`, `src/mission_control/application/workflow/check_reply.py`, `src/mission_control/application/ports/check_results_port.py`, `src/mission_control/application/ports/window_composer_port.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## Bounded reply
+
+Cut a reply to a limit by removing its least useful parts first.
+
+- Specification: `03-manifest-and-compiler`
+- Layer: application
+- Paths: `src/mission_control/application/bounded_reply.py`
+- Tests: `tests/acceptance/test_03_manifest_and_compiler.py`, `tests/checks/test_fit_agrees_with_compile.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
 ## Workflow composer

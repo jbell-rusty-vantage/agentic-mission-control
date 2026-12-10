@@ -54,7 +54,7 @@ from mission_control.application.people.sandbox_world import SandboxWorld
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.session_recorder import SessionRecorder
-from mission_control.application.refusals import operation_refusal
+from mission_control.application.refusals import RefusalFactory, operation_refusal
 from mission_control.application.workflow.draft_compiler import DraftCompiler, NoWindowComposer
 from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import check_provider_runnable
@@ -251,11 +251,12 @@ class ApiProcess:
             ),
         )
         draft = DraftCompiler(
-            world,
-            compiler,
-            NoWindowComposer(),
-            self.object_storage,
-            PostgresCheckResults(self.pool),
+            world=world,
+            compiler=compiler,
+            window_composer=NoWindowComposer(),
+            blobs=self.object_storage,
+            results=PostgresCheckResults(self.pool),
+            refusals=RefusalFactory(compiler.registries),
         )
         clock = SystemClock()
         starter = TemporalRunStarter(self.temporal.connect, settings.installation)

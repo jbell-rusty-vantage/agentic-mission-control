@@ -27,7 +27,7 @@ from mission_control.application.launch.seal_preparation import (
 from mission_control.application.ports.catalog_port import PutResult
 from mission_control.application.ports.run_starter_port import RunStarterPort
 from mission_control.application.refusals import operation_refusal
-from mission_control.application.workflow.draft_compiler import DraftCompiler, Refused
+from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.world_reader import CatalogReads, WorldUnavailable
 from mission_control.domain.engine.canonical_json import Hash, encode_value, write_canonical
 from mission_control.domain.engine.compiler.findings import Refusal
@@ -37,7 +37,7 @@ from mission_control.domain.launch.approval_states import start_refusal
 from mission_control.domain.launch.audit_masking import mask_inputs
 from mission_control.domain.launch.launch_ids import approval_id_for, run_id_for
 from mission_control.domain.launch.plan_rendering import decode_plan
-from mission_control.domain.surface.edge_types import CallContext, JsonValue
+from mission_control.domain.surface.edge_types import CallContext, JsonValue, Refused
 
 SECTIONS: tuple[t.PlanSection, ...] = get_args(t.PlanSection)
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ class LaunchCatalog(CatalogReads, Protocol):
 class LaunchGate:
     def __init__(
         self,
-        draft_check: DraftCompiler,
+        draft_compiler: DraftCompiler,
         catalog: LaunchCatalog,
         blobs: SealBlobs,
         rows: LaunchRows,
@@ -69,7 +69,7 @@ class LaunchGate:
         settings: t.LaunchSettings,
         draw: Callable[[], str] = draw_short_code,
     ) -> None:
-        self.draft_check = draft_check
+        self.draft_compiler = draft_compiler
         self.catalog = catalog
         self.blobs = blobs
         self.rows = rows
@@ -77,7 +77,7 @@ class LaunchGate:
         self.clock = clock
         self.settings = settings
         self.draw = draw
-        self.registries = draft_check.compiler.registries
+        self.registries = draft_compiler.compiler.registries
 
     async def _sealed_reply(self, call: CallContext, view: LaunchView) -> t.SubmitReply:
         plan = decode_plan(await self.blobs.get(call.tenant, view.plan_hash))
@@ -113,13 +113,13 @@ class LaunchGate:
         if existing:
             return await self._sealed_reply(call, existing)
         try:
-            out = await self.draft_check.prepare_submission(
-                manifest, lock_hash, workflow_id, call.catalog_viewer, call
+            out = await self.draft_compiler.recompile_for_launch(
+                call, manifest, lock_hash, workflow_id
             )
         except WorldUnavailable as error:
             return (operation_refusal(self.registries, "WORLD_UNAVAILABLE", error.reason),)
-        if isinstance(out, Refused):
-            return tuple(out.refusals)
+        except Refused as refused:
+            return refused.refusals
         archive = None
         needs_archive = any(
             "records" in binding.sources

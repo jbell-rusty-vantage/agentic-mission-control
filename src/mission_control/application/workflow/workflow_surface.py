@@ -4,18 +4,22 @@ A successful reply carries findings about the manifest. Check remains published
 until compose absorbs it in U16. Workflow publication joins this domain in U05.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from uuid import UUID
 
-from mission_control.application.workflow.draft_compiler import BoundedCheckReply
+from mission_control.application.ports.check_results_port import Outcome
 from mission_control.application.workflow.fit import FitReply, FitRequest
+from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.authoring_requests import (
     CheckRequest,
     ValidateRequest,
     validate_offline,
 )
-from mission_control.domain.engine.compiler.compile_types import ValidateResult
+from mission_control.domain.engine.compiler.compile_types import ValidateResult, WorldRead
 from mission_control.domain.engine.compiler.findings import OpenItem, Refusal
-from mission_control.domain.surface.edge_types import PrincipalKind, Surface
+from mission_control.domain.launch.launch_types import WorkflowId
+from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Example,
     OperationSpec,
@@ -23,6 +27,29 @@ from mission_control.domain.surface.operation_spec import (
     Repeat,
     TodayFacts,
 )
+
+Document = Mapping[str, JsonValue]
+
+
+@dataclass(frozen=True)
+class CheckReply:
+    """The bounded reply to a draft check, including counts of omitted findings."""
+
+    check_result: UUID
+    outcome: Outcome
+    workflow_id: WorkflowId
+    manifest_hash: Hash
+    read_at: WorldRead
+    counts: Mapping[str, int]
+    refusals: tuple[Document, ...]
+    open_items: tuple[Document, ...]
+    warnings: tuple[Document, ...]
+    forecast: Document | None
+    forecast_hash: Hash | None
+    lock: Document | None
+    omitted: Mapping[str, int]
+    characters: int
+
 
 FEATURES = ("mc.mission-compose-launch",)
 EVERYWHERE: frozenset[Surface] = frozenset({"api", "cli", "mcp"})
@@ -51,7 +78,7 @@ class ComposeReply:
     outcome: str  # "refused", "open" or "passed"
     launched: bool
     validate: ValidateResult
-    check: BoundedCheckReply | None
+    check: CheckReply | None
     next: tuple[str, ...]
 
 
@@ -86,7 +113,7 @@ def render_validate(reply: ValidateResult) -> Rendered:
     return Rendered(headline=headline, lines=tuple(lines), next=next_calls)
 
 
-def render_check(reply: BoundedCheckReply) -> Rendered:
+def render_check(reply: CheckReply) -> Rendered:
     """Show the recorded check, its findings and any lock available for launch."""
     lines = [f"Check result {reply.check_result} for workflow {reply.workflow_id}"]
     for finding in (*reply.refusals, *reply.open_items, *reply.warnings):
@@ -244,7 +271,7 @@ WORKFLOW_CHECK = OperationSpec(
     ),
     mode="act",
     request=CheckRequest,
-    reply=BoundedCheckReply,
+    reply=CheckReply,
     document_field="manifest",
     callers=PEOPLE_AND_AGENTS,
     surfaces=EVERYWHERE,

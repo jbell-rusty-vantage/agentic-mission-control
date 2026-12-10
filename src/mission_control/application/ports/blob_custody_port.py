@@ -63,8 +63,12 @@ class BlobLost(Exception):
         super().__init__(digest, state)
 
 
-class BlobBytes(Protocol):
-    """The two byte operations a provider receives from Blob custody."""
+class BlobStore(Protocol):
+    """Store and retrieve content by hash on behalf of a tenant."""
 
     async def put(self, tenant: TenantId, data: bytes, media_type: str) -> Hash: ...
     async def get(self, tenant: TenantId, digest: str) -> bytes: ...
+
+
+class BlobBytes(BlobStore, Protocol):
+    """The two byte operations a provider receives from Blob custody."""

@@ -32,6 +32,8 @@ from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.show_status import make_show_status, show_status_entry
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.record.blob_custody import BlobCustody
+from mission_control.application.refusals import RefusalFactory
+from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import make_fit
 from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
@@ -187,8 +189,13 @@ async def walk(connection, objects):
         world.register_lookup("hooks_per_provider", api.HookRoutes(table))
         rows = PostgresBlobCustody(pool)
         blobs = BlobCustody(DirectoryObjects(objects), rows, rows)
-        draft = api.DraftCompiler(
-            world, compiler, api.NoWindowComposer(), blobs, api.PostgresCheckResults(pool)
+        draft = DraftCompiler(
+            world=world,
+            compiler=compiler,
+            window_composer=api.NoWindowComposer(),
+            blobs=blobs,
+            results=api.PostgresCheckResults(pool),
+            refusals=RefusalFactory(compiler.registries),
         )
         gate = api.LaunchGate(
             draft,

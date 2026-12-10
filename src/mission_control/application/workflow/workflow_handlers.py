@@ -1,10 +1,9 @@
 """Bind workflow operation requests to the compiler, composer and stage fit services."""
 
-from mission_control.application.workflow.draft_compiler import BoundedCheckReply
 from mission_control.application.workflow.fit import FitHandler, FitReply, FitRequest
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_errors import workflow_refusal
-from mission_control.application.workflow.workflow_surface import SPECS, ComposeReply
+from mission_control.application.workflow.workflow_surface import SPECS, CheckReply, ComposeReply
 from mission_control.application.workflow.world_reader import WorldUnavailable
 from mission_control.domain.engine.compiler.authoring_requests import (
     CheckRequest,
@@ -43,7 +42,7 @@ class WorkflowHandlers:
         """Compose a manifest without launching it. See WorkflowComposer.compose."""
         return await self.composer.compose(call, request.manifest, request.workflow_id)
 
-    async def workflow_check(self, call: CallContext, request: CheckRequest) -> BoundedCheckReply:
+    async def workflow_check(self, call: CallContext, request: CheckRequest) -> CheckReply:
         """Run the catalog step of compose. See WorkflowComposer.check."""
         return await self.composer.check(call, request.manifest, request.workflow_id)
 

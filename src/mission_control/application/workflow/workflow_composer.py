@@ -1,18 +1,15 @@
 """WorkflowComposer: compose a workflow manifest without launching it; and the next steps it gives.
 
 Called by WorkflowHandlers (workflow_compose, workflow_check). Calls validate_manifest (pure, no
-catalog), DraftCompiler.check (compile and record findings) and bounded_reply (cut
+catalog), DraftCompiler.check_draft (compile and record findings) and fit_check_reply (cut
 the reply to 8,000 characters). Holds the stand-in derive_workflow_id (21's naming of a workflow).
 """
 
 from uuid import UUID, uuid5
 
-from mission_control.application.workflow.draft_compiler import (
-    BoundedCheckReply,
-    DraftCompiler,
-    bounded_reply,
-)
-from mission_control.application.workflow.workflow_surface import ComposeReply
+from mission_control.application.workflow.check_reply import fit_check_reply
+from mission_control.application.workflow.draft_compiler import DraftCompiler
+from mission_control.application.workflow.workflow_surface import CheckReply, ComposeReply
 from mission_control.domain.engine.compiler.authoring_requests import validate_manifest
 from mission_control.domain.engine.compiler.compiler import Compiler
 from mission_control.domain.launch.launch_types import WorkflowId
@@ -27,7 +24,7 @@ def derive_workflow_id(call: CallContext) -> WorkflowId:
     return WorkflowId(uuid5(call.tenant, call.request_id))
 
 
-def next_steps(outcome: str, reply: BoundedCheckReply | None) -> tuple[str, ...]:
+def next_steps(outcome: str, reply: CheckReply | None) -> tuple[str, ...]:
     """What to do after a compose, in words: today's text, word for word (U17 renders it anew)."""
     if outcome == "refused":
         return (
@@ -53,7 +50,7 @@ class WorkflowComposer:
     launch_submit needs.
 
     Used by: WorkflowHandlers.workflow_compose, WorkflowHandlers.workflow_check.
-    Calls:   validate_manifest (pure), DraftCompiler.check, bounded_reply, next_steps.
+    Calls:   validate_manifest (pure), DraftCompiler.check_draft, fit_check_reply, next_steps.
     Spec:    03 §12.2, §14.2.
     """
 
@@ -100,8 +97,8 @@ class WorkflowComposer:
 
     async def check(
         self, call: CallContext, manifest: bytes, workflow_id: UUID | None
-    ) -> BoundedCheckReply:
+    ) -> CheckReply:
         """Compile a draft against the catalog the caller can see, record it, and cut the reply."""
         chosen = WorkflowId(workflow_id) if workflow_id else derive_workflow_id(call)
-        result = await self.drafts.check(manifest, chosen, call.catalog_viewer, call)
-        return bounded_reply(result)
+        result = await self.drafts.check_draft(call, manifest, chosen)
+        return fit_check_reply(result)

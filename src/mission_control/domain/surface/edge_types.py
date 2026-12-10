@@ -233,3 +233,13 @@ class RegistryError(Exception):
         super().__init__(reason if name is None else f"{reason}: {name}")
         self.reason = reason
         self.name = name
+
+
+class Refused(Exception):
+    """Carry the expected refusals of a service call in their original order."""
+
+    def __init__(self, *refusals: Refusal) -> None:
+        if not refusals:
+            raise ValueError("Refused carries at least one refusal")
+        super().__init__(", ".join(refusal.code for refusal in refusals))
+        self.refusals = refusals
