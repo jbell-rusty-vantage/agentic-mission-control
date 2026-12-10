@@ -11,13 +11,6 @@ from mission_control.domain.surface.edge_types import CallContext, Handler, Oper
 
 
 def make_launch_operations(gate: "LaunchGate") -> tuple[OperationEntry, ...]:
-    from mission_control.application.workflow.publication import publish
-
-    async def publish_workflow(
-        call: CallContext, request: t.PublishWorkflowRequest
-    ) -> t.PublishedWorkflow | Refusal:
-        return await publish(gate, call, request)
-
     async def submit(
         call: CallContext, request: t.SubmitRequest
     ) -> t.SubmitReply | tuple[Refusal, ...]:
@@ -34,7 +27,6 @@ def make_launch_operations(gate: "LaunchGate") -> tuple[OperationEntry, ...]:
     return _entries(
         {
             "submit": submit,
-            "publish_workflow": publish_workflow,
             "show_launch_plan": gate.show_launch_plan,
             "show_approval": gate.show_approval,
             "approve": gate.approve,
@@ -50,7 +42,6 @@ def launch_entries(handler: Handler) -> tuple[OperationEntry, ...]:
         dict.fromkeys(
             (
                 "submit",
-                "publish_workflow",
                 "show_launch_plan",
                 "show_approval",
                 "approve",
@@ -65,22 +56,6 @@ def launch_entries(handler: Handler) -> tuple[OperationEntry, ...]:
 
 def _entries(handlers: Mapping[str, Handler]) -> tuple[OperationEntry, ...]:
     return (
-        OperationEntry(
-            "publish_workflow",
-            "act",
-            frozenset(("person",)),
-            True,
-            ("mc.mission-compose-launch",),
-            "Launch gate",
-            t.PublishWorkflowRequest,
-            t.PublishedWorkflow,
-            "Publish an approved workflow configuration and its typed interface "
-            "at an immutable catalog version.",
-            None,
-            frozenset(("api",)),
-            None,
-            handlers["publish_workflow"],
-        ),
         OperationEntry(
             "submit",
             "act",

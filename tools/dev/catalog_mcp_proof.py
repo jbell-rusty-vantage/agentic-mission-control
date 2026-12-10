@@ -36,6 +36,7 @@ from mission_control.application.refusals import RefusalFactory
 from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.provider_source import read_provider_table
+from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
 from mission_control.bootstrap import api_process as api
@@ -197,11 +198,12 @@ async def walk(connection, objects):
             results=api.PostgresCheckResults(pool),
             refusals=RefusalFactory(compiler.registries),
         )
+        launch_rows = api.PostgresLaunchGate(pool, compiler.registries)
         gate = api.LaunchGate(
             draft,
             catalog,
             blobs,
-            api.PostgresLaunchGate(pool, compiler.registries),
+            launch_rows,
             None,
             api.SystemClock(),
             api.LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", api.CURRENT_SCHEDULER),
@@ -217,6 +219,12 @@ async def walk(connection, objects):
                     "workflow": WorkflowHandlers(
                         compiler=compiler,
                         composer=WorkflowComposer(compiler=compiler, drafts=draft),
+                        publisher=WorkflowPublisher(
+                            launch_views=launch_rows,
+                            blobs=blobs,
+                            items=catalog,
+                            registries=compiler.registries,
+                        ),
                         stage_fit=StageFit(
                             world=world, compiler=compiler, table=table, refusals=draft.refusals
                         ),

@@ -35,11 +35,11 @@ from mission_control.application.engine.session_activities import (
 )
 from mission_control.application.engine.session_collaborators import GateMailbox
 from mission_control.application.engine.tick import Tick
-from mission_control.application.launch.launch_operations import launch_entries
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.application.ports.provider_port import DriveContext
 from mission_control.application.ports.run_ledger_port import AppliedWork, RunLedgerPort
 from mission_control.application.workflow.hook_routes import HookRoutes
+from mission_control.bootstrap.operation_list import operation_entries
 from mission_control.domain.engine.unit_wire import (
     RunInput,
     TickInput,
@@ -262,7 +262,9 @@ def test_run_projections_have_only_scoped_read_calls():
 
 
 def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
-    entries = {entry.name: entry for entry in launch_entries(AsyncMock())}
+    entries = {
+        entry.name: entry for entry in operation_entries(None) if entry.owner == "Launch gate"
+    }
     assert {entry.name for entry in entries.values() if entry.mode == "act"} == {
         "submit",
         "approve",

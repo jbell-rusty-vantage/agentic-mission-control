@@ -1,6 +1,8 @@
 """Bind workflow operation requests to the compiler, composer and stage fit services."""
 
+from mission_control.application.catalog.catalog_errors import CATALOG_ERROR_TYPES
 from mission_control.application.workflow.fit import StageFit
+from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_errors import workflow_refusal
 from mission_control.application.workflow.workflow_surface import (
@@ -18,6 +20,7 @@ from mission_control.domain.engine.compiler.authoring_requests import (
 )
 from mission_control.domain.engine.compiler.compile_types import ValidateResult
 from mission_control.domain.engine.compiler.compiler import Compiler
+from mission_control.domain.launch.launch_types import PublishedWorkflow, PublishWorkflowRequest
 from mission_control.domain.surface.edge_types import CallContext, Refused
 from mission_control.domain.surface.operation_spec import Domain
 
@@ -34,10 +37,16 @@ class WorkflowHandlers:
     """
 
     def __init__(
-        self, *, compiler: Compiler, composer: WorkflowComposer, stage_fit: StageFit
+        self,
+        *,
+        compiler: Compiler,
+        composer: WorkflowComposer,
+        publisher: WorkflowPublisher,
+        stage_fit: StageFit,
     ) -> None:
         self.compiler = compiler
         self.composer = composer
+        self.publisher = publisher
         self.stage_fit = stage_fit
 
     async def workflow_validate(
@@ -58,6 +67,12 @@ class WorkflowHandlers:
         """Judge one stage against every provider. See StageFit.fit."""
         return await self.stage_fit.fit(call, request.manifest, request.stage, request.stamp)
 
+    async def workflow_publish(
+        self, call: CallContext, request: PublishWorkflowRequest
+    ) -> PublishedWorkflow:
+        """Publish an approved workflow. See WorkflowPublisher.publish."""
+        return await self.publisher.publish(call, request)
+
 
 DOMAIN = Domain(
     name="workflow",
@@ -65,7 +80,7 @@ DOMAIN = Domain(
     question="Is this workflow definition correct, and what exactly will it use?",
     specs=SPECS,
     handlers=WorkflowHandlers,
-    error_types=(WorldUnavailable, Refused),
+    error_types=(WorldUnavailable, Refused, *CATALOG_ERROR_TYPES),
     to_refusal=workflow_refusal,  # from workflow_errors.py
     services={
         "workflow_validate": (
@@ -77,8 +92,10 @@ DOMAIN = Domain(
         "workflow_check": (
             "mission_control.application.workflow.workflow_composer:WorkflowComposer.check"
         ),
+        "workflow_publish": (
+            "mission_control.application.workflow.publication:WorkflowPublisher.publish"
+        ),
         "workflow_fit": "mission_control.application.workflow.fit:StageFit.fit",
     },
     merged={},  # `check` is folded into workflow_compose only at U16 (P-3)
-    notes=("Workflow publication joins in U05.",),
 )

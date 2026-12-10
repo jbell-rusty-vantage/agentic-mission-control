@@ -59,6 +59,7 @@ from mission_control.application.workflow.draft_compiler import DraftCompiler, N
 from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import check_provider_runnable
+from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap.install import read_seed
 from mission_control.bootstrap.operation_list import (
@@ -262,11 +263,12 @@ class ApiProcess:
         )
         clock = SystemClock()
         starter = TemporalRunStarter(self.temporal.connect, settings.installation)
+        launch_rows = PostgresLaunchGate(self.pool, compiler.registries)
         self.launch = LaunchGate(
             draft,
             items,
             self.object_storage,
-            PostgresLaunchGate(self.pool, compiler.registries),
+            launch_rows,
             starter,
             clock,
             LaunchSettings(
@@ -300,6 +302,12 @@ class ApiProcess:
             drafts=draft,
             items=items,
             search=search,
+            publisher=WorkflowPublisher(
+                launch_views=launch_rows,
+                blobs=self.object_storage,
+                items=items,
+                registries=compiler.registries,
+            ),
             stage_fit=StageFit(world=world, compiler=compiler, table=table, refusals=refusals),
             secrets=self.secrets,
             production=settings.production,

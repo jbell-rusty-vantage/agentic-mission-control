@@ -1,7 +1,7 @@
-"""Declare validate, compose, check and fit for workflow manifests.
+"""Declare the workflow operations for checking, composing and publishing manifests.
 
 A successful reply carries findings about the manifest. Check remains published
-until compose absorbs it in U16. Workflow publication joins this domain in U05.
+until compose absorbs it in U16. Publication records an approved workflow in the catalog.
 """
 
 from collections.abc import Mapping
@@ -20,7 +20,11 @@ from mission_control.domain.engine.compiler.compile_types import ValidateResult,
 from mission_control.domain.engine.compiler.findings import OpenItem, Refusal
 from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
 from mission_control.domain.engine.compiler.manifest_types import Ref
-from mission_control.domain.launch.launch_types import WorkflowId
+from mission_control.domain.launch.launch_types import (
+    PublishedWorkflow,
+    PublishWorkflowRequest,
+    WorkflowId,
+)
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Example,
@@ -376,4 +380,89 @@ WORKFLOW_FIT = OperationSpec(
     ),
 )
 
-SPECS = (WORKFLOW_VALIDATE, WORKFLOW_COMPOSE, WORKFLOW_CHECK, WORKFLOW_FIT)
+PUBLISH_SUMMARY = (
+    "Publish an approved workflow configuration and its typed interface "
+    "at an immutable catalog version."
+)
+
+
+def render_published(reply: PublishedWorkflow) -> Rendered:
+    """Show the workflow version, content hash and catalog generation."""
+    headline = f"Published {reply.ref}" if reply.created else f"{reply.ref} was already published"
+    return Rendered(
+        headline=headline,
+        lines=(f"hash {reply.hash}", f"catalog generation {reply.generation}"),
+        next=(f"catalog_describe ref={reply.ref} stamp=<from catalog_orient>",),
+    )
+
+
+WORKFLOW_PUBLISH = OperationSpec(
+    name="workflow_publish",
+    title="Publish a workflow as a component",
+    today="publish_workflow",
+    today_facts=TodayFacts(
+        owner="Launch gate",
+        group=None,
+        summary=PUBLISH_SUMMARY,
+        surfaces=frozenset({"api"}),
+    ),
+    mode="act",
+    request=PublishWorkflowRequest,
+    reply=PublishedWorkflow,
+    callers=frozenset({"person"}),
+    person_only=True,
+    surfaces=frozenset({"api", "cli"}),
+    summary=PUBLISH_SUMMARY,
+    use_when="A launch of the workflow is approved and others should find and call it.",
+    field_notes={
+        "ref": "The version to publish at: `workflow:<the workflow's key>@<version>`.",
+        "run_id": "A run of this workflow whose launch a person approved.",
+        "configuration_hash": "That run's configuration hash, as launch_submit returned it.",
+        "description": "What the workflow is for, shown in search.",
+        "examples": "Up to 20 worked inputs, each `{name, description, inputs}`.",
+        "manifest": "The run's manifest text, byte for byte, so search can show its stages.",
+    },
+    effect="writes",
+    refuses=(
+        "RUN_NOT_PENDING",
+        "KIND_NOT_AUTHORED",
+        "ITEM_INVALID",
+        "ITEM_NOT_FOUND",
+        "ITEM_VERSION_EXISTS",
+    ),
+    render=render_published,
+    resource=("run", "run_id"),
+    stores=(
+        "reads.launch_view",
+        "functions.catalog_item_granted",
+        "functions.put_catalog_item",
+        "internal.write_audit_row",
+    ),
+    services=("custody",),
+    repeat=Repeat(
+        by="content",
+        returns="The same reply with `created: false`; a different workflow at the "
+        "same ref is refused ITEM_VERSION_EXISTS.",
+    ),
+    features=FEATURES,
+    examples=(
+        Example(
+            title="Publish research-review v2",
+            request={
+                "ref": "workflow:research-review@2",
+                "run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10",
+                "configuration_hash": "sha256:" + "c3d9" * 16,
+            },
+            reply=PublishedWorkflow(
+                ref="workflow:research-review@2",
+                hash=Hash("sha256:" + "c3d9" * 16),
+                generation="c1f0e9",
+                created=True,
+            ),
+            after=("launch_approve",),
+        ),
+    ),
+)
+
+
+SPECS = (WORKFLOW_VALIDATE, WORKFLOW_COMPOSE, WORKFLOW_CHECK, WORKFLOW_FIT, WORKFLOW_PUBLISH)

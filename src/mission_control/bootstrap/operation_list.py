@@ -40,6 +40,7 @@ from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import StageFit
+from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
@@ -67,6 +68,7 @@ class OperationServices:
     drafts: DraftCompiler
     items: ItemStore
     search: CatalogSearch
+    publisher: WorkflowPublisher
     stage_fit: StageFit
     secrets: SecretsModule
     production: bool
@@ -124,6 +126,7 @@ def operation_entries(
             "workflow": WorkflowHandlers(
                 compiler=services.compiler,
                 composer=WorkflowComposer(compiler=services.compiler, drafts=services.drafts),
+                publisher=services.publisher,
                 stage_fit=services.stage_fit,
             ),
         }

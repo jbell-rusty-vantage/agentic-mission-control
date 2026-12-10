@@ -913,11 +913,18 @@
       "src/mission_control/adapters/postgres/postgres_covered_calls.py",
       "src/mission_control/adapters/temporal/runtime/activities/call_activity.py",
       "src/mission_control/adapters/temporal/runtime/workflows/call_unit.py",
-      "src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py"
+      "src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py",
+      "src/mission_control/application/ports/launch_view_port.py"
     ],
     "purpose": "Publish an approved workflow configuration, validate a caller against its pinned interface, and settle the parent from the exact callee and attempt. A stopped parent wakes an outstanding callback wait in its callee.",
-    "tests": ["tests/tables/operators/test_covered_settlement.py", "tools/fixtures/graph/graph_covered_fixture.py"],
-    "verify": ["./dev check", "python -m pytest tests/tables/operators/test_covered_settlement.py"]
+    "tests": [
+      "tests/tables/operators/test_covered_settlement.py",
+      "tools/fixtures/graph/graph_covered_fixture.py"
+    ],
+    "verify": [
+      "./dev check",
+      "python -m pytest tests/tables/operators/test_covered_settlement.py"
+    ]
   },
   {
     "name": "Loop controller",

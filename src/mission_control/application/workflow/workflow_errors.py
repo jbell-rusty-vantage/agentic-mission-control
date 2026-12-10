@@ -2,6 +2,7 @@
 
 from functools import cache
 
+from mission_control.application.catalog.catalog_errors import CATALOG_ERROR_TYPES, catalog_refusal
 from mission_control.application.refusals import RefusalFactory
 from mission_control.application.workflow.world_reader import WorldUnavailable
 from mission_control.domain.engine.compiler.registry.release_registries import release_registries
@@ -15,6 +16,8 @@ def workflow_refusal(error: Exception) -> Refusal | tuple[Refusal, ...]:
     one generation, so nothing was compiled. WORLD_UNAVAILABLE is a passing refusal: MCP and
     missionctl send the same call again.
     """
+    if isinstance(error, CATALOG_ERROR_TYPES):
+        return catalog_refusal(error)
     if isinstance(error, Refused):
         return error.refusals
     if not isinstance(error, WorldUnavailable):

@@ -6,7 +6,7 @@ import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC
-from typing import Any, Protocol, get_args
+from typing import Any, get_args
 from uuid import UUID
 
 from mission_control.application.edge.edge_codes import request_invalid
@@ -24,7 +24,6 @@ from mission_control.application.launch.seal_preparation import (
     SealBlobs,
     prepare_seal,
 )
-from mission_control.application.ports.catalog_port import PutResult
 from mission_control.application.ports.run_starter_port import RunStarterPort
 from mission_control.application.refusals import operation_refusal
 from mission_control.application.workflow.draft_compiler import DraftCompiler
@@ -51,17 +50,11 @@ def approval_link(api_url: str, approval: t.ApprovalId) -> str:
     return f"{api_url.rstrip('/')}/approvals/{approval}"
 
 
-class LaunchCatalog(CatalogReads, Protocol):
-    async def put_published_workflow(
-        self, call: CallContext, ref: str, body: Mapping[str, JsonValue]
-    ) -> PutResult: ...
-
-
 class LaunchGate:
     def __init__(
         self,
         draft_compiler: DraftCompiler,
-        catalog: LaunchCatalog,
+        catalog: CatalogReads,
         blobs: SealBlobs,
         rows: LaunchRows,
         runs: RunStarterPort,
