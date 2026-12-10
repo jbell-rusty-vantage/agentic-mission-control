@@ -1,0 +1,43 @@
+manifest_version: 1
+workflow:
+  key: sourced-release-answer
+  title: Answer one software-release question with a short, sourced answer
+  transfer:
+    profile: transfer_profile:standard@1
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 1000
+  environment:
+    budget:
+      scope: run
+      money:
+        currency: USD
+        maximum: "3"
+  stages:
+    - key: answer
+      kind: agent
+      title: Search, read and answer with sources
+      harness_profile: harness_profile:release-worker@1
+      environment:
+        model: model:release-worker@1
+        capabilities:
+          - mcp_server:release-search@1
+      inputs:
+        - name: question
+          from: inputs.question
+          placement: inline
+      instruction: |
+        Answer the question given as input "question" about current software releases.
+        Use the search tool to find evidence, and read what you need from the results.
+        Return a text answer of at most about 200 words. Follow each factual claim
+        with the source URL it came from, in parentheses. If the evidence does not
+        settle a point, say so plainly instead of guessing. Submit the answer as the
+        output "answer".
+      outputs:
+        - name: answer
+          form: text
+          media_type: text/markdown
+          max_bytes: 2048
+          required: true

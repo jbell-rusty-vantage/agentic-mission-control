@@ -1,0 +1,42 @@
+# Adapted from workflow:research-review@2: its single researcher stage, without the
+# review checkpoint, the research-kit agent profile or the networked research harness.
+manifest_version: 1
+workflow:
+  key: sourced-release-answer
+  title: Answer one software-release question with a short, sourced answer
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 1000
+  stages:
+    - key: answer
+      kind: agent
+      title: Search the web and answer with sources
+      harness_profile: harness_profile:sandbox-default@1
+      environment:
+        model: model:claude-opus-5-5@1
+        capabilities:
+          - mcp_server:tavily@2
+      inputs:
+        - name: question
+          from: inputs.question
+          placement: inline
+      instruction: >-
+        Answer the question about current software releases. Use tavily_search to find
+        sources (one focused query per part of the question) and tavily_extract to read
+        a page when a snippet is not enough to confirm a fact. Do not use tavily_research,
+        tavily_crawl or tavily_map. Prefer primary sources such as the project's release
+        page, changelog or package index. Write at most about 200 words, and follow each
+        factual claim with the source URL it came from. If the sources do not settle a
+        point, say so instead of guessing. Submit the answer as the text output `answer`.
+      outputs:
+        - name: answer
+          form: text
+          media_type: text/markdown
+          max_bytes: 2048
+          required: true
