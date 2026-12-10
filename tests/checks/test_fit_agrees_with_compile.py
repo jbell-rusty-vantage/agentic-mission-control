@@ -10,15 +10,11 @@ import pytest
 import yaml
 from tests.tables.compiler.file_catalog import SeedCatalog
 
-from mission_control.application.workflow.fit import (
-    FitLine,
-    FitReply,
-    FitRequest,
-    _bounded,
-    make_fit,
-)
+from mission_control.application.refusals import RefusalFactory
+from mission_control.application.workflow.fit import StageFit, fit_lines_to_reply
 from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import read_provider_table
+from mission_control.application.workflow.workflow_surface import FitLine, FitReply
 from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
@@ -39,7 +35,7 @@ POINTER = "/workflow/stages/scan"
 
 def test_fit_keeps_the_longest_prefix_of_an_oversized_provider_table():
     lines = [FitLine(f"provider:test_provider_{i:02}@1", "not_runnable", (), ()) for i in range(30)]
-    reply = _bounded(lines.copy(), "sha256:" + "a" * 64)
+    reply = fit_lines_to_reply(lines.copy(), "sha256:" + "a" * 64)
     assert len(canonical_json(to_json(reply)).decode()) <= 2000
     assert reply.omitted_lines == len(lines) - len(reply.lines) > 0
     assert reply.lines == tuple(lines[: len(reply.lines)])
@@ -123,7 +119,10 @@ async def test_fit_agrees_with_compile(tmp_path, form, placement, level, proof, 
     }
     manifest = {"manifest_version": 1, "workflow": workflow}
     data = yaml.safe_dump(manifest).encode()
-    reply = await make_fit(reader, compiler, table)(CALL, FitRequest(data, POINTER))
+    fit = StageFit(
+        world=reader, compiler=compiler, table=table, refusals=RefusalFactory(registries)
+    )
+    reply = await fit.fit(CALL, data, POINTER, None)
     assert isinstance(reply, FitReply)
     assert tuple(line.provider for line in reply.lines) == (
         "provider:alternative@0.7.43",
@@ -190,6 +189,12 @@ async def test_scoped_fit_excludes_ineligible_alternative(tmp_path, flag):
     call = replace(
         CALL, actor_chain=(Actor(PrincipalId(UUID(int=3)), "agent"),), authority={"grant": "scoped"}
     )
-    reply = await make_fit(reader, compiler, table)(call, FitRequest(data, POINTER))
+    fit = StageFit(
+        world=reader,
+        compiler=compiler,
+        table=table,
+        refusals=RefusalFactory(compiler.registries),
+    )
+    reply = await fit.fit(call, data, POINTER, None)
     assert isinstance(reply, FitReply)
     assert [line.provider for line in reply.lines] == ["provider:deep_agents@0.7.43"]

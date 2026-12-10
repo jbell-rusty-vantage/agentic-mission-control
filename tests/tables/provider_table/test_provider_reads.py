@@ -12,13 +12,15 @@ import yaml
 from tests.tables.compiler.file_catalog import SeedCatalog
 
 from mission_control.application.edge.startup import settings_refusals
-from mission_control.application.workflow.fit import FitRequest, make_fit
+from mission_control.application.refusals import RefusalFactory
+from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import (
     SHIPPED_PROVIDER_TABLE_DIR,
     check_provider_runnable,
     read_provider_table,
 )
+from mission_control.application.workflow.workflow_surface import FitRequest
 from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap.process_settings import read_settings
 from mission_control.bootstrap.provider_settings import configured_table
@@ -28,7 +30,13 @@ from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.search.provider_checks import PROVIDER_MAPPER, SESSION_CELLS
 from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
-from mission_control.domain.surface.edge_types import Actor, CallContext, PrincipalId, TenantId
+from mission_control.domain.surface.edge_types import (
+    Actor,
+    CallContext,
+    PrincipalId,
+    Refused,
+    TenantId,
+)
 
 CASES = Path(__file__).parent / "cases"
 FIXTURES = Path(__file__).parents[1] / "compiler/fixtures"
@@ -182,17 +190,24 @@ async def test_fit_non_runnable(case, tmp_path):
         if event == "call" and frame.f_code is Compiler.check_stage_cells.__code__:
             judged.append(frame.f_locals["provider"])
 
+    fit = StageFit(
+        world=reader,
+        compiler=compiler,
+        table=table,
+        refusals=RefusalFactory(compiler.registries),
+    )
     previous = sys.getprofile()
     try:
         sys.setprofile(trace)
-        reply = await make_fit(reader, compiler, table)(call, request)
+        reply = await fit.fit(call, request.manifest, request.stage, request.stamp)
     finally:
         sys.setprofile(previous)
     assert [[line.provider, line.outcome] for line in reply.lines] == case["expected"]
     assert not reply.lines[-1].refusals and not reply.lines[-1].warnings
     assert judged == case["judged"]
-    fit = make_fit(reader, compiler, table)
-    assert await fit(call, replace(request, stamp=reply.stamp)) == reply
-    refused = await fit(call, replace(request, stamp="previous-catalog-generation"))
+    assert await fit.fit(call, request.manifest, request.stage, reply.stamp) == reply
+    with pytest.raises(Refused) as caught:
+        await fit.fit(call, request.manifest, request.stage, "previous-catalog-generation")
+    refused = caught.value.refusals[0]
     assert refused.code == "CATALOG_STAMP_CHANGED"
     assert "exact selected refs" in refused.remedy.text

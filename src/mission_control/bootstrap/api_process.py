@@ -56,6 +56,7 @@ from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.refusals import RefusalFactory, operation_refusal
 from mission_control.application.workflow.draft_compiler import DraftCompiler, NoWindowComposer
+from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import check_provider_runnable
 from mission_control.application.workflow.world_reader import WorldReader
@@ -250,13 +251,14 @@ class ApiProcess:
                 [h for h in settings.values.get("MC_OWN_HOSTS", "").split(",") if h],
             ),
         )
+        refusals = RefusalFactory(compiler.registries)
         draft = DraftCompiler(
             world=world,
             compiler=compiler,
             window_composer=NoWindowComposer(),
             blobs=self.object_storage,
             results=PostgresCheckResults(self.pool),
-            refusals=RefusalFactory(compiler.registries),
+            refusals=refusals,
         )
         clock = SystemClock()
         starter = TemporalRunStarter(self.temporal.connect, settings.installation)
@@ -295,13 +297,12 @@ class ApiProcess:
         )
         services = OperationServices(
             status=self.give_sources,
-            draft=draft,
+            drafts=draft,
             items=items,
             search=search,
-            provider_table=table,
+            stage_fit=StageFit(world=world, compiler=compiler, table=table, refusals=refusals),
             secrets=self.secrets,
             production=settings.production,
-            world=world,
             compiler=compiler,
             launch=self.launch,
             commands=commands,

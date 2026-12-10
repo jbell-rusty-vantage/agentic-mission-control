@@ -6,10 +6,10 @@ until compose absorbs it in U16. Workflow publication joins this domain in U05.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 from uuid import UUID
 
 from mission_control.application.ports.check_results_port import Outcome
-from mission_control.application.workflow.fit import FitReply, FitRequest
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.authoring_requests import (
     CheckRequest,
@@ -18,6 +18,8 @@ from mission_control.domain.engine.compiler.authoring_requests import (
 )
 from mission_control.domain.engine.compiler.compile_types import ValidateResult, WorldRead
 from mission_control.domain.engine.compiler.findings import OpenItem, Refusal
+from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
+from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.launch.launch_types import WorkflowId
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
@@ -29,6 +31,40 @@ from mission_control.domain.surface.operation_spec import (
 )
 
 Document = Mapping[str, JsonValue]
+
+
+@dataclass(frozen=True)
+class FitRequest:
+    """Name a draft stage and optionally require a particular catalog stamp."""
+
+    manifest: bytes
+    stage: str
+    stamp: str | None = None
+
+
+@dataclass(frozen=True)
+class FitLine:
+    """Report one provider's ability to run the stage and the compiler's findings."""
+
+    provider: Ref
+    outcome: Literal["fits", "refused", "not_runnable"]
+    refusals: tuple[Refusal, ...]
+    warnings: tuple[CompileWarning, ...]
+
+
+@dataclass(frozen=True)
+class FitReply:
+    """Report the judgments or partial stage findings and account for omissions."""
+
+    lines: tuple[FitLine, ...]
+    trimmed: int
+    table_version: str
+    refusals: tuple[Refusal, ...] = ()
+    open_items: tuple[OpenItem, ...] = ()
+    omitted_refusals: int = 0
+    omitted_open_items: int = 0
+    omitted_lines: int = 0
+    stamp: str | None = None
 
 
 @dataclass(frozen=True)

@@ -1,9 +1,15 @@
 """Bind workflow operation requests to the compiler, composer and stage fit services."""
 
-from mission_control.application.workflow.fit import FitHandler, FitReply, FitRequest
+from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_errors import workflow_refusal
-from mission_control.application.workflow.workflow_surface import SPECS, CheckReply, ComposeReply
+from mission_control.application.workflow.workflow_surface import (
+    SPECS,
+    CheckReply,
+    ComposeReply,
+    FitReply,
+    FitRequest,
+)
 from mission_control.application.workflow.world_reader import WorldUnavailable
 from mission_control.domain.engine.compiler.authoring_requests import (
     CheckRequest,
@@ -12,7 +18,7 @@ from mission_control.domain.engine.compiler.authoring_requests import (
 )
 from mission_control.domain.engine.compiler.compile_types import ValidateResult
 from mission_control.domain.engine.compiler.compiler import Compiler
-from mission_control.domain.surface.edge_types import CallContext, Refusal
+from mission_control.domain.surface.edge_types import CallContext, Refused
 from mission_control.domain.surface.operation_spec import Domain
 
 
@@ -24,13 +30,15 @@ class WorkflowHandlers:
 
     Used by: the dispatcher, through materialize (MappedHandler maps WorldUnavailable with
              workflow_errors.workflow_refusal).
-    Calls:   validate_manifest, WorkflowComposer, today's fit closure (StageFit from U05).
+    Calls:   validate_manifest, WorkflowComposer, StageFit.
     """
 
-    def __init__(self, *, compiler: Compiler, composer: WorkflowComposer, fit: FitHandler) -> None:
+    def __init__(
+        self, *, compiler: Compiler, composer: WorkflowComposer, stage_fit: StageFit
+    ) -> None:
         self.compiler = compiler
         self.composer = composer
-        self.fit = fit
+        self.stage_fit = stage_fit
 
     async def workflow_validate(
         self, call: CallContext, request: ValidateRequest
@@ -46,11 +54,9 @@ class WorkflowHandlers:
         """Run the catalog step of compose. See WorkflowComposer.check."""
         return await self.composer.check(call, request.manifest, request.workflow_id)
 
-    async def workflow_fit(
-        self, call: CallContext, request: FitRequest
-    ) -> FitReply | Refusal | tuple[Refusal, ...]:
-        """Judge one stage against every provider. See fit.make_fit (StageFit from U05)."""
-        return await self.fit(call, request)
+    async def workflow_fit(self, call: CallContext, request: FitRequest) -> FitReply:
+        """Judge one stage against every provider. See StageFit.fit."""
+        return await self.stage_fit.fit(call, request.manifest, request.stage, request.stamp)
 
 
 DOMAIN = Domain(
@@ -59,7 +65,7 @@ DOMAIN = Domain(
     question="Is this workflow definition correct, and what exactly will it use?",
     specs=SPECS,
     handlers=WorkflowHandlers,
-    error_types=(WorldUnavailable,),
+    error_types=(WorldUnavailable, Refused),
     to_refusal=workflow_refusal,  # from workflow_errors.py
     services={
         "workflow_validate": (
@@ -71,7 +77,7 @@ DOMAIN = Domain(
         "workflow_check": (
             "mission_control.application.workflow.workflow_composer:WorkflowComposer.check"
         ),
-        "workflow_fit": "mission_control.application.workflow.fit:make_fit",
+        "workflow_fit": "mission_control.application.workflow.fit:StageFit.fit",
     },
     merged={},  # `check` is folded into workflow_compose only at U16 (P-3)
     notes=("Workflow publication joins in U05.",),

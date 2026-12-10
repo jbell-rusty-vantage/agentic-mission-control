@@ -39,14 +39,10 @@ from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.workflow.draft_compiler import DraftCompiler
-from mission_control.application.workflow.fit import make_fit
+from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
-from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
-from mission_control.domain.search.provider_table import (
-    ProviderTable,
-)
 from mission_control.domain.surface.edge_types import (
     OperationEntry,
     RegistrySnapshot,
@@ -68,13 +64,12 @@ class OperationServices:
 
     # Read status lazily because it includes the snapshot this list builds.
     status: Callable[[], StatusSources]
-    draft: DraftCompiler
+    drafts: DraftCompiler
     items: ItemStore
     search: CatalogSearch
-    provider_table: ProviderTable
+    stage_fit: StageFit
     secrets: SecretsModule
     production: bool
-    world: WorldReader
     compiler: Compiler
     launch: LaunchGate
     commands: CommandDesk
@@ -128,8 +123,8 @@ def operation_entries(
             ),
             "workflow": WorkflowHandlers(
                 compiler=services.compiler,
-                composer=WorkflowComposer(compiler=services.compiler, drafts=services.draft),
-                fit=make_fit(services.world, services.compiler, services.provider_table),
+                composer=WorkflowComposer(compiler=services.compiler, drafts=services.drafts),
+                stage_fit=services.stage_fit,
             ),
         }
     ledger, record, starter = built.run_ledger, built.record, built.starter

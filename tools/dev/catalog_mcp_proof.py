@@ -34,7 +34,7 @@ from mission_control.application.launch.launch_operations import make_launch_ope
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.application.refusals import RefusalFactory
 from mission_control.application.workflow.draft_compiler import DraftCompiler
-from mission_control.application.workflow.fit import make_fit
+from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
@@ -217,7 +217,9 @@ async def walk(connection, objects):
                     "workflow": WorkflowHandlers(
                         compiler=compiler,
                         composer=WorkflowComposer(compiler=compiler, drafts=draft),
-                        fit=make_fit(world, compiler, table),
+                        stage_fit=StageFit(
+                            world=world, compiler=compiler, table=table, refusals=draft.refusals
+                        ),
                     ),
                 },
             ),

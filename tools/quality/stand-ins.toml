@@ -135,7 +135,7 @@ specification = "03-manifest-and-compiler"
 ends_at_step = 7
 
 [[standin]]
-name = "make_fit"
+name = "StageFit"
 path = "src/mission_control/application/workflow/fit.py"
 stands_in_for = "22's workflow owner: at step 2 the call's subject owns the draft"
 specification = "06-provider-port-and-deep-agents-adapter"
