@@ -349,17 +349,12 @@
     "specification": "08-agent-configuration",
     "layer": "application",
     "paths": [
-      "src/mission_control/application/catalog/catalog.py",
-      "src/mission_control/application/catalog/catalog_surface.py",
-      "src/mission_control/application/catalog/catalog_handlers.py",
-      "src/mission_control/application/catalog/catalog_errors.py",
-      "src/mission_control/application/catalog/navigation.py",
-      "src/mission_control/application/catalog/__init__.py",
+      "src/mission_control/application/catalog/",
       "src/mission_control/adapters/postgres/postgres_catalog.py",
       "src/mission_control/application/ports/catalog_port.py",
       "src/mission_control/application/authoring/seed_items/"
     ],
-    "purpose": "Read and author tenant catalog items, load the shipped versions at startup and approve pinned MCP tool definitions.",
+    "purpose": "Read and change tenant catalog items (ItemStore), search them (CatalogSearch), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.",
     "tests": ["tests/tables/catalog/", "tests/acceptance/test_08_agent_configuration.py"],
     "verify": ["./dev check", "./dev accept 08-agent-configuration"]
   },

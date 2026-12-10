@@ -1,12 +1,11 @@
 """Bind catalog operations to their services.
 
-Materialization binds each method by its operation spec name. Each method delegates to Catalog
-or Navigation, and the domain's error converter handles refusals outside the methods.
+Materialization binds each method by its operation spec name. Each method delegates to ItemStore
+or CatalogSearch, and the domain's error converter handles refusals outside the methods.
 """
 
 from dataclasses import asdict
 
-from mission_control.application.catalog.catalog import Catalog
 from mission_control.application.catalog.catalog_errors import CATALOG_ERROR_TYPES, catalog_refusal
 from mission_control.application.catalog.catalog_surface import (
     SPECS,
@@ -27,7 +26,8 @@ from mission_control.application.catalog.catalog_surface import (
     ShowItemReply,
     ShowItemRequest,
 )
-from mission_control.application.catalog.navigation import Navigation
+from mission_control.application.catalog.items import ItemStore
+from mission_control.application.catalog.search import CatalogSearch
 from mission_control.domain.surface.edge_types import CallContext
 from mission_control.domain.surface.operation_spec import Domain
 
@@ -36,55 +36,55 @@ class CatalogHandlers:
     """Serve catalog requests by calling their corresponding service methods.
 
     Used by: the operation dispatcher through materialize.
-    Calls: Catalog and Navigation.
+    Calls: ItemStore and CatalogSearch.
     """
 
-    def __init__(self, catalog: Catalog, navigation: Navigation) -> None:
-        self.catalog = catalog
-        self.navigation = navigation
+    def __init__(self, items: ItemStore, search: CatalogSearch) -> None:
+        self.items = items
+        self.search = search
 
     async def catalog_orient(self, call: CallContext, request: OrientRequest) -> OrientReply:
-        """Identify the caller's catalog view. See Navigation.orient."""
-        return await self.navigation.orient(call, request)
+        """Identify the caller's catalog view. See CatalogSearch.orient."""
+        return await self.search.orient(call, request)
 
     async def catalog_find(self, call: CallContext, request: FindRequest) -> FindReply:
-        """Search visible catalog components. See Navigation.find."""
-        return await self.navigation.find(call, request)
+        """Search visible catalog components. See CatalogSearch.find."""
+        return await self.search.find(call, request)
 
     async def catalog_describe(self, call: CallContext, request: DescribeRequest) -> DescribeReply:
-        """Read one component at its catalog stamp. See Navigation.describe."""
-        return await self.navigation.describe(call, request)
+        """Read one component at its catalog stamp. See CatalogSearch.describe."""
+        return await self.search.describe(call, request)
 
     async def catalog_show(self, call: CallContext, request: ShowItemRequest) -> ShowItemReply:
-        """Show one catalog item version. See Catalog.show_item."""
-        return await self.catalog.show_item(call, request.ref, request.budget)
+        """Show one catalog item version. See ItemStore.show."""
+        return await self.items.show(call, request.ref, request.budget)
 
     async def catalog_list(self, call: CallContext, request: ListItemsRequest) -> ListItemsReply:
-        """List item versions in a page. See Catalog.list_items."""
-        return await self.catalog.list_items(
+        """List item versions in a page. See ItemStore.list_versions."""
+        return await self.items.list_versions(
             call, request.kind, request.state, request.after, request.limit
         )
 
     async def catalog_put(self, call: CallContext, request: PutItemRequest) -> PutItemReply:
-        """Put an item version from a document. See Catalog.put_item."""
-        result = await self.catalog.put_item(call, request.document)
+        """Put an item version from a document. See ItemStore.put."""
+        result = await self.items.put(call, request.document)
         return PutItemReply(**asdict(result))
 
     async def catalog_retire(self, call: CallContext, request: ItemRefRequest) -> ItemStateReply:
-        """Retire one exact version of a catalog item. See Catalog.retire_item."""
-        result = await self.catalog.retire_item(call, request.ref)
+        """Retire one exact version of a catalog item. See ItemStore.retire."""
+        result = await self.items.retire(call, request.ref)
         return ItemStateReply(**asdict(result))
 
     async def catalog_revoke(self, call: CallContext, request: ItemRefRequest) -> ItemStateReply:
-        """Revoke one exact version of a catalog item. See Catalog.revoke_item."""
-        result = await self.catalog.revoke_item(call, request.ref)
+        """Revoke one exact version of a catalog item. See ItemStore.revoke."""
+        result = await self.items.revoke(call, request.ref)
         return ItemStateReply(**asdict(result))
 
     async def catalog_approve_tools(
         self, call: CallContext, request: ApproveDefinitionsRequest
     ) -> ApproveDefinitionsReply:
-        """Pin an MCP server's tool definitions. See Catalog.approve_definitions."""
-        result = await self.catalog.approve_definitions(call, request.ref)
+        """Pin an MCP server's tool definitions. See ItemStore.approve_tools."""
+        result = await self.items.approve_tools(call, request.ref)
         return ApproveDefinitionsReply(**asdict(result))
 
 
@@ -97,16 +97,16 @@ DOMAIN = Domain(
     error_types=CATALOG_ERROR_TYPES,
     to_refusal=catalog_refusal,
     services={
-        "catalog_orient": "mission_control.application.catalog.navigation:Navigation.orient",
-        "catalog_find": "mission_control.application.catalog.navigation:Navigation.find",
-        "catalog_describe": "mission_control.application.catalog.navigation:Navigation.describe",
-        "catalog_show": "mission_control.application.catalog.catalog:Catalog.show_item",
-        "catalog_list": "mission_control.application.catalog.catalog:Catalog.list_items",
-        "catalog_put": "mission_control.application.catalog.catalog:Catalog.put_item",
-        "catalog_retire": "mission_control.application.catalog.catalog:Catalog.retire_item",
-        "catalog_revoke": "mission_control.application.catalog.catalog:Catalog.revoke_item",
+        "catalog_orient": "mission_control.application.catalog.search:CatalogSearch.orient",
+        "catalog_find": "mission_control.application.catalog.search:CatalogSearch.find",
+        "catalog_describe": "mission_control.application.catalog.search:CatalogSearch.describe",
+        "catalog_show": "mission_control.application.catalog.items:ItemStore.show",
+        "catalog_list": "mission_control.application.catalog.items:ItemStore.list_versions",
+        "catalog_put": "mission_control.application.catalog.items:ItemStore.put",
+        "catalog_retire": "mission_control.application.catalog.items:ItemStore.retire",
+        "catalog_revoke": "mission_control.application.catalog.items:ItemStore.revoke",
         "catalog_approve_tools": (
-            "mission_control.application.catalog.catalog:Catalog.approve_definitions"
+            "mission_control.application.catalog.items:ItemStore.approve_tools"
         ),
     },
     merged={},

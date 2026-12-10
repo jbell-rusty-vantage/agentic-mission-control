@@ -8,7 +8,8 @@ from uuid import UUID
 
 import pytest
 
-from mission_control.application.catalog.catalog import Catalog, CatalogDefect, ShippedInvalid
+from mission_control.application.catalog.items import CatalogDefect, ItemStore
+from mission_control.application.catalog.seed import SeedLoader, ShippedInvalid
 from mission_control.application.ports.catalog_port import (
     ActBy,
     CatalogPort,
@@ -59,19 +60,18 @@ def test_load(path: Path, tmp_path: Path) -> None:
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(json.dumps(document))
     port = LoadPort(case.get("refuse", False))
-    catalog = Catalog(
+    catalog = SeedLoader(
         cast(CatalogPort, port),
-        cast(RemoteServerProbe, None),
         case["production"],
         PrincipalId(UUID(int=1)),
     )
     tenant = TenantId(UUID(int=2))
     if case.get("reason"):
         with pytest.raises(ShippedInvalid) as error:
-            asyncio.run(catalog.load_shipped(tenant, directories))
+            asyncio.run(catalog.load(tenant, directories))
         assert (error.value.path, error.value.reason) == (case["bad"], case["reason"])
     else:
-        result = asyncio.run(catalog.load_shipped(tenant, directories))
+        result = asyncio.run(catalog.load(tenant, directories))
         assert result.files == result.created == len(case["writes"])
     assert port.writes == case["writes"]
 
@@ -90,7 +90,7 @@ async def test_startup_reads_large_kinds_within_sql_bound(last_generation):
         def __init__(self):
             self.batches = []
 
-        async def list(self, tenant, kind, state, after, limit, principal):
+        async def list_rows(self, tenant, kind, state, after, limit, principal):
             start = (
                 refs.index(Ref(f"provider:large@{int(after.version_key[4:])}")) + 1 if after else 0
             )
@@ -122,12 +122,12 @@ async def test_startup_reads_large_kinds_within_sql_bound(last_generation):
 
     port = LargeKindPort()
     owner = PrincipalId(UUID(int=1))
-    catalog = Catalog(cast(CatalogPort, port), cast(RemoteServerProbe, None), False, owner)
+    catalog = ItemStore(cast(CatalogPort, port), cast(RemoteServerProbe, None), False, owner)
     tenant = TenantId(UUID(int=2))
     if last_generation == "1":
-        items = await catalog.items_of_kind(tenant, owner, "provider")
+        items = await catalog.all_of_kind(tenant, owner, "provider")
         assert [item.ref for item in items] == refs
     else:
         with pytest.raises(CatalogDefect, match="catalog changed"):
-            await catalog.items_of_kind(tenant, owner, "provider")
+            await catalog.all_of_kind(tenant, owner, "provider")
     assert port.batches == [refs[:MAX_REFS], refs[MAX_REFS:]]

@@ -52,7 +52,7 @@ def approval_link(api_url: str, approval: t.ApprovalId) -> str:
 
 
 class LaunchCatalog(CatalogReads, Protocol):
-    async def publish_workflow(
+    async def put_published_workflow(
         self, call: CallContext, ref: str, body: Mapping[str, JsonValue]
     ) -> PutResult: ...
 

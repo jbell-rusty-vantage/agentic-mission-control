@@ -25,8 +25,8 @@ from mission_control.release import RELEASE
 
 
 class CatalogReads(Protocol):
-    async def read_items(
-        self, tenant: CatalogTenant, owner: CatalogOwner, refs: Sequence[Ref]
+    async def read(
+        self, tenant: CatalogTenant, viewer: CatalogOwner, refs: Sequence[Ref]
     ) -> CatalogSlice: ...
 
 
@@ -94,7 +94,7 @@ class WorldReader:
     ) -> CatalogSlice:
         return await _read(
             "catalog",
-            self.catalog.read_items(CatalogTenant(UUID(tenant)), CatalogOwner(UUID(owner)), refs),
+            self.catalog.read(CatalogTenant(UUID(tenant)), CatalogOwner(UUID(owner)), refs),
         )
 
     async def _head(self, tenant: TenantId, owner: PrincipalId) -> WorldRead:

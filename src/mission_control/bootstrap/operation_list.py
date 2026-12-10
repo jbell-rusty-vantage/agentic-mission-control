@@ -20,9 +20,9 @@ from mission_control.application.authoring.authoring_operations import (
 from mission_control.application.authoring.draft_check import DraftCheck
 from mission_control.application.authoring.fit import fit_entry
 from mission_control.application.authoring.world_reader import WorldReader
-from mission_control.application.catalog.catalog import Catalog
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
-from mission_control.application.catalog.navigation import Navigation
+from mission_control.application.catalog.items import ItemStore
+from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.show_status import (
     StatusSources,
@@ -70,7 +70,8 @@ class OperationServices:
     # Read status lazily because it includes the snapshot this list builds.
     status: Callable[[], StatusSources]
     draft: DraftCheck
-    catalog: Catalog
+    items: ItemStore
+    search: CatalogSearch
     provider_table: ProviderTable
     secrets: SecretsModule
     production: bool
@@ -123,8 +124,8 @@ def operation_entries(
     if services is not None:
         handlers = {
             "catalog": CatalogHandlers(
-                catalog=services.catalog,
-                navigation=Navigation(services.catalog, str(services.provider_table.version)),
+                items=services.items,
+                search=services.search,
             )
         }
     ledger, record, starter = built.run_ledger, built.record, built.starter

@@ -82,7 +82,7 @@ from typing import Any
 import pytest
 from tests.tables.compiler.file_catalog import SeedCatalog
 
-from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR
+from mission_control.application.catalog.seed import SHIPPED_SEED_DIR
 from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS
 from mission_control.domain.engine.canonical_json import (
     decode_value,

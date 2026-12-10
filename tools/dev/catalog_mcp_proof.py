@@ -32,7 +32,7 @@ from mission_control.application.authoring.authoring_operations import (
 from mission_control.application.authoring.fit import fit_entry
 from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.catalog.catalog_handlers import DOMAIN, CatalogHandlers
-from mission_control.application.catalog.navigation import Navigation
+from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.show_status import make_show_status, show_status_entry
 from mission_control.application.launch.launch_operations import make_launch_operations
@@ -179,10 +179,9 @@ async def walk(connection, objects):
         )
         assert foreign.resolved["schema:visible@1"] is None and not foreign.items
         table = read_provider_table(ROOT / "src/mission_control/domain/search/table_data")
-        catalog = api.Catalog(
-            api.PostgresCatalog(pool), McpServerClient(False), False, owner, table
-        )
-        await catalog.load_shipped(tenant, [FIXTURE / "seed_f0"])
+        port = api.PostgresCatalog(pool)
+        catalog = api.ItemStore(port, McpServerClient(False), False, owner)
+        await api.SeedLoader(port, False, owner).load(tenant, [FIXTURE / "seed_f0"])
         compiler = api.Compiler(api.release_registries(), api.CelExpressionEvaluator())
         world = api.WorldReader(compiler, catalog, api.ProviderTableReader(table))
         world.register_lookup("hooks_per_provider", api.HookRoutes(table))
@@ -206,7 +205,7 @@ async def walk(connection, objects):
                 {facts.code for facts in compiler_code_facts(compiler.registries)},
                 {
                     "catalog": CatalogHandlers(
-                        catalog=catalog, navigation=Navigation(catalog, str(table.version))
+                        items=catalog, search=CatalogSearch(port, table, str(table.version))
                     )
                 },
             ),

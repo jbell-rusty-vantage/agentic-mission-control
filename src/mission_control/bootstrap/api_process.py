@@ -40,7 +40,9 @@ from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.application.authoring.provider_source import check_provider_runnable
 from mission_control.application.authoring.world_reader import WorldReader
-from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR, Catalog, ShippedInvalid
+from mission_control.application.catalog.items import ItemStore
+from mission_control.application.catalog.search import CatalogSearch
+from mission_control.application.catalog.seed import SHIPPED_SEED_DIR, SeedLoader, ShippedInvalid
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.request_parse import mint_request_id
@@ -178,13 +180,15 @@ class ApiProcess:
             PostgresSecretStore(self.pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
         )
         table = configured_table(PROCESS, settings, compiler.registries)
-        catalog = Catalog(
-            PostgresCatalog(self.pool),
+        port = PostgresCatalog(self.pool)
+        items = ItemStore(
+            port,
             McpServerClient(settings.production, self.secrets, installation.application),
             settings.production,
             owner,
-            table,
         )
+        search = CatalogSearch(port, table, str(table.version))
+        seed = SeedLoader(port, settings.production, owner)
         development_seed = (
             settings.path("MC_SEED_DIR") if "MC_SEED_DIR" in settings.values else None
         )
@@ -202,7 +206,7 @@ class ApiProcess:
                     if settings.production:
                         raise ShippedInvalid(str(development_seed), "seed_in_production")
                     directories.append(development_seed)
-                await catalog.load_shipped(tenant, directories)
+                await seed.load(tenant, directories)
             except ShippedInvalid as error:
                 path, reason = str(error.path), error.reason
             except Exception:
@@ -215,7 +219,7 @@ class ApiProcess:
 
         async def provider_runnable() -> Refusal | None:
             try:
-                providers = await catalog.items_of_kind(tenant, owner, "provider")
+                providers = await items.all_of_kind(tenant, owner, "provider")
                 check_provider_runnable(providers, table)
             except ProviderTableError as error:
                 return provider_start_refusal(compiler.registries, error).refusals[0]
@@ -226,7 +230,7 @@ class ApiProcess:
             NamedCheck("catalog_seed", catalog_seed, requires_prior_success=True),
             NamedCheck("provider_runnable", provider_runnable, requires_prior_success=True),
         )
-        world = WorldReader(compiler, catalog, ProviderTableReader(table))
+        world = WorldReader(compiler, items, ProviderTableReader(table))
         from mission_control.adapters.local.export_routes import ExportRoutes
         from mission_control.adapters.local.publication_lookup import PublicationLookup
 
@@ -257,7 +261,7 @@ class ApiProcess:
         starter = TemporalRunStarter(self.temporal.connect, settings.installation)
         self.launch = LaunchGate(
             draft,
-            catalog,
+            items,
             self.object_storage,
             PostgresLaunchGate(self.pool, compiler.registries),
             starter,
@@ -291,7 +295,8 @@ class ApiProcess:
         services = OperationServices(
             status=self.give_sources,
             draft=draft,
-            catalog=catalog,
+            items=items,
+            search=search,
             provider_table=table,
             secrets=self.secrets,
             production=settings.production,

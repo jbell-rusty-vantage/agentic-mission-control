@@ -261,11 +261,11 @@ What an output's contract asks of a consumer, and whether a binding meets it
 
 ## Catalog
 
-Read and author tenant catalog items, load the shipped versions at startup and approve pinned MCP tool definitions.
+Read and change tenant catalog items (ItemStore), search them (CatalogSearch), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.
 
 - Specification: `08-agent-configuration`
 - Layer: application
-- Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_surface.py`, `src/mission_control/application/catalog/catalog_handlers.py`, `src/mission_control/application/catalog/catalog_errors.py`, `src/mission_control/application/catalog/navigation.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
+- Paths: `src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
 - Tests: `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
 

@@ -488,11 +488,10 @@ def _second_tenant(env: dict[str, str]) -> tuple[object, str]:
     from tools.dev.runs import Client
 
     from mission_control.adapters.local.missionctl_profile import MissionctlProfile
-    from mission_control.adapters.mcp.mcp_server_client import McpServerClient
     from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
     from mission_control.adapters.postgres.scope import AsyncpgLoginPool
     from mission_control.adapters.postgres.wrappers import functions
-    from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR, Catalog
+    from mission_control.application.catalog.seed import SHIPPED_SEED_DIR, SeedLoader
     from mission_control.bootstrap.process_settings import read_settings
     from mission_control.domain.surface.edge_types import PrincipalId, TenantId
 
@@ -516,8 +515,8 @@ def _second_tenant(env: dict[str, str]) -> tuple[object, str]:
         # Tenant B's catalog holds the shipped items, as the API loads them for the first tenant.
         api = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
         try:
-            catalog = Catalog(PostgresCatalog(api), McpServerClient(False), False, owner)
-            await catalog.load_shipped(TenantId(tenant), [SHIPPED_SEED_DIR])
+            seed = SeedLoader(PostgresCatalog(api), False, owner)
+            await seed.load(TenantId(tenant), [SHIPPED_SEED_DIR])
         finally:
             await api.close()
 

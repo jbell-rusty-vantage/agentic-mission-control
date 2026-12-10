@@ -7,7 +7,7 @@ from typing import get_args
 import pytest
 
 from mission_control.application.authoring.provider_source import read_provider_table
-from mission_control.application.catalog.catalog import Catalog
+from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.ports.catalog_port import CatalogRead, StoredItem
 from mission_control.domain.agents.remote_definitions import definitions_hash
 from mission_control.domain.catalog.catalog_items import ToolDefinition
@@ -189,8 +189,8 @@ async def test_same_ref_reindexes_current_definition_pin_after_losing_compare_an
             return len(self.indexed) == 2
 
     port = CompetingPublisher()
-    catalog = Catalog(port, None, False, "principal")
-    assert await catalog.navigate("tenant", "principal", "orient", {}) == {
+    catalog = CatalogSearch(port, None, "version")
+    assert await catalog.read_search_page("tenant", "principal", "orient", {}) == {
         "generation": "new",
         "reply": {},
     }

@@ -37,8 +37,8 @@ class SeedCatalog:
     def __init__(self, directory: Path) -> None:
         self.directory = directory
 
-    async def read_items(
-        self, tenant: TenantId, owner: PrincipalId, refs: Sequence[Ref]
+    async def read(
+        self, tenant: TenantId, viewer: PrincipalId, refs: Sequence[Ref]
     ) -> CatalogSlice:
         return await asyncio.to_thread(self.read_now, refs)
 

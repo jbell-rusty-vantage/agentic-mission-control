@@ -6,10 +6,10 @@ pages the rows under it. Each call reads one scoped snapshot and names it by its
 """
 
 import json
+from collections.abc import Mapping
 from hashlib import sha256
 from typing import Any, Literal
 
-from mission_control.application.catalog.catalog import Catalog
 from mission_control.application.catalog.catalog_surface import (
     Child,
     Collapsed,
@@ -25,11 +25,18 @@ from mission_control.application.catalog.catalog_surface import (
     OrientReply,
     OrientRequest,
 )
-from mission_control.application.ports.catalog_port import CatalogRefused
+from mission_control.application.catalog.items import CatalogDefect, to_catalog_item
+from mission_control.application.ports.catalog_port import CatalogPort, CatalogRefused
 from mission_control.domain.catalog.catalog_items import ItemRefused
-from mission_control.domain.catalog.component_discovery import normalize, stamp
+from mission_control.domain.catalog.component_discovery import (
+    discoverable,
+    normalize,
+    search_docs,
+    stamp,
+)
 from mission_control.domain.catalog.workflow_outline import FORMS, PATTERNS, PLACEMENTS
-from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.search.provider_table import ProviderTable
+from mission_control.domain.surface.edge_types import CallContext, PrincipalId, TenantId
 from mission_control.release import RELEASE
 
 # What a row of each kind is, what narrows it, one example call and how to open it. The families
@@ -130,16 +137,57 @@ def _values(rows: Any) -> tuple[FacetValue, ...]:
     return tuple(FacetValue(str(r["value"]), int(r["count"])) for r in rows)
 
 
-class Navigation:
-    def __init__(self, catalog: Catalog, provider_version: str):
-        self.catalog = catalog
+class CatalogSearch:
+    def __init__(
+        self, port: CatalogPort, provider_table: ProviderTable | None, provider_version: str
+    ):
+        self.port = port
+        self.provider_table = provider_table
         self.provider_version = provider_version
+
+    async def read_search_page(
+        self,
+        tenant: TenantId,
+        viewer: PrincipalId,
+        mode: Literal["orient", "find", "describe"],
+        request: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        """One search read; a visible item without index rows is indexed, then asked again."""
+        missed = 0
+        while True:
+            page = await self.port.navigate(tenant, viewer, mode, request)
+            missing = page.get("missing")
+            if not isinstance(missing, list):
+                return page
+            read = await self.port.read(tenant, viewer, missing)
+            indexed = False
+            for stored in read.items.values():
+                row = to_catalog_item(stored)
+                if not discoverable(row):
+                    continue
+                pin = (row.tool_definitions or {}).get("hash")
+                if pin != stored.definitions_hash:
+                    raise CatalogDefect("stored tool definitions differ from their pin", row.ref)
+                written = await self.port.index_search(
+                    tenant,
+                    viewer,
+                    row.ref,
+                    row.hash,
+                    stored.definitions_hash,
+                    search_docs(row, self.provider_table),
+                )
+                indexed = indexed or written
+            # Revocation or a concurrent publisher can move a pin after it was read. Each
+            # retry asks PostgreSQL for a new scoped snapshot; an unchanged ref can have a new pin.
+            missed = 0 if indexed else missed + 1
+            if missed >= 3:
+                raise CatalogRefused("CATALOG_STAMP_CHANGED", None, {"pointer": "/stamp"})
 
     async def _page(
         self, call: CallContext, mode: Literal["orient", "find", "describe"], **query: object
     ) -> tuple[str, Any]:
         principal = call.catalog_principal
-        page = await self.catalog.navigate(call.tenant, principal, mode, query)
+        page = await self.read_search_page(call.tenant, principal, mode, query)
         identity = stamp(
             str(call.tenant),
             str(call.actor_chain[-1].principal),

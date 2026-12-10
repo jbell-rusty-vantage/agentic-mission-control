@@ -76,7 +76,7 @@ class PostgresCatalog:
     async def navigate(
         self,
         tenant: TenantId,
-        principal: PrincipalId,
+        viewer: PrincipalId,
         mode: Literal["orient", "find", "describe"],
         request: Mapping[str, object],
     ) -> Mapping[str, object]:
@@ -87,14 +87,14 @@ class PostgresCatalog:
         }[mode]
         with _catalog_guards():
             result = await read(
-                self.pool, await self._scope(tenant), tenant, principal, to_json(request)
+                self.pool, await self._scope(tenant), tenant, viewer, to_json(request)
             )
         return TypeAdapter(dict[str, object]).validate_python(result)
 
     async def index_search(
         self,
         tenant: TenantId,
-        principal: PrincipalId,
+        viewer: PrincipalId,
         ref: Ref,
         digest: Hash,
         definitions_hash: str | None,
@@ -105,7 +105,7 @@ class PostgresCatalog:
                 self.pool,
                 await self._scope(tenant),
                 tenant,
-                principal,
+                viewer,
                 ref,
                 digest,
                 definitions_hash,
@@ -113,17 +113,17 @@ class PostgresCatalog:
             )
         return bool(result)
 
-    async def granted(self, tenant: TenantId, principal: PrincipalId, kind: str, item: str) -> bool:
+    async def granted(self, tenant: TenantId, viewer: PrincipalId, kind: str, item: str) -> bool:
         return bool(
             await functions.catalog_item_granted(
-                self.pool, await self._scope(tenant), tenant, principal, kind, item
+                self.pool, await self._scope(tenant), tenant, viewer, kind, item
             )
         )
 
-    async def read(self, tenant: TenantId, owner: PrincipalId, refs: Sequence[str]) -> CatalogRead:
+    async def read(self, tenant: TenantId, viewer: PrincipalId, refs: Sequence[str]) -> CatalogRead:
         with _catalog_guards():
             result = await functions.read_catalog_items(
-                self.pool, await self._scope(tenant), tenant, owner, list(refs)
+                self.pool, await self._scope(tenant), tenant, viewer, list(refs)
             )
         items = {}
         for ref, values in result["items"].items():
@@ -195,14 +195,14 @@ class PostgresCatalog:
             )
         return TypeAdapter(DefinitionsResult).validate_python(result)
 
-    async def list(
+    async def list_rows(
         self,
         tenant: TenantId,
         kind: str | None,
         state: str | None,
         after: ListCursor | None,
         limit: int,
-        principal: PrincipalId,
+        viewer: PrincipalId,
     ) -> Sequence[ItemRow]:
         rows = await reads.list_catalog_items(
             self.pool,
@@ -214,7 +214,7 @@ class PostgresCatalog:
             after.item if after else None,
             after.version_key if after else None,
             limit,
-            principal,
+            viewer,
         )
         return [
             TypeAdapter(ItemRow).validate_python(

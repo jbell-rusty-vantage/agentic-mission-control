@@ -644,7 +644,7 @@ paths = [
     "packages/mission-control-db-contract/functions/put_catalog_item.sql",
     "packages/mission-control-db-contract/functions/set_catalog_item_state.sql",
     "packages/mission-control-db-contract/tables/audit_row.sql",
-    "src/mission_control/application/catalog/catalog.py",
+    "src/mission_control/application/catalog/items.py",
     "src/mission_control/adapters/postgres/postgres_catalog.py",
 ]
 enforcer_kind = "test"

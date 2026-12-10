@@ -1,0 +1,272 @@
+"""ItemStore reads, authored writes and the validated startup load (08, A1–A3)."""
+
+import json
+from collections.abc import Mapping, Sequence
+from typing import Literal
+
+from mission_control.application.catalog.catalog_surface import (
+    PAGE_SIZES,
+    REPLY_BUDGETS,
+    ItemLine,
+    ListItemsReply,
+    ShowItemReply,
+)
+from mission_control.application.ports.catalog_port import (
+    ActBy,
+    CatalogPort,
+    CatalogRefused,
+    DefinitionsResult,
+    ListCursor,
+    PutResult,
+    StateResult,
+    StoredItem,
+)
+from mission_control.application.ports.remote_server_port import RemoteServerProbe
+from mission_control.domain.agents.remote_definitions import (
+    ProbeFailed,
+    definitions_hash,
+    lock_definitions,
+)
+from mission_control.domain.catalog.catalog_items import (
+    ITEM_KINDS,
+    KIND_PAGE,
+    MAX_REFS,
+    NOT_AUTHORED,
+    SHOWN_TOOLS,
+    ItemFile,
+    ItemKind,
+    ItemRefused,
+    ToolDefinition,
+    act_refusal,
+    parse_ref,
+    read_item_file,
+    with_definitions,
+)
+from mission_control.domain.catalog.item_bodies import server_address, validate_body
+from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.domain.engine.compiler.compile_types import CatalogItem, CatalogSlice
+from mission_control.domain.engine.compiler.manifest_types import Ref
+from mission_control.domain.json_value import JsonValue
+from mission_control.domain.surface.edge_types import CallContext, PrincipalId, TenantId
+
+
+class CatalogDefect(Exception):
+    """The stored document violates the database contract."""
+
+
+def stored_body(row: StoredItem) -> dict[str, JsonValue]:
+    try:
+        parsed = json.loads(row.document)
+    except (ValueError, UnicodeError) as exc:
+        raise CatalogDefect("document", row.ref) from exc
+    if (
+        not isinstance(parsed, dict)
+        or set(parsed) != {"body", "ref"}
+        or parsed["ref"] != row.ref
+        or not isinstance(parsed["body"], dict)
+    ):
+        raise CatalogDefect("document", row.ref)
+    body: dict[str, JsonValue] = parsed["body"]
+    return body
+
+
+def to_catalog_item(row: StoredItem) -> CatalogItem:
+    return CatalogItem(
+        row.ref,
+        row.hash,
+        row.state,
+        row.admitted,
+        row.runnable,
+        row.granted,
+        stored_body(row),
+        lock_definitions(row.tool_definitions) if row.tool_definitions is not None else None,
+        row.footprint,
+    )
+
+
+class ItemStore:
+    def __init__(
+        self,
+        port: CatalogPort,
+        probe: RemoteServerProbe,
+        production: bool,
+        tenant_owner: PrincipalId,
+    ) -> None:
+        self.port = port
+        self.probe = probe
+        self.production = production
+        self.tenant_owner = tenant_owner
+
+    async def read(
+        self, tenant: TenantId, viewer: PrincipalId, refs: Sequence[Ref]
+    ) -> CatalogSlice:
+        asked = list(dict.fromkeys(refs))
+        read = await self.port.read(tenant, viewer, asked)
+        items = {row.ref: to_catalog_item(row) for row in read.items.values()}
+        return CatalogSlice(read.generation, {r: read.resolved[r] for r in asked}, items)
+
+    async def _probe_tool_definitions(
+        self, call: CallContext, file: ItemFile
+    ) -> tuple[ToolDefinition, ...]:
+        url, headers = server_address(file)
+        try:
+            return await self.probe.served(call.tenant, url, headers)
+        except ProbeFailed as error:
+            raise CatalogRefused(
+                "REMOTE_SERVER_UNREADABLE", error.reason, {"ref": file.ref}
+            ) from error
+
+    async def put_published_workflow(
+        self, call: CallContext, ref: str, body: Mapping[str, JsonValue]
+    ) -> PutResult:
+        file = read_item_file(write_canonical({"ref": ref, "body": body}))
+        if file.kind != "workflow" or call.actor_chain[-1].kind != "person":
+            raise ItemRefused("KIND_NOT_AUTHORED", "published", {"kind": file.kind})
+        if call.authority.get("grant") == "scoped" and not await self.port.granted(
+            call.tenant, call.catalog_principal, file.kind, file.item
+        ):
+            raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": file.ref})
+        return await self.port.put(call.tenant, file, True, ActBy.from_call(call))
+
+    async def put(self, call: CallContext, document: bytes) -> PutResult:
+        file = read_item_file(document)
+        if call.authority.get("grant") == "scoped" and not await self.port.granted(
+            call.tenant, call.catalog_principal, file.kind, file.item
+        ):
+            raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": file.ref})
+        if file.kind in NOT_AUTHORED:
+            raise ItemRefused("KIND_NOT_AUTHORED", NOT_AUTHORED[file.kind], {"kind": file.kind})
+        if file.kind == "mcp_server" and file.tool_definitions is None:
+            file = with_definitions(file, await self._probe_tool_definitions(call, file))
+        validate_body(file, self.production)
+        return await self.port.put(
+            call.tenant, file, call.actor_chain[-1].kind == "person", ActBy.from_call(call)
+        )
+
+    async def _read_exact_or_moving(
+        self, call: CallContext, ref: str, *, exact: bool = True
+    ) -> tuple[str, StoredItem]:
+        if exact:
+            parsed = parse_ref(ref)
+            if parsed is None or parsed.moving:
+                raise ItemRefused("ITEM_INVALID", "bad_ref")
+        read = await self.port.read(call.tenant, call.catalog_principal, [ref])
+        resolved = read.resolved.get(ref)
+        if resolved is None:
+            raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": ref})
+        return read.generation, read.items[resolved]
+
+    def _require_permission(
+        self,
+        act: Literal["retire", "revoke", "approve"],
+        call: CallContext,
+        ref: str,
+        publisher: PrincipalId | None,
+    ) -> None:
+        refusal = act_refusal(act, call.subject, publisher, self.tenant_owner)
+        if refusal:
+            raise CatalogRefused("ITEM_ACT_REFUSED", refusal, {"ref": ref})
+
+    async def retire(self, call: CallContext, ref: str) -> StateResult:
+        _, row = await self._read_exact_or_moving(call, ref)
+        self._require_permission("retire", call, ref, row.publisher)
+        return await self.port.set_state(call.tenant, row.ref, "retired", ActBy.from_call(call))
+
+    async def revoke(self, call: CallContext, ref: str) -> StateResult:
+        _, row = await self._read_exact_or_moving(call, ref)
+        self._require_permission("revoke", call, ref, row.publisher)
+        return await self.port.set_state(call.tenant, row.ref, "revoked", ActBy.from_call(call))
+
+    async def approve_tools(self, call: CallContext, ref: str) -> DefinitionsResult:
+        self._require_permission("approve", call, ref, None)
+        _, row = await self._read_exact_or_moving(call, ref)
+        parts = parse_ref(ref)
+        if parts is None or parts.kind != "mcp_server":
+            raise CatalogRefused(
+                "ITEM_KIND_MISMATCH", None, {"ref": ref, "kind": ref.partition(":")[0]}
+            )
+        file = ItemFile(
+            row.ref,
+            "mcp_server",
+            parts.item,
+            parts.version,
+            stored_body(row),
+            row.runnable,
+            row.tool_definitions,
+            row.document,
+            row.hash,
+            row.definitions_hash,
+        )
+        served = await self._probe_tool_definitions(call, file)
+        validate_body(with_definitions(file, served), self.production)
+        return await self.port.approve_definitions(
+            call.tenant, row.ref, served, definitions_hash(served), ActBy.from_call(call)
+        )
+
+    async def show(self, call: CallContext, ref: str, budget: int) -> ShowItemReply:
+        if budget not in REPLY_BUDGETS:
+            raise ItemRefused("ITEM_INVALID", "budget")
+        gen, row = await self._read_exact_or_moving(call, ref, exact=False)
+        body = write_canonical(stored_body(row)).decode("utf-8")
+        names = sorted(t.name for t in row.tool_definitions or ())
+        return ShowItemReply(
+            ref,
+            row.ref,
+            row.hash,
+            row.state,
+            row.admitted,
+            row.runnable,
+            row.granted,
+            gen,
+            row.definitions_hash,
+            tuple(names[:SHOWN_TOOLS]),
+            max(0, len(names) - SHOWN_TOOLS),
+            body[:budget],
+            len(body),
+            max(0, len(body) - budget),
+        )
+
+    async def list_versions(
+        self, call: CallContext, kind: str | None, state: str | None, after: str | None, limit: int
+    ) -> ListItemsReply:
+        if kind is not None and kind not in ITEM_KINDS:
+            raise ItemRefused("ITEM_INVALID", "kind")
+        if state is not None and state not in ("active", "retired", "revoked"):
+            raise ItemRefused("ITEM_INVALID", "state")
+        if limit not in PAGE_SIZES:
+            raise ItemRefused("ITEM_INVALID", "limit")
+        rows = await self.port.list_rows(
+            call.tenant,
+            kind,
+            state,
+            ListCursor.after(after) if after is not None else None,
+            limit + 1,
+            call.catalog_principal,
+        )
+        lines = tuple(
+            ItemLine(row.ref, row.state, row.admitted, row.runnable, row.newest)
+            for row in rows[:limit]
+        )
+        more = len(rows) > limit
+        return ListItemsReply(lines, len(lines), more, lines[-1].ref if more else None)
+
+    async def all_of_kind(
+        self, tenant: TenantId, viewer: PrincipalId, kind: ItemKind
+    ) -> Sequence[CatalogItem]:
+        after = None
+        refs: list[Ref] = []
+        while True:
+            rows = await self.port.list_rows(tenant, kind, None, after, KIND_PAGE, viewer)
+            refs.extend(row.ref for row in rows)
+            if len(rows) < KIND_PAGE:
+                break
+            after = ListCursor.after(rows[-1].ref)
+        items: list[CatalogItem] = []
+        generation = None
+        for start in range(0, len(refs), MAX_REFS):
+            batch = await self.read(tenant, viewer, refs[start : start + MAX_REFS])
+            if generation is not None and generation != batch.generation:
+                raise CatalogDefect("catalog changed while listing items of a kind")
+            generation = batch.generation
+            items.extend(batch.items.values())
+        return tuple(items)

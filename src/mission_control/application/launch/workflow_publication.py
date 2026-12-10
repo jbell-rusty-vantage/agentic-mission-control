@@ -126,7 +126,7 @@ async def publish(
             )
         body["examples"] = examples
     try:
-        row = await gate.catalog.publish_workflow(call, req.ref, body)
+        row = await gate.catalog.put_published_workflow(call, req.ref, body)
     except (ItemRefused, CatalogRefused) as exc:
         return catalog_refusal(exc)
     return t.PublishedWorkflow(str(row.ref), row.hash, row.generation, row.created)
