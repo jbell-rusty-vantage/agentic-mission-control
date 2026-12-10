@@ -60,9 +60,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--digest-file", type=Path)
     args = parser.parse_args()
-    source = (
-        args.digest_file.read_text(encoding="utf-8") if args.digest_file else sys.stdin.read()
-    )
+    source = args.digest_file.read_text(encoding="utf-8") if args.digest_file else sys.stdin.read()
     digests = [line.strip() for line in source.splitlines() if line.strip().startswith("sha256:")]
     print(asyncio.run(sweep(digests)))
     return 0

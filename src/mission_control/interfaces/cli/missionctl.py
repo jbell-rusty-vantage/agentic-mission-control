@@ -273,6 +273,9 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # UTF-8 whatever the console's code page, so a captured reply always decodes (2026-12-10).
+    with contextlib.suppress(AttributeError, ValueError):
+        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     words = sys.argv[1:] if argv is None else argv
     if asks_for_help(words):
         with contextlib.suppress(Refused):  # an unreadable snapshot is refused as any call is

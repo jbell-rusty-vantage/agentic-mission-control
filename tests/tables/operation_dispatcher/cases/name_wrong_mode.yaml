@@ -9,7 +9,7 @@ refusals:
 - code: OPERATION_UNKNOWN
   kind: fixable
   retry_safe: false
-  why: No operation of that name can be called this way.
+  why: 'The name is an operation of the other mode: over the API a read is POSTed to /v1/reads/<name> and an act to /v1/acts/<name>; its reference gives its mode.'
   remedy:
     text: Use a name, a mode and a surface from this release's list of operations.
     edit: null

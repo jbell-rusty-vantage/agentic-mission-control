@@ -1,0 +1,1510 @@
+[
+ {
+  "address": "answer/attempt:1/session:1/entry:1",
+  "key": "session_started:1/1",
+  "position": 8,
+  "seq": 1,
+  "kind": "session_started",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:48.703566+00:00",
+  "actor": {
+   "kind": "engine",
+   "ref": null
+  },
+  "facts": {
+   "pin": "0.7.43",
+   "model": "model:claude-sonnet-5-5@1",
+   "sandbox": {
+    "id": "mc-e64ae3636a02d7adb620cd0a498d22a4",
+    "size": "small",
+    "network": "locked",
+    "provider": "docker",
+    "recipe_hash": "sha256:8ff9bb63f59a80fd2c2e1f300962353b5c670555eedd9c262d623f8c828247f2"
+   },
+   "provider": "provider:deep_agents",
+   "tools_hash": "sha256:74664fbfa8a80518d13cf4fae061f623c660468919020056739b5f559061d3de",
+   "composition_hash": "sha256:3b5e7e4be09922715ea9e362c294896821849307a68d82db59c774408e5a62d8",
+   "instruction_hash": "sha256:c25e996868ef959c279a6c5d9e624aa956be694baa44ad228c8d85695009226b",
+   "configuration_hash": "sha256:4c4af91caecffab763ab1bd20c79885be496c812fcab390c724d998a7c87970d"
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:d25649e378a88c5aba5cbf7d5c21edb3d49ffd0d5a8b9b63a367d1ec33d8be6a",
+   "size": 5104,
+   "media_type": "application/json",
+   "state": "present"
+  },
+  "excerpt": "{\"model\":\"model:claude-sonnet-5-5@1\",\"pins\":{\"anthropic\":\"0.120.2\",\"deepagents\":\"0.7.43\",\"langchain\":\"1.5.2\",\"langchain-anthropic\":\"1.7.13\",\"langchain-core\":\"1.8.5\",\"langchain-openai\":\"1.8.5\",\"langgraph\":\"1.2.24\",\"langgraph-checkpoint\":\"4.3.2\",\"langgraph-prebuilt\":\"1.1.3\",\"mcp\":\"2.3.0\"},\"placements\":[{\"hash\":\"sha256:c25e996868ef959c279a6c5d9e624aa956be694baa44ad228c8d85695009226b\",\"part\":\"instruction\",\"where\":\"system_prompt\"},{\"hash\":\"sha256:490908b4f68d9e6f9c02654589892b1590b21276d5b1252e6eb3a9",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:2",
+  "key": "message:mc:opening:1:1",
+  "position": 10,
+  "seq": 2,
+  "kind": "message",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.080192+00:00",
+  "actor": {
+   "kind": "engine",
+   "ref": null
+  },
+  "facts": {
+   "role": "system",
+   "chars": 115,
+   "message_id": "mc:opening:1:1"
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:49c2df5f90ed594e6a4b2e1381bf1da01608a52c325c5963a229c05f9f5eb953",
+   "size": 115,
+   "media_type": "text/plain",
+   "state": "present"
+  },
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:3",
+  "key": "point:/1f1f4cb5-07a9-6bcb-bfff-8c068391ef8c",
+  "position": 12,
+  "seq": 3,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.095851+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": -1,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-07a9-6bcb-bfff-8c068391ef8c",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:4",
+  "key": "point:/1f1f4cb5-0877-6671-8000-cc39f4072c08",
+  "position": 14,
+  "seq": 4,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.191699+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 0,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-0877-6671-8000-cc39f4072c08",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:5",
+  "key": "point:/1f1f4cb5-08b6-6c2a-8001-c83156118048",
+  "position": 16,
+  "seq": 5,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.209825+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 1,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-08b6-6c2a-8001-c83156118048",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:6",
+  "key": "plan_delivered:1/1/sha256:c7debdc9d207d432adbc8a6e36fa561af0dc4b33df97dd75b8626ba52fc96cdb",
+  "position": 18,
+  "seq": 6,
+  "kind": "plan_delivered",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.255703+00:00",
+  "actor": {
+   "kind": "engine",
+   "ref": null
+  },
+  "facts": {
+   "items": 1
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:c7debdc9d207d432adbc8a6e36fa561af0dc4b33df97dd75b8626ba52fc96cdb",
+   "size": 740,
+   "media_type": "application/json",
+   "state": "present"
+  },
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:7",
+  "key": "point:/1f1f4cb5-0964-639a-8002-cfefaad01ab5",
+  "position": 20,
+  "seq": 7,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.281736+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 2,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-0964-639a-8002-cfefaad01ab5",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:8",
+  "key": "point:/1f1f4cb5-0991-6ef5-8003-ba56cfd16ca0",
+  "position": 22,
+  "seq": 8,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.299576+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 3,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-0991-6ef5-8003-ba56cfd16ca0",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:9",
+  "key": "model_call:1//4/0",
+  "position": 24,
+  "seq": 9,
+  "kind": "model_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:49.312306+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "step": 4,
+   "model": "model:claude-sonnet-5-5@1",
+   "ordinal": 0,
+   "namespace": "",
+   "tools_hash": "sha256:74664fbfa8a80518d13cf4fae061f623c660468919020056739b5f559061d3de",
+   "duration_ms": 1882,
+   "history_last": "mc:opening:1:1",
+   "input_tokens": 10075,
+   "finish_reason": "tool_call",
+   "history_count": 1,
+   "output_tokens": 105,
+   "response_model": "claude-sonnet-5-5",
+   "usage_observed": true,
+   "reasoning_tokens": 0,
+   "tokens_by_source": {
+    "model": 10075
+   },
+   "cache_read_tokens": 0,
+   "cache_write_tokens": 10071
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:10",
+  "key": "message:lc_run--01a2614f-cc47-74b0-bb26-94307a6bb3a8",
+  "position": 25,
+  "seq": 10,
+  "kind": "message",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:50.935395+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "role": "agent",
+   "chars": 0,
+   "message_id": "lc_run--01a2614f-cc47-74b0-bb26-94307a6bb3a8"
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0,
+   "media_type": "text/plain",
+   "state": "present"
+  },
+  "excerpt": "",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:11",
+  "key": "tool_call:toolu_01Gun4qK8fozzvvaVXKcfCtW",
+  "position": 26,
+  "seq": 11,
+  "kind": "tool_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:50.935490+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "tool": "mcp__tavily__tavily_search",
+   "status": "ok",
+   "call_id": "toolu_01Gun4qK8fozzvvaVXKcfCtW",
+   "duration_ms": 2235
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:5e1c4b19337d19e6e89f3c123cf2d56d6b8f516d39974902e99b685cea2ce821",
+   "size": 12410,
+   "media_type": "application/json",
+   "state": "present"
+  },
+  "excerpt": "{\"arguments\":{\"include_domains\":[\"github.com\"],\"query\":\"Temporal Go SDK latest release github sdk-go releases\"},\"result\":\"{\\\"query\\\":\\\"Temporal Go SDK latest release github sdk-go releases\\\",\\\"follow_up_questions\\\":null,\\\"answer\\\":null,\\\"images\\\":[],\\\"results\\\":[{\\\"url\\\":\\\"https://github.com/temporalio/sdk-go/releases\\\",\\\"title\\\":\\\"Releases \u00b7 temporalio/sdk-go \u00b7 GitHub\\\",\\\"content\\\":\\\"# Releases\\\\n## Notable Changes\\\\n### \ud83d\udca5 Breaking Changes\\\\n- Raised the minimum Temporal Go SDK requirement from",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": {
+   "id": "model_call:1//4/0",
+   "kind": "entry"
+  }
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:12",
+  "key": "point:/1f1f4cb5-1bd2-6348-8004-72006aded24b",
+  "position": 29,
+  "seq": 12,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:51.215412+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 4,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-1bd2-6348-8004-72006aded24b",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:13",
+  "key": "point:/1f1f4cb5-1bfc-6b73-8005-8a0f70b478b5",
+  "position": 31,
+  "seq": 13,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:51.230615+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 5,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-1bfc-6b73-8005-8a0f70b478b5",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:14",
+  "key": "point:/1f1f4cb5-1c28-6543-8006-f07322c3cc71",
+  "position": 33,
+  "seq": 14,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:51.249175+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 6,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-1c28-6543-8006-f07322c3cc71",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:15",
+  "key": "point:/1f1f4cb5-2eb9-6962-8007-ae85e3b4dcc7",
+  "position": 36,
+  "seq": 15,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:53.227081+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 7,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-2eb9-6962-8007-ae85e3b4dcc7",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:16",
+  "key": "point:/1f1f4cb5-2f42-6e57-8008-43e98c33b8a1",
+  "position": 38,
+  "seq": 16,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:53.251746+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 8,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-2f42-6e57-8008-43e98c33b8a1",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:17",
+  "key": "point:/1f1f4cb5-2f6a-60b8-8009-59e5b6692cf8",
+  "position": 40,
+  "seq": 17,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:53.267844+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 9,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-2f6a-60b8-8009-59e5b6692cf8",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:18",
+  "key": "model_call:1//10/0",
+  "position": 42,
+  "seq": 18,
+  "kind": "model_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:53.280077+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "step": 10,
+   "model": "model:claude-sonnet-5-5@1",
+   "ordinal": 0,
+   "namespace": "",
+   "tools_hash": "sha256:74664fbfa8a80518d13cf4fae061f623c660468919020056739b5f559061d3de",
+   "duration_ms": 2788,
+   "history_last": "0786b319-b756-440e-a862-4c88f6c1ee42",
+   "input_tokens": 15095,
+   "finish_reason": "tool_call",
+   "history_count": 3,
+   "output_tokens": 200,
+   "response_model": "claude-sonnet-5-5",
+   "usage_observed": true,
+   "reasoning_tokens": 39,
+   "tokens_by_source": {
+    "model": 15095
+   },
+   "cache_read_tokens": 10071,
+   "cache_write_tokens": 5022
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:19",
+  "key": "message:lc_run--01a2614f-dbc2-7ad2-a54e-3f457be56fb0",
+  "position": 43,
+  "seq": 19,
+  "kind": "message",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:55.048381+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "role": "agent",
+   "chars": 0,
+   "message_id": "lc_run--01a2614f-dbc2-7ad2-a54e-3f457be56fb0"
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0,
+   "media_type": "text/plain",
+   "state": "present"
+  },
+  "excerpt": "",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:21",
+  "key": "tool_call:toolu_01YcF4jUHWLukSeVj6oF44Hc",
+  "position": 45,
+  "seq": 21,
+  "kind": "tool_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:55.620564+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "tool": "mcp__tavily__tavily_extract",
+   "status": "ok",
+   "call_id": "toolu_01YcF4jUHWLukSeVj6oF44Hc",
+   "duration_ms": 2050
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:277badd8ebe79cbbe4845df1f243ead8fea0a2bea0ad6c52f4009692978ba526",
+   "size": 10817,
+   "media_type": "application/json",
+   "state": "present"
+  },
+  "excerpt": "{\"arguments\":{\"urls\":[\"https://github.com/temporalio/sdk-go/releases/latest\"]},\"result\":\"{\\\"results\\\":[{\\\"url\\\":\\\"https://github.com/temporalio/sdk-go/releases/latest\\\",\\\"title\\\":\\\"Release v1.53.0 \u00b7 temporalio/sdk-go \u00b7 GitHub\\\",\\\"raw_content\\\":\\\"## Navigation Menu\\\\n\\\\n![](https://github.githubassets.com/assets/platform-025c223913033b6d.webp)\\\\n![](https://github.githubassets.com/assets/platform-dark-5652b3fee35ced8b.webp)\\\\n![](https://github.githubassets.com/assets/copilot-200a1ebea10c78ed.web",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": {
+   "id": "model_call:1//10/0",
+   "kind": "entry"
+  }
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:22",
+  "key": "tool_call:toolu_01Pw6H7sHXjipGaFocVekKhC",
+  "position": 46,
+  "seq": 22,
+  "kind": "tool_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:55.846894+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "tool": "mcp__tavily__tavily_extract",
+   "status": "ok",
+   "call_id": "toolu_01Pw6H7sHXjipGaFocVekKhC",
+   "duration_ms": 1084
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:55f3f13f960ba305b7786b6d9e78ffbdaba2977a5386ec5a35e293f1a8df8071",
+   "size": 13853,
+   "media_type": "application/json",
+   "state": "present"
+  },
+  "excerpt": "{\"arguments\":{\"urls\":[\"https://github.com/temporalio/sdk-go/releases\"]},\"result\":\"{\\\"results\\\":[{\\\"url\\\":\\\"https://github.com/temporalio/sdk-go/releases\\\",\\\"title\\\":\\\"Releases \u00b7 temporalio/sdk-go \u00b7 GitHub\\\",\\\"raw_content\\\":\\\"## Repository navigation\\\\n\\\\n# Releases\\\\n\\\\n## contrib/opentelemetry/otlpworker/v0.1.1\\\\n\\\\n[dplyukhin](https://github.com/dplyukhin)released this\\\\n\\\\n## Notable Changes\\\\n\\\\n### Fixed\\\\n\\\\n- Fixed `NewProviders` failing with a resource schema conflict when used with Open",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": {
+   "id": "model_call:1//10/0",
+   "kind": "entry"
+  }
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:23",
+  "key": "point:/1f1f4cb5-4a54-6f46-800a-08ceae6877e0",
+  "position": 50,
+  "seq": 23,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:56.094989+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 10,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-4a54-6f46-800a-08ceae6877e0",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:24",
+  "key": "point:/1f1f4cb5-4a8f-6ab5-800b-e8ce05778597",
+  "position": 52,
+  "seq": 24,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:56.115315+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 11,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-4a8f-6ab5-800b-e8ce05778597",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:25",
+  "key": "point:/1f1f4cb5-4ac2-6e7b-800c-249af590887c",
+  "position": 54,
+  "seq": 25,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:56.136106+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 12,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-4ac2-6e7b-800c-249af590887c",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:26",
+  "key": "point:/1f1f4cb5-59a7-6504-800d-680887357663",
+  "position": 58,
+  "seq": 26,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:57.697611+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 13,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-59a7-6504-800d-680887357663",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:27",
+  "key": "point:/1f1f4cb5-59f7-6451-800e-0d18f007c561",
+  "position": 60,
+  "seq": 27,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:57.730004+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 14,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-59f7-6451-800e-0d18f007c561",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:28",
+  "key": "point:/1f1f4cb5-5a29-6100-800f-e8aefad44ca5",
+  "position": 62,
+  "seq": 28,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:57.750553+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 15,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-5a29-6100-800f-e8aefad44ca5",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:29",
+  "key": "model_call:1//16/0",
+  "position": 64,
+  "seq": 29,
+  "kind": "model_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:57.765029+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "step": 16,
+   "model": "model:claude-sonnet-5-5@1",
+   "ordinal": 0,
+   "namespace": "",
+   "tools_hash": "sha256:74664fbfa8a80518d13cf4fae061f623c660468919020056739b5f559061d3de",
+   "duration_ms": 5375,
+   "history_last": "ab8f8a68-f1bd-414d-bacc-491b01a98721",
+   "input_tokens": 25770,
+   "finish_reason": "tool_call",
+   "history_count": 6,
+   "output_tokens": 641,
+   "response_model": "claude-sonnet-5-5",
+   "usage_observed": true,
+   "reasoning_tokens": 152,
+   "tokens_by_source": {
+    "model": 25770
+   },
+   "cache_read_tokens": 15093,
+   "cache_write_tokens": 10675
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:30",
+  "key": "message:lc_run--01a2614f-ed47-7ac2-b552-a200011dd221",
+  "position": 65,
+  "seq": 30,
+  "kind": "message",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:55:59.626777+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "role": "agent",
+   "chars": 0,
+   "message_id": "lc_run--01a2614f-ed47-7ac2-b552-a200011dd221"
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0,
+   "media_type": "text/plain",
+   "state": "present"
+  },
+  "excerpt": "",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:32",
+  "key": "tool_call:toolu_01M57dxLbxCx71sFVTnGbA9c",
+  "position": 67,
+  "seq": 32,
+  "kind": "tool_call",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:00.794122+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "tool": "submit_output",
+   "status": "ok",
+   "call_id": "toolu_01M57dxLbxCx71sFVTnGbA9c",
+   "duration_ms": 2453
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:0e1607deb6642f1ac502b35e7bc903bf66b67881f50685328ffc23deaeaf5605",
+   "size": 1099,
+   "media_type": "application/json",
+   "state": "present"
+  },
+  "excerpt": "{\"arguments\":{\"output\":\"answer\",\"stated\":{\"confirmed_via\":\"https://github.com/temporalio/sdk-go/releases/latest\",\"latest_version\":\"v1.53.0\",\"release_date\":\"not confirmed\"},\"value\":\"**Latest stable Temporal Go SDK: v1.53.0.** GitHub's \\\"latest release\\\" page resolves to it: https://github.com/temporalio/sdk-go/releases/latest\\n\\n**Notable change:** it adds experimental time skipping (v2) for workflows and schedules. A test can advance an execution's virtual clock instead of waiting out its timers",
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": {
+   "id": "model_call:1//16/0",
+   "kind": "entry"
+  }
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:33",
+  "key": "point:/1f1f4cb5-8dc2-6068-8010-6a1ca6a60c70",
+  "position": 71,
+  "seq": 33,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.165021+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 16,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8dc2-6068-8010-6a1ca6a60c70",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:34",
+  "key": "point:/1f1f4cb5-8dfc-6b6e-8011-c6679c2a1c4f",
+  "position": 73,
+  "seq": 34,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.186552+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 17,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8dfc-6b6e-8011-c6679c2a1c4f",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:35",
+  "key": "point:/1f1f4cb5-8e2e-6504-8012-17bb0f3620a9",
+  "position": 75,
+  "seq": 35,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.204989+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 18,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8e2e-6504-8012-17bb0f3620a9",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:36",
+  "key": "submission:toolu_01M57dxLbxCx71sFVTnGbA9c",
+  "position": 77,
+  "seq": 36,
+  "kind": "output_submitted",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.234772+00:00",
+  "actor": {
+   "kind": "agent",
+   "ref": null
+  },
+  "facts": {
+   "name": "answer",
+   "facts": {},
+   "contract": {
+    "hash": "sha256:77f0c683b14296a1aa4cdd62dcff34d527839f31bff5cbedb28e61b48d5785a5",
+    "checks": [],
+    "stated": {
+     "release_date": "not confirmed",
+     "confirmed_via": "https://github.com/temporalio/sdk-go/releases/latest",
+     "latest_version": "v1.53.0"
+    },
+    "candidate_registration": null
+   },
+   "request_hash": "sha256:e5bf028f79582123c747b991d1dff7cdb52d0a8e0731538345c5b4e0e0c59fa4"
+  },
+  "uses": [],
+  "body": {
+   "hash": "sha256:c89644e4de9425c90e3106c6ca5e4de8ca14955e12673baedacf507542daf891",
+   "size": 885,
+   "media_type": "text/markdown",
+   "state": "present"
+  },
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:37",
+  "key": "point:/1f1f4cb5-8ea3-6e8f-8013-7994d28323be",
+  "position": 80,
+  "seq": 37,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.255009+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 19,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8ea3-6e8f-8013-7994d28323be",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:38",
+  "key": "point:/1f1f4cb5-8ee0-60eb-8014-e664aeb7d9e1",
+  "position": 82,
+  "seq": 38,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.276977+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 20,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8ee0-60eb-8014-e664aeb7d9e1",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:39",
+  "key": "point:/1f1f4cb5-8f04-6f34-8015-772a210161ef",
+  "position": 84,
+  "seq": 39,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.292683+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 21,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8f04-6f34-8015-772a210161ef",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:40",
+  "key": "point:/1f1f4cb5-8f29-6bde-8016-f1fecfbfb570",
+  "position": 86,
+  "seq": 40,
+  "kind": "point",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:03.307103+00:00",
+  "actor": {
+   "kind": "provider",
+   "ref": "provider:deep_agents"
+  },
+  "facts": {
+   "kind": "provider_checkpoint",
+   "step": 22,
+   "handle": {
+    "thread_id": "ae11f4e7-418b-50b2-a19e-9dc732623c1e",
+    "checkpoint_id": "1f1f4cb5-8f29-6bde-8016-f1fecfbfb570",
+    "checkpoint_ns": ""
+   },
+   "snapshot": null
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ },
+ {
+  "address": "answer/attempt:1/session:1/entry:41",
+  "key": "session_ended:1/1",
+  "position": 88,
+  "seq": 41,
+  "kind": "session_ended",
+  "kind_version": 1,
+  "state": "closed",
+  "time": "2026-12-10T18:56:04.007203+00:00",
+  "actor": {
+   "kind": "engine",
+   "ref": null
+  },
+  "facts": {
+   "gap": [],
+   "owed": [],
+   "complete": true,
+   "gap_count": 0,
+   "settlement": "complete"
+  },
+  "uses": [],
+  "body": null,
+  "excerpt": null,
+  "trust": "inside",
+  "data_class": null,
+  "level": null,
+  "level_note": null,
+  "terms": null,
+  "filled_in": false,
+  "reopened": 0,
+  "abandoned_reason": null,
+  "after_point": null,
+  "cause": null
+ }
+]

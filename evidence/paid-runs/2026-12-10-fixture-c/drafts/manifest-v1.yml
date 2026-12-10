@@ -1,0 +1,50 @@
+# One agent stage answers one factual question about current software releases
+# with a short sourced answer (at most ~150 words, each claim followed by its source URL).
+manifest_version: 1
+workflow:
+  key: sourced-release-answer
+  title: Answer one software-release question with a short sourced answer
+  transfer:
+    profile: transfer_profile:standard@1
+  environment:
+    provider: provider:deep_agents@0.7.43
+    budget:
+      scope: run
+      money:
+        currency: USD
+        maximum: "3"
+  inputs:
+    - name: question
+      form: text
+      required: true
+      max_bytes: 2000
+  stages:
+    - key: answer
+      kind: agent
+      instruction: >-
+        Answer the question about current software releases. Search the web with tavily_search
+        and confirm each fact by reading its page with tavily_extract before you rely on it.
+        Submit `answer` as markdown of at most about 150 words. Follow every factual claim
+        immediately with the URL of the page that states it. Prefer primary sources such as the
+        project's release page or changelog. If you cannot confirm something, say so plainly
+        rather than guessing.
+      harness_profile: harness_profile:sandbox-default@1
+      environment:
+        model: model:claude-sonnet-5-5@1
+        capabilities:
+          - mcp_server:tavily@2
+      inputs:
+        - name: question
+          from: inputs.question
+          placement: inline
+      outputs:
+        - name: answer
+          form: text
+          media_type: text/markdown
+          required: true
+          max_bytes: 3000
+  exports:
+    - name: answer
+      form: text
+      from: answer.answer
+      required: true

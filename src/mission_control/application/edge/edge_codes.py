@@ -59,6 +59,14 @@ WHY: Mapping[str, str] = MappingProxyType(
         "KIND_NOT_ALLOWED": "A principal of kind `{kind}` may not call this operation.",
         "PERSON_ONLY": "Only a person may do this.",
         "OPERATION_UNKNOWN": "No operation of that name can be called this way.",
+        # by reason (2026-12-10: the coordinator sent an act to /v1/reads and was not told which)
+        "wrong_mode": (
+            "The name is an operation of the other mode: over the API a read is POSTed to "
+            "/v1/reads/<name> and an act to /v1/acts/<name>; its reference gives its mode."
+        ),
+        "not_on_transport": (
+            "The operation is not served on this transport; its reference lists its surfaces."
+        ),
         "STORE_UNAVAILABLE": "A store did not answer.",
         "SERVICE_UNAVAILABLE": "A service did not answer.",
         "CONTRACT_VERSION_UNSERVED": "The database is at contract version `{version}`; this "
