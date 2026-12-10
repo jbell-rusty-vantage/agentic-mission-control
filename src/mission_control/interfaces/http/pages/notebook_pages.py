@@ -61,7 +61,7 @@ class NotebookPages:
             _, call = await self.people.dispatcher.authenticate(
                 self.people.session(request), "inspect_takeover"
             )
-            if isinstance(call, Refusal) or not call.allows_operation("inspect_takeover"):
+            if isinstance(call, Refusal) or not call.authority_reader.allows("inspect_takeover"):
                 return refused
             q = request.query_params
             handoff = str(request.path_params["handoff"])

@@ -135,7 +135,7 @@ class McpBinder:
                 tuple(
                     tool
                     for tool in mcp_tools(self.snapshot, call.actor_chain[-1].kind)
-                    if call.allows_operation(tool.name)
+                    if call.authority_reader.allows(tool.name)
                 )
             )
             return self.rpc_result(message_id, {"tools": tools}, request_id)

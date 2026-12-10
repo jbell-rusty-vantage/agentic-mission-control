@@ -127,7 +127,7 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
             world = await world_reader.for_draft(
                 request.manifest,
                 call.tenant,
-                call.catalog_principal,
+                call.catalog_viewer,
                 providers="all",
             )
         except WorldUnavailable as error:
@@ -135,7 +135,7 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
         identity = stamp(
             str(call.tenant),
             str(call.actor_chain[-1].principal),
-            str(call.catalog_principal),
+            str(call.catalog_viewer),
             world.read_at.release,
             world.read_at.provider_table_version,
             world.read_at.catalog_generation,
@@ -166,7 +166,7 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
                 row = table.row(name)
                 assert row is not None
                 ref = Ref(f"{name}@{row.pin}")
-                if call.authority.get("grant") == "scoped" and (
+                if call.authority_reader.is_scoped and (
                     world.catalog is None or not discoverable(world.catalog.items.get(ref))
                 ):
                     continue

@@ -23,6 +23,6 @@ class ScopedPrincipalGrants(OwnerAuthority):
     async def allows(
         self, call: CallContext, entry: OperationEntry, request: object
     ) -> Refusal | None:
-        if call.allows_operation(entry.name):
+        if call.authority_reader.allows(entry.name):
             return None
         return edge_refusal("KIND_NOT_ALLOWED", entry.name, kind=call.actor_chain[-1].kind)

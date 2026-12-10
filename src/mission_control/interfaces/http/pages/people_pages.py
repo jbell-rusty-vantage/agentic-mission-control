@@ -210,7 +210,7 @@ class PeoplePages:
         if act:
             presented = self.session(request, str(act))
             _, call = await self.dispatcher.authenticate(presented, "show_act")
-            if isinstance(call, Refusal) or not call.allows_operation("show_act"):
+            if isinstance(call, Refusal) or not call.authority_reader.allows("show_act"):
                 return denied()
             pending = await self.rows.act(call, "show", act, "", {})
             if pending["state"] not in {"pending", "settled"}:

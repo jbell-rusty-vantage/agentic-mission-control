@@ -193,9 +193,7 @@ async def prepare_seal(
     generation = None
     items: dict[Ref, CatalogItem] = {}
     for start in range(0, len(refs), MAX_REFS):
-        batch = await catalog.read(
-            call.tenant, call.catalog_principal, refs[start : start + MAX_REFS]
-        )
+        batch = await catalog.read(call.tenant, call.catalog_viewer, refs[start : start + MAX_REFS])
         if generation is not None and batch.generation != generation:
             raise RuntimeError("catalog generation changed between sealed configuration batches")
         generation = batch.generation

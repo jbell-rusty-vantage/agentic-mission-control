@@ -42,6 +42,50 @@ class Actor:
 
 
 @dataclass(frozen=True)
+class Authority:
+    """Read the verified grant while preserving the original mapping for audit.
+
+    The owner grant is held by every unscoped principal. A scoped grant names
+    the operations its principal may perform.
+    """
+
+    grant: Literal["owner", "scoped"] | None
+    operations: tuple[str, ...]
+
+    @classmethod
+    def read(cls, authority: Mapping[str, JsonValue]) -> Authority:
+        """Interpret the grant and its list of allowed operation names."""
+        grant = authority.get("grant")
+        names = authority.get("operations")
+        operations = (
+            tuple(name for name in names if isinstance(name, str))
+            if isinstance(names, list)
+            else ()
+        )
+        match grant:
+            case "owner":
+                return cls(grant="owner", operations=operations)
+            case "scoped":
+                return cls(grant="scoped", operations=operations)
+            case _:
+                return cls(grant=None, operations=operations)
+
+    @property
+    def is_scoped(self) -> bool:
+        """Whether the grant limits this principal to named operations."""
+        return self.grant == "scoped"
+
+    @property
+    def is_owner(self) -> bool:
+        """Whether this call carries the owner's grant."""
+        return self.grant == "owner"
+
+    def allows(self, operation: str) -> bool:
+        """Check the allowlist when the principal holds a scoped grant."""
+        return not self.is_scoped or operation in self.operations
+
+
+@dataclass(frozen=True)
 class CallContext:
     """What a handler is told about the call. Only the Request verifier builds one (R-01-53)."""
 
@@ -55,8 +99,14 @@ class CallContext:
     client_release: str | None  # what the client stated; None when it stated nothing
 
     @property
-    def catalog_principal(self) -> PrincipalId:
-        if self.authority.get("grant") == "scoped":
+    def authority_reader(self) -> Authority:
+        """Read this call's verified authority without altering its audit value."""
+        return Authority.read(self.authority)
+
+    @property
+    def catalog_viewer(self) -> PrincipalId:
+        """A scoped agent reads its own view. Other callers read the subject's view."""
+        if self.authority_reader.is_scoped:
             return self.actor_chain[-1].principal
         return self.subject
 
@@ -65,13 +115,7 @@ class CallContext:
         """Whose read rights a record read uses: as for the catalog, an unscoped delegated agent
         reads what its subject may read (a derived grant never widens, SD-138); a scoped agent
         reads only as itself (2026-12-10: the coordinator could not read the run it launched)."""
-        return self.catalog_principal
-
-    def allows_operation(self, name: str) -> bool:
-        if self.authority.get("grant") != "scoped":
-            return True
-        operations = self.authority.get("operations")
-        return isinstance(operations, list) and name in operations
+        return self.catalog_viewer
 
 
 # 01's mark for a secret field (10, 7.12): a request field `missionctl` reads from standard input

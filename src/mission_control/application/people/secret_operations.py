@@ -213,7 +213,7 @@ def owner_only(handler: Handler) -> Handler:
     `OwnerAuthority` gives the owner the grant `owner`; a scoped person holds another."""
 
     async def handle(call: CallContext, request: object) -> object:
-        if call.authority.get("grant") != "owner":
+        if not call.authority_reader.is_owner:
             return edge_refusal("PERSON_ONLY", call.request_id and "the tenant's owner")
         return await handler(call, request)
 

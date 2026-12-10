@@ -301,7 +301,7 @@ async def test_authenticated_agent_cannot_request_an_unbounded_units_read(operat
     context = await verifier.verify(Presented("token", "api", None, "req"), "req", "list_units")
     assert isinstance(context, CallContext)
     assert principals.by_subject.await_count == 2
-    assert context.allows_operation("list_units")
+    assert context.authority_reader.allows("list_units")
     assert context.actor_chain[-1].kind == "agent" and context.subject == owner
     run_id = str(uuid4())
     for limit in (0, -1, 501, "all", None):

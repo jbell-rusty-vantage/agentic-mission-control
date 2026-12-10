@@ -324,7 +324,7 @@ class EntryReads:
             request.attempt,
             request.output,
             request.revision,
-            call.catalog_principal,
+            call.catalog_viewer,
         )
         return RevisionReply("available" if row else "absent", row)
 

@@ -159,7 +159,7 @@ def make_authoring_operations(
         )
         try:
             reply = await draft_check.check(
-                request.manifest, workflow_id, call.catalog_principal, call
+                request.manifest, workflow_id, call.catalog_viewer, call
             )
         except WorldUnavailable as error:
             return operation_refusal(

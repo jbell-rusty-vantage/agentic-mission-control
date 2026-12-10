@@ -163,8 +163,8 @@ class ItemStore:
             ) from error
 
     async def _require_scoped_grant(self, call: CallContext, file: ItemFile) -> None:
-        if call.authority.get("grant") == "scoped" and not await self.port.granted(
-            call.tenant, call.catalog_principal, file.kind, file.item
+        if call.authority_reader.is_scoped and not await self.port.granted(
+            call.tenant, call.catalog_viewer, file.kind, file.item
         ):
             raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": file.ref})
 
@@ -221,7 +221,7 @@ class ItemStore:
             parsed = parse_ref(ref)
             if parsed is None or parsed.moving:
                 raise ItemRefused("ITEM_INVALID", "bad_ref")
-        read = await self.port.read(call.tenant, call.catalog_principal, [ref])
+        read = await self.port.read(call.tenant, call.catalog_viewer, [ref])
         resolved = read.resolved.get(ref)
         if resolved is None:
             raise CatalogRefused("ITEM_NOT_FOUND", None, {"ref": ref})
@@ -376,7 +376,7 @@ class ItemStore:
             state,
             ListCursor.after(after) if after is not None else None,
             limit + 1,
-            call.catalog_principal,
+            call.catalog_viewer,
         )
         lines = tuple(
             ItemLine(

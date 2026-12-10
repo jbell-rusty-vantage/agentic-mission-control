@@ -102,7 +102,7 @@ class PostgresCheckResults:
             lock_hash,
             workflow_id,
             manifest_hash,
-            call.catalog_principal if call.authority.get("grant") == "scoped" else None,
+            call.catalog_viewer if call.authority_reader.is_scoped else None,
         )
         return next(iter(rows), None)
 

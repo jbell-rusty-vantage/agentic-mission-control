@@ -323,7 +323,7 @@ class CatalogSearch:
         self, call: CallContext, mode: Literal["orient", "find", "describe"], **query: object
     ) -> tuple[str, Any]:
         # The contract returns a JSON page whose fields depend on the search mode.
-        viewer = call.catalog_principal
+        viewer = call.catalog_viewer
         page = await self.read_search_page(call.tenant, viewer, mode, query)
         stamp = catalog_stamp(
             str(call.tenant),
