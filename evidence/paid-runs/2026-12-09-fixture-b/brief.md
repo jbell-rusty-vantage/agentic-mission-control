@@ -1,0 +1,4 @@
+- Temporal TypeScript SDK v1.28.0 is the latest stable release: npm's `latest` tag (https://registry.npmjs.org/@temporalio/client/latest), released 2026-12-09 (https://github.com/temporalio/sdk-typescript/releases.atom).
+- Breaking: `@temporalio/ai-sdk` and `@temporalio/google-adk-agents` were dropped. Use `@temporalio/vercel-ai-sdk` and `@temporalio/google-adk` instead (https://github.com/temporalio/sdk-typescript/releases.atom).
+- TLS now uses AWS-LC with post-quantum `X25519MLKEM768`, and calls into a worker after shutdown now return an error instead of aborting the process (https://github.com/temporalio/sdk-typescript/releases/tag/v1.28.0).
+Copies matched: yes

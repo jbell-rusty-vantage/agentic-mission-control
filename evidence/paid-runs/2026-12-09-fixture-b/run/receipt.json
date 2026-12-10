@@ -1,0 +1,62 @@
+{
+  "run_id": "4cf5bd6e-e684-520f-a410-eb5884f86f46",
+  "objective": "A Claude Code subagent composed and launched a two-stage workflow through Mission Control; stage 2 received stage 1's accepted answer inline and as a file.",
+  "server": "http://127.0.0.1:8700",
+  "commit": "2b3fca5b9cc623e751ebcc16e972cd5061e5f80f",
+  "written_at": "2026-12-10T18:03:44Z",
+  "run": {
+    "workflow_id": "0015d8fb-429d-5bd5-9bee-ba140ff58150",
+    "status": "ended",
+    "result": "completed",
+    "accepted": true,
+    "started_at": "2026-12-10T18:00:53.621968+00:00",
+    "ended_at": "2026-12-10T18:01:38.742598+00:00"
+  },
+  "units": [
+    {
+      "address": "brief",
+      "status": "accepted",
+      "reason": null
+    },
+    {
+      "address": "research",
+      "status": "accepted",
+      "reason": null
+    }
+  ],
+  "outputs": [
+    {
+      "stage": "research",
+      "name": "answer",
+      "address": "research/attempt:1/session:1/entry:56",
+      "file": "outputs/research/answer.md",
+      "recorded_hash": "sha256:c983fcc0aa15dac834309a9e4176b41215187af3c8b146e526789ae14006e767",
+      "recorded_size": 1597,
+      "opened_hash": "sha256:c983fcc0aa15dac834309a9e4176b41215187af3c8b146e526789ae14006e767",
+      "opened_size": 1597,
+      "matches": true
+    },
+    {
+      "stage": "brief",
+      "name": "brief",
+      "address": "brief/attempt:1/session:1/entry:47",
+      "file": "outputs/brief/brief.md",
+      "recorded_hash": "sha256:b28c81dab2ed82553ecd343985d9235cb4eb355e0a30cccea75a7530a11e0ed1",
+      "recorded_size": 672,
+      "opened_hash": "sha256:b28c81dab2ed82553ecd343985d9235cb4eb355e0a30cccea75a7530a11e0ed1",
+      "opened_size": 672,
+      "matches": true
+    }
+  ],
+  "usage": {
+    "model_calls": 9,
+    "input_tokens": 186710,
+    "cache_read_tokens": 129473,
+    "output_tokens": 3199
+  },
+  "priced_receipt": null,
+  "provider_cost_usd": null,
+  "entries_read": 108,
+  "transcript": "transcript.md",
+  "transcript_hash": "sha256:85f9437d737270c1babb8d15e5704620483af82a9d16b2af3e8bc7176511fe91"
+}
