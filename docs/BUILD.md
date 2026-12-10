@@ -145,10 +145,11 @@ and 2: `features/spine.md`).
 
 ## The two passes after a commit
 
-**Off since 2026-12-10, at John's word, for the operation-domains refactor:** `.claude/settings.json`
-and `.codex/hooks.json` hold no hooks, so the second pass below does not run, and the building
-session tends documents by hand. Git's pass (1) still writes the owed queue. To turn the second pass
-on again, restore both files from the commit before that one (`git log -- .codex/hooks.json`).
+**Paused since 2026-12-10, at John's word, for the operation-domains refactor.** The hooks stay
+declared in `.claude/settings.json` and `.codex/hooks.json`. `DEV_SECOND_PASS=off`, set in John's
+user environment and in `.claude/settings.local.json`, makes `tools/hooks/second_pass.py` exit at
+once, so the building session tends documents by hand. Git's pass (1) still writes the owed queue.
+To resume after the refactor, remove `DEV_SECOND_PASS` from both places.
 
 Documents and tests are kept in step with the code by two passes that run by themselves after a commit.
 
@@ -231,6 +232,11 @@ mypy enforcer on its own. Both return zero on success. What runs against the sta
 `./dev accept <key>` walks a specification's acceptance file on the running local stack
 (`./dev up`), and the feature maps' runners or `./dev disposable` give integration evidence
 ([features/README.md](../features/README.md)).
+
+While we move fast (John, 2026-12-10), a name a change adds on purpose is recorded with `./dev canon
+adopt` in `canon-local.toml` rather than waiting on a canon change, and a rule listed in
+`tools/quality/notices.toml` (today `directives.touched`) prints `notice:` lines without failing. Both
+are explained, with how to tighten a rule again, in [Changing the rules while we move fast](CHECKS.md).
 
 ## When a session stops
 
