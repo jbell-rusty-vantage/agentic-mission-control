@@ -21,7 +21,9 @@ from mission_control.application.authoring.draft_check import DraftCheck
 from mission_control.application.authoring.fit import fit_entry
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.application.catalog.catalog import Catalog
-from mission_control.application.catalog.catalog_operations import catalog_operations
+from mission_control.application.catalog.catalog_handlers import CatalogHandlers
+from mission_control.application.catalog.navigation import Navigation
+from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.show_status import (
     StatusSources,
     make_show_status,
@@ -43,7 +45,7 @@ from mission_control.application.people.takeover import TakeoverDesk, takeover_e
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
-from mission_control.domain.engine.compiler import Compiler, CompilerRegistries
+from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
 from mission_control.domain.search.provider_table import (
     ProviderTable,
 )
@@ -51,6 +53,7 @@ from mission_control.domain.surface.edge_types import (
     OperationEntry,
     RegistrySnapshot,
 )
+from mission_control.domain.surface.materialize import materialize
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
 )
@@ -100,22 +103,35 @@ class _Unbound:
         raise RuntimeError("the operations were listed for their facts; no service is bound")
 
 
-def operation_entries(services: OperationServices | None) -> tuple[OperationEntry, ...]:
+def operation_entries(
+    services: OperationServices | None, *, file_exists: Callable[[str], bool] | None = None
+) -> tuple[OperationEntry, ...]:
     """Return every operation the API serves, each with its handler.
 
     Args:
         services: the services the API process built; None to list the operations for their
             facts alone (`./dev docs`), when no handler can run.
+        file_exists: Check repository paths during offline publication.
 
     Returns:
         One entry per operation; `compose_registry` holds them to the registry's rules.
     """
     built = services if services is not None else cast(OperationServices, _Unbound())
+    handlers = None
+    registries = release_registries() if services is None else services.compiler.registries
+    codes = {facts.code for facts in compiler_code_facts(registries)}
+    if services is not None:
+        handlers = {
+            "catalog": CatalogHandlers(
+                catalog=services.catalog,
+                navigation=Navigation(services.catalog, str(services.provider_table.version)),
+            )
+        }
     ledger, record, starter = built.run_ledger, built.record, built.starter
     return (
         show_status_entry(make_show_status(built.status)),
         *make_authoring_operations(built.draft),
-        *catalog_operations(built.catalog, str(built.provider_table.version)),
+        *materialize(DOMAINS, codes, handlers, file_exists=file_exists),
         *secret_operations(built.secrets, built.production),
         fit_entry(built.world, built.compiler, built.provider_table),
         *make_launch_operations(built.launch),

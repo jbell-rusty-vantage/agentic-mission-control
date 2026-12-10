@@ -19,6 +19,16 @@ The operation registry implements entry validation and versioned snapshots. Each
 - Tests: `tests/tables/operation_registry/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
+## Operation spec
+
+What an operation declares, the rules each declaration must satisfy, and how the API binds handlers to checked declarations.
+
+- Specification: `01-architecture`
+- Layer: domain
+- Paths: `src/mission_control/domain/surface/operation_spec.py`, `src/mission_control/domain/surface/operation_rules.py`, `src/mission_control/domain/surface/materialize.py`, `src/mission_control/application/domains.py`
+- Tests: `tests/checks/test_operation_spec.py`, `tests/acceptance/test_08_agent_configuration.py`
+- Verify: `./dev check`, `./dev docs`, `./dev accept 08-agent-configuration`
+
 ## Surface generator
 
 What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings
@@ -255,7 +265,7 @@ Read and author tenant catalog items, load the shipped versions at startup and a
 
 - Specification: `08-agent-configuration`
 - Layer: application
-- Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_types.py`, `src/mission_control/application/catalog/catalog_operations.py`, `src/mission_control/application/catalog/navigation.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
+- Paths: `src/mission_control/application/catalog/catalog.py`, `src/mission_control/application/catalog/catalog_surface.py`, `src/mission_control/application/catalog/catalog_handlers.py`, `src/mission_control/application/catalog/catalog_errors.py`, `src/mission_control/application/catalog/navigation.py`, `src/mission_control/application/catalog/__init__.py`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
 - Tests: `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
 

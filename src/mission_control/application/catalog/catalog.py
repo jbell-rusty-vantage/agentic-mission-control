@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from mission_control.application.catalog.catalog_types import (
+from mission_control.application.catalog.catalog_surface import (
+    PAGE_SIZES,
+    REPLY_BUDGETS,
     ItemLine,
     ListItemsReply,
     ShowItemReply,
@@ -272,8 +274,6 @@ class Catalog:
         )
 
     async def show_item(self, call: CallContext, ref: str, budget: int) -> ShowItemReply:
-        from mission_control.application.catalog.catalog_types import REPLY_BUDGETS
-
         if budget not in REPLY_BUDGETS:
             raise ItemRefused("ITEM_INVALID", "budget")
         gen, row = await self._row(call, ref, exact=False)
@@ -299,8 +299,6 @@ class Catalog:
     async def list_items(
         self, call: CallContext, kind: str | None, state: str | None, after: str | None, limit: int
     ) -> ListItemsReply:
-        from mission_control.application.catalog.catalog_types import PAGE_SIZES
-
         if kind is not None and kind not in ITEM_KINDS:
             raise ItemRefused("ITEM_INVALID", "kind")
         if state is not None and state not in ("active", "retired", "revoked"):

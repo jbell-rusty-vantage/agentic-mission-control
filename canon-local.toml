@@ -106,3 +106,57 @@ name = "receipt"
 owner = "preview_review_control reply"
 why = "U01: prepare_review_edit and preview_review_control, served and now published"
 added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "reads"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "writes"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "destructive"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "external"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "starts_work"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "fresh_passkey"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "self"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "remote_mcp"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"
+
+[[name]]
+class = "member"
+name = "filesystem"
+why = "U02: the members of Effect, Need and Service in operation_spec.py"
+added = "2026-12-10"

@@ -1,0 +1,10 @@
+"""List the domains whose specs the API and the registry snapshot tool publish.
+
+The bootstrap operation list passes this tuple to materialize. Import each domain here
+only after its operations move out of their factory.
+"""
+
+from mission_control.application.catalog import catalog_handlers
+from mission_control.domain.surface.operation_spec import Domain
+
+DOMAINS: tuple[Domain, ...] = (catalog_handlers.DOMAIN,)

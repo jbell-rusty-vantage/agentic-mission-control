@@ -5,7 +5,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
-from mission_control.application.catalog.catalog_operations import _refusal
+from mission_control.application.catalog.catalog_errors import catalog_refusal
 from mission_control.application.edge.edge_codes import request_invalid
 from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import scope_of
@@ -128,7 +128,7 @@ async def publish(
     try:
         row = await gate.catalog.publish_workflow(call, req.ref, body)
     except (ItemRefused, CatalogRefused) as exc:
-        return _refusal(exc)
+        return catalog_refusal(exc)
     return t.PublishedWorkflow(str(row.ref), row.hash, row.generation, row.created)
 
 

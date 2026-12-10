@@ -6,21 +6,31 @@ pages the rows under it. Each call reads one scoped snapshot and names it by its
 """
 
 import json
-from collections.abc import Mapping
-from dataclasses import dataclass
 from hashlib import sha256
 from typing import Any, Literal
 
 from mission_control.application.catalog.catalog import Catalog
+from mission_control.application.catalog.catalog_surface import (
+    Child,
+    Collapsed,
+    Component,
+    DescribeReply,
+    DescribeRequest,
+    FacetValue,
+    FindReply,
+    FindRequest,
+    KindGuide,
+    KindTotal,
+    Match,
+    OrientReply,
+    OrientRequest,
+)
 from mission_control.application.ports.catalog_port import CatalogRefused
 from mission_control.domain.catalog.catalog_items import ItemRefused
 from mission_control.domain.catalog.component_discovery import normalize, stamp
 from mission_control.domain.catalog.workflow_outline import FORMS, PATTERNS, PLACEMENTS
-from mission_control.domain.surface.edge_types import CallContext, JsonValue
+from mission_control.domain.surface.edge_types import CallContext
 from mission_control.release import RELEASE
-
-Family = Literal["component", "tool", "capability", "workflow", "example"]
-Group = Literal["none", "item"]
 
 # What a row of each kind is, what narrows it, one example call and how to open it. The families
 # and kinds a caller sees come from the index; this only explains them.
@@ -114,140 +124,6 @@ _DEFAULT_GUIDE = (
     'find query="..." kinds=["<kind>"]',
     "describe the ref: its document",
 )
-
-
-@dataclass(frozen=True)
-class OrientRequest:
-    pass
-
-
-@dataclass(frozen=True)
-class KindGuide:
-    family: str
-    kind: str
-    count: int
-    result: str
-    filters: tuple[str, ...]
-    example: str
-    drill: str
-
-
-@dataclass(frozen=True)
-class FacetValue:
-    value: str
-    count: int
-
-
-@dataclass(frozen=True)
-class OrientReply:
-    caller: str
-    stamp: str
-    counts: tuple[KindGuide, ...]
-    collections: tuple[FacetValue, ...]
-    providers: tuple[FacetValue, ...]
-    servers: tuple[FacetValue, ...]
-    release: str
-    provider_table: str
-    # The stage-graph pattern words a workflow or stage row can carry, by group: search with
-    # them (`find query="loop until" families=["workflow"]`).
-    patterns: Mapping[str, tuple[str, ...]]
-    # How an agent stage receives each input placement and submits each output form.
-    placements: Mapping[str, str]
-    forms: Mapping[str, str]
-
-
-@dataclass(frozen=True)
-class FindRequest:
-    query: str = ""
-    families: tuple[Family, ...] | None = None
-    kinds: tuple[str, ...] | None = None
-    collection: str | None = None
-    provider: str | None = None
-    mcp_server: str | None = None
-    uses: str | None = None
-    group: Group | None = None
-    limit: int = 10
-    after: str | None = None
-    stamp: str | None = None
-
-
-@dataclass(frozen=True)
-class Match:
-    ref: str
-    family: str
-    kind: str
-    line: str
-    basis: str
-    hash: str
-    definitions_hash: str | None
-    item: str
-    parent: str | None
-    hits: int
-    collection: str | None
-
-
-@dataclass(frozen=True)
-class KindTotal:
-    family: str
-    kind: str
-    count: int
-
-
-@dataclass(frozen=True)
-class Collapsed:
-    collection: str
-    more: int
-
-
-@dataclass(frozen=True)
-class FindReply:
-    stamp: str
-    results: tuple[Match, ...]
-    total: int
-    counts: tuple[KindTotal, ...]
-    collapsed: tuple[Collapsed, ...]
-    next: str | None
-
-
-@dataclass(frozen=True)
-class DescribeRequest:
-    ref: str
-    stamp: str
-    offset: int = 0
-    children_offset: int = 0
-
-
-@dataclass(frozen=True)
-class Component:
-    ref: str
-    item: str
-    parent: str | None
-    family: str
-    kind: str
-    title: str
-    summary: str
-    hash: str
-    definitions_hash: str | None
-    facets: Mapping[str, JsonValue]
-
-
-@dataclass(frozen=True)
-class Child:
-    ref: str
-    family: str
-    kind: str
-    title: str
-    summary: str
-
-
-@dataclass(frozen=True)
-class DescribeReply:
-    stamp: str
-    component: Component
-    body: str
-    omitted: int
-    children: tuple[Child, ...]
-    children_total: int
 
 
 def _values(rows: Any) -> tuple[FacetValue, ...]:

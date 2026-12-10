@@ -1,0 +1,193 @@
+"""Check declarations before the API binds handlers or the snapshot tool publishes facts.
+
+The groups below check what an operation accepts, does and returns. Only the snapshot tool
+also checks repository files, since the running API does not need a SQL checkout.
+"""
+
+import inspect
+import re
+from collections.abc import Callable, Collection
+from dataclasses import fields, is_dataclass
+from typing import get_type_hints
+
+from mission_control.domain.surface.edge_catalog import EDGE_CODES
+from mission_control.domain.surface.operation_registry import OPERATION_NAME, OPERATION_NAME_LONGEST
+from mission_control.domain.surface.operation_spec import Domain, OperationSpec
+
+
+def _check_identity(domain: Domain, spec: OperationSpec, methods: set[str]) -> list[str]:
+    problems: list[str] = []
+    if not spec.name.startswith(f"{domain.name}_"):
+        problems.append(f"name must start with '{domain.name}_'")
+    if len(spec.name) > OPERATION_NAME_LONGEST or not OPERATION_NAME.fullmatch(spec.name):
+        problems.append("name must fit the registry's length and word limits")
+    if spec.name not in methods:
+        problems.append(f"{domain.handlers.__name__} has no method {spec.name}")
+    if spec.name not in domain.services:
+        problems.append("the domain's `services` table does not say which service it calls")
+    if (spec.today is not None) != (spec.status == "today") or (spec.today_facts is not None) != (
+        spec.status == "today"
+    ):
+        problems.append("today and today_facts must both be set exactly when status is 'today'")
+    return problems
+
+
+def _check_errors(spec: OperationSpec, codes: Collection[str]) -> list[str]:
+    problems: list[str] = []
+    for code in spec.refuses:
+        if code not in codes:
+            problems.append(f"refuses unknown code {code}")
+        elif code in EDGE_CODES:
+            problems.append(f"{code} is an edge code; it is added automatically")
+    return problems
+
+
+def _check_behaviour(spec: OperationSpec) -> list[str]:
+    problems: list[str] = []
+    if spec.mode == "read" and spec.effect != "reads":
+        problems.append("a read's effect must be 'reads'")
+    if spec.mode == "act" and spec.effect == "reads":
+        problems.append("an act must say what it changes")
+    if spec.mode == "act" and spec.repeat is None:
+        problems.append("an act must say what a repeat does (`repeat`)")
+    if spec.mode == "read" and spec.repeat is not None:
+        problems.append("a read has no `repeat`: reading twice is always safe")
+    if spec.completion.when == "later" and not spec.completion.follow:
+        problems.append("completion is 'later' but names nothing to follow")
+    return problems
+
+
+def _check_output(spec: OperationSpec, request_fields: set[str]) -> list[str]:
+    problems: list[str] = []
+    if spec.render is None:
+        problems.append("no renderer (every reply is rendered for CLI and MCP)")
+    for name in sorted(request_fields):
+        if name not in spec.field_notes:
+            problems.append(f"request field `{name}` has no field note")
+    for noted in spec.field_notes:
+        if noted not in request_fields:
+            problems.append(f"field_notes names {noted}, not a request field")
+    return problems
+
+
+def _check_bounds(spec: OperationSpec, request_fields: set[str]) -> list[str]:
+    problems: list[str] = []
+    for bound in spec.bounded_by:
+        if bound not in request_fields:
+            problems.append(f"bounded_by names {bound}, not a request field")
+    if spec.bounded_by and spec.paging is None:
+        problems.append("a bounded read must say how it is continued (`paging`)")
+    return problems
+
+
+def _has_field(request: type, path: str) -> bool:
+    current: object = request
+    for part in path.split("."):
+        if not isinstance(current, type) or not is_dataclass(current):
+            return False
+        hints = get_type_hints(current)
+        if part not in hints:
+            return False
+        current = hints[part]
+    return True
+
+
+def _store_path(store: str) -> str | None:
+    folder, _, name = store.partition(".")
+    if folder not in ("functions", "reads", "internal") or not re.fullmatch(
+        r"[a-z][a-z0-9_]*", name
+    ):
+        return None
+    return f"packages/mission-control-db-contract/{folder}/{name}.sql"
+
+
+def _check_resources(spec: OperationSpec, file_exists: Callable[[str], bool] | None) -> list[str]:
+    problems: list[str] = []
+    if spec.resource is not None and not _has_field(spec.request, spec.resource[1]):
+        problems.append(f"resource names the field {spec.resource[1]}, not a request field")
+    if spec.status == "planned" and not spec.planned_stores:
+        problems.append("a planned operation must name the contract function it waits for")
+    if file_exists is not None:
+        for store in spec.stores:
+            path = _store_path(store)
+            if path is None or not file_exists(path):
+                problems.append(f"stores names a missing contract file: {store}")
+        for store in spec.planned_stores:
+            path = _store_path(store)
+            if path is None or file_exists(path):
+                problems.append(f"planned_stores must name an unimplemented contract file: {store}")
+    return problems
+
+
+def _check_examples(
+    spec: OperationSpec,
+    request_fields: set[str],
+    codes: Collection[str],
+    file_exists: Callable[[str], bool] | None,
+) -> list[str]:
+    problems: list[str] = []
+    agent_tool = "agent" in spec.callers and "mcp" in spec.surfaces
+    if agent_tool and not spec.examples:
+        problems.append("an operation on an agent's tool list needs at least one example")
+    for example in spec.examples:
+        for key in example.request:
+            if key not in request_fields:
+                problems.append(f"example {example.title!r} sends {key}, not a request field")
+        if example.expect != "reply" and example.expect not in codes:
+            problems.append(f"example {example.title!r} expects unknown code {example.expect}")
+        if (
+            example.document is not None
+            and file_exists is not None
+            and not file_exists(example.document)
+        ):
+            problems.append(f"example {example.title!r} names a document that does not exist")
+    return problems
+
+
+def check_domain(
+    domain: Domain,
+    codes: Collection[str],
+    *,
+    file_exists: Callable[[str], bool] | None = None,
+) -> list[str]:
+    """Every problem with one domain's specs, as `<domain>/<spec>: <what is wrong>` lines.
+
+    Args:
+        domain: the domain to check.
+        codes: every registered refusal code (`compiler_code_facts`).
+        file_exists: says whether a repository path is a file. Given by `./dev docs`
+            (`tools/dev/registry_snapshot.py`); not given in the API process, which need not
+            hold the contract package's SQL. Without it the rules that read files are skipped.
+
+    Returns:
+        One line per problem; empty when the domain passes.
+    """
+    problems: list[str] = []
+    methods = {
+        name
+        for name, method in inspect.getmembers(domain.handlers, inspect.iscoroutinefunction)
+        if not name.startswith("_")
+    }
+    names = {spec.name for spec in domain.specs}
+    if domain.error_types and domain.to_refusal is None:
+        problems.append(f"{domain.name}: expected exceptions need a refusal mapper")
+    for spec in domain.specs:
+        if not is_dataclass(spec.request):
+            problems.append(f"{domain.name}/{spec.name}: request must be a dataclass")
+            continue
+        request_fields = {field.name for field in fields(spec.request)}
+        findings = (
+            *_check_identity(domain, spec, methods),
+            *_check_errors(spec, codes),
+            *_check_behaviour(spec),
+            *_check_output(spec, request_fields),
+            *_check_bounds(spec, request_fields),
+            *_check_resources(spec, file_exists),
+            *_check_examples(spec, request_fields, codes, file_exists),
+        )
+        problems.extend(f"{domain.name}/{spec.name}: {finding}" for finding in findings)
+    for extra in sorted(methods - names):
+        problems.append(f"{domain.name}: handler method {extra} has no spec")
+    for extra in sorted(set(domain.services) - names):
+        problems.append(f"{domain.name}: service mapping {extra} has no spec")
+    return problems

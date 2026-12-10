@@ -17,6 +17,8 @@ from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.snapshot_file import snapshot_json
 from mission_control.release import RELEASE
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
     """Publish the API's operation facts without building its services.
@@ -27,7 +29,8 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
     Returns:
         The sealed snapshot for the requested release.
     """
-    return compose_registry(operation_entries(None), release_registries(), release)[1]
+    entries = operation_entries(None, file_exists=lambda path: (ROOT / path).is_file())
+    return compose_registry(entries, release_registries(), release)[1]
 
 
 def render_snapshot(release: str = RELEASE) -> bytes:

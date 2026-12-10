@@ -220,6 +220,7 @@ waiver = ""
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
 paths = [
+    "src/mission_control/application/domains.py",
     "src/mission_control/application/ports/run_ledger_port.py",
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/session_activities.py",
