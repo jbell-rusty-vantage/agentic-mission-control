@@ -46290,3 +46290,173 @@ entries:
   words: 'At most 20 examples: a name, a description and inputs, each searchable and launchable.'
   stated_in:
   - ../../specs/mc/21-search-navigation-and-authoring.md#s8-search-index
+- object: orient reply
+  name: patterns
+  type: map of string lists
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D265
+  where: ANSWERS.md#decisions FV-D265
+  words: 'The stage-graph pattern words a workflow or stage row carries, by group, to search with.'
+  note: 'Mine: the extension of the same day that indexed published workflows (21, owner 2026-12-09).'
+  stated_in:
+  - ANSWERS.md#decisions FV-D265
+- object: orient reply
+  name: placements
+  type: map of strings
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D267
+  where: ANSWERS.md#decisions FV-D267
+  words: 'How an agent stage receives an input for each placement (inline, file, reference, select, absent).'
+  stated_in:
+  - ANSWERS.md#decisions FV-D267
+- object: orient reply
+  name: forms
+  type: map of strings
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D267
+  where: ANSWERS.md#decisions FV-D267
+  words: 'What submit_output takes for each output form.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D267
+- object: validate reply
+  name: locations
+  type: list of objects
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'Each finding''s manifest pointer with its line and column, and whether the line is exact.'
+  note: 'Mine: built just before the ruling, for the findings compose returns.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: publish_workflow request
+  name: manifest
+  type: string
+  allowed_values: null
+  required: false
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'The manifest text the published workflow shows as its worked example.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose request
+  name: manifest
+  type: string
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'The manifest to compose, as YAML text.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose request
+  name: workflow_id
+  type: uuid
+  allowed_values: null
+  required: false
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'The workflow the manifest belongs to, when it is known.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose reply
+  name: outcome
+  type: enum
+  allowed_values: [passed, refused, open]
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'passed, refused or open.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose reply
+  name: launched
+  type: boolean
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'Always false: compose never seals or starts.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose reply
+  name: validate
+  type: object
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'The validate reply, every finding with its line.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose reply
+  name: check
+  type: object
+  allowed_values: null
+  required: false
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'The check reply with its lock, when validate passed.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
+- object: compose reply
+  name: next
+  type: list of strings
+  allowed_values: null
+  required: true
+  default: null
+  set_by: null
+  layer_rule: null
+  decided_by:
+  - FV-D266
+  where: ANSWERS.md#decisions FV-D266
+  words: 'What to fix, or how to launch: submit, a person''s approval, then start.'
+  stated_in:
+  - ANSWERS.md#decisions FV-D266
