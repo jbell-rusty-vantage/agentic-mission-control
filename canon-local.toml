@@ -10,3 +10,99 @@
 # code), `name` as the code writes it, `owner` for a field only (the object as the rule writes
 # it, such as "launch_start request", or a column's table), `why`, and `added` (YYYY-MM-DD). The
 # commands write the file whole: a comment below this header is not kept.
+
+[[name]]
+class = "operation"
+name = "prepare_review_edit"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "prepare_review_edit request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "data_base64"
+owner = "prepare_review_edit request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "parent"
+owner = "prepare_review_edit request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "round"
+owner = "prepare_review_edit request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "prepare_review_edit request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "prepare_review_edit reply"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "operation"
+name = "preview_review_control"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "action"
+owner = "preview_review_control request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "preview_review_control request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "round"
+owner = "preview_review_control request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "preview_review_control request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "stage"
+owner = "preview_review_control request"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "preview_review_control reply"
+why = "U01: prepare_review_edit and preview_review_control, served and now published"
+added = "2026-12-10"

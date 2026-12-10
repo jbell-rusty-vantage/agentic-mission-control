@@ -2,6 +2,7 @@
 General runtime that checks, seals and runs workflows on Temporal, a person approving each launch, and runs bounded agent cognition through providers, Deep Agents first, for AI Engineer and Biotech.
 
 ## Read before editing
+- New and rewritten code follows the [house style](docs/CODE-STYLE.md).
 - Report against the owner goal (Deep Agents workflow and agent configuration). Current direction, from 2026-11-29: the build to the specifications, issue by issue (`MCB-n`), in place on `main`, by frontier models only. Start at [BUILD](docs/BUILD.md); the earlier programs' documents are provenance. An owner decision is read with `./dev why FV-D<n>`.
 - Work lands on `main`, the only branch; check `git status` and `git worktree list --porcelain` and preserve dirty work. History starts at the 2026-11-06 clean-slate baseline on the jbell-rusty-vantage account; commit IDs in older docs are dated labels to re-verify against live source ([repository history](docs/REPOSITORY-HISTORY.md)).
 - Read the module's entry in the [code map](docs/CODE-MAP.md), which `./dev docs` writes from `.sdlc/modules.json`, before editing it; where a feature's steps live, the feature maps [features/](features/README.md). Unshaped ideas: tell the owner.

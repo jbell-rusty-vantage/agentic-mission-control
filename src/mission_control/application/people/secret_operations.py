@@ -40,13 +40,6 @@ ALL: frozenset[Surface] = frozenset({"api", "mcp", "cli"})
 NO_MCP: frozenset[Surface] = frozenset({"api", "cli"})
 MIN_VALUE, MAX_VALUE = 8, 8192
 _CODES = {entry.code: entry for entry in SANDBOX_CODES}
-SECRET_OPERATIONS = (
-    "put_secret",
-    "archive_secret",
-    "list_secrets",
-    "set_host_ceiling",
-    "show_host_ceiling",
-)
 
 
 @dataclass(frozen=True)

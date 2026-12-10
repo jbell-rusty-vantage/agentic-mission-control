@@ -45,10 +45,6 @@ SURFACES: frozenset[Surface] = frozenset({"api", "mcp", "cli"})
 _CODES = {entry.code: entry for entry in (*CATALOG_CODES, *PROVIDER_CODES)}
 
 
-def catalog_entries(handler: Handler) -> tuple[OperationEntry, ...]:
-    return _entries(lambda name: handler)
-
-
 def _entries(handler_for: Callable[[str], Handler]) -> tuple[OperationEntry, ...]:
     discovery = (
         (

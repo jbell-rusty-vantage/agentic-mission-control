@@ -12,7 +12,6 @@ import asyncio
 import json
 import logging
 import sys
-from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from importlib import resources
@@ -36,18 +35,12 @@ from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.secret_store.value_cipher import ValueCipher
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.authoring.authoring_operations import (
-    compiler_code_facts,
-    make_authoring_operations,
-)
 from mission_control.application.authoring.draft_check import DraftCheck, NoWindowComposer
-from mission_control.application.authoring.fit import fit_entry
 from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.application.authoring.provider_source import check_provider_runnable
 from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.application.catalog.catalog import SHIPPED_SEED_DIR, Catalog, ShippedInvalid
-from mission_control.application.catalog.catalog_operations import catalog_operations
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.request_parse import mint_request_id
@@ -56,28 +49,20 @@ from mission_control.application.edge.scoped_principal_grants import ScopedPrinc
 from mission_control.application.edge.show_status import (
     PROBE_SECONDS,
     StatusSources,
-    make_show_status,
-    show_status_entry,
 )
 from mission_control.application.edge.startup import STARTUP_LOG, NamedCheck, snapshot_refusal
-from mission_control.application.engine.fork_groups import group_operations
-from mission_control.application.engine.fork_plans import ForkPlans
-from mission_control.application.engine.output_edits import OutputEdits, edit_operation
-from mission_control.application.engine.review_inputs import review_inputs
-from mission_control.application.engine.run_reads import make_run_reads
-from mission_control.application.engine.steering import CommandDesk, command_entries
-from mission_control.application.engine.task_rounds import packet_operation, review_operation
+from mission_control.application.engine.steering import CommandDesk
 from mission_control.application.launch.launch_gate import LaunchGate
-from mission_control.application.launch.launch_operations import make_launch_operations
-from mission_control.application.people.page_acts import person_operations
 from mission_control.application.people.sandbox_world import SandboxWorld
-from mission_control.application.people.secret_operations import secret_operations
 from mission_control.application.people.secrets_module import SecretsModule
-from mission_control.application.people.takeover import TakeoverDesk, takeover_entries
-from mission_control.application.record.entry_reads import entry_read_entries
-from mission_control.application.record.record_stream import record_operations
+from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.install import read_seed
+from mission_control.bootstrap.operation_list import (
+    OperationServices,
+    compose_registry,
+    operation_entries,
+)
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import (
     configured_table,
@@ -93,7 +78,7 @@ from mission_control.bootstrap.serving import (
     startup_of,
     unreadable,
 )
-from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
+from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
@@ -101,13 +86,11 @@ from mission_control.domain.launch.launch_types import LaunchSettings
 from mission_control.domain.record.redaction import load_redaction_patterns
 from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
 from mission_control.domain.surface.edge_types import (
-    OperationEntry,
     ProcessName,
     Refusal,
     RegistrySnapshot,
 )
 from mission_control.domain.surface.operation_registry import (
-    OperationRegistry,
     RegistryError,
     snapshot_from_json,
 )
@@ -168,20 +151,6 @@ def has_scripted_model(directory: Path) -> bool:
             if isinstance(body, dict) and body.get("kind") == "scripted":
                 return True
     return False
-
-
-def compose_registry(
-    sources: Callable[[], StatusSources],
-    authoring: Sequence[OperationEntry],
-    compiler: CompilerRegistries,
-    release: str = RELEASE,
-) -> tuple[OperationRegistry, RegistrySnapshot]:
-    """Seal runtime and publication snapshots using identical entries and code facts."""
-    registry = OperationRegistry()
-    registry.register(show_status_entry(make_show_status(sources)))
-    for entry in authoring:
-        registry.register(entry)
-    return registry, registry.snapshot(release, compiler_code_facts(compiler))
 
 
 class ApiProcess:
@@ -315,56 +284,32 @@ class ApiProcess:
             starter.wake_command,
         )
         self.notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
-        takeover = TakeoverDesk(
-            PostgresPeople(self.pool), self.notebook, record.custody, starter.wake_command
-        )
+        people = PostgresPeople(self.pool)
+        run_ledger = PostgresRunLedger(self.pool)
+        takeover = TakeoverDesk(people, self.notebook, record.custody, starter.wake_command)
         commands = CommandDesk(
-            PostgresRunLedger(self.pool), record.custody, starter.wake_command, settings.production
+            run_ledger, record.custody, starter.wake_command, settings.production
+        )
+        services = OperationServices(
+            status=self.give_sources,
+            draft=draft,
+            catalog=catalog,
+            provider_table=table,
+            secrets=self.secrets,
+            production=settings.production,
+            world=world,
+            compiler=compiler,
+            launch=self.launch,
+            commands=commands,
+            run_ledger=run_ledger,
+            record=record,
+            starter=starter,
+            people=people,
+            takeover=takeover,
         )
         try:
             registry, self.snapshot = compose_registry(
-                self.give_sources,
-                (
-                    *make_authoring_operations(draft),
-                    *catalog_operations(catalog, str(table.version)),
-                    *secret_operations(self.secrets, settings.production),
-                    fit_entry(world, compiler, table),
-                    *make_launch_operations(self.launch),
-                    *command_entries(
-                        commands.register_file,
-                        commands.accept,
-                        commands.configure_policy,
-                        commands.money_account,
-                        commands.read_command,
-                    ),
-                    ForkPlans(PostgresRunLedger(self.pool), record.custody).operation(),
-                    *group_operations(
-                        PostgresRunLedger(self.pool), record.custody, starter, starter.wake_command
-                    ),
-                    edit_operation(
-                        OutputEdits(record.port, record.custody, starter.wake_command).confirm
-                    ),
-                    packet_operation(PostgresRunLedger(self.pool).task_round, compiler.registries),
-                    review_operation(
-                        PostgresRunLedger(self.pool).resolve_review, starter.wake_command
-                    ),
-                    *review_inputs(PostgresRunLedger(self.pool), record.custody),
-                    *record_operations(record.port),
-                    *person_operations(PostgresPeople(self.pool)),
-                    *takeover_entries(takeover.inspect, takeover.begin, takeover.finish),
-                    *entry_read_entries(
-                        record.list_entries,
-                        record.open_body,
-                        record.read_output_revision,
-                        record.read_output_body,
-                        record.apply_request_answer,
-                        record.read_stage_hold,
-                    ),
-                    *make_run_reads(
-                        PostgresRunLedger(self.pool), compiler.registries, starter.wake_command
-                    ),
-                ),
-                compiler.registries,
+                operation_entries(services), compiler.registries
             )
         except RegistryError as error:
             refusal = edge_refusal(

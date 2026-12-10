@@ -25,11 +25,17 @@ from mission_control.adapters.local.local_issuer_keys import (
 )
 from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_blob_custody import PostgresBlobCustody
+from mission_control.application.authoring.authoring_operations import make_authoring_operations
+from mission_control.application.authoring.fit import fit_entry
 from mission_control.application.authoring.provider_source import read_provider_table
+from mission_control.application.catalog.catalog_operations import catalog_operations
 from mission_control.application.edge.request_parse import mint_request_id
+from mission_control.application.edge.show_status import make_show_status, show_status_entry
+from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.bootstrap import api_process as api
 from mission_control.bootstrap import install
+from mission_control.bootstrap.operation_list import compose_registry
 from mission_control_db_contract.disposable import disposable_database, replace_database
 from mission_control_db_contract.install import install_from
 
@@ -190,12 +196,14 @@ async def walk(connection, objects):
             api.LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", api.CURRENT_SCHEDULER),
         )
         entries = (
-            *api.catalog_operations(catalog, str(table.version)),
-            api.fit_entry(world, compiler, table),
-            *api.make_authoring_operations(draft),
-            *api.make_launch_operations(gate),
+            *catalog_operations(catalog, str(table.version)),
+            fit_entry(world, compiler, table),
+            *make_authoring_operations(draft),
+            *make_launch_operations(gate),
         )
-        registry, snapshot = api.compose_registry(lambda: None, entries, compiler.registries)
+        registry, snapshot = compose_registry(
+            (show_status_entry(make_show_status(lambda: None)), *entries), compiler.registries
+        )
         key = generate_issuer_key()
         key_path = objects / "reissue-key.json"
         key_path.write_text(json.dumps(key))
