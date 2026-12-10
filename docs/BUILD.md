@@ -55,6 +55,7 @@ Full acceptance runs nightly and on release candidates. Before a step gate, push
    `BUILD-QUESTIONS.md` in its specification's folder.
 4. **Few tests, each earning its place.** One acceptance file for each specification, walked through the real
    API on real processes, and one table of cases for each pure module (FV-D172).
+   Follow the [house style](CODE-STYLE.md) for new and rewritten code.
 5. **At each major commit**: three reviews by agents that did not write the change (clean code, completeness,
    testing), the documents updated, a handoff written (FV-D148, FV-D172).
 6. **Commits** end with `Refs: MCB-<n>` (or the issue's `OVE-<n>`) and `Decisions:` with the ids behind the
