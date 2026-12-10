@@ -146,13 +146,15 @@ and 2: `features/spine.md`).
 
 ## The two passes after a commit
 
-**Paused since 2026-12-10, at John's word, for the operation-domains refactor.** The hooks stay
-declared in `.claude/settings.json` and `.codex/hooks.json`. `DEV_SECOND_PASS=off`, set in John's
-user environment and in `.claude/settings.local.json`, makes `tools/hooks/second_pass.py` exit at
-once, so the building session tends documents by hand. Git's pass (1) still writes the owed queue.
-To resume after the refactor, remove `DEV_SECOND_PASS` from both places.
+**During the operation-domains refactor**, the project hook files for Claude Code and Codex are
+removed. Sessions maintain documentation by hand. Keep `DEV_SECOND_PASS=off` in the user
+environment and in `.claude/settings.local.json` during the refactor.
 
-Documents and tests are kept in step with the code by two passes that run by themselves after a commit.
+When the refactor is finished and automatic review is wanted again, restore the declarations with
+`git restore --source=bb3e896b -- .claude/settings.json .codex/hooks.json`, commit them, then
+remove `DEV_SECOND_PASS` from both locations and start a new session.
+
+With automatic review enabled, the two passes work as follows.
 
 1. **Git's pass, with no model**, for every commit by any tool or person: the `post-commit` hook runs
    `tools/hooks/commit_owed.py`. It writes what the commit leaves owed into the owed queue
