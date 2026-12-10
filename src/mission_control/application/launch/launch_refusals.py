@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from mission_control.application.authoring.operation_refusal import operation_refusal
+from mission_control.application.refusals import operation_refusal
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.findings import Refusal
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries

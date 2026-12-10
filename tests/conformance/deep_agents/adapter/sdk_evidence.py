@@ -13,7 +13,7 @@ from tests.conformance.deep_agents.cell_evidence import (
     write_document,
 )
 
-from mission_control.application.authoring.provider_source import read_provider_table
+from mission_control.application.workflow.provider_source import read_provider_table
 
 SDK_CASES = {
     "closed_scope": ("closed_scope", "signal the completed scope workflow"),

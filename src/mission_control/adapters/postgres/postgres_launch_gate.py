@@ -14,7 +14,6 @@ from pydantic import TypeAdapter
 
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
-from mission_control.application.authoring.operation_refusal import operation_refusal
 from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import (
     ApprovalView,
@@ -25,6 +24,7 @@ from mission_control.application.launch.launch_rows import (
     ShortCodeTaken,
     StartResult,
 )
+from mission_control.application.refusals import operation_refusal
 from mission_control.domain.engine.canonical_json import Hash, encode_value
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.compiler.findings import Refusal

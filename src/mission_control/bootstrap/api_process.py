@@ -35,11 +35,6 @@ from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.secret_store.value_cipher import ValueCipher
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.authoring.draft_check import DraftCheck, NoWindowComposer
-from mission_control.application.authoring.hook_routes import HookRoutes
-from mission_control.application.authoring.operation_refusal import operation_refusal
-from mission_control.application.authoring.provider_source import check_provider_runnable
-from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.catalog.seed import SHIPPED_SEED_DIR, SeedLoader, ShippedInvalid
@@ -59,6 +54,11 @@ from mission_control.application.people.sandbox_world import SandboxWorld
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.application.refusals import operation_refusal
+from mission_control.application.workflow.draft_check import DraftCheck, NoWindowComposer
+from mission_control.application.workflow.hook_routes import HookRoutes
+from mission_control.application.workflow.provider_source import check_provider_runnable
+from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap.install import read_seed
 from mission_control.bootstrap.operation_list import (
     OperationServices,

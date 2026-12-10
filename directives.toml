@@ -249,7 +249,7 @@ paths = [
     "src/mission_control/application/people/secrets_module.py",
     "src/mission_control/application/people/secret_operations.py",
     "src/mission_control/application/people/sandbox_world.py",
-    "src/mission_control/application/authoring/hook_routes.py",
+    "src/mission_control/application/workflow/hook_routes.py",
     "src/mission_control/application/edge/request_parse.py",
     "src/mission_control/application/edge/request_verifier.py",
     "src/mission_control/application/edge/scoped_principal_grants.py",
@@ -268,7 +268,6 @@ paths = [
     "src/mission_control/application/people/page_acts.py",
     "src/mission_control/application/people/takeover.py",
     "src/mission_control/application/__init__.py",
-    "src/mission_control/application/authoring/__init__.py",
     "src/mission_control/application/edge/local_dispatch.py",
     "src/mission_control/application/edge/operation_dispatcher.py",
     "src/mission_control/application/edge/owner_authority.py",
@@ -307,12 +306,13 @@ waiver = ""
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
 paths = [
-    "src/mission_control/application/authoring/authoring_operations.py",
-    "src/mission_control/application/authoring/draft_check.py",
-    "src/mission_control/application/authoring/operation_refusal.py",
-    "src/mission_control/application/authoring/fit.py",
-    "src/mission_control/application/authoring/provider_source.py",
-    "src/mission_control/application/authoring/world_reader.py",
+    "src/mission_control/application/workflow/__init__.py",
+    "src/mission_control/application/workflow/authoring_operations.py",
+    "src/mission_control/application/workflow/draft_check.py",
+    "src/mission_control/application/refusals.py",
+    "src/mission_control/application/workflow/fit.py",
+    "src/mission_control/application/workflow/provider_source.py",
+    "src/mission_control/application/workflow/world_reader.py",
     "src/mission_control/application/edge/edge_codes.py",
     "src/mission_control/application/edge/startup.py",
     "src/mission_control/application/ports/blob_custody_port.py",
@@ -367,7 +367,7 @@ rule = "A row names content by hash only. The bytes are in custody before the ro
 paths = [
     "src/mission_control/adapters/storage/**",
     "src/mission_control/application/record/blob_custody.py",
-    "src/mission_control/application/authoring/draft_check.py",
+    "src/mission_control/application/workflow/draft_check.py",
 ]
 enforcer_kind = "test"
 enforcer = "./dev accept 03-manifest-and-compiler"
@@ -1082,7 +1082,7 @@ waiver = ""
 id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
 paths = [
-    "src/mission_control/application/authoring/seed_items/**",
+    "src/mission_control/application/workflow/seed_items/**",
     "src/mission_control/application/catalog/**",
     "src/mission_control/application/ports/catalog_port.py",
     "src/mission_control/application/ports/remote_server_port.py",

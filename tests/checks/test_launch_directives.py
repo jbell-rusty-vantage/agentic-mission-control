@@ -16,7 +16,6 @@ import pytest
 from temporalio.converter import DataConverter
 
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
-from mission_control.application.authoring.hook_routes import HookRoutes
 from mission_control.application.edge.request_parse import ParseError, parse
 from mission_control.application.edge.request_verifier import (
     PrincipalRow,
@@ -40,6 +39,7 @@ from mission_control.application.launch.launch_operations import launch_entries
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.application.ports.provider_port import DriveContext
 from mission_control.application.ports.run_ledger_port import AppliedWork, RunLedgerPort
+from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.domain.engine.unit_wire import (
     RunInput,
     TickInput,

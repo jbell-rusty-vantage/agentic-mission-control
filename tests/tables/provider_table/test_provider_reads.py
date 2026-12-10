@@ -11,15 +11,15 @@ import pytest
 import yaml
 from tests.tables.compiler.file_catalog import SeedCatalog
 
-from mission_control.application.authoring.fit import FitRequest, make_fit
-from mission_control.application.authoring.hook_routes import HookRoutes
-from mission_control.application.authoring.provider_source import (
+from mission_control.application.edge.startup import settings_refusals
+from mission_control.application.workflow.fit import FitRequest, make_fit
+from mission_control.application.workflow.hook_routes import HookRoutes
+from mission_control.application.workflow.provider_source import (
     SHIPPED_PROVIDER_TABLE_DIR,
     check_provider_runnable,
     read_provider_table,
 )
-from mission_control.application.authoring.world_reader import WorldReader
-from mission_control.application.edge.startup import settings_refusals
+from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap.process_settings import read_settings
 from mission_control.bootstrap.provider_settings import configured_table
 from mission_control.bootstrap.serving import RefusedToStart

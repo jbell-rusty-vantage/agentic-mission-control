@@ -265,7 +265,7 @@ Read and change tenant catalog items (ItemStore), search them (CatalogSearch), l
 
 - Specification: `08-agent-configuration`
 - Layer: application
-- Paths: `src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/authoring/seed_items/`
+- Paths: `src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/workflow/seed_items/`
 - Tests: `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
 
@@ -375,7 +375,7 @@ Read seed catalog items, provider cells and registered lookups at a consistent g
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/authoring/world_reader.py`
+- Paths: `src/mission_control/application/workflow/world_reader.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
@@ -385,7 +385,7 @@ Compile a selection, put its refusal details in custody, then record its result 
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/authoring/draft_check.py`, `src/mission_control/application/authoring/authoring_operations.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
+- Paths: `src/mission_control/application/workflow/draft_check.py`, `src/mission_control/application/workflow/authoring_operations.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
@@ -395,17 +395,17 @@ Read the selected table, compare runnable pins to the catalog and report each pr
 
 - Specification: `06-provider-port-and-deep-agents-adapter`
 - Layer: application
-- Paths: `src/mission_control/application/authoring/fit.py`, `src/mission_control/application/authoring/provider_source.py`, `src/mission_control/application/authoring/hook_routes.py`, `src/mission_control/bootstrap/provider_settings.py`
+- Paths: `src/mission_control/application/workflow/fit.py`, `src/mission_control/application/workflow/provider_source.py`, `src/mission_control/application/workflow/hook_routes.py`, `src/mission_control/bootstrap/provider_settings.py`
 - Tests: `tests/checks/test_fit_agrees_with_compile.py`, `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
-## Operation refusal
+## Refusals
 
 Build an operation's refusal in the one refusal shape from its registered definition: its code, reason, place, remedy and fingerprint
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/authoring/operation_refusal.py`
+- Paths: `src/mission_control/application/refusals.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`, `tests/acceptance/test_04_launch.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 

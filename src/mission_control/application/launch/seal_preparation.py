@@ -8,8 +8,8 @@ from typing import Literal, Protocol, cast
 
 from jsonschema import Draft202012Validator
 
-from mission_control.application.authoring.draft_check import Blobs, Submission
-from mission_control.application.authoring.world_reader import CatalogReads
+from mission_control.application.workflow.draft_check import Blobs, Submission
+from mission_control.application.workflow.world_reader import CatalogReads
 from mission_control.domain.agents.agent_configuration import (
     ConfigDefect,
     LockedItems,

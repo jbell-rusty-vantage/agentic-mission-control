@@ -18,7 +18,7 @@ from mission_control.domain.catalog.item_bodies import validate_body
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.surface.edge_types import PrincipalId, TenantId
 
-SHIPPED_SEED_DIR = Path(__file__).resolve().parents[1] / "authoring" / "seed_items"
+SHIPPED_SEED_DIR = Path(__file__).resolve().parents[1] / "workflow" / "seed_items"
 
 
 class ShippedInvalid(Exception):

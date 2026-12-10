@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Literal, Protocol, cast
 from uuid import UUID
 
-from mission_control.application.authoring.operation_refusal import operation_refusal
+from mission_control.application.refusals import operation_refusal
 from mission_control.domain.engine.canonical_json import (
     Hash,
     decode_value,

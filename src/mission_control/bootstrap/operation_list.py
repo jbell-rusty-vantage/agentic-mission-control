@@ -13,13 +13,6 @@ from typing import NoReturn, cast
 from mission_control.adapters.postgres.postgres_people import PostgresPeople
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
-from mission_control.application.authoring.authoring_operations import (
-    compiler_code_facts,
-    make_authoring_operations,
-)
-from mission_control.application.authoring.draft_check import DraftCheck
-from mission_control.application.authoring.fit import fit_entry
-from mission_control.application.authoring.world_reader import WorldReader
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
@@ -45,6 +38,13 @@ from mission_control.application.people.takeover import TakeoverDesk, takeover_e
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.application.workflow.authoring_operations import (
+    compiler_code_facts,
+    make_authoring_operations,
+)
+from mission_control.application.workflow.draft_check import DraftCheck
+from mission_control.application.workflow.fit import fit_entry
+from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
 from mission_control.domain.search.provider_table import (
     ProviderTable,

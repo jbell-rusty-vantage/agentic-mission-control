@@ -7,11 +7,11 @@ from shutil import copytree
 import pytest
 from tests.tables.compiler.file_catalog import SeedCatalog
 
-from mission_control.application.authoring.hook_routes import HookRoutes
-from mission_control.application.authoring.provider_source import (
+from mission_control.application.workflow.hook_routes import HookRoutes
+from mission_control.application.workflow.provider_source import (
     read_provider_table,
 )
-from mission_control.application.authoring.world_reader import WorldReader
+from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.compiler.authoring_requests import (
     ValidateRequest,

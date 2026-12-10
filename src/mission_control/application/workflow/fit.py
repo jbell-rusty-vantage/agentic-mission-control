@@ -3,8 +3,8 @@
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from mission_control.application.authoring.authoring_operations import operation_refusal
-from mission_control.application.authoring.world_reader import WorldReader, WorldUnavailable
+from mission_control.application.refusals import operation_refusal
+from mission_control.application.workflow.world_reader import WorldReader, WorldUnavailable
 from mission_control.domain.catalog.component_discovery import discoverable, stamp
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.compile_types import CompileResult, ResolvedStage

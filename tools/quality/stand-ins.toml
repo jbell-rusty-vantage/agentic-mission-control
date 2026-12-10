@@ -114,7 +114,7 @@ ends_at_step = 5
 
 [[standin]]
 name = "NoWindowComposer"
-path = "src/mission_control/application/authoring/draft_check.py"
+path = "src/mission_control/application/workflow/draft_check.py"
 stands_in_for = "11's Window composer: forecast raises ForecastUnavailable until step 3"
 specification = "03-manifest-and-compiler"
 # Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-31 open).
@@ -129,14 +129,14 @@ ends_at_step = 7
 
 [[standin]]
 name = "derive_workflow_id"
-path = "src/mission_control/application/authoring/authoring_operations.py"
+path = "src/mission_control/application/workflow/authoring_operations.py"
 stands_in_for = "21's naming of a workflow before the first check"
 specification = "03-manifest-and-compiler"
 ends_at_step = 7
 
 [[standin]]
 name = "make_fit"
-path = "src/mission_control/application/authoring/fit.py"
+path = "src/mission_control/application/workflow/fit.py"
 stands_in_for = "22's workflow owner: at step 2 the call's subject owns the draft"
 specification = "06-provider-port-and-deep-agents-adapter"
 # Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-34 open).

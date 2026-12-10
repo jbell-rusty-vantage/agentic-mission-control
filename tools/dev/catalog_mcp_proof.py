@@ -25,18 +25,18 @@ from mission_control.adapters.local.local_issuer_keys import (
 )
 from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_blob_custody import PostgresBlobCustody
-from mission_control.application.authoring.authoring_operations import (
-    compiler_code_facts,
-    make_authoring_operations,
-)
-from mission_control.application.authoring.fit import fit_entry
-from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.catalog.catalog_handlers import DOMAIN, CatalogHandlers
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.show_status import make_show_status, show_status_entry
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.record.blob_custody import BlobCustody
+from mission_control.application.workflow.authoring_operations import (
+    compiler_code_facts,
+    make_authoring_operations,
+)
+from mission_control.application.workflow.fit import fit_entry
+from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.bootstrap import api_process as api
 from mission_control.bootstrap import install
 from mission_control.bootstrap.operation_list import compose_registry

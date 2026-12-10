@@ -6,9 +6,9 @@ from typing import get_args
 
 import pytest
 
-from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.ports.catalog_port import CatalogRead, StoredItem
+from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.domain.agents.remote_definitions import definitions_hash
 from mission_control.domain.catalog.catalog_items import ToolDefinition
 from mission_control.domain.catalog.component_discovery import normalize, search_docs

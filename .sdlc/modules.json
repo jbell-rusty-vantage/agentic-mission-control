@@ -352,7 +352,7 @@
       "src/mission_control/application/catalog/",
       "src/mission_control/adapters/postgres/postgres_catalog.py",
       "src/mission_control/application/ports/catalog_port.py",
-      "src/mission_control/application/authoring/seed_items/"
+      "src/mission_control/application/workflow/seed_items/"
     ],
     "purpose": "Read and change tenant catalog items (ItemStore), search them (CatalogSearch), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.",
     "tests": ["tests/tables/catalog/", "tests/acceptance/test_08_agent_configuration.py"],
@@ -549,7 +549,7 @@
     "specification": "03-manifest-and-compiler",
     "layer": "application",
     "paths": [
-      "src/mission_control/application/authoring/world_reader.py"
+      "src/mission_control/application/workflow/world_reader.py"
     ],
     "purpose": "Read seed catalog items, provider cells and registered lookups at a consistent generation and version.",
     "tests": [
@@ -565,8 +565,8 @@
     "specification": "03-manifest-and-compiler",
     "layer": "application",
     "paths": [
-      "src/mission_control/application/authoring/draft_check.py",
-      "src/mission_control/application/authoring/authoring_operations.py",
+      "src/mission_control/application/workflow/draft_check.py",
+      "src/mission_control/application/workflow/authoring_operations.py",
       "src/mission_control/adapters/postgres/postgres_check_results.py",
       "src/mission_control/domain/engine/compiler/authoring_requests.py"
     ],
@@ -584,9 +584,9 @@
     "specification": "06-provider-port-and-deep-agents-adapter",
     "layer": "application",
     "paths": [
-      "src/mission_control/application/authoring/fit.py",
-      "src/mission_control/application/authoring/provider_source.py",
-      "src/mission_control/application/authoring/hook_routes.py",
+      "src/mission_control/application/workflow/fit.py",
+      "src/mission_control/application/workflow/provider_source.py",
+      "src/mission_control/application/workflow/hook_routes.py",
       "src/mission_control/bootstrap/provider_settings.py"
     ],
     "purpose": "Read the selected table, compare runnable pins to the catalog and report each provider's fit for a stage.",
@@ -600,10 +600,10 @@
     ]
   },
   {
-    "name": "Operation refusal",
+    "name": "Refusals",
     "specification": "03-manifest-and-compiler",
     "layer": "application",
-    "paths": ["src/mission_control/application/authoring/operation_refusal.py"],
+    "paths": ["src/mission_control/application/refusals.py"],
     "purpose": "Build an operation's refusal in the one refusal shape from its registered definition: its code, reason, place, remedy and fingerprint",
     "tests": ["tests/acceptance/test_03_manifest_and_compiler.py", "tests/acceptance/test_04_launch.py"],
     "verify": ["./dev check", "./dev accept 03-manifest-and-compiler"]

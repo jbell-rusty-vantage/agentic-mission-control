@@ -42,10 +42,10 @@ from mission_control.adapters.temporal.runtime.worker_composition import (
     promote_build,
 )
 from mission_control.adapters.temporal.runtime.workflows.agent_unit import AgentUnitWorkflow
-from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.tick import Tick
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import Scheduler
 from mission_control.domain.engine.temporal_names import derive_unit_workflow_id, name_task_queue

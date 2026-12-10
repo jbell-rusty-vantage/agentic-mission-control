@@ -101,7 +101,7 @@ operations = []
 modules = ["Agent unit", "Session activities", "Deep Agents", "Provider port", "Blob custody"]
 functions = ["claim_provider_session", "put_provider_checkpoint", "append_entries", "record_blob"]
 dev = ["./dev record RUN_ID --kind model_call"]
-files = ["src/mission_control/adapters/providers/deep_agents/pins.toml", "src/mission_control/domain/search/table_data/providers/deep_agents.yaml", "src/mission_control/application/authoring/seed_items/model"]
+files = ["src/mission_control/adapters/providers/deep_agents/pins.toml", "src/mission_control/domain/search/table_data/providers/deep_agents.yaml", "src/mission_control/application/workflow/seed_items/model"]
 
 [[part]]
 key = "watch"

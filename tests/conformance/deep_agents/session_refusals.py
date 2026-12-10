@@ -20,11 +20,11 @@ from mission_control.adapters.postgres.postgres_session_recorder import Postgres
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.adapters.temporal.runtime.workflows.agent_unit import AgentUnitWorkflow
-from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.tick import Tick
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.ports.provider_port import ProviderRefused
+from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import Scheduler

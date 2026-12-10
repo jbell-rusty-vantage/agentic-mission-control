@@ -27,11 +27,11 @@ from mission_control.adapters.temporal.runtime.activities.drive_session_activity
     SessionActivityRegistrations,
 )
 from mission_control.adapters.temporal.runtime.workflows.agent_unit import AgentUnitWorkflow
-from mission_control.application.authoring.provider_source import read_provider_table
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import Composition
+from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.domain.agents.agent_configuration import ConfigOutput, standing_text
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.sealed_plan import SealedPlan

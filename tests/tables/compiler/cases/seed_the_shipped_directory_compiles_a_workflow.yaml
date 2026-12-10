@@ -4,7 +4,7 @@
 # `lock_hashes`: each entry's hash by section 2's rule 1 (the RFC 8785 JSON of {body, ref}),
 # computed from the shipped item files by a script apart from the code:
 # D:\dev\BellLabs\.ledger\claude\build\MCB-8\scripts\independent_hashes.py, run as
-# `python independent_hashes.py src/mission_control/application/authoring/seed_items <ref>...`
+# `python independent_hashes.py src/mission_control/application/workflow/seed_items <ref>...`
 # on the four exact refs.
 expect:
   outcome: passed

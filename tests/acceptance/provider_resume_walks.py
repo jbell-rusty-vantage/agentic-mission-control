@@ -22,7 +22,7 @@ from tests.acceptance.test_03_manifest_and_compiler import FIXTURES, PROVIDERS
 from tests.acceptance.test_04_launch import database
 
 from mission_control.adapters.providers.deep_agents.checkpoint_store import thread_id
-from mission_control.application.authoring.provider_source import read_provider_table
+from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.domain.engine.canonical_json import write_canonical
 
 SCAN = "scan/attempt:1/session:1"

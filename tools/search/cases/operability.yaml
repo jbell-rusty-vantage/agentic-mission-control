@@ -120,7 +120,7 @@ cases:
   words: How do I check whether a provider can run a given stage before I submit?
   route: [features/spine.md]
   commands: ["missionctl fit"]
-  paths: [src/mission_control/application/authoring/fit.py]
+  paths: [src/mission_control/application/workflow/fit.py]
   facts: ["provider table"]
 - id: Q15
   partition: screening
