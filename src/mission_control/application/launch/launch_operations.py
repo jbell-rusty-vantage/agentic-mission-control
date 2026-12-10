@@ -11,7 +11,7 @@ from mission_control.domain.surface.edge_types import CallContext, Handler, Oper
 
 
 def make_launch_operations(gate: "LaunchGate") -> tuple[OperationEntry, ...]:
-    from mission_control.application.launch.workflow_publication import publish
+    from mission_control.application.workflow.publication import publish
 
     async def publish_workflow(
         call: CallContext, request: t.PublishWorkflowRequest

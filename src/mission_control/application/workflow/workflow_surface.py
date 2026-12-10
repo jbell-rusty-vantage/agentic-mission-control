@@ -6,7 +6,7 @@ until compose absorbs it in U16. Workflow publication joins this domain in U05.
 
 from dataclasses import dataclass
 
-from mission_control.application.workflow.draft_check import BoundedCheckReply
+from mission_control.application.workflow.draft_compiler import BoundedCheckReply
 from mission_control.application.workflow.fit import FitReply, FitRequest
 from mission_control.domain.engine.compiler.authoring_requests import (
     CheckRequest,

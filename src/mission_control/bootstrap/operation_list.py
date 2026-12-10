@@ -38,7 +38,7 @@ from mission_control.application.people.takeover import TakeoverDesk, takeover_e
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
-from mission_control.application.workflow.draft_check import DraftCheck
+from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import make_fit
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
@@ -68,7 +68,7 @@ class OperationServices:
 
     # Read status lazily because it includes the snapshot this list builds.
     status: Callable[[], StatusSources]
-    draft: DraftCheck
+    draft: DraftCompiler
     items: ItemStore
     search: CatalogSearch
     provider_table: ProviderTable

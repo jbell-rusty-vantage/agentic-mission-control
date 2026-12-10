@@ -55,7 +55,7 @@ from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.refusals import operation_refusal
-from mission_control.application.workflow.draft_check import DraftCheck, NoWindowComposer
+from mission_control.application.workflow.draft_compiler import DraftCompiler, NoWindowComposer
 from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import check_provider_runnable
 from mission_control.application.workflow.world_reader import WorldReader
@@ -250,7 +250,7 @@ class ApiProcess:
                 [h for h in settings.values.get("MC_OWN_HOSTS", "").split(",") if h],
             ),
         )
-        draft = DraftCheck(
+        draft = DraftCompiler(
             world,
             compiler,
             NoWindowComposer(),

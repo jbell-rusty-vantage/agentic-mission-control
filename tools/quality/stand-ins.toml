@@ -114,7 +114,7 @@ ends_at_step = 5
 
 [[standin]]
 name = "NoWindowComposer"
-path = "src/mission_control/application/workflow/draft_check.py"
+path = "src/mission_control/application/workflow/draft_compiler.py"
 stands_in_for = "11's Window composer: forecast raises ForecastUnavailable until step 3"
 specification = "03-manifest-and-compiler"
 # Moved from step 3 by FV-D261's carry ruling (evidence/step-3/gate.json; MCB-31 open).

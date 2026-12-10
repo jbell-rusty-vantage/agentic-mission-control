@@ -187,7 +187,7 @@ async def walk(connection, objects):
         world.register_lookup("hooks_per_provider", api.HookRoutes(table))
         rows = PostgresBlobCustody(pool)
         blobs = BlobCustody(DirectoryObjects(objects), rows, rows)
-        draft = api.DraftCheck(
+        draft = api.DraftCompiler(
             world, compiler, api.NoWindowComposer(), blobs, api.PostgresCheckResults(pool)
         )
         gate = api.LaunchGate(

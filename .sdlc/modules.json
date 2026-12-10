@@ -561,11 +561,12 @@
     ]
   },
   {
-    "name": "Draft check",
+    "name": "Draft compiler",
+    "published_owner": "Draft check",
     "specification": "03-manifest-and-compiler",
     "layer": "application",
     "paths": [
-      "src/mission_control/application/workflow/draft_check.py",
+      "src/mission_control/application/workflow/draft_compiler.py",
       "src/mission_control/adapters/postgres/postgres_check_results.py",
       "src/mission_control/domain/engine/compiler/authoring_requests.py"
     ],
@@ -886,7 +887,7 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/engine/covered_launch.py",
-      "src/mission_control/application/launch/workflow_publication.py",
+      "src/mission_control/application/workflow/publication.py",
       "src/mission_control/domain/engine/compiler/call_contracts.py",
       "src/mission_control/adapters/postgres/postgres_covered_calls.py",
       "src/mission_control/adapters/temporal/runtime/activities/call_activity.py",

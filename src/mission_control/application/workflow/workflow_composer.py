@@ -1,15 +1,15 @@
 """WorkflowComposer: compose a workflow manifest without launching it; and the next steps it gives.
 
 Called by WorkflowHandlers (workflow_compose, workflow_check). Calls validate_manifest (pure, no
-catalog), DraftCheck.check (compile against the catalog, record the result) and bounded_reply (cut
+catalog), DraftCompiler.check (compile and record findings) and bounded_reply (cut
 the reply to 8,000 characters). Holds the stand-in derive_workflow_id (21's naming of a workflow).
 """
 
 from uuid import UUID, uuid5
 
-from mission_control.application.workflow.draft_check import (
+from mission_control.application.workflow.draft_compiler import (
     BoundedCheckReply,
-    DraftCheck,
+    DraftCompiler,
     bounded_reply,
 )
 from mission_control.application.workflow.workflow_surface import ComposeReply
@@ -53,11 +53,11 @@ class WorkflowComposer:
     launch_submit needs.
 
     Used by: WorkflowHandlers.workflow_compose, WorkflowHandlers.workflow_check.
-    Calls:   validate_manifest (pure), DraftCheck.check, bounded_reply, next_steps.
+    Calls:   validate_manifest (pure), DraftCompiler.check, bounded_reply, next_steps.
     Spec:    03 §12.2, §14.2.
     """
 
-    def __init__(self, *, compiler: Compiler, drafts: DraftCheck) -> None:
+    def __init__(self, *, compiler: Compiler, drafts: DraftCompiler) -> None:
         self.compiler = compiler
         self.drafts = drafts
 

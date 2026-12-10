@@ -27,7 +27,7 @@ from mission_control.application.launch.seal_preparation import (
 from mission_control.application.ports.catalog_port import PutResult
 from mission_control.application.ports.run_starter_port import RunStarterPort
 from mission_control.application.refusals import operation_refusal
-from mission_control.application.workflow.draft_check import DraftCheck, Refused
+from mission_control.application.workflow.draft_compiler import DraftCompiler, Refused
 from mission_control.application.workflow.world_reader import CatalogReads, WorldUnavailable
 from mission_control.domain.engine.canonical_json import Hash, encode_value, write_canonical
 from mission_control.domain.engine.compiler.findings import Refusal
@@ -60,7 +60,7 @@ class LaunchCatalog(CatalogReads, Protocol):
 class LaunchGate:
     def __init__(
         self,
-        draft_check: DraftCheck,
+        draft_check: DraftCompiler,
         catalog: LaunchCatalog,
         blobs: SealBlobs,
         rows: LaunchRows,

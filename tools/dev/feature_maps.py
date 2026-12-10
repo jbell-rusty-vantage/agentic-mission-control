@@ -130,7 +130,11 @@ def render_part(
     for name in part["operations"]:
         if name not in registry:
             raise FeatureMapError(f"part {key}: the operation {name} is not in the registry")
-    owners = [registry[name]["owner"] for name in part["operations"]]
+    # A registry owner keeps its published name until the next surface release.
+    owner_names = {entry.get("published_owner", name): name for name, entry in modules.items()}
+    owners = [
+        owner_names.get(registry[op]["owner"], registry[op]["owner"]) for op in part["operations"]
+    ]
     names = list(dict.fromkeys([*owners, *part["modules"]]))
     for name in names:
         if name not in modules:

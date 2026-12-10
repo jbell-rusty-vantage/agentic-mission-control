@@ -1,6 +1,6 @@
 """Bind workflow operation requests to the compiler, composer and stage fit services."""
 
-from mission_control.application.workflow.draft_check import BoundedCheckReply
+from mission_control.application.workflow.draft_compiler import BoundedCheckReply
 from mission_control.application.workflow.fit import FitHandler, FitReply, FitRequest
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_errors import workflow_refusal

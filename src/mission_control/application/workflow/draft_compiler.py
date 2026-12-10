@@ -140,7 +140,7 @@ class CheckReply:
 
 
 @dataclass(frozen=True)
-class DraftCheck:
+class DraftCompiler:
     world: World
     compiler: Compiler
     window_composer: WindowComposer

@@ -379,13 +379,13 @@ Read seed catalog items, provider cells and registered lookups at a consistent g
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
-## Draft check
+## Draft compiler
 
 Compile a selection, put its refusal details in custody, then record its result and lock in one database transaction.
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/workflow/draft_check.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
+- Paths: `src/mission_control/application/workflow/draft_compiler.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
@@ -605,7 +605,7 @@ Publish an approved workflow configuration, validate a caller against its pinned
 
 - Specification: `12-kinds-of-stage`
 - Layer: application
-- Paths: `src/mission_control/application/engine/covered_launch.py`, `src/mission_control/application/launch/workflow_publication.py`, `src/mission_control/domain/engine/compiler/call_contracts.py`, `src/mission_control/adapters/postgres/postgres_covered_calls.py`, `src/mission_control/adapters/temporal/runtime/activities/call_activity.py`, `src/mission_control/adapters/temporal/runtime/workflows/call_unit.py`, `src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py`
+- Paths: `src/mission_control/application/engine/covered_launch.py`, `src/mission_control/application/workflow/publication.py`, `src/mission_control/domain/engine/compiler/call_contracts.py`, `src/mission_control/adapters/postgres/postgres_covered_calls.py`, `src/mission_control/adapters/temporal/runtime/activities/call_activity.py`, `src/mission_control/adapters/temporal/runtime/workflows/call_unit.py`, `src/mission_control/adapters/temporal/runtime/workflows/callback_wait.py`
 - Tests: `tests/tables/operators/test_covered_settlement.py`, `tools/fixtures/graph/graph_covered_fixture.py`
 - Verify: `./dev check`, `python -m pytest tests/tables/operators/test_covered_settlement.py`
 
