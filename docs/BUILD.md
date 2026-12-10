@@ -145,6 +145,11 @@ and 2: `features/spine.md`).
 
 ## The two passes after a commit
 
+**Off since 2026-12-10, at John's word, for the operation-domains refactor:** `.claude/settings.json`
+and `.codex/hooks.json` hold no hooks, so the second pass below does not run, and the building
+session tends documents by hand. Git's pass (1) still writes the owed queue. To turn the second pass
+on again, restore both files from the commit before that one (`git log -- .codex/hooks.json`).
+
 Documents and tests are kept in step with the code by two passes that run by themselves after a commit.
 
 1. **Git's pass, with no model**, for every commit by any tool or person: the `post-commit` hook runs
