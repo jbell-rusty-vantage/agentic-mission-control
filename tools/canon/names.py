@@ -1,12 +1,19 @@
 """The name rule, `canon.name` (00, A1), and what the canon's tooling shares (00, 7.1).
 
     from names import code_spelling, load_canon, declared_names, check_names, name_rule
+    from names import load_local, merge_local, find_unheld, find_canon_spelling, render_local
 
 The rule reads the names code declares in three places, and nothing else: the SQL files of the
 contract package, the module-level `Literal` aliases and `StrEnum` classes under
 `src/mission_control/domain/`, and the operation registry's snapshot `.generated/registry.json`. It
 holds each of six classes to one family of `canon/`, in code spelling. It parses Python with `ast`
 and never imports a file it reads; it reads SQL and JSON as text (00, 7.1, invariant 3).
+
+The canon it holds names to is `canon/` and the local addendum, `canon-local.toml` at the root
+(John, 2026-12-10, startup mode; docs/CHECKS.md): the names the code declares on purpose that the
+canon does not hold yet, each with why and when. `./dev canon adopt` writes them, `./dev canon owed`
+lists them for a later canon change, and `./dev canon pull` drops each one the pulled canon holds.
+A name the canon writes another way is never adopted: the code takes the canon's spelling.
 
 What the rest of `tools/canon/` and `tools/search/` share is here too: the types of 7.1, the one
 refusal (`Refusal`, exit 1) and the one "could not read" (`CanonUnreadable`, exit 2), the twelve
@@ -26,14 +33,17 @@ from __future__ import annotations
 import ast
 import json
 import re
+import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 NameClass = Literal[
     "table", "function", "read", "field", "member", "event type", "operation", "refusal code"
 ]
+CLASSES: tuple[NameClass, ...] = get_args(NameClass)
 
 
 @dataclass(frozen=True)
@@ -878,8 +888,190 @@ def name_rule(root: Path, waiting: frozenset[str]) -> tuple[list[Violation], lis
     """The rule `canon.name` on a root: its lines, and the notes for standard error.
 
     `waiting` is the `path` of every entry of the root's waiting list, which the Canon enforcer
-    reads. Raises CanonUnreadable, whose message is the whole line, where A1 exits 2: a missing
-    registry snapshot among the causes, since MCB-3 committed the first one and its stand-in row
-    went. The notes are none today; the enforcer prints any it is given on standard error."""
-    canon = load_canon(root / "canon")
+    reads. The canon is `canon/` with the root's `canon-local.toml` merged in. Raises
+    CanonUnreadable, whose message is the whole line, where A1 exits 2: a missing registry
+    snapshot among the causes, since MCB-3 committed the first one and its stand-in row went, and
+    a local addendum that does not parse. The notes are none today; the enforcer prints any it is
+    given on standard error."""
+    canon = merge_local(load_canon(root / "canon"), load_local(root))
     return check_names(canon, declared_names(root, waiting)), []
+
+
+# ---------------------------------------------------------------------------------------------
+# The local addendum, canon-local.toml (docs/CHECKS.md)
+# ---------------------------------------------------------------------------------------------
+
+LOCAL = "canon-local.toml"
+LOCAL_HEAD = """\
+# canon-local.toml: the names Mission Control's code declares on purpose that canon/ does not hold
+# yet (docs/CHECKS.md). `canon.name` holds code to canon/ and to these names. canon/ changes only by
+# `./dev canon pull`; this file is ours, and changes by a reviewed diff.
+#
+#   ./dev canon adopt --why "..."  record each name the rule fails that the canon writes no way
+#   ./dev canon owed               list the entries, to carry into the specifications repository
+#   ./dev canon pull               drop each entry the pulled canon now holds
+#
+# Each [[name]]: `class` (table, function, read, field, member, event type, operation or refusal
+# code), `name` as the code writes it, `owner` for a field only (the object as the rule writes
+# it, such as "launch_start request", or a column's table), `why`, and `added` (YYYY-MM-DD). The
+# commands write the file whole: a comment below this header is not kept.
+"""
+_LOCAL_KEYS = frozenset({"class", "name", "owner", "why", "added"})
+
+
+@dataclass(frozen=True)
+class LocalName:
+    """One entry of `canon-local.toml`: a name the code declares that the canon does not hold."""
+
+    name_class: NameClass
+    name: str  # exactly as the code writes it
+    owner: str | None  # a field's object, as the rule writes it; None for every other class
+    why: str
+    added: str  # YYYY-MM-DD
+
+    def shown(self) -> str:
+        """The entry as a line names it: `<class> <name>`, and ` of <owner>` for a field."""
+        return f"{self.name_class} {self.name}" + (f" of {self.owner}" if self.owner else "")
+
+
+def _local_unreadable(what: str) -> CanonUnreadable:
+    return CanonUnreadable(f"canon.name: {LOCAL}: {what}")
+
+
+def load_local(root: Path) -> list[LocalName]:
+    """The entries of the root's `canon-local.toml`, in order; none when it has no such file.
+    Raises CanonUnreadable, one line, exit 2, when it does not parse or breaks its shape."""
+    if not (root / LOCAL).is_file():
+        return []
+    try:
+        data = tomllib.loads(read_file(root, LOCAL, "canon.name"))
+    except tomllib.TOMLDecodeError as error:
+        raise _local_unreadable(f"does not parse: {join_lines(error)}") from error
+    rows = data.get("name", [])
+    if set(data) - {"name"} or not isinstance(rows, list):
+        raise _local_unreadable("holds something other than [[name]] entries")
+    entries: list[LocalName] = []
+    seen: set[LocalName] = set()
+    for number, row in enumerate(rows, start=1):
+        entry = _read_local_entry(row, f"entry {number}")
+        key = replace(entry, why="", added="")
+        if key in seen:
+            raise _local_unreadable(f"entry {number} repeats {entry.shown()}; keep one")
+        seen.add(key)
+        entries.append(entry)
+    return entries
+
+
+def _read_local_entry(row: object, where: str) -> LocalName:
+    """One entry of the addendum, checked; CanonUnreadable where it breaks the file's shape."""
+    if not isinstance(row, dict) or set(row) - _LOCAL_KEYS:
+        raise _local_unreadable(f"{where} holds keys other than {', '.join(sorted(_LOCAL_KEYS))}")
+    name_class, name, owner = row.get("class"), row.get("name"), row.get("owner")
+    why, added = row.get("why"), row.get("added")
+    if name_class not in CLASSES:
+        raise _local_unreadable(f"{where}: class {name_class!r} is not one of {', '.join(CLASSES)}")
+    if not isinstance(name, str) or not name.strip():
+        raise _local_unreadable(f"{where}: name {name!r} is not a name")
+    if name_class == "field" and (not isinstance(owner, str) or not owner.strip()):
+        raise _local_unreadable(f"{where}: the field {name} has no owner, the object it is of")
+    if name_class != "field" and owner is not None:
+        raise _local_unreadable(f"{where}: the {name_class} {name} has an owner; a field alone has")
+    if not isinstance(why, str) or not why.strip():
+        raise _local_unreadable(f"{where}: {name_class} {name} has no why")
+    if isinstance(added, date):
+        added = added.isoformat()
+    if not isinstance(added, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", added):
+        raise _local_unreadable(f"{where}: added {added!r} is not a date YYYY-MM-DD")
+    return LocalName(name_class, name, owner if name_class == "field" else None, why, added)
+
+
+def merge_local(canon: Canon, local: list[LocalName]) -> Canon:
+    """The canon with the local names added, each as the code writes it, to its class's family. A
+    field whose object the canon lacks makes that object known, with the local fields of it as its
+    fields. Pure."""
+
+    def named(name_class: NameClass) -> frozenset[str]:
+        return frozenset(entry.name for entry in local if entry.name_class == name_class)
+
+    fields = {key: set(value) for key, value in canon.fields.items()}
+    objects, written = dict(canon.objects), dict(canon.object_written)
+    for entry in local:
+        if entry.name_class != "field" or entry.owner is None:
+            continue
+        owner = code_spelling(entry.owner)
+        obj = objects.setdefault(owner, owner)
+        written.setdefault(obj, entry.owner)
+        fields.setdefault(obj, set()).add(entry.name)
+    return replace(
+        canon,
+        tables=canon.tables | named("table"),
+        functions=canon.functions | named("function"),
+        reads=canon.reads | named("read"),
+        fields={key: frozenset(value) for key, value in fields.items()},
+        objects=objects,
+        members=canon.members | named("member"),
+        events=canon.events | named("event type"),
+        operations=canon.operations | named("operation"),
+        codes=canon.codes | named("refusal code"),
+        object_written=written,
+    )
+
+
+def _family(canon: Canon, name_class: NameClass) -> tuple[frozenset[str], dict[str, str]]:
+    """The names a declared name of a class other than field and refusal code is held to, and the
+    canon's other spellings of them, as `check_names` holds them."""
+    held = {
+        "table": canon.tables,
+        "function": canon.functions,
+        "read": canon.reads,
+        "member": canon.members,
+        "event type": canon.events,
+        "operation": canon.operations,
+    }[name_class]
+    return held, {} if name_class == "member" else canon.spelled.get(name_class, {})
+
+
+def find_canon_spelling(
+    canon: Canon, name_class: NameClass, name: str, owner: str | None
+) -> str | None:
+    """How the canon writes a name of a class (a field's within its object, `owner`): the name
+    itself where the canon holds it, the canon's other spelling where it writes it another way,
+    and None where it holds it in no spelling, a field of an object the canon lacks among them.
+    Pure."""
+    if name_class == "refusal code":
+        spellings = (name, code_spelling(name).upper())
+        return next((spelling for spelling in spellings if spelling in canon.codes), None)
+    if name_class == "field":
+        obj = canon.objects.get(code_spelling(owner or ""))
+        if obj is None or obj not in canon.fields:
+            return None
+        held, spelled = canon.fields[obj], canon.field_spelled.get(obj, {})
+    else:
+        held, spelled = _family(canon, name_class)
+    return name if name in held else _find_other_spelling(name, held, spelled)
+
+
+def find_unheld(canon: Canon, declared: list[Declared]) -> list[Declared]:
+    """The declared names the canon holds in no spelling, each once, in order: what `./dev canon
+    adopt` records. A name the canon writes another way is not among them. Pure."""
+    found: dict[tuple[str, str, str], Declared] = {}
+    for d in declared:
+        if find_canon_spelling(canon, d.name_class, d.name, d.owner) is None:
+            found.setdefault((d.name_class, d.name, d.owner or ""), d)
+    return list(found.values())
+
+
+def render_local(entries: list[LocalName]) -> str:
+    """The text of `canon-local.toml`: its header, then each entry in order. Pure."""
+    blocks = [LOCAL_HEAD]
+    for entry in entries:
+        lines = [
+            "[[name]]",
+            f"class = {toml_string(entry.name_class)}",
+            f"name = {toml_string(entry.name)}",
+        ]
+        if entry.owner is not None:
+            lines.append(f"owner = {toml_string(entry.owner)}")
+        lines += [f"why = {toml_string(entry.why)}", f"added = {toml_string(entry.added)}"]
+        blocks.append("\n".join(lines) + "\n")
+    return "\n".join(blocks)

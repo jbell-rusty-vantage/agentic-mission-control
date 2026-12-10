@@ -1,0 +1,12 @@
+# canon-local.toml: the names Mission Control's code declares on purpose that canon/ does not hold
+# yet (docs/CHECKS.md). `canon.name` holds code to canon/ and to these names. canon/ changes only by
+# `./dev canon pull`; this file is ours, and changes by a reviewed diff.
+#
+#   ./dev canon adopt --why "..."  record each name the rule fails that the canon writes no way
+#   ./dev canon owed               list the entries, to carry into the specifications repository
+#   ./dev canon pull               drop each entry the pulled canon now holds
+#
+# Each [[name]]: `class` (table, function, read, field, member, event type, operation or refusal
+# code), `name` as the code writes it, `owner` for a field only (the object as the rule writes
+# it, such as "launch_start request", or a column's table), `why`, and `added` (YYYY-MM-DD). The
+# commands write the file whole: a comment below this header is not kept.

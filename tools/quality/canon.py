@@ -13,6 +13,10 @@ rules itself rather than through `_enforcer.run_enforcer`: where 5.2 and A1 exit
 print is a line of the rule, on stdout and beside the other rule's lines, which the stderr message
 of `EnforcerError` cannot carry.
 
+The canon `canon.name` holds names to is `canon/` with the root's `canon-local.toml` merged in
+(docs/CHECKS.md). When the rule fails, one hint on stderr names `./dev canon adopt`. A rule that
+`tools/quality/notices.toml` lists is a notice, as in every enforcer (`_enforcer.print_violations`).
+
 The paths `canon.name` does not read are the waiting list's (A1 step 2). This file reads the list
 with the Waiting enforcer's own reader, `waiting.parse_list` (02's 5.16), and gives the rule the
 `path` of each entry, so that `tools/canon/` imports nothing of `tools/quality/`.
@@ -29,7 +33,13 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from _enforcer import EnforcerError, parse_arguments, run_in_environment
+from _enforcer import (
+    EnforcerError,
+    parse_arguments,
+    print_violations,
+    read_notices,
+    run_in_environment,
+)
 from waiting import LIST as WAITING_LIST
 from waiting import parse_list
 
@@ -40,6 +50,11 @@ from names import CanonUnreadable, read_file  # noqa: E402 (tools/canon is not a
 
 ENFORCER = "canon"
 RULES = ("source", "name")
+HINT = (
+    "canon.name: hint: a name added on purpose is recorded with "
+    '`./dev canon adopt --why "..."` (canon-local.toml); a name the canon writes another way takes '
+    "the canon's spelling. docs/CHECKS.md explains both."
+)
 
 
 def read_waiting(root: Path) -> frozenset[str]:
@@ -66,24 +81,31 @@ def main(argv: list[str]) -> int:
     from names import name_rule
     from source import check_source
 
-    lines: list[str] = []
+    try:
+        notices = read_notices(context.root, ENFORCER, RULES)
+    except EnforcerError as error:
+        print(f"{ENFORCER}: {error}", file=sys.stderr)
+        return 2
+    # Each line with its rule, in order; a line of a rule that could not run has none.
+    lines: list[tuple[str, str]] = []
     could_not_run = False
     try:
-        lines += [violation.text() for violation in check_source(context.root)]
+        lines += [(f"canon.{v.rule}", v.text()) for v in check_source(context.root)]
     except CanonUnreadable as error:
-        lines.append(str(error))
+        lines.append(("", str(error)))
         could_not_run = True
     try:
         violations, notes = name_rule(context.root, read_waiting(context.root))
-        lines += [violation.text() for violation in violations]
+        lines += [(f"canon.{v.rule}", v.text()) for v in violations]
         for note in notes:
             print(note, file=sys.stderr)
     except CanonUnreadable as error:
-        lines.append(str(error))
+        lines.append(("", str(error)))
         could_not_run = True
-    for text in lines:
-        print(text)
-    return 2 if could_not_run else 1 if lines else 0
+    failed = print_violations(lines, notices)
+    if any(rule == "canon.name" for rule, _ in lines):
+        print(HINT, file=sys.stderr)
+    return 2 if could_not_run else 1 if failed else 0
 
 
 if __name__ == "__main__":

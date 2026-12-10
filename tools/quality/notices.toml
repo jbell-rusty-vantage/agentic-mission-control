@@ -1,0 +1,13 @@
+# tools/quality/notices.toml: the rules that report without failing (docs/CHECKS.md).
+#
+# Every enforcer of tools/quality/ reads this file from the root it checks. A violation of a rule
+# listed here is printed on stderr after `notice: ` and does not fail `./dev check` or the hook; every
+# other rule fails as before. Each entry is `rule` (`<enforcer>.<rule>`, as `./dev check <enforcer>
+# --rules` names it), `why` (who decided, and what still holds) and `since` (YYYY-MM-DD). A rule that
+# no enforcer has, or a file that does not parse, stops every check (exit 2), so a typo loosens
+# nothing. To make a rule fail again, delete its entry. No rule is deleted by listing it here.
+
+[[notice]]
+rule = "directives.touched"
+why = "startup mode (John, 2026-12-10): edits to paths that unenforced directive rows name are reported, not refused; the count of unenforced rows still only falls"
+since = "2026-12-10"

@@ -11,7 +11,9 @@ derived from `canon/` alone (the machine tables, `feature_keys.py`, `retired-nam
 exactly what it wrote and prints the commit message. It refuses a staged index, an uncommitted
 change in the workspace, a missing file, a card that breaks 00's 5.5 and a row of section 4 that
 is not three cells; on a refusal `canon/` and the derived files are left as they were, and on any
-failure of a generator `canon/` is put back before the failure is raised.
+failure of a generator `canon/` is put back before the failure is raised. After a pull that wrote
+`canon/`, it drops from `canon-local.toml`, the local addendum (docs/CHECKS.md), each entry the new
+canon holds, writes the file and stages it with the rest, and prints a line for each entry dropped.
 Exit 0 pulled or nothing to pull, 1 refused, 2 could not run (no Git or a failed one, a file that
 does not parse, is not UTF-8 or cannot be read or written; `.canon-pull/` is removed).
 """
@@ -38,11 +40,17 @@ from names import (
     COPIED,
     FAMILY_FILES,
     FILES,
+    LOCAL,
     CanonUnreadable,
+    LocalName,
     Refusal,
     code_spelling,
+    find_canon_spelling,
     join_lines,
+    load_canon,
+    load_local,
     read_yaml,
+    render_local,
     take_list,
     toml_string,
 )
@@ -289,6 +297,29 @@ def stage(root: Path, paths: Iterable[str]) -> None:
         raise PullError(f"canon pull: git add failed: {join_lines(done.stderr)}")
 
 
+def find_dropped(root: Path, local: list[LocalName]) -> tuple[list[LocalName], list[str]]:
+    """The entries of `canon-local.toml` the root's canon/ holds in no spelling, which stay, and
+    a line for each entry it holds, which the pull drops: a name the canon writes another way is
+    dropped too, so that `canon.name` then asks the code for the canon's spelling."""
+    if not local:
+        return local, []
+    canon = load_canon(root / "canon")
+    kept: list[LocalName] = []
+    lines: list[str] = []
+    for entry in local:
+        spelling = find_canon_spelling(canon, entry.name_class, entry.name, entry.owner)
+        if spelling is None:
+            kept.append(entry)
+        elif spelling == entry.name:
+            lines.append(f"canon pull: {LOCAL}: dropped {entry.shown()}, which the canon holds")
+        else:
+            lines.append(
+                f"canon pull: {LOCAL}: dropped {entry.shown()}, which the canon writes {spelling}; "
+                "the code takes that spelling"
+            )
+    return kept, lines
+
+
 def pull(root: Path, canon_dir: Path) -> Pulled:
     """A3. Returns what was pulled and the lines to print. Raises Refusal (exit 1), with the notes
     printed before it among its lines, and PullError or CanonUnreadable (exit 2)."""
@@ -296,6 +327,7 @@ def pull(root: Path, canon_dir: Path) -> Pulled:
     canon_rel = canon_dir.resolve().relative_to(workspace.resolve()).as_posix()
     refuse_staged_index(root)
     refuse_uncommitted(workspace, canon_rel)
+    local = load_local(root)  # an addendum that does not parse stops the pull before it writes
     commit, date = read_commit(workspace)
     recover_leftovers(root)
     canon = root / "canon"
@@ -323,6 +355,7 @@ def pull(root: Path, canon_dir: Path) -> Pulled:
     staging.rename(canon)
     try:
         derived, derived_notes = derive(root)
+        kept, dropped = find_dropped(root, local)
     except BaseException as error:
         # Any failure of a generator, a refusal or not, puts canon/ back as it was first (A3,
         # step 6); nothing derived has been written yet.
@@ -336,8 +369,11 @@ def pull(root: Path, canon_dir: Path) -> Pulled:
     stale = find_stale(root, derived)
     write_derived(root, stale)
     written = [f"canon/{name}" for name in (*FILES, RECORD)] + sorted(stale)
+    if dropped:
+        write_text(root / LOCAL, render_local(kept))
+        written.append(LOCAL)
     stage(root, [*written, "canon"])
-    return make_pulled(commit, date, written, [*notes, *derived_notes])
+    return make_pulled(commit, date, written, [*notes, *derived_notes, *dropped])
 
 
 def make_pulled(commit: str, date: str, written: list[str], notes: list[str]) -> Pulled:

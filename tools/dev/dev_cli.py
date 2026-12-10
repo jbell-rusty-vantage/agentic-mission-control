@@ -34,6 +34,8 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev cut schema VERSION [--specification KEY]...
                                        a schema cut: mc-db-contract cut VERSION
   ./dev canon pull                     the canon into canon/ from DEV_CANON_DIR, and what derives
+  ./dev canon adopt [--why T] [--dry-run]  record new names in canon-local.toml (docs/CHECKS.md)
+  ./dev canon owed                     the names of canon-local.toml owed to a canon change
   ./dev why ID | --page PATH           the row an id names, from DEV_SPECS_DIR (tools/canon/why.py)
   ./dev search WORDS [--limit N]       the documents and the canon's rows (tools/search/search.py)
   ./dev status                         orient in one call: branch, ahead, dirty, hooks, the stack
@@ -77,6 +79,7 @@ from commit_owed import LedgerError, find_ledger
 
 ROOT = Path(__file__).resolve().parents[2]
 PULL = ROOT / "tools" / "canon" / "pull.py"
+CANON_LOCAL = ROOT / "tools" / "dev" / "canon_local.py"
 WHY = ROOT / "tools" / "canon" / "why.py"
 SEARCH = ROOT / "tools" / "search" / "search.py"
 PLANES = ROOT / "tools" / "dev" / "planes.py"
@@ -309,10 +312,16 @@ def doctor() -> int:
 
 
 def canon(args: list[str]) -> int:
-    """`./dev canon pull`: 00's A3, in the repository's environment (the canon is YAML)."""
-    if not args or args[0] != "pull":
-        return fail("usage: ./dev canon pull", "./dev canon pull, with DEV_CANON_DIR set")
-    return run_in_environment([str(PULL), *args[1:]])
+    """`./dev canon pull` (00's A3), and `./dev canon adopt|owed`, the local addendum
+    `canon-local.toml` (docs/CHECKS.md), in the repository's environment (the canon is YAML)."""
+    if args and args[0] == "pull":
+        return run_in_environment([str(PULL), *args[1:]])
+    if args and args[0] in ("adopt", "owed"):
+        return run_in_environment([str(CANON_LOCAL), *args])
+    return fail(
+        "usage: ./dev canon pull | adopt [--why TEXT] [--dry-run] | owed",
+        './dev canon adopt --why "<what the new names are for>", or ./dev canon pull',
+    )
 
 
 def why(args: list[str]) -> int:
@@ -416,7 +425,7 @@ def main() -> int:
     p_docs.add_argument("--root", type=Path, default=ROOT, help="the tree to write (00's walks)")
     sub.add_parser(
         "canon",
-        help="canon pull: the canon into canon/ from DEV_CANON_DIR, and what derives from it",
+        help="canon pull | adopt | owed: the canon from DEV_CANON_DIR; canon-local.toml's names",
         add_help=False,
     )
     sub.add_parser(
