@@ -1,12 +1,10 @@
-"""The Operation registry (01, 7.3): every operation of Mission Control, held once.
+"""Register operations, publish their facts and compare their contracts.
 
-Every surface, every client and every page that names an operation is made from it (R-01-36). It
-hides the rules an entry must pass (A1), the contract hash, the published form (5.6) and the test
-that a read stays compatible (A2). A specification that owns an operation writes one
-`OperationEntry` and nothing about routes, tools, commands or statuses.
+The API process registers entries at startup. The interfaces and development tools consume
+the snapshots and compare releases. This module uses edge types, schema shapes, canonical
+JSON and the snapshot file format.
 
-Pure: no connection, no clock, nothing imported from outside the domain layer. The registry is code,
-filled when a process starts; `snapshot` seals it (invariant 3).
+Spec: 01, 5.6, 7.3 and 7.4, and appendices A1 and A2.
 """
 
 from __future__ import annotations
@@ -34,14 +32,14 @@ from mission_control.domain.surface.schema_shape import (
     field_types,
     is_frozen_dataclass,
     shape,
-    shape_annotation,
     unwrap_new_type,
 )
 from mission_control.domain.surface.snapshot_file import registry_hash
 
 # A1, step 1: one to four words of `[a-z][a-z0-9]*` joined by `_`, at most 40 characters.
-_NAME = re.compile(r"[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){0,3}")
-_NAME_LONGEST = 40
+OPERATION_NAME = re.compile(r"[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){0,3}")
+OPERATION_NAME_LONGEST = 40
+# A1 sets the limit for the one-line summary shared by all surfaces.
 _SUMMARY_LONGEST = 500
 # A1, step 9: the names every `missionctl` command takes as its own flags (01, 7.4).
 RESERVED_FIELDS = frozenset({"json", "profile", "server", "request_id"})
@@ -56,9 +54,16 @@ _VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
 
 def version_triple(text: str) -> tuple[int, int, int] | None:
-    """A release or a contract version as the triple of integers it is ordered by (A2, A8):
-    `0.10.0` is `(0, 10, 0)`, after `(0, 9, 0)`. None for text of another form, such as `dev`.
-    The one reader of a version."""
+    """Parse a release or contract version for numeric comparison.
+
+    Args:
+        text: A version in major.minor.patch form.
+
+    Returns:
+        The version's integers, or None for text such as dev.
+
+    Spec: A2 and A8.
+    """
     match = _VERSION.fullmatch(text)
     if match is None:
         return None
@@ -67,7 +72,14 @@ def version_triple(text: str) -> tuple[int, int, int] | None:
 
 
 def version_text(version: tuple[int, int, int]) -> str:
-    """A triple of integers written as a version: `(1, 0, 0)` is `1.0.0`. The one writer."""
+    """Write the three version components as dotted decimal text.
+
+    Args:
+        version: Major, minor and patch components.
+
+    Returns:
+        The formatted version.
+    """
     return ".".join(str(part) for part in version)
 
 
@@ -79,10 +91,13 @@ def _check_shapes(entry: OperationEntry) -> None:
     try:
         hints = field_types(entry.request)
         for field in dataclasses.fields(entry.request):
-            shape_annotation(
-                hints[field.name], field.name == entry.document_field, (entry.request,)
+            shape(
+                hints[field.name],
+                bytes_ok=field.name == entry.document_field,
+                seen=(entry.request,),
+                fields_bytes_ok=False,
             )
-        shape_annotation(entry.reply, False, ())
+        shape(entry.reply, bytes_ok=False, fields_bytes_ok=False)
     except RegistryError as error:
         raise RegistryError("bad_shape", entry.name) from error
 
@@ -93,8 +108,16 @@ def _check_shapes(entry: OperationEntry) -> None:
 
 
 def contract_hash(entry: OperationEntry) -> Hash:
-    """A2: the hash of what a client must send or may receive. The summary, the group, the
-    features, the surfaces and `local` are not in it (R-01-39)."""
+    """Hash the entry's contract with a client.
+
+    Args:
+        entry: The operation whose name, access rules and wire shapes make up the contract.
+
+    Returns:
+        The hash of the contract.
+
+    Spec: A2 and R-01-39.
+    """
     facts: dict[str, JsonValue] = {
         "name": entry.name,
         "mode": entry.mode,
@@ -117,8 +140,23 @@ def code_facts(
     status: int | None = None,
     exit: int | None = None,  # noqa: A002 (the field's name in 01, 7.2)
 ) -> CodeFacts:
-    """A2: one code's facts. Status and exit default from the kind: `fixable` 422 and 1,
-    `needs_person` 403 and 3, `passing` 503 and 4; only the edge's ten pass their own."""
+    """Build the published facts for one refusal code.
+
+    Args:
+        code: The refusal code.
+        owner: The part of the system that owns the code.
+        kind: The kind of failure, which sets the default status and exit.
+        retry_safe: Whether repeating the call is safe.
+        meaning: The reason the refusal occurs.
+        remedy: What the caller can do about it.
+        status: An explicit HTTP status for an edge code.
+        exit: An explicit command exit status for an edge code.
+
+    Returns:
+        The refusal code's published facts.
+
+    Spec: A2.
+    """
     default_status, default_exit = WIRE_OF_KIND[kind]
     return CodeFacts(
         code=code,
@@ -182,13 +220,23 @@ def _field_changes(
         elif canonical_json(old_fields[field]) != canonical_json(new_fields[field]):
             changes.append(f"{side}.{field}: changed")
         elif (field in old_required) != (field in new_required):
-            now = "now required" if field in new_required else "now optional"
-            changes.append(f"{side}.{field}: {now}")
+            requirement = "now required" if field in new_required else "now optional"
+            changes.append(f"{side}.{field}: {requirement}")
     return changes
 
 
 def changed_since(old: EntryFacts, new: EntryFacts) -> tuple[str, ...]:
-    """A2: what a client must be told of an operation that changed, each one short string."""
+    """List changes a client needs to know about for an operation.
+
+    Args:
+        old: The operation facts from the earlier release.
+        new: The operation facts from the current release.
+
+    Returns:
+        A short description of each change.
+
+    Spec: A2.
+    """
     changes: list[str] = []
     if old.mode != new.mode:
         changes.append("mode")
@@ -206,8 +254,17 @@ def changed_since(old: EntryFacts, new: EntryFacts) -> tuple[str, ...]:
 
 
 def reads_compatible(old: RegistrySnapshot, new: RegistrySnapshot) -> tuple[str, ...]:
-    """A2: one string for each way `new` breaks a read of `old` (R-01-43); any string fails the
-    cut."""
+    """Find the changes that break reads from an earlier release.
+
+    Args:
+        old: The snapshot from the earlier release.
+        new: The snapshot being checked.
+
+    Returns:
+        One description per breaking change.
+
+    Spec: A2 and R-01-43.
+    """
     breaks: list[str] = []
     for name in sorted(old.entries):
         before = old.entries[name]
@@ -249,10 +306,14 @@ def _holds_line_break(text: str) -> bool:
 
 
 class OperationRegistry:
-    """Every operation, registered once when a process starts (7.3). `snapshot` seals it.
+    """The operations registered by a process at startup.
 
-    `feature_keys` and `local_operations` are the generated card keys and `LOCAL_OPERATIONS`; a
-    table of cases gives its own."""
+    Taking a snapshot seals the registry. The constructor accepts feature keys and local
+    operations so tests can supply the values for each case.
+
+    Used by: API startup and the development snapshot builder.
+    Spec: 01, 7.3.
+    """
 
     def __init__(
         self,
@@ -265,12 +326,20 @@ class OperationRegistry:
         self._sealed = False
 
     def register(self, entry: OperationEntry) -> None:
-        """A1: hold the entry to its rules, in order, and store it; raises RegistryError with the
-        reason of the first rule it breaks."""
+        """Check an operation against the registry rules and store it.
+
+        Args:
+            entry: The operation to register.
+
+        Raises:
+            RegistryError: The first rule that the entry fails.
+
+        Spec: A1.
+        """
         name = entry.name
         if self._sealed:
             raise RegistryError("sealed", name)
-        if len(name) > _NAME_LONGEST or not _NAME.fullmatch(name):
+        if len(name) > OPERATION_NAME_LONGEST or not OPERATION_NAME.fullmatch(name):
             raise RegistryError("bad_name", name)
         if name in self._entries:
             raise RegistryError("duplicate_name", name)
@@ -303,28 +372,48 @@ class OperationRegistry:
             raise RegistryError("cli_without_api", name)
         if entry.local is not None and entry.mode == "act":
             raise RegistryError("local_act", name)
-        line = self._local_operations.get(name)
-        if (entry.local is None) != (line is None) or (
-            line is not None
+        local_operation = self._local_operations.get(name)
+        if (entry.local is None) != (local_operation is None) or (
+            local_operation is not None
             and (
-                line.request is not entry.request
-                or line.document_field != entry.document_field
-                or line.local is not entry.local
+                local_operation.request is not entry.request
+                or local_operation.document_field != entry.document_field
+                or local_operation.local is not entry.local
             )
         ):
             raise RegistryError("local_mismatch", name)
         self._entries[name] = entry
 
     def get(self, name: str) -> OperationEntry | None:
+        """Look up a registered operation by name.
+
+        Args:
+            name: The published operation name.
+
+        Returns:
+            The entry when it exists, or None.
+        """
         return self._entries.get(name)
 
     def entries(self) -> tuple[OperationEntry, ...]:
-        """Every entry, sorted by name."""
+        """Return every registered entry sorted by name."""
         return tuple(self._entries[name] for name in sorted(self._entries))
 
     def snapshot(self, release: str, codes: Iterable[CodeFacts]) -> RegistrySnapshot:
-        """A2: the entries' facts and the codes' facts, and the hash over both. Seals the
-        registry; a code given twice raises RegistryError("duplicate_code")."""
+        """Seal the registry and capture its published facts.
+
+        Args:
+            release: The release publishing this registry.
+            codes: The refusal codes published with the entries.
+
+        Returns:
+            A snapshot with the entries, codes and their hash.
+
+        Raises:
+            RegistryError: A refusal code was given twice.
+
+        Spec: A2.
+        """
         self._sealed = True
         entries = {entry.name: _entry_facts(entry) for entry in self.entries()}
         by_code: dict[str, CodeFacts] = {}

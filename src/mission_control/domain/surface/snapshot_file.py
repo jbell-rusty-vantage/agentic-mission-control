@@ -1,9 +1,15 @@
-"""The published registry snapshot and its hash."""
+"""Read and write the JSON representation of registry snapshots.
+
+The API, missionctl and development tools pass registry facts to these functions.
+They use edge types for the facts and canonical JSON to compute the registry hash.
+
+Spec: 01, 5.6 and A2.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import cast
+from typing import Any, cast
 
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
@@ -21,7 +27,16 @@ from mission_control.domain.surface.registry_json import hash_json
 
 
 def entry_facts_json(facts: EntryFacts) -> dict[str, JsonValue]:
-    """One `EntryFacts` as 5.6 publishes it, `person_only` under the key `personOnly`."""
+    """Encode an operation's published facts as a JSON object.
+
+    Args:
+        facts: The operation's published facts.
+
+    Returns:
+        The operation's snapshot representation.
+
+    Spec: 01, 5.6.
+    """
     return {
         "name": facts.name,
         "mode": facts.mode,
@@ -41,7 +56,16 @@ def entry_facts_json(facts: EntryFacts) -> dict[str, JsonValue]:
 
 
 def code_facts_json(facts: CodeFacts) -> dict[str, JsonValue]:
-    """One `CodeFacts` as 5.6 publishes it."""
+    """Encode a refusal code's published facts as a JSON object.
+
+    Args:
+        facts: The refusal code's published facts.
+
+    Returns:
+        The refusal code's snapshot representation.
+
+    Spec: 01, 5.6.
+    """
     return {
         "code": facts.code,
         "owner": facts.owner,
@@ -65,13 +89,31 @@ def _hashed_json(
 
 
 def registry_hash(entries: Mapping[str, EntryFacts], codes: Mapping[str, CodeFacts]) -> Hash:
-    """A2, `snapshot` step 3: the hash over the entries and the codes, never over the release."""
+    """Hash the published entries and refusal codes.
+
+    Args:
+        entries: The operation facts keyed by operation name.
+        codes: The refusal facts keyed by refusal code.
+
+    Returns:
+        The hash of both mappings in their published form.
+
+    Spec: A2.
+    """
     return hash_json(_hashed_json(entries, codes))
 
 
 def snapshot_json(snapshot: RegistrySnapshot) -> dict[str, JsonValue]:
-    """The published registry, `registry.json` (5.6), as a JSON object; written as RFC 8785
-    canonical JSON with `canonical_json`."""
+    """Encode a registry snapshot as a JSON object.
+
+    Args:
+        snapshot: The registry snapshot to publish.
+
+    Returns:
+        The release, entry and refusal facts, and the registry hash as a JSON object.
+
+    Spec: 01, 5.6.
+    """
     return {
         "release": snapshot.release,
         **_hashed_json(snapshot.entries, snapshot.codes),
@@ -91,48 +133,63 @@ def _schema(value: object) -> Mapping[str, JsonValue]:
     return cast(Mapping[str, JsonValue], value)
 
 
+# Any at the JSON boundary keeps decoder access to the field types in the file.
+def _decode_entry(item: Mapping[str, Any]) -> EntryFacts:
+    return EntryFacts(
+        name=item["name"],
+        mode=cast(OperationMode, item["mode"]),
+        principals=cast(tuple[PrincipalKind, ...], _strings(item["principals"])),
+        person_only=bool(item["personOnly"]),
+        features=_strings(item["features"]),
+        owner=item["owner"],
+        request_schema=_schema(item["request_schema"]),
+        reply_schema=_schema(item["reply_schema"]),
+        summary=item["summary"],
+        group=cast(ToolGroup | None, item["group"]),
+        surfaces=cast(tuple[Surface, ...], _strings(item["surfaces"])),
+        document_field=item["document_field"],
+        local=bool(item["local"]),
+        contract_hash=Hash(item["contract_hash"]),
+    )
+
+
+def _decode_code(item: Mapping[str, Any]) -> CodeFacts:
+    return CodeFacts(
+        code=item["code"],
+        owner=item["owner"],
+        kind=cast(FailureKind, item["kind"]),
+        retry_safe=bool(item["retry_safe"]),
+        status=int(item["status"]),
+        exit=int(item["exit"]),
+        meaning=item["meaning"],
+        remedy=item["remedy"],
+    )
+
+
 def snapshot_from_json(document: object) -> RegistrySnapshot:
-    """A published `registry.json`, read back (`missionctl`; the API's earlier releases). Its hash
-    is taken again and compared: a file whose `registry_hash` is not the hash of its own entries
-    and codes raises ValueError, as one that does not have 5.6's form does."""
+    """Read a published snapshot and verify its registry hash.
+
+    Args:
+        document: The decoded contents of registry.json.
+
+    Returns:
+        The registry snapshot.
+
+    Raises:
+        ValueError: The document has the wrong form or its hash does not match its facts.
+
+    Spec: 01, 5.6.
+    """
     if not isinstance(document, dict):
         raise ValueError("registry.json is not an object")
     try:
-        entries = {
-            name: EntryFacts(
-                name=item["name"],
-                mode=cast(OperationMode, item["mode"]),
-                principals=cast(tuple[PrincipalKind, ...], _strings(item["principals"])),
-                person_only=bool(item["personOnly"]),
-                features=_strings(item["features"]),
-                owner=item["owner"],
-                request_schema=_schema(item["request_schema"]),
-                reply_schema=_schema(item["reply_schema"]),
-                summary=item["summary"],
-                group=cast(ToolGroup | None, item["group"]),
-                surfaces=cast(tuple[Surface, ...], _strings(item["surfaces"])),
-                document_field=item["document_field"],
-                local=bool(item["local"]),
-                contract_hash=Hash(item["contract_hash"]),
-            )
-            for name, item in document["entries"].items()
-        }
-        codes = {
-            code: CodeFacts(
-                code=item["code"],
-                owner=item["owner"],
-                kind=cast(FailureKind, item["kind"]),
-                retry_safe=bool(item["retry_safe"]),
-                status=int(item["status"]),
-                exit=int(item["exit"]),
-                meaning=item["meaning"],
-                remedy=item["remedy"],
-            )
-            for code, item in document["codes"].items()
-        }
-        release, stated = str(document["release"]), Hash(document["registry_hash"])
+        entries = {name: _decode_entry(item) for name, item in document["entries"].items()}
+        codes = {code: _decode_code(item) for code, item in document["codes"].items()}
+        release, stated_hash = str(document["release"]), Hash(document["registry_hash"])
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"registry.json does not have the form of 5.6: {error!r}") from error
-    if registry_hash(entries, codes) != stated:
+    if registry_hash(entries, codes) != stated_hash:
         raise ValueError("registry.json: registry_hash is not the hash of its entries and codes")
-    return RegistrySnapshot(release=release, entries=entries, codes=codes, registry_hash=stated)
+    return RegistrySnapshot(
+        release=release, entries=entries, codes=codes, registry_hash=stated_hash
+    )

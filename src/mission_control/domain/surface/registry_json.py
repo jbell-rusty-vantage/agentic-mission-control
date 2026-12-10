@@ -1,4 +1,10 @@
-"""RFC 8785 canonical JSON and its SHA-256 hash."""
+"""Serialize and hash canonical JSON.
+
+Registry contracts, snapshots and renderers use this module for byte comparison and
+stable hashes. It uses the standard library for SHA-256 and edge types for the hash.
+
+Spec: 01, 5.6 and RFC 8785.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +12,13 @@ import hashlib
 from collections.abc import Mapping
 
 from mission_control.domain.surface.edge_types import Hash
+
+# ECMAScript uses fixed notation in this decimal exponent range (RFC 8785).
+_FIXED_POINT_MAX = 21
+_FIXED_POINT_MIN = -6
+_FIXED_POINT_LIMIT = 1e21
+# JSON strings must escape ASCII control characters.
+_CONTROL_LIMIT = 0x20
 
 
 def _number_text(value: float) -> str:
@@ -22,11 +35,11 @@ def _number_text(value: float) -> str:
     leading = len(digits) - len(digits.lstrip("0"))
     digits, point = digits[leading:].rstrip("0"), point - leading
     count = len(digits)
-    if count <= point <= 21:
+    if count <= point <= _FIXED_POINT_MAX:
         text = digits + "0" * (point - count)
-    elif 0 < point <= 21:
+    elif 0 < point <= _FIXED_POINT_MAX:
         text = digits[:point] + "." + digits[point:]
-    elif -6 < point <= 0:
+    elif _FIXED_POINT_MIN < point <= 0:
         text = "0." + "0" * -point + digits
     else:
         power = point - 1
@@ -36,28 +49,28 @@ def _number_text(value: float) -> str:
 
 
 def _string_text(value: str) -> str:
-    out = ['"']
+    parts = ['"']
     for char in value:
         if char == '"':
-            out.append('\\"')
+            parts.append('\\"')
         elif char == "\\":
-            out.append("\\\\")
+            parts.append("\\\\")
         elif char == "\b":
-            out.append("\\b")
+            parts.append("\\b")
         elif char == "\f":
-            out.append("\\f")
+            parts.append("\\f")
         elif char == "\n":
-            out.append("\\n")
+            parts.append("\\n")
         elif char == "\r":
-            out.append("\\r")
+            parts.append("\\r")
         elif char == "\t":
-            out.append("\\t")
-        elif ord(char) < 0x20:
-            out.append(f"\\u{ord(char):04x}")
+            parts.append("\\t")
+        elif ord(char) < _CONTROL_LIMIT:
+            parts.append(f"\\u{ord(char):04x}")
         else:
-            out.append(char)
-    out.append('"')
-    return "".join(out)
+            parts.append(char)
+    parts.append('"')
+    return "".join(parts)
 
 
 def _canonical_text(value: object) -> str:
@@ -70,7 +83,11 @@ def _canonical_text(value: object) -> str:
     if isinstance(value, int):
         return str(value)
     if isinstance(value, float):
-        return str(int(value)) if value.is_integer() and abs(value) < 1e21 else _number_text(value)
+        return (
+            str(int(value))
+            if value.is_integer() and abs(value) < _FIXED_POINT_LIMIT
+            else _number_text(value)
+        )
     if isinstance(value, str):
         return _string_text(value)
     if isinstance(value, list | tuple):
@@ -86,10 +103,30 @@ def _canonical_text(value: object) -> str:
 
 
 def canonical_json(value: object) -> bytes:
-    """The RFC 8785 canonical JSON of a JSON value, as UTF-8 bytes."""
+    """Serialize a JSON value in canonical UTF-8 form.
+
+    Args:
+        value: A JSON value. Tuples and mapping implementations are also accepted.
+
+    Returns:
+        The canonical bytes.
+
+    Raises:
+        ValueError: The value cannot be represented in canonical JSON.
+    """
     return _canonical_text(value).encode("utf-8")
 
 
 def hash_json(value: object) -> Hash:
-    """`sha256:` and the 64 lower-case hex digits of the SHA-256 of a value's canonical JSON."""
+    """Hash the canonical bytes of a JSON value.
+
+    Args:
+        value: The JSON value to hash.
+
+    Returns:
+        A sha256-prefixed hash with lowercase hexadecimal digits.
+
+    Raises:
+        ValueError: The value cannot be represented in canonical JSON.
+    """
     return Hash("sha256:" + hashlib.sha256(canonical_json(value)).hexdigest())

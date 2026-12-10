@@ -1,4 +1,10 @@
-"""The JSON Schema shapes of operation request and reply types."""
+"""Build JSON Schema objects for operation request and reply types.
+
+The registry calls these functions to validate and publish operation types. They inspect
+standard Python annotations and use edge types to describe shapes and report errors.
+
+Spec: 01, 7.2 and A1.
+"""
 
 from __future__ import annotations
 
@@ -7,66 +13,113 @@ import types
 import typing
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Literal, cast, get_args, get_origin
+from typing import Literal, cast, get_args, get_origin
 from uuid import UUID
 
 from mission_control.domain.surface.edge_types import JsonValue, RegistryError, SecretText
 
 
-def unwrap_new_type(t: Any) -> Any:
-    while isinstance(t, typing.NewType):
-        t = t.__supertype__
-    return t
+def unwrap_new_type(annotation: object) -> object:
+    """Follow nested NewType annotations to the underlying type.
+
+    Args:
+        annotation: The annotation to inspect.
+
+    Returns:
+        The first underlying annotation that is not a NewType.
+    """
+    while isinstance(annotation, typing.NewType):
+        annotation = annotation.__supertype__
+    return annotation
 
 
-def is_frozen_dataclass(t: Any) -> bool:
-    if not (isinstance(t, type) and dataclasses.is_dataclass(t)):
+def is_frozen_dataclass(annotation: object) -> bool:
+    """Check whether an annotation is a frozen dataclass type.
+
+    Args:
+        annotation: The annotation to inspect.
+
+    Returns:
+        True for frozen dataclass types.
+    """
+    if not (isinstance(annotation, type) and dataclasses.is_dataclass(annotation)):
         return False
-    return bool(getattr(t, "__dataclass_params__").frozen)  # noqa: B009 (a dataclass's own params)
+    return bool(getattr(annotation, "__dataclass_params__").frozen)  # noqa: B009 (a dataclass's own params)
 
 
-def field_types(t: type) -> dict[str, Any]:
+def field_types(annotation: type) -> dict[str, object]:
+    """Resolve the type hints of a dataclass.
+
+    Args:
+        annotation: The dataclass type whose hints to resolve.
+
+    Returns:
+        The resolved annotations by field name.
+
+    Raises:
+        RegistryError: A type hint could not be resolved.
+    """
     try:
-        return typing.get_type_hints(t)
+        return typing.get_type_hints(annotation)
     except Exception as error:  # a name the annotation cannot resolve
         raise RegistryError("bad_shape") from error
 
 
-def shape_annotation(
-    t: Any, bytes_ok: bool, seen: tuple[type, ...], fields_bytes_ok: bool = False
+def _shape(
+    annotation: object, bytes_ok: bool, seen: tuple[type, ...], fields_bytes_ok: bool = False
 ) -> dict[str, JsonValue]:
-    """The schema of `t`; `bytes_ok` allows `t` to be `bytes`, and `fields_bytes_ok` allows a
-    field of a frozen dataclass `t` to be."""
-    if t is JsonValue:
+    if annotation is JsonValue:
         return {}
-    if isinstance(t, typing.TypeAliasType):
-        return shape_annotation(t.__value__, bytes_ok, seen)
-    if t is SecretText:
+    if isinstance(annotation, typing.TypeAliasType):
+        return _shape(annotation.__value__, bytes_ok, seen)
+    if annotation is SecretText:
         return {"type": "string", "writeOnly": True}
-    base = unwrap_new_type(t)
-    origin = get_origin(t)
+
+    base = unwrap_new_type(annotation)
+    origin = get_origin(annotation)
     if origin is Literal:
-        return {"enum": [cast(JsonValue, value) for value in get_args(t)]}
+        return {"enum": [cast(JsonValue, value) for value in get_args(annotation)]}
     if origin in (typing.Union, types.UnionType):
-        return {"anyOf": [shape_annotation(arg, bytes_ok, seen) for arg in get_args(t)]}
+        return {"anyOf": [_shape(member, bytes_ok, seen) for member in get_args(annotation)]}
     if origin in (tuple, frozenset):
-        args = get_args(t)
-        if origin is tuple and (len(args) != 2 or args[1] is not Ellipsis):
-            raise RegistryError("bad_shape")
-        return {"type": "array", "items": shape_annotation(args[0], False, seen)}
+        return _shape_of_array(annotation, origin, seen)
     if origin is Mapping:
-        key, item = get_args(t)
-        item_schema = shape_annotation(item, False, seen)
-        if get_origin(key) is Literal and all(isinstance(k, str) for k in get_args(key)):
-            return {
-                "type": "object",
-                "propertyNames": shape_annotation(key, False, seen),
-                "additionalProperties": item_schema,
-            }
-        if unwrap_new_type(key) is not str:
-            raise RegistryError("bad_shape")
-        return {"type": "object", "additionalProperties": item_schema}
-    if t is None or t is type(None):
+        return _shape_of_mapping(annotation, seen)
+    primitive = _shape_of_primitive(annotation, base, bytes_ok)
+    if primitive is not None:
+        return primitive
+    if isinstance(annotation, type) and is_frozen_dataclass(annotation):
+        return _shape_of_dataclass(annotation, seen, fields_bytes_ok)
+    raise RegistryError("bad_shape")
+
+
+def _shape_of_array(
+    annotation: object, origin: type, seen: tuple[type, ...]
+) -> dict[str, JsonValue]:
+    arguments = get_args(annotation)
+    if origin is tuple and (len(arguments) != 2 or arguments[1] is not Ellipsis):
+        raise RegistryError("bad_shape")
+    return {"type": "array", "items": _shape(arguments[0], False, seen)}
+
+
+def _shape_of_mapping(annotation: object, seen: tuple[type, ...]) -> dict[str, JsonValue]:
+    key, item = get_args(annotation)
+    item_schema = _shape(item, False, seen)
+    if get_origin(key) is Literal and all(isinstance(value, str) for value in get_args(key)):
+        return {
+            "type": "object",
+            "propertyNames": _shape(key, False, seen),
+            "additionalProperties": item_schema,
+        }
+    if unwrap_new_type(key) is not str:
+        raise RegistryError("bad_shape")
+    return {"type": "object", "additionalProperties": item_schema}
+
+
+def _shape_of_primitive(
+    annotation: object, base: object, bytes_ok: bool
+) -> dict[str, JsonValue] | None:
+    if annotation is None or annotation is type(None):
         return {"type": "null"}
     if base is bool:
         return {"type": "boolean"}
@@ -84,32 +137,48 @@ def shape_annotation(
         if not bytes_ok:
             raise RegistryError("bad_shape")
         return {"type": "string", "contentEncoding": "binary"}
-    if is_frozen_dataclass(t):
-        if t in seen:
-            raise RegistryError("bad_shape")
-        hints = field_types(t)
-        properties: dict[str, JsonValue] = {}
-        required: list[JsonValue] = []
-        for field in dataclasses.fields(t):
-            properties[field.name] = shape_annotation(
-                hints[field.name], fields_bytes_ok, (*seen, t)
-            )
-            if (
-                field.default is dataclasses.MISSING
-                and field.default_factory is dataclasses.MISSING
-            ):
-                required.append(field.name)
-        return {
-            "type": "object",
-            "properties": properties,
-            "required": required,
-            "additionalProperties": False,
-        }
-    raise RegistryError("bad_shape")
+    return None
 
 
-def shape(t: type) -> dict[str, JsonValue]:
-    """`shape(t)` of 7.2: the JSON Schema object (2020-12) of a type of the table. A frozen
-    dataclass's own fields, and `bytes` itself, give the schema of the table; A1 holds where a
-    `bytes` field may stand. Raises RegistryError("bad_shape") for a type outside the table."""
-    return shape_annotation(t, True, (), fields_bytes_ok=True)
+def _shape_of_dataclass(
+    annotation: type, seen: tuple[type, ...], fields_bytes_ok: bool
+) -> dict[str, JsonValue]:
+    if annotation in seen:
+        raise RegistryError("bad_shape")
+    hints = field_types(annotation)
+    properties: dict[str, JsonValue] = {}
+    required: list[JsonValue] = []
+    for field in dataclasses.fields(annotation):
+        properties[field.name] = _shape(hints[field.name], fields_bytes_ok, (*seen, annotation))
+        if field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING:
+            required.append(field.name)
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": False,
+    }
+
+
+def shape(
+    annotation: object,
+    *,
+    bytes_ok: bool = True,
+    seen: tuple[type, ...] = (),
+    fields_bytes_ok: bool = True,
+) -> dict[str, JsonValue]:
+    """Build the JSON Schema for an operation type.
+
+    Args:
+        annotation: A type or generic annotation from the operation.
+        bytes_ok: Whether the annotation may be the document's binary type.
+        seen: Dataclasses already visited on the current path.
+        fields_bytes_ok: Whether the annotation's dataclass fields may contain bytes.
+
+    Returns:
+        The JSON Schema object for the annotation.
+
+    Raises:
+        RegistryError: The annotation has no supported shape.
+    """
+    return _shape(annotation, bytes_ok, seen, fields_bytes_ok)

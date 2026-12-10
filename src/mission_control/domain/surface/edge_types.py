@@ -178,8 +178,12 @@ class LocalOperation:
 
 
 class RegistryError(Exception):
-    """A1's and A2's refusal of an entry or a snapshot: `reason` is one of their reasons in code
-    ticks, and `name` the entry's name where one is known."""
+    """An entry or snapshot that fails a registry rule.
+
+    The reason identifies the rule. The name identifies the entry when one is known.
+
+    Spec: A1 and A2.
+    """
 
     def __init__(self, reason: str, name: str | None = None) -> None:
         super().__init__(reason if name is None else f"{reason}: {name}")
