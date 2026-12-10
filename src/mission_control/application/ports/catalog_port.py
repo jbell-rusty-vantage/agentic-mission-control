@@ -24,6 +24,8 @@ from mission_control.domain.surface.edge_types import (
 
 @dataclass(frozen=True)
 class StoredItem:
+    """Immutable catalog version, stored document and tool pin."""
+
     ref: Ref
     hash: Hash
     state: Literal["active", "retired", "revoked"]
@@ -39,6 +41,8 @@ class StoredItem:
 
 @dataclass(frozen=True)
 class CatalogRead:
+    """One generation of resolved references and visible item versions."""
+
     generation: str
     resolved: Mapping[str, Ref | None]
     items: Mapping[Ref, StoredItem]
@@ -46,6 +50,8 @@ class CatalogRead:
 
 @dataclass(frozen=True)
 class PutResult:
+    """Version, content hash and generation after a put."""
+
     ref: Ref
     hash: Hash
     generation: str
@@ -54,6 +60,8 @@ class PutResult:
 
 @dataclass(frozen=True)
 class StateResult:
+    """Version state and whether the transition changed it."""
+
     ref: Ref
     state: Literal["retired", "revoked"]
     generation: str
@@ -62,6 +70,8 @@ class StateResult:
 
 @dataclass(frozen=True)
 class DefinitionsResult:
+    """Approved tool pin and whether the approval changed it."""
+
     ref: Ref
     definitions_hash: Hash
     generation: str
@@ -70,6 +80,8 @@ class DefinitionsResult:
 
 @dataclass(frozen=True)
 class ItemRow:
+    """Version summary used in a filtered catalog listing."""
+
     ref: Ref
     version_key: str
     state: Literal["active", "retired", "revoked"]
@@ -81,6 +93,8 @@ class ItemRow:
 
 @dataclass(frozen=True)
 class ActBy:
+    """Verified identity, original authority and request ID for a catalog act."""
+
     subject: PrincipalId
     actor_chain: tuple[Actor, ...]
     authority: Mapping[str, JsonValue]
@@ -94,6 +108,8 @@ class ActBy:
 
 @dataclass(frozen=True)
 class ListCursor:
+    """Exclusive listing position in kind, item and version order."""
+
     kind: str
     item: str
     version_key: str
@@ -108,6 +124,8 @@ class ListCursor:
 
 
 class CatalogRefused(Exception):
+    """An expected catalog refusal with its code and structured details."""
+
     def __init__(self, code: str, reason: str | None, detail: Mapping[str, JsonValue]) -> None:
         super().__init__(code)
         self.code = code
@@ -116,13 +134,18 @@ class CatalogRefused(Exception):
 
 
 class CatalogPort(Protocol):
+    """Read and write tenant-scoped catalog versions and their search index."""
+
     async def navigate(
         self,
         tenant: TenantId,
         viewer: PrincipalId,
         mode: Literal["orient", "find", "describe"],
         request: Mapping[str, object],
-    ) -> Mapping[str, object]: ...
+    ) -> Mapping[str, object]:
+        """Read a search snapshot or identify visible versions still missing from the index."""
+        ...
+
     async def index_search(
         self,
         tenant: TenantId,
@@ -131,35 +154,46 @@ class CatalogPort(Protocol):
         digest: Hash,
         definitions_hash: str | None,
         docs: Sequence[Mapping[str, object]],
-    ) -> bool: ...
+    ) -> bool:
+        """Index the document only while its version and tool pin still match."""
+        ...
 
-    async def granted(
-        self, tenant: TenantId, viewer: PrincipalId, kind: str, item: str
-    ) -> bool: ...
+    async def granted(self, tenant: TenantId, viewer: PrincipalId, kind: str, item: str) -> bool:
+        """Check whether the viewer holds a grant for this item."""
+        ...
 
-    async def read(
-        self, tenant: TenantId, viewer: PrincipalId, refs: Sequence[str]
-    ) -> CatalogRead: ...
+    async def read(self, tenant: TenantId, viewer: PrincipalId, refs: Sequence[str]) -> CatalogRead:
+        """Resolve all requested references together at one catalog generation."""
+        ...
+
     async def put(
         self,
         tenant: TenantId,
         item: ItemFile,
         admitted: bool,
-        by: ActBy | None,
+        audit: ActBy | None,
         replace: bool = False,
-    ) -> PutResult: ...
+    ) -> PutResult:
+        """Store the version and record the verified act when an audit identity is supplied."""
+        ...
 
     async def set_state(
-        self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], by: ActBy
-    ) -> StateResult: ...
+        self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], audit: ActBy
+    ) -> StateResult:
+        """Record an authorized lifecycle change to an exact version."""
+        ...
+
     async def approve_definitions(
         self,
         tenant: TenantId,
         ref: Ref,
         definitions: Sequence[ToolDefinition],
         definitions_hash: Hash,
-        by: ActBy,
-    ) -> DefinitionsResult: ...
+        audit: ActBy,
+    ) -> DefinitionsResult:
+        """Store the approved tool definitions and record their hash."""
+        ...
+
     async def list_rows(
         self,
         tenant: TenantId,
@@ -168,4 +202,6 @@ class CatalogPort(Protocol):
         after: ListCursor | None,
         limit: int,
         viewer: PrincipalId,
-    ) -> Sequence[ItemRow]: ...
+    ) -> Sequence[ItemRow]:
+        """List visible version summaries after the supplied cursor."""
+        ...

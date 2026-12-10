@@ -45,16 +45,16 @@ def _catalog_guards() -> Iterator[None]:
 
 
 def _act(
-    tenant: TenantId, operation: str, by: ActBy | None
+    tenant: TenantId, operation: str, audit: ActBy | None
 ) -> tuple[UUID | None, UUID | None, JsonValue, JsonValue, str | None]:
-    if by is None:
+    if audit is None:
         return None, None, None, None, None
     return (
-        audit_row_id_for(tenant, operation, by.request_id),
-        by.subject,
-        to_json(by.actor_chain),
-        to_json(by.authority),
-        by.request_id,
+        audit_row_id_for(tenant, operation, audit.request_id),
+        audit.subject,
+        to_json(audit.actor_chain),
+        to_json(audit.authority),
+        audit.request_id,
     )
 
 
@@ -136,7 +136,7 @@ class PostgresCatalog:
         tenant: TenantId,
         item: ItemFile,
         admitted: bool,
-        by: ActBy | None,
+        audit: ActBy | None,
         replace: bool = False,
     ) -> PutResult:
         definitions = item.tool_definitions
@@ -152,13 +152,13 @@ class PostgresCatalog:
                 item.runnable,
                 to_json(definitions),
                 hash_definitions(definitions) if definitions is not None else None,
-                *_act(tenant, "put_item", by),
+                *_act(tenant, "put_item", audit),
                 replace,
             )
         return TypeAdapter(PutResult).validate_python(result)
 
     async def set_state(
-        self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], by: ActBy
+        self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], audit: ActBy
     ) -> StateResult:
         operation = "retire_item" if state == "retired" else "revoke_item"
         with _catalog_guards():
@@ -168,7 +168,7 @@ class PostgresCatalog:
                 tenant,
                 ref,
                 state,
-                *_act(tenant, operation, by),
+                *_act(tenant, operation, audit),
             )
         return TypeAdapter(StateResult).validate_python(result)
 
@@ -178,7 +178,7 @@ class PostgresCatalog:
         ref: Ref,
         definitions: Sequence[ToolDefinition],
         definitions_hash: Hash,
-        by: ActBy,
+        audit: ActBy,
     ) -> DefinitionsResult:
         digest = hash_definitions(definitions)
         if digest != definitions_hash:
@@ -191,7 +191,7 @@ class PostgresCatalog:
                 ref,
                 to_json(definitions),
                 digest,
-                *_act(tenant, "approve_definitions", by),
+                *_act(tenant, "approve_definitions", audit),
             )
         return TypeAdapter(DefinitionsResult).validate_python(result)
 
