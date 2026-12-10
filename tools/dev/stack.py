@@ -866,6 +866,20 @@ def up(
         return 3
     take_claim()
     if fresh:
+        # A fresh stack removes its volumes, the object storage among them. On a shared database
+        # (a plane) that drops the bytes of every blob the database still lists (2026-12-10:
+        # acceptance 08 lost 188 of aieng-local's blobs). Leave the plane first, by name.
+        current = (
+            read_env_file(folder / "local.env").get("DEV_DATABASE_TARGET", "stack")
+            if (folder / "local.env").is_file()
+            else "stack"
+        )
+        if current != "stack" and database != "stack":
+            say(
+                f"--fresh refused: the stack is on the shared database {current}, whose blobs "
+                "live in this stack's object storage; `./dev up --fresh --database stack` leaves it"
+            )
+            return 2
         for process in PROCESSES:
             stop_process(process)
         compose_down_with_volumes()

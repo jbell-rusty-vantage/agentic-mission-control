@@ -45,6 +45,18 @@ CRITERIA = (
 DATA = ROOT / "tests/acceptance/data/08_agent_configuration"
 
 
+@pytest.fixture(scope="module", autouse=True)
+def own_database():
+    """This walk puts and seeds its own items as the owner, re-activating its stand-ins, and its
+    AC-1 needs a fresh stack. On a shared database (a plane such as aieng-local) that fills the
+    owner's working catalog, and retiring the items afterwards breaks the next walk (a put never
+    re-activates a version). Walk it on the stack's own database or a disposable stack
+    (2026-12-10, FV-D268)."""
+    target = read_env().get("DEV_DATABASE_TARGET", "stack")
+    if target != "stack":
+        pytest.skip(f"the stack is on the shared database {target}; walk 08 on its own database")
+
+
 def command(*args, refused=False):
     result = missionctl(*map(str, args), "--json")
     assert (result.returncode != 0) == refused, (result.stdout, result.stderr)
@@ -64,13 +76,8 @@ def shown(ref):
 
 
 def test_ac_1_shipped_items_and_startup_refusals():
-    # A fresh stack (`./dev up --fresh`) removes the stack's volumes, its object storage among
-    # them. On a shared database (a plane such as aieng-local) that loses the bytes of every blob
-    # the database still lists (2026-12-10). Walk AC-1 on the stack's own database, or on a
-    # disposable stack: `./dev disposable up`.
-    target = read_env().get("DEV_DATABASE_TARGET", "stack")
-    if target != "stack":
-        pytest.skip(f"the stack is on the shared database {target}; walk AC-1 on its own database")
+    # `./dev up --fresh` refuses on a shared database (its object storage holds the plane's
+    # blobs); the module fixture keeps this walk on the stack's own database.
     fresh = run_dev("up", "--fresh")
     assert fresh.returncode == 0, fresh.stderr
     page = command("list_items", "--limit", 25)
