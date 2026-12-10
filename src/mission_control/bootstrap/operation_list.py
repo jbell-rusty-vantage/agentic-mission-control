@@ -38,12 +38,10 @@ from mission_control.application.people.takeover import TakeoverDesk, takeover_e
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
-from mission_control.application.workflow.authoring_operations import (
-    compiler_code_facts,
-    make_authoring_operations,
-)
 from mission_control.application.workflow.draft_check import DraftCheck
-from mission_control.application.workflow.fit import fit_entry
+from mission_control.application.workflow.fit import make_fit
+from mission_control.application.workflow.workflow_composer import WorkflowComposer
+from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
 from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
 from mission_control.domain.search.provider_table import (
@@ -56,6 +54,7 @@ from mission_control.domain.surface.edge_types import (
 from mission_control.domain.surface.materialize import materialize
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
+    compiler_code_facts,
 )
 from mission_control.release import RELEASE
 
@@ -126,15 +125,18 @@ def operation_entries(
             "catalog": CatalogHandlers(
                 items=services.items,
                 search=services.search,
-            )
+            ),
+            "workflow": WorkflowHandlers(
+                compiler=services.compiler,
+                composer=WorkflowComposer(compiler=services.compiler, drafts=services.draft),
+                fit=make_fit(services.world, services.compiler, services.provider_table),
+            ),
         }
     ledger, record, starter = built.run_ledger, built.record, built.starter
     return (
         show_status_entry(make_show_status(built.status)),
-        *make_authoring_operations(built.draft),
         *materialize(DOMAINS, codes, handlers, file_exists=file_exists),
         *secret_operations(built.secrets, built.production),
-        fit_entry(built.world, built.compiler, built.provider_table),
         *make_launch_operations(built.launch),
         *command_entries(
             built.commands.register_file,

@@ -5,9 +5,9 @@ from dataclasses import replace
 import pytest
 
 from mission_control.application.catalog.catalog_handlers import DOMAIN
-from mission_control.application.workflow.authoring_operations import compiler_code_facts
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.materialize import SpecError, materialize
+from mission_control.domain.surface.operation_registry import compiler_code_facts
 
 
 def test_invalid_declaration_reports_each_problem_before_binding() -> None:

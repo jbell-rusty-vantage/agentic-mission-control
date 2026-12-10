@@ -1,10 +1,11 @@
 """Judge a draft stage against each provider with the compiler's own cell rule (06, A7)."""
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import Literal
 
 from mission_control.application.refusals import operation_refusal
-from mission_control.application.workflow.world_reader import WorldReader, WorldUnavailable
+from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.catalog.component_discovery import discoverable, stamp
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.compile_types import CompileResult, ResolvedStage
@@ -16,7 +17,7 @@ from mission_control.domain.engine.compiler.findings import (
 )
 from mission_control.domain.engine.compiler.manifest_types import Ref, drop_version
 from mission_control.domain.search.provider_table import ProviderTable
-from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.surface_generator import to_json
 
@@ -119,19 +120,21 @@ def _bounded(lines: list[FitLine], version: str, identity: str | None = None) ->
     return replace(header, lines=tuple(lines))
 
 
-def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable) -> Handler:
+FitHandler = Callable[
+    [CallContext, FitRequest], Awaitable[FitReply | Refusal | tuple[Refusal, ...]]
+]
+
+
+def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable) -> FitHandler:
     async def fit(
         call: CallContext, request: FitRequest
     ) -> FitReply | Refusal | tuple[Refusal, ...]:
-        try:
-            world = await world_reader.for_draft(
-                request.manifest,
-                call.tenant,
-                call.catalog_viewer,
-                providers="all",
-            )
-        except WorldUnavailable as error:
-            return operation_refusal(compiler.registries, "WORLD_UNAVAILABLE", error.reason)
+        world = await world_reader.for_draft(
+            request.manifest,
+            call.tenant,
+            call.catalog_viewer,
+            providers="all",
+        )
         identity = stamp(
             str(call.tenant),
             str(call.actor_chain[-1].principal),
@@ -187,28 +190,3 @@ def make_fit(world_reader: WorldReader, compiler: Compiler, table: ProviderTable
         return _bounded(lines, world.provider_table.version, identity)
 
     return fit
-
-
-def fit_entry(
-    world_reader: WorldReader, compiler: Compiler, table: ProviderTable
-) -> OperationEntry:
-    return fit_operation(make_fit(world_reader, compiler, table))
-
-
-def fit_operation(handler: Handler) -> OperationEntry:
-    return OperationEntry(
-        "fit",
-        "read",
-        frozenset({"person", "agent"}),
-        False,
-        ("mc.mission-compose-launch",),
-        "Provider table",
-        FitRequest,
-        FitReply,
-        "Judge one stage of a draft against every provider, with the refusals compile would give "
-        "on each.",
-        "find_and_author",
-        frozenset({"api", "mcp", "cli"}),
-        "manifest",
-        handler,
-    )

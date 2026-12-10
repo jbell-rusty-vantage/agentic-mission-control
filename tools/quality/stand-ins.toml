@@ -129,7 +129,7 @@ ends_at_step = 7
 
 [[standin]]
 name = "derive_workflow_id"
-path = "src/mission_control/application/workflow/authoring_operations.py"
+path = "src/mission_control/application/workflow/workflow_composer.py"
 stands_in_for = "21's naming of a workflow before the first check"
 specification = "03-manifest-and-compiler"
 ends_at_step = 7

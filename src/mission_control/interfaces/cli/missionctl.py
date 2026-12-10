@@ -36,9 +36,10 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from mission_control.adapters.local.missionctl_profile import WHAT, ProfileRefused, read_profile
-from mission_control.application.edge.edge_codes import EDGE_WIRE, edge_refusal, request_invalid
+from mission_control.application.edge.edge_codes import edge_refusal, request_invalid
 from mission_control.application.edge.local_dispatch import dispatch_local
 from mission_control.application.edge.request_parse import accept_request_id
+from mission_control.domain.surface.edge_catalog import EDGE_WIRE
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     JsonValue,

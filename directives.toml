@@ -307,7 +307,10 @@ id = "SD-52"
 rule = "A read made by an agent has a bound and states its size. No read returns a whole log"
 paths = [
     "src/mission_control/application/workflow/__init__.py",
-    "src/mission_control/application/workflow/authoring_operations.py",
+    "src/mission_control/application/workflow/workflow_surface.py",
+    "src/mission_control/application/workflow/workflow_errors.py",
+    "src/mission_control/application/workflow/workflow_handlers.py",
+    "src/mission_control/application/workflow/workflow_composer.py",
     "src/mission_control/application/workflow/draft_check.py",
     "src/mission_control/application/refusals.py",
     "src/mission_control/application/workflow/fit.py",

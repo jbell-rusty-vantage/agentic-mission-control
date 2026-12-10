@@ -385,7 +385,27 @@ Compile a selection, put its refusal details in custody, then record its result 
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application
-- Paths: `src/mission_control/application/workflow/draft_check.py`, `src/mission_control/application/workflow/authoring_operations.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
+- Paths: `src/mission_control/application/workflow/draft_check.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`
+- Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## Workflow composer
+
+Validate a manifest offline, check it against the catalog and give its author the next steps.
+
+- Specification: `03-manifest-and-compiler`
+- Layer: application
+- Paths: `src/mission_control/application/workflow/workflow_composer.py`
+- Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
+- Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
+
+## Workflow handlers
+
+Declare workflow operations, bind them to services and map expected workflow errors.
+
+- Specification: `03-manifest-and-compiler`
+- Layer: application
+- Paths: `src/mission_control/application/workflow/workflow_handlers.py`, `src/mission_control/application/workflow/workflow_surface.py`, `src/mission_control/application/workflow/workflow_errors.py`
 - Tests: `tests/acceptance/test_03_manifest_and_compiler.py`
 - Verify: `./dev check`, `./dev accept 03-manifest-and-compiler`
 
@@ -401,7 +421,7 @@ Read the selected table, compare runnable pins to the catalog and report each pr
 
 ## Refusals
 
-Build an operation's refusal in the one refusal shape from its registered definition: its code, reason, place, remedy and fingerprint
+Build a refusal from its registered definition, including its reason, remedy and fingerprint. The workflow domain reuses a RefusalFactory for the release.
 
 - Specification: `03-manifest-and-compiler`
 - Layer: application

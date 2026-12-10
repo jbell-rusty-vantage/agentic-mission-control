@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from functools import cache
 from uuid import UUID
 
 from mission_control.domain.engine.compiler.compile_types import SourceLocation, ValidateResult
@@ -15,20 +16,46 @@ from mission_control.domain.engine.expressions import CelExpressionEvaluator
 
 @dataclass(frozen=True)
 class ValidateRequest:
+    """Manifest bytes for validation without a catalog."""
+
     manifest: bytes
 
 
 @dataclass(frozen=True)
 class CheckRequest:
+    """Manifest and optional workflow identity for a catalog-backed check."""
+
     manifest: bytes
     workflow_id: UUID | None = None
 
 
-def validate_manifest(request: ValidateRequest) -> ValidateResult:
-    compiler = Compiler(release_registries(), CelExpressionEvaluator())
-    result = compiler.validate(request.manifest)
-    pointers = [*(r.where for r in result.refusals), *(i.where for i in result.open_items)]
-    return replace(result, locations=source_locations(request.manifest, pointers))
+def validate_manifest(compiler: Compiler, manifest: bytes) -> ValidateResult:
+    """Check a manifest's schema, structure and expressions with no catalog, and place each finding.
+
+    Args:
+        compiler: Configured compiler used by the caller.
+        manifest: Workflow manifest bytes.
+
+    Returns:
+        Offline findings with their source locations.
+    """
+    result = compiler.validate(manifest)
+    pointers = [
+        *(finding.where for finding in result.refusals),
+        *(item.where for item in result.open_items),
+    ]
+    return replace(result, locations=source_locations(manifest, pointers))
+
+
+def validate_offline(request: ValidateRequest) -> ValidateResult:
+    """missionctl's offline `validate`: one compiler for the process, built on the first call."""
+    return validate_manifest(_offline_compiler(), request.manifest)
+
+
+@cache
+def _offline_compiler() -> Compiler:
+    """The one compiler of a missionctl process (W7); the API process uses its own."""
+    return Compiler(release_registries(), CelExpressionEvaluator())
 
 
 def source_locations(manifest: bytes, pointers: Iterable[str]) -> tuple[SourceLocation, ...]:
@@ -37,9 +64,9 @@ def source_locations(manifest: bytes, pointers: Iterable[str]) -> tuple[SourceLo
     parsed = read_document(manifest)
     if not isinstance(parsed, ParsedDocument):
         return ()
-    out: list[SourceLocation] = []
+    locations: list[SourceLocation] = []
     for pointer in dict.fromkeys(pointers):
-        at = locate(parsed.value, parsed.positions, pointer)
-        if at is not None:
-            out.append(SourceLocation(JsonPointer(pointer), *at))
-    return tuple(out)
+        place = locate(parsed.value, parsed.positions, pointer)
+        if place is not None:
+            locations.append(SourceLocation(JsonPointer(pointer), *place))
+    return tuple(locations)

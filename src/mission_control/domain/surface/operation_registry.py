@@ -14,6 +14,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import cast
 
+from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
+from mission_control.domain.surface.edge_catalog import EDGE_WIRE
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
     EntryFacts,
@@ -428,3 +430,20 @@ class OperationRegistry:
             codes=ordered,
             registry_hash=registry_hash(entries, ordered),
         )
+
+
+def compiler_code_facts(registries: CompilerRegistries) -> tuple[CodeFacts, ...]:
+    """Only refusals have transport status. The edge keeps its ten specific status codes."""
+    return tuple(
+        code_facts(
+            entry.code,
+            entry.owner,
+            entry.kind,
+            entry.retry_safe,
+            entry.meaning,
+            entry.what_to_change,
+            *EDGE_WIRE.get(entry.code, (None, None)),
+        )
+        for entry in registries.codes()
+        if entry.kind is not None and entry.retry_safe is not None
+    )

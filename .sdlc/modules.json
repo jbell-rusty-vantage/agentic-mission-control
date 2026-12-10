@@ -566,11 +566,44 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/workflow/draft_check.py",
-      "src/mission_control/application/workflow/authoring_operations.py",
       "src/mission_control/adapters/postgres/postgres_check_results.py",
       "src/mission_control/domain/engine/compiler/authoring_requests.py"
     ],
     "purpose": "Compile a selection, put its refusal details in custody, then record its result and lock in one database transaction.",
+    "tests": [
+      "tests/acceptance/test_03_manifest_and_compiler.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 03-manifest-and-compiler"
+    ]
+  },
+  {
+    "name": "Workflow composer",
+    "specification": "03-manifest-and-compiler",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/workflow/workflow_composer.py"
+    ],
+    "purpose": "Validate a manifest offline, check it against the catalog and give its author the next steps.",
+    "tests": [
+      "tests/acceptance/test_03_manifest_and_compiler.py"
+    ],
+    "verify": [
+      "./dev check",
+      "./dev accept 03-manifest-and-compiler"
+    ]
+  },
+  {
+    "name": "Workflow handlers",
+    "specification": "03-manifest-and-compiler",
+    "layer": "application",
+    "paths": [
+      "src/mission_control/application/workflow/workflow_handlers.py",
+      "src/mission_control/application/workflow/workflow_surface.py",
+      "src/mission_control/application/workflow/workflow_errors.py"
+    ],
+    "purpose": "Declare workflow operations, bind them to services and map expected workflow errors.",
     "tests": [
       "tests/acceptance/test_03_manifest_and_compiler.py"
     ],
@@ -604,7 +637,7 @@
     "specification": "03-manifest-and-compiler",
     "layer": "application",
     "paths": ["src/mission_control/application/refusals.py"],
-    "purpose": "Build an operation's refusal in the one refusal shape from its registered definition: its code, reason, place, remedy and fingerprint",
+    "purpose": "Build a refusal from its registered definition, including its reason, remedy and fingerprint. The workflow domain reuses a RefusalFactory for the release.",
     "tests": ["tests/acceptance/test_03_manifest_and_compiler.py", "tests/acceptance/test_04_launch.py"],
     "verify": ["./dev check", "./dev accept 03-manifest-and-compiler"]
   },

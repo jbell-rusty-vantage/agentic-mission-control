@@ -1,0 +1,107 @@
+"""WorkflowComposer: compose a workflow manifest without launching it; and the next steps it gives.
+
+Called by WorkflowHandlers (workflow_compose, workflow_check). Calls validate_manifest (pure, no
+catalog), DraftCheck.check (compile against the catalog, record the result) and bounded_reply (cut
+the reply to 8,000 characters). Holds the stand-in derive_workflow_id (21's naming of a workflow).
+"""
+
+from uuid import UUID, uuid5
+
+from mission_control.application.workflow.draft_check import (
+    BoundedCheckReply,
+    DraftCheck,
+    bounded_reply,
+)
+from mission_control.application.workflow.workflow_surface import ComposeReply
+from mission_control.domain.engine.compiler.authoring_requests import validate_manifest
+from mission_control.domain.engine.compiler.compiler import Compiler
+from mission_control.domain.launch.launch_types import WorkflowId
+from mission_control.domain.surface.edge_types import CallContext
+
+
+def derive_workflow_id(call: CallContext) -> WorkflowId:
+    """The workflow id of a first draft: derived from the request id, so a repeat lands on it.
+
+    A stand-in for 21's naming of a workflow before its first check (tools/quality/stand-ins.toml).
+    """
+    return WorkflowId(uuid5(call.tenant, call.request_id))
+
+
+def next_steps(outcome: str, reply: BoundedCheckReply | None) -> tuple[str, ...]:
+    """What to do after a compose, in words: today's text, word for word (U17 renders it anew)."""
+    if outcome == "refused":
+        return (
+            "Fix each refusal at its line (where, line, remedy.edit when given), then compose "
+            "again.",
+        )
+    if outcome == "open":
+        return ("Answer each open item at its line, then compose again.",)
+    assert reply is not None and reply.lock is not None
+    return (
+        f"To launch: submit with workflow_id {reply.workflow_id}, lock_hash "
+        f"{reply.lock['hash']} and the inputs; a person approves the launch plan; then start.",
+        "Not launching is fine: this composition is recorded as check_result "
+        f"{reply.check_result} and needs nothing more.",
+    )
+
+
+class WorkflowComposer:
+    """Check a workflow manifest offline and against the catalog, then suggest next steps.
+
+    Composing never seals, submits or starts anything. A passing compose records a check result
+    and returns the lock (every ref the manifest names, resolved to an exact version) that
+    launch_submit needs.
+
+    Used by: WorkflowHandlers.workflow_compose, WorkflowHandlers.workflow_check.
+    Calls:   validate_manifest (pure), DraftCheck.check, bounded_reply, next_steps.
+    Spec:    03 §12.2, §14.2.
+    """
+
+    def __init__(self, *, compiler: Compiler, drafts: DraftCheck) -> None:
+        self.compiler = compiler
+        self.drafts = drafts
+
+    async def compose(
+        self, call: CallContext, manifest: bytes, workflow_id: UUID | None
+    ) -> ComposeReply:
+        """Validate a manifest offline before checking it against the catalog.
+
+        Args:
+            call: the verified caller; the catalog is read as this caller may see it.
+            manifest: the workflow manifest's YAML bytes.
+            workflow_id: the workflow this draft revises; when absent, one is derived from the
+                request id, so repeating the call gives the same id.
+
+        Returns:
+            The offline findings, the catalog check when it ran, and the next steps.
+
+        Raises:
+            WorldUnavailable: the catalog or a provider table could not be read at one
+                generation. The workflow domain maps it; sending the same call again is safe.
+        """
+        offline = validate_manifest(self.compiler, manifest)
+        if offline.refusals:
+            return ComposeReply(
+                outcome="refused",
+                launched=False,
+                validate=offline,
+                check=None,
+                next=next_steps("refused", None),
+            )
+        checked = await self.check(call, manifest, workflow_id)
+        outcome = str(checked.outcome)
+        return ComposeReply(
+            outcome=outcome,
+            launched=False,
+            validate=offline,
+            check=checked,
+            next=next_steps(outcome, checked),
+        )
+
+    async def check(
+        self, call: CallContext, manifest: bytes, workflow_id: UUID | None
+    ) -> BoundedCheckReply:
+        """Compile a draft against the catalog the caller can see, record it, and cut the reply."""
+        chosen = WorkflowId(workflow_id) if workflow_id else derive_workflow_id(call)
+        result = await self.drafts.check(manifest, chosen, call.catalog_viewer, call)
+        return bounded_reply(result)

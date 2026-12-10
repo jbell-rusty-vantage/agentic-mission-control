@@ -13,12 +13,12 @@ from types import MappingProxyType
 
 from mission_control.domain.engine.compiler.authoring_requests import (
     ValidateRequest,
-    validate_manifest,
+    validate_offline,
 )
 from mission_control.domain.surface.edge_types import LocalOperation
 
 LOCAL_OPERATIONS: Mapping[str, LocalOperation] = MappingProxyType(
     {
-        "validate": LocalOperation("validate", ValidateRequest, "manifest", validate_manifest),
+        "validate": LocalOperation("validate", ValidateRequest, "manifest", validate_offline),
     }
 )

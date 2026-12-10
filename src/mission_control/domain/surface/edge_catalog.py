@@ -9,6 +9,22 @@ from mission_control.domain.engine.compiler.findings import FailureKind
 
 EDGE_OWNER = "Operation dispatcher"
 
+# The status of the API and the exit of `missionctl` of each code of the edge (7.6, the table).
+EDGE_WIRE: Mapping[str, tuple[int, int]] = MappingProxyType(
+    {
+        "UNAUTHENTICATED": (401, 3),
+        "KIND_NOT_ALLOWED": (403, 3),
+        "PERSON_ONLY": (403, 3),
+        "OPERATION_UNKNOWN": (404, 1),
+        "REQUEST_INVALID": (400, 1),
+        "CLIENT_CONTRACT_CHANGED": (409, 1),
+        "STORE_UNAVAILABLE": (503, 4),
+        "SERVICE_UNAVAILABLE": (503, 4),
+        "CONTRACT_VERSION_UNSERVED": (503, 1),
+        "INTERNAL_ERROR": (500, 5),
+    }
+)
+
 
 @dataclass(frozen=True)
 class EdgeCode:

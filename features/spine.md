@@ -74,7 +74,7 @@ The manifest compiled against the seed catalog and the provider table: refusals,
 
 - `check`, act · agent, person · api, cli, mcp: Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock.
 
-Modules: Draft check (`src/mission_control/application/workflow/draft_check.py`, `src/mission_control/application/workflow/authoring_operations.py`, `src/mission_control/adapters/postgres/postgres_check_results.py` and 1 more; tests `tests/acceptance/test_03_manifest_and_compiler.py`); World reader (`src/mission_control/application/workflow/world_reader.py`; tests `tests/acceptance/test_03_manifest_and_compiler.py`); Catalog (`src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py` and 1 more; tests `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`).
+Modules: Draft check (`src/mission_control/application/workflow/draft_check.py`, `src/mission_control/adapters/postgres/postgres_check_results.py`, `src/mission_control/domain/engine/compiler/authoring_requests.py`; tests `tests/acceptance/test_03_manifest_and_compiler.py`); World reader (`src/mission_control/application/workflow/world_reader.py`; tests `tests/acceptance/test_03_manifest_and_compiler.py`); Catalog (`src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py` and 1 more; tests `tests/tables/catalog/`, `tests/acceptance/test_08_agent_configuration.py`).
 
 <a id="submit"></a>
 ### 5. Submit: the sealed plan and its pending approval

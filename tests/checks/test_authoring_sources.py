@@ -15,7 +15,7 @@ from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.compiler.authoring_requests import (
     ValidateRequest,
-    validate_manifest,
+    validate_offline,
 )
 from mission_control.domain.engine.compiler.findings import write_detail
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
@@ -61,6 +61,6 @@ async def test_world_for_lock_reads_current_names_and_exact_bodies(tmp_path):
 )
 def test_diagnostics_excerpt_large_user_values_before_the_first_check_reply(before, after, pointer):
     data = (FILES / "manifests/f0.yaml").read_bytes().replace(before, after)
-    finding = validate_manifest(ValidateRequest(data)).refusals[0]
+    finding = validate_offline(ValidateRequest(data)).refusals[0]
     assert finding.where == pointer and "characters" in finding.what
     assert len(write_detail(finding)) < 1200

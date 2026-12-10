@@ -21,6 +21,7 @@ from types import MappingProxyType
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.surface.edge_catalog import EDGE_CODES as EDGE_CODES
 from mission_control.domain.surface.edge_catalog import EDGE_OWNER as EDGE_OWNER
+from mission_control.domain.surface.edge_catalog import EDGE_WIRE
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
     Hash,
@@ -33,22 +34,6 @@ from mission_control.domain.surface.registry_json import hash_json
 
 EDGE_LOG = logging.getLogger("mission_control.edge")
 
-
-# The status of the API and the exit of `missionctl` of each code of the edge (7.6, the table).
-EDGE_WIRE: Mapping[str, tuple[int, int]] = MappingProxyType(
-    {
-        "UNAUTHENTICATED": (401, 3),
-        "KIND_NOT_ALLOWED": (403, 3),
-        "PERSON_ONLY": (403, 3),
-        "OPERATION_UNKNOWN": (404, 1),
-        "REQUEST_INVALID": (400, 1),
-        "CLIENT_CONTRACT_CHANGED": (409, 1),
-        "STORE_UNAVAILABLE": (503, 4),
-        "SERVICE_UNAVAILABLE": (503, 4),
-        "CONTRACT_VERSION_UNSERVED": (503, 1),
-        "INTERNAL_ERROR": (500, 5),
-    }
-)
 
 # Every `why` of a refusal of the edge (5.5 and 7.6's tables), a word in braces filled in: by code
 # where one sentence serves the code, by reason where the reason gives its own, and by a key of its
