@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from mission_control.domain.engine.compiler import release_registries
-from mission_control.domain.surface.operation_registry import snapshot_from_json, snapshot_json
+from mission_control.domain.surface.snapshot_file import snapshot_from_json, snapshot_json
 from mission_control.domain.surface.surface_generator import (
     mcp_tools,
     skill_entries,

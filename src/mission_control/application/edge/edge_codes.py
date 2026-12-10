@@ -28,7 +28,8 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     Remedy,
 )
-from mission_control.domain.surface.operation_registry import code_facts, hash_json
+from mission_control.domain.surface.operation_registry import code_facts
+from mission_control.domain.surface.registry_json import hash_json
 
 EDGE_LOG = logging.getLogger("mission_control.edge")
 

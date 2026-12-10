@@ -53,17 +53,19 @@ from mission_control.domain.surface.edge_types import (
     JsonValue,
     LocalOperation,
     OperationEntry,
+    RegistryError,
 )
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
-    RegistryError,
-    canonical_json,
     changed_since,
     code_facts,
     contract_hash,
     reads_compatible,
+)
+from mission_control.domain.surface.registry_json import canonical_json
+from mission_control.domain.surface.schema_shape import shape
+from mission_control.domain.surface.snapshot_file import (
     registry_hash,
-    shape,
     snapshot_from_json,
     snapshot_json,
 )

@@ -13,7 +13,8 @@ from pathlib import Path
 from mission_control.bootstrap.operation_list import compose_registry, operation_entries
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import RegistrySnapshot
-from mission_control.domain.surface.operation_registry import canonical_json, snapshot_json
+from mission_control.domain.surface.registry_json import canonical_json
+from mission_control.domain.surface.snapshot_file import snapshot_json
 from mission_control.release import RELEASE
 
 

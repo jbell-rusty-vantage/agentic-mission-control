@@ -36,7 +36,7 @@ LOST_FIELD = re.compile(r"^reply\.(?P<field>\S+) removed$")
 
 
 def read_snapshot(root: Path, path: str) -> Any:
-    from mission_control.domain.surface.operation_registry import snapshot_from_json
+    from mission_control.domain.surface.snapshot_file import snapshot_from_json
 
     file = root / path
     if not file.is_file():

@@ -35,7 +35,8 @@ from mission_control.domain.surface.edge_types import (
     RegistrySnapshot,
     ToolGroup,
 )
-from mission_control.domain.surface.operation_registry import WIRE_OF_KIND, canonical_json
+from mission_control.domain.surface.operation_registry import WIRE_OF_KIND
+from mission_control.domain.surface.registry_json import canonical_json
 
 _GROUP_ORDER: tuple[ToolGroup, ...] = get_args(ToolGroup)
 

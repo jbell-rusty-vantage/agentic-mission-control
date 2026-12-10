@@ -17,7 +17,7 @@ from mission_control.domain.engine.compiler.findings import (
 from mission_control.domain.engine.compiler.manifest_types import Ref, drop_version
 from mission_control.domain.search.provider_table import ProviderTable
 from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
-from mission_control.domain.surface.operation_registry import canonical_json
+from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.surface_generator import to_json
 
 

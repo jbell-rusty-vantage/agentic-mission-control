@@ -88,12 +88,10 @@ from mission_control.domain.search.provider_table import ProviderTableError, Pro
 from mission_control.domain.surface.edge_types import (
     ProcessName,
     Refusal,
+    RegistryError,
     RegistrySnapshot,
 )
-from mission_control.domain.surface.operation_registry import (
-    RegistryError,
-    snapshot_from_json,
-)
+from mission_control.domain.surface.snapshot_file import snapshot_from_json
 from mission_control.interfaces.http.api_binder import ApiBinder
 from mission_control.interfaces.http.health import Health, make_app
 from mission_control.interfaces.http.pages.notebook_pages import NotebookPages

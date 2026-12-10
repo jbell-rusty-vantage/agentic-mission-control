@@ -45,7 +45,7 @@ from mission_control.domain.surface.edge_types import (
     RegistrySnapshot,
 )
 from mission_control.domain.surface.local_operations import LOCAL_OPERATIONS
-from mission_control.domain.surface.operation_registry import snapshot_from_json
+from mission_control.domain.surface.snapshot_file import snapshot_from_json
 from mission_control.domain.surface.surface_generator import (
     CommandSpec,
     FlagSpec,

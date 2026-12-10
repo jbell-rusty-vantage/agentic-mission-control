@@ -15,7 +15,7 @@ The operation registry implements entry validation and versioned snapshots. Each
 
 - Specification: `01-architecture`
 - Layer: domain
-- Paths: `src/mission_control/domain/surface/operation_registry.py`, `src/mission_control/domain/surface/edge_types.py`, `src/mission_control/domain/surface/local_operations.py`, `src/mission_control/domain/surface/feature_keys.py`
+- Paths: `src/mission_control/domain/surface/operation_registry.py`, `src/mission_control/domain/surface/registry_json.py`, `src/mission_control/domain/surface/schema_shape.py`, `src/mission_control/domain/surface/snapshot_file.py`, `src/mission_control/domain/surface/edge_types.py`, `src/mission_control/domain/surface/local_operations.py`, `src/mission_control/domain/surface/feature_keys.py`
 - Tests: `tests/tables/operation_registry/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 

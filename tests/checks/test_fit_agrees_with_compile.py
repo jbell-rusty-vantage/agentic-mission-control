@@ -25,7 +25,7 @@ from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.search.provider_checks import SessionCellCheck
 from mission_control.domain.search.provider_table import ProviderTableReader
 from mission_control.domain.surface.edge_types import Actor, CallContext, PrincipalId, TenantId
-from mission_control.domain.surface.operation_registry import canonical_json
+from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.surface_generator import to_json
 
 PROVIDERS = Path(__file__).parents[2] / "src/mission_control/domain/search/table_data"

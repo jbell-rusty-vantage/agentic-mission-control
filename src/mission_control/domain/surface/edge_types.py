@@ -175,3 +175,13 @@ class LocalOperation:
     request: type
     document_field: str | None
     local: LocalHandler
+
+
+class RegistryError(Exception):
+    """A1's and A2's refusal of an entry or a snapshot: `reason` is one of their reasons in code
+    ticks, and `name` the entry's name where one is known."""
+
+    def __init__(self, reason: str, name: str | None = None) -> None:
+        super().__init__(reason if name is None else f"{reason}: {name}")
+        self.reason = reason
+        self.name = name
