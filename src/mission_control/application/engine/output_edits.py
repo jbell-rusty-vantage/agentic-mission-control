@@ -20,7 +20,7 @@ from mission_control.domain.agents.agent_configuration import (
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.engine.operator_contracts import OperatorFailure
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 
 
 @dataclass(frozen=True)
@@ -148,21 +148,3 @@ class OutputEdits:
                 scope, *keys, len(data), str(grant["contract_hash"])
             ),
         )
-
-
-def edit_operation(handler: Handler) -> OperationEntry:
-    return OperationEntry(
-        "edit_output",
-        "act",
-        frozenset({"person"}),
-        True,
-        ("mc.human-review",),
-        "Output ledger",
-        EditRequest,
-        EditReply,
-        "Confirm the reviewed replacement of one exact file or text output.",
-        None,
-        frozenset({"api"}),
-        None,
-        handler,
-    )

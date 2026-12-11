@@ -32,7 +32,7 @@ from mission_control.domain.record.entry_types import (
     Trust,
 )
 from mission_control.domain.record.redaction import RedactionPatterns, redact
-from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 from mission_control.domain.surface.surface_generator import to_json
 
 
@@ -464,25 +464,3 @@ class EntryReads:
         return _slice(reply, data, request.limit, self.patterns) or operation_refusal(
             self.registries, "SLICE_OUT_OF_RANGE"
         )
-
-
-def entry_read_entries(
-    answer_choice: Handler,
-) -> tuple[OperationEntry, ...]:
-    return (
-        OperationEntry(
-            name="apply_request_answer",
-            mode="act",
-            principals=frozenset({"person"}),
-            person_only=True,
-            features=("mc.observe-explain",),
-            owner="Session recorder",
-            request=ChoiceRequest,
-            reply=ChoiceReply,
-            group="launch_and_watch",
-            summary="Answer a versioned stage decision addressed to the signed-in person.",
-            surfaces=frozenset({"api", "mcp", "cli", "page"}),
-            document_field=None,
-            handler=answer_choice,
-        ),
-    )

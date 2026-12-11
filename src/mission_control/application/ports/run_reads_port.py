@@ -1,12 +1,15 @@
-"""Define the persisted run reads that RunReader needs from the run ledger."""
+"""Define the run ledger operations used by RunReader and RunControl."""
 
 from typing import Protocol
 from uuid import UUID
 
 from mission_control.application.engine.run_reads import (
+    ExtendLimitRequest,
+    LimitReply,
     ListUnitsReply,
     ListUnitsRequest,
     ShowRunReply,
+    StopRunReply,
 )
 from mission_control.application.engine.task_rounds import PacketReply, PacketRequest
 from mission_control.application.launch.launch_rows import LaunchScope
@@ -28,4 +31,16 @@ class RunReadsPort(Protocol):
 
     async def task_round(self, call: CallContext, request: PacketRequest) -> PacketReply | None:
         """Read a frozen review packet visible to the caller."""
+        ...
+
+
+class RunControlPort(Protocol):
+    """Persist run stops and updates to held container limits."""
+
+    async def request_stop(self, call: CallContext, run_id: UUID) -> StopRunReply | None:
+        """Record a stop for a run visible to the caller."""
+        ...
+
+    async def extend_limit(self, call: CallContext, request: ExtendLimitRequest) -> LimitReply:
+        """Raise the limit if the container is still held at the displayed position."""
         ...

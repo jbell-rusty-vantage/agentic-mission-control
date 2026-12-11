@@ -23,7 +23,7 @@ from mission_control.application.edge.request_verifier import (
     VerifiedClaims,
 )
 from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
-from mission_control.application.engine.output_edits import EditRequest, OutputEdits, edit_operation
+from mission_control.application.engine.output_edits import EditRequest, OutputEdits
 from mission_control.application.engine.run_reads import (
     ListUnitsRequest,
     PageSize,
@@ -347,8 +347,9 @@ async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
         assert (args[0].tenant, args[0].application) == (tenant, "local")
         assert args[1:4] == (request.request_ref, actor, request.displayed_revision)
         wake.assert_awaited_once_with("local", run, "")
-    entry = edit_operation(AsyncMock())
+    entry = next(entry for entry in operation_entries(None) if entry.name == "edit_output")
     assert entry.person_only and entry.principals == {"person"} and entry.mode == "act"
+    assert entry.surfaces == {"api"}
 
 
 def test_tick_and_edit_decision_writes_use_one_database_call_each():

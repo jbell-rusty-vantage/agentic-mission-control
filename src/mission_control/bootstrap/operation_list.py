@@ -16,6 +16,9 @@ from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
+from mission_control.application.control.control_handlers import ControlHandlers
+from mission_control.application.control.review_desk import ReviewDesk
+from mission_control.application.control.run_control import RunControl
 from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.show_status import (
     StatusSources,
@@ -24,11 +27,8 @@ from mission_control.application.edge.show_status import (
 )
 from mission_control.application.engine.fork_groups import group_operations
 from mission_control.application.engine.fork_plans import ForkPlans
-from mission_control.application.engine.output_edits import OutputEdits, edit_operation
-from mission_control.application.engine.review_inputs import review_inputs
-from mission_control.application.engine.run_reads import make_run_reads
-from mission_control.application.engine.steering import CommandDesk, command_entries
-from mission_control.application.engine.task_rounds import review_operation
+from mission_control.application.engine.output_edits import OutputEdits
+from mission_control.application.engine.steering import CommandDesk
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.launch.launch_operations import make_launch_operations
@@ -36,7 +36,6 @@ from mission_control.application.people.page_acts import person_operations
 from mission_control.application.people.secret_operations import secret_operations
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk, takeover_entries
-from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.refusals import RefusalFactory
@@ -122,16 +121,26 @@ def operation_entries(
     handlers = None
     registries = release_registries() if services is None else services.compiler.registries
     codes = {facts.code for facts in compiler_code_facts(registries)}
+    ledger, record, starter = built.run_ledger, built.record, built.starter
     if services is not None:
         handlers = {
             "catalog": CatalogHandlers(
                 items=services.items,
                 search=services.search,
             ),
+            "control": ControlHandlers(
+                commands=built.commands,
+                runs=RunControl(ledger, built.refusals, starter.wake_command),
+                answers=record,
+                reviews=ReviewDesk(
+                    ledger, ledger.resolve_review, record.custody, starter.wake_command
+                ),
+                edits=OutputEdits(record.port, record.custody, starter.wake_command),
+            ),
             "launch": LaunchHandlers(built.launch),
             "run": RunHandlers(
-                reader=RunReader(built.run_ledger, built.record.port, built.refusals),
-                entries=built.record,
+                reader=RunReader(ledger, record.port, built.refusals),
+                entries=record,
                 commands=built.commands,
             ),
             "workflow": WorkflowHandlers(
@@ -141,28 +150,16 @@ def operation_entries(
                 stage_fit=services.stage_fit,
             ),
         }
-    ledger, record, starter = built.run_ledger, built.record, built.starter
     return (
         show_status_entry(make_show_status(built.status)),
         *materialize(DOMAINS, codes, handlers, file_exists=file_exists),
         *secret_operations(built.secrets, built.production),
         *make_launch_operations(built.launch),
-        *command_entries(
-            built.commands.register_file,
-            built.commands.accept,
-            built.commands.configure_policy,
-            built.commands.read_command,
-        ),
         ForkPlans(ledger, record.custody).operation(),
         *group_operations(ledger, record.custody, starter, starter.wake_command),
-        edit_operation(OutputEdits(record.port, record.custody, starter.wake_command).confirm),
-        review_operation(ledger.resolve_review, starter.wake_command),
-        *review_inputs(ledger, record.custody),
         *record_operations(record.port),
         *person_operations(built.people),
         *takeover_entries(built.takeover.inspect, built.takeover.begin, built.takeover.finish),
-        *entry_read_entries(record.apply_request_answer),
-        *make_run_reads(ledger, built.compiler.registries, starter.wake_command),
     )
 
 

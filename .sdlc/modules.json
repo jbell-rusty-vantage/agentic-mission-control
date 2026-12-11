@@ -132,6 +132,15 @@
     "verify": ["./dev check", "./dev accept 04-launch"]
   },
   {
+    "name": "Control",
+    "specification": "05-engine",
+    "layer": "application",
+    "paths": ["src/mission_control/application/control/"],
+    "purpose": "The control domain declares commands, run acts and checkpoint reviews. RunControl and ReviewDesk record decisions and wake the engine.",
+    "tests": ["tests/checks/test_launch_directives.py", "tests/acceptance/test_05_engine.py"],
+    "verify": ["./dev check", "./dev accept 05-engine"]
+  },
+  {
     "name": "Run reads",
     "specification": "05-engine",
     "layer": "application",

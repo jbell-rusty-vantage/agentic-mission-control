@@ -99,6 +99,16 @@ Start the committed run workflow under its derived Temporal identity and search 
 - Tests: `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`
 - Verify: `./dev check`, `./dev accept 04-launch`
 
+## Control
+
+The control domain declares commands, run acts and checkpoint reviews. RunControl and ReviewDesk record decisions and wake the engine.
+
+- Specification: `05-engine`
+- Layer: application
+- Paths: `src/mission_control/application/control/`
+- Tests: `tests/checks/test_launch_directives.py`, `tests/acceptance/test_05_engine.py`
+- Verify: `./dev check`, `./dev accept 05-engine`
+
 ## Run reads
 
 The run domain declares ten reads. RunReader reads run overviews, units, change feeds and review rounds through the run ledger and record store.

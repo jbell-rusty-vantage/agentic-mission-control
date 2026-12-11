@@ -11,7 +11,7 @@ from uuid import UUID
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 
 
 @dataclass(frozen=True)
@@ -262,74 +262,3 @@ class CommandDesk:
                     if isinstance(scope, str):
                         await self.wake(call.application, target.run_id, scope)
         return CommandReply({key: value for key, value in result.items() if key != "scopes"})
-
-
-def command_entries(
-    register_file: Handler, accept: Handler, policy: Handler, receipt: Handler
-) -> tuple[OperationEntry, ...]:
-    configure = OperationEntry(
-        "configure_run_budget_policy",
-        "act",
-        frozenset({"person"}),
-        True,
-        ("mc.run-control",),
-        "Budget and limiter",
-        MoneyPolicy,
-        CommandReply,
-        "Set the signed-in sponsor's USD ceiling and price policy.",
-        None,
-        # On the API too, for the person themself on an installation not marked for production
-        # (FV-D268); the page with a passkey everywhere.
-        frozenset({"api", "page"}),
-        None,
-        policy,
-    )
-    return (
-        configure,
-        OperationEntry(
-            "read_command",
-            "read",
-            frozenset({"person", "agent"}),
-            False,
-            ("mc.run-control",),
-            "Command desk",
-            CommandLookup,
-            CommandReply,
-            "Read the receipt for one addressed command.",
-            "steer",
-            frozenset({"api", "cli", "mcp", "page"}),
-            None,
-            receipt,
-        ),
-        *(
-            OperationEntry(
-                name,
-                "act",
-                frozenset({"agent", "person"}),
-                False,
-                ("mc.run-control",),
-                "Command desk",
-                request,
-                CommandReply,
-                summary,
-                "steer",
-                frozenset({"api", "cli", "mcp", "page"}),
-                None,
-                handler,
-            )
-            for name, request, summary, handler in (
-                (
-                    "register_context_file",
-                    ContextFile,
-                    "Attach immutable file bytes to one addressed generation.",
-                    register_file,
-                ),
-                (
-                    "accept_command",
-                    Command,
-                    "Apply a scoped run control or queue a command for the addressed generation.",
-                    accept,
-                ),
-            )
-        ),
-    )
