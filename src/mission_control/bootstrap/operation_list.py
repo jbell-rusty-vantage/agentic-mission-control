@@ -30,6 +30,7 @@ from mission_control.application.engine.run_reads import make_run_reads
 from mission_control.application.engine.steering import CommandDesk, command_entries
 from mission_control.application.engine.task_rounds import packet_operation, review_operation
 from mission_control.application.launch.launch_gate import LaunchGate
+from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.people.page_acts import person_operations
 from mission_control.application.people.secret_operations import secret_operations
@@ -123,6 +124,7 @@ def operation_entries(
                 items=services.items,
                 search=services.search,
             ),
+            "launch": LaunchHandlers(built.launch),
             "workflow": WorkflowHandlers(
                 compiler=services.compiler,
                 composer=WorkflowComposer(compiler=services.compiler, drafts=services.drafts),

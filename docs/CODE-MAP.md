@@ -81,11 +81,11 @@ Whether Temporal answers, for the processes' start-up and show_status
 
 ## Launch gate
 
-Seal checked inputs and configuration, show the plan, bind a person's decision to its hashes, and start the approved run
+Seal checked inputs and configuration, show the plan, bind a person's decision to its hashes, and start the approved run. Declare the launch domain's operation specs and handlers.
 
 - Specification: `04-launch`
 - Layer: application
-- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`
+- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`, `src/mission_control/application/launch/launch_surface.py`, `src/mission_control/application/launch/launch_handlers.py`
 - Tests: `tests/acceptance/test_04_launch.py`
 - Verify: `./dev accept 04-launch`
 

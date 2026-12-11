@@ -30,7 +30,7 @@ from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.show_status import make_show_status, show_status_entry
-from mission_control.application.launch.launch_operations import make_launch_operations
+from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.application.refusals import RefusalFactory
 from mission_control.application.workflow.draft_compiler import DraftCompiler
@@ -216,6 +216,7 @@ async def walk(connection, objects):
                     "catalog": CatalogHandlers(
                         items=catalog, search=CatalogSearch(port, table, str(table.version))
                     ),
+                    "launch": LaunchHandlers(gate),
                     "workflow": WorkflowHandlers(
                         compiler=compiler,
                         composer=WorkflowComposer(compiler=compiler, drafts=draft),
@@ -231,7 +232,6 @@ async def walk(connection, objects):
                     ),
                 },
             ),
-            *make_launch_operations(gate),
         )
         registry, snapshot = compose_registry(
             (show_status_entry(make_show_status(lambda: None)), *entries), compiler.registries
