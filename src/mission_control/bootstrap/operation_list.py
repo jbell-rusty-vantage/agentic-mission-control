@@ -17,6 +17,7 @@ from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.control.control_handlers import ControlHandlers
+from mission_control.application.control.forks import ForkGroups
 from mission_control.application.control.review_desk import ReviewDesk
 from mission_control.application.control.run_control import RunControl
 from mission_control.application.domains import DOMAINS
@@ -25,7 +26,6 @@ from mission_control.application.edge.show_status import (
     make_show_status,
     show_status_entry,
 )
-from mission_control.application.engine.fork_groups import group_operations
 from mission_control.application.engine.fork_plans import ForkPlans
 from mission_control.application.engine.output_edits import OutputEdits
 from mission_control.application.engine.steering import CommandDesk
@@ -35,7 +35,7 @@ from mission_control.application.launch.launch_operations import make_launch_ope
 from mission_control.application.people.page_acts import person_operations
 from mission_control.application.people.secret_operations import secret_operations
 from mission_control.application.people.secrets_module import SecretsModule
-from mission_control.application.people.takeover import TakeoverDesk, takeover_entries
+from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.refusals import RefusalFactory
@@ -136,6 +136,9 @@ def operation_entries(
                     ledger, ledger.resolve_review, record.custody, starter.wake_command
                 ),
                 edits=OutputEdits(record.port, record.custody, starter.wake_command),
+                plans=ForkPlans(ledger, record.custody),
+                forks=ForkGroups(ledger, record.custody, starter, starter.wake_command),
+                takeover=built.takeover,
             ),
             "launch": LaunchHandlers(built.launch),
             "run": RunHandlers(
@@ -155,11 +158,8 @@ def operation_entries(
         *materialize(DOMAINS, codes, handlers, file_exists=file_exists),
         *secret_operations(built.secrets, built.production),
         *make_launch_operations(built.launch),
-        ForkPlans(ledger, record.custody).operation(),
-        *group_operations(ledger, record.custody, starter, starter.wake_command),
         *record_operations(record.port),
         *person_operations(built.people),
-        *takeover_entries(built.takeover.inspect, built.takeover.begin, built.takeover.finish),
     )
 
 

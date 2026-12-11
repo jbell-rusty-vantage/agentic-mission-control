@@ -352,6 +352,13 @@ async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
     assert entry.surfaces == {"api"}
 
 
+def test_takeover_inspection_is_person_only():
+    """Defect: An agent can read a workspace transfer and capability epoch (SD-52)."""
+    entry = next(entry for entry in operation_entries(None) if entry.name == "inspect_takeover")
+    assert entry.mode == "read"
+    assert entry.person_only and entry.principals == {"person"}
+
+
 def test_tick_and_edit_decision_writes_use_one_database_call_each():
     # The application can read custody or signal the scheduler outside a decision. The two
     # PostgreSQL methods that open these decisions may await only their generated DB wrapper.

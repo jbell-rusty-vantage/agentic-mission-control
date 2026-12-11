@@ -101,7 +101,7 @@ Start the committed run workflow under its derived Temporal identity and search 
 
 ## Control
 
-The control domain declares commands, run acts and checkpoint reviews. RunControl and ReviewDesk record decisions and wake the engine.
+The control domain declares commands, run acts, checkpoint reviews, forks and workspace takeover. RunControl, ReviewDesk and ForkGroups record decisions and wake the engine.
 
 - Specification: `05-engine`
 - Layer: application

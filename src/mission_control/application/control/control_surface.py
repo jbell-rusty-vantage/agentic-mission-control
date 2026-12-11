@@ -1,4 +1,4 @@
-"""Declare control commands, run acts and review operations for the registry.
+"""Declare commands, run acts, reviews, forks and takeover for the registry.
 
 Most operations return a receipt that carries the outcome. Stopping an invisible
 run returns the RUN_NOT_FOUND refusal.
@@ -7,6 +7,8 @@ run returns the RUN_NOT_FOUND refusal.
 from collections.abc import Mapping
 from uuid import UUID
 
+from mission_control.application.engine.fork_groups import CompareLines, ForkStart, LineChoice
+from mission_control.application.engine.fork_plans import ForkReply, ForkRequest
 from mission_control.application.engine.output_edits import EditReply, EditRequest
 from mission_control.application.engine.review_inputs import ControlPreview, EditCandidate
 from mission_control.application.engine.run_reads import (
@@ -23,6 +25,8 @@ from mission_control.application.engine.steering import (
     MoneyPolicy,
 )
 from mission_control.application.engine.task_rounds import ReviewDecision, ReviewReply
+from mission_control.application.people.page_acts import PersonReply
+from mission_control.application.people.takeover import Takeover, TakeoverReturn, Workspace
 from mission_control.application.record.entry_reads import ChoiceReply, ChoiceRequest
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface
@@ -509,6 +513,282 @@ CONTROL_EDIT_OUTPUT = OperationSpec(
     features=REVIEW,
 )
 
+# ---------------------------------------------------------------- forks
+
+CONTROL_FORK_PREPARE = OperationSpec(
+    name="control_fork_prepare",
+    title="Prepare a fork",
+    today="prepare_fork",
+    today_facts=TodayFacts(
+        owner="Fork planner",
+        group="steer",
+        summary="Freeze a continuation plan at an exact visible checkpoint "
+        "and prepare its variants.",
+    ),
+    mode="act",
+    request=ForkRequest,
+    reply=ForkReply,
+    callers=PEOPLE_AND_AGENTS,
+    surfaces=frozenset({"api", "cli", "mcp"}),
+    summary="Freeze a continuation plan at an exact visible checkpoint and prepare its variants.",
+    use_when="To try other instructions from a point of a run without changing the run itself.",
+    field_notes={
+        "source": "The point to fork from: "
+        "`{run_id, address, attempt, generation, entry, position}`.",
+        "variants": "1 to 16 variants, each `{name, allocation: {USD}, instruction?, message?}`.",
+    },
+    effect="writes",
+    render=make_receipt_renderer(
+        "Fork plan", ("a person starts it on the page (control_fork_start)",)
+    ),
+    resource=("run", "source.run_id"),
+    stores=("functions.read_fork_source", "functions.store_fork_preview", "functions.record_blob"),
+    services=("custody",),
+    repeat=Repeat(
+        "content", "The same plan: it is named by the hash of the request.", verified=False
+    ),
+    completion=Completion(
+        "later",
+        ("control_fork_compare",),
+        "Nothing runs yet. A person approves and starts the variants on the page.",
+    ),
+    features=FEATURES,
+    examples=(
+        Example(
+            "Fork one stage with a sharper instruction",
+            {
+                "source": {
+                    "run_id": RUN_ID,
+                    "address": "frame",
+                    "attempt": 1,
+                    "generation": 1,
+                    "entry": "frame/entry:7",
+                    "position": 96,
+                },
+                "variants": [
+                    {
+                        "name": "primary-only",
+                        "allocation": {"USD": "0.50"},
+                        "instruction": "Use primary sources only.",
+                    }
+                ],
+            },
+            after=("launch_start",),
+        ),
+    ),
+)
+
+CONTROL_FORK_COMPARE = OperationSpec(
+    name="control_fork_compare",
+    title="Compare two lines of a fork",
+    today="compare_lines",
+    today_facts=TodayFacts(
+        owner="Fork planner",
+        group="steer",
+        summary="Freeze or reopen two authorized lines at their accounting and output cutoffs.",
+    ),
+    mode="read",
+    request=CompareLines,
+    reply=ForkReply,
+    callers=PEOPLE_AND_AGENTS,
+    surfaces=frozenset({"api", "cli", "mcp"}),
+    summary="Freeze or reopen two authorized lines at their accounting and output cutoffs.",
+    use_when="Two variants of a fork have run and you need their outputs and costs side by side.",
+    field_notes={
+        "left": "One line's run.",
+        "right": "The other line's run.",
+        "snapshot_ref": "A comparison frozen earlier, to reopen it.",
+        "judge_run": "A run that judged the two, if one did.",
+        "left_revision": "The left line's output revision to compare.",
+        "right_revision": "The right line's output revision to compare.",
+    },
+    effect="reads",
+    render=make_receipt_renderer("Comparison"),
+    resource=("run", "left"),
+    stores=("functions.compare_fork_judge",),
+    features=FEATURES,
+    examples=(
+        Example(
+            "Compare two variants",
+            {"left": RUN_ID, "right": "1c7f3d2e-69b5-4a3c-8e64-1a7a4d2a8b21"},
+            after=("control_fork_prepare",),
+        ),
+    ),
+)
+
+CONTROL_FORK_CHOOSE = OperationSpec(
+    name="control_fork_choose",
+    title="Choose a line of a fork",
+    today="choose_line",
+    today_facts=TodayFacts(
+        owner="Fork planner",
+        group=None,
+        summary="Choose a destination at the displayed generation and wake its waiting work.",
+    ),
+    mode="act",
+    request=LineChoice,
+    reply=ForkReply,
+    callers=PERSON,
+    person_only=True,
+    signed_on_page=True,
+    surfaces=PAGE,
+    summary="Choose a destination at the displayed generation and wake its waiting work.",
+    field_notes={
+        "group": "The fork group.",
+        "destination": "The line (a run) to continue with.",
+        "expected_generation": "The group's generation you were shown.",
+    },
+    effect="starts_work",
+    render=make_receipt_renderer("Line choice"),
+    resource=("fork_group", "group"),
+    stores=("functions.choose_fork_line",),
+    services=("temporal",),
+    repeat=Repeat(
+        "state",
+        "The group has moved to the next generation; the old one no longer matches.",
+        verified=False,
+    ),
+    completion=LATER,
+    features=FEATURES,
+)
+
+CONTROL_FORK_START = OperationSpec(
+    name="control_fork_start",
+    title="Start a prepared fork",
+    today="fork_at_point",
+    today_facts=TodayFacts(
+        owner="Fork planner",
+        group=None,
+        summary="Start the approved destinations of the displayed fork as one reserved group.",
+    ),
+    mode="act",
+    request=ForkStart,
+    reply=ForkReply,
+    callers=PERSON,
+    person_only=True,
+    signed_on_page=True,
+    surfaces=PAGE,
+    summary="Start the approved destinations of the displayed fork as one reserved group.",
+    field_notes={
+        "plan_ref": "The plan control_fork_prepare stored.",
+        "plan_hash": "That plan's hash, as you were shown it.",
+        "destinations": "1 to 16 lines to start, each "
+        "`{name, run_id, configuration_hash, diff_hash}`.",
+    },
+    effect="starts_work",
+    render=make_receipt_renderer("Fork", ("control_fork_compare left=<run> right=<run>",)),
+    resource=("fork_plan", "plan_ref"),
+    stores=("functions.fork_group_start",),
+    services=("custody", "temporal"),
+    repeat=Repeat(
+        "state", "The contract function reserves a group once for a plan.", verified=False
+    ),
+    completion=LATER,
+    features=FEATURES,
+)
+
+# ---------------------------------------------------------------- takeover
+
+_WORKSPACE_NOTES = {"target": TARGET_NOTE, "sandbox": "The paused unit's sandbox."}
+
+CONTROL_TAKEOVER_BEGIN = OperationSpec(
+    name="control_takeover_begin",
+    title="Take over a paused workspace",
+    today="begin_takeover",
+    today_facts=TodayFacts(
+        owner="Sandbox takeover",
+        group=None,
+        summary="Acquire the paused workspace and fence its previous capability.",
+    ),
+    mode="act",
+    request=Takeover,
+    reply=PersonReply,
+    callers=PERSON,
+    person_only=True,
+    signed_on_page=True,
+    surfaces=PAGE,
+    summary="Acquire the paused workspace and fence its previous capability.",
+    field_notes={
+        **_WORKSPACE_NOTES,
+        "expected_epoch": "The workspace's capability epoch you were shown.",
+        "pause_ref": "The pause that holds the unit.",
+    },
+    effect="destructive",
+    render=make_receipt_renderer("Takeover"),
+    resource=("sandbox", "sandbox"),
+    stores=("functions.sandbox_transfer",),
+    services=("notebook",),
+    repeat=Repeat(
+        "state",
+        "The transfer is a recorded state machine; a repeat reads where it is.",
+        verified=False,
+    ),
+    features=FEATURES,
+)
+
+CONTROL_TAKEOVER_SHOW = OperationSpec(
+    name="control_takeover_show",
+    title="Inspect a workspace takeover",
+    today="inspect_takeover",
+    today_facts=TodayFacts(
+        owner="Sandbox takeover",
+        group=None,
+        summary="Read the capability epoch and transfer receipt of one authorized workspace.",
+    ),
+    mode="read",
+    request=Workspace,
+    reply=PersonReply,
+    callers=PERSON,
+    person_only=True,
+    surfaces=frozenset({"api", "page"}),
+    summary="Read the capability epoch and transfer receipt of one authorized workspace.",
+    field_notes=_WORKSPACE_NOTES,
+    effect="reads",
+    render=make_receipt_renderer("Workspace"),
+    resource=("sandbox", "sandbox"),
+    stores=("functions.sandbox_transfer",),
+    services=("notebook",),
+    features=FEATURES,
+)
+
+CONTROL_TAKEOVER_RETURN = OperationSpec(
+    name="control_takeover_return",
+    title="Return a workspace to its agent",
+    today="return_takeover",
+    today_facts=TodayFacts(
+        owner="Sandbox takeover",
+        group=None,
+        summary="Return the selected file and resume its matching workspace pause.",
+    ),
+    mode="act",
+    request=TakeoverReturn,
+    reply=PersonReply,
+    callers=PERSON,
+    person_only=True,
+    signed_on_page=True,
+    surfaces=PAGE,
+    summary="Return the selected file and resume its matching workspace pause.",
+    field_notes={
+        **_WORKSPACE_NOTES,
+        "expected_epoch": "The workspace's capability epoch you were shown.",
+        "handoff": "The takeover you are ending.",
+        "filename": "The file you are handing back.",
+        "digest": "That file's sha256 hash.",
+    },
+    effect="starts_work",
+    render=make_receipt_renderer("Takeover return"),
+    resource=("sandbox", "sandbox"),
+    stores=("functions.sandbox_transfer", "functions.record_blob"),
+    services=("notebook", "custody", "temporal"),
+    repeat=Repeat(
+        "state",
+        "The transfer is a recorded state machine; a repeat reads where it is.",
+        verified=False,
+    ),
+    completion=LATER,
+    features=FEATURES,
+)
+
 SPECS = (
     CONTROL_COMMAND,
     CONTROL_COMMAND_SHOW,
@@ -521,4 +801,11 @@ SPECS = (
     CONTROL_REVIEW_EDIT,
     CONTROL_REVIEW_PREVIEW,
     CONTROL_EDIT_OUTPUT,
+    CONTROL_FORK_PREPARE,
+    CONTROL_FORK_COMPARE,
+    CONTROL_FORK_CHOOSE,
+    CONTROL_FORK_START,
+    CONTROL_TAKEOVER_BEGIN,
+    CONTROL_TAKEOVER_SHOW,
+    CONTROL_TAKEOVER_RETURN,
 )

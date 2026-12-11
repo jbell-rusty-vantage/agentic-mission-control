@@ -1,8 +1,15 @@
-"""Bind control specs to the API's command, run and review services."""
+"""Bind control specs for the API and registry publisher.
+
+ControlHandlers forwards verified calls to the command, run, review, fork and
+workspace services that carry out each operation.
+"""
 
 from mission_control.application.control.control_surface import SPECS
+from mission_control.application.control.forks import ForkGroups
 from mission_control.application.control.review_desk import ReviewDesk
 from mission_control.application.control.run_control import RunControl
+from mission_control.application.engine.fork_groups import CompareLines, ForkStart, LineChoice
+from mission_control.application.engine.fork_plans import ForkPlans, ForkReply, ForkRequest
 from mission_control.application.engine.output_edits import EditReply, EditRequest, OutputEdits
 from mission_control.application.engine.review_inputs import ControlPreview, EditCandidate
 from mission_control.application.engine.run_reads import (
@@ -20,6 +27,13 @@ from mission_control.application.engine.steering import (
     MoneyPolicy,
 )
 from mission_control.application.engine.task_rounds import ReviewDecision, ReviewReply
+from mission_control.application.people.page_acts import PersonReply
+from mission_control.application.people.takeover import (
+    Takeover,
+    TakeoverDesk,
+    TakeoverReturn,
+    Workspace,
+)
 from mission_control.application.record.entry_reads import ChoiceReply, ChoiceRequest, EntryReads
 from mission_control.domain.surface.edge_types import CallContext, Refusal
 from mission_control.domain.surface.operation_spec import Domain
@@ -35,12 +49,30 @@ class ControlHandlers:
         answers: EntryReads,
         reviews: ReviewDesk,
         edits: OutputEdits,
+        plans: ForkPlans,
+        forks: ForkGroups,
+        takeover: TakeoverDesk,
     ) -> None:
+        """Bind the services provided by the API process.
+
+        Args:
+            commands: Accept commands and read their receipts.
+            runs: Stop runs and extend held limits.
+            answers: Apply answers to stage decisions.
+            reviews: Resolve checkpoint reviews and prepare review inputs.
+            edits: Confirm replacements for reviewed outputs.
+            plans: Preview continuations from a visible checkpoint.
+            forks: Start, choose and compare fork lines.
+            takeover: Manage transfers of paused workspaces.
+        """
         self.commands = commands
         self.runs = runs
         self.answers = answers
         self.reviews = reviews
         self.edits = edits
+        self.plans = plans
+        self.forks = forks
+        self.takeover = takeover
 
     async def control_command(self, call: CallContext, request: Command) -> CommandReply:
         """Submit a command to a run or unit.
@@ -147,6 +179,71 @@ class ControlHandlers:
         """
         return await self.edits.confirm(call, request)
 
+    async def control_fork_prepare(self, call: CallContext, request: ForkRequest) -> ForkReply:
+        """Prepare continuations from a visible checkpoint.
+
+        Args:
+            call: Verified caller and scope.
+            request: Source point and proposed variants.
+        """
+        return await self.plans.preview(call, request)
+
+    async def control_fork_compare(self, call: CallContext, request: CompareLines) -> ForkReply:
+        """Freeze or reopen a comparison of two fork lines.
+
+        Args:
+            call: Verified caller and scope.
+            request: Runs and any comparison or output revisions.
+        """
+        return await self.forks.compare(call, request)
+
+    async def control_fork_choose(self, call: CallContext, request: LineChoice) -> ForkReply:
+        """Select a fork line and wake its waiting work.
+
+        Args:
+            call: Verified caller and scope.
+            request: Fork group, destination and displayed generation.
+        """
+        return await self.forks.choose(call, request)
+
+    async def control_fork_start(self, call: CallContext, request: ForkStart) -> ForkReply:
+        """Start the approved destinations of a prepared fork.
+
+        Args:
+            call: Verified caller and scope.
+            request: Stored plan reference, hash and approved destinations.
+        """
+        return await self.forks.start(call, request)
+
+    async def control_takeover_begin(self, call: CallContext, request: Takeover) -> PersonReply:
+        """Acquire the paused workspace and fence its previous capability.
+
+        Args:
+            call: Verified caller and scope.
+            request: Workspace, expected epoch and matching pause.
+        """
+        return await self.takeover.begin(call, request)
+
+    async def control_takeover_show(self, call: CallContext, request: Workspace) -> PersonReply:
+        """Read the workspace capability epoch and transfer receipt.
+
+        Args:
+            call: Verified caller and scope.
+            request: Unit target and workspace sandbox.
+        """
+        return await self.takeover.inspect(call, request)
+
+    async def control_takeover_return(
+        self, call: CallContext, request: TakeoverReturn
+    ) -> PersonReply:
+        """Return the selected file and resume the workspace.
+
+        Args:
+            call: Verified caller and scope.
+            request: Workspace, handoff, expected epoch and selected file.
+        """
+        return await self.takeover.finish(call, request)
+
 
 COMMANDS = "mission_control.application.engine.steering:CommandDesk."
 RUNS = "mission_control.application.control.run_control:RunControl."
@@ -154,10 +251,14 @@ ANSWERS = "mission_control.application.record.entry_reads:EntryReads."
 REVIEWS = "mission_control.application.control.review_desk:ReviewDesk."
 EDITS = "mission_control.application.engine.output_edits:OutputEdits."
 
+PLANS = "mission_control.application.engine.fork_plans:ForkPlans."
+FORKS = "mission_control.application.control.forks:ForkGroups."
+TAKEOVER = "mission_control.application.people.takeover:TakeoverDesk."
+
 DOMAIN = Domain(
     name="control",
     title="Control: steer a running run",
-    question="How do I steer, stop or review a running run?",
+    question="How do I steer, stop, fork or review a run, or take over a paused workspace?",
     specs=SPECS,
     handlers=ControlHandlers,
     services={
@@ -172,5 +273,12 @@ DOMAIN = Domain(
         "control_review_edit": REVIEWS + "prepare_edit",
         "control_review_preview": REVIEWS + "preview",
         "control_edit_output": EDITS + "confirm",
+        "control_fork_prepare": PLANS + "preview",
+        "control_fork_compare": FORKS + "compare",
+        "control_fork_choose": FORKS + "choose",
+        "control_fork_start": FORKS + "start",
+        "control_takeover_begin": TAKEOVER + "begin",
+        "control_takeover_show": TAKEOVER + "inspect",
+        "control_takeover_return": TAKEOVER + "finish",
     },
 )

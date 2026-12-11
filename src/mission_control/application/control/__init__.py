@@ -1,6 +1,6 @@
-"""Steer and stop runs, answer stage decisions and handle checkpoint reviews.
+"""Steer, stop and fork runs, resolve reviews, and take over paused workspaces.
 
-The control specs bind these operations to existing engine and record services,
-RunControl and ReviewDesk. Most expected failures are receipt states. A stop
-request for an invisible run returns a refusal.
+The control specs bind these operations to RunControl, ReviewDesk, ForkGroups
+and existing engine, record and people services. Most expected failures are
+receipt states. A stop request for an invisible run returns a refusal.
 """

@@ -12,7 +12,7 @@ from mission_control.application.people.page_acts import PersonReply
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.domain.engine.canonical_json import hash_canonical
-from mission_control.domain.surface.edge_types import CallContext, Handler, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 
 
 @dataclass(frozen=True)
@@ -192,46 +192,3 @@ class TakeoverDesk:
 
     async def finish(self, call: CallContext, data: TakeoverReturn) -> PersonReply:
         return await self.operate(call, data, "return")
-
-
-def takeover_entries(
-    inspect: Handler, begin: Handler, finish: Handler
-) -> tuple[OperationEntry, ...]:
-    common: dict[str, Any] = {
-        "principals": frozenset({"person"}),
-        "person_only": True,
-        "features": ("mc.run-control",),
-        "owner": "Sandbox takeover",
-        "reply": PersonReply,
-        "group": None,
-        "document_field": None,
-    }
-    return (
-        OperationEntry(
-            name="inspect_takeover",
-            mode="read",
-            request=Workspace,
-            handler=inspect,
-            summary="Read the capability epoch and transfer receipt of one authorized workspace.",
-            surfaces=frozenset({"page", "api"}),
-            **common,
-        ),
-        OperationEntry(
-            name="begin_takeover",
-            mode="act",
-            request=Takeover,
-            handler=begin,
-            summary="Acquire the paused workspace and fence its previous capability.",
-            surfaces=frozenset({"page"}),
-            **common,
-        ),
-        OperationEntry(
-            name="return_takeover",
-            mode="act",
-            request=TakeoverReturn,
-            handler=finish,
-            summary="Return the selected file and resume its matching workspace pause.",
-            surfaces=frozenset({"page"}),
-            **common,
-        ),
-    )

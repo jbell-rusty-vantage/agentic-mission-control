@@ -17,7 +17,7 @@ from uuid import UUID
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.domain.engine.canonical_json import hash_canonical, write_canonical
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 
 REVIEWED_SNAPSHOT = "reviewed snapshot"
 
@@ -191,20 +191,3 @@ class ForkPlans:
         if receipt and receipt["state"] == "prepared":
             return ForkReply({**receipt, "plan": plan})
         return ForkReply(receipt or {"state": "point_unavailable", "code": "MCF04"})
-
-    def operation(self) -> OperationEntry:
-        return OperationEntry(
-            "prepare_fork",
-            "act",
-            frozenset({"agent", "person"}),
-            False,
-            ("mc.run-control",),
-            "Fork planner",
-            ForkRequest,
-            ForkReply,
-            "Freeze a continuation plan at an exact visible checkpoint and prepare its variants.",
-            "steer",
-            frozenset({"api", "cli", "mcp"}),
-            None,
-            self.preview,
-        )
