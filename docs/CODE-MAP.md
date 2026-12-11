@@ -89,6 +89,16 @@ Seal checked inputs and configuration, show the plan, bind a person's decision t
 - Tests: `tests/acceptance/test_04_launch.py`
 - Verify: `./dev accept 04-launch`
 
+## Access
+
+Tenant secrets and host ceilings, staged person acts, record grants, and principal revocation.
+
+- Specification: `22-people-and-grants`
+- Layer: application
+- Paths: `src/mission_control/application/access/`
+- Tests: `tests/acceptance/test_22_people_and_grants.py`, `tests/acceptance/test_10_sandbox_and_environment.py`, `tests/acceptance/test_04_launch.py`
+- Verify: `./dev accept 22-people-and-grants`, `./dev accept 10-sandbox-and-environment`
+
 ## Run starter
 
 Start the committed run workflow under its derived Temporal identity and search attributes, outside runtime/ so that the API process may import it

@@ -13,6 +13,7 @@ from typing import NoReturn, cast
 from mission_control.adapters.postgres.postgres_people import PostgresPeople
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
+from mission_control.application.access.secrets import secret_operations
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
@@ -33,7 +34,6 @@ from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.launch.launch_operations import make_launch_operations
 from mission_control.application.people.page_acts import person_operations
-from mission_control.application.people.secret_operations import secret_operations
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk
 from mission_control.application.record.record_stream import record_operations

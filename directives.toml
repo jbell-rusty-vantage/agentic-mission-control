@@ -249,7 +249,7 @@ paths = [
     "src/mission_control/application/ports/sandbox_provisioner_port.py",
     "src/mission_control/application/ports/secret_store_port.py",
     "src/mission_control/application/people/secrets_module.py",
-    "src/mission_control/application/people/secret_operations.py",
+    "src/mission_control/application/access/**",
     "src/mission_control/application/people/sandbox_world.py",
     "src/mission_control/application/people/takeover.py",
     "src/mission_control/application/workflow/hook_routes.py",
