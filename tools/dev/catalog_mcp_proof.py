@@ -17,6 +17,7 @@ import uvicorn
 from mcp.server.mcpserver import MCPServer
 from starlette.applications import Starlette
 
+from mission_control.adapters.local.clock import SystemClock
 from mission_control.adapters.local.local_issuer_keys import (
     LocalIssuerKeys,
     generate_issuer_key,
@@ -213,7 +214,7 @@ async def walk(connection, objects):
             blobs,
             launch_rows,
             None,
-            api.SystemClock(),
+            SystemClock(),
             api.LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", api.CURRENT_SCHEDULER),
         )
 
@@ -277,7 +278,7 @@ async def walk(connection, objects):
             LocalIssuerKeys(public_key_set(key), issuer),
             api.PostgresPrincipalReads(pool),
             grants,
-            api.SystemClock(),
+            SystemClock(),
         )
         dispatcher = api.OperationDispatcher(bound_operations, verifier, {}, (grants,))
         server = Starlette(

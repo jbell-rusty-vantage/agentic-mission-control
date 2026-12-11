@@ -13,12 +13,14 @@ import json
 import logging
 import sys
 from dataclasses import replace
-from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
 from mission_control.adapters.local.ceremony_signer import CeremonySigner, PageCredentialKeys
+from mission_control.adapters.local.clock import SystemClock
+from mission_control.adapters.local.export_routes import ExportRoutes
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys, read_issuer_key
+from mission_control.adapters.local.publication_lookup import PublicationLookup
 from mission_control.adapters.local.workspace_notebook import configured as configured_notebook
 from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.passkeys.passkey_verifier import PasskeyVerifier
@@ -105,17 +107,15 @@ from mission_control.release import RELEASE
 PROCESS: ProcessName = "api"
 
 
-class SystemClock:
-    def now(self) -> datetime:
-        return datetime.now(UTC)
+def read_shipped_snapshot() -> RegistrySnapshot | None:
+    """Read the registry snapshot packaged with a cut release.
 
+    Returns:
+        The verified snapshot, or None for a development checkout.
 
-def load_shipped() -> RegistrySnapshot | None:
-    """The snapshot a cut release ships, `mission_control/shipped/registry.json`, its hash
-    computed again by `snapshot_from_json`; None at the release `dev`, where nothing is shipped
-    (A2). A file whose hash is not its own (12.4, 9.5 step 2), or one that is missing or does not
-    parse, refuses the start `INTERNAL_ERROR`: the cause in the log under the request id the
-    refusal is printed with, none of it in the refusal."""
+    Raises:
+        RefusedToStart: The file is missing, malformed or has the wrong hash.
+    """
     if RELEASE == "dev":
         return None
     shipped = resources.files("mission_control") / "shipped" / "registry.json"
@@ -232,8 +232,6 @@ class ApiProcess:
             NamedCheck("provider_runnable", provider_runnable, requires_prior_success=True),
         )
         world = WorldReader(compiler, items, ProviderTableReader(table))
-        from mission_control.adapters.local.export_routes import ExportRoutes
-        from mission_control.adapters.local.publication_lookup import PublicationLookup
 
         world.register_lookup(
             "transfer_contracts",
@@ -333,7 +331,7 @@ class ApiProcess:
                 cause=error.reason,
             )
             raise RefusedToStart(refusal) from None
-        refused = snapshot_refusal(self.operations.snapshot, load_shipped())
+        refused = snapshot_refusal(self.operations.snapshot, read_shipped_snapshot())
         if refused is not None:
             raise RefusedToStart(refused)
         self.sources = StatusSources(
