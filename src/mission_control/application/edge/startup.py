@@ -1,20 +1,13 @@
-"""The start-up checks of the four processes, and the settings each reads (01, 7.8 and A8).
+"""Validate settings and check the dependencies a process needs before it can serve.
 
-A process runs its start-up checks before it serves and refuses to start when one fails (R-01-11):
+The settings table in settings_schema gives each reader its required values and forms.
+Startup checks the database logins in order, verifies the supported contract version,
+then runs the process-specific steps. The API also compares its published snapshot
+with the one in a cut release before listening.
 
-0. every setting it reads is set and well formed (`settings_refusals`, pure);
-1. the database answers `contract_version()` for each of its logins, in the order of
-   `PROCESS_LOGINS`, stopping at the first that fails;
-2. the version is inside the range this release serves (`contract_range_refusal`, pure), skipped
-   when step 1 gave none;
-3. each check its entry point writes, in order.
+The process entry points and installer use these checks and their refusal envelopes.
 
-A start-up check is a line of an entry point; nothing registers one at run time. `snapshot_refusal`
-compares, in a cut release, the snapshot the API made with the one it shipped (A2). Temporal is not
-checked: the API serves without it, and a worker process waits for it.
-
-Each refusal here is one of the edge's, whose `what` begins with the process's name (or `install`
-for the installer, which reads its settings through the same table).
+Spec: 01 §7.8, §9.5, A8.
 """
 
 from __future__ import annotations
@@ -47,6 +40,8 @@ StartupCheck = Callable[[], Awaitable[Refusal | None]]
 
 @dataclass(frozen=True)
 class NamedCheck:
+    """One startup step and whether an earlier refusal prevents it from running."""
+
     name: str
     check: StartupCheck
     requires_prior_success: bool = False
@@ -200,6 +195,7 @@ def object_storage_check(
     step 2. A bucket that does not answer is `STORE_UNAVAILABLE`, reason `object_storage`."""
 
     async def check() -> Refusal | None:
+        """Return a refusal when the object store cannot answer its probe."""
         if await reachable():
             return None
         return edge_refusal(

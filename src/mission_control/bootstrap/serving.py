@@ -1,20 +1,15 @@
-"""How each of the four processes starts and serves (01, 7.8 and 9.5): their one lifecycle.
+"""Start each process and serve requests after its startup checks pass.
 
-`run_entry_point` is 9.5 for every entry point: the process's log; step 0 of the start-up checks,
-the
-settings, before anything is built from them; the entry point's modules; then `run_process`, which
-listens with the health check at 503, runs the start-up checks, and on any refusal prints their
-envelope as one line of JSON on standard error and exits 1, its health check never having answered
-200 (R-01-11); otherwise the health check answers 200 and the process serves. A refusal before the
-process serves is `RefusedToStart`, wherever it is found; any other fault before it serves is a
-defect, written to the log and printed as `INTERNAL_ERROR` (R-01-62).
+1. Check the settings the process reads.
+2. Build the process's services using those settings.
+3. Listen with health at 503 while checking the database and process dependencies.
+4. Set health to 200 and serve requests once the checks pass.
+5. On a startup refusal, write one JSON envelope to stderr and exit with status 1.
 
-What the four entry points share is here once: their start-up checks (`make_startup_checks`), a
-file they
-need and cannot read (`RefusedToStart.unreadable_file`), and the object storage probe and check of
-the API and the work
-process (`build_object_storage`), which imports `adapters/storage/` only when called, so that the
-scheduler process loads nothing of it (R-01-18; SD-103).
+The five process entry points use this lifecycle. The installer shares its refusal
+reporting. The server uses uvicorn and the checks in application.edge.startup.
+
+Spec: 01 §7.8, §9.5.
 """
 
 from __future__ import annotations
@@ -71,10 +66,16 @@ class RefusedToStart(Exception):
     def unreadable_file(
         cls, process: str, path: str | Path, error: BaseException
     ) -> RefusedToStart:
-        """A file the process needs and cannot read: the cause written to the log under a request
-        id,
-        and the refusal `REQUEST_INVALID`, `document_unreadable`, naming the file and nothing of the
-        cause, printed under the same id."""
+        """Report a required file that could not be read.
+
+        Args:
+            process: Name reported in the refusal.
+            path: File that the process needs.
+            error: Cause recorded under the refusal's request ID.
+
+        Returns:
+            A document_unreadable refusal that identifies the file.
+        """
         request_id = mint_request_id()
         log_event(
             "start_refused",
@@ -91,8 +92,12 @@ class RefusedToStart(Exception):
 
     @classmethod
     def from_defect(cls, process: str, error: Exception) -> RefusedToStart:
-        """Any other fault before a process serves, or in the installer: logged with a request id by
-        the dispatcher's one mapping of faults, and `INTERNAL_ERROR` printed under the same id."""
+        """Log an unexpected startup error and return its INTERNAL_ERROR refusal.
+
+        Args:
+            process: Name reported in the refusal.
+            error: Fault to log under the refusal's request ID.
+        """
         request_id = mint_request_id()
         return cls(fault_refusal(request_id, process, error), request_id=request_id)
 
@@ -104,9 +109,20 @@ def make_startup_checks(
     *,
     read_version: Callable[[AsyncpgLoginPool], Awaitable[Any]] = functions.contract_version,
 ) -> Startup:
-    """A8's steps 1 to 3 for an entry point: its pools, then its checks."""
+    """Build the callable that checks database contracts and process dependencies in order.
+
+    Args:
+        process: Name used in refusals.
+        pools: Database logins in startup order.
+        checks: Steps to run after checking the contract range.
+        read_version: Read the contract version for one pool.
+
+    Returns:
+        An asynchronous check accepting the request ID for this startup.
+    """
 
     async def startup(request_id: str) -> tuple[Refusal, ...]:
+        """Check every dependency for this startup request."""
         return await startup_checks(
             process,
             pools,
@@ -168,6 +184,7 @@ def build_object_storage(
 
 
 def write_refusals(refusals: tuple[Refusal, ...], request_id: str | None = None) -> None:
+    """Write one refusal envelope and flush it before the process exits."""
     sys.stderr.write(refusal_line(refusals, request_id) + "\n")
     sys.stderr.flush()
 
@@ -207,6 +224,7 @@ class UvicornServer:
         return task
 
     async def stop(self) -> None:
+        """Request shutdown and wait for the serving task to finish."""
         self.server.should_exit = True
         if self.task is not None:
             with contextlib.suppress(Exception):
@@ -255,7 +273,15 @@ async def run_process(
 def run_entry_point(
     process: ProcessName, serve: Callable[[ProcessSettings], Coroutine[Any, Any, int]]
 ) -> int:
-    """An entry point's `main`: the log, step 0, then `serve` with the settings step 0 passed."""
+    """Validate settings, serve the process and report its exit status.
+
+    Args:
+        process: The settings reader and process name.
+        serve: Build and run this process with its validated settings.
+
+    Returns:
+        The serving exit status, or 1 after writing a refusal to stderr.
+    """
     configure_log()
     environment = dict(os.environ)
     refused = settings_refusals(process, environment)

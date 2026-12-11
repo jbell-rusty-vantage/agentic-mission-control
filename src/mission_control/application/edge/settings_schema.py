@@ -1,4 +1,9 @@
-"""The process settings table and the readers of installation defaults."""
+"""Define every setting the five processes and the installer read.
+
+Each setting has a form, a set of readers and a rule for whether it may be absent.
+Startup uses this table to validate the environment. ProcessSettings uses it to read
+the validated values and their installation defaults.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +15,7 @@ from urllib.parse import urlsplit
 
 from mission_control.domain.surface.edge_types import ProcessName
 
-# Who reads a table of settings: one of the four processes, or the installer.
+# Settings are validated for each process and for the installer separately.
 Reader = ProcessName | Literal["install"]
 
 
@@ -27,7 +32,7 @@ LOGINS: tuple[str, ...] = tuple(login for logins in PROCESS_LOGINS.values() for 
 
 
 def login_setting(login: str) -> str:
-    """`MC_DATABASE_URL_<LOGIN>`: the login's name in upper case without `mc_` (01, 7.8)."""
+    """Return the database URL setting for the named login."""
     return f"MC_DATABASE_URL_{login.removeprefix('mc_').upper()}"
 
 
@@ -55,21 +60,21 @@ def _is_http_url(value: str) -> bool:
 
 @dataclass(frozen=True)
 class SettingForm:
-    """What a setting must be, and the words that say it in a refusal's `why`."""
+    """A setting predicate and its description in a validation refusal."""
 
     holds: Callable[[str], bool]
     words: str
 
 
 INSTALLATION_FORM = SettingForm(
-    lambda v: bool(INSTALLATION.match(v)),
+    lambda value: bool(INSTALLATION.match(value)),
     "1 to 32 lower-case letters, digits and `-`, a letter first",
 )
 URL_FORM = SettingForm(_is_database_url, "a `postgresql://` address with a login")
 BIND_FORM = SettingForm(_is_host_and_port, "a host and a port, `<host>:<port>`")
 HTTP_FORM = SettingForm(_is_http_url, "an `http://` or `https://` address")
-PATH_FORM = SettingForm(lambda v: bool(v.strip()), "a path")
-TEXT_FORM = SettingForm(lambda v: bool(v.strip()), "a name")
+PATH_FORM = SettingForm(lambda value: bool(value.strip()), "a path")
+TEXT_FORM = SettingForm(lambda value: bool(value.strip()), "a name")
 
 # Every setting of 01's 7.8 that build step 1 reads, with the object storage settings of 07 that
 # the object storage check reads, and its form.
@@ -79,14 +84,15 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_DATABASE_URL_ADMIN": URL_FORM,
     "MC_TEMPORAL_ADDRESS": BIND_FORM,
     "MC_TEMPORAL_NAMESPACE": SettingForm(
-        lambda v: bool(NAMESPACE.match(v)), "a Temporal namespace's name"
+        lambda value: bool(NAMESPACE.match(value)), "a Temporal namespace's name"
     ),
     "MC_API_BIND": BIND_FORM,
     "MC_INGRESS_BIND": BIND_FORM,
     "MC_SCHEDULER_HEALTH_BIND": BIND_FORM,
     "MC_WORK_HEALTH_BIND": BIND_FORM,
     "MC_AGENT_SLOTS": SettingForm(
-        lambda v: v.isascii() and v.isdigit() and bool(v.strip("0")), "a positive integer"
+        lambda value: value.isascii() and value.isdigit() and bool(value.strip("0")),
+        "a positive integer",
     ),
     "MC_HOLD_DIR": PATH_FORM,
     "MC_API_URL": HTTP_FORM,
@@ -96,7 +102,7 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_ISSUER_JWKS": PATH_FORM,
     "MC_ISSUER_KEY_FILE": PATH_FORM,
     "MC_INSTALLATION_FILE": PATH_FORM,
-    "MC_PRODUCTION": SettingForm(lambda v: v in ("true", "false"), "`true` or `false`"),
+    "MC_PRODUCTION": SettingForm(lambda value: value in ("true", "false"), "`true` or `false`"),
     "MC_OBJECT_STORAGE_URL": HTTP_FORM,
     "MC_SEED_DIR": PATH_FORM,
     "MC_KNOWLEDGE_BINDING_FILE": PATH_FORM,
@@ -104,10 +110,12 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_NOTEBOOK_BINDING_FILE": PATH_FORM,
     "MC_PROVIDER_TABLE_DIR": PATH_FORM,
     "MC_OBJECT_STORAGE_REGION": TEXT_FORM,
-    "MC_OBJECT_STORAGE_BUCKET": SettingForm(lambda v: bool(BUCKET.match(v)), "a bucket's name"),
+    "MC_OBJECT_STORAGE_BUCKET": SettingForm(
+        lambda value: bool(BUCKET.match(value)), "a bucket's name"
+    ),
     "MC_OBJECT_STORAGE_ACCESS_KEY_FILE": PATH_FORM,
     "MC_SANDBOX_PROVIDER": SettingForm(
-        lambda v: bool(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", v)), "a sandbox provider's key"
+        lambda value: bool(re.fullmatch(r"[a-z][a-z0-9_]{0,31}", value)), "a sandbox provider's key"
     ),
     "MC_SANDBOX_DOCKER_HOST": TEXT_FORM,
     # The exit's (10, 7.8).
@@ -116,13 +124,15 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_EXIT_AUTHORITY_FILE": PATH_FORM,
     "MC_SECRETS_KEY_FILE": PATH_FORM,
     "MC_OWN_HOSTS": SettingForm(
-        lambda v: all(bool(p.strip()) for p in v.split(",")), "host patterns joined by `,`"
+        lambda value: all(bool(part.strip()) for part in value.split(",")),
+        "host patterns joined by `,`",
     ),
     "MC_EXIT_CACHE_SECONDS": SettingForm(
-        lambda v: v.isascii() and v.isdigit() and 0 <= int(v) <= 60, "an integer from 0 to 60"
+        lambda value: value.isascii() and value.isdigit() and 0 <= int(value) <= 60,
+        "an integer from 0 to 60",
     ),
     "MC_EXIT_FIXTURE_HOSTS": SettingForm(
-        lambda v: all("=" in p for p in v.split(",") if p.strip()),
+        lambda value: all("=" in part for part in value.split(",") if part.strip()),
         "`<host>=<address>` pairs joined by `,`",
     ),
     "MC_EXIT_FIXTURE_AUTHORITY_FILE": PATH_FORM,
@@ -132,8 +142,7 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_EXIT_AUTHORITY_CERT_FILE": PATH_FORM,
     "MC_LANGSMITH_ENDPOINT": HTTP_FORM,
 }
-# The two settings that may be absent (A8, step 0): `MC_ISSUER` is then `mc:<installation>`, and
-# `MC_PRODUCTION` false.
+# Optional settings use a default or enable a feature only when configured.
 MAY_BE_ABSENT = frozenset(
     {
         "MC_ISSUER",
@@ -261,10 +270,10 @@ READS: Mapping[Reader, tuple[str, ...]] = {
 
 
 def issuer_of(environment: Mapping[str, str]) -> str:
-    """`MC_ISSUER`, or `mc:<installation>` when it is absent (01, 7.8)."""
+    """Read the configured issuer, defaulting to the installation identity."""
     return environment.get("MC_ISSUER") or f"mc:{environment['MC_INSTALLATION']}"
 
 
 def is_production(environment: Mapping[str, str]) -> bool:
-    """`MC_PRODUCTION`: `true` marks the installation for production; absent is false (SD-164)."""
+    """Return whether the environment marks this installation for production."""
     return environment.get("MC_PRODUCTION") == "true"
