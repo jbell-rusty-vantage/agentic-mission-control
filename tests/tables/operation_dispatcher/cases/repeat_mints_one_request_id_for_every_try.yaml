@@ -1,4 +1,4 @@
-# A6 step 1: with no request id stated, dispatch_for_agent mints one before the first try, and
+# A6 step 1: with no request id stated, dispatch_with_retry mints one before the first try, and
 # every try carries it (one UUID of version 7, checked on the result).
 group: repeat
 entries:
@@ -12,7 +12,7 @@ entries:
       ok: true
 call:
   name: show_thing
-  via: dispatch_for_agent
+  via: dispatch_with_retry
   transport: mcp
 reply:
   ok: true

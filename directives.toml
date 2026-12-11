@@ -772,6 +772,7 @@ rule = "Every client and skill bundle states its version. An act whose contract 
 paths = [
     "src/mission_control/application/edge/operation_dispatcher.py",
     "src/mission_control/domain/surface/operation_registry.py",
+    "src/mission_control/domain/surface/compatibility.py",
 ]
 enforcer_kind = "runtime"
 enforcer = "./dev check"
@@ -890,6 +891,7 @@ id = "SD-172"
 rule = "Every client and skill bundle states its version. An act whose contract changed since that version is refused with what changed; reads keep working. Applies SD-91 to clients, the SDK among them (FV-D146 E-2)"
 paths = [
     "src/mission_control/domain/surface/operation_registry.py",
+    "src/mission_control/domain/surface/compatibility.py",
     "releases/**",
 ]
 enforcer_kind = "lint"

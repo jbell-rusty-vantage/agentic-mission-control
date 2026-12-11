@@ -14,7 +14,7 @@ entries:
       code: RUN_NOT_FOUND
 call:
   name: show_thing
-  via: dispatch_for_agent
+  via: dispatch_with_retry
   transport: mcp
 refusals:
 - code: RUN_NOT_FOUND

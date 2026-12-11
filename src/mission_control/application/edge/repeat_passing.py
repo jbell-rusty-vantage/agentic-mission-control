@@ -1,7 +1,7 @@
 """The repeat after a passing fault (01, A6; R-01-61; SD-11).
 
 The two surfaces an agent reads never hand it a passing fault: the MCP binder calls
-`dispatch_for_agent`, which is `repeat_passing` over `dispatch`, and `missionctl` calls
+`dispatch_with_retry`, which is `repeat_passing` over `dispatch`, and `missionctl` calls
 `repeat_passing` over its request to the API. Every try carries the same request id (7.6,
 invariant 4). Three tries and the two waits are starting values.
 """

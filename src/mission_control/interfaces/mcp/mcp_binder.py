@@ -6,7 +6,7 @@ tool call needs no earlier request on the same connection. `GET` opens no stream
 
 - `tools/list`: the dispatcher's `authenticate(presented, "tools/list")`, then `mcp_tools` for the
   caller's kind.
-- `tools/call`: `dispatch_for_agent` once, with the tool's name, the mode of the entry of that name
+- `tools/call`: `dispatch_with_retry` once, with the tool's name, the mode of the entry of that name
   (`read` when no entry has it: the dispatcher then refuses the name), and the arguments, of which
   `request_id` is taken out and passed as the request id. A reply, or any refusal but that of the
   credential, is a tool result with the envelope as its structured content, marked as an error when
@@ -45,7 +45,7 @@ from mission_control.domain.surface.surface_generator import (
     tool_list_items,
 )
 from mission_control.interfaces.http.api_binder import (
-    Dispatcher,
+    Dispatch,
     answer,
     bearer_of,
     stated_request_id,
@@ -61,7 +61,7 @@ INVALID_PARAMS = -32602
 
 
 class McpBinder:
-    def __init__(self, dispatcher: Dispatcher, snapshot: RegistrySnapshot) -> None:
+    def __init__(self, dispatcher: Dispatch, snapshot: RegistrySnapshot) -> None:
         self.dispatcher = dispatcher
         self.snapshot = snapshot
 
@@ -162,7 +162,7 @@ class McpBinder:
             text = fields.pop(facts.document_field, None)
             document = text.encode("utf-8") if isinstance(text, str) else None
         presented = self.presented(request, request_id)
-        result = await self.dispatcher.dispatch_for_agent(name, mode, presented, fields, document)
+        result = await self.dispatcher.dispatch_with_retry(name, mode, presented, fields, document)
         if result.refusals and result.refusals[0].code == "UNAUTHENTICATED":
             return self.on_transport(result)
         body = envelope(result)

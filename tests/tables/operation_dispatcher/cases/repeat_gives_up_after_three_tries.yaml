@@ -8,7 +8,7 @@ entries:
     reason: database
 call:
   name: show_thing
-  via: dispatch_for_agent
+  via: dispatch_with_retry
   transport: mcp
   request_id: agent-2
 refusals:

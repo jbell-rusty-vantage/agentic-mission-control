@@ -5,6 +5,7 @@
     "layer": "domain",
     "paths": [
       "src/mission_control/domain/surface/operation_registry.py",
+      "src/mission_control/domain/surface/compatibility.py",
       "src/mission_control/domain/surface/registry_json.py",
       "src/mission_control/domain/surface/schema_shape.py",
       "src/mission_control/domain/surface/snapshot_file.py",

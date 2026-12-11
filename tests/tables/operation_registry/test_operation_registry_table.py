@@ -48,6 +48,7 @@ import yaml
 
 from mission_control.application.system import system_handlers
 from mission_control.application.system.system_surface import SYSTEM_STATUS
+from mission_control.domain.surface.compatibility import changed_since, reads_compatible
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
     Hash,
@@ -59,10 +60,8 @@ from mission_control.domain.surface.edge_types import (
 from mission_control.domain.surface.materialize import to_entry
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
-    changed_since,
     code_facts,
     contract_hash,
-    reads_compatible,
 )
 from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.schema_shape import shape

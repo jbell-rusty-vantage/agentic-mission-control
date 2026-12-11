@@ -51,7 +51,7 @@ class Dispatch(Protocol):
         document: bytes | None,
     ) -> DispatchResult: ...
 
-    async def dispatch_for_agent(
+    async def dispatch_with_retry(
         self,
         name: str,
         mode: OperationMode,
@@ -63,11 +63,6 @@ class Dispatch(Protocol):
     async def authenticate(
         self, presented: Presented, what: str
     ) -> tuple[str, CallContext | Refusal]: ...
-
-
-# The name the MCP binder imports. That file waits on SD-39 (unenforced), so it is not edited
-# until SD-39 has its enforcer; the alias goes in that change.
-Dispatcher = Dispatch
 
 
 def stated_request_id(given: object) -> str | None:

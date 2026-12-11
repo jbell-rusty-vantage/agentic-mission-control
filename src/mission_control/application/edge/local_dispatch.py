@@ -2,7 +2,7 @@
 
 No registry, no verifier, no call context, no guard (R-01-49). The request id, the parsing, the
 mapping of a fault and of the local handler's result are `dispatch`'s own (`accept_request_id`,
-`parse`, `fault_refusal`, `handler_result`): a refusal with a code of the edge or a code the
+`parse`, `fault_refusal`, `check_handler_result`): a refusal with a code of the edge or a code the
 snapshot lacks is a defect, logged, and any exception is `INTERNAL_ERROR`.
 """
 
@@ -10,7 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
-from mission_control.application.edge.operation_dispatcher import fault_refusal, handler_result
+from mission_control.application.edge.operation_dispatcher import (
+    check_handler_result,
+    fault_refusal,
+)
 from mission_control.application.edge.request_parse import (
     ParseError,
     accept_request_id,
@@ -43,4 +46,4 @@ def dispatch_local(
         return DispatchResult(
             request_id=rid, reply=None, refusals=(fault_refusal(rid, op.name, error),)
         )
-    return handler_result(rid, op.name, out, codes)
+    return check_handler_result(rid, op.name, out, codes)

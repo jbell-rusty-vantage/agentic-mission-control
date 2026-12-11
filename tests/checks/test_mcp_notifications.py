@@ -25,4 +25,4 @@ async def test_notifications_acknowledge_without_invoking_an_operation(method):
     reply = await binder.handle(request)
     assert reply.status_code == 202 and reply.body == b""
     dispatcher.authenticate.assert_awaited_once()
-    dispatcher.dispatch_for_agent.assert_not_called()
+    dispatcher.dispatch_with_retry.assert_not_called()

@@ -27,7 +27,7 @@ async def test_scoped_operation_guard_at_dispatch(surface):
     )
     presented = Presented("token", surface, None, None)
 
-    denied = await dispatcher.dispatch_for_agent("submit", "act", presented, {}, None)
+    denied = await dispatcher.dispatch_with_retry("submit", "act", presented, {}, None)
     assert [f.code for f in denied.refusals] == ["KIND_NOT_ALLOWED"] and seen.calls == 0
-    allowed = await dispatcher.dispatch_for_agent("orient", "read", presented, {}, None)
+    allowed = await dispatcher.dispatch_with_retry("orient", "read", presented, {}, None)
     assert allowed.reply is not None and seen.calls == 1

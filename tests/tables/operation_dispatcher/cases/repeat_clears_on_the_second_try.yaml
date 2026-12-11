@@ -1,4 +1,4 @@
-# A6: through dispatch_for_agent, a handler that raises StoreUnavailable once, then replies,
+# A6: through dispatch_with_retry, a handler that raises StoreUnavailable once, then replies,
 # gives the reply after two tries, both with one request id, after a wait of 0.5 seconds.
 group: repeat
 entries:
@@ -10,7 +10,7 @@ entries:
       ok: true
 call:
   name: show_thing
-  via: dispatch_for_agent
+  via: dispatch_with_retry
   transport: mcp
   request_id: agent-1
 reply:

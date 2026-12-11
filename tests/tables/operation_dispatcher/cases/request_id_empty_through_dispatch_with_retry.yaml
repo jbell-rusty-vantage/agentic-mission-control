@@ -5,7 +5,7 @@ entries:
 - name: show_thing
 call:
   name: show_thing
-  via: dispatch_for_agent
+  via: dispatch_with_retry
   transport: mcp
   request_id: ''
 refusals:

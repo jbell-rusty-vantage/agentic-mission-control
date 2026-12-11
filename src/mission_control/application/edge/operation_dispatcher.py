@@ -7,7 +7,7 @@ refusal, and the repeat after a passing fault (A6). It writes nothing (invariant
 handler runs before the verifier has returned a call context and the checks of A5's steps 3 to 6
 have passed (invariant 1).
 
-`fault_refusal` and `handler_result` are the mapping of a fault and of a handler's result, which
+`fault_refusal` and `check_handler_result` map faults and handler results, which
 `dispatch_local` shares (A5: "mapped as step 7 of `dispatch`").
 """
 
@@ -29,6 +29,7 @@ from mission_control.application.edge.request_parse import (
 )
 from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
+from mission_control.domain.surface.compatibility import changed_since
 from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
@@ -39,11 +40,7 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     RegistrySnapshot,
 )
-from mission_control.domain.surface.operation_registry import (
-    OperationRegistry,
-    changed_since,
-    version_triple,
-)
+from mission_control.domain.surface.operation_registry import OperationRegistry, version_triple
 
 _WHY_LONGEST = 500
 
@@ -56,14 +53,14 @@ class Guard(Protocol):
     ) -> Refusal | None: ...
 
 
-def _release_order(release: str) -> tuple[int, tuple[int, ...]]:
+def _release_sort_key(release: str) -> tuple[int, tuple[int, ...]]:
     """Releases ordered as triples of integers (A2). A release that is not a triple, such as the
     working tree's `dev`, sorts after every cut one."""
     triple = version_triple(release)
     return (1, ()) if triple is None else (0, triple)
 
 
-def _cut_why(changes: tuple[str, ...]) -> str:
+def _summarize_changes(changes: tuple[str, ...]) -> str:
     """A5, step 4: what changed, joined by `; `, cut at 500 characters with "and <n> more" in
     place of the rest."""
     whole = "; ".join(changes)
@@ -94,7 +91,7 @@ def fault_refusal(request_id: str, what: str, error: Exception) -> Refusal:
     return edge_refusal("INTERNAL_ERROR", what)
 
 
-def handler_result(
+def check_handler_result(
     request_id: str,
     name: str,
     out: object,
@@ -206,7 +203,7 @@ class OperationDispatcher:
             if refusal is not None:
                 return refused(refusal)
         out = await entry.handler(call, request)
-        return handler_result(request_id, name, out, self._current.codes, entry.reply)
+        return check_handler_result(request_id, name, out, self._current.codes, entry.reply)
 
     def _compare_release(self, entry: OperationEntry, call: CallContext) -> Refusal | None:
         """A5, step 4: an act from a client of another release. A read is never compared
@@ -217,7 +214,7 @@ class OperationDispatcher:
         old = self._earlier.get(stated)
         name = entry.name
         if old is None:
-            if _release_order(stated) > _release_order(current.release):
+            if _release_sort_key(stated) > _release_sort_key(current.release):
                 return edge_refusal(
                     "CLIENT_CONTRACT_CHANGED",
                     name,
@@ -230,11 +227,11 @@ class OperationDispatcher:
             )
         before, now = old.entries.get(name), current.entries.get(name)
         if before is not None and now is not None and before.contract_hash != now.contract_hash:
-            changes = _cut_why(changed_since(before, now))
+            changes = _summarize_changes(changed_since(before, now))
             return edge_refusal("CLIENT_CONTRACT_CHANGED", name, reason="changed", changes=changes)
         return None
 
-    async def dispatch_for_agent(
+    async def dispatch_with_retry(
         self,
         name: str,
         mode: OperationMode,

@@ -30,7 +30,7 @@ What a case gives:
   its kind from them.
 - `guards`: a list of `{refuse: {code, reason}}` or `{allow: true}`.
 - `local_operation`: `{name, request, handler}` for `dispatch_local`.
-- `call`: `via` (`dispatch`, `dispatch_for_agent`, `authenticate`, `dispatch_local`), `name`,
+- `call`: `via` (`dispatch`, `dispatch_with_retry`, `authenticate`, `dispatch_local`), `name`,
   `mode` (read), `transport` (api), `client_release`, `request_id`, `fields` ({}; any JSON
   value: the body as the binder read it), `document` (a
   text, its UTF-8 bytes), `document_hex`, or `document_fill: {byte, count}`; `what` for
@@ -318,7 +318,7 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
         if isinstance(outcome, Refusal):
             return request_id, {"request_id": request_id, "refusals": [refusal_json(outcome)]}, None
         return request_id, None, outcome
-    send = dispatcher.dispatch if via == "dispatch" else dispatcher.dispatch_for_agent
+    send = dispatcher.dispatch if via == "dispatch" else dispatcher.dispatch_with_retry
     result = await send(call["name"], call.get("mode", "read"), presented, fields, document)
     return result.request_id, dict(envelope(result)), None
 

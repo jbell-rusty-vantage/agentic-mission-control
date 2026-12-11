@@ -63,7 +63,7 @@ def find_ceilings(snapshot: Any) -> Iterator[Violation]:
 
 
 def find_reads(root: Path, snapshot: Any, where: str, own: str | None) -> Iterator[Violation]:
-    from mission_control.domain.surface.operation_registry import reads_compatible
+    from mission_control.domain.surface.compatibility import reads_compatible
 
     folder = root / RELEASES
     earlier = sorted(folder.glob("*/registry.json")) if folder.is_dir() else []
