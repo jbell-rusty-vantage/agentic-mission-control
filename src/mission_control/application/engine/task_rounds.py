@@ -4,10 +4,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from uuid import UUID
 
-from mission_control.application.refusals import operation_refusal
 from mission_control.domain.engine.canonical_json import hash_canonical
-from mission_control.domain.engine.compiler.findings import Refusal
-from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import CallContext, OperationEntry
 
@@ -141,29 +138,4 @@ def review_operation(
         frozenset({"page"}),
         None,
         act,
-    )
-
-
-def packet_operation(
-    read: Callable[[CallContext, PacketRequest], Awaitable[PacketReply | None]],
-    registries: CompilerRegistries,
-) -> OperationEntry:
-    async def show(call: CallContext, request: PacketRequest) -> PacketReply | Refusal:
-        row = await read(call, request)
-        return row or operation_refusal(registries, "RUN_NOT_FOUND")
-
-    return OperationEntry(
-        "read_task_round",
-        "read",
-        frozenset({"person"}),
-        True,
-        ("mc.human-review",),
-        "Checkpoint rounds",
-        PacketRequest,
-        PacketReply,
-        "Read the exact revisions frozen in a checkpoint round available to this reviewer.",
-        None,
-        frozenset({"api"}),
-        None,
-        show,
     )

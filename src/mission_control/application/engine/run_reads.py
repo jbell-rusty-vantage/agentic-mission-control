@@ -1,4 +1,4 @@
-"""Read tenant-scoped run and unit projections through the Run ledger."""
+"""Define run replies and bind the remaining stop and limit operations."""
 
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
@@ -6,7 +6,6 @@ from datetime import datetime
 from typing import Literal, Protocol
 from uuid import UUID
 
-from mission_control.application.launch.launch_rows import LaunchScope, scope_of
 from mission_control.application.refusals import operation_refusal
 from mission_control.domain.engine.compiler.findings import Refusal
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
@@ -129,10 +128,6 @@ class ListUnitsReply:
 class RunReads(Protocol):
     async def extend_limit(self, call: CallContext, request: ExtendLimitRequest) -> LimitReply: ...
     async def request_stop(self, call: CallContext, run_id: UUID) -> StopRunReply | None: ...
-    async def show_run(self, scope: LaunchScope, run_id: UUID) -> ShowRunReply | None: ...
-    async def list_units(
-        self, scope: LaunchScope, request: ListUnitsRequest
-    ) -> ListUnitsReply | None: ...
 
 
 def make_run_reads(
@@ -156,60 +151,10 @@ def make_run_reads(
             await wake(call.application, request.run_id, owner)
         return result
 
-    async def show_run(call: CallContext, request: ShowRunRequest) -> ShowRunReply | Refusal:
-        row = await rows.show_run(scope_of(call), request.run_id)
-        return row or operation_refusal(registries, "RUN_NOT_FOUND")
-
-    async def list_units(call: CallContext, request: ListUnitsRequest) -> ListUnitsReply | Refusal:
-        page = await rows.list_units(scope_of(call), request)
-        return page or operation_refusal(registries, "RUN_NOT_FOUND")
-
-    return _entries(show_run, list_units, stop_run, extend)
+    return _entries(stop_run, extend)
 
 
-def run_read_entries(handler: Handler) -> tuple[OperationEntry, ...]:
-    return _entries(handler, handler, handler, handler)
-
-
-def _entries(
-    show_run: Handler, list_units: Handler, stop_run: Handler, extend: Handler
-) -> tuple[OperationEntry, ...]:
-    show = OperationEntry(
-        name="show_run",
-        mode="read",
-        principals=frozenset({"person", "agent"}),
-        person_only=False,
-        features=("mc.observe-explain", "mc.run-control"),
-        owner="Run ledger",
-        request=ShowRunRequest,
-        reply=ShowRunReply,
-        group="launch_and_watch",
-        summary=(
-            "Show a run's status, result, unit counts by status and wait reason, and its last tick."
-        ),
-        surfaces=frozenset({"api", "mcp", "cli"}),
-        document_field=None,
-        handler=show_run,
-    )
-
-    units = OperationEntry(
-        name="list_units",
-        mode="read",
-        principals=frozenset({"person", "agent"}),
-        person_only=False,
-        features=("mc.observe-explain", "mc.run-control"),
-        owner="Run ledger",
-        request=ListUnitsRequest,
-        reply=ListUnitsReply,
-        group="launch_and_watch",
-        summary=(
-            "List a run's units in address order with status, wait reason, "
-            "release result and seven times."
-        ),
-        surfaces=frozenset({"api", "mcp", "cli"}),
-        document_field=None,
-        handler=list_units,
-    )
+def _entries(stop_run: Handler, extend: Handler) -> tuple[OperationEntry, ...]:
     stop = OperationEntry(
         name="stop_run",
         mode="act",
@@ -240,4 +185,4 @@ def _entries(
         document_field=None,
         handler=extend,
     )
-    return show, units, stop, cap
+    return stop, cap

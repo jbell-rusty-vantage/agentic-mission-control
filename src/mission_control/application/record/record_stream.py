@@ -1,4 +1,4 @@
-"""Bounded run snapshots, ordered changes and person-selected record subtrees."""
+"""Define record feed replies and bind changes to person-selected record grants."""
 
 from __future__ import annotations
 
@@ -37,20 +37,6 @@ class RecordReply:
 
 
 def record_operations(rows: SessionRecorderPort) -> tuple[OperationEntry, ...]:
-    async def feed(call: CallContext, request: FeedRequest) -> RecordReply:
-        prefix = parse_read_address(request.prefix)
-        if prefix is None or prefix.entry is not None or not 1 <= request.limit <= 100:
-            return RecordReply({"state": "invalid"})
-        result = await rows.run_feed(
-            BlobScope(call.tenant, call.application),
-            request.run_id,
-            call.record_reader,
-            request.prefix,
-            request.cursor,
-            request.limit,
-        )
-        return RecordReply(result)
-
     async def grant(call: CallContext, request: RecordGrantRequest) -> RecordReply:
         prefix = parse_read_address(request.prefix)
         if prefix is None or prefix.entry is not None:
@@ -70,21 +56,6 @@ def record_operations(rows: SessionRecorderPort) -> tuple[OperationEntry, ...]:
         return RecordReply(result)
 
     return (
-        OperationEntry(
-            name="read_run_feed",
-            mode="read",
-            principals=frozenset({"agent", "person"}),
-            person_only=False,
-            features=("mc.observe-explain",),
-            owner="Session recorder",
-            group="launch_and_watch",
-            request=FeedRequest,
-            reply=RecordReply,
-            summary="Read a scoped snapshot or resume ordered changes from its cursor.",
-            surfaces=frozenset({"api", "mcp", "cli", "socketio"}),
-            document_field=None,
-            handler=feed,
-        ),
         OperationEntry(
             name="set_record_grant",
             mode="act",

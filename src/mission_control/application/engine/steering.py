@@ -265,7 +265,7 @@ class CommandDesk:
 
 
 def command_entries(
-    register_file: Handler, accept: Handler, policy: Handler, account: Handler, receipt: Handler
+    register_file: Handler, accept: Handler, policy: Handler, receipt: Handler
 ) -> tuple[OperationEntry, ...]:
     configure = OperationEntry(
         "configure_run_budget_policy",
@@ -300,21 +300,6 @@ def command_entries(
             frozenset({"api", "cli", "mcp", "page"}),
             None,
             receipt,
-        ),
-        OperationEntry(
-            "read_money_account",
-            "read",
-            frozenset({"person"}),
-            True,
-            ("mc.run-control",),
-            "Budget and limiter",
-            MoneyLookup,
-            CommandReply,
-            "Read the run allocation, displayed budget tasks, sealed price and priced usage.",
-            None,
-            frozenset({"page", "api"}),
-            None,
-            account,
         ),
         *(
             OperationEntry(

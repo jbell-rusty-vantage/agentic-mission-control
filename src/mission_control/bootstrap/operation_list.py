@@ -28,7 +28,7 @@ from mission_control.application.engine.output_edits import OutputEdits, edit_op
 from mission_control.application.engine.review_inputs import review_inputs
 from mission_control.application.engine.run_reads import make_run_reads
 from mission_control.application.engine.steering import CommandDesk, command_entries
-from mission_control.application.engine.task_rounds import packet_operation, review_operation
+from mission_control.application.engine.task_rounds import review_operation
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.launch.launch_operations import make_launch_operations
@@ -39,6 +39,9 @@ from mission_control.application.people.takeover import TakeoverDesk, takeover_e
 from mission_control.application.record.entry_reads import entry_read_entries
 from mission_control.application.record.record_stream import record_operations
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.application.refusals import RefusalFactory
+from mission_control.application.run.run_handlers import RunHandlers
+from mission_control.application.run.run_reader import RunReader
 from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.publication import WorkflowPublisher
@@ -78,6 +81,7 @@ class OperationServices:
     commands: CommandDesk
     run_ledger: PostgresRunLedger
     record: SessionRecorder
+    refusals: RefusalFactory
     starter: TemporalRunStarter
     people: PostgresPeople
     takeover: TakeoverDesk
@@ -125,6 +129,11 @@ def operation_entries(
                 search=services.search,
             ),
             "launch": LaunchHandlers(built.launch),
+            "run": RunHandlers(
+                reader=RunReader(built.run_ledger, built.record.port, built.refusals),
+                entries=built.record,
+                commands=built.commands,
+            ),
             "workflow": WorkflowHandlers(
                 compiler=services.compiler,
                 composer=WorkflowComposer(compiler=services.compiler, drafts=services.drafts),
@@ -142,26 +151,17 @@ def operation_entries(
             built.commands.register_file,
             built.commands.accept,
             built.commands.configure_policy,
-            built.commands.money_account,
             built.commands.read_command,
         ),
         ForkPlans(ledger, record.custody).operation(),
         *group_operations(ledger, record.custody, starter, starter.wake_command),
         edit_operation(OutputEdits(record.port, record.custody, starter.wake_command).confirm),
-        packet_operation(ledger.task_round, built.compiler.registries),
         review_operation(ledger.resolve_review, starter.wake_command),
         *review_inputs(ledger, record.custody),
         *record_operations(record.port),
         *person_operations(built.people),
         *takeover_entries(built.takeover.inspect, built.takeover.begin, built.takeover.finish),
-        *entry_read_entries(
-            record.list_entries,
-            record.open_body,
-            record.read_output_revision,
-            record.read_output_body,
-            record.apply_request_answer,
-            record.read_stage_hold,
-        ),
+        *entry_read_entries(record.apply_request_answer),
         *make_run_reads(ledger, built.compiler.registries, starter.wake_command),
     )
 

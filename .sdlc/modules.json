@@ -22,6 +22,7 @@
     "layer": "domain",
     "paths": [
       "src/mission_control/domain/surface/operation_spec.py",
+      "src/mission_control/domain/surface/receipt_render.py",
       "src/mission_control/domain/surface/operation_rules.py",
       "src/mission_control/domain/surface/materialize.py",
       "src/mission_control/application/domains.py"
@@ -136,13 +137,15 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/engine/run_reads.py",
+      "src/mission_control/application/run/",
+      "src/mission_control/application/ports/run_reads_port.py",
       "src/mission_control/application/engine/steering.py",
       "src/mission_control/application/engine/fork_groups.py",
       "src/mission_control/application/engine/review_inputs.py",
       "src/mission_control/application/engine/fork_plans.py",
       "src/mission_control/adapters/postgres/postgres_run_reads.py"
     ],
-    "purpose": "The read operations show_run and list_units: a run's PostgreSQL status and its units",
+    "purpose": "The run domain declares ten reads. RunReader reads run overviews, units, change feeds and review rounds through the run ledger and record store.",
     "tests": ["tests/acceptance/test_04_launch.py", "tests/checks/test_launch_directives.py"],
     "verify": ["./dev check", "./dev accept 04-launch"]
   },

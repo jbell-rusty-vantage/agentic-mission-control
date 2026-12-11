@@ -27,7 +27,6 @@ from mission_control.application.engine.output_edits import EditRequest, OutputE
 from mission_control.application.engine.run_reads import (
     ListUnitsRequest,
     PageSize,
-    run_read_entries,
 )
 from mission_control.application.engine.session_activities import (
     SessionActivities,
@@ -191,7 +190,8 @@ async def test_starter_submits_only_run_identity_to_temporal():
 
 
 def test_run_projections_have_only_scoped_read_calls():
-    entries = run_read_entries(AsyncMock())
+    names = {"show_run", "list_units", "stop_run", "extend_container_limit"}
+    entries = [entry for entry in operation_entries(None) if entry.name in names]
     assert {(entry.mode, entry.name) for entry in entries if entry.mode == "read"} == {
         ("read", "show_run"),
         ("read", "list_units"),
@@ -207,10 +207,10 @@ def test_run_projections_have_only_scoped_read_calls():
     # outside the projection port. The PostgreSQL implementation uses generated read wrappers.
     for source, functions in (
         (
-            f"{APP}/engine/run_reads.py",
+            f"{APP}/run/run_reader.py",
             {
-                "show_run": {"rows.show_run", "scope_of", "operation_refusal"},
-                "list_units": {"rows.list_units", "scope_of", "operation_refusal"},
+                "show_run": {"self.rows.show_run", "scope_of", "self.refusals.make"},
+                "list_units": {"self.rows.list_units", "scope_of", "self.refusals.make"},
             },
         ),
         (
@@ -250,7 +250,7 @@ def test_run_projections_have_only_scoped_read_calls():
                 for fn in ast.walk(module)
                 if isinstance(fn, ast.AsyncFunctionDef)
                 and fn.name == name
-                and not isinstance(fn.body[0], ast.Expr)
+                and not all(isinstance(statement, ast.Expr) for statement in fn.body)
             ]
             assert len(implementations) == 1
             called = {
