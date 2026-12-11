@@ -23,8 +23,10 @@ KEY = base64.b64encode(bytes(range(32))).decode()
 
 
 def key_file(tmp_path: Path, key_id: str) -> Path:
+    """Create a fixture key private to its owner, as the cipher requires on POSIX."""
     path = tmp_path / f"{key_id}.json"
     path.write_text(json.dumps({"key_id": key_id, "key": KEY}), encoding="utf-8")
+    path.chmod(0o600)
     return path.resolve()
 
 
