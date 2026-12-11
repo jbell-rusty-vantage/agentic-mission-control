@@ -17,8 +17,8 @@ from mission_control.adapters.temporal.runtime.worker_composition import (
     serve_worker,
 )
 from mission_control.adapters.temporal.temporal_client import TemporalClient
+from mission_control.application.edge.settings_schema import PROCESS_LOGINS
 from mission_control.application.edge.show_status import PROBE_SECONDS
-from mission_control.application.edge.startup import PROCESS_LOGINS
 from mission_control.application.engine.tick import Tick
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.serving import (

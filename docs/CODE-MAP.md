@@ -45,7 +45,7 @@ Check the caller, the published operation and the request before invoking its bo
 
 - Specification: `01-architecture`
 - Layer: application
-- Paths: `src/mission_control/application/edge/operation_dispatcher.py`, `src/mission_control/application/edge/edge_codes.py`, `src/mission_control/application/edge/local_dispatch.py`, `src/mission_control/application/edge/repeat_passing.py`, `src/mission_control/application/edge/request_parse.py`, `src/mission_control/application/edge/startup.py`, `src/mission_control/application/edge/show_status.py`, `src/mission_control/application/ports/faults.py`, `src/mission_control/domain/surface/edge_catalog.py`
+- Paths: `src/mission_control/application/edge/operation_dispatcher.py`, `src/mission_control/application/edge/edge_codes.py`, `src/mission_control/application/edge/local_dispatch.py`, `src/mission_control/application/edge/repeat_passing.py`, `src/mission_control/application/edge/request_parse.py`, `src/mission_control/application/edge/startup.py`, `src/mission_control/application/edge/settings_schema.py`, `src/mission_control/application/edge/show_status.py`, `src/mission_control/application/ports/faults.py`, `src/mission_control/domain/surface/edge_catalog.py`
 - Tests: `tests/tables/operation_dispatcher/`, `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 

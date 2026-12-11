@@ -62,12 +62,8 @@ from mission_control.adapters.postgres.scope import (
 )
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.edge.edge_codes import edge_refusal
-from mission_control.application.edge.startup import (
-    INSTALLATION,
-    LOGINS,
-    contract_range_refusal,
-    settings_refusals,
-)
+from mission_control.application.edge.settings_schema import INSTALLATION, LOGINS
+from mission_control.application.edge.startup import contract_range_refusal, settings_refusals
 from mission_control.application.ports.faults import StoreUnavailable
 from mission_control.bootstrap.process_settings import ProcessSettings, read_settings
 from mission_control.bootstrap.serving import (

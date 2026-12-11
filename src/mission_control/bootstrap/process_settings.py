@@ -2,8 +2,8 @@
 
 `./dev up` writes them locally into `deployments/local/.generated/local.env`; deployed, the
 deployment's environment holds them. Which settings each reader reads, and the form of each, are
-`READS` and `FORMS` of `application/edge/startup.py`, whose `settings_refusals` (A8, step 0) holds
-them before anything here reads them: `read_settings` keeps what `READS` names for the reader, and
+`READS` and `FORMS` of `application/edge/settings_schema.py`. `startup.settings_refusals` validates
+them before use: `read_settings` keeps what `READS` names for the reader, and
 its getters give only those, so one table says which settings a process reads. Nothing here reads
 the environment at import.
 
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from mission_control.application.edge.startup import (
+from mission_control.application.edge.settings_schema import (
     READS,
     Reader,
     is_production,

@@ -42,6 +42,7 @@ rule = "No important result exists only in process memory: it is durable before 
 paths = [
     "src/mission_control/bootstrap/*_process.py",
     "src/mission_control/application/edge/startup.py",
+    "src/mission_control/application/edge/settings_schema.py",
 ]
 enforcer_kind = "runtime"
 enforcer = "./dev accept 01-architecture"
@@ -327,6 +328,7 @@ paths = [
     "src/mission_control/application/workflow/world_reader.py",
     "src/mission_control/application/edge/edge_codes.py",
     "src/mission_control/application/edge/startup.py",
+    "src/mission_control/application/edge/settings_schema.py",
     "src/mission_control/application/ports/blob_custody_port.py",
     "src/mission_control/application/record/__init__.py",
     "src/mission_control/application/record/blob_custody.py",

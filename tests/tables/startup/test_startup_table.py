@@ -25,8 +25,8 @@ from typing import Any
 import pytest
 import yaml
 
+from mission_control.application.edge.settings_schema import PROCESS_LOGINS
 from mission_control.application.edge.startup import (
-    PROCESS_LOGINS,
     contract_range_refusal,
     settings_refusals,
     snapshot_refusal,

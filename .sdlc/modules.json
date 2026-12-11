@@ -52,6 +52,7 @@
       "src/mission_control/application/edge/repeat_passing.py",
       "src/mission_control/application/edge/request_parse.py",
       "src/mission_control/application/edge/startup.py",
+      "src/mission_control/application/edge/settings_schema.py",
       "src/mission_control/application/edge/show_status.py",
       "src/mission_control/application/ports/faults.py",
       "src/mission_control/domain/surface/edge_catalog.py"
