@@ -120,7 +120,16 @@ async def search_cases(call):
 async def walk(connection, objects):
     tenant, owner, coordinator, retriever, sibling = (uuid4() for _ in range(5))
     issuer = "https://fixture.invalid"
-    operations = ["orient", "find", "describe", "fit", "check", "submit", "show_item", "list_items"]
+    coordinator_operations = [
+        "orient",
+        "find",
+        "describe",
+        "fit",
+        "check",
+        "submit",
+        "show_item",
+        "list_items",
+    ]
     families = sorted(
         {p.parent.name + ":" + p.stem.split("@")[0] for p in (FIXTURE / "seed_f0").rglob("*.yaml")}
         | {
@@ -170,7 +179,7 @@ async def walk(connection, objects):
             ["schema:private"],
         )
         for principal, name, ops in (
-            (coordinator, "coordinator", operations),
+            (coordinator, "coordinator", coordinator_operations),
             (retriever, "retriever", ["orient", "find", "describe"]),
         ):
             await api.functions.put_scoped_principal(
@@ -231,7 +240,7 @@ async def walk(connection, objects):
                 ),
             ),
         }
-        operations = materialize(
+        bound_operations = materialize(
             tuple(domain for domain in DOMAINS if domain.name in handlers),
             compiler.registries,
             handlers,
@@ -270,11 +279,11 @@ async def walk(connection, objects):
             grants,
             api.SystemClock(),
         )
-        dispatcher = api.OperationDispatcher(operations, verifier, {}, (grants,))
+        dispatcher = api.OperationDispatcher(bound_operations, verifier, {}, (grants,))
         server = Starlette(
             routes=[
-                *api.McpBinder(dispatcher, operations).routes(),
-                *api.ApiBinder(dispatcher, operations).routes(),
+                *api.McpBinder(dispatcher, bound_operations).routes(),
+                *api.ApiBinder(dispatcher, bound_operations).routes(),
             ]
         )
 
@@ -339,7 +348,7 @@ async def walk(connection, objects):
 
             await rpc("initialize", {})
             listed = sorted(tool["name"] for tool in (await rpc("tools/list", {}))["tools"])
-            assert listed == sorted(operations), listed
+            assert listed == sorted(coordinator_operations), listed
             await publish("visible", "owner")
             fixtures = ROOT / "tests/acceptance/data/08_agent_configuration/sdk_research/items"
             for ref in ("skill/conflict-report@1", "harness_profile/release-worker@1"):
