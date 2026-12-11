@@ -144,7 +144,6 @@ class OperationEntry:
     group: ToolGroup | None  # None exactly when "mcp" is not in `surfaces`
     surfaces: frozenset[Surface]  # no default: an entry states them; `sdk` is refused until step 13
     document_field: str | None  # the one request field, of type `bytes`, that is a document
-    handler: Handler
     local: LocalHandler | None = None  # set only for a read that needs no server (R-01-49)
 
 
@@ -236,7 +235,7 @@ class RegistryError(Exception):
 
 
 class Refused(Exception):
-    """Carry the expected refusals of a service call in their original order."""
+    """Carry expected service or dispatcher refusals in their original order."""
 
     def __init__(self, *refusals: Refusal) -> None:
         if not refusals:

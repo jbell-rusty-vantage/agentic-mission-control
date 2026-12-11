@@ -52,20 +52,23 @@ import asyncio
 import json
 import logging
 from collections.abc import Mapping
-from dataclasses import field, make_dataclass
+from dataclasses import field, make_dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import UUID
 
 import pytest
 import yaml
 from joserfc import jwt
 from joserfc.jwk import OKPKey
+from tests.support.bound_operations import bind_table_operations
 from tests.support.installation_owner import InstallationOwner
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
-from mission_control.application.edge.edge_codes import edge_code_facts
+from mission_control.application.edge.edge_codes import edge_code_facts, edge_refusal
 from mission_control.application.edge.local_dispatch import dispatch_local
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
@@ -73,14 +76,18 @@ from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.domain.surface.edge_types import (
     CallContext,
+    CodeFacts,
+    Handler,
     Hash,
     LocalOperation,
     OperationEntry,
     Presented,
     Refusal,
+    Refused,
     Remedy,
 )
-from mission_control.domain.surface.operation_registry import OperationRegistry, code_facts
+from mission_control.domain.surface.materialize import BoundOperation, Operations
+from mission_control.domain.surface.operation_registry import code_facts
 from mission_control.domain.surface.surface_generator import envelope, refusal_json, to_json
 
 HERE = Path(__file__).resolve().parent
@@ -182,7 +189,9 @@ def run_step(step: Mapping[str, Any], reply: type, request: Any, kinds: Mapping[
     raise RuntimeError(step["text"])
 
 
-def build_entry(item: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]) -> OperationEntry:
+def build_entry(
+    item: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]
+) -> tuple[OperationEntry, Handler]:
     surfaces = frozenset(item.get("surfaces", ["api", "mcp", "cli"]))
     steps = item.get("handler", [{"reply": {"ok": True}}])
     default_reply = ECHO_REPLY if any("echo" in step for step in steps) else OK_REPLY
@@ -195,7 +204,7 @@ def build_entry(item: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]) -
         seen.requests.append({key: _plain(value) for key, value in vars(request).items()})
         return run_step(step, reply, request, kinds)
 
-    return OperationEntry(
+    entry = OperationEntry(
         name=item["name"],
         mode=item.get("mode", "read"),
         principals=frozenset(item.get("principals", ["person", "agent"])),
@@ -208,15 +217,15 @@ def build_entry(item: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]) -
         group=item.get("group", "find_and_author" if "mcp" in surfaces else None),
         surfaces=surfaces,
         document_field=item.get("document_field"),
-        handler=handler,
     )
+    return entry, handler
 
 
 class Guard:
     def __init__(self, index: int, spec: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]):
         self.index, self.spec, self.seen, self.kinds = index, spec, seen, kinds
 
-    async def allows(self, call: CallContext, entry: OperationEntry, request: Any) -> Any:
+    async def allows(self, call: CallContext, operation: BoundOperation, request: Any) -> Any:
         self.seen.guards.append(self.index)
         if "refuse" in self.spec:
             return build_refusal(self.spec["refuse"], self.kinds)
@@ -248,11 +257,10 @@ def mint(case: Case, now: datetime) -> str | None:
     return jwt.encode(header, claims, OKPKey.import_key(private), algorithms=["EdDSA"])
 
 
-def build_registry(items: list[Any], seen: Seen, kinds: Mapping[str, str]) -> OperationRegistry:
-    registry = OperationRegistry()
-    for item in items:
-        registry.register(build_entry(item, seen, kinds))
-    return registry
+def build_operations(
+    items: list[Any], seen: Seen, kinds: Mapping[str, str], release: str, codes: list[CodeFacts]
+) -> Operations:
+    return bind_table_operations((build_entry(item, seen, kinds) for item in items), release, codes)
 
 
 def document_of(call: Mapping[str, Any]) -> bytes | None:
@@ -288,10 +296,11 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
     codes += [
         code_facts(i["code"], "table", i["kind"], False, "m.", "r.") for i in case.get("codes", [])
     ]
-    registry = build_registry(case.get("entries", []), seen, kinds)
-    current = registry.snapshot(case.get("release", "dev"), codes)
+    operations = build_operations(
+        case.get("entries", []), seen, kinds, case.get("release", "dev"), codes
+    )
     earlier = {
-        release: build_registry(items, Seen(), kinds).snapshot(release, codes)
+        release: build_operations(items, Seen(), kinds, release, codes).snapshot
         for release, items in case.get("earlier", {}).items()
     }
     verifier = RequestVerifier(
@@ -305,7 +314,7 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
         seen.waits.append(seconds)
 
     guards = tuple(Guard(i, g, seen, kinds) for i, g in enumerate(case.get("guards", [])))
-    dispatcher = OperationDispatcher(registry, verifier, current, earlier, guards, wait=wait)
+    dispatcher = OperationDispatcher(operations, verifier, earlier, guards, wait=wait)
     presented = Presented(
         token=mint(case, now),
         transport=call.get("transport", "api"),
@@ -394,3 +403,23 @@ def test_operation_dispatcher_table(case: Case, caplog: pytest.LogCaptureFixture
         check_log(case, records, request_id)
     if "not_in_envelope" in case:
         assert case["not_in_envelope"] not in json.dumps(sent)
+
+
+@pytest.mark.asyncio
+async def test_handler_cannot_raise_an_edge_refusal_into_the_dispatch_result() -> None:
+    """A handler's exception still goes through result validation."""
+    name = "show_thing"
+    operations = build_operations([{"name": name}], Seen(), {}, "dev", list(edge_code_facts()))
+    handler = AsyncMock(side_effect=Refused(edge_refusal("PERSON_ONLY", name)))
+    operation = replace(operations.by_name[name], handler=handler)
+    operations = replace(operations, by_name={name: operation})
+    verifier = AsyncMock()
+    verifier.verify.return_value.actor_chain = (SimpleNamespace(kind="person"),)
+    dispatcher = OperationDispatcher(operations, verifier, {}, ())
+    result = await dispatcher.dispatch(
+        name, "read", Presented("token", "api", None, None), {}, None
+    )
+
+    handler.assert_awaited_once()
+    assert result.reply is None
+    assert [refusal.code for refusal in result.refusals] == ["INTERNAL_ERROR"]

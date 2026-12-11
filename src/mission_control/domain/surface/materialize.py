@@ -1,52 +1,56 @@
-"""Build registry entries from checked specs for the API and the snapshot tool.
+"""Validate operation specs and publish the bindings the API and snapshot tool share."""
 
-The API binds handler methods. Offline callers receive the same facts without live services.
-"""
-
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 
+from mission_control.domain.engine.compiler import CompilerRegistries
 from mission_control.domain.surface.edge_types import (
-    CallContext,
+    EntryFacts,
     Handler,
     OperationEntry,
-    Refusal,
     RegistryError,
+    RegistrySnapshot,
 )
+from mission_control.domain.surface.operation_registry import OperationRegistry, compiler_code_facts
 from mission_control.domain.surface.operation_rules import check_domain
 from mission_control.domain.surface.operation_spec import Domain, OperationSpec
+from mission_control.release import RELEASE
 
 
 class SpecError(RegistryError):
-    """One or more specs break their rules; the message lists every problem.
-
-    A RegistryError with the reason `bad_spec`, so the API process's existing
-    `except RegistryError` (around its `compose_registry` call) refuses to start with it, as
-    for an entry today.
-    """
+    """Report all the declaration errors found before binding operations."""
 
     def __init__(self, problems: Sequence[str]) -> None:
         super().__init__("bad_spec", "\n".join(problems))
 
 
-@dataclass(frozen=True)
-class MappedHandler:
-    """A handler method whose domain's expected exceptions come back as refusals.
+@dataclass(frozen=True, kw_only=True)
+class BoundOperation:
+    """One operation as the API serves it, with the same facts the snapshot publishes.
 
-    The one place a domain's `error_types` are turned into refusals with its `to_refusal`, until
-    U10 gives the dispatcher a `_run_handler` step that does it and deletes this class. Any other
-    exception passes through to the dispatcher, which maps it as a fault, as today.
+    The refusal list combines the domain's codes with the edge's. A publication-only
+    binding has no handler.
     """
 
-    method: Handler
-    error_types: tuple[type[Exception], ...]
-    to_refusal: Callable[[Exception], Refusal | tuple[Refusal, ...]]
+    spec: OperationSpec
+    domain: Domain
+    facts: EntryFacts
+    refuses: tuple[str, ...]
+    handler: Handler | None
 
-    async def __call__(self, call: CallContext, request: object) -> object:
-        try:
-            return await self.method(call, request)
-        except self.error_types as error:
-            return self.to_refusal(error)
+    @property
+    def published_name(self) -> str:
+        """Return the name callers and the database use."""
+        return published_name(self.spec)
+
+
+@dataclass(frozen=True)
+class Operations:
+    """The operations keyed by published name and the snapshot of their facts."""
+
+    by_name: Mapping[str, BoundOperation]
+    snapshot: RegistrySnapshot
 
 
 def published_name(spec: OperationSpec) -> str:
@@ -61,13 +65,12 @@ def published_name(spec: OperationSpec) -> str:
     return spec.today if spec.today is not None else spec.name
 
 
-def to_entry(spec: OperationSpec, domain: Domain, handler: Handler) -> OperationEntry:
+def to_entry(spec: OperationSpec, domain: Domain) -> OperationEntry:
     """Build a registry entry with the facts current clients expect.
 
     Args:
         spec: Declaration whose request and reply types define the contract.
         domain: Owning domain, used to identify invalid declarations.
-        handler: Method to dispatch, or the placeholder used by offline publication.
 
     Returns:
         The entry to register under the published name.
@@ -91,34 +94,47 @@ def to_entry(spec: OperationSpec, domain: Domain, handler: Handler) -> Operation
         group=today.group,
         surfaces=today.surfaces if today.surfaces is not None else spec.surfaces,
         document_field=spec.document_field,
-        handler=handler,
         local=spec.local,
     )
 
 
+def edge_refusals(spec: OperationSpec) -> tuple[str, ...]:
+    """List the edge refusals a call to this operation may receive."""
+    codes = ["UNAUTHENTICATED", "KIND_NOT_ALLOWED", "REQUEST_INVALID"]
+    if spec.person_only or "owner" in spec.needs:
+        codes.append("PERSON_ONLY")
+    if spec.mode == "act":
+        codes.append("CLIENT_CONTRACT_CHANGED")
+    codes.extend(("STORE_UNAVAILABLE", "SERVICE_UNAVAILABLE", "INTERNAL_ERROR"))
+    return tuple(codes)
+
+
 def materialize(
     domains: Sequence[Domain],
-    codes: Collection[str],
+    registries: CompilerRegistries,
     handlers: Mapping[str, object] | None = None,
     *,
     file_exists: Callable[[str], bool] | None = None,
-) -> tuple[OperationEntry, ...]:
-    """Check every domain's specs, then make one of today's OperationEntry per spec.
+    release: str = RELEASE,
+) -> Operations:
+    """Check the domains, publish their facts and bind their handlers.
 
     Args:
-        domains: `DOMAINS`, in order.
-        codes: every registered refusal code.
-        handlers: the domain's name -> its built handler object (the API process). Left out
-            (`./dev docs`, the snapshot), each entry gets a handler that raises if called.
-        file_exists: passed to `check_domain`.
+        domains: The groups of specs to publish.
+        registries: Compiler registries that own the refusal facts.
+        handlers: Handler objects by domain. Omit them to publish facts alone.
+        file_exists: Optional repository path check during offline publication.
+        release: Version printed in the snapshot.
 
     Returns:
-        Today's entries, ready for today's OperationRegistry, beside the factories not moved yet.
+        The published snapshot and the operations whose facts it contains.
 
     Raises:
-        SpecError: when any spec breaks a rule; every problem is in the message.
+        SpecError: One or more declarations are invalid.
+        RegistryError: A published entry or code breaks a registry rule.
     """
-
+    code_facts = compiler_code_facts(registries)
+    codes = {facts.code for facts in code_facts}
     problems = [
         problem
         for domain in domains
@@ -126,19 +142,37 @@ def materialize(
     ]
     if problems:
         raise SpecError(problems)
-    entries: list[OperationEntry] = []
-    for domain in domains:
-        for spec in domain.specs:
-            if spec.status == "planned":
-                continue
-            handler: Handler = _no_handler
-            if handlers is not None:
-                handler = getattr(handlers[domain.name], spec.name)
-                if domain.error_types and domain.to_refusal is not None:
-                    handler = MappedHandler(handler, domain.error_types, domain.to_refusal)
-            entries.append(to_entry(spec, domain, handler))
-    return tuple(entries)
+
+    declarations = [
+        (domain, spec) for domain in domains for spec in domain.specs if spec.status != "planned"
+    ]
+    registry = OperationRegistry()
+    for domain, spec in declarations:
+        registry.register(to_entry(spec, domain))
+    snapshot = registry.snapshot(release, code_facts)
+    compiler_family = tuple(
+        code for code, facts in snapshot.codes.items() if facts.owner[:1].isdigit()
+    )
+    by_name = {
+        published_name(spec): _bind_operation(domain, spec, snapshot, compiler_family, handlers)
+        for domain, spec in declarations
+    }
+    return Operations(by_name=MappingProxyType(by_name), snapshot=snapshot)
 
 
-async def _no_handler(call: CallContext, request: object) -> object:
-    raise RuntimeError("no handler is bound: a snapshot is made from the specs alone")
+def _bind_operation(
+    domain: Domain,
+    spec: OperationSpec,
+    snapshot: RegistrySnapshot,
+    compiler_family: tuple[str, ...],
+    handlers: Mapping[str, object] | None,
+) -> BoundOperation:
+    name = published_name(spec)
+    own_codes = (*spec.refuses, *compiler_family) if spec.refuses_compile else spec.refuses
+    return BoundOperation(
+        spec=spec,
+        domain=domain,
+        facts=snapshot.entries[name],
+        refuses=tuple(dict.fromkeys((*own_codes, *edge_refusals(spec)))),
+        handler=getattr(handlers[domain.name], spec.name) if handlers is not None else None,
+    )

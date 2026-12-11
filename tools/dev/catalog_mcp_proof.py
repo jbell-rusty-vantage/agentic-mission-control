@@ -42,9 +42,7 @@ from mission_control.application.workflow.workflow_composer import WorkflowCompo
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
 from mission_control.bootstrap import api_process as api
 from mission_control.bootstrap import install
-from mission_control.bootstrap.operation_list import compose_registry
 from mission_control.domain.surface.materialize import materialize
-from mission_control.domain.surface.operation_registry import compiler_code_facts
 from mission_control_db_contract.disposable import disposable_database, replace_database
 from mission_control_db_contract.install import install_from
 
@@ -233,14 +231,11 @@ async def walk(connection, objects):
                 ),
             ),
         }
-        entries = (
-            *materialize(
-                tuple(domain for domain in DOMAINS if domain.name in handlers),
-                {facts.code for facts in compiler_code_facts(compiler.registries)},
-                handlers,
-            ),
+        operations = materialize(
+            tuple(domain for domain in DOMAINS if domain.name in handlers),
+            compiler.registries,
+            handlers,
         )
-        registry, snapshot = compose_registry(entries, compiler.registries)
         key = generate_issuer_key()
         key_path = objects / "reissue-key.json"
         key_path.write_text(json.dumps(key))
@@ -275,11 +270,11 @@ async def walk(connection, objects):
             grants,
             api.SystemClock(),
         )
-        dispatcher = api.OperationDispatcher(registry, verifier, snapshot, {}, (grants,))
+        dispatcher = api.OperationDispatcher(operations, verifier, {}, (grants,))
         server = Starlette(
             routes=[
-                *api.McpBinder(dispatcher, snapshot).routes(),
-                *api.ApiBinder(dispatcher, snapshot).routes(),
+                *api.McpBinder(dispatcher, operations).routes(),
+                *api.ApiBinder(dispatcher, operations).routes(),
             ]
         )
 

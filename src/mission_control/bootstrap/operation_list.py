@@ -1,11 +1,8 @@
-"""Build the operation list used by the API process and the registry snapshot tool.
-
-Build handlers for the API's services and publish the same domain specs offline.
-"""
+"""Bind the API process services to their domain handler objects."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from mission_control.adapters.postgres.postgres_people import PostgresPeople
@@ -23,7 +20,6 @@ from mission_control.application.control.control_handlers import ControlHandlers
 from mission_control.application.control.forks import ForkGroups
 from mission_control.application.control.review_desk import ReviewDesk
 from mission_control.application.control.run_control import RunControl
-from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.show_status import InstallationStatus, StatusSources
 from mission_control.application.engine.fork_plans import ForkPlans
 from mission_control.application.engine.output_edits import OutputEdits
@@ -44,24 +40,14 @@ from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
-from mission_control.domain.engine.compiler import Compiler, CompilerRegistries, release_registries
-from mission_control.domain.surface.edge_types import (
-    OperationEntry,
-    RegistrySnapshot,
-)
-from mission_control.domain.surface.materialize import materialize
-from mission_control.domain.surface.operation_registry import (
-    OperationRegistry,
-    compiler_code_facts,
-)
-from mission_control.release import RELEASE
+from mission_control.domain.engine.compiler import Compiler
 
 
 @dataclass(frozen=True, kw_only=True)
 class OperationServices:
     """The services the operations' handlers call, built once by the API process.
 
-    Used by: operation_entries. Built by: ApiProcess.__init__.
+    Used by: build_handlers. Built by: ApiProcess.__init__.
     """
 
     # Read status lazily because it includes the snapshot this list builds.
@@ -84,25 +70,6 @@ class OperationServices:
     starter: TemporalRunStarter
     people: PostgresPeople
     takeover: TakeoverDesk
-
-
-def operation_entries(
-    services: OperationServices | None, *, file_exists: Callable[[str], bool] | None = None
-) -> tuple[OperationEntry, ...]:
-    """Return every operation the API serves, each with its handler.
-
-    Args:
-        services: the services the API process built; None to list the operations for their
-            facts alone (`./dev docs`), when no handler can run.
-        file_exists: Check repository paths during offline publication.
-
-    Returns:
-        One entry per operation; `compose_registry` holds them to the registry's rules.
-    """
-    registries = release_registries() if services is None else services.compiler.registries
-    codes = {facts.code for facts in compiler_code_facts(registries)}
-    handlers = build_handlers(services) if services is not None else None
-    return materialize(DOMAINS, codes, handlers, file_exists=file_exists)
 
 
 def build_handlers(built: OperationServices) -> dict[str, object]:
@@ -143,25 +110,3 @@ def build_handlers(built: OperationServices) -> dict[str, object]:
             stage_fit=built.stage_fit,
         ),
     }
-
-
-def compose_registry(
-    entries: Sequence[OperationEntry], registries: CompilerRegistries, release: str = RELEASE
-) -> tuple[OperationRegistry, RegistrySnapshot]:
-    """Register each operation and seal its published facts.
-
-    Args:
-        entries: Operations for this process or publication.
-        registries: Compiler registries that own refusal codes.
-        release: Version printed in the snapshot.
-
-    Returns:
-        The registry used for dispatch and its snapshot.
-
-    Raises:
-        RegistryError: An entry breaks a registry rule.
-    """
-    registry = OperationRegistry()
-    for entry in entries:
-        registry.register(entry)
-    return registry, registry.snapshot(release, compiler_code_facts(registries))

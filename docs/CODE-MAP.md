@@ -11,7 +11,7 @@ section for each module that is built: its home first among its paths.
 
 ## Operation registry
 
-The operation registry implements entry validation and versioned snapshots. Each snapshot declares the request and reply shapes and allowed principals used to generate the API routes, MCP tools and CLI commands. The registry table verifies the snapshot, and the architecture acceptance walk exercises the generated surfaces.
+Validate and publish operation facts and compare their versioned snapshots. The operation spec materializer joins those same facts to each live handler. The registry table checks publication and the architecture walk exercises the generated surfaces.
 
 - Specification: `01-architecture`
 - Layer: domain
@@ -41,7 +41,7 @@ What each surface needs, made from a registry snapshot: the routes, the tools by
 
 ## Operation dispatcher
 
-The one function every binder calls: it carries a call from a transport to a handler and back, and makes every refusal the edge itself can give
+Check the caller, the published operation and the request before invoking its bound handler. Validate the answer and map edge refusals and passing faults.
 
 - Specification: `01-architecture`
 - Layer: application

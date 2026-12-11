@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from tests.tables.operation_dispatcher.test_operation_dispatcher_table import Seen, build_registry
+from tests.tables.operation_dispatcher.test_operation_dispatcher_table import Seen, build_operations
 
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
@@ -21,10 +21,10 @@ async def test_scoped_operation_guard_at_dispatch(surface):
     verifier = AsyncMock()
     verifier.verify.return_value = call
     seen = Seen()
-    registry = build_registry([{"name": "orient"}, {"name": "submit", "mode": "act"}], seen, {})
-    dispatcher = OperationDispatcher(
-        registry, verifier, registry.snapshot("dev", []), {}, (grants,)
+    operations = build_operations(
+        [{"name": "orient"}, {"name": "submit", "mode": "act"}], seen, {}, "dev", []
     )
+    dispatcher = OperationDispatcher(operations, verifier, {}, (grants,))
     presented = Presented("token", surface, None, None)
 
     denied = await dispatcher.dispatch_with_retry("submit", "act", presented, {}, None)

@@ -1,14 +1,10 @@
-"""The Operation dispatcher (01, 7.6): the one function every binder calls.
+"""Carry a request from a surface through its checks to the bound operation.
 
-It carries a call from a transport to a handler and back, and makes every refusal the edge itself
-can give. It hides the request id, the order of the checks (A5), the comparison of a client's
-release with an operation's contract, the parsing of a request, the turning of a fault into a
-refusal, and the repeat after a passing fault (A6). It writes nothing (invariant 2), and no
-handler runs before the verifier has returned a call context and the checks of A5's steps 3 to 6
-have passed (invariant 1).
+The dispatcher verifies the caller, resolves the published operation and checks its
+contract before a handler can run. It maps faults and retries passing failures.
+Local dispatch shares the result and fault checks.
 
-`fault_refusal` and `check_handler_result` map faults and handler results, which
-`dispatch_local` shares (A5: "mapped as step 7 of `dispatch`").
+Spec: 01, 7.6 and A5-A6. SD-11, SD-45, SD-148, SD-172.
 """
 
 from __future__ import annotations
@@ -16,7 +12,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import replace
-from typing import Any, Protocol
+from typing import Protocol
 
 from mission_control.application.edge.edge_codes import EDGE_CODES, edge_refusal, log_event
 from mission_control.application.edge.repeat_passing import repeat_passing
@@ -34,14 +30,17 @@ from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
     JsonValue,
-    OperationEntry,
     OperationMode,
     Presented,
     Refusal,
+    Refused,
     RegistrySnapshot,
+    Transport,
 )
-from mission_control.domain.surface.operation_registry import OperationRegistry, version_triple
+from mission_control.domain.surface.materialize import BoundOperation, Operations
+from mission_control.domain.surface.operation_registry import version_triple
 
+# Release change explanations fit within the edge refusal text budget.
 _WHY_LONGEST = 500
 
 
@@ -49,8 +48,10 @@ class Guard(Protocol):
     """A check another specification registers; it can only refuse (R-01-57)."""
 
     async def allows(
-        self, call: CallContext, entry: OperationEntry, request: Any
-    ) -> Refusal | None: ...
+        self, call: CallContext, operation: BoundOperation, request: object
+    ) -> Refusal | None:
+        """Return a refusal when the verified caller cannot proceed."""
+        ...
 
 
 def _release_sort_key(release: str) -> tuple[int, tuple[int, ...]]:
@@ -94,7 +95,7 @@ def fault_refusal(request_id: str, what: str, error: Exception) -> Refusal:
 def check_handler_result(
     request_id: str,
     name: str,
-    out: object,
+    result: object,
     codes: Collection[str],
     reply: type | None = None,
 ) -> DispatchResult:
@@ -116,30 +117,39 @@ def check_handler_result(
         )
         return refused(edge_refusal("INTERNAL_ERROR", name))
 
-    if isinstance(out, Refusal):
-        out = (out,)
-    if isinstance(out, tuple) and out and all(isinstance(item, Refusal) for item in out):
-        wrong = [r.code for r in out if r.code in EDGE_CODES or r.code not in codes]
-        return defect(wrong) if wrong else refused(*out)
-    if reply is not None and not isinstance(out, reply):
-        return defect([type(out).__name__])
-    return DispatchResult(request_id=request_id, reply=out, refusals=())
+    if isinstance(result, Refusal):
+        result = (result,)
+    if isinstance(result, tuple) and result and all(isinstance(item, Refusal) for item in result):
+        wrong = [
+            refusal.code
+            for refusal in result
+            if refusal.code in EDGE_CODES or refusal.code not in codes
+        ]
+        return defect(wrong) if wrong else refused(*result)
+    if reply is not None and not isinstance(result, reply):
+        return defect([type(result).__name__])
+    return DispatchResult(request_id=request_id, reply=result, refusals=())
 
 
 class OperationDispatcher:
+    """Check a request before dispatch and validate the handler's answer.
+
+    Used by: API, MCP and Socket.IO binders, and the person pages.
+    Calls: RequestVerifier, registered guards and bound handlers.
+    Spec: 01, 7.6 and A5-A6.
+    """
+
     def __init__(
         self,
-        registry: OperationRegistry,
+        operations: Operations,
         verifier: RequestVerifier,
-        current: RegistrySnapshot,
         earlier: Mapping[str, RegistrySnapshot],
         guards: tuple[Guard, ...],
         *,
         wait: Callable[[float], Awaitable[None]] | None = None,
     ) -> None:
-        self._registry = registry
+        self._operations = operations
         self._verifier = verifier
-        self._current = current
         self._earlier = earlier
         self._guards = guards
         self._wait = wait
@@ -160,76 +170,127 @@ class OperationDispatcher:
             return DispatchResult(request_id=request_id, reply=None, refusals=(refused,))
         try:
             return await self._dispatch(request_id, name, mode, presented, fields, document)
+        except Refused as rejection:
+            return DispatchResult(request_id=request_id, reply=None, refusals=rejection.refusals)
         except Exception as error:
             refusal = fault_refusal(request_id, name, error)
             return DispatchResult(request_id=request_id, reply=None, refusals=(refusal,))
 
     async def _dispatch(
-        self,
-        request_id: str,
-        name: str,
-        mode: OperationMode,
-        presented: Presented,
-        fields: JsonValue,
-        document: bytes | None,
-    ) -> DispatchResult:
-        def refused(*refusals: Refusal) -> DispatchResult:
-            return DispatchResult(request_id=request_id, reply=None, refusals=refusals)
+        self, request_id: str, name: str, mode: OperationMode,
+        presented: Presented, fields: JsonValue, document: bytes | None,
+    ) -> DispatchResult:  # fmt: skip
+        """Run the dispatch checks in order and call the handler once they pass."""
+        call = await self._verify_caller(presented, request_id, name)
+        operation = self._resolve_operation(name, mode, presented.transport)
+        self._check_caller_may_call(operation, call, presented.transport)
+        self._check_client_release(operation, call)
+        request = self._parse_request(operation, fields, document)
+        await self._run_guards(call, operation, request)
+        return await self._run_handler(request_id, operation, call, request)
 
+    async def _verify_caller(self, presented: Presented, request_id: str, name: str) -> CallContext:
+        """Establish the caller's identity and authority."""
         call = await self._verifier.verify(presented, request_id, name)
         if isinstance(call, Refusal):
-            return refused(call)
-        entry = self._registry.get(name)
-        if entry is None:
-            return refused(edge_refusal("OPERATION_UNKNOWN", name, reason="no_such_name"))
-        if entry.mode != mode:
-            return refused(edge_refusal("OPERATION_UNKNOWN", name, reason="wrong_mode"))
-        if presented.transport not in entry.surfaces:
-            return refused(edge_refusal("OPERATION_UNKNOWN", name, reason="not_on_transport"))
-        kind = call.actor_chain[-1].kind
-        if entry.person_only and kind != "person":
-            return refused(edge_refusal("PERSON_ONLY", name))
-        if kind not in entry.principals or (kind == "service" and presented.transport != "api"):
-            return refused(edge_refusal("KIND_NOT_ALLOWED", name, kind=kind))
-        changed = self._compare_release(entry, call)
-        if changed is not None:
-            return refused(changed)
-        try:
-            request = parse(entry.request, fields, document, entry.document_field)
-        except ParseError as error:
-            return refused(parse_refusal(name, error))
-        for guard in self._guards:
-            refusal = await guard.allows(call, entry, request)
-            if refusal is not None:
-                return refused(refusal)
-        out = await entry.handler(call, request)
-        return check_handler_result(request_id, name, out, self._current.codes, entry.reply)
+            raise Refused(call)
+        return call
 
-    def _compare_release(self, entry: OperationEntry, call: CallContext) -> Refusal | None:
-        """A5, step 4: an act from a client of another release. A read is never compared
-        (R-01-43)."""
-        stated, current = call.client_release, self._current
-        if entry.mode != "act" or stated is None or stated == current.release:
-            return None
+    def _resolve_operation(
+        self, name: str, mode: OperationMode, transport: Transport
+    ) -> BoundOperation:
+        """Find an operation that serves the requested mode and transport."""
+        operation = self._operations.by_name.get(name)
+        if operation is None:
+            raise Refused(edge_refusal("OPERATION_UNKNOWN", name, reason="no_such_name"))
+        if operation.facts.mode != mode:
+            raise Refused(edge_refusal("OPERATION_UNKNOWN", name, reason="wrong_mode"))
+        if transport not in operation.facts.surfaces:
+            raise Refused(edge_refusal("OPERATION_UNKNOWN", name, reason="not_on_transport"))
+        return operation
+
+    def _check_caller_may_call(
+        self, operation: BoundOperation, call: CallContext, transport: Transport
+    ) -> None:
+        """Check whether the published operation accepts this caller kind."""
+        facts = operation.facts
+        kind = call.actor_chain[-1].kind
+        if facts.person_only and kind != "person":
+            raise Refused(edge_refusal("PERSON_ONLY", facts.name))
+        if kind not in facts.principals or (kind == "service" and transport != "api"):
+            raise Refused(edge_refusal("KIND_NOT_ALLOWED", facts.name, kind=kind))
+
+    def _check_client_release(self, operation: BoundOperation, call: CallContext) -> None:
+        """Require compatible release facts for an act."""
+        stated, current = call.client_release, self._operations.snapshot
+        if operation.facts.mode != "act" or stated is None or stated == current.release:
+            return
         old = self._earlier.get(stated)
-        name = entry.name
+        name = operation.published_name
         if old is None:
             if _release_sort_key(stated) > _release_sort_key(current.release):
-                return edge_refusal(
-                    "CLIENT_CONTRACT_CHANGED",
-                    name,
-                    reason="client_newer",
-                    release=stated,
-                    current=current.release,
+                raise Refused(
+                    edge_refusal(
+                        "CLIENT_CONTRACT_CHANGED",
+                        name,
+                        reason="client_newer",
+                        release=stated,
+                        current=current.release,
+                    )
                 )
-            return edge_refusal(
-                "CLIENT_CONTRACT_CHANGED", name, reason="client_too_old", release=stated
+            raise Refused(
+                edge_refusal(
+                    "CLIENT_CONTRACT_CHANGED", name, reason="client_too_old", release=stated
+                )
             )
-        before, now = old.entries.get(name), current.entries.get(name)
-        if before is not None and now is not None and before.contract_hash != now.contract_hash:
+        before, now = old.entries.get(name), operation.facts
+        if before is not None and before.contract_hash != now.contract_hash:
             changes = _summarize_changes(changed_since(before, now))
-            return edge_refusal("CLIENT_CONTRACT_CHANGED", name, reason="changed", changes=changes)
-        return None
+            raise Refused(
+                edge_refusal("CLIENT_CONTRACT_CHANGED", name, reason="changed", changes=changes)
+            )
+
+    def _parse_request(
+        self, operation: BoundOperation, fields: JsonValue, document: bytes | None
+    ) -> object:
+        """Read the request against the published document field and declared type."""
+        try:
+            return parse(operation.spec.request, fields, document, operation.facts.document_field)
+        except ParseError as error:
+            raise Refused(parse_refusal(operation.published_name, error)) from None
+
+    async def _run_guards(
+        self, call: CallContext, operation: BoundOperation, request: object
+    ) -> None:
+        """Stop at the first refusal from a registered guard."""
+        for guard in self._guards:
+            refusal = await guard.allows(call, operation, request)
+            if refusal is not None:
+                raise Refused(refusal)
+
+    async def _run_handler(
+        self, request_id: str, operation: BoundOperation, call: CallContext, request: object
+    ) -> DispatchResult:
+        """Call the bound method, map expected failures and validate its answer."""
+        handler = operation.handler
+        if handler is None:
+            raise RuntimeError(f"{operation.published_name} has no bound handler")
+        domain = operation.domain
+        try:
+            result: object = await handler(call, request)
+        except Refused as refused:
+            result = refused.refusals
+        except domain.error_types as error:
+            if domain.to_refusal is None:
+                raise
+            result = domain.to_refusal(error)
+        return check_handler_result(
+            request_id,
+            operation.published_name,
+            result,
+            self._operations.snapshot.codes,
+            operation.spec.reply,
+        )
 
     async def dispatch_with_retry(
         self,

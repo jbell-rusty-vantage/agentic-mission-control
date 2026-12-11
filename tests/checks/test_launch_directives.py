@@ -4,7 +4,6 @@ import ast
 import json
 import subprocess
 import tomllib
-from dataclasses import asdict
 from datetime import UTC, datetime
 from inspect import signature
 from pathlib import Path
@@ -14,6 +13,7 @@ from uuid import uuid4
 
 import pytest
 from temporalio.converter import DataConverter
+from tools.dev.registry_snapshot import make_snapshot
 
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
 from mission_control.application.edge.request_parse import ParseError, parse
@@ -38,7 +38,6 @@ from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.application.ports.provider_port import DriveContext
 from mission_control.application.ports.run_ledger_port import AppliedWork, RunLedgerPort
 from mission_control.application.workflow.hook_routes import HookRoutes
-from mission_control.bootstrap.operation_list import operation_entries
 from mission_control.domain.engine.unit_wire import (
     RunInput,
     TickInput,
@@ -191,7 +190,7 @@ async def test_starter_submits_only_run_identity_to_temporal():
 
 def test_run_projections_have_only_scoped_read_calls():
     names = {"show_run", "list_units", "stop_run", "extend_container_limit"}
-    entries = [entry for entry in operation_entries(None) if entry.name in names]
+    entries = [entry for entry in make_snapshot().entries.values() if entry.name in names]
     assert {(entry.mode, entry.name) for entry in entries if entry.mode == "read"} == {
         ("read", "show_run"),
         ("read", "list_units"),
@@ -199,7 +198,7 @@ def test_run_projections_have_only_scoped_read_calls():
     acts = {entry.name: entry for entry in entries if entry.mode == "act"}
     assert set(acts) == {"stop_run", "extend_container_limit"}
     assert all(
-        entry.person_only and entry.principals == {"person"} and entry.surfaces == {"api"}
+        entry.person_only and set(entry.principals) == {"person"} and set(entry.surfaces) == {"api"}
         for entry in acts.values()
     )
     assert get_args(PageSize) == (25, 100, 500)
@@ -263,7 +262,9 @@ def test_run_projections_have_only_scoped_read_calls():
 
 def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
     entries = {
-        entry.name: entry for entry in operation_entries(None) if entry.owner == "Launch gate"
+        entry.name: entry
+        for entry in make_snapshot().entries.values()
+        if entry.owner == "Launch gate"
     }
     assert {entry.name for entry in entries.values() if entry.mode == "act"} == {
         "submit",
@@ -273,15 +274,17 @@ def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
         "revoke_principal",
         "publish_workflow",
     }
-    assert entries["start"].principals == entries["submit"].principals == {"agent", "person"}
-    assert entries["approve"].principals == {"person"}
-    assert entries["approve"].surfaces == {"api", "page"}
+    assert (
+        set(entries["start"].principals) == set(entries["submit"].principals) == {"agent", "person"}
+    )
+    assert set(entries["approve"].principals) == {"person"}
+    assert set(entries["approve"].surfaces) == {"api", "page"}
     assert entries["revoke_principal"].person_only
-    assert entries["revoke_principal"].principals == {"person"}
+    assert set(entries["revoke_principal"].principals) == {"person"}
     assert entries["publish_workflow"].person_only
-    assert entries["publish_workflow"].principals == {"person"}
-    assert entries["publish_workflow"].surfaces == {"api"}
-    assert set(asdict(entries["start"].request(uuid4()))) == {"run_id"}
+    assert set(entries["publish_workflow"].principals) == {"person"}
+    assert set(entries["publish_workflow"].surfaces) == {"api"}
+    assert set(entries["start"].request_schema["properties"]) == {"run_id"}
 
 
 def test_replaced_admission_modules_cannot_expose_unbounded_reads():
@@ -349,16 +352,18 @@ async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
         assert (args[0].tenant, args[0].application) == (tenant, "local")
         assert args[1:4] == (request.request_ref, actor, request.displayed_revision)
         wake.assert_awaited_once_with("local", run, "")
-    entry = next(entry for entry in operation_entries(None) if entry.name == "edit_output")
-    assert entry.person_only and entry.principals == {"person"} and entry.mode == "act"
-    assert entry.surfaces == {"api"}
+    entry = next(entry for entry in make_snapshot().entries.values() if entry.name == "edit_output")
+    assert entry.person_only and set(entry.principals) == {"person"} and entry.mode == "act"
+    assert set(entry.surfaces) == {"api"}
 
 
 def test_takeover_inspection_is_person_only():
     """Defect: An agent can read a workspace transfer and capability epoch (SD-52)."""
-    entry = next(entry for entry in operation_entries(None) if entry.name == "inspect_takeover")
+    entry = next(
+        entry for entry in make_snapshot().entries.values() if entry.name == "inspect_takeover"
+    )
     assert entry.mode == "read"
-    assert entry.person_only and entry.principals == {"person"}
+    assert entry.person_only and set(entry.principals) == {"person"}
 
 
 def test_tick_and_edit_decision_writes_use_one_database_call_each():

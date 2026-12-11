@@ -8,21 +8,27 @@ from mission_control.application.edge.request_verifier import PrincipalRow
 from mission_control.domain.surface.edge_types import (
     CallContext,
     JsonValue,
-    OperationEntry,
     PrincipalId,
     Refusal,
 )
+from mission_control.domain.surface.materialize import BoundOperation
 
 
 class ScopedPrincipalGrants(OwnerAuthority):
+    """Resolve scoped grants and check calls against the stored published names."""
+
     async def resolve(self, row: PrincipalRow, subject: PrincipalId) -> Mapping[str, JsonValue]:
+        """Read the persisted allowlist or resolve the ordinary owner grant."""
         if row.operations is None:
             return await super().resolve(row, subject)
         return {"grant": "scoped", "operations": list(row.operations)}
 
     async def allows(
-        self, call: CallContext, entry: OperationEntry, request: object
+        self, call: CallContext, operation: BoundOperation, request: object
     ) -> Refusal | None:
-        if call.authority_reader.allows(entry.name):
+        """Check whether this grant allows the published operation."""
+        if call.authority_reader.allows(operation.published_name):
             return None
-        return edge_refusal("KIND_NOT_ALLOWED", entry.name, kind=call.actor_chain[-1].kind)
+        return edge_refusal(
+            "KIND_NOT_ALLOWED", operation.published_name, kind=call.actor_chain[-1].kind
+        )

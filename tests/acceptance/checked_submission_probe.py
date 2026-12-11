@@ -29,7 +29,7 @@ async def observe_submission(
     for method in ("generate", "agenerate", "stream", "astream"):
         monkeypatch.setattr(BaseChatModel, method, observed)
     monkeypatch.setattr(Client, "start_workflow", observed)
-    app = make_app(Health(), ApiBinder(process.dispatcher, process.snapshot).routes())
+    app = make_app(Health(), ApiBinder(process.dispatcher, process.operations).routes())
     try:
         await process.bind_contract_version(process.pool)
         async with httpx.AsyncClient(

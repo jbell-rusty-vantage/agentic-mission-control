@@ -46,6 +46,7 @@ import httpx
 import pytest
 import yaml
 from starlette.applications import Starlette
+from tests.support.bound_operations import bind_table_operations
 from tests.support.installation_owner import InstallationOwner
 
 from mission_control.adapters.local.local_issuer_keys import (
@@ -66,11 +67,10 @@ from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.edge.show_status import InstallationStatus, StatusSources
 from mission_control.application.system import system_handlers
 from mission_control.application.system.system_surface import SYSTEM_STATUS
-from mission_control.domain.surface.edge_types import EntryFacts, Hash, RegistrySnapshot
+from mission_control.domain.surface.edge_types import EntryFacts, Hash, Refused, RegistrySnapshot
 from mission_control.domain.surface.materialize import to_entry
-from mission_control.domain.surface.operation_registry import OperationRegistry
 from mission_control.domain.surface.surface_generator import cli_commands
-from mission_control.interfaces.cli.missionctl import Refused, load_snapshot, read_flags
+from mission_control.interfaces.cli.missionctl import load_snapshot, read_flags
 from mission_control.interfaces.cli.missionctl_client import call_server
 from mission_control.interfaces.socketio.socketio_binder import SocketIoBinder
 from mission_control.release import RELEASE
@@ -151,7 +151,7 @@ def run_flags(case: Case, folder: Path) -> None:
         with pytest.raises(Refused) as refused:
             read_flags(command, snapshot, argv)
         expected = case["refusal"]
-        assert refusal_facts(refused.value.refusal, list(expected)) == expected
+        assert refusal_facts(refused.value.refusals[0], list(expected)) == expected
         return
     fields, document = read_flags(command, snapshot, argv)
     assert fields == case["fields"]
@@ -164,7 +164,7 @@ def run_snapshot(case: Case, folder: Path) -> None:
         path.write_bytes(case["text"].encode("utf-8"))
     with pytest.raises(Refused) as refused:
         load_snapshot(path)
-    refusal, expected = refused.value.refusal, case["refusal"]
+    refusal, expected = refused.value.refusals[0], case["refusal"]
     assert (refusal.code, refusal.reason) == (expected["code"], expected["reason"])
     assert refusal.why == expected["why"].replace("{path}", str(path))
     assert refusal.remedy.text == expected["remedy"]
@@ -261,10 +261,12 @@ def build_binder() -> SocketIoBinder:
     def no_sources() -> StatusSources:
         raise AssertionError("show_status is not called at a connect")
 
-    registry = OperationRegistry()
     status = system_handlers.SystemHandlers(InstallationStatus(no_sources))
-    registry.register(to_entry(SYSTEM_STATUS, system_handlers.DOMAIN, status.system_status))
-    snapshot = registry.snapshot("dev", edge_code_facts())
+    operations = bind_table_operations(
+        [(to_entry(SYSTEM_STATUS, system_handlers.DOMAIN), status.system_status)],
+        "dev",
+        edge_code_facts(),
+    )
 
     class Clock:
         def now(self) -> datetime:
@@ -276,7 +278,7 @@ def build_binder() -> SocketIoBinder:
         OwnerAuthority(),
         Clock(),
     )
-    return SocketIoBinder(OperationDispatcher(registry, verifier, snapshot, {}, ()))
+    return SocketIoBinder(OperationDispatcher(operations, verifier, {}, ()))
 
 
 async def connect_through_the_app(auth: dict[str, Any]) -> str:

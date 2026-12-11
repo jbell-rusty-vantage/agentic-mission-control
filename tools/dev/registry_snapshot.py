@@ -1,8 +1,8 @@
 """The registry's snapshot, written to a file (01, 7.3 and 7.6; 02, 7.4): run by `./dev docs` in the
 repository's environment, as `python registry_snapshot.py <target> [--check]`.
 
-The API and this tool both call `bootstrap/operation_list.operation_entries`. Publication uses
-the operation facts at the requested release and writes RFC 8785 canonical JSON.
+The API and this tool materialize the same domain specs. Publication writes RFC 8785
+canonical JSON at the requested release.
 """
 
 from __future__ import annotations
@@ -10,9 +10,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from mission_control.bootstrap.operation_list import compose_registry, operation_entries
+from mission_control.application.domains import DOMAINS
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import RegistrySnapshot
+from mission_control.domain.surface.materialize import materialize
 from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.snapshot_file import snapshot_json
 from mission_control.release import RELEASE
@@ -29,8 +30,12 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
     Returns:
         The sealed snapshot for the requested release.
     """
-    entries = operation_entries(None, file_exists=lambda path: (ROOT / path).is_file())
-    return compose_registry(entries, release_registries(), release)[1]
+    return materialize(
+        DOMAINS,
+        release_registries(),
+        file_exists=lambda path: (ROOT / path).is_file(),
+        release=release,
+    ).snapshot
 
 
 def render_snapshot(release: str = RELEASE) -> bytes:

@@ -43,6 +43,7 @@ from mission_control.domain.surface.edge_catalog import EDGE_WIRE
 from mission_control.domain.surface.edge_types import (
     DispatchResult,
     JsonValue,
+    Refused,
     RegistrySnapshot,
 )
 from mission_control.domain.surface.local_operations import LOCAL_OPERATIONS
@@ -55,7 +56,7 @@ from mission_control.domain.surface.surface_generator import (
     to_wire,
 )
 from mission_control.interfaces.cli.missionctl_client import call_server
-from mission_control.interfaces.cli.missionctl_files import Refused, list_items, read_file
+from mission_control.interfaces.cli.missionctl_files import list_items, read_file
 from mission_control.interfaces.cli.missionctl_help import HELP_WORDS, asks_for_help, render_help
 from mission_control.release import RELEASE
 
@@ -268,7 +269,9 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
         result = asyncio.run(
             call_server(snapshot, command.name, profile, server, fields, document, request_id)
         )
-    except (Refused, ProfileRefused) as refused:
+    except Refused as refused:
+        result = DispatchResult(request_id, None, refused.refusals)
+    except ProfileRefused as refused:
         result = DispatchResult(request_id, None, (refused.refusal,))
     return result, snapshot, found.json
 

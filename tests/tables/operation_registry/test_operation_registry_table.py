@@ -95,10 +95,6 @@ _WORDS: dict[str, Any] = {
 }
 
 
-async def _handler(call: Any, request: Any) -> Any:
-    raise AssertionError("no case of the registry calls a handler")
-
-
 def _local(request: Any) -> Any:
     return None
 
@@ -135,7 +131,7 @@ def build_type(expression: Any) -> Any:
     return make_dataclass(expression["dataclass"], fields, frozen=expression.get("frozen", True))
 
 
-SHOW_STATUS = to_entry(SYSTEM_STATUS, system_handlers.DOMAIN, _handler)
+SHOW_STATUS = to_entry(SYSTEM_STATUS, system_handlers.DOMAIN)
 
 
 def build_entry(changes: Mapping[str, Any] | None) -> OperationEntry:

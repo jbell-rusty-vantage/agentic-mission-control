@@ -38,6 +38,7 @@ from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.catalog.seed import SHIPPED_SEED_DIR, SeedLoader, ShippedInvalid
+from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.request_parse import mint_request_id
@@ -62,11 +63,7 @@ from mission_control.application.workflow.provider_source import check_provider_
 from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap.install import read_seed
-from mission_control.bootstrap.operation_list import (
-    OperationServices,
-    compose_registry,
-    operation_entries,
-)
+from mission_control.bootstrap.operation_list import OperationServices, build_handlers
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import (
     configured_table,
@@ -95,6 +92,7 @@ from mission_control.domain.surface.edge_types import (
     RegistryError,
     RegistrySnapshot,
 )
+from mission_control.domain.surface.materialize import materialize
 from mission_control.domain.surface.snapshot_file import snapshot_from_json
 from mission_control.interfaces.http.api_binder import ApiBinder
 from mission_control.interfaces.http.health import Health, make_app
@@ -325,9 +323,7 @@ class ApiProcess:
             takeover=takeover,
         )
         try:
-            registry, self.snapshot = compose_registry(
-                operation_entries(services), compiler.registries
-            )
+            self.operations = materialize(DOMAINS, compiler.registries, build_handlers(services))
         except RegistryError as error:
             refusal = edge_refusal(
                 "INTERNAL_ERROR",
@@ -337,11 +333,11 @@ class ApiProcess:
                 cause=error.reason,
             )
             raise RefusedToStart(refusal) from None
-        refused = snapshot_refusal(self.snapshot, load_shipped())
+        refused = snapshot_refusal(self.operations.snapshot, load_shipped())
         if refused is not None:
             raise RefusedToStart(refused)
         self.sources = StatusSources(
-            snapshot=self.snapshot,
+            snapshot=self.operations.snapshot,
             oldest_client=RELEASE,
             production=settings.production,
             contract_version=self.contract_version,
@@ -353,7 +349,7 @@ class ApiProcess:
         )
         grants = ScopedPrincipalGrants()
         self.dispatcher = OperationDispatcher(
-            registry, self.build_verifier(grants), self.snapshot, {}, (grants,)
+            self.operations, self.build_verifier(grants), {}, (grants,)
         )
 
     def give_sources(self) -> StatusSources:
@@ -402,8 +398,8 @@ class ApiProcess:
             )
             page_routes.extend(people.routes())
             page_routes.extend(NotebookPages(people, self.notebook).routes())
-        api = ApiBinder(self.dispatcher, self.snapshot, people)
-        mcp = McpBinder(self.dispatcher, self.snapshot)
+        api = ApiBinder(self.dispatcher, self.operations, people)
+        mcp = McpBinder(self.dispatcher, self.operations)
         sockets = SocketIoBinder(self.dispatcher, self.pages_origin)
         app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes(), *page_routes]))
         startup = startup_of(

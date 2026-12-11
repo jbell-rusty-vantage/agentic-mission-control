@@ -29,7 +29,7 @@ def workflow_refusal(error: Exception) -> Refusal | tuple[Refusal, ...]:
 def _release_refusals() -> RefusalFactory:
     """One factory over this release's registries, built the first time an error is mapped.
 
-    Domain.to_refusal is a plain function with no services (U02's MappedHandler calls it), so it
-    cannot be handed the API's factory; the registries are the release's either way.
+    The dispatcher calls this domain mapper without services. Use the release registries to
+    construct the same refusal facts as the API's factory.
     """
     return RefusalFactory(release_registries())

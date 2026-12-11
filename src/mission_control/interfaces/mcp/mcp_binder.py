@@ -37,8 +37,8 @@ from mission_control.domain.surface.edge_types import (
     OperationMode,
     Presented,
     Refusal,
-    RegistrySnapshot,
 )
+from mission_control.domain.surface.materialize import Operations
 from mission_control.domain.surface.surface_generator import (
     envelope,
     mcp_tools,
@@ -61,36 +61,41 @@ INVALID_PARAMS = -32602
 
 
 class McpBinder:
-    def __init__(self, dispatcher: Dispatch, snapshot: RegistrySnapshot) -> None:
+    """Serve MCP tools from the published operations and their dispatch bindings."""
+
+    def __init__(self, dispatcher: Dispatch, operations: Operations) -> None:
         self.dispatcher = dispatcher
-        self.snapshot = snapshot
+        self.operations = operations
 
     def on_transport(self, result: DispatchResult) -> Response:
         """A refusal answered on the transport: the envelope as the body, with the status, the
         headers and the wait the API gives it (`api_binder.answer`)."""
-        return answer(result, self.snapshot)
+        return answer(result, self.operations.snapshot)
 
     def headers(self, request_id: str | None) -> dict[str, str]:
         """`MC-Release` and `MC-Request-Id` on every answer (12.5; R-01-55): the call's request id,
         or, for an answer that names no call (a body that is not JSON-RPC, a GET), a new one."""
         return {
-            "MC-Release": self.snapshot.release,
+            "MC-Release": self.operations.snapshot.release,
             "MC-Request-Id": request_id if request_id is not None else mint_request_id(),
         }
 
     def rpc_error(
         self, message_id: JsonValue, code: int, message: str, status: int = 200
     ) -> Response:
+        """Return a JSON-RPC protocol error."""
         body = {"jsonrpc": "2.0", "id": message_id, "error": {"code": code, "message": message}}
         return JSONResponse(body, status_code=status, headers=self.headers(None))
 
     def rpc_result(
         self, message_id: JsonValue, result: Mapping[str, Any], request_id: str
     ) -> Response:
+        """Return an MCP result envelope with its request headers."""
         body = {"jsonrpc": "2.0", "id": message_id, "result": result}
         return JSONResponse(body, headers=self.headers(request_id))
 
     def presented(self, request: Request, request_id: str | None) -> Presented:
+        """Read the credential and the request id supplied to MCP."""
         return Presented(
             token=bearer_of(request.headers.get("authorization")),
             transport="mcp",
@@ -99,6 +104,7 @@ class McpBinder:
         )
 
     async def handle(self, request: Request) -> Response:
+        """Handle one MCP request or acknowledge an authenticated notification."""
         try:
             message = json.loads(await request.body())
         except ValueError:
@@ -125,7 +131,7 @@ class McpBinder:
             result = {
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": SERVER_NAME, "version": self.snapshot.release},
+                "serverInfo": {"name": SERVER_NAME, "version": self.operations.snapshot.release},
             }
             return self.rpc_result(message_id, result, request_id)
         if method == "ping":
@@ -134,7 +140,7 @@ class McpBinder:
             tools = tool_list_items(
                 tuple(
                     tool
-                    for tool in mcp_tools(self.snapshot, call.actor_chain[-1].kind)
+                    for tool in mcp_tools(self.operations.snapshot, call.actor_chain[-1].kind)
                     if call.authority_reader.allows(tool.name)
                 )
             )
@@ -144,6 +150,7 @@ class McpBinder:
     async def call_tool(
         self, request: Request, message_id: JsonValue, params: Mapping[str, Any]
     ) -> Response:
+        """Decode and dispatch a tool call using its published mode and document field."""
         name = params.get("name")
         if not isinstance(name, str):
             return self.rpc_error(message_id, INVALID_PARAMS, "A tool's name.")
@@ -155,7 +162,8 @@ class McpBinder:
             fields = dict(fields)
             given = fields.pop("request_id", None)
         request_id = stated_request_id(given)
-        facts = self.snapshot.entries.get(name)
+        operation = self.operations.by_name.get(name)
+        facts = operation.facts if operation is not None else None
         mode: OperationMode = facts.mode if facts is not None else "read"
         document: bytes | None = None
         if facts is not None and facts.document_field is not None and isinstance(fields, dict):
@@ -174,9 +182,11 @@ class McpBinder:
         return self.rpc_result(message_id, tool_result, result.request_id)
 
     async def refuse_stream(self, request: Request) -> Response:
+        """Advertise the supported HTTP method."""
         return Response(status_code=405, headers={"Allow": "POST", **self.headers(None)})
 
     def routes(self) -> list[BaseRoute]:
+        """Mount the MCP endpoint."""
         return [
             Route("/mcp", self.handle, methods=["POST"]),
             Route("/mcp", self.refuse_stream, methods=["GET", "DELETE"]),

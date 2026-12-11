@@ -181,7 +181,7 @@ async def database_cases(env, run_id, cases):
         stack.push_async_callback(process.pool.close)
         stack.push_async_callback(process.close_storage)
         for name in ("list_entries", "open"):
-            handlers = process.dispatcher._registry.get(name).handler.__self__
+            handlers = process.operations.by_name[name].handler.__self__
             recorder = handlers.entries
             assert isinstance(recorder, SessionRecorder)
             assert recorder.port.pool is process.pool and process.pool.login == "mc_api"

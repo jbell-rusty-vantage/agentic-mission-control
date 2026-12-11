@@ -13,18 +13,9 @@ from pathlib import Path
 from typing import Literal, overload
 
 from mission_control.application.edge.edge_codes import request_invalid
-from mission_control.domain.engine.compiler.findings import Refusal
-from mission_control.domain.surface.edge_types import JsonValue
+from mission_control.domain.surface.edge_types import JsonValue, Refused
 
 LINE_ENDS = ("\n", "\r")
-
-
-class Refused(Exception):
-    """A refusal `missionctl` builds itself: printed as the envelope, with its exit."""
-
-    def __init__(self, refusal: Refusal) -> None:
-        super().__init__(refusal.why)
-        self.refusal = refusal
 
 
 @overload

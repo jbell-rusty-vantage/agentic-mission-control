@@ -1,7 +1,7 @@
-"""Register operations, publish their facts and compare their contracts.
+"""Validate operation entries and seal their published facts.
 
-The API process registers entries at startup. The interfaces and development tools consume
-the snapshots and compare releases. This module uses edge types, schema shapes, canonical
+Materialization registers the entries and seals a snapshot for the binders and snapshot tool.
+The registry uses edge types, schema shapes, canonical
 JSON and the snapshot file format.
 
 Spec: 01, 5.6, 7.3 and 7.4, and appendices A1 and A2.
@@ -192,7 +192,7 @@ def _entry_facts(entry: OperationEntry) -> EntryFacts:
 
 
 # ---------------------------------------------------------------------------------------------
-# A2: what changed, and whether a read stays compatible
+# Register and seal operation entries
 # ---------------------------------------------------------------------------------------------
 
 

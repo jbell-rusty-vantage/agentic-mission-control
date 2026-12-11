@@ -5,18 +5,20 @@ from dataclasses import replace
 import pytest
 
 from mission_control.application.catalog.catalog_handlers import DOMAIN
+from mission_control.application.domains import DOMAINS
+from mission_control.application.edge.show_status import InstallationStatus
+from mission_control.application.system import system_handlers
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.materialize import SpecError, materialize
-from mission_control.domain.surface.operation_registry import compiler_code_facts
 
 
 def test_invalid_declaration_reports_each_problem_before_binding() -> None:
     spec, *other_specs = DOMAIN.specs
     invalid = replace(spec, refuses=("INTERNAL_ERROR",), effect="writes", render=None)
     domain = replace(DOMAIN, specs=(invalid, *other_specs))
-    codes = {fact.code for fact in compiler_code_facts(release_registries())}
+    registries = release_registries()
     with pytest.raises(SpecError) as refusal:
-        materialize((domain,), codes, handlers={})
+        materialize((domain,), registries, handlers={})
     assert refusal.value.reason == "bad_spec"
     for problem in ("edge code", "a read's effect", "no renderer"):
         assert problem in str(refusal.value)
@@ -32,9 +34,28 @@ def test_planned_operation_waits_for_its_contract_file() -> None:
         planned_stores=("functions.future_catalog_read",),
     )
     domain = replace(DOMAIN, specs=(planned, *other_specs))
-    codes = {fact.code for fact in compiler_code_facts(release_registries())}
-    assert [entry.name for entry in materialize((domain,), codes)] == [
+    registries = release_registries()
+    assert list(materialize((domain,), registries).by_name) == [
         published.today for published in other_specs
     ]
     with pytest.raises(SpecError, match="planned_stores"):
-        materialize((domain,), codes, file_exists=lambda path: True)
+        materialize((domain,), registries, file_exists=lambda path: True)
+
+
+def test_materialization_shares_published_facts_with_bound_operations() -> None:
+    registries = release_registries()
+    published = materialize(DOMAINS, registries)
+    assert len(published.by_name) == 59
+    assert published.by_name.keys() == published.snapshot.entries.keys()
+    for name, operation in published.by_name.items():
+        assert operation.handler is None
+        assert operation.facts is published.snapshot.entries[name]
+
+    def no_sources():
+        raise AssertionError("materialization must never call the status service")
+
+    handlers = system_handlers.SystemHandlers(InstallationStatus(no_sources))
+    bound = materialize((system_handlers.DOMAIN,), registries, {"system": handlers}).by_name[
+        "show_status"
+    ]
+    assert bound.handler == handlers.system_status

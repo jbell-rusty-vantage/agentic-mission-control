@@ -15,6 +15,7 @@ for a passing fault, `Retry-After`. It holds no rule.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
+from mission_control.application.people.page_acts import SIGNED_OPERATIONS
 from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
@@ -36,7 +38,8 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     RegistrySnapshot,
 )
-from mission_control.domain.surface.surface_generator import envelope, routes, to_wire
+from mission_control.domain.surface.materialize import Operations
+from mission_control.domain.surface.surface_generator import envelope, to_wire
 
 
 class Dispatch(Protocol):
@@ -109,13 +112,19 @@ def read_json(raw: bytes) -> JsonValue:
 
 
 class ApiBinder:
+    """Decode API requests, forward them to dispatch and send the published envelope."""
+
     def __init__(
-        self, dispatcher: Dispatch, snapshot: RegistrySnapshot, pages: PeoplePages | None = None
+        self, dispatcher: Dispatch, operations: Operations, pages: PeoplePages | None = None
     ) -> None:
         self.pages = pages
         self.dispatcher = dispatcher
-        self.snapshot = snapshot
-        self.documents = {route.name: route.document_field for route in routes(snapshot)}
+        self.operations = operations
+        self.documents = {
+            operation.facts.name: operation.facts.document_field
+            for operation in operations.by_name.values()
+            if "api" in operation.facts.surfaces
+        }
 
     async def read_multipart(self, request: Request, name: str) -> tuple[JsonValue, bytes | None]:
         """The part `request` as JSON, and the bytes of the part named for the document field."""
@@ -153,12 +162,11 @@ class ApiBinder:
         if "request_id" in fields:
             stated = stated_request_id(fields.pop("request_id"))
             if presented.request_id is None:
-                from dataclasses import replace
-
                 presented = replace(presented, request_id=stated)
         return fields, document, presented
 
     async def call(self, request: Request, mode: OperationMode) -> Response:
+        """Dispatch the named read or act and encode its response."""
         name = request.path_params["name"]
         presented = Presented(
             token=bearer_of(request.headers.get("authorization")),
@@ -166,37 +174,45 @@ class ApiBinder:
             client_release=request.headers.get("mc-client-release"),
             request_id=request.headers.get("mc-request-id"),
         )
-        if self.pages and not presented.token and request.cookies.get("mc_person"):
-            if not self.pages.origin_matches(request):
-                return JSONResponse({"state": "unavailable"}, status_code=403)
-            try:
-                session = self.pages.session(request, presented.request_id)
-            except ValueError:
-                return JSONResponse({"state": "unavailable"}, status_code=403)
-            # A page session can use the ordinary reads and authoring surface. A protected act
-            # reaches dispatch only via the page that verifies its bound assertion.
-            from mission_control.application.people.page_acts import SIGNED_OPERATIONS
-
-            if mode == "act" and name in SIGNED_OPERATIONS:
-                return JSONResponse({"state": "fresh_assertion_required"}, status_code=403)
-            from dataclasses import replace
-
-            presented = replace(session, transport="api")
+        session = self._presented_from_page_session(request, presented, name, mode)
+        if isinstance(session, Response):
+            return session
+        presented = session
         if request.headers.get("content-type", "").startswith("multipart/form-data"):
             fields, document = await self.read_multipart(request, name)
         else:
             fields, document = read_json(await request.body()), None
             fields, document, presented = self.read_like_mcp(name, fields, document, presented)
         result = await self.dispatcher.dispatch(name, mode, presented, fields, document)
-        return answer(result, self.snapshot)
+        return answer(result, self.operations.snapshot)
+
+    def _presented_from_page_session(
+        self, request: Request, presented: Presented, name: str, mode: OperationMode
+    ) -> Presented | Response:
+        """Use the signed-in page session for ordinary reads and acts."""
+        pages = self.pages
+        if pages is None or presented.token or not request.cookies.get("mc_person"):
+            return presented
+        if not pages.origin_matches(request):
+            return JSONResponse({"state": "unavailable"}, status_code=403)
+        try:
+            session = pages.session(request, presented.request_id)
+        except ValueError:
+            return JSONResponse({"state": "unavailable"}, status_code=403)
+        if mode == "act" and name in SIGNED_OPERATIONS:
+            return JSONResponse({"state": "fresh_assertion_required"}, status_code=403)
+        return replace(session, transport="api")
 
     async def read(self, request: Request) -> Response:
+        """Serve a request sent to the reads route."""
         return await self.call(request, "read")
 
     async def act(self, request: Request) -> Response:
+        """Serve a request sent to the acts route."""
         return await self.call(request, "act")
 
     def routes(self) -> list[BaseRoute]:
+        """Mount the API read and act routes."""
         return [
             Route("/v1/reads/{name}", self.read, methods=["POST"]),
             Route("/v1/acts/{name}", self.act, methods=["POST"]),
