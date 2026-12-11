@@ -13,7 +13,7 @@ Pure: no connection, no clock.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, NewType
 from uuid import UUID
 
@@ -97,6 +97,41 @@ class CallContext:
     request_id: str
     transport: Transport
     client_release: str | None  # what the client stated; None when it stated nothing
+    # The published name of the operation this call runs, set by the dispatcher from the registry,
+    # never by the caller. None for a call that runs no operation (tools/list, connect, a page
+    # ceremony before it dispatches). Last, with its default, so positional builders still work.
+    operation: str | None = None
+
+    def for_operation(self, name: str) -> CallContext:
+        """Return this call, running the operation published as `name`.
+
+        Called by the dispatcher once it has found the operation and checked the caller, and by
+        a page that authenticates for one operation and then calls that operation's service.
+
+        Args:
+            name: The operation's published name.
+
+        Returns:
+            A copy of this call that carries the name.
+        """
+        return replace(self, operation=name)
+
+    def operation_name(self) -> str:
+        """Return the published name of the operation this call runs.
+
+        Every audited write and every refusal below the dispatcher reads the name here, never
+        from a literal.
+
+        Returns:
+            The name the dispatcher set.
+
+        Raises:
+            ValueError: The call runs no operation. An audited write reached that way is a defect,
+                and the dispatcher answers it INTERNAL_ERROR.
+        """
+        if self.operation is None:
+            raise ValueError("This call runs no operation, so it names none")
+        return self.operation
 
     @property
     def authority_reader(self) -> Authority:

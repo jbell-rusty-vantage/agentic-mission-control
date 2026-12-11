@@ -59,7 +59,7 @@ class PostgresSecretStore:
         with _guards():
             result = await functions.put_secret(
                 self.pool, _scope(call), call.tenant, name, sealed, key_id, list(hosts),
-                audit_row_id_for(call.tenant, "put_secret", call.request_id), call.subject,
+                audit_row_id_for(call.tenant, call.operation_name(), call.request_id), call.subject,
                 to_json(call.actor_chain), to_json(call.authority), call.request_id,
             )  # fmt: skip
         return bool(cast(Mapping[str, object], result).get("created"))
@@ -68,7 +68,7 @@ class PostgresSecretStore:
         with _guards():
             await functions.archive_secret(
                 self.pool, _scope(call), call.tenant, name,
-                audit_row_id_for(call.tenant, "archive_secret", call.request_id), call.subject,
+                audit_row_id_for(call.tenant, call.operation_name(), call.request_id), call.subject,
                 to_json(call.actor_chain), to_json(call.authority), call.request_id,
             )  # fmt: skip
 
@@ -111,6 +111,6 @@ class PostgresSecretStore:
         with _guards():
             await functions.set_host_ceiling(
                 self.pool, _scope(call), call.tenant, list(hosts),
-                audit_row_id_for(call.tenant, "set_host_ceiling", call.request_id), call.subject,
+                audit_row_id_for(call.tenant, call.operation_name(), call.request_id), call.subject,
                 to_json(call.actor_chain), to_json(call.authority), call.request_id,
             )  # fmt: skip

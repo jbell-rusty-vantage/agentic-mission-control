@@ -21,9 +21,12 @@ from webauthn.authentication.verify_authentication_response import VerifiedAuthe
 from webauthn.helpers.exceptions import WebAuthnException
 from webauthn.registration.verify_registration_response import VerifiedRegistration
 
+from mission_control.application.access.access_surface import ACCESS_ACT_SHOW, ACCESS_REQUEST
+from mission_control.application.control.control_surface import CONTROL_TAKEOVER_RETURN
 from mission_control.application.people.page_acts import PersonReply
 from mission_control.application.people.takeover import TransferRows
 from mission_control.domain.surface.edge_types import CallContext, JsonValue, Presented, Refusal
+from mission_control.domain.surface.materialize import published_name
 from mission_control.domain.surface.surface_generator import envelope
 from mission_control.interfaces.http.api_binder import Dispatch
 
@@ -166,7 +169,9 @@ class PeoplePages:
                 return denied()
             given = self.session(request, request.headers.get("mc-request-id"))
             fields = await page_json(request)
-            result = await self.dispatcher.dispatch("request_act", "act", given, fields, None)
+            result = await self.dispatcher.dispatch(
+                published_name(ACCESS_REQUEST), "act", given, fields, None
+            )
             return JSONResponse(envelope(result), status_code=403 if result.refusals else 200)
         except (JoseError, ValueError, KeyError, TypeError):
             return denied()
@@ -209,9 +214,11 @@ class PeoplePages:
                 return denied()
         if act:
             presented = self.session(request, str(act))
-            _, call = await self.dispatcher.authenticate(presented, "show_act")
-            if isinstance(call, Refusal) or not call.authority_reader.allows("show_act"):
+            show = published_name(ACCESS_ACT_SHOW)
+            _, call = await self.dispatcher.authenticate(presented, show)
+            if isinstance(call, Refusal) or not call.authority_reader.allows(show):
                 return denied()
+            call = call.for_operation(show)
             pending = await self.rows.act(call, "show", act, "", {})
             if pending["state"] not in {"pending", "settled"}:
                 return denied()
@@ -278,7 +285,7 @@ class PeoplePages:
         )
         reply = envelope(result)
         waiting_for_resume = (
-            pending["operation"] == "return_takeover"
+            pending["operation"] == published_name(CONTROL_TAKEOVER_RETURN)
             and isinstance(result.reply, PersonReply)
             and result.reply.receipt.get("state") == "other_pause"
         )

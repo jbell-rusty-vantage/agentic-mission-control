@@ -28,7 +28,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from mission_control.application.people.page_acts import SIGNED_OPERATIONS
 from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
@@ -199,7 +198,8 @@ class ApiBinder:
             session = pages.session(request, presented.request_id)
         except ValueError:
             return JSONResponse({"state": "unavailable"}, status_code=403)
-        if mode == "act" and name in SIGNED_OPERATIONS:
+        operation = self.operations.by_name.get(name)
+        if mode == "act" and operation is not None and operation.spec.signed_on_page:
             return JSONResponse({"state": "fresh_assertion_required"}, status_code=403)
         return replace(session, transport="api")
 

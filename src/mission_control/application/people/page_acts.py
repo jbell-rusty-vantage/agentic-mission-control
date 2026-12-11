@@ -43,21 +43,3 @@ class ActRows(Protocol):
         fields: Mapping[str, JsonValue],
     ) -> Mapping[str, JsonValue]: ...
     async def right(self, call: CallContext, request: RightRequest) -> Mapping[str, JsonValue]: ...
-
-
-SIGNED_OPERATIONS = frozenset(
-    {
-        "resolve_review",
-        "choose_line",
-        "begin_takeover",
-        "return_takeover",
-        "raise_budget",
-        "approve",
-        "change_workflow_right",
-        "accept_command",
-        "apply_request_answer",
-        "configure_run_budget_policy",
-        "apply_rewind",
-        "fork_at_point",
-    }
-)

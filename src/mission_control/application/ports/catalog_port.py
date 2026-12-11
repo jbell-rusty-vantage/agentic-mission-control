@@ -93,17 +93,28 @@ class ItemRow:
 
 @dataclass(frozen=True)
 class ActBy:
-    """Verified identity, original authority and request ID for a catalog act."""
+    """Verified identity, original authority, request ID and act name for a catalog act."""
 
     subject: PrincipalId
     actor_chain: tuple[Actor, ...]
     authority: Mapping[str, JsonValue]
     request_id: str
+    operation: str  # the published name of the act being audited, from the call
 
     @classmethod
     def from_call(cls, call: CallContext) -> "ActBy":
-        """Keep the verified identity and original authority for the audit row."""
-        return cls(call.subject, call.actor_chain, call.authority, call.request_id)
+        """Keep the verified identity, original authority and act name for the audit row.
+
+        Raises:
+            ValueError: The call runs no operation, so its act cannot be audited.
+        """
+        return cls(
+            subject=call.subject,
+            actor_chain=call.actor_chain,
+            authority=call.authority,
+            request_id=call.request_id,
+            operation=call.operation_name(),
+        )
 
 
 @dataclass(frozen=True)

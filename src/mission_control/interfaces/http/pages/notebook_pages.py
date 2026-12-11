@@ -9,8 +9,10 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
+from mission_control.application.control.control_surface import CONTROL_TAKEOVER_SHOW
 from mission_control.application.people.takeover import Notebook
 from mission_control.domain.surface.edge_types import Refusal
+from mission_control.domain.surface.materialize import published_name
 
 from .people_pages import PeoplePages, page_json
 
@@ -58,11 +60,13 @@ class NotebookPages:
         if not self.book or not self.people.origin_matches(request):
             return refused
         try:
+            takeover_show = published_name(CONTROL_TAKEOVER_SHOW)
             _, call = await self.people.dispatcher.authenticate(
-                self.people.session(request), "inspect_takeover"
+                self.people.session(request), takeover_show
             )
-            if isinstance(call, Refusal) or not call.authority_reader.allows("inspect_takeover"):
+            if isinstance(call, Refusal) or not call.authority_reader.allows(takeover_show):
                 return refused
+            call = call.for_operation(takeover_show)
             q = request.query_params
             handoff = str(request.path_params["handoff"])
             sandbox = str(UUID(q["sandbox"]))

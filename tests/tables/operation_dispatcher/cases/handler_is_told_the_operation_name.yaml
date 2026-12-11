@@ -1,0 +1,15 @@
+# U13: once the caller is checked, the dispatcher writes the operation's published name onto the
+# call it hands the handler; no handler below it spells the name.
+group: handler
+entries:
+- name: show_thing
+call:
+  name: show_thing
+  request_id: 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c45
+reply:
+  ok: true
+request_id: 01938f4e-7a2c-7c11-9e0a-5b3d2f1a0c45
+handler:
+  calls: 1
+  operations:
+  - show_thing

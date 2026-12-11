@@ -1,7 +1,6 @@
 """Stage, inspect and confirm acts for people through the people store."""
 
 from mission_control.application.people.page_acts import (
-    SIGNED_OPERATIONS,
     ActLookup,
     ActRequest,
     ActRows,
@@ -12,14 +11,24 @@ from mission_control.domain.surface.edge_types import CallContext
 
 
 class PersonActs:
-    """Carry staging, inspection and signed right changes to ActRows."""
+    """Carry staging, inspection and signed right changes to ActRows.
 
-    def __init__(self, rows: ActRows) -> None:
+    Used by: AccessHandlers. Calls: ActRows.
+    """
+
+    def __init__(self, rows: ActRows, signed: frozenset[str]) -> None:
+        """Hold the people store and the acts a person may sign on a page.
+
+        Args:
+            rows: The people store that stages, shows and settles acts.
+            signed: The published names of the specs marked `signed_on_page`.
+        """
         self.rows = rows
+        self.signed = signed
 
     async def request(self, call: CallContext, data: ActRequest) -> PersonReply:
         """Park an available operation for the represented person."""
-        if data.operation not in SIGNED_OPERATIONS:
+        if data.operation not in self.signed:
             return PersonReply({"state": "unavailable"})
         return PersonReply(await self.rows.act(call, "request", None, data.operation, data.fields))
 

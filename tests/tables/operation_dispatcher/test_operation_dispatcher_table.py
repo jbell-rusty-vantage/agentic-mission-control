@@ -39,7 +39,8 @@ What a case gives:
 What a case expects: `reply` (the envelope's reply, exactly), or `refusals` (each listed field of
 each refusal, in order), or `context` (`authenticate`: `tenant`, `subject`, `kind`, `authority`);
 `request_id` (exactly, or `minted`: a UUID of version 7 other than the one stated); `handler`
-(`calls`, `request_ids`, `requests`); `guards_called`; `waits` (the waits of `repeat_passing`);
+(`calls`, `request_ids`, `operations`, `requests`); `guards_called`; `waits` (the waits of
+`repeat_passing`);
 `log` (each listed field of each JSON line of the logger `mission_control.edge`, in order, every
 line holding the result's request id, `exception` naming the type a line carries); and
 `not_in_envelope` (a text the envelope must not hold). Whatever a case expects, every call of a
@@ -57,7 +58,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import UUID
 
 import pytest
@@ -141,6 +142,7 @@ class Seen:
     def __init__(self) -> None:
         self.calls = 0
         self.request_ids: list[str] = []
+        self.operations: list[str | None] = []
         self.requests: list[Any] = []
         self.guards: list[int] = []
         self.waits: list[float] = []
@@ -201,6 +203,7 @@ def build_entry(
         step = steps[min(seen.calls, len(steps) - 1)]
         seen.calls += 1
         seen.request_ids.append(call.request_id)
+        seen.operations.append(call.operation)
         seen.requests.append({key: _plain(value) for key, value in vars(request).items()})
         return run_step(step, reply, request, kinds)
 
@@ -393,6 +396,8 @@ def test_operation_dispatcher_table(case: Case, caplog: pytest.LogCaptureFixture
         assert seen.calls == expected["calls"]
         if "request_ids" in expected:
             assert seen.request_ids == expected["request_ids"]
+        if "operations" in expected:
+            assert seen.operations == expected["operations"]
         if "requests" in expected:
             assert seen.requests == expected["requests"]
     if "guards_called" in case:
@@ -414,7 +419,9 @@ async def test_handler_cannot_raise_an_edge_refusal_into_the_dispatch_result() -
     operation = replace(operations.by_name[name], handler=handler)
     operations = replace(operations, by_name={name: operation})
     verifier = AsyncMock()
-    verifier.verify.return_value.actor_chain = (SimpleNamespace(kind="person"),)
+    call = verifier.verify.return_value
+    call.actor_chain = (SimpleNamespace(kind="person"),)
+    call.for_operation = Mock(return_value=call)
     dispatcher = OperationDispatcher(operations, verifier, {}, ())
     result = await dispatcher.dispatch(
         name, "read", Presented("token", "api", None, None), {}, None

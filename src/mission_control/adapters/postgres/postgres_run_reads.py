@@ -42,8 +42,11 @@ from mission_control.domain.surface.surface_generator import to_json
 
 
 class PostgresRunReads:
-    def __init__(self, pool: LoginPool) -> None:
+    def __init__(self, pool: LoginPool, *, start_operation: str | None = None) -> None:
         self.pool = pool
+        # The launch start's published name, which a fork's start rows are audited under. Only
+        # the API starts forks, so only its ledger is given it; adapters import no specs.
+        self.start_operation = start_operation
 
     async def edit_candidate(
         self, call: CallContext, req: EditCandidate, digest: str | None, size: int
@@ -111,6 +114,8 @@ class PostgresRunReads:
     async def start_fork(
         self, call: CallContext, req: ForkStart, text: str, address: str
     ) -> dict[str, Any] | None:
+        if self.start_operation is None:
+            raise RuntimeError("A fork starts runs only through a ledger given the start's name")
         launches = []
         for d in req.destinations:
             request = str(uuid5(req.plan_ref, str(d.run_id)))
@@ -118,7 +123,7 @@ class PostgresRunReads:
                 {
                     "run_id": str(d.run_id),
                     "request": request,
-                    "audit": str(audit_row_id_for(call.tenant, "start", request)),
+                    "audit": str(audit_row_id_for(call.tenant, self.start_operation, request)),
                     "decision": str(decision_id_for(call.tenant, RunId(d.run_id))),
                     "thread": str(uuid5(d.run_id, f"{address}/attempt:1/session:1")),
                 }

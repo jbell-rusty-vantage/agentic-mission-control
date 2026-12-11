@@ -25,7 +25,9 @@ import socketio
 from socketio.exceptions import ConnectionRefusedError as SocketConnectionRefused
 from starlette.types import ASGIApp
 
+from mission_control.application.run.run_surface import RUN_FEED
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
+from mission_control.domain.surface.materialize import published_name
 from mission_control.domain.surface.surface_generator import envelope
 from mission_control.interfaces.http.api_binder import (
     Dispatch,
@@ -36,6 +38,7 @@ from mission_control.interfaces.http.api_binder import (
 NAMESPACE = "/"
 PATH = "socket.io"
 WHAT = "connect"
+_FEED = published_name(RUN_FEED)  # the one operation a subscription dispatches
 
 
 class SocketIoBinder:
@@ -117,7 +120,7 @@ class SocketIoBinder:
         try:
             while True:
                 result = await self.dispatcher.dispatch(
-                    "read_run_feed",
+                    _FEED,
                     "read",
                     replace(credential, request_id=uuid4().hex),
                     fields,

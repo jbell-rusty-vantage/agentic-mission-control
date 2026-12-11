@@ -24,9 +24,12 @@ from tools.dev.planes import read_env_file
 from tools.dev.runs import Client, read_modes
 from tools.fixtures.graph.provision_catalog_fixture import ROOT
 
-from mission_control.application.people.page_acts import SIGNED_OPERATIONS
+from mission_control.application.domains import DOMAINS
+from mission_control.domain.surface.materialize import signed_operations
 
 GENERATED = ROOT / "deployments/local/.generated"
+# The acts a person signs on a page: each spec's `signed_on_page`, read once.
+SIGNED = signed_operations(DOMAINS)
 REVIEW = [
     "request_act",
     "show_act",
@@ -228,7 +231,7 @@ class SignedPage(Client):
         return {"http_status": response.status_code} | envelope
 
     def call(self, operation, fields, document=None):
-        if operation in SIGNED_OPERATIONS:
+        if operation in SIGNED:
             if document is not None:
                 raise ValueError("A protected act cannot take an unsigned document")
             return self.act(operation, dict(fields))

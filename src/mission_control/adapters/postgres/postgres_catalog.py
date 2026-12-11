@@ -45,12 +45,12 @@ def _catalog_guards() -> Iterator[None]:
 
 
 def _act(
-    tenant: TenantId, operation: str, audit: ActBy | None
+    tenant: TenantId, audit: ActBy | None
 ) -> tuple[UUID | None, UUID | None, JsonValue, JsonValue, str | None]:
     if audit is None:
         return None, None, None, None, None
     return (
-        audit_row_id_for(tenant, operation, audit.request_id),
+        audit_row_id_for(tenant, audit.operation, audit.request_id),
         audit.subject,
         to_json(audit.actor_chain),
         to_json(audit.authority),
@@ -152,7 +152,7 @@ class PostgresCatalog:
                 item.runnable,
                 to_json(definitions),
                 hash_definitions(definitions) if definitions is not None else None,
-                *_act(tenant, "put_item", audit),
+                *_act(tenant, audit),
                 replace,
             )
         return TypeAdapter(PutResult).validate_python(result)
@@ -160,7 +160,6 @@ class PostgresCatalog:
     async def set_state(
         self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], audit: ActBy
     ) -> StateResult:
-        operation = "retire_item" if state == "retired" else "revoke_item"
         with _catalog_guards():
             result = await functions.set_catalog_item_state(
                 self.pool,
@@ -168,7 +167,7 @@ class PostgresCatalog:
                 tenant,
                 ref,
                 state,
-                *_act(tenant, operation, audit),
+                *_act(tenant, audit),
             )
         return TypeAdapter(StateResult).validate_python(result)
 
@@ -191,7 +190,7 @@ class PostgresCatalog:
                 ref,
                 to_json(definitions),
                 digest,
-                *_act(tenant, "approve_definitions", audit),
+                *_act(tenant, audit),
             )
         return TypeAdapter(DefinitionsResult).validate_python(result)
 

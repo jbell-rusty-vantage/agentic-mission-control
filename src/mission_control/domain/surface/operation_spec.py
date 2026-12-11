@@ -147,8 +147,8 @@ class OperationSpec:
     person_only: bool = False  # a person must make this call themselves; agents never see it
     needs: tuple[Need, ...] = ()  # more conditions on the caller; see `Need` above
     # True when an agent may stage this act for a person (`access_request`) and the person then
-    # confirms it on the browser page with a passkey. Today a hand-kept list holds these names
-    # (`SIGNED_OPERATIONS` in page_acts.py); from the specs it is generated.
+    # confirms it on the browser page with a passkey. `signed_operations` (materialize.py)
+    # generates the list of these acts from this flag.
     signed_on_page: bool = False
 
     # -- 4. Where it appears -------------------------------------------------------------------

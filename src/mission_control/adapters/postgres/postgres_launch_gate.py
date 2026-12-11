@@ -47,9 +47,9 @@ def _scope(scope: LaunchScope) -> Scope:
     return Scope(scope.tenant, scope.application)
 
 
-def _audit(call: CallContext, operation: str) -> tuple[UUID, UUID, JsonValue, JsonValue, str]:
+def _audit(call: CallContext) -> tuple[UUID, UUID, JsonValue, JsonValue, str]:
     return (
-        audit_row_id_for(call.tenant, operation, call.request_id),
+        audit_row_id_for(call.tenant, call.operation_name(), call.request_id),
         call.subject,
         to_json(call.actor_chain),
         to_json(call.authority),
@@ -174,7 +174,7 @@ class PostgresLaunchGate:
                 to_json(stage_configurations),
                 to_json(per_run.inputs),
                 seal.lapses_at,
-                *_audit(call, "submit"),
+                *_audit(call),
                 to_json({**seal.audit_inputs, "memory_enabled": per_run.memory_enabled}),
             )
         except asyncpg.PostgresError as error:
@@ -194,12 +194,12 @@ class PostgresLaunchGate:
 
     async def _guarded(
         self,
-        operation: Awaitable[Any],
-        name: str,
+        awaitable: Awaitable[Any],
+        call: CallContext,
         view: Callable[[], Awaitable[LaunchView | ApprovalView | None]],
     ) -> Any:
         try:
-            return await operation
+            return await awaitable
         except asyncpg.PostgresError as error:
             message = getattr(error, "message", None)
             if getattr(error, "sqlstate", None) == "MC599" and message in _SPONSOR_REASONS:
@@ -219,7 +219,7 @@ class PostgresLaunchGate:
                         )
                         or "the approver",
                     },
-                    operation=name,
+                    operation=call.operation_name(),
                     document=row.configuration_hash if row else None,
                 )
             if getattr(error, "sqlstate", None) != "MC400":
@@ -234,7 +234,7 @@ class PostgresLaunchGate:
                 str(getattr(error, "message", None)),
                 detail.get("reason"),
                 detail,
-                operation=name,
+                operation=call.operation_name(),
                 document=row.configuration_hash if row else None,
             )
 
@@ -259,9 +259,9 @@ class PostgresLaunchGate:
                 plan_hash,
                 renderer_version,
                 lapses_at,
-                *_audit(call, "approve"),
+                *_audit(call),
             ),
-            "approve",
+            call,
             lambda: self.approval_view(scope, approval_id),
         )
         return (
@@ -283,9 +283,9 @@ class PostgresLaunchGate:
                 _scope(scope),
                 approval_id,
                 reason,
-                *_audit(call, "revoke_approval"),
+                *_audit(call),
             ),
-            "revoke_approval",
+            call,
             lambda: self.approval_view(scope, approval_id),
         )
         return (
@@ -303,9 +303,9 @@ class PostgresLaunchGate:
                 _scope(scope),
                 run_id,
                 decision_id_for(call.tenant, run_id),
-                *_audit(call, "start"),
+                *_audit(call),
             ),
-            "start",
+            call,
             lambda: self.launch_view(scope, run_id),
         )
         if isinstance(result, Refusal):
@@ -323,7 +323,7 @@ class PostgresLaunchGate:
             self.pool,
             _scope(scope),
             principal,
-            *_audit(call, "revoke_principal"),
+            *_audit(call),
         )
         return TypeAdapter(RevokePrincipalReply).validate_python(
             {

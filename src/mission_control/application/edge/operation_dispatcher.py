@@ -184,6 +184,7 @@ class OperationDispatcher:
         call = await self._verify_caller(presented, request_id, name)
         operation = self._resolve_operation(name, mode, presented.transport)
         self._check_caller_may_call(operation, call, presented.transport)
+        call = call.for_operation(operation.published_name)
         self._check_client_release(operation, call)
         request = self._parse_request(operation, fields, document)
         await self._run_guards(call, operation, request)

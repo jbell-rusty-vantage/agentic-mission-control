@@ -61,6 +61,11 @@ from mission_control.adapters.postgres.scope import (
     read_sqlstate,
 )
 from mission_control.adapters.postgres.wrappers import functions
+from mission_control.application.catalog.catalog_surface import (
+    CATALOG_LIST,
+    CATALOG_PUT,
+    CATALOG_SHOW,
+)
 from mission_control.application.edge.edge_codes import edge_refusal
 from mission_control.application.edge.settings_schema import INSTALLATION, LOGINS
 from mission_control.application.edge.startup import contract_range_refusal, settings_refusals
@@ -73,6 +78,7 @@ from mission_control.bootstrap.serving import (
 )
 from mission_control.domain.launch.launch_ids import agent_principal_id_for, engine_principal_id_for
 from mission_control.domain.surface.edge_types import PrincipalId, PrincipalKind
+from mission_control.domain.surface.materialize import published_name
 from mission_control.domain.surface.operation_registry import version_text, version_triple
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 from mission_control_db_contract import SchemaVersionError, install, installer_lock
@@ -427,7 +433,9 @@ def main(argv: list[str] | None = None) -> int:
         if not args.catalog_item or args.operation:
             parser.error("--publisher requires catalog items and uses fixed publishing operations")
         args.agent = args.publisher
-        args.operation = ["put_item", "list_items", "show_item"]
+        args.operation = sorted(
+            published_name(spec) for spec in (CATALOG_PUT, CATALOG_LIST, CATALOG_SHOW)
+        )
     if (args.catalog_item or args.operation) and not (args.agent and args.operation):
         parser.error("Scoped grants require --agent and at least one --operation")
     grant = (

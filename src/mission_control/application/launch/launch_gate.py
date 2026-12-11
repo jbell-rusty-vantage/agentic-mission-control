@@ -131,7 +131,7 @@ class LaunchGate:
                     "INPUTS_INVALID",
                     "missing" if needs_archive else "unknown",
                     {"input": "record_source"},
-                    operation="submit",
+                    operation=call.operation_name(),
                 ),
             )
         prepared = await prepare_seal(
@@ -154,7 +154,11 @@ class LaunchGate:
         if isinstance(prepared, InvalidInputs):
             return tuple(
                 launch_refusal(
-                    self.registries, "INPUTS_INVALID", reason, {"input": name}, operation="submit"
+                    self.registries,
+                    "INPUTS_INVALID",
+                    reason,
+                    {"input": name},
+                    operation=call.operation_name(),
                 )
                 for reason, name in prepared.issues
             )
@@ -219,7 +223,7 @@ class LaunchGate:
     ) -> t.ShowLaunchPlanReply | Refusal:
         if not 1 <= request.max_chars <= t.PLAN_READ_MAX:
             return request_invalid(
-                "show_launch_plan",
+                call.operation_name(),
                 "wrong_type",
                 field="max_chars",
                 expected=f"an integer between 1 and {t.PLAN_READ_MAX}",
@@ -231,7 +235,7 @@ class LaunchGate:
                 "RUN_NOT_PENDING",
                 "unknown",
                 {"run_id": request.run_id},
-                operation="show_launch_plan",
+                operation=call.operation_name(),
             )
         plan = decode_plan(await self.blobs.get(call.tenant, row.plan_hash))
         sections: dict[str, Any] = {}
@@ -274,7 +278,7 @@ class LaunchGate:
                 "APPROVAL_NOT_PENDING",
                 "unknown",
                 {"approval_id": request.approval_id},
-                operation="show_approval",
+                operation=call.operation_name(),
             )
         return t.ShowApprovalReply(
             row.approval_id,
@@ -298,7 +302,7 @@ class LaunchGate:
         for field in ("configuration_hash", "plan_hash"):
             if not re.fullmatch(r"sha256:[0-9a-f]{64}", getattr(request, field)):
                 return request_invalid(
-                    "approve", "wrong_type", field=field, expected="a sha256 hash"
+                    call.operation_name(), "wrong_type", field=field, expected="a sha256 hash"
                 )
         scope = scope_of(call)
         view = await self.rows.approval_view(scope, request.approval_id)
@@ -340,7 +344,7 @@ class LaunchGate:
                 "RUN_NOT_PENDING",
                 "unknown",
                 {"run_id": request.run_id},
-                operation="start",
+                operation=call.operation_name(),
             )
         if view.run_status == "ended":
             return launch_refusal(
@@ -348,7 +352,7 @@ class LaunchGate:
                 "RUN_NOT_PENDING",
                 "ended",
                 asdict(view),
-                operation="start",
+                operation=call.operation_name(),
                 document=view.configuration_hash,
             )
         if view.run_status == "pending":
@@ -377,7 +381,7 @@ class LaunchGate:
                     self.registries,
                     *refusal,
                     detail,
-                    operation="start",
+                    operation=call.operation_name(),
                     document=view.configuration_hash,
                 )
         result = await self.rows.start_run(scope, request.run_id, call)

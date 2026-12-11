@@ -47,6 +47,7 @@ from mission_control.application.control.control_handlers import ControlHandlers
 from mission_control.application.control.forks import ForkGroups
 from mission_control.application.control.review_desk import ReviewDesk
 from mission_control.application.control.run_control import RunControl
+from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
@@ -61,6 +62,7 @@ from mission_control.application.engine.output_edits import OutputEdits
 from mission_control.application.engine.steering import CommandDesk
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_handlers import LaunchHandlers
+from mission_control.application.launch.launch_surface import LAUNCH_START
 from mission_control.application.people.sandbox_world import SandboxWorld
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk
@@ -98,7 +100,11 @@ from mission_control.domain.search.provider_table import (
 from mission_control.domain.surface.edge_types import (
     RegistrySnapshot,
 )
-from mission_control.domain.surface.materialize import Operations
+from mission_control.domain.surface.materialize import (
+    Operations,
+    published_name,
+    signed_operations,
+)
 from mission_control.release import RELEASE
 
 
@@ -301,7 +307,7 @@ def build_services(settings: ProcessSettings) -> Services:
     record = _session_recorder(pool, object_storage, clock, compiler, starter)
     notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
     people = PostgresPeople(pool)
-    run_ledger = PostgresRunLedger(pool)
+    run_ledger = PostgresRunLedger(pool, start_operation=published_name(LAUNCH_START))
     takeover = TakeoverDesk(people, notebook, record.custody, starter.wake_command)
     commands = CommandDesk(run_ledger, record.custody, starter.wake_command, settings.production)
     return Services(
@@ -364,7 +370,7 @@ def bind_handlers(built: Services, published: RegistrySnapshot) -> dict[str, obj
     return {
         "access": AccessHandlers(
             secrets=TenantSecrets(built.secrets, built.secret_store, built.settings.production),
-            acts=PersonActs(built.people),
+            acts=PersonActs(built.people, signed_operations(DOMAINS)),
             grants=RecordGrants(record.port),
             principals=Principals(built.launch_rows),
         ),

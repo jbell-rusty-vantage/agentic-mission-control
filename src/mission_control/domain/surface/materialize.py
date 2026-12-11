@@ -1,4 +1,8 @@
-"""Validate operation specs and publish the bindings the API and snapshot tool share."""
+"""Validate operation specs and publish the bindings the API and snapshot tool share.
+
+Also the two names read from the specs: `published_name` (the wire name of one operation) and
+`signed_operations` (the acts a person signs on a page).
+"""
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -63,6 +67,22 @@ def published_name(spec: OperationSpec) -> str:
         The current wire name when present, otherwise the spec name.
     """
     return spec.today if spec.today is not None else spec.name
+
+
+def signed_operations(domains: Sequence[Domain]) -> frozenset[str]:
+    """Return the published names of the acts an agent may stage for a person to sign.
+
+    The list is each spec's `signed_on_page` flag, read here, so that it is never kept by hand.
+
+    Args:
+        domains: The groups of specs to read.
+
+    Returns:
+        The published name of every spec marked `signed_on_page`.
+    """
+    return frozenset(
+        published_name(spec) for domain in domains for spec in domain.specs if spec.signed_on_page
+    )
 
 
 def to_entry(spec: OperationSpec, domain: Domain) -> OperationEntry:

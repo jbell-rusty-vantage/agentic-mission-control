@@ -67,12 +67,13 @@ class WorkflowPublisher:
             ItemRefused: The workflow definition is invalid.
             CatalogRefused: The catalog could not accept the requested version.
         """
-        ref = _exact_workflow_ref(request.ref)
+        operation = call.operation_name()
+        ref = _exact_workflow_ref(request.ref, operation)
         view = await self._approved_configuration(call, request)
         stable = decode_configuration(await self.blobs.get(call.tenant, view.document_hash)).stable
         product = json.loads(await self.blobs.get(call.tenant, stable.compile_product_hash))
-        _require_approved_workflow(ref, product["graph"])
-        body = _catalog_body(request, ref, view, stable, product)
+        _require_approved_workflow(ref, product["graph"], operation)
+        body = _catalog_body(request, ref, view, stable, product, operation)
         row = await self.items.put_published_workflow(call, request.ref, body)
         return PublishedWorkflow(
             ref=str(row.ref), hash=row.hash, generation=row.generation, created=row.created
@@ -97,30 +98,28 @@ class WorkflowPublisher:
                     "RUN_NOT_PENDING",
                     "unknown",
                     {"run_id": request.run_id},
-                    operation="publish_workflow",
+                    operation=call.operation_name(),
                 )
             )
         return view
 
 
-def _exact_workflow_ref(value: str) -> RefParts:
+def _exact_workflow_ref(value: str, operation: str) -> RefParts:
     ref = parse_ref(value)
     if ref is None or ref.kind != "workflow" or ref.moving:
         # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
         raise Refused(
-            request_invalid(
-                "publish_workflow", "wrong_type", field="ref", expected="an exact workflow ref"
-            )
+            request_invalid(operation, "wrong_type", field="ref", expected="an exact workflow ref")
         )
     return ref
 
 
-def _require_approved_workflow(ref: RefParts, graph: Product) -> None:
+def _require_approved_workflow(ref: RefParts, graph: Product, operation: str) -> None:
     if graph["workflow_key"] != ref.item:
         # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
         raise Refused(
             request_invalid(
-                "publish_workflow",
+                operation,
                 "wrong_type",
                 field="ref",
                 expected="the approved workflow's name and an exact version",
@@ -183,6 +182,7 @@ def _catalog_body(
     view: LaunchView,
     stable: StablePart,
     product: Product,
+    operation: str,
 ) -> dict[str, JsonValue]:
     graph = product["graph"]
     body: dict[str, JsonValue] = {
@@ -192,15 +192,18 @@ def _catalog_body(
         "title": ref.item,
         "stages": [_stage_summary(key, stage) for key, stage in sorted(graph["stages"].items())],
     }
-    _attach_manifest(body, request, stable)
+    _attach_manifest(body, request, stable, operation)
     if request.description:
         body["description"] = request.description[:DESCRIPTION_CHARS]
-    _attach_examples(body, request)
+    _attach_examples(body, request, operation)
     return body
 
 
 def _attach_manifest(
-    body: dict[str, JsonValue], request: PublishWorkflowRequest, stable: StablePart
+    body: dict[str, JsonValue],
+    request: PublishWorkflowRequest,
+    stable: StablePart,
+    operation: str,
 ) -> None:
     if request.manifest is not None:
         raw = request.manifest.encode("utf-8")
@@ -209,7 +212,7 @@ def _attach_manifest(
             # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
             raise Refused(
                 request_invalid(
-                    "publish_workflow",
+                    operation,
                     "wrong_type",
                     field="manifest",
                     expected="the approved run's manifest, byte for byte (its manifest_hash)",
@@ -221,14 +224,16 @@ def _attach_manifest(
         body["stages"] = shown["stages"]
 
 
-def _attach_examples(body: dict[str, JsonValue], request: PublishWorkflowRequest) -> None:
+def _attach_examples(
+    body: dict[str, JsonValue], request: PublishWorkflowRequest, operation: str
+) -> None:
     if request.examples:
         examples = _checked_examples(request.examples)
         if examples is None:
             # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
             raise Refused(
                 request_invalid(
-                    "publish_workflow",
+                    operation,
                     "wrong_type",
                     field="examples",
                     expected="at most 20 examples, each a name, a description and inputs",
