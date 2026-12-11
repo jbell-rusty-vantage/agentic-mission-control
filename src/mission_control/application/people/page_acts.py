@@ -6,7 +6,7 @@ from typing import Literal, Protocol
 from uuid import UUID
 
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext, OperationEntry
+from mission_control.domain.surface.edge_types import CallContext
 
 
 @dataclass(frozen=True)
@@ -61,66 +61,3 @@ SIGNED_OPERATIONS = frozenset(
         "fork_at_point",
     }
 )
-
-
-def person_operations(rows: ActRows) -> tuple[OperationEntry, ...]:
-    async def request(call: CallContext, data: ActRequest) -> PersonReply:
-        if data.operation not in SIGNED_OPERATIONS:
-            return PersonReply({"state": "unavailable"})
-        return PersonReply(await rows.act(call, "request", None, data.operation, data.fields))
-
-    async def show(call: CallContext, data: ActLookup) -> PersonReply:
-        return PersonReply(await rows.act(call, "show", data.id, "", {}))
-
-    async def right(call: CallContext, data: RightRequest) -> PersonReply:
-        if call.transport != "page" or not call.authority.get("passkey"):
-            return PersonReply({"state": "fresh_assertion_required"})
-        return PersonReply(await rows.right(call, data))
-
-    return (
-        OperationEntry(
-            "request_act",
-            "act",
-            frozenset({"agent", "person"}),
-            False,
-            ("mc.human-review",),
-            "People",
-            ActRequest,
-            PersonReply,
-            "Prepare an exact operation for the represented person to inspect and confirm.",
-            "people",
-            frozenset({"api", "mcp", "cli", "page"}),
-            None,
-            request,
-        ),
-        OperationEntry(
-            "show_act",
-            "read",
-            frozenset({"person"}),
-            True,
-            ("mc.human-review",),
-            "People",
-            ActLookup,
-            PersonReply,
-            "Read the signed-in person's pending action and its original result.",
-            None,
-            frozenset({"api", "page"}),
-            None,
-            show,
-        ),
-        OperationEntry(
-            "change_workflow_right",
-            "act",
-            frozenset({"person"}),
-            True,
-            ("mc.human-review",),
-            "People",
-            RightRequest,
-            PersonReply,
-            "Change one person's review, read or steer right on the displayed workflow.",
-            None,
-            frozenset({"page"}),
-            None,
-            right,
-        ),
-    )

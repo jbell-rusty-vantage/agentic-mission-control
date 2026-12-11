@@ -1,19 +1,21 @@
 """Build the operation list used by the API process and the registry snapshot tool.
 
-Each factory binds the services its handlers will call. Domain specs replace these factories
-one domain at a time, so publication and dispatch continue to share the same list.
+Build handlers for the API's services and publish the same domain specs offline.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import NoReturn, cast
 
 from mission_control.adapters.postgres.postgres_people import PostgresPeople
 from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
 from mission_control.adapters.temporal.run_starter import TemporalRunStarter
-from mission_control.application.access.secrets import secret_operations
+from mission_control.application.access.access_handlers import AccessHandlers
+from mission_control.application.access.acts import PersonActs
+from mission_control.application.access.principals import Principals
+from mission_control.application.access.record_grants import RecordGrants
+from mission_control.application.access.secrets import TenantSecrets
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
@@ -22,25 +24,21 @@ from mission_control.application.control.forks import ForkGroups
 from mission_control.application.control.review_desk import ReviewDesk
 from mission_control.application.control.run_control import RunControl
 from mission_control.application.domains import DOMAINS
-from mission_control.application.edge.show_status import (
-    StatusSources,
-    make_show_status,
-    show_status_entry,
-)
+from mission_control.application.edge.show_status import InstallationStatus, StatusSources
 from mission_control.application.engine.fork_plans import ForkPlans
 from mission_control.application.engine.output_edits import OutputEdits
 from mission_control.application.engine.steering import CommandDesk
 from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_handlers import LaunchHandlers
-from mission_control.application.launch.launch_operations import make_launch_operations
-from mission_control.application.people.page_acts import person_operations
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.people.takeover import TakeoverDesk
-from mission_control.application.record.record_stream import record_operations
+from mission_control.application.ports.principal_revoker_port import PrincipalRevokerPort
+from mission_control.application.ports.secret_store_port import SecretStorePort
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.application.refusals import RefusalFactory
 from mission_control.application.run.run_handlers import RunHandlers
 from mission_control.application.run.run_reader import RunReader
+from mission_control.application.system.system_handlers import SystemHandlers
 from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.publication import WorkflowPublisher
@@ -74,9 +72,11 @@ class OperationServices:
     publisher: WorkflowPublisher
     stage_fit: StageFit
     secrets: SecretsModule
+    secret_store: SecretStorePort
     production: bool
     compiler: Compiler
     launch: LaunchGate
+    launch_rows: PrincipalRevokerPort
     commands: CommandDesk
     run_ledger: PostgresRunLedger
     record: SessionRecorder
@@ -84,24 +84,6 @@ class OperationServices:
     starter: TemporalRunStarter
     people: PostgresPeople
     takeover: TakeoverDesk
-
-
-class _Unbound:
-    """Stands in for every service when the operations are listed for their facts alone.
-
-    `./dev docs` publishes the operations without building a service. Every factory below
-    keeps its services in a handler and calls them only when a request is dispatched, so the
-    published facts never touch them. Any attribute of an _Unbound is the same _Unbound, and
-    calling it raises: no handler made from it can run.
-    """
-
-    def __getattr__(self, name: str) -> _Unbound:
-        if name.startswith("__"):  # leave Python's own lookups (copy, pickle, ...) alone
-            raise AttributeError(name)
-        return self
-
-    def __call__(self, *args: object, **kwargs: object) -> NoReturn:
-        raise RuntimeError("the operations were listed for their facts; no service is bound")
 
 
 def operation_entries(
@@ -117,50 +99,50 @@ def operation_entries(
     Returns:
         One entry per operation; `compose_registry` holds them to the registry's rules.
     """
-    built = services if services is not None else cast(OperationServices, _Unbound())
-    handlers = None
     registries = release_registries() if services is None else services.compiler.registries
     codes = {facts.code for facts in compiler_code_facts(registries)}
+    handlers = build_handlers(services) if services is not None else None
+    return materialize(DOMAINS, codes, handlers, file_exists=file_exists)
+
+
+def build_handlers(built: OperationServices) -> dict[str, object]:
+    """Bind each domain's handlers to the API's services."""
     ledger, record, starter = built.run_ledger, built.record, built.starter
-    if services is not None:
-        handlers = {
-            "catalog": CatalogHandlers(
-                items=services.items,
-                search=services.search,
-            ),
-            "control": ControlHandlers(
-                commands=built.commands,
-                runs=RunControl(ledger, built.refusals, starter.wake_command),
-                answers=record,
-                reviews=ReviewDesk(
-                    ledger, ledger.resolve_review, record.custody, starter.wake_command
-                ),
-                edits=OutputEdits(record.port, record.custody, starter.wake_command),
-                plans=ForkPlans(ledger, record.custody),
-                forks=ForkGroups(ledger, record.custody, starter, starter.wake_command),
-                takeover=built.takeover,
-            ),
-            "launch": LaunchHandlers(built.launch),
-            "run": RunHandlers(
-                reader=RunReader(ledger, record.port, built.refusals),
-                entries=record,
-                commands=built.commands,
-            ),
-            "workflow": WorkflowHandlers(
-                compiler=services.compiler,
-                composer=WorkflowComposer(compiler=services.compiler, drafts=services.drafts),
-                publisher=services.publisher,
-                stage_fit=services.stage_fit,
-            ),
-        }
-    return (
-        show_status_entry(make_show_status(built.status)),
-        *materialize(DOMAINS, codes, handlers, file_exists=file_exists),
-        *secret_operations(built.secrets, built.production),
-        *make_launch_operations(built.launch),
-        *record_operations(record.port),
-        *person_operations(built.people),
-    )
+    return {
+        "access": AccessHandlers(
+            secrets=TenantSecrets(built.secrets, built.secret_store, built.production),
+            acts=PersonActs(built.people),
+            grants=RecordGrants(record.port),
+            principals=Principals(built.launch_rows),
+        ),
+        "system": SystemHandlers(InstallationStatus(built.status)),
+        "catalog": CatalogHandlers(
+            items=built.items,
+            search=built.search,
+        ),
+        "control": ControlHandlers(
+            commands=built.commands,
+            runs=RunControl(ledger, built.refusals, starter.wake_command),
+            answers=record,
+            reviews=ReviewDesk(ledger, ledger.resolve_review, record.custody, starter.wake_command),
+            edits=OutputEdits(record.port, record.custody, starter.wake_command),
+            plans=ForkPlans(ledger, record.custody),
+            forks=ForkGroups(ledger, record.custody, starter, starter.wake_command),
+            takeover=built.takeover,
+        ),
+        "launch": LaunchHandlers(built.launch),
+        "run": RunHandlers(
+            reader=RunReader(ledger, record.port, built.refusals),
+            entries=record,
+            commands=built.commands,
+        ),
+        "workflow": WorkflowHandlers(
+            compiler=built.compiler,
+            composer=WorkflowComposer(compiler=built.compiler, drafts=built.drafts),
+            publisher=built.publisher,
+            stage_fit=built.stage_fit,
+        ),
+    }
 
 
 def compose_registry(

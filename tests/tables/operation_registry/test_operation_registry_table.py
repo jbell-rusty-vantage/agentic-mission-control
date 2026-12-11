@@ -46,7 +46,8 @@ from uuid import UUID
 import pytest
 import yaml
 
-from mission_control.application.edge.show_status import show_status_entry
+from mission_control.application.system import system_handlers
+from mission_control.application.system.system_surface import SYSTEM_STATUS
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
     Hash,
@@ -55,6 +56,7 @@ from mission_control.domain.surface.edge_types import (
     OperationEntry,
     RegistryError,
 )
+from mission_control.domain.surface.materialize import to_entry
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
     changed_since,
@@ -134,7 +136,7 @@ def build_type(expression: Any) -> Any:
     return make_dataclass(expression["dataclass"], fields, frozen=expression.get("frozen", True))
 
 
-SHOW_STATUS = show_status_entry(_handler)
+SHOW_STATUS = to_entry(SYSTEM_STATUS, system_handlers.DOMAIN, _handler)
 
 
 def build_entry(changes: Mapping[str, Any] | None) -> OperationEntry:

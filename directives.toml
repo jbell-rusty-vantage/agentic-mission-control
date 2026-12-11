@@ -250,6 +250,8 @@ paths = [
     "src/mission_control/application/ports/secret_store_port.py",
     "src/mission_control/application/people/secrets_module.py",
     "src/mission_control/application/access/**",
+    "src/mission_control/application/system/**",
+    "src/mission_control/application/ports/principal_revoker_port.py",
     "src/mission_control/application/people/sandbox_world.py",
     "src/mission_control/application/people/takeover.py",
     "src/mission_control/application/workflow/hook_routes.py",
@@ -341,7 +343,6 @@ rule = "A read made by an agent has a bound and states its size. No read returns
 paths = [
     "src/mission_control/application/launch/__init__.py",
     "src/mission_control/application/launch/launch_gate.py",
-    "src/mission_control/application/launch/launch_operations.py",
     "src/mission_control/application/launch/launch_surface.py",
     "src/mission_control/application/launch/launch_handlers.py",
     "src/mission_control/application/launch/launch_refusals.py",
@@ -729,7 +730,6 @@ rule = "A service, and every remote start, starts a run only under a standing ap
 paths = [
     "src/mission_control/application/launch/__init__.py",
     "src/mission_control/application/launch/launch_gate.py",
-    "src/mission_control/application/launch/launch_operations.py",
     "src/mission_control/application/launch/launch_surface.py",
     "src/mission_control/application/launch/launch_handlers.py",
     "src/mission_control/application/launch/launch_refusals.py",

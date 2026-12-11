@@ -33,7 +33,7 @@ A manifest is validated and fitted, checked into a lock, submitted into a sealed
 | 10 | [Follow the run](#watch) | `show_run`, `list_units` | Run ledger `src/mission_control/application/engine/run_ledger.py`, Run reads `src/mission_control/application/engine/run_reads.py` | none | `tests/acceptance/test_05_engine.py` | `./dev watch RUN_ID`<br>`missionctl show_run --run-id RUN_ID`<br>`missionctl list_units --run-id RUN_ID` |
 | 11 | [Read the record](#record) | `list_entries`, `open` | Session recorder `src/mission_control/application/record/session_recorder.py`, Entry kinds `src/mission_control/domain/record/entry_kinds.py` | none | `tests/acceptance/test_07_record.py` | `./dev record RUN_ID`<br>`./dev record RUN_ID --kind output_submitted`<br>`missionctl list_entries --run-id RUN_ID`<br>`missionctl open --run-id RUN_ID --address ADDRESS` |
 | 12 | [Keep the run's evidence](#evidence) | `show_run`, `list_units`, `list_entries`, `open` | Run ledger `src/mission_control/application/engine/run_ledger.py`, Session recorder `src/mission_control/application/record/session_recorder.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | none | `tests/acceptance/test_05_engine.py`, `tests/acceptance/test_07_record.py` | `./dev evidence RUN_ID`<br>`./dev evidence --check .generated/runs/RUN_ID`<br>`missionctl show_run --run-id RUN_ID`<br>`missionctl list_units --run-id RUN_ID`<br>`missionctl list_entries --run-id RUN_ID`<br>`missionctl open --run-id RUN_ID --address ADDRESS` |
-| 13 | [Read or withdraw an approval](#approvals) | `show_approval`, `revoke_approval`, `revoke_principal` | Launch gate `src/mission_control/application/launch/launch_gate.py` | approval, audit_row, principal, run, run_journal | `tests/acceptance/test_04_launch.py` | `missionctl show_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_principal --principal-id PRINCIPAL_ID` |
+| 13 | [Read or withdraw an approval](#approvals) | `show_approval`, `revoke_approval`, `revoke_principal` | Launch gate `src/mission_control/application/launch/launch_gate.py`, Access `src/mission_control/application/access/` | approval, audit_row, principal, run, run_journal | `tests/acceptance/test_04_launch.py`, `tests/acceptance/test_22_people_and_grants.py` | `missionctl show_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_approval --approval-id APPROVAL_ID`<br>`missionctl revoke_principal --principal-id PRINCIPAL_ID` |
 | – | [Knowledge: what a stage reads from and gives to Knowledge Services](#knowledge) | none | none | none | none | Not built in Mission Control |
 
 ## The parts
@@ -84,7 +84,7 @@ The checked manifest and its inputs sealed into a run's configuration hash and p
 - `submit`, act · agent, person · api, cli, mcp: Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer.
 - `show_launch_plan`, read · agent, person · api, cli, mcp: Show the launch plan of a sealed run, whole or by section.
 
-Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 5 more; tests `tests/acceptance/test_04_launch.py`); Launch (`src/mission_control/domain/launch/`; tests `tests/tables/run_configuration/`, `tests/tables/changed_lines/`, `tests/tables/effective_state/`, `tests/tables/start_refusal/`, `tests/tables/audit_masking/`).
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py` and 4 more; tests `tests/acceptance/test_04_launch.py`); Launch (`src/mission_control/domain/launch/`; tests `tests/tables/run_configuration/`, `tests/tables/changed_lines/`, `tests/tables/effective_state/`, `tests/tables/start_refusal/`, `tests/tables/audit_masking/`).
 
 Tooling: `tools/dev/runs.py`, `tests/tables/compiler/fixtures/manifests/f0.yaml`, `tests/tables/compiler/fixtures/manifests/f1.yaml`.
 
@@ -95,7 +95,7 @@ Person only, and on the API only: no CLI or MCP form until step 3's sign-in page
 
 - `approve`, act · person (person only) · api: Answer a pending approval as a person: yes or no, for the hash you were shown.
 
-Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 5 more; tests `tests/acceptance/test_04_launch.py`).
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py` and 4 more; tests `tests/acceptance/test_04_launch.py`).
 
 <a id="start"></a>
 ### 7. Start the run on Temporal
@@ -104,7 +104,7 @@ Refused with APPROVAL_REQUIRED until the approval stands; then the launch decisi
 
 - `start`, act · agent, person · api, cli, mcp: Start a sealed run whose launch is approved; the reply says what let it through.
 
-Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 5 more; tests `tests/acceptance/test_04_launch.py`); Run starter (`src/mission_control/adapters/temporal/run_starter.py`, `src/mission_control/application/ports/run_starter_port.py`; tests `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`).
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py` and 4 more; tests `tests/acceptance/test_04_launch.py`); Run starter (`src/mission_control/adapters/temporal/run_starter.py`, `src/mission_control/application/ports/run_starter_port.py`; tests `tests/acceptance/test_04_launch.py`, `tests/checks/test_launch_directives.py`).
 
 <a id="engine"></a>
 ### 8. The engine runs the stages
@@ -167,7 +167,7 @@ An approval's state, and a person's withdrawal of an approval or of a principal'
 - `revoke_approval`, act · person (person only) · api, cli, mcp: Revoke an approval you or another person gave, so that it lets nothing start.
 - `revoke_principal`, act · person (person only) · api, cli, mcp: Revokes a principal of your tenant; its credentials are refused from the next request.
 
-Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py` and 5 more; tests `tests/acceptance/test_04_launch.py`).
+Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py` and 4 more; tests `tests/acceptance/test_04_launch.py`); Access (`src/mission_control/application/access/`, `src/mission_control/application/ports/principal_revoker_port.py`; tests `tests/acceptance/test_22_people_and_grants.py`, `tests/acceptance/test_10_sandbox_and_environment.py`, `tests/acceptance/test_04_launch.py`).
 
 <a id="knowledge"></a>
 ### Knowledge: what a stage reads from and gives to Knowledge Services

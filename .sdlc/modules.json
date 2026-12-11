@@ -103,7 +103,6 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/launch/launch_gate.py",
-      "src/mission_control/application/launch/launch_operations.py",
       "src/mission_control/application/launch/launch_rows.py",
       "src/mission_control/application/launch/seal_preparation.py",
       "src/mission_control/application/launch/launch_refusals.py",
@@ -123,10 +122,19 @@
     "name": "Access",
     "specification": "22-people-and-grants",
     "layer": "application",
-    "paths": ["src/mission_control/application/access/"],
+    "paths": ["src/mission_control/application/access/", "src/mission_control/application/ports/principal_revoker_port.py"],
     "purpose": "Tenant secrets and host ceilings, staged person acts, record grants, and principal revocation.",
     "tests": ["tests/acceptance/test_22_people_and_grants.py", "tests/acceptance/test_10_sandbox_and_environment.py", "tests/acceptance/test_04_launch.py"],
     "verify": ["./dev accept 22-people-and-grants", "./dev accept 10-sandbox-and-environment"]
+  },
+  {
+    "name": "System",
+    "specification": "01-architecture",
+    "layer": "application",
+    "paths": ["src/mission_control/application/system/"],
+    "purpose": "Publish the system status operation and bind it to the installation's health and release sources.",
+    "tests": ["tests/acceptance/test_01_architecture.py"],
+    "verify": ["./dev accept 01-architecture"]
   },
   {
     "name": "Run starter",

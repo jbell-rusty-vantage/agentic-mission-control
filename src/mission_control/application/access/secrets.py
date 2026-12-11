@@ -1,4 +1,4 @@
-"""The five operations of the Secrets module (10, 7.5 and 12.2): their entries, types and handlers.
+"""Store, archive and list tenant secrets, and read or set their host ceiling.
 
 `put_secret` is offered on the API and the command line and never on the MCP server, so a value is
 never typed into a window a model reads (SD-4). Its `value` is a secret field: `missionctl` reads it
@@ -13,7 +13,7 @@ from datetime import datetime
 from mission_control.application.edge.edge_codes import edge_refusal, fingerprint
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.ports.blob_custody_port import BlobScope as Scope
-from mission_control.application.ports.secret_store_port import SecretRefused
+from mission_control.application.ports.secret_store_port import SecretRefused, SecretStorePort
 from mission_control.domain.engine.compiler.findings import Refusal, Remedy
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.sandbox.sandbox_checks import SANDBOX_CODES
@@ -25,25 +25,19 @@ from mission_control.domain.sandbox.sandbox_rules import (
     is_host_pattern,
     is_secret_name,
 )
-from mission_control.domain.surface.edge_types import (
-    CallContext,
-    Handler,
-    OperationEntry,
-    PrincipalKind,
-    SecretText,
-    Surface,
-)
+from mission_control.domain.surface.edge_types import CallContext, SecretText
 
-OWNER = "Secrets module"
-FEATURES = ("mc.sandbox-environment", "mc.sandbox-lab")
-ALL: frozenset[Surface] = frozenset({"api", "mcp", "cli"})
-NO_MCP: frozenset[Surface] = frozenset({"api", "cli"})
+# Secret values are sealed as a single line within the store's documented size range.
 MIN_VALUE, MAX_VALUE = 8, 8192
+# Fetch at most one extra row to determine whether a page has a successor.
+MAX_PAGE = 100
 _CODES = {entry.code: entry for entry in SANDBOX_CODES}
 
 
 @dataclass(frozen=True)
 class PutSecretRequest:
+    """A secret name, value and the hosts allowed to receive it."""
+
     name: str
     value: SecretText
     hosts: tuple[str, ...]
@@ -51,6 +45,8 @@ class PutSecretRequest:
 
 @dataclass(frozen=True)
 class PutSecretReply:
+    """The stored name and hosts, and whether the name was created."""
+
     name: str
     created: bool
     hosts: tuple[str, ...]
@@ -58,23 +54,31 @@ class PutSecretReply:
 
 @dataclass(frozen=True)
 class SecretNameRequest:
+    """The name of a secret to archive."""
+
     name: str
 
 
 @dataclass(frozen=True)
 class ArchiveSecretReply:
+    """The name and state of the archived secret."""
+
     name: str
     state: str
 
 
 @dataclass(frozen=True)
 class ListSecretsRequest:
+    """The page cursor and maximum number of secret names."""
+
     after: str | None = None
     limit: int = 50
 
 
 @dataclass(frozen=True)
 class SecretListLine:
+    """The public metadata of one secret."""
+
     name: str
     state: str
     hosts: tuple[str, ...]
@@ -83,26 +87,33 @@ class SecretListLine:
 
 @dataclass(frozen=True)
 class ListSecretsReply:
+    """A page of secret metadata and the next cursor."""
+
     secrets: tuple[SecretListLine, ...]
     next: str | None
 
 
 @dataclass(frozen=True)
 class SetHostCeilingRequest:
+    """The hosts the tenant allows at most."""
+
     hosts: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class ShowHostCeilingRequest:
-    pass
+    """Read the tenant host ceiling without filters."""
 
 
 @dataclass(frozen=True)
 class HostCeilingReply:
+    """The allowed hosts in the tenant ceiling."""
+
     hosts: tuple[str, ...]
 
 
 def secret_refusal(code: str, reason: str | None, where: str = "", **fields: str) -> Refusal:
+    """Describe a rejected secret or host ceiling without exposing any value."""
     entry = _CODES[code]
     assert entry.kind is not None and entry.retry_safe is not None
     what = {
@@ -134,8 +145,29 @@ def _hosts_valid(hosts: object, production: bool) -> bool:
     return all(is_host_pattern(h) or (h == LOCALHOST and not production) for h in hosts)
 
 
-def secret_operations(secrets: SecretsModule, production: bool) -> tuple[OperationEntry, ...]:
-    async def put(call: CallContext, request: PutSecretRequest) -> PutSecretReply | Refusal:
+class TenantSecrets:
+    """Manage tenant secrets and the maximum host grant.
+
+    Used by: AccessHandlers. Calls: SecretsModule and SecretStorePort.
+    Spec: 10, 7.5 and 12.2.
+    """
+
+    def __init__(self, secrets: SecretsModule, store: SecretStorePort, production: bool) -> None:
+        self.secrets = secrets
+        self.store = store
+        self.production = production
+
+    def _check_owner(self, call: CallContext) -> Refusal | None:
+        # Preserve the published refusal path until the dispatcher checks owner authority.
+        if not call.authority_reader.is_owner:
+            return edge_refusal("PERSON_ONLY", call.request_id and "the tenant's owner")
+        return None
+
+    async def put(self, call: CallContext, request: PutSecretRequest) -> PutSecretReply | Refusal:
+        """Store or replace a secret after checking the caller and its input."""
+        owner_refusal = self._check_owner(call)
+        if owner_refusal is not None:
+            return owner_refusal
         if not is_secret_name(request.name):
             return secret_refusal("SECRET_INVALID", "name", "/name")
         value = request.value
@@ -146,108 +178,67 @@ def secret_operations(secrets: SecretsModule, production: bool) -> tuple[Operati
             or "\r" in value
         ):
             return secret_refusal("SECRET_INVALID", "value", "/value")
-        if not _hosts_valid(request.hosts, production):
+        if not _hosts_valid(request.hosts, self.production):
             return secret_refusal("SECRET_INVALID", "hosts", "/hosts")
         try:
-            created = await secrets.put(call, request.name, value, list(request.hosts))
+            created = await self.secrets.put(call, request.name, value, list(request.hosts))
         except SecretRefused as error:
             return secret_refusal(error.code, error.reason, name=request.name)
         return PutSecretReply(request.name, created, tuple(request.hosts))
 
     async def archive(
-        call: CallContext, request: SecretNameRequest
+        self, call: CallContext, request: SecretNameRequest
     ) -> ArchiveSecretReply | Refusal:
+        """Purge the named secret value while retaining its name."""
+        owner_refusal = self._check_owner(call)
+        if owner_refusal is not None:
+            return owner_refusal
         if not is_secret_name(request.name):
             return secret_refusal("SECRET_INVALID", "name", "/name")
         try:
-            await secrets.archive(call, request.name)
+            await self.secrets.archive(call, request.name)
         except SecretRefused as error:
             return secret_refusal(error.code, error.reason, "/name", name=request.name)
         return ArchiveSecretReply(request.name, "archived")
 
-    async def list_secrets(
-        call: CallContext, request: ListSecretsRequest
+    async def list_page(
+        self, call: CallContext, request: ListSecretsRequest
     ) -> ListSecretsReply | Refusal:
-        if not isinstance(request.limit, int) or not 1 <= request.limit <= 100:
+        """List a bounded page of metadata for this tenant."""
+        if not isinstance(request.limit, int) or not 1 <= request.limit <= MAX_PAGE:
             return secret_refusal("SECRET_INVALID", "limit", "/limit")
         after = request.after or ""
         if after and not is_secret_name(after):
             return secret_refusal("SECRET_INVALID", "name", "/after")
-        lines = await secrets.store.lines(_scope(call), after, request.limit + 1)
+        lines = await self.store.lines(_scope(call), after, request.limit + 1)
         page = lines[: request.limit]
         return ListSecretsReply(
-            tuple(SecretListLine(s.name, s.state, s.hosts, s.changed_at) for s in page),
+            tuple(
+                SecretListLine(line.name, line.state, line.hosts, line.changed_at) for line in page
+            ),
             page[-1].name if len(lines) > request.limit and page else None,
         )
 
     async def set_ceiling(
-        call: CallContext, request: SetHostCeilingRequest
+        self, call: CallContext, request: SetHostCeilingRequest
     ) -> HostCeilingReply | Refusal:
+        """Set the maximum host grant for this tenant."""
+        owner_refusal = self._check_owner(call)
+        if owner_refusal is not None:
+            return owner_refusal
         hosts = list(request.hosts)
         if len(hosts) > MAX_CEILING_HOSTS:
             return secret_refusal("HOST_CEILING_INVALID", "too_many", "/hosts")
         if hosts != [EVERY_HOST] and not all(is_host_pattern(h) for h in hosts):
             return secret_refusal("HOST_CEILING_INVALID", "pattern", "/hosts")
         try:
-            await secrets.store.set_ceiling(call, hosts)
+            await self.store.set_ceiling(call, hosts)
         except SecretRefused as error:
             return secret_refusal(error.code, error.reason, "/hosts")
         return HostCeilingReply(tuple(hosts))
 
-    async def show_ceiling(call: CallContext, request: ShowHostCeilingRequest) -> HostCeilingReply:
-        return HostCeilingReply(await secrets.store.ceiling(_scope(call)))
-
-    return secret_entries(
-        {
-            "put_secret": owner_only(put),
-            "archive_secret": owner_only(archive),
-            "list_secrets": list_secrets,
-            "set_host_ceiling": owner_only(set_ceiling),
-            "show_host_ceiling": show_ceiling,
-        }
-    )
-
-
-def owner_only(handler: Handler) -> Handler:
-    """The tenant's owner alone stores, archives and sets the ceiling (O-10-2): 01's
-    `OwnerAuthority` gives the owner the grant `owner`; a scoped person holds another."""
-
-    async def handle(call: CallContext, request: object) -> object:
-        if not call.authority_reader.is_owner:
-            return edge_refusal("PERSON_ONLY", call.request_id and "the tenant's owner")
-        return await handler(call, request)
-
-    return handle
-
-
-def secret_entries(handlers: dict[str, Handler]) -> tuple[OperationEntry, ...]:
-    person: frozenset[PrincipalKind] = frozenset({"person"})
-    both: frozenset[PrincipalKind] = frozenset({"person", "agent"})
-    return (
-        OperationEntry(
-            "put_secret", "act", person, True, FEATURES, OWNER, PutSecretRequest, PutSecretReply,
-            "Store a secret of the tenant by name, with the hosts it may be sent to. The value is "
-            "sealed and never returned.", None, NO_MCP, None, handlers["put_secret"],
-        ),
-        OperationEntry(
-            "archive_secret", "act", person, True, FEATURES, OWNER, SecretNameRequest,
-            ArchiveSecretReply, "Archive a secret: its value is purged and its name kept. It stops "
-            "working at the next boundary.", "people", ALL, None, handlers["archive_secret"],
-        ),
-        OperationEntry(
-            "list_secrets", "read", both, False, FEATURES, OWNER, ListSecretsRequest,
-            ListSecretsReply, "List the tenant's secrets by name, a page at a time, with their "
-            "states and hosts. No value is ever shown.", "people", ALL, None,
-            handlers["list_secrets"],
-        ),
-        OperationEntry(
-            "set_host_ceiling", "act", person, True, FEATURES, OWNER, SetHostCeilingRequest,
-            HostCeilingReply, "Set the tenant's host ceiling: the hosts no grant may pass, or `*` "
-            "for every public host.", "people", ALL, None, handlers["set_host_ceiling"],
-        ),
-        OperationEntry(
-            "show_host_ceiling", "read", both, False, FEATURES, OWNER, ShowHostCeilingRequest,
-            HostCeilingReply, "Show the tenant's host ceiling.", "people", ALL, None,
-            handlers["show_host_ceiling"],
-        ),
-    )  # fmt: skip
+    async def show_ceiling(
+        self, call: CallContext, request: ShowHostCeilingRequest
+    ) -> HostCeilingReply:
+        """Read the tenant ceiling without opening any secret."""
+        return HostCeilingReply(await self.store.ceiling(_scope(call)))

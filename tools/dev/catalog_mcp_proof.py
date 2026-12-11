@@ -29,10 +29,11 @@ from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.request_parse import mint_request_id
-from mission_control.application.edge.show_status import make_show_status, show_status_entry
+from mission_control.application.edge.show_status import InstallationStatus, StatusSources
 from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.application.refusals import RefusalFactory
+from mission_control.application.system.system_handlers import SystemHandlers
 from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.fit import StageFit
 from mission_control.application.workflow.provider_source import read_provider_table
@@ -208,34 +209,38 @@ async def walk(connection, objects):
             api.SystemClock(),
             api.LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", api.CURRENT_SCHEDULER),
         )
+
+        def status_sources() -> StatusSources:
+            raise RuntimeError("the catalog fixture does not probe service health")
+
+        handlers = {
+            "system": SystemHandlers(InstallationStatus(status_sources)),
+            "catalog": CatalogHandlers(
+                items=catalog, search=CatalogSearch(port, table, str(table.version))
+            ),
+            "launch": LaunchHandlers(gate),
+            "workflow": WorkflowHandlers(
+                compiler=compiler,
+                composer=WorkflowComposer(compiler=compiler, drafts=draft),
+                publisher=WorkflowPublisher(
+                    launch_views=launch_rows,
+                    blobs=blobs,
+                    items=catalog,
+                    registries=compiler.registries,
+                ),
+                stage_fit=StageFit(
+                    world=world, compiler=compiler, table=table, refusals=draft.refusals
+                ),
+            ),
+        }
         entries = (
             *materialize(
-                DOMAINS,
+                tuple(domain for domain in DOMAINS if domain.name in handlers),
                 {facts.code for facts in compiler_code_facts(compiler.registries)},
-                {
-                    "catalog": CatalogHandlers(
-                        items=catalog, search=CatalogSearch(port, table, str(table.version))
-                    ),
-                    "launch": LaunchHandlers(gate),
-                    "workflow": WorkflowHandlers(
-                        compiler=compiler,
-                        composer=WorkflowComposer(compiler=compiler, drafts=draft),
-                        publisher=WorkflowPublisher(
-                            launch_views=launch_rows,
-                            blobs=blobs,
-                            items=catalog,
-                            registries=compiler.registries,
-                        ),
-                        stage_fit=StageFit(
-                            world=world, compiler=compiler, table=table, refusals=draft.refusals
-                        ),
-                    ),
-                },
+                handlers,
             ),
         )
-        registry, snapshot = compose_registry(
-            (show_status_entry(make_show_status(lambda: None)), *entries), compiler.registries
-        )
+        registry, snapshot = compose_registry(entries, compiler.registries)
         key = generate_issuer_key()
         key_path = objects / "reissue-key.json"
         key_path.write_text(json.dumps(key))

@@ -14,13 +14,10 @@ import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
-from mission_control.application.edge.edge_codes import EDGE_OWNER
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.domain.surface.edge_types import (
     CallContext,
-    Handler,
     Hash,
-    OperationEntry,
     RegistrySnapshot,
 )
 
@@ -32,11 +29,13 @@ PROBE_SECONDS = 2.0
 
 @dataclass(frozen=True)
 class ShowStatusRequest:
-    pass
+    """Read the status of the installation without filters."""
 
 
 @dataclass(frozen=True)
 class ShowStatusReply:
+    """Release, contract version and service reachability for this installation."""
+
     release: str  # this server's release (`RELEASE`)
     oldest_client: str  # the oldest release whose snapshot the server ships
     registry_hash: Hash
@@ -50,6 +49,8 @@ Probe = Callable[[], Awaitable[bool]]  # true when the store or service answered
 
 @dataclass(frozen=True)
 class StatusSources:
+    """Published registry and the probes provided at API startup."""
+
     snapshot: RegistrySnapshot
     oldest_client: str
     production: bool
@@ -71,14 +72,19 @@ async def _contract_version(sources: StatusSources) -> str | None:
         return None
 
 
-def make_show_status(sources: Callable[[], StatusSources]) -> Handler:
-    """The handler of `show_status`, over the sources the API's entry point builds.
+class InstallationStatus:
+    """Report release, contract and service health to SystemHandlers.
 
-    `sources` gives them at each call: they hold the registry's snapshot, which `snapshot` makes
-    after this handler's entry is registered, so the entry point gives them once it has it."""
+    The API supplies a callable because the status sources include the registry hash,
+    which exists only after the operations have been registered.
+    """
 
-    async def show_status(call: CallContext, request: ShowStatusRequest) -> ShowStatusReply:
-        given = sources()
+    def __init__(self, sources: Callable[[], StatusSources]) -> None:
+        self.sources = sources
+
+    async def show(self, call: CallContext, request: ShowStatusRequest) -> ShowStatusReply:
+        """Read the published registry and probe the installation's services."""
+        given = self.sources()
         names = sorted(given.probes)
         answers = await asyncio.gather(*(_probe(given.probes[name]) for name in names))
         return ShowStatusReply(
@@ -89,30 +95,3 @@ def make_show_status(sources: Callable[[], StatusSources]) -> Handler:
             reachable=dict(zip(names, answers, strict=True)),
             production=given.production,
         )
-
-    return show_status
-
-
-SHOW_STATUS_SUMMARY = (
-    "Report this Mission Control's release, the oldest client it serves, and which stores it can "
-    "reach."
-)
-
-
-def show_status_entry(handler: Handler) -> OperationEntry:
-    """`SHOW_STATUS` of 7.3, with the handler `make_show_status` built."""
-    return OperationEntry(
-        name="show_status",
-        mode="read",
-        principals=frozenset({"person", "agent"}),
-        person_only=False,
-        features=("mc.observe-explain",),
-        owner=EDGE_OWNER,
-        request=ShowStatusRequest,
-        reply=ShowStatusReply,
-        summary=SHOW_STATUS_SUMMARY,
-        group="find_and_author",
-        surfaces=frozenset({"api", "mcp", "cli"}),
-        document_field=None,
-        handler=handler,
-    )

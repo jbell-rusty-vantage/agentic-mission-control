@@ -85,7 +85,7 @@ Seal checked inputs and configuration, show the plan, bind a person's decision t
 
 - Specification: `04-launch`
 - Layer: application
-- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_operations.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`, `src/mission_control/application/launch/launch_surface.py`, `src/mission_control/application/launch/launch_handlers.py`
+- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`, `src/mission_control/application/launch/launch_surface.py`, `src/mission_control/application/launch/launch_handlers.py`
 - Tests: `tests/acceptance/test_04_launch.py`
 - Verify: `./dev accept 04-launch`
 
@@ -95,9 +95,19 @@ Tenant secrets and host ceilings, staged person acts, record grants, and princip
 
 - Specification: `22-people-and-grants`
 - Layer: application
-- Paths: `src/mission_control/application/access/`
+- Paths: `src/mission_control/application/access/`, `src/mission_control/application/ports/principal_revoker_port.py`
 - Tests: `tests/acceptance/test_22_people_and_grants.py`, `tests/acceptance/test_10_sandbox_and_environment.py`, `tests/acceptance/test_04_launch.py`
 - Verify: `./dev accept 22-people-and-grants`, `./dev accept 10-sandbox-and-environment`
+
+## System
+
+Publish the system status operation and bind it to the installation's health and release sources.
+
+- Specification: `01-architecture`
+- Layer: application
+- Paths: `src/mission_control/application/system/`
+- Tests: `tests/acceptance/test_01_architecture.py`
+- Verify: `./dev accept 01-architecture`
 
 ## Run starter
 

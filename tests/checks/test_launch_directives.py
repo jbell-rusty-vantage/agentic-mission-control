@@ -276,6 +276,8 @@ def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
     assert entries["start"].principals == entries["submit"].principals == {"agent", "person"}
     assert entries["approve"].principals == {"person"}
     assert entries["approve"].surfaces == {"api", "page"}
+    assert entries["revoke_principal"].person_only
+    assert entries["revoke_principal"].principals == {"person"}
     assert entries["publish_workflow"].person_only
     assert entries["publish_workflow"].principals == {"person"}
     assert entries["publish_workflow"].surfaces == {"api"}

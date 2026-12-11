@@ -21,7 +21,6 @@ from mission_control.domain.launch.launch_types import (
     EffectiveRunConfiguration,
     LaunchDecisionId,
     LaunchDecisionKind,
-    RevokePrincipalReply,
     WorkflowId,
 )
 from mission_control.domain.surface.edge_types import CallContext, JsonValue, PrincipalId, TenantId
@@ -73,9 +72,6 @@ class LaunchRows(Protocol):
     async def start_run(
         self, scope: LaunchScope, run_id: RunId, call: CallContext
     ) -> StartResult | Refusal: ...
-    async def revoke_principal(
-        self, scope: LaunchScope, principal: PrincipalId, call: CallContext
-    ) -> RevokePrincipalReply: ...
 
 
 class ShortCodeTaken(Exception): ...

@@ -29,7 +29,7 @@ Effect = Literal["reads", "writes", "destructive", "external", "starts_work"]
 
 # A condition on WHO is calling, beyond the caller's kind, that today each handler checks by hand
 # and answers in its own way. U14 begins enforcing these at the dispatcher.
-#   owner          - the tenant's owner (today: `owner_only` wrapper in access/secrets.py)
+#   owner          - the tenant's owner (today: the first step in TenantSecrets)
 #   fresh_passkey  - a person on the browser page who has just signed this exact act with a
 #                    passkey (today: `call.transport != "page" or not authority["passkey"]`,
 #                    answered as the receipt state `fresh_assertion_required`)

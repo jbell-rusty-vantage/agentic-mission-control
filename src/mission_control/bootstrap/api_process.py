@@ -178,8 +178,9 @@ class ApiProcess:
         compiler = Compiler(release_registries(), CelExpressionEvaluator())
         installation = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
         tenant, owner = installation.tenant_id, installation.owner_principal
+        secret_store = PostgresSecretStore(self.pool)
         self.secrets = SecretsModule(
-            PostgresSecretStore(self.pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
+            secret_store, ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
         )
         table = configured_table(PROCESS, settings, compiler.registries)
         port = PostgresCatalog(self.pool)
@@ -311,9 +312,11 @@ class ApiProcess:
             ),
             stage_fit=StageFit(world=world, compiler=compiler, table=table, refusals=refusals),
             secrets=self.secrets,
+            secret_store=secret_store,
             production=settings.production,
             compiler=compiler,
             launch=self.launch,
+            launch_rows=launch_rows,
             commands=commands,
             run_ledger=run_ledger,
             record=record,

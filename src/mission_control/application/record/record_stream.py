@@ -1,4 +1,4 @@
-"""Define record feed replies and bind changes to person-selected record grants."""
+"""Define the record feed and grant messages shared by the run and access domains."""
 
 from __future__ import annotations
 
@@ -7,11 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from mission_control.application.ports.blob_custody_port import BlobScope
-from mission_control.application.ports.session_recorder_port import SessionRecorderPort
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.record.entry_address import parse_read_address
-from mission_control.domain.surface.edge_types import CallContext, OperationEntry
 
 
 @dataclass(frozen=True)
@@ -34,41 +30,3 @@ class RecordGrantRequest:
 @dataclass(frozen=True)
 class RecordReply:
     receipt: Mapping[str, JsonValue]
-
-
-def record_operations(rows: SessionRecorderPort) -> tuple[OperationEntry, ...]:
-    async def grant(call: CallContext, request: RecordGrantRequest) -> RecordReply:
-        prefix = parse_read_address(request.prefix)
-        if prefix is None or prefix.entry is not None:
-            return RecordReply({"state": "invalid"})
-        actor = call.actor_chain[-1]
-        if len(call.actor_chain) != 1 or actor.kind != "person" or actor.principal != call.subject:
-            return RecordReply({"state": "unavailable"})
-        result = await rows.set_record_grant(
-            BlobScope(call.tenant, call.application),
-            request.run_id,
-            actor.principal,
-            request.reader,
-            request.prefix,
-            request.enabled,
-            request.purpose,
-        )
-        return RecordReply(result)
-
-    return (
-        OperationEntry(
-            name="set_record_grant",
-            mode="act",
-            principals=frozenset({"person"}),
-            person_only=True,
-            features=("mc.observe-explain",),
-            owner="Session recorder",
-            group=None,
-            request=RecordGrantRequest,
-            reply=RecordReply,
-            summary="Grant or revoke a reader's live subtree or finished-run archive.",
-            surfaces=frozenset({"api", "cli"}),
-            document_field=None,
-            handler=grant,
-        ),
-    )

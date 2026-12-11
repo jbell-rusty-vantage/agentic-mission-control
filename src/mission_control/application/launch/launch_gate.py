@@ -394,8 +394,3 @@ class LaunchGate:
             result.repeated,
             workflow,
         )
-
-    async def revoke_principal(
-        self, call: CallContext, request: t.RevokePrincipalRequest
-    ) -> t.RevokePrincipalReply:
-        return await self.rows.revoke_principal(scope_of(call), request.principal_id, call)

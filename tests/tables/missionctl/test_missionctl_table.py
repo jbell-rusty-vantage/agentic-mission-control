@@ -63,12 +63,11 @@ from mission_control.application.edge.edge_codes import edge_code_facts
 from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.owner_authority import OwnerAuthority
 from mission_control.application.edge.request_verifier import RequestVerifier
-from mission_control.application.edge.show_status import (
-    StatusSources,
-    make_show_status,
-    show_status_entry,
-)
+from mission_control.application.edge.show_status import InstallationStatus, StatusSources
+from mission_control.application.system import system_handlers
+from mission_control.application.system.system_surface import SYSTEM_STATUS
 from mission_control.domain.surface.edge_types import EntryFacts, Hash, RegistrySnapshot
+from mission_control.domain.surface.materialize import to_entry
 from mission_control.domain.surface.operation_registry import OperationRegistry
 from mission_control.domain.surface.surface_generator import cli_commands
 from mission_control.interfaces.cli.missionctl import Refused, load_snapshot, read_flags
@@ -263,7 +262,8 @@ def build_binder() -> SocketIoBinder:
         raise AssertionError("show_status is not called at a connect")
 
     registry = OperationRegistry()
-    registry.register(show_status_entry(make_show_status(no_sources)))
+    status = system_handlers.SystemHandlers(InstallationStatus(no_sources))
+    registry.register(to_entry(SYSTEM_STATUS, system_handlers.DOMAIN, status.system_status))
     snapshot = registry.snapshot("dev", edge_code_facts())
 
     class Clock:

@@ -136,7 +136,7 @@ key = "approvals"
 title = "Read or withdraw an approval"
 what = "An approval's state, and a person's withdrawal of an approval or of a principal's credential."
 operations = ["show_approval", "revoke_approval", "revoke_principal"]
-modules = ["Launch gate"]
+modules = ["Launch gate", "Access"]
 functions = ["revoke_approval", "revoke_principal"]
 dev = []
 
