@@ -6,7 +6,7 @@ import pytest
 
 from mission_control.application.catalog.catalog_handlers import DOMAIN
 from mission_control.application.domains import DOMAINS
-from mission_control.application.edge.show_status import InstallationStatus
+from mission_control.application.edge.show_status import InstallationStatus, StatusSources
 from mission_control.application.system import system_handlers
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.materialize import SpecError, materialize
@@ -51,10 +51,11 @@ def test_materialization_shares_published_facts_with_bound_operations() -> None:
         assert operation.handler is None
         assert operation.facts is published.snapshot.entries[name]
 
-    def no_sources():
+    async def unused_version() -> str | None:
         raise AssertionError("materialization must never call the status service")
 
-    handlers = system_handlers.SystemHandlers(InstallationStatus(no_sources))
+    sources = StatusSources(published.snapshot, "dev", False, unused_version, {})
+    handlers = system_handlers.SystemHandlers(InstallationStatus(sources))
     bound = materialize((system_handlers.DOMAIN,), registries, {"system": handlers}).by_name[
         "show_status"
     ]

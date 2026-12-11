@@ -258,10 +258,11 @@ def build_binder() -> SocketIoBinder:
     """The Socket.IO binder over the real dispatcher and verifier: `LocalIssuerKeys` over a key
     set made for the table, `InstallationOwner` over `fixtures/seed.yaml`, `OwnerAuthority`."""
 
-    def no_sources() -> StatusSources:
+    async def unused_version() -> str | None:
         raise AssertionError("show_status is not called at a connect")
 
-    status = system_handlers.SystemHandlers(InstallationStatus(no_sources))
+    sources = StatusSources(build_snapshot({}), "dev", False, unused_version, {})
+    status = system_handlers.SystemHandlers(InstallationStatus(sources))
     operations = bind_table_operations(
         [(to_entry(SYSTEM_STATUS, system_handlers.DOMAIN), status.system_status)],
         "dev",

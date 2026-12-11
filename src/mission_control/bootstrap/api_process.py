@@ -8,93 +8,37 @@ version used when sealing a run configuration.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import sys
-from dataclasses import replace
 from importlib import resources
-from pathlib import Path
 
-from mission_control.adapters.local.ceremony_signer import CeremonySigner, PageCredentialKeys
-from mission_control.adapters.local.clock import SystemClock
-from mission_control.adapters.local.export_routes import ExportRoutes
-from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys, read_issuer_key
-from mission_control.adapters.local.publication_lookup import PublicationLookup
-from mission_control.adapters.local.workspace_notebook import configured as configured_notebook
-from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.passkeys.passkey_verifier import PasskeyVerifier
-from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
-from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
-from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
-from mission_control.adapters.postgres.postgres_people import PostgresPeople
-from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
-from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLedger
-from mission_control.adapters.postgres.postgres_secret_store import PostgresSecretStore
-from mission_control.adapters.postgres.postgres_session_recorder import PostgresSessionRecorder
-from mission_control.adapters.postgres.scope import AsyncpgLoginPool
-from mission_control.adapters.postgres.wrappers import functions
-from mission_control.adapters.secret_store.value_cipher import ValueCipher
-from mission_control.adapters.temporal.run_starter import TemporalRunStarter
-from mission_control.adapters.temporal.temporal_client import TemporalClient
-from mission_control.application.catalog.items import ItemStore
-from mission_control.application.catalog.search import CatalogSearch
-from mission_control.application.catalog.seed import SHIPPED_SEED_DIR, SeedLoader, ShippedInvalid
 from mission_control.application.domains import DOMAINS
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
-from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.request_parse import mint_request_id
-from mission_control.application.edge.request_verifier import RequestVerifier
-from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
-from mission_control.application.edge.show_status import (
-    PROBE_SECONDS,
-    StatusSources,
-)
-from mission_control.application.edge.startup import STARTUP_LOG, NamedCheck, snapshot_refusal
-from mission_control.application.engine.steering import CommandDesk
-from mission_control.application.launch.launch_gate import LaunchGate
-from mission_control.application.people.sandbox_world import SandboxWorld
-from mission_control.application.people.secrets_module import SecretsModule
-from mission_control.application.people.takeover import TakeoverDesk
-from mission_control.application.record.session_recorder import SessionRecorder
-from mission_control.application.refusals import RefusalFactory, operation_refusal
-from mission_control.application.workflow.draft_compiler import DraftCompiler, NoWindowComposer
-from mission_control.application.workflow.fit import StageFit
-from mission_control.application.workflow.hook_routes import HookRoutes
-from mission_control.application.workflow.provider_source import check_provider_runnable
-from mission_control.application.workflow.publication import WorkflowPublisher
-from mission_control.application.workflow.world_reader import WorldReader
-from mission_control.bootstrap.install import read_seed
-from mission_control.bootstrap.operation_list import OperationServices, build_handlers
+from mission_control.application.edge.startup import STARTUP_LOG, snapshot_refusal
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
-from mission_control.bootstrap.provider_settings import (
-    configured_table,
-    provider_start_refusal,
-    scripted_model_refusal,
+from mission_control.bootstrap.services import (
+    Services,
+    bind_handlers,
+    build_dispatcher,
+    build_services,
 )
 from mission_control.bootstrap.serving import (
     RefusedToStart,
     installation_provider,
-    object_storage_of,
     run_process,
     start,
     startup_of,
-    unreadable,
 )
-from mission_control.domain.engine.compiler import Compiler, release_registries
-from mission_control.domain.engine.compiler.yaml_document import ParsedDocument, read_document
-from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
-from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
-from mission_control.domain.launch.launch_types import LaunchSettings
-from mission_control.domain.record.redaction import load_redaction_patterns
-from mission_control.domain.search.provider_table import ProviderTableError, ProviderTableReader
+from mission_control.bootstrap.startup_steps import startup_steps
 from mission_control.domain.surface.edge_types import (
     ProcessName,
-    Refusal,
     RegistryError,
     RegistrySnapshot,
 )
-from mission_control.domain.surface.materialize import materialize
+from mission_control.domain.surface.materialize import Operations, materialize
 from mission_control.domain.surface.snapshot_file import snapshot_from_json
 from mission_control.interfaces.http.api_binder import ApiBinder
 from mission_control.interfaces.http.health import Health, make_app
@@ -139,287 +83,93 @@ def read_shipped_snapshot() -> RegistrySnapshot | None:
         raise RefusedToStart(refusal, request_id=request_id) from None
 
 
-def has_scripted_model(directory: Path) -> bool:
-    """Preserve the production scripted-model refusal ahead of the general seed refusal."""
-    for path in sorted((directory / "model").glob("*.yaml")):
-        try:
-            document = read_document(path.read_bytes())
-        except OSError:
-            continue
-        if isinstance(document, ParsedDocument):
-            body = document.value.get("body")
-            if isinstance(body, dict) and body.get("kind") == "scripted":
-                return True
-    return False
+def bind_operations(services: Services) -> Operations:
+    """Publish the specs first so status can report their hash, then bind all handlers.
+
+    Args:
+        services: The collaborators used by the domain handlers.
+
+    Returns:
+        The bound operations with the snapshot checked against the shipped release.
+
+    Raises:
+        RefusedToStart: A spec, registry entry or shipped snapshot is invalid.
+    """
+    registries = services.compiler.registries
+    try:
+        published = materialize(DOMAINS, registries).snapshot
+        operations = materialize(DOMAINS, registries, bind_handlers(services, published))
+    except RegistryError as error:
+        refusal = edge_refusal(
+            "INTERNAL_ERROR",
+            PROCESS,
+            why_key="registry_refused",
+            entry=error.name or "",
+            cause=error.reason,
+        )
+        raise RefusedToStart(refusal) from None
+    refused = snapshot_refusal(operations.snapshot, read_shipped_snapshot())
+    if refused is not None:
+        raise RefusedToStart(refused)
+    return operations
 
 
 class ApiProcess:
-    """The modules of the API process, built in 9.5's order."""
+    """Build the services once, bind domain operations, build the dispatcher and list startup steps.
+
+    Health answers 503 until those steps pass, then 200. A refusal exits with one JSON
+    line on stderr. Used by the API entry point and live acceptance probes.
+
+    Spec: 01 §7.8, §9.5.
+    """
 
     def __init__(self, settings: ProcessSettings) -> None:
-        self.settings = settings
-        self.page_signer = None
-        self.pages_origin = settings.values.get("MC_PAGES_ORIGIN")
-        if self.pages_origin and "MC_PAGE_KEY_FILE" in settings.values:
-            self.page_signer = CeremonySigner(
-                settings.issuer, read_issuer_key(settings.path("MC_PAGE_KEY_FILE"))
-            )
-        self.pool = AsyncpgLoginPool("mc_api", settings.login_url("mc_api"))
-        self.temporal = TemporalClient(
-            settings.text("MC_TEMPORAL_ADDRESS"),
-            settings.text("MC_TEMPORAL_NAMESPACE"),
-            PROBE_SECONDS,
-        )
-        self.object_storage, self.object_storage_check, self.close_storage = object_storage_of(
-            PROCESS, settings, self.pool
-        )
-        compiler = Compiler(release_registries(), CelExpressionEvaluator())
-        installation = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
-        tenant, owner = installation.tenant_id, installation.owner_principal
-        secret_store = PostgresSecretStore(self.pool)
-        self.secrets = SecretsModule(
-            secret_store, ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
-        )
-        table = configured_table(PROCESS, settings, compiler.registries)
-        port = PostgresCatalog(self.pool)
-        items = ItemStore(
-            port,
-            McpServerClient(settings.production, self.secrets, installation.application),
-            settings.production,
-            owner,
-        )
-        search = CatalogSearch(port, table, str(table.version))
-        seed = SeedLoader(port, settings.production, owner)
-        development_seed = (
-            settings.path("MC_SEED_DIR") if "MC_SEED_DIR" in settings.values else None
-        )
-
-        async def scripted_model() -> Refusal | None:
-            if settings.production and development_seed is not None:
-                if await asyncio.to_thread(has_scripted_model, development_seed):
-                    return scripted_model_refusal(PROCESS, compiler.registries)
-            return None
-
-        async def catalog_seed() -> Refusal | None:
-            directories = [SHIPPED_SEED_DIR]
-            try:
-                if development_seed is not None:
-                    if settings.production:
-                        raise ShippedInvalid(str(development_seed), "seed_in_production")
-                    directories.append(development_seed)
-                await seed.load(tenant, directories)
-            except ShippedInvalid as error:
-                path, reason = str(error.path), error.reason
-            except Exception:
-                STARTUP_LOG.exception("Loading the catalog into PostgreSQL failed")
-                path, reason = "", "database"
-            else:
-                return None
-            refusal = operation_refusal(compiler.registries, "CATALOG_SEED_INVALID", reason, path)
-            return replace(refusal, what=f"The item file {path!r} cannot be loaded: {reason}.")
-
-        async def provider_runnable() -> Refusal | None:
-            try:
-                providers = await items.all_of_kind(tenant, owner, "provider")
-                check_provider_runnable(providers, table)
-            except ProviderTableError as error:
-                return provider_start_refusal(compiler.registries, error).refusals[0]
-            return None
-
-        self.provider_checks = (
-            NamedCheck("scripted_model", scripted_model),
-            NamedCheck("catalog_seed", catalog_seed, requires_prior_success=True),
-            NamedCheck("provider_runnable", provider_runnable, requires_prior_success=True),
-        )
-        world = WorldReader(compiler, items, ProviderTableReader(table))
-
-        world.register_lookup(
-            "transfer_contracts",
-            PublicationLookup(
-                ExportRoutes.load(settings.values.get("MC_EXPORT_BINDINGS_FILE")),
-                installation.application,
-            ),
-        )
-        world.register_lookup("hooks_per_provider", HookRoutes(table))
-        world.register_lookup(
-            "sandbox_rules",
-            SandboxWorld(
-                self.secrets,
-                installation.application,
-                [h for h in settings.values.get("MC_OWN_HOSTS", "").split(",") if h],
-            ),
-        )
-        refusals = RefusalFactory(compiler.registries)
-        draft = DraftCompiler(
-            world=world,
-            compiler=compiler,
-            window_composer=NoWindowComposer(),
-            blobs=self.object_storage,
-            results=PostgresCheckResults(self.pool),
-            refusals=refusals,
-        )
-        clock = SystemClock()
-        starter = TemporalRunStarter(self.temporal.connect, settings.installation)
-        launch_rows = PostgresLaunchGate(self.pool, compiler.registries)
-        self.launch = LaunchGate(
-            draft,
-            items,
-            self.object_storage,
-            launch_rows,
-            starter,
-            clock,
-            LaunchSettings(
-                settings.installation, settings.text("MC_API_URL"), RELEASE, "", CURRENT_SCHEDULER
-            ),
-        )
-        record = SessionRecorder(
-            PostgresSessionRecorder(self.pool),
-            self.object_storage,
-            load_redaction_patterns(
-                Path(
-                    str(
-                        resources.files("mission_control.domain.record") / "redaction_patterns.toml"
-                    )
-                )
-            ),
-            clock.now,
-            logging.getLogger("mission_control.record"),
-            compiler.registries,
-            starter.wake_command,
-        )
-        self.notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
-        people = PostgresPeople(self.pool)
-        run_ledger = PostgresRunLedger(self.pool)
-        takeover = TakeoverDesk(people, self.notebook, record.custody, starter.wake_command)
-        commands = CommandDesk(
-            run_ledger, record.custody, starter.wake_command, settings.production
-        )
-        services = OperationServices(
-            refusals=refusals,
-            status=self.give_sources,
-            drafts=draft,
-            items=items,
-            search=search,
-            publisher=WorkflowPublisher(
-                launch_views=launch_rows,
-                blobs=self.object_storage,
-                items=items,
-                registries=compiler.registries,
-            ),
-            stage_fit=StageFit(world=world, compiler=compiler, table=table, refusals=refusals),
-            secrets=self.secrets,
-            secret_store=secret_store,
-            production=settings.production,
-            compiler=compiler,
-            launch=self.launch,
-            launch_rows=launch_rows,
-            commands=commands,
-            run_ledger=run_ledger,
-            record=record,
-            starter=starter,
-            people=people,
-            takeover=takeover,
-        )
-        try:
-            self.operations = materialize(DOMAINS, compiler.registries, build_handlers(services))
-        except RegistryError as error:
-            refusal = edge_refusal(
-                "INTERNAL_ERROR",
-                PROCESS,
-                why_key="registry_refused",
-                entry=error.name or "",
-                cause=error.reason,
-            )
-            raise RefusedToStart(refusal) from None
-        refused = snapshot_refusal(self.operations.snapshot, read_shipped_snapshot())
-        if refused is not None:
-            raise RefusedToStart(refused)
-        self.sources = StatusSources(
-            snapshot=self.operations.snapshot,
-            oldest_client=RELEASE,
-            production=settings.production,
-            contract_version=self.contract_version,
-            probes={
-                "database": self.database_answers,
-                "temporal": self.temporal.reachable,
-                "object_storage": self.object_storage.reachable,
-            },
-        )
-        grants = ScopedPrincipalGrants()
-        self.dispatcher = OperationDispatcher(
-            self.operations, self.build_verifier(grants), {}, (grants,)
-        )
-
-    def give_sources(self) -> StatusSources:
-        return self.sources
-
-    def build_verifier(self, grants: ScopedPrincipalGrants) -> RequestVerifier:
-        settings = self.settings
-        jwks = settings.path("MC_ISSUER_JWKS")
-        try:
-            keys = LocalIssuerKeys.from_file(jwks, settings.issuer)
-        except (OSError, ValueError) as error:
-            raise unreadable(PROCESS, jwks, error) from None
-        principals = PostgresPrincipalReads(self.pool)
-        return RequestVerifier(
-            PageCredentialKeys(keys, self.page_signer) if self.page_signer else keys,
-            principals,
-            grants,
-            SystemClock(),
-        )
-
-    async def bind_contract_version(self, pool: AsyncpgLoginPool) -> str | None:
-        version = await functions.contract_version(pool)
-        if version is not None:
-            self.launch.settings = replace(self.launch.settings, contract_version=str(version))
-        return str(version) if version is not None else None
-
-    async def contract_version(self) -> str | None:
-        """`contract_version()`; None when it gives NULL, as when it does not answer."""
-        version = await functions.contract_version(self.pool)
-        return None if version is None else str(version)
-
-    async def database_answers(self) -> bool:
-        await functions.contract_version(self.pool)
-        return True
+        self.services = build_services(settings)
+        self.operations = bind_operations(self.services)
+        self.dispatcher = build_dispatcher(self.operations, self.services)
+        self.startup = startup_steps(self.services)
 
     async def serve(self) -> int:
+        """Mount the API surfaces and serve once the startup checks pass."""
+        services = self.services
         health = Health()
         people = None
         page_routes = []
-        if self.page_signer is not None and self.pages_origin:
+        if services.page_signer is not None and services.pages_origin:
             people = PeoplePages(
                 self.dispatcher,
-                PostgresPeople(self.pool),
-                self.page_signer,
-                PasskeyVerifier(self.pages_origin),
+                services.people,
+                services.page_signer,
+                PasskeyVerifier(services.pages_origin),
             )
             page_routes.extend(people.routes())
-            page_routes.extend(NotebookPages(people, self.notebook).routes())
+            page_routes.extend(NotebookPages(people, services.notebook).routes())
         api = ApiBinder(self.dispatcher, self.operations, people)
         mcp = McpBinder(self.dispatcher, self.operations)
-        sockets = SocketIoBinder(self.dispatcher, self.pages_origin)
+        sockets = SocketIoBinder(self.dispatcher, services.pages_origin)
         app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes(), *page_routes]))
         startup = startup_of(
             PROCESS,
-            (self.pool,),
-            (self.object_storage_check, *self.provider_checks),
-            read_version=self.bind_contract_version,
+            (services.pool,),
+            self.startup,
+            read_version=services.contract.bind_contract_version,
         )
         try:
-            bind = self.settings.text(BINDS[PROCESS])
+            bind = services.settings.text(BINDS[PROCESS])
             return await run_process(PROCESS, app, bind, health, startup)
         finally:
-            await self.pool.close()
-            await self.close_storage()
+            await services.pool.close()
+            await services.close_storage()
 
 
 async def serve(settings: ProcessSettings) -> int:
+    """Apply the sandbox provider setting and serve this API installation."""
     installation_provider(settings)  # the default sandbox provider the compile and seal give
     return await ApiProcess(settings).serve()
 
 
 def main() -> int:
+    """Run the API entry point and return its exit status."""
     return start(PROCESS, serve)
 
 

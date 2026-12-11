@@ -75,16 +75,15 @@ async def _contract_version(sources: StatusSources) -> str | None:
 class InstallationStatus:
     """Report release, contract and service health to SystemHandlers.
 
-    The API supplies a callable because the status sources include the registry hash,
-    which exists only after the operations have been registered.
+    The API supplies the published snapshot and probes before binding the status handler.
     """
 
-    def __init__(self, sources: Callable[[], StatusSources]) -> None:
+    def __init__(self, sources: StatusSources) -> None:
         self.sources = sources
 
     async def show(self, call: CallContext, request: ShowStatusRequest) -> ShowStatusReply:
         """Read the published registry and probe the installation's services."""
-        given = self.sources()
+        given = self.sources
         names = sorted(given.probes)
         answers = await asyncio.gather(*(_probe(given.probes[name]) for name in names))
         return ShowStatusReply(

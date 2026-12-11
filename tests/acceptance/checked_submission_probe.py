@@ -31,7 +31,7 @@ async def observe_submission(
     monkeypatch.setattr(Client, "start_workflow", observed)
     app = make_app(Health(), ApiBinder(process.dispatcher, process.operations).routes())
     try:
-        await process.bind_contract_version(process.pool)
+        await process.services.contract.bind_contract_version(process.services.pool)
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
             base_url="http://local",
@@ -62,5 +62,5 @@ async def observe_submission(
             assert not calls
             return run
     finally:
-        await process.close_storage()
-        await process.pool.close()
+        await process.services.close_storage()
+        await process.services.pool.close()

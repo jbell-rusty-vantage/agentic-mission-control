@@ -215,7 +215,7 @@ The process that holds every surface; with the start-up and serving shared by th
 
 - Specification: `01-architecture`
 - Layer: bootstrap
-- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/operation_list.py`, `src/mission_control/adapters/local/clock.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`
+- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/services.py`, `src/mission_control/bootstrap/startup_steps.py`, `src/mission_control/adapters/local/clock.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`
 - Tests: `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 

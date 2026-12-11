@@ -68,7 +68,7 @@ Give the caller the brief and the published skill. The owner handles normal laun
 
 ## Reproduce the transport and authorization proof
 
-Set `DEV_POSTGRES_URL` to a disposable PostgreSQL 16 cluster's superuser connection. Run `uv run --no-sync python tools/dev/catalog_mcp_proof.py`. The proof creates and drops its own random database, starts two loopback HTTP endpoints, and prints the scoped MCP listing, component pins, fit, checked lock and pending submission. The database contract controls both listing and direct lookup. It verifies that a private same-title item cannot change visible counts, ranking, stamp or fit. The suite tests direct API approval and retriever submission refusals. Its submit uses the existing F0 workflow and ends at normal approval. The separate mission acceptance requires a fresh Codex caller and the two accepted research reports.
+Set `DEV_POSTGRES_URL` to a disposable PostgreSQL 16 cluster's superuser connection. Run `uv run --no-sync python tools/dev/catalog_mcp_proof.py`. The proof binds the catalog, workflow, launch and system handlers using the same registry specs as the API. It creates and drops its own random database, starts two loopback HTTP endpoints, and prints the scoped MCP listing, component pins, fit, checked lock and pending submission. The database contract controls both listing and direct lookup. It verifies that a private same-title item cannot change visible counts, ranking, stamp or fit. The suite tests direct API approval and retriever submission refusals. Its submit uses the existing F0 workflow and ends at normal approval. The separate mission acceptance requires a fresh Codex caller and the two accepted research reports.
 
 ## Run one fresh Codex coordinator
 

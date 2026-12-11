@@ -1081,7 +1081,11 @@ waiver = ""
 [[directive]]
 id = "SD-164"
 rule = "A zero-cost run uses the same processes as a deployment. Only models and provider APIs are replaced, by a declared component the record names, and an installation marked for production refuses it. Extends SD-122"
-paths = ["src/mission_control/bootstrap/api_process.py", "src/mission_control/domain/catalog/item_bodies.py"]
+paths = [
+    "src/mission_control/bootstrap/api_process.py",
+    "src/mission_control/bootstrap/startup_steps.py",
+    "src/mission_control/domain/catalog/item_bodies.py",
+]
 enforcer_kind = "test"
 enforcer = "./dev accept 08-agent-configuration"
 test = "tests/acceptance/test_08_agent_configuration.py"

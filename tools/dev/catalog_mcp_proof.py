@@ -26,24 +26,44 @@ from mission_control.adapters.local.local_issuer_keys import (
 )
 from mission_control.adapters.mcp.mcp_server_client import McpServerClient
 from mission_control.adapters.postgres.postgres_blob_custody import PostgresBlobCustody
+from mission_control.adapters.postgres.postgres_catalog import PostgresCatalog
+from mission_control.adapters.postgres.postgres_check_results import PostgresCheckResults
+from mission_control.adapters.postgres.postgres_launch_gate import PostgresLaunchGate
+from mission_control.adapters.postgres.postgres_principal_reads import PostgresPrincipalReads
+from mission_control.adapters.postgres.scope import AsyncpgLoginPool
+from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
+from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
+from mission_control.application.catalog.seed import SeedLoader
 from mission_control.application.domains import DOMAINS
+from mission_control.application.edge.operation_dispatcher import OperationDispatcher
 from mission_control.application.edge.request_parse import mint_request_id
+from mission_control.application.edge.request_verifier import RequestVerifier
+from mission_control.application.edge.scoped_principal_grants import ScopedPrincipalGrants
 from mission_control.application.edge.show_status import InstallationStatus, StatusSources
+from mission_control.application.launch.launch_gate import LaunchGate
 from mission_control.application.launch.launch_handlers import LaunchHandlers
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.application.refusals import RefusalFactory
 from mission_control.application.system.system_handlers import SystemHandlers
-from mission_control.application.workflow.draft_compiler import DraftCompiler
+from mission_control.application.workflow.draft_compiler import DraftCompiler, NoWindowComposer
 from mission_control.application.workflow.fit import StageFit
+from mission_control.application.workflow.hook_routes import HookRoutes
 from mission_control.application.workflow.provider_source import read_provider_table
 from mission_control.application.workflow.publication import WorkflowPublisher
 from mission_control.application.workflow.workflow_composer import WorkflowComposer
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
-from mission_control.bootstrap import api_process as api
+from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap import install
+from mission_control.domain.engine.compiler import Compiler, release_registries
+from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
+from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
+from mission_control.domain.launch.launch_types import LaunchSettings
+from mission_control.domain.search.provider_table import ProviderTableReader
 from mission_control.domain.surface.materialize import materialize
+from mission_control.interfaces.http.api_binder import ApiBinder
+from mission_control.interfaces.mcp.mcp_binder import McpBinder
 from mission_control_db_contract.disposable import disposable_database, replace_database
 from mission_control_db_contract.install import install_from
 
@@ -140,25 +160,25 @@ async def walk(connection, objects):
             "harness_profile:release-worker",
         }
     )
-    pool = api.AsyncpgLoginPool(
+    pool = AsyncpgLoginPool(
         "mc_api",
         replace_database(os.environ["DEV_POSTGRES_URL"], connection.info.dbname),
         role="mc_api",
     )
-    admin = api.AsyncpgLoginPool(
+    admin = AsyncpgLoginPool(
         "mc_admin",
         replace_database(os.environ["DEV_POSTGRES_URL"], connection.info.dbname),
         role="mc_installation",
     )
     try:
-        await api.functions.create_tenant(admin, tenant, "fixture", "catalog")
+        await functions.create_tenant(admin, tenant, "fixture", "catalog")
         other_tenant = uuid4()
-        await api.functions.create_tenant(admin, other_tenant, "fixture", "other")
-        await api.functions.put_principal(admin, owner, tenant, "person", issuer, "owner", None)
+        await functions.create_tenant(admin, other_tenant, "fixture", "other")
+        await functions.put_principal(admin, owner, tenant, "person", issuer, "owner", None)
         competing = uuid4()
 
         async def provision(family):
-            return await api.functions.put_scoped_principal(
+            return await functions.put_scoped_principal(
                 admin, competing, tenant, "agent", issuer, "competing", ["find"], [family]
             )
 
@@ -169,7 +189,7 @@ async def walk(connection, objects):
         assert any("different grants" in str(value) for value in attempts), attempts
         winner = ("schema:first", "schema:second")[attempts.index(competing)]
         assert await provision(winner) == competing
-        await api.functions.put_scoped_principal(
+        await functions.put_scoped_principal(
             admin,
             sibling,
             tenant,
@@ -183,44 +203,45 @@ async def walk(connection, objects):
             (coordinator, "coordinator", coordinator_operations),
             (retriever, "retriever", ["orient", "find", "describe"]),
         ):
-            await api.functions.put_scoped_principal(
+            await functions.put_scoped_principal(
                 admin, principal, tenant, "agent", issuer, name, ops, families
             )
-        foreign = await api.PostgresCatalog(pool).read(
-            other_tenant, coordinator, ["schema:visible@1"]
-        )
+        foreign = await PostgresCatalog(pool).read(other_tenant, coordinator, ["schema:visible@1"])
         assert foreign.resolved["schema:visible@1"] is None and not foreign.items
         table = read_provider_table(ROOT / "src/mission_control/domain/search/table_data")
-        port = api.PostgresCatalog(pool)
-        catalog = api.ItemStore(port, McpServerClient(False), False, owner)
-        await api.SeedLoader(port, False, owner).load(tenant, [FIXTURE / "seed_f0"])
-        compiler = api.Compiler(api.release_registries(), api.CelExpressionEvaluator())
-        world = api.WorldReader(compiler, catalog, api.ProviderTableReader(table))
-        world.register_lookup("hooks_per_provider", api.HookRoutes(table))
+        port = PostgresCatalog(pool)
+        catalog = ItemStore(port, McpServerClient(False), False, owner)
+        await SeedLoader(port, False, owner).load(tenant, [FIXTURE / "seed_f0"])
+        compiler = Compiler(release_registries(), CelExpressionEvaluator())
+        world = WorldReader(compiler, catalog, ProviderTableReader(table))
+        world.register_lookup("hooks_per_provider", HookRoutes(table))
         rows = PostgresBlobCustody(pool)
         blobs = BlobCustody(DirectoryObjects(objects), rows, rows)
         draft = DraftCompiler(
             world=world,
             compiler=compiler,
-            window_composer=api.NoWindowComposer(),
+            window_composer=NoWindowComposer(),
             blobs=blobs,
-            results=api.PostgresCheckResults(pool),
+            results=PostgresCheckResults(pool),
             refusals=RefusalFactory(compiler.registries),
         )
-        launch_rows = api.PostgresLaunchGate(pool, compiler.registries)
-        gate = api.LaunchGate(
+        launch_rows = PostgresLaunchGate(pool, compiler.registries)
+        gate = LaunchGate(
             draft,
             catalog,
             blobs,
             launch_rows,
             None,
             SystemClock(),
-            api.LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", api.CURRENT_SCHEDULER),
+            LaunchSettings("fixture", "http://fixture", "dev", "1.6.7", CURRENT_SCHEDULER),
         )
 
-        def status_sources() -> StatusSources:
+        async def unused_version() -> str | None:
             raise RuntimeError("the catalog fixture does not probe service health")
 
+        domains = tuple(d for d in DOMAINS if d.name in {"system", "catalog", "launch", "workflow"})
+        snapshot = materialize(domains, compiler.registries).snapshot
+        status_sources = StatusSources(snapshot, snapshot.release, False, unused_version, {})
         handlers = {
             "system": SystemHandlers(InstallationStatus(status_sources)),
             "catalog": CatalogHandlers(
@@ -242,7 +263,7 @@ async def walk(connection, objects):
             ),
         }
         bound_operations = materialize(
-            tuple(domain for domain in DOMAINS if domain.name in handlers),
+            domains,
             compiler.registries,
             handlers,
         )
@@ -273,18 +294,18 @@ async def walk(connection, objects):
                     keys.verify(credential, now + timedelta(minutes=29)).subject == "agent:reissue"
                 )
                 assert keys.verify(credential, now + timedelta(minutes=30)).reason == "expired"
-        grants = api.ScopedPrincipalGrants()
-        verifier = api.RequestVerifier(
+        grants = ScopedPrincipalGrants()
+        verifier = RequestVerifier(
             LocalIssuerKeys(public_key_set(key), issuer),
-            api.PostgresPrincipalReads(pool),
+            PostgresPrincipalReads(pool),
             grants,
             SystemClock(),
         )
-        dispatcher = api.OperationDispatcher(bound_operations, verifier, {}, (grants,))
+        dispatcher = OperationDispatcher(bound_operations, verifier, {}, (grants,))
         server = Starlette(
             routes=[
-                *api.McpBinder(dispatcher, bound_operations).routes(),
-                *api.ApiBinder(dispatcher, bound_operations).routes(),
+                *McpBinder(dispatcher, bound_operations).routes(),
+                *ApiBinder(dispatcher, bound_operations).routes(),
             ]
         )
 

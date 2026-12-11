@@ -273,7 +273,8 @@
     "layer": "bootstrap",
     "paths": [
       "src/mission_control/bootstrap/api_process.py",
-      "src/mission_control/bootstrap/operation_list.py",
+      "src/mission_control/bootstrap/services.py",
+      "src/mission_control/bootstrap/startup_steps.py",
       "src/mission_control/adapters/local/clock.py",
       "src/mission_control/bootstrap/serving.py",
       "src/mission_control/bootstrap/process_settings.py"

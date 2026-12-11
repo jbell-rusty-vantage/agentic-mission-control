@@ -178,13 +178,14 @@ async def run_case(case, recorder, reader, scope, run_id):
 async def database_cases(env, run_id, cases):
     async with AsyncExitStack() as stack:
         process = ApiProcess(read_settings("api", env))
-        stack.push_async_callback(process.pool.close)
-        stack.push_async_callback(process.close_storage)
+        stack.push_async_callback(process.services.pool.close)
+        stack.push_async_callback(process.services.close_storage)
         for name in ("list_entries", "open"):
             handlers = process.operations.by_name[name].handler.__self__
             recorder = handlers.entries
             assert isinstance(recorder, SessionRecorder)
-            assert recorder.port.pool is process.pool and process.pool.login == "mc_api"
+            assert recorder.port.pool is process.services.pool
+            assert process.services.pool.login == "mc_api"
         custody, db_scope, api = await stack.enter_async_context(storage(env))
         scope = BlobScope(db_scope.tenant, db_scope.application)
         unit = AsyncpgLoginPool("mc_unit", env["MC_DATABASE_URL_UNIT"])
