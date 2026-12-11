@@ -24,7 +24,7 @@ from mission_control.application.ports.provider_port import BoundaryState
 from mission_control.application.record.blob_custody import BlobCustody
 from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import read_settings
-from mission_control.bootstrap.serving import object_storage_of
+from mission_control.bootstrap.serving import build_object_storage
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.redaction import load_redaction_patterns
@@ -75,7 +75,7 @@ class RealProvider:
 async def real_provider(env: dict[str, str], unit: UnitRef):
     settings = read_settings("work", env)
     pool = AsyncpgLoginPool("mc_unit", settings.login_url("mc_unit"))
-    custody, _, close_storage = object_storage_of("work", settings, pool)
+    custody, _, close_storage = build_object_storage("work", settings, pool)
     try:
         rows = PostgresSessionRecorder(pool)
         patterns = load_redaction_patterns(

@@ -389,7 +389,7 @@ def submit(document: bytes, checked: dict, *, token: str | None = None, **fields
 
 async def sealed_product(run: dict) -> dict:
     from mission_control.bootstrap.process_settings import read_settings
-    from mission_control.bootstrap.serving import object_storage_of
+    from mission_control.bootstrap.serving import build_object_storage
 
     env = read_env()
     installation = yaml.safe_load(
@@ -398,7 +398,7 @@ async def sealed_product(run: dict) -> dict:
     tenant = installation["tenant"]
     scope = Scope(TenantId(UUID(tenant["id"])), tenant["application"])
     pool = AsyncpgLoginPool("mc_api", env["MC_DATABASE_URL_API"])
-    blobs, _, close = object_storage_of("api", read_settings("api", env), pool)
+    blobs, _, close = build_object_storage("api", read_settings("api", env), pool)
     try:
         (view,) = await reads.launch_view(pool, scope, UUID(run["run_id"]))
         assert view.configuration_hash == run["configuration_hash"] and view.run_status == "pending"

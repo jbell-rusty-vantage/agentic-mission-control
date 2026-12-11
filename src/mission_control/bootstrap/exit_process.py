@@ -30,11 +30,11 @@ from mission_control.application.edge.edge_codes import edge_refusal
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.serving import (
+    RefusedToStart,
+    make_startup_checks,
+    run_entry_point,
     run_process,
     split_bind,
-    start,
-    startup_of,
-    unreadable,
     write_refusals,
 )
 from mission_control.domain.sandbox.exit_rules import parse_fixture_hosts
@@ -103,7 +103,7 @@ async def serve(settings: ProcessSettings) -> int:
     try:
         check_authority(authority)
     except (OSError, ValueError) as error:
-        raise unreadable(PROCESS, authority, error) from error
+        raise RefusedToStart.unreadable_file(PROCESS, authority, error) from error
     key_file = settings.path("MC_SECRETS_KEY_FILE")
     cipher = ValueCipher(key_file)
     fixtures = (
@@ -128,7 +128,7 @@ async def serve(settings: ProcessSettings) -> int:
         await serve_exit(addon, bind, str(confdir), str(bundle))
 
     try:
-        startup = startup_of(PROCESS, (pool,))
+        startup = make_startup_checks(PROCESS, (pool,))
         health_bind = settings.values.get(BINDS[PROCESS], DEFAULT_HEALTH_BIND)
         return await run_process(PROCESS, make_app(health), health_bind, health, startup, proxy)
     finally:
@@ -136,7 +136,7 @@ async def serve(settings: ProcessSettings) -> int:
 
 
 def main() -> int:
-    return start(PROCESS, serve)
+    return run_entry_point(PROCESS, serve)
 
 
 if __name__ == "__main__":

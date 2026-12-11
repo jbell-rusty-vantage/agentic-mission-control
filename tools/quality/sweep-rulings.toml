@@ -3,9 +3,9 @@
 [[ruling]]
 search = 2
 path = "src/mission_control/bootstrap/serving.py"
-text = "class Serving:"
+text = "class UvicornServer:"
 ruling = "allowed"
-reason = "01 §7.8. Serving starts uvicorn and waits for its serve task at shutdown. The word 'until' describes the process lifetime."
+reason = "01 §7.8. UvicornServer starts uvicorn and waits for its serve task at shutdown. The word 'until' describes the process lifetime."
 step = 1
 
 [[ruling]]

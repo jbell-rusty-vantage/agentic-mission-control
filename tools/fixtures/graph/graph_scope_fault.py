@@ -21,7 +21,7 @@ from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.engine.tick import Tick
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.bootstrap.process_settings import read_settings
-from mission_control.bootstrap.serving import object_storage_of
+from mission_control.bootstrap.serving import build_object_storage
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import Scheduler
 from mission_control.domain.engine.temporal_names import name_task_queue
@@ -44,7 +44,7 @@ async def probe(args):
     temporal = TemporalClient(
         settings.text("MC_TEMPORAL_ADDRESS"), settings.text("MC_TEMPORAL_NAMESPACE"), 5
     )
-    custody, _, close = object_storage_of("scheduler", settings, pool)
+    custody, _, close = build_object_storage("scheduler", settings, pool)
     ledger = PostgresRunLedger(pool)
     normal = TickActivity(
         Tick(

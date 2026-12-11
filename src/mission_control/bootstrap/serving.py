@@ -1,6 +1,7 @@
 """How each of the four processes starts and serves (01, 7.8 and 9.5): their one lifecycle.
 
-`start` is 9.5 for every entry point: the process's log; step 0 of the start-up checks, the
+`run_entry_point` is 9.5 for every entry point: the process's log; step 0 of the start-up checks,
+the
 settings, before anything is built from them; the entry point's modules; then `run_process`, which
 listens with the health check at 503, runs the start-up checks, and on any refusal prints their
 envelope as one line of JSON on standard error and exits 1, its health check never having answered
@@ -8,9 +9,11 @@ envelope as one line of JSON on standard error and exits 1, its health check nev
 process serves is `RefusedToStart`, wherever it is found; any other fault before it serves is a
 defect, written to the log and printed as `INTERNAL_ERROR` (R-01-62).
 
-What the four entry points share is here once: their start-up checks (`startup_of`), a file they
-need and cannot read (`unreadable`), and the object storage probe and check of the API and the work
-process (`object_storage_of`), which imports `adapters/storage/` only when called, so that the
+What the four entry points share is here once: their start-up checks (`make_startup_checks`), a
+file they
+need and cannot read (`RefusedToStart.unreadable_file`), and the object storage probe and check of
+the API and the work
+process (`build_object_storage`), which imports `adapters/storage/` only when called, so that the
 scheduler process loads nothing of it (R-01-18; SD-103).
 """
 
@@ -64,34 +67,37 @@ class RefusedToStart(Exception):
         self.refusals = refusals
         self.request_id = request_id
 
+    @classmethod
+    def unreadable_file(
+        cls, process: str, path: str | Path, error: BaseException
+    ) -> RefusedToStart:
+        """A file the process needs and cannot read: the cause written to the log under a request
+        id,
+        and the refusal `REQUEST_INVALID`, `document_unreadable`, naming the file and nothing of the
+        cause, printed under the same id."""
+        request_id = mint_request_id()
+        log_event(
+            "start_refused",
+            level=logging.ERROR,
+            logger=STARTUP_LOG,
+            request_id=request_id,
+            process=process,
+            file=str(path),
+            fault=type(error).__name__,
+            detail=str(error),
+        )
+        refusal = request_invalid(process, "document_unreadable", path=str(path))
+        return cls(refusal, request_id=request_id)
 
-def unreadable(process: str, path: str | Path, error: BaseException) -> RefusedToStart:
-    """A file the process needs and cannot read: the cause written to the log under a request id,
-    and the refusal `REQUEST_INVALID`, `document_unreadable`, naming the file and nothing of the
-    cause, printed under the same id."""
-    request_id = mint_request_id()
-    log_event(
-        "start_refused",
-        level=logging.ERROR,
-        logger=STARTUP_LOG,
-        request_id=request_id,
-        process=process,
-        file=str(path),
-        fault=type(error).__name__,
-        detail=str(error),
-    )
-    refusal = request_invalid(process, "document_unreadable", path=str(path))
-    return RefusedToStart(refusal, request_id=request_id)
+    @classmethod
+    def from_defect(cls, process: str, error: Exception) -> RefusedToStart:
+        """Any other fault before a process serves, or in the installer: logged with a request id by
+        the dispatcher's one mapping of faults, and `INTERNAL_ERROR` printed under the same id."""
+        request_id = mint_request_id()
+        return cls(fault_refusal(request_id, process, error), request_id=request_id)
 
 
-def defect(process: str, error: Exception) -> RefusedToStart:
-    """Any other fault before a process serves, or in the installer: logged with a request id by
-    the dispatcher's one mapping of faults, and `INTERNAL_ERROR` printed under the same id."""
-    request_id = mint_request_id()
-    return RefusedToStart(fault_refusal(request_id, process, error), request_id=request_id)
-
-
-def startup_of(
+def make_startup_checks(
     process: ProcessName,
     pools: tuple[AsyncpgLoginPool, ...],
     checks: tuple[NamedCheck, ...] = (),
@@ -114,12 +120,13 @@ def startup_of(
     return startup
 
 
-def object_storage_of(
+def build_object_storage(
     process: ProcessName,
     settings: ProcessSettings,
     pool: AsyncpgLoginPool,
 ) -> tuple[BlobCustody, NamedCheck, Callable[[], Awaitable[None]]]:
     """Build custody with this process's DB login and the bucket credential from its key file."""
+    # Load the storage adapters only when this process builds custody.
     from mission_control.adapters.postgres.postgres_blob_custody import PostgresBlobCustody
     from mission_control.adapters.storage.s3_blob_store import ObjectStorageEndpoint, S3BlobStore
     from mission_control.application.record.blob_custody import BlobCustody
@@ -177,7 +184,7 @@ def split_bind(bind: str) -> tuple[str, int]:
     return host, int(port)
 
 
-class Serving:
+class UvicornServer:
     """An ASGI app served on one address until it stops."""
 
     def __init__(self, app: ASGIApp, bind: str) -> None:
@@ -217,7 +224,7 @@ async def run_process(
     """9.5, steps 3 to 7: serve the health check at 503 and nothing else, run the checks under one
     request id, then 200 and serve. A background task that fails (a Temporal client that is not
     merely waiting) is a defect: logged, printed as `INTERNAL_ERROR`, and the process stops."""
-    serving = Serving(ready_gate(health, app), bind)
+    serving = UvicornServer(ready_gate(health, app), bind)
     serving_task = await serving.start()
     request_id = mint_request_id()
     refusals = await startup(request_id)
@@ -233,7 +240,7 @@ async def run_process(
         await asyncio.wait({serving_task, task}, return_when=asyncio.FIRST_COMPLETED)
         error = task.exception() if task.done() and not task.cancelled() else None
         if isinstance(error, Exception):
-            refused = defect(process, error)
+            refused = RefusedToStart.from_defect(process, error)
             write_refusals(refused.refusals, refused.request_id)
             await serving.stop()
             return 1
@@ -245,7 +252,7 @@ async def run_process(
     return 0
 
 
-def start(
+def run_entry_point(
     process: ProcessName, serve: Callable[[ProcessSettings], Coroutine[Any, Any, int]]
 ) -> int:
     """An entry point's `main`: the log, step 0, then `serve` with the settings step 0 passed."""
@@ -261,7 +268,7 @@ def start(
         write_refusals(error.refusals, error.request_id)
         return 1
     except Exception as error:  # any other fault: a defect, logged, in the refusal shape
-        refused_by = defect(process, error)
+        refused_by = RefusedToStart.from_defect(process, error)
         write_refusals(refused_by.refusals, refused_by.request_id)
         return 1
 

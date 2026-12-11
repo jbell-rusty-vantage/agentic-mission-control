@@ -28,9 +28,9 @@ from mission_control.bootstrap.services import (
 from mission_control.bootstrap.serving import (
     RefusedToStart,
     installation_provider,
+    make_startup_checks,
+    run_entry_point,
     run_process,
-    start,
-    startup_of,
 )
 from mission_control.bootstrap.startup_steps import startup_steps
 from mission_control.domain.surface.edge_types import (
@@ -148,7 +148,7 @@ class ApiProcess:
         mcp = McpBinder(self.dispatcher, self.operations)
         sockets = SocketIoBinder(self.dispatcher, services.pages_origin)
         app = sockets.wrap(make_app(health, [*api.routes(), *mcp.routes(), *page_routes]))
-        startup = startup_of(
+        startup = make_startup_checks(
             PROCESS,
             (services.pool,),
             self.startup,
@@ -170,7 +170,7 @@ async def serve(settings: ProcessSettings) -> int:
 
 def main() -> int:
     """Run the API entry point and return its exit status."""
-    return start(PROCESS, serve)
+    return run_entry_point(PROCESS, serve)
 
 
 if __name__ == "__main__":

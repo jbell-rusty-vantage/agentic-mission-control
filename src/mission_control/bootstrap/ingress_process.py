@@ -12,7 +12,7 @@ import sys
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
-from mission_control.bootstrap.serving import run_process, start, startup_of
+from mission_control.bootstrap.serving import make_startup_checks, run_entry_point, run_process
 from mission_control.domain.surface.edge_types import ProcessName
 from mission_control.interfaces.http.health import Health, make_app
 
@@ -24,14 +24,14 @@ async def serve(settings: ProcessSettings) -> int:
     health = Health()
     try:
         bind = settings.text(BINDS[PROCESS])
-        startup = startup_of(PROCESS, (pool,))
+        startup = make_startup_checks(PROCESS, (pool,))
         return await run_process(PROCESS, make_app(health), bind, health, startup)
     finally:
         await pool.close()
 
 
 def main() -> int:
-    return start(PROCESS, serve)
+    return run_entry_point(PROCESS, serve)
 
 
 if __name__ == "__main__":

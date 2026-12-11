@@ -21,7 +21,12 @@ from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.application.edge.startup import PROCESS_LOGINS
 from mission_control.application.engine.tick import Tick
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
-from mission_control.bootstrap.serving import object_storage_of, run_process, start, startup_of
+from mission_control.bootstrap.serving import (
+    build_object_storage,
+    make_startup_checks,
+    run_entry_point,
+    run_process,
+)
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import Scheduler
 from mission_control.domain.surface.edge_types import ProcessName
@@ -40,7 +45,7 @@ async def serve(settings: ProcessSettings) -> int:
     )
     health = Health()
     decider = next(p for p in pools if p.login == "mc_decider")
-    custody, storage_check, close_storage = object_storage_of(PROCESS, settings, decider)
+    custody, storage_check, close_storage = build_object_storage(PROCESS, settings, decider)
 
     async def connect() -> None:
         client = await temporal.wait_connected()
@@ -62,7 +67,7 @@ async def serve(settings: ProcessSettings) -> int:
             make_app(health),
             bind,
             health,
-            startup_of(PROCESS, pools, (storage_check,)),
+            make_startup_checks(PROCESS, pools, (storage_check,)),
             connect,
         )
     finally:
@@ -72,7 +77,7 @@ async def serve(settings: ProcessSettings) -> int:
 
 
 def main() -> int:
-    return start(PROCESS, serve)
+    return run_entry_point(PROCESS, serve)
 
 
 if __name__ == "__main__":

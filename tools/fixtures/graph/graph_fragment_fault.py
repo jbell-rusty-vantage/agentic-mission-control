@@ -22,7 +22,7 @@ from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.engine.tick import Tick
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.bootstrap.process_settings import read_settings
-from mission_control.bootstrap.serving import object_storage_of
+from mission_control.bootstrap.serving import build_object_storage
 from mission_control.domain.engine.compiler.compile_types import Address
 from mission_control.domain.engine.expressions import CelExpressionEvaluator
 from mission_control.domain.engine.scheduler.scheduler import Scheduler
@@ -55,7 +55,7 @@ async def probe(run_id, folder, mode):
     cfg = installation()
     pool = AsyncpgLoginPool("mc_decider", cfg.login_url("mc_decider"))
     ledger = PostgresRunLedger(pool)
-    objects, _, close_storage = object_storage_of("scheduler", cfg, pool)
+    objects, _, close_storage = build_object_storage("scheduler", cfg, pool)
     target = contextvars.ContextVar("planned_tick", default=None)
 
     class ObservedCustody:

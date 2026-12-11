@@ -87,11 +87,11 @@ from mission_control.application.record.session_recorder import SessionRecorder
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
 from mission_control.bootstrap.serving import (
+    build_object_storage,
     installation_provider,
-    object_storage_of,
+    make_startup_checks,
+    run_entry_point,
     run_process,
-    start,
-    startup_of,
 )
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.engine.unit_wire import UnitRef
@@ -193,7 +193,7 @@ async def serve(settings: ProcessSettings) -> int:
     temporal = TemporalClient(
         settings.text("MC_TEMPORAL_ADDRESS"), settings.text("MC_TEMPORAL_NAMESPACE"), PROBE_SECONDS
     )
-    custody, check, close_storage = object_storage_of(PROCESS, settings, pool)
+    custody, check, close_storage = build_object_storage(PROCESS, settings, pool)
     patterns = load_redaction_patterns(
         Path(str(files("mission_control.domain.record") / "redaction_patterns.toml"))
     )
@@ -362,7 +362,7 @@ async def serve(settings: ProcessSettings) -> int:
         return None
 
     try:
-        startup = startup_of(
+        startup = make_startup_checks(
             PROCESS,
             (pool,),
             (
@@ -385,7 +385,7 @@ async def serve(settings: ProcessSettings) -> int:
 
 
 def main() -> int:
-    return start(PROCESS, serve)
+    return run_entry_point(PROCESS, serve)
 
 
 if __name__ == "__main__":

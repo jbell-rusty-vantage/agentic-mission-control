@@ -18,7 +18,7 @@ from tests.acceptance.test_01_architecture import read_env
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.bootstrap.process_settings import read_settings
-from mission_control.bootstrap.serving import object_storage_of
+from mission_control.bootstrap.serving import build_object_storage
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -52,7 +52,7 @@ async def _read_refusal(reply: dict[str, Any]) -> None:
     tenant = installation["tenant"]
     scope = Scope(TenantId(UUID(tenant["id"])), tenant["application"])
     pool = AsyncpgLoginPool("mc_api", settings.login_url("mc_api"))
-    custody, _, close = object_storage_of("api", settings, pool)
+    custody, _, close = build_object_storage("api", settings, pool)
     try:
         rows = await reads.check_result_by_manifest(
             pool, scope, scope.tenant, reply["manifest_hash"], 1000

@@ -83,8 +83,8 @@ from mission_control.bootstrap.provider_settings import (
     configured_table,
 )
 from mission_control.bootstrap.serving import (
-    object_storage_of,
-    unreadable,
+    RefusedToStart,
+    build_object_storage,
 )
 from mission_control.domain.engine.compiler import Compiler, release_registries
 from mission_control.domain.engine.expressions.expression_evaluator import CelExpressionEvaluator
@@ -173,7 +173,7 @@ class Services:
         try:
             keys = LocalIssuerKeys.from_file(jwks, self.settings.issuer)
         except (OSError, ValueError) as error:
-            raise unreadable("api", jwks, error) from None
+            raise RefusedToStart.unreadable_file("api", jwks, error) from None
         return RequestVerifier(
             PageCredentialKeys(keys, self.page_signer) if self.page_signer else keys,
             PostgresPrincipalReads(self.pool),
@@ -254,7 +254,9 @@ def build_services(settings: ProcessSettings) -> Services:
         settings.text("MC_TEMPORAL_NAMESPACE"),
         PROBE_SECONDS,
     )
-    object_storage, object_storage_check, close_storage = object_storage_of("api", settings, pool)
+    object_storage, object_storage_check, close_storage = build_object_storage(
+        "api", settings, pool
+    )
     compiler = Compiler(release_registries(), CelExpressionEvaluator())
     installation = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
     owner = installation.owner_principal

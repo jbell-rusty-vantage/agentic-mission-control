@@ -20,7 +20,7 @@ import yaml
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.application.ports.blob_custody_port import BlobLost
 from mission_control.bootstrap.process_settings import read_settings
-from mission_control.bootstrap.serving import object_storage_of
+from mission_control.bootstrap.serving import build_object_storage
 from mission_control.domain.surface.edge_types import TenantId
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,7 +41,7 @@ async def sweep(digests: list[str]) -> dict[str, int]:
     installation = yaml.safe_load(settings.path("MC_INSTALLATION_FILE").read_text(encoding="utf-8"))
     tenant = TenantId(UUID(installation["tenant"]["id"]))
     pool = AsyncpgLoginPool("mc_api", settings.login_url("mc_api"))
-    custody, _, close = object_storage_of("api", settings, pool)
+    custody, _, close = build_object_storage("api", settings, pool)
     counts = {"present": 0, "lost": 0}
     try:
         for digest in digests:

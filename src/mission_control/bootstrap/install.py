@@ -73,7 +73,6 @@ from mission_control.bootstrap.process_settings import ProcessSettings, read_set
 from mission_control.bootstrap.serving import (
     RefusedToStart,
     configure_log,
-    defect,
     write_refusals,
 )
 from mission_control.domain.launch.launch_ids import agent_principal_id_for, engine_principal_id_for
@@ -452,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except Exception as error:  # any other fault (the contract package's, the database's, a
         # file's): a defect, logged under the request id it is printed with (R-01-62)
-        refused_by = defect(WHAT, error)
+        refused_by = RefusedToStart.from_defect(WHAT, error)
         write_refusals(refused_by.refusals, refused_by.request_id)
         return 1
     output = done["agent"] if "agent" in done else json.dumps({"install": "done", **done})
