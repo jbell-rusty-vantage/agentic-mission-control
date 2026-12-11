@@ -1,4 +1,8 @@
-"""Publish the immutable callable interface of an approved launch (chapter 12 §6)."""
+"""Publish the immutable callable interface of an approved launch.
+
+WorkflowHandlers supplies the request. WorkflowPublisher reads the recorded launch and its
+sealed bytes, then writes the workflow definition through ItemStore.
+"""
 
 import json
 import re
@@ -50,6 +54,13 @@ class WorkflowPublisher:
         self, call: CallContext, request: PublishWorkflowRequest
     ) -> PublishedWorkflow:
         """Read the approved configuration and publish its inputs, exports and search fields.
+
+        Args:
+            call: The verified caller and tenant.
+            request: The approved run, configuration hash, exact workflow ref and search fields.
+
+        Returns:
+            The catalog ref, content hash, generation and whether this call created the item.
 
         Raises:
             Refused: The run, request or configuration does not match.
@@ -248,7 +259,7 @@ def _checked_examples(examples: Sequence[Mapping[str, JsonValue]]) -> list[JsonV
     """At most 20, each with a slug name, a description and an object of inputs."""
     if len(examples) > MAX_EXAMPLES:
         return None
-    out: list[JsonValue] = []
+    checked: list[JsonValue] = []
     for example in examples:
         name, inputs = example.get("name"), example.get("inputs", {})
         description = example.get("description", "")
@@ -267,5 +278,5 @@ def _checked_examples(examples: Sequence[Mapping[str, JsonValue]]) -> list[JsonV
         }
         if isinstance(title := example.get("title"), str):
             row["title"] = title[:SUMMARY_CHARS]
-        out.append(row)
-    return out
+        checked.append(row)
+    return checked

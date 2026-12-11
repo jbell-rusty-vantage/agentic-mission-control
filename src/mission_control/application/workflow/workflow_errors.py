@@ -1,4 +1,4 @@
-"""Map an unavailable compiler world to the registered workflow refusal."""
+"""Map expected world, service and catalog failures to their published workflow refusals."""
 
 from functools import cache
 
@@ -21,7 +21,7 @@ def workflow_refusal(error: Exception) -> Refusal | tuple[Refusal, ...]:
     if isinstance(error, Refused):
         return error.refusals
     if not isinstance(error, WorldUnavailable):
-        raise TypeError(f"workflow_refusal maps WorldUnavailable, not {error!r}")
+        raise TypeError(f"unexpected workflow error: {error!r}")
     return _release_refusals().make("WORLD_UNAVAILABLE", reason=error.reason)
 
 

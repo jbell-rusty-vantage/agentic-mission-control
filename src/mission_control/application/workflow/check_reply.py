@@ -185,6 +185,7 @@ def _reply_characters(reply: CheckReply) -> int:
 
 
 def _first_draft(result: CheckResult) -> _CheckDraft:
+    """Select the initial visible findings, lock and forecast before measuring the reply."""
     locations = {str(location.pointer): location for location in result.locations}
     refusals: list[Document] = []
     for refusal in result.refusals[:REFUSALS_IN_FULL]:

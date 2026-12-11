@@ -9,8 +9,8 @@ from typing import Literal, Protocol, cast
 from jsonschema import Draft202012Validator
 
 from mission_control.application.ports.blob_custody_port import BlobStore
+from mission_control.application.ports.world_port import CatalogReads
 from mission_control.application.workflow.draft_compiler import Submission
-from mission_control.application.workflow.world_reader import CatalogReads
 from mission_control.domain.agents.agent_configuration import (
     ConfigDefect,
     LockedItems,

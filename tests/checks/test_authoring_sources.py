@@ -1,4 +1,4 @@
-"""Defect: provider startup or the World reader's inputs used by prepare_submission are not
+"""Defect: provider startup or the World reader's inputs used by recompile_for_launch are not
 immutable (03 A9, 06 A6)."""
 
 from pathlib import Path

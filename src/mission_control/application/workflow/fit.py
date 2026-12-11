@@ -155,6 +155,7 @@ def _findings_for_partial_stage(
     stage_paths = {item.where for item in result.resolved.stages.values()}
 
     def about_stage(pointer: str) -> bool:
+        """Find the nearest enclosing stage for a finding at this pointer."""
         while pointer and pointer not in stage_paths:
             pointer = pointer.rpartition("/")[0]
         return pointer == stage.where

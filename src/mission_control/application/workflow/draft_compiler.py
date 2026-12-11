@@ -1,4 +1,8 @@
-"""Compile a workflow draft, record its findings and verify its lock before launch."""
+"""Compile a workflow draft, record its findings and verify its lock before launch.
+
+WorkflowComposer checks drafts and LaunchGate requests a locked compile. DraftCompiler reads
+the world, calls the compiler and window composer, stores detail bytes, and records the check.
+"""
 
 from __future__ import annotations
 
@@ -38,7 +42,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     SourceLocation,
     WorldRead,
 )
-from mission_control.domain.engine.compiler.compile_types import PrincipalId as WorldOwner
+from mission_control.domain.engine.compiler.compile_types import PrincipalId as WorldViewer
 from mission_control.domain.engine.compiler.compile_types import TenantId as WorldTenant
 from mission_control.domain.engine.compiler.compiler import Compiler
 from mission_control.domain.engine.compiler.findings import OpenItem, Refusal, Remedy, write_detail
@@ -119,12 +123,26 @@ class DraftCompiler:
     async def recompile_for_launch(
         self, call: CallContext, manifest: bytes, lock_hash: Hash, workflow_id: WorkflowId
     ) -> Submission:
-        """Read the passing check and compile against its lock, refusing any changed pin."""
+        """Read the passing check and compile against its lock, refusing any changed pin.
+
+        Args:
+            call: The authenticated caller and tenant.
+            manifest: The manifest supplied for launch.
+            lock_hash: The lock from a passing draft check.
+            workflow_id: The workflow identified by the check.
+
+        Returns:
+            The resolved graph, lock and recorded check needed for sealing.
+
+        Raises:
+            Refused: The lock or revision does not match, a pin moved, or compilation refused.
+            WorldUnavailable: The world reader could not obtain a consistent snapshot.
+        """
         digest = hash_bytes(manifest)
         row = await self._passing_check_for_lock(call, lock_hash, workflow_id, digest)
         lock = await self._stored_lock(call, lock_hash)
         world = await self.world.for_lock(
-            manifest, lock, WorldTenant(str(call.tenant)), WorldOwner(str(call.catalog_viewer))
+            manifest, lock, WorldTenant(str(call.tenant)), WorldViewer(str(call.catalog_viewer))
         )
         moved = _moved_pins(lock, world)
         if moved:
@@ -179,7 +197,19 @@ class DraftCompiler:
     async def check_draft(
         self, call: CallContext, manifest: bytes, workflow_id: WorkflowId
     ) -> CheckResult:
-        """Compile a draft for its viewer, store full findings and record its passing lock."""
+        """Compile a draft for its viewer, store full findings and record its passing lock.
+
+        Args:
+            call: The authenticated caller and tenant.
+            manifest: The workflow manifest bytes.
+            workflow_id: The workflow whose draft is being checked.
+
+        Returns:
+            The recorded findings, forecast and lock, before any reply content is trimmed.
+
+        Raises:
+            WorldUnavailable: The world reader could not obtain a consistent snapshot.
+        """
         manifest_hash = hash_bytes(manifest)
         world = await self.world.for_draft(manifest, call.tenant, call.catalog_viewer)
         result = self.compiler.compile(manifest, world, "draft")

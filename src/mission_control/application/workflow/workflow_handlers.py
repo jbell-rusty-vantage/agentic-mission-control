@@ -1,4 +1,4 @@
-"""Bind workflow operation requests to the compiler, composer and stage fit services."""
+"""Bind workflow operation requests to the compiler, composer, stage fit and publisher."""
 
 from mission_control.application.catalog.catalog_errors import CATALOG_ERROR_TYPES
 from mission_control.application.workflow.fit import StageFit
@@ -31,9 +31,8 @@ class WorkflowHandlers:
     A method's name is the operation's spec name (`workflow_compose`); the registry publishes
     today's name (`compose`) until U16.
 
-    Used by: the dispatcher, through materialize (MappedHandler maps WorldUnavailable with
-             workflow_errors.workflow_refusal).
-    Calls:   validate_manifest, WorkflowComposer, StageFit.
+    Used by: the dispatcher through materialize, which maps the expected workflow errors.
+    Calls: validate_manifest, WorkflowComposer, StageFit and WorkflowPublisher.
     """
 
     def __init__(
