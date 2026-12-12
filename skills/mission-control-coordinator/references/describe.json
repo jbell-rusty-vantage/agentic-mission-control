@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:aa1b7afb86bd102b34bf07c25c8a1eeda3dec5098166c5a031acbd27040831d9",
+  "contract_hash": "sha256:5eced9ff82f75b2f1b3d5c5439fffc22a3593be2126c2cef465b027a6e8c48d5",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -20,7 +20,7 @@
           "type": "integer"
         },
         "ref": {
-          "maxLength": 400,
+          "maxLength": 600,
           "minLength": 1,
           "type": "string"
         },

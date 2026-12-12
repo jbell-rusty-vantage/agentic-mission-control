@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:9f092ceafbbaf1692d75af067a2c286602cedf8f5887f7b433e17fc768bc05b8",
+  "contract_hash": "sha256:c0f8149163596b8eefd10f968aeee23f020b743ea0b3b3740dcfeb53532304e7",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -10,7 +10,7 @@
       "additionalProperties": false,
       "properties": {
         "address": {
-          "maxLength": 900,
+          "maxLength": 1200,
           "minLength": 1,
           "type": "string"
         },

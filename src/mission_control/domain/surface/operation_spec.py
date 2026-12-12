@@ -28,9 +28,9 @@ from mission_control.domain.surface.edge_types import (
 #   starts_work  - starts or resumes paid work (start a run, steer a running one)
 Effect = Literal["reads", "writes", "destructive", "external", "starts_work"]
 
-# A condition on WHO is calling, beyond the caller's kind, that today each handler checks by hand
-# and answers in its own way. U14 begins enforcing these at the dispatcher.
-#   owner          - the tenant's owner (today: the first step in TenantSecrets)
+# A condition on WHO is calling, beyond the caller's kind. The dispatcher refuses `owner` (U14);
+# the other two are still checked by their services and answered as receipt states (U23).
+#   owner          - the tenant's owner (PERSON_ONLY, reason `not_tenant_owner`, at the edge)
 #   fresh_passkey  - a person on the browser page who has just signed this exact act with a
 #                    passkey (today: `call.transport != "page" or not authority["passkey"]`,
 #                    answered as the receipt state `fresh_assertion_required`)

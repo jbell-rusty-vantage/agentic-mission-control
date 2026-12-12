@@ -13,12 +13,14 @@ class ReadAddress:
 _PART = re.compile(r"[a-z][a-z0-9_]*(?::[A-Za-z0-9_.-]+)?")
 _ITEM_PART = re.compile(r"item:(?:[A-Za-z0-9_-]|%[0-9A-F]{2})+")
 _ORDER = {"attempt": 1, "session": 2, "sub": 3, "entry": 4}
+# A read address goes below a unit (up to 900 characters) to its attempt, session and entry.
+MAX_READ_ADDRESS = 1200
 
 
 def parse_read_address(address: str) -> ReadAddress | None:
     if not address:
         return ReadAddress("", None)
-    if len(address) > 1200:
+    if len(address) > MAX_READ_ADDRESS:
         return None
     level = 0
     parts = address.split("/")

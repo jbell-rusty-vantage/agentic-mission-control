@@ -13,8 +13,12 @@ from dataclasses import fields, is_dataclass
 from typing import Literal, get_args, get_origin, get_type_hints
 
 from mission_control.domain.surface.constraints import (
+    Constraint,
     GivenWith,
+    Length,
     OneOf,
+    Pattern,
+    Range,
     field_exists,
     field_type_at,
 )
@@ -100,8 +104,31 @@ def _literal_values(field_type: object) -> tuple[object, ...] | None:
     return None
 
 
+def _base_type(field_type: object) -> object:
+    """A field's type with `NewType` and `X | None` peeled off, and a generic's origin."""
+    while isinstance(field_type, typing.NewType):
+        field_type = field_type.__supertype__
+    if get_origin(field_type) in (typing.Union, types.UnionType):
+        others = [member for member in get_args(field_type) if member is not type(None)]
+        if len(others) == 1:
+            return _base_type(others[0])
+    return get_origin(field_type) or field_type
+
+
+def _fits(rule: Constraint, field_type: object) -> bool:
+    """Whether a limit can hold a value of the field's type (a Range on a text never can)."""
+    base = _base_type(field_type)
+    if isinstance(rule, Range):
+        return base is int
+    if isinstance(rule, Pattern):
+        return base is str
+    if isinstance(rule, Length):
+        return base in ((tuple, frozenset) if rule.unit == "items" else (str,))
+    return True
+
+
 def _check_constraints(spec: OperationSpec) -> list[str]:
-    """Every limit names a request field; a fixed list only narrows a field's own values."""
+    """Every limit names a request field it can hold; a fixed list only narrows a field's values."""
     problems: list[str] = []
     for path, rules in spec.constraints.items():
         field_type = field_type_at(spec.request, path)
@@ -110,6 +137,10 @@ def _check_constraints(spec: OperationSpec) -> list[str]:
             continue
         allowed = _literal_values(field_type)
         for rule in rules:
+            if not _fits(rule, field_type):
+                problems.append(f"{path} cannot hold {type(rule).__name__}: it is not of that type")
+            if isinstance(rule, GivenWith) and ("." in path or "." in rule.other):
+                problems.append(f"{path} is given with {rule.other}: both must be top-level fields")
             if isinstance(rule, GivenWith) and not field_exists(spec.request, rule.other):
                 problems.append(f"{path} is given with {rule.other}, not a request field")
             if isinstance(rule, OneOf) and allowed is not None:

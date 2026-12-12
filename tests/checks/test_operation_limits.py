@@ -55,9 +55,18 @@ def _parse(spec: OperationSpec, example: Example) -> object:
 def test_each_example_agrees_with_its_limits(spec: OperationSpec, example: Example) -> None:
     if example.expect == "reply":
         _parse(spec, example)
+        return
+    with pytest.raises(ParseError) as refused:
+        _parse(spec, example)
+    # Refused by a declared limit, not by a missing field or a wrong type.
+    limits = constraints_of(spec.request, spec.constraints)
+    partners = {
+        rule.other for rules in limits.values() for rule in rules if isinstance(rule, GivenWith)
+    }
+    if refused.value.reason == "missing_field":
+        assert refused.value.field in partners
     else:
-        with pytest.raises(ParseError):
-            _parse(spec, example)
+        assert refused.value.reason == "wrong_type" and refused.value.field in limits
 
 
 @dataclass(frozen=True)

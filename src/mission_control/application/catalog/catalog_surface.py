@@ -54,8 +54,10 @@ DESCRIBE_OFFSET_MOST = 2**31 - 2
 DESCRIBE_CHILDREN_MOST = 100_000
 # A shown ref: a kind, an item of MAX_ITEM_ID (128) and a version of MAX_VERSION (64), with room.
 SHOW_REF_CHARS = 260
-# A described ref is a search row's ref: a shown ref and a child's path under it (a tool, a stage).
-DESCRIBE_REF_CHARS = 400
+# A described ref is a search row's ref: an item's ref and a child's path under it (a tool, a file,
+# a stage); the search index holds up to 600 characters (tables/catalog_search_doc.sql).
+DESCRIBE_REF_CHARS = 600
+# The lifecycle states a version can be in, and so the states a list can select.
 ITEM_STATES = ("active", "retired", "revoked")
 
 # Keep orient and describe previews short when the catalog holds many rows or long documents.

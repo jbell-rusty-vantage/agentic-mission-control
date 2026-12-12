@@ -41,12 +41,13 @@ from mission_control.application.people.page_acts import (
 from mission_control.application.record.record_stream import RecordGrantRequest, RecordReply
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.launch.launch_types import RevokePrincipalReply, RevokePrincipalRequest
+from mission_control.domain.record.entry_address import MAX_READ_ADDRESS
 from mission_control.domain.sandbox.sandbox_rules import (
     MAX_CEILING_HOSTS,
     MAX_SECRET_HOSTS,
     SECRET_NAME,
 )
-from mission_control.domain.surface.constraints import ADDRESS_CHARS, Length, Pattern, Range
+from mission_control.domain.surface.constraints import Length, Pattern, Range
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Completion,
@@ -469,7 +470,7 @@ ACCESS_RECORD_GRANT = OperationSpec(
         "purpose": "live: while it runs. archive: the finished run as a record source.",
     },
     constraints={
-        "prefix": (Length(0, ADDRESS_CHARS),),
+        "prefix": (Length(0, MAX_READ_ADDRESS),),
     },
     effect="writes",
     render=make_receipt_renderer("Record grant"),

@@ -44,6 +44,7 @@ from mission_control.application.record.entry_reads import (
 )
 from mission_control.application.record.record_stream import FeedRequest, RecordReply
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.record.entry_address import MAX_READ_ADDRESS
 from mission_control.domain.surface.constraints import (
     ADDRESS_CHARS,
     POSITION,
@@ -72,10 +73,12 @@ RUN_NOTE = "The run, as launch_submit returned it."
 FEED_LIMIT_MAX = 100
 # One slice of an output body: at most 64 KiB of characters per read.
 BODY_SLICE_MAX = 65_536
-# An address in the record names a unit, an attempt or a session: 1 to 900 characters. A prefix
-# or a list's address may also be empty, for the whole run.
+# A unit's address: 1 to 900 characters.
 ADDRESS = Length(1, ADDRESS_CHARS)
-ADDRESS_OR_RUN = Length(0, ADDRESS_CHARS)
+# A read address in the record goes below a unit to an attempt, a session or an entry, so it may be
+# longer than a unit's; a prefix or a list's address may also be empty, for the whole run.
+READ_ADDRESS = Length(1, MAX_READ_ADDRESS)
+READ_ADDRESS_OR_RUN = Length(0, MAX_READ_ADDRESS)
 
 
 # Keep reply previews short enough to scan without opening the full JSON.
@@ -325,7 +328,7 @@ RUN_FEED = OperationSpec(
     },
     constraints={
         "limit": (Range(1, FEED_LIMIT_MAX),),
-        "prefix": (ADDRESS_OR_RUN,),
+        "prefix": (READ_ADDRESS_OR_RUN,),
     },
     effect="reads",
     bounded_by=("limit",),
@@ -378,7 +381,7 @@ RUN_ENTRIES = OperationSpec(
     },
     constraints={
         "after": (POSITION,),
-        "address": (ADDRESS_OR_RUN,),
+        "address": (READ_ADDRESS_OR_RUN,),
     },
     effect="reads",
     bounded_by=("limit", "budget"),
@@ -423,7 +426,7 @@ RUN_ENTRY = OperationSpec(
     },
     constraints={
         "offset": (POSITION,),
-        "address": (ADDRESS,),
+        "address": (READ_ADDRESS,),
     },
     effect="reads",
     bounded_by=("offset", "limit"),

@@ -17,7 +17,7 @@ import types
 import typing
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, is_dataclass
-from typing import Annotated, Any, Literal, get_args, get_origin
+from typing import Annotated, Any, Literal, cast, get_args, get_origin
 
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.schema_shape import shape
@@ -119,7 +119,10 @@ class OneOf:
 class GivenWith:
     """This field may be given only together with `other` (find's `after` needs its `stamp`).
 
-    Named apart from the spec's `needs`, which is a condition on the caller, not on a field.
+    Named apart from the spec's `needs`, which is a condition on the caller, not on a field. Both
+    fields are top-level fields of the request (a spec rule), as `dependentRequired` can say only
+    that. The edge reads a field sent as null as not given; the published schema is stricter there,
+    which only ever asks a caller for less.
     """
 
     other: str
@@ -247,20 +250,22 @@ def _copied(value: JsonValue) -> JsonValue:
 
 
 def _properties_at(schema: dict[str, JsonValue], parents: list[str]) -> dict[str, JsonValue]:
-    """Return the `properties` object of the nested object a path's parents lead to."""
-    holder: JsonValue = schema
+    """Return the `properties` object of the nested object a path's parents lead to.
+
+    `shape` writes every object as a dict with `properties`, so the casts only name what it made.
+    """
+    holder = schema
     for part in parents:
-        assert isinstance(holder, dict)
-        properties = holder["properties"]
-        assert isinstance(properties, dict)
-        holder = properties[part]
-        branches = holder.get("anyOf") if isinstance(holder, dict) else None
-        if isinstance(branches, list):  # an optional nested object: its object branch
-            holder = next(b for b in branches if isinstance(b, dict) and b.get("type") == "object")
-    assert isinstance(holder, dict)
-    properties = holder["properties"]
-    assert isinstance(properties, dict)
-    return properties
+        child = cast(dict[str, JsonValue], cast(dict[str, JsonValue], holder["properties"])[part])
+        branches = child.get("anyOf")
+        if isinstance(branches, list):  # an optional nested object: take its object branch
+            child = next(
+                branch
+                for branch in branches
+                if isinstance(branch, dict) and branch.get("type") == "object"
+            )
+        holder = child
+    return cast(dict[str, JsonValue], holder["properties"])
 
 
 def constrained_schema(
