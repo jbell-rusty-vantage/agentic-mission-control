@@ -58,6 +58,7 @@ tests/tables/compiler/fixtures/manifests/invalid_example_*.yaml text eol=lf
 tests/tables/machines/*.toml text eol=lf
 src/mission_control/domain/surface/feature_keys.py text eol=lf
 tools/quality/retired-names.toml text eol=lf
+tools/quality/retired-operations.toml text eol=lf
 skills/mission-control/entries.json text eol=lf
 features/spine.md text eol=lf
 
