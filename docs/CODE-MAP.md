@@ -31,12 +31,12 @@ What an operation declares, the limits on its request values, the rules each dec
 
 ## Surface generator
 
-What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings
+What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings; and the one rendered text of a result, the same on the CLI and over MCP
 
 - Specification: `01-architecture`
 - Layer: domain
-- Paths: `src/mission_control/domain/surface/surface_generator.py`
-- Tests: `tests/tables/surface_generator/`, `tests/acceptance/test_01_architecture.py`
+- Paths: `src/mission_control/domain/surface/surface_generator.py`, `src/mission_control/domain/surface/rendered_reply.py`
+- Tests: `tests/tables/surface_generator/`, `tests/tables/rendered_reply/`, `tests/checks/test_rendered_replies.py`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
 ## Operation dispatcher
@@ -201,11 +201,11 @@ The Socket.IO namespace, which authenticates at connect and holds no rule
 
 ## Missionctl
 
-The command line of Mission Control: its commands from the snapshot, its profile, and the request sent as the API binder takes it
+The command line of Mission Control: its commands from the snapshot, its profile, the request sent as the API binder takes it, and the reply printed as its operation's rendered text
 
 - Specification: `01-architecture`
 - Layer: interfaces
-- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_files.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/missionctl_help.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
+- Paths: `src/mission_control/interfaces/cli/missionctl.py`, `src/mission_control/interfaces/cli/missionctl_files.py`, `src/mission_control/interfaces/cli/missionctl_client.py`, `src/mission_control/interfaces/cli/missionctl_help.py`, `src/mission_control/interfaces/cli/missionctl_text.py`, `src/mission_control/interfaces/cli/__main__.py`, `src/mission_control/adapters/local/missionctl_profile.py`
 - Tests: `tests/tables/missionctl/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 

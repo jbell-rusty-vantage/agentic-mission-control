@@ -212,9 +212,8 @@ def render_fit(reply: FitReply) -> Rendered:
         if not reply.lines and (reply.refusals or reply.open_items or reply.omitted_refusals)
         else f"The stage fits {fits} of {len(reply.lines)} provider(s)"
     )
-    return Rendered(
-        headline=head, lines=lines, next=("catalog_provider_show provider=<one above>",)
-    )
+    # No next call yet: a provider's own read (catalog_provider_show) is published in U19.
+    return Rendered(headline=head, lines=lines)
 
 
 # Both catalog checks record the same result when repeated.

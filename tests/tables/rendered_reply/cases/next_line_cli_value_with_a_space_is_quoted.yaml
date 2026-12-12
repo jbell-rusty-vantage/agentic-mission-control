@@ -1,0 +1,9 @@
+# A value holding a space is quoted for the shell (the prototype's split() broke it).
+group: next_line
+surface: cli
+line: catalog_find query="web search" after=7f3a stamp=s1
+commands:
+  - name: catalog_find
+    words: [catalog, find]
+    flags: [{field: query}, {field: after}, {field: stamp}]
+shown: missionctl catalog find --query 'web search' --after 7f3a --stamp s1

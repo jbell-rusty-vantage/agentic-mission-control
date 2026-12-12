@@ -1,0 +1,23 @@
+# A reply: the headline, each fact indented, `next:` with each line in the surface's syntax, then
+# the request id. An empty fact is left out.
+group: rendered
+surface: cli
+headline: 2 component(s) match; showing 2
+lines:
+  - "skill:tavily-research@2   Search the web"
+  - ""
+  - "by kind: skill 2"
+next:
+  - catalog_describe ref=<one ref above> stamp=s1
+request_id: u17-find-1
+commands:
+  - name: catalog_describe
+    words: [catalog, describe]
+    flags: [{field: ref}, {field: stamp}]
+text: |
+  2 component(s) match; showing 2
+    skill:tavily-research@2   Search the web
+    by kind: skill 2
+  next:
+    missionctl catalog describe --ref <one ref above> --stamp s1
+  request id: u17-find-1

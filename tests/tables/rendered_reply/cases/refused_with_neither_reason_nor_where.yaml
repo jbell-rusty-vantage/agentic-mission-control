@@ -1,0 +1,16 @@
+# A refusal with no reason and no where shows neither; a name that resolves to no operation is the
+# title as given.
+group: refused
+title: launch now
+refusals:
+  - code: OPERATION_UNKNOWN
+    what: "missionctl: No operation has this name."
+    why: The name is not published.
+    fix: Run missionctl --help.
+request_id: u17-unknown-1
+text: |
+  Refused: launch now
+    OPERATION_UNKNOWN: missionctl: No operation has this name.
+      why: The name is not published.
+      fix: Run missionctl --help.
+  request id: u17-unknown-1

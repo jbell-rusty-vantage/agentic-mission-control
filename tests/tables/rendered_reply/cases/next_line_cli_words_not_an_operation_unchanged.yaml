@@ -1,0 +1,9 @@
+# A line whose first word is no operation with a command is advice in words: unchanged.
+group: next_line
+surface: cli
+line: Fix the listed refusals and run workflow_validate again
+commands:
+  - name: workflow_validate
+    words: [workflow, validate]
+    document_field: manifest
+shown: Fix the listed refusals and run workflow_validate again

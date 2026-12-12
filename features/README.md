@@ -107,8 +107,10 @@ above. A paid run needs the owner's ceiling, and its transcript beside its recei
 `missionctl <domain> <verb...> --<field> VALUE`, with a manifest's path last, as the map's last column
 shows. The command is the operation name's words: `workflow_publish` is `missionctl workflow publish`.
 The longest run of leading words that names a command wins, so `missionctl run output body` is
-`run_output_body`. Every command also takes `--json`, `--profile <installation>`, `--server` and
-`--request-id`. `missionctl --help` lists every operation with its required flags, and
+`run_output_body`. A reply prints as its operation's rendered text: a headline, the facts to act on,
+`next:` with the exact next commands, and the request id (MCP sends the same text as
+`content[0].text`, with operation-form `next` lines). `--json` prints the envelope instead. Every
+command also takes `--json`, `--profile <installation>`, `--server` and `--request-id`. `missionctl --help` lists every operation with its required flags, and
 `missionctl <domain> <verb...> --help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
 which `./dev docs` writes (the same list is `skills/mission-control/entries.json`). A field whose value
 is an object takes JSON: `missionctl launch submit --workflow-id W --lock-hash L --inputs '{"topic":

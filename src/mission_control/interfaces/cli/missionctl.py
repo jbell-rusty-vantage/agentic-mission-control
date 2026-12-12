@@ -14,8 +14,9 @@ docs` writes); in a cut release, its shipped `mission_control/shipped/registry.j
    the API binder takes it, through `repeat_passing` (A6): a server that does not answer is
    `SERVICE_UNAVAILABLE`, reason `mission_control`, tried three times in all. The profile is
    `adapters/local/missionctl_profile.py`'s; the request is sent by `missionctl_client.py`.
-5. It prints the envelope, rendered for a person, or as JSON with `--json`, and exits with
-   `to_wire`'s exit, 0 for a reply.
+5. It prints the operation's rendered reply (`missionctl_text.printed_text`: the text MCP sends,
+   `next` lines as commands), or the envelope as JSON with `--json`, and exits with `to_wire`'s
+   exit, 0 for a reply.
 
 Every command takes `--json`, `--profile <installation>`, `--server <address>` and
 `--request-id <id>`. Its own failures are refusals with the edge's codes, built here. Before all
@@ -58,6 +59,7 @@ from mission_control.domain.surface.surface_generator import (
 from mission_control.interfaces.cli import missionctl_help as cli_help
 from mission_control.interfaces.cli.missionctl_client import call_server
 from mission_control.interfaces.cli.missionctl_files import list_items, read_file
+from mission_control.interfaces.cli.missionctl_text import printed_text
 from mission_control.release import RELEASE
 
 GLOBAL_VALUES = ("--profile", "--server", "--request-id")
@@ -221,25 +223,6 @@ def read_flags(
 # --------------------------------------------------------------------------------- the output
 
 
-def render(document: Mapping[str, JsonValue]) -> str:
-    """The envelope for a person: each field of the reply, or each refusal with its remedy."""
-    lines = [f"request id: {document['request_id']}"]
-    reply = document.get("reply")
-    if isinstance(reply, dict):
-        lines += [f"{key}: {json.dumps(value)}" for key, value in reply.items()]
-    refusals = document.get("refusals")
-    for item in refusals if isinstance(refusals, list) else []:
-        if not isinstance(item, dict):
-            continue
-        remedy = item["remedy"]
-        reason = f" ({item['reason']})" if item.get("reason") else ""
-        lines.append(f"{item['code']}{reason}: {item['what']}")
-        lines.append(f"  {item['why']}")
-        if isinstance(remedy, dict):
-            lines.append(f"  {remedy['text']}")
-    return "\n".join(lines)
-
-
 def exit_of(result: DispatchResult, snapshot: RegistrySnapshot | None) -> int:
     if not result.refusals:
         return 0
@@ -248,8 +231,11 @@ def exit_of(result: DispatchResult, snapshot: RegistrySnapshot | None) -> int:
     return EDGE_WIRE[result.refusals[0].code][1]
 
 
-def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, bool]:
+def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, bool, str]:
+    """The call's result, the snapshot read, `--json`, and the name the words resolved to (the
+    words as given when they name no command)."""
     found = read_globals(argv)
+    name = " ".join(found.words) or WHAT
     request_id, refused_id = accept_request_id(found.request_id, WHAT)
     snapshot: RegistrySnapshot | None = None
     try:
@@ -259,11 +245,12 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
         command, leftover = cli_help.find_command(cli_commands(snapshot), found.words)
         if command is None:
             raise Refused(edge_refusal("OPERATION_UNKNOWN", WHAT, reason="no_such_name"))
+        name = command.name
         fields, document = read_flags(command, snapshot, (*leftover, *found.rest))
         local = LOCAL_OPERATIONS.get(command.name)
         if local is not None:
             result = dispatch_local(local, fields, document, request_id, codes=snapshot.codes)
-            return result, snapshot, found.json
+            return result, snapshot, found.json, name
         profile = read_profile(found.profile)
         server = found.server or profile.server
         result = asyncio.run(
@@ -273,7 +260,7 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
         result = DispatchResult(request_id, None, refused.refusals)
     except ProfileRefused as refused:
         result = DispatchResult(request_id, None, (refused.refusal,))
-    return result, snapshot, found.json
+    return result, snapshot, found.json, name
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -286,9 +273,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             asked = read_globals([w for w in words if w not in cli_help.HELP_WORDS]).words
             sys.stdout.write(cli_help.render_help(load_snapshot(), asked) + "\n")
             return 0
-    result, snapshot, as_json = run(words)
-    document = envelope(result)
-    text = json.dumps(document, ensure_ascii=False) if as_json else render(document)
+    result, snapshot, as_json, name = run(words)
+    if as_json:
+        text = json.dumps(envelope(result), ensure_ascii=False)
+    else:
+        commands = {command.name: command for command in cli_commands(snapshot)} if snapshot else {}
+        text = printed_text(result, name, commands)
     sys.stdout.write(text + "\n")
     return exit_of(result, snapshot)
 

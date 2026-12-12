@@ -9,8 +9,9 @@ tool call needs no earlier request on the same connection. `GET` opens no stream
 - `tools/call`: `dispatch_with_retry` once, with the tool's name, the mode of the entry of that name
   (`read` when no entry has it: the dispatcher then refuses the name), and the arguments, of which
   `request_id` is taken out and passed as the request id. A reply, or any refusal but that of the
-  credential, is a tool result with the envelope as its structured content, marked as an error when
-  it holds refusals.
+  credential, is a tool result: its text the operation's rendered reply (`rendered_reply`, the
+  same text `missionctl` prints), the envelope as its structured content, marked as an error when
+  it holds refusals (U17).
 - A call with no credential, or one the verifier refuses, is answered on the transport with status
   401 and the envelope as its body; any other refusal of `authenticate` with the status of
   `to_wire`.
@@ -38,8 +39,11 @@ from mission_control.domain.surface.edge_types import (
     Presented,
     Refusal,
 )
-from mission_control.domain.surface.materialize import Operations
+from mission_control.domain.surface.materialize import BoundOperation, Operations
+from mission_control.domain.surface.rendered_reply import refused_text, result_text
 from mission_control.domain.surface.surface_generator import (
+    CommandSpec,
+    cli_commands,
     envelope,
     mcp_tools,
     tool_list_items,
@@ -66,6 +70,11 @@ class McpBinder:
     def __init__(self, dispatcher: Dispatch, operations: Operations) -> None:
         self.dispatcher = dispatcher
         self.operations = operations
+        # `next` lines stay in operation form over MCP (R-01-46); the commands are passed so the
+        # text is made as `missionctl` makes it.
+        self.commands: Mapping[str, CommandSpec] = {
+            command.name: command for command in cli_commands(operations.snapshot)
+        }
 
     def on_transport(self, result: DispatchResult) -> Response:
         """A refusal answered on the transport: the envelope as the body, with the status, the
@@ -173,13 +182,20 @@ class McpBinder:
         result = await self.dispatcher.dispatch_with_retry(name, mode, presented, fields, document)
         if result.refusals and result.refusals[0].code == "UNAUTHENTICATED":
             return self.on_transport(result)
-        body = envelope(result)
         tool_result = {
-            "content": [{"type": "text", "text": json.dumps(body, ensure_ascii=False)}],
-            "structuredContent": body,
+            "content": [{"type": "text", "text": self.text_of(name, operation, result)}],
+            "structuredContent": envelope(result),
             "isError": bool(result.refusals),
         }
         return self.rpc_result(message_id, tool_result, result.request_id)
+
+    def text_of(self, name: str, operation: BoundOperation | None, result: DispatchResult) -> str:
+        """The tool result's text: the operation's rendered reply, or its refusal; a name that
+        resolves to no operation is refused under the name as given."""
+        render = operation.spec.render if operation is not None else None
+        if operation is None or render is None:
+            return refused_text(name, result.refusals, result.request_id)
+        return result_text(result, operation.spec.title, render, "mcp", self.commands)
 
     async def refuse_stream(self, request: Request) -> Response:
         """Advertise the supported HTTP method."""

@@ -83,6 +83,8 @@ def help_text(snapshot: RegistrySnapshot, domain: str | None = None) -> str:
         lines += [f"  {entry.command_line}", f"      {entry.summary}{marks}"]
     lines += [
         "",
+        "A reply prints as a headline, its facts and `next:` (the exact next commands);",
+        "--json prints the envelope instead.",
         "Every operation takes --json (the envelope as JSON), --profile <installation> (a",
         "profile of <home>/.missionctl), --server <address> and --request-id <id>. A field",
         "whose value is an object is given as JSON. Exit: 0 a reply; 1 a refusal to mend;",

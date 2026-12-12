@@ -1,0 +1,9 @@
+# A `next` line on the CLI is the operation's command: its words, then each field as its flag.
+group: next_line
+surface: cli
+line: catalog_show ref=skill:tavily-research@2 budget=4000
+commands:
+  - name: catalog_show
+    words: [catalog, show]
+    flags: [{field: ref}, {field: budget}]
+shown: missionctl catalog show --ref skill:tavily-research@2 --budget 4000

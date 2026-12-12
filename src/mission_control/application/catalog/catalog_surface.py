@@ -369,7 +369,8 @@ def render_orient(reply: OrientReply) -> Rendered:
     return Rendered(
         f"You can search {total} rows of {len(reply.counts)} kinds (stamp {reply.stamp})",
         lines,
-        ('catalog_find query="<words>"', "catalog_providers"),
+        # catalog_providers joins this line when U19 publishes it.
+        ('catalog_find query="<words>"',),
     )
 
 

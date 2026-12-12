@@ -1,0 +1,10 @@
+# The document field is the command's positional path, not a flag; other words stay as written.
+group: next_line
+surface: cli
+line: workflow_compose manifest=drafts/f0.yaml workflow_id=w-1
+commands:
+  - name: workflow_compose
+    words: [workflow, compose]
+    flags: [{field: workflow_id}]
+    document_field: manifest
+shown: missionctl workflow compose drafts/f0.yaml --workflow-id w-1

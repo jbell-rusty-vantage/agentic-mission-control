@@ -1,0 +1,17 @@
+# A refusal: what was being done, then each refusal with its reason, where, why and fix.
+group: refused
+title: Find components
+refusals:
+  - code: REQUEST_INVALID
+    reason: wrong_type
+    where: /limit
+    what: "catalog_find: The request does not fit the operation."
+    why: The field `limit` is not an integer from 1 to 25.
+    fix: Send the fields the operation names, each with its type.
+request_id: u17-bad-1
+text: |
+  Refused: find components
+    REQUEST_INVALID (wrong_type) at /limit: catalog_find: The request does not fit the operation.
+      why: The field `limit` is not an integer from 1 to 25.
+      fix: Send the fields the operation names, each with its type.
+  request id: u17-bad-1

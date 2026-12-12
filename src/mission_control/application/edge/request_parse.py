@@ -6,6 +6,8 @@ raises `ParseError` with one of the reasons of `REQUEST_INVALID`; `parse_refusal
 (by a generic type's origin, then by a plain type's base); `type_label` says a type in words.
 `parse_checked` is validation layer 1 whole: `parse`, then the limits the spec declares
 (`check_constraints`; the limit types are in domain/surface/constraints.py).
+`reply_from_json` runs the same converter the other way for `missionctl`: a reply's JSON back into
+its reply type, so the CLI renders what MCP renders (U17).
 `accept_request_id` is the one rule of the request id (A5, step 0; R-01-55): the client's when it is
 1 to 128 characters of `[A-Za-z0-9._:-]`, else a UUID version 7 minted here, with a refusal when
 the client gave one of another form. `missionctl` imports this file with `dispatch_local`.
@@ -312,6 +314,32 @@ def convert_value(field_type: Any, value: object) -> object:
     if dataclasses.is_dataclass(base) and isinstance(base, type):
         return _to_dataclass(base, value)
     raise _WrongType(type_label(field_type))
+
+
+class ReplyUnreadable(ValueError):
+    """A reply's JSON does not fit its declared type (a client of another release)."""
+
+
+def reply_from_json(reply_type: type, value: JsonValue) -> object:
+    """Rebuild a typed reply from its JSON, with the converter `parse` uses for requests.
+
+    `missionctl` receives a reply as the envelope's JSON and rebuilds it to run the operation's
+    renderer, so its text equals the text the server renders from the typed reply (U17).
+
+    Args:
+        reply_type: The operation's reply type.
+        value: The envelope's `reply`.
+
+    Returns:
+        The reply, as the handler returned it.
+
+    Raises:
+        ReplyUnreadable: The JSON does not fit the type; the server is of another release.
+    """
+    try:
+        return convert_value(reply_type, value)
+    except _WrongType as error:
+        raise ReplyUnreadable(f"the reply is not {error.expected}") from error
 
 
 def _size(fields: JsonValue, document: bytes | None) -> int:

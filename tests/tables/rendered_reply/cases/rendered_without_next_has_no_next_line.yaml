@@ -1,0 +1,10 @@
+# A reply with no next calls has no `next:` line.
+group: rendered
+surface: mcp
+headline: Run spend
+lines: ["spent: 0"]
+request_id: u17-spend-1
+text: |
+  Run spend
+    spent: 0
+  request id: u17-spend-1

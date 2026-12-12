@@ -1,0 +1,10 @@
+# Over MCP a line stays `<operation> field=value`: the server's text never names the command line
+# (R-01-46).
+group: next_line
+surface: mcp
+line: catalog_find query="web search" stamp=s1
+commands:
+  - name: catalog_find
+    words: [catalog, find]
+    flags: [{field: query}, {field: stamp}]
+shown: catalog_find query="web search" stamp=s1
