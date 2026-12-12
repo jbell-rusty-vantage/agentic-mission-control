@@ -1,8 +1,9 @@
 """WorkflowComposer: compose a workflow manifest without launching it; and the next steps it gives.
 
-Called by WorkflowHandlers (workflow_compose). Calls validate_manifest (pure, no
-catalog), DraftCompiler.check_draft (compile and record findings) and fit_check_reply (cut
-the reply to 8,000 characters). Holds the stand-in derive_workflow_id (21's naming of a workflow).
+Called by WorkflowHandlers (workflow_compose). Calls validate_manifest (pure, no catalog),
+fit_validate_result (cut its findings to 8,000 characters), DraftCompiler.check_draft (compile and
+record findings) and fit_check_reply (cut the check to 8,000 characters). Holds the stand-in
+derive_workflow_id (21's naming of a workflow).
 """
 
 from uuid import UUID, uuid5
@@ -12,10 +13,15 @@ from mission_control.application.launch.launch_surface import (
     LAUNCH_START,
     LAUNCH_SUBMIT,
 )
-from mission_control.application.workflow.check_reply import fit_check_reply
+from mission_control.application.workflow.check_reply import (
+    REPLY_CHARS,
+    fit_check_reply,
+    fit_validate_result,
+)
 from mission_control.application.workflow.draft_compiler import DraftCompiler
 from mission_control.application.workflow.workflow_surface import (
     WORKFLOW_COMPOSE,
+    WORKFLOW_VALIDATE,
     CheckReply,
     ComposeReply,
 )
@@ -33,9 +39,23 @@ def derive_workflow_id(call: CallContext) -> WorkflowId:
     return WorkflowId(uuid5(call.tenant, call.request_id))
 
 
-def next_steps(outcome: str, reply: CheckReply | None) -> tuple[str, ...]:
+def next_steps(outcome: str, reply: CheckReply | None, cut: int = 0) -> tuple[str, ...]:
     """What to do after a compose, in words, naming the operations from their specs (U17
-    renders it anew)."""
+    renders it anew). `cut` counts the validation findings shortened or left out to fit the
+    reply; then the first step says where to read them whole."""
+    whole = (
+        (
+            f"{cut} validation finding(s) were shortened or left out to keep the reply within "
+            f"{REPLY_CHARS:,} characters; {WORKFLOW_VALIDATE.name} returns them whole.",
+        )
+        if cut
+        else ()
+    )
+    return (*whole, *_steps_after(outcome, reply))
+
+
+def _steps_after(outcome: str, reply: CheckReply | None) -> tuple[str, ...]:
+    """The next steps for a compose's outcome."""
     compose = WORKFLOW_COMPOSE.name
     if outcome == "refused":
         return (
@@ -62,7 +82,8 @@ class WorkflowComposer:
     launch_submit needs.
 
     Used by: WorkflowHandlers.workflow_compose.
-    Calls:   validate_manifest (pure), DraftCompiler.check_draft, fit_check_reply, next_steps.
+    Calls:   validate_manifest (pure), fit_validate_result, DraftCompiler.check_draft,
+             fit_check_reply, next_steps.
     Spec:    03 §12.2, §14.2.
     """
 
@@ -88,23 +109,23 @@ class WorkflowComposer:
             WorldUnavailable: the catalog or a provider table could not be read at one
                 generation. The workflow domain maps it; sending the same call again is safe.
         """
-        offline = validate_manifest(self.compiler, manifest)
-        if offline.refusals:
+        offline = fit_validate_result(validate_manifest(self.compiler, manifest))
+        if offline.result.refusals:
             return ComposeReply(
                 outcome="refused",
                 launched=False,
-                validate=offline,
+                validate=offline.result,
                 check=None,
-                next=next_steps("refused", None),
+                next=next_steps("refused", None, offline.cut),
             )
         checked = await self.check(call, manifest, workflow_id)
         outcome = str(checked.outcome)
         return ComposeReply(
             outcome=outcome,
             launched=False,
-            validate=offline,
+            validate=offline.result,
             check=checked,
-            next=next_steps(outcome, checked),
+            next=next_steps(outcome, checked, offline.cut),
         )
 
     async def check(

@@ -622,8 +622,9 @@
       "src/mission_control/application/ports/check_results_port.py",
       "src/mission_control/application/ports/window_composer_port.py"
     ],
-    "purpose": "Compile a draft against one world, store its refusal details and record the result and lock. Recompile a locked draft for launch and cut its check reply to 8,000 characters.",
+    "purpose": "Compile a draft against one world, store its refusal details and record the result and lock. Recompile a locked draft for launch and cut its check reply, and compose's validation findings, to 8,000 characters.",
     "tests": [
+      "tests/checks/test_compose_validate_bound.py",
       "tests/acceptance/test_03_manifest_and_compiler.py"
     ],
     "verify": [

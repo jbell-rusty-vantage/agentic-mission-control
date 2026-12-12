@@ -318,10 +318,23 @@ def test_ac_12_refusal_parity_and_bound(seed: Path, tmp_path: Path) -> None:
     assert len(all_refusals) == reply["counts"]["refusals"] == 40
     assert 0 < reply["omitted"]["refusals"] == 40 - len(reply["refusals"])
     assert reply["characters"] == len(json.dumps(reply, ensure_ascii=False)) <= 8000
-    # Not walked since U16: a 9,000-character stage key, whose one refusal the removed `check`
-    # cut to the budget (`oversized_refusal_fields`). Validation now refuses that key first, and
-    # workflow_compose returns validation's refusals uncut (66,093 characters on 2026-12-12), as
-    # workflow_validate always has. Owed: plan/STATE.md, U16.
+    # A huge stage key makes validation's refusals exceed the budget (66,093 characters on
+    # 2026-12-12): compose cuts its `validate` part to the check's 8,000 characters, shortening
+    # each oversized refusal, and says that workflow_validate returns them whole (U17).
+    oversized = yaml.safe_load(F0.read_bytes())
+    oversized["workflow"]["stages"][0].update(key="s" + "a" * 9000, kind="agnet")
+    manifest = yaml.safe_dump(oversized).encode()
+    bounded = compose(manifest)
+    whole = api("workflow_validate", manifest).json()["reply"]
+    assert len(json.dumps(whole, ensure_ascii=False)) > 8000
+    assert bounded["outcome"] == "refused" and bounded["check"] is None
+    assert len(json.dumps(bounded["validate"], ensure_ascii=False)) <= 8000
+    codes = [refusal["code"] for refusal in bounded["validate"]["refusals"]]
+    assert codes == [refusal["code"] for refusal in whole["refusals"]][: len(codes)]
+    first = bounded["validate"]["refusals"][0]
+    assert set(first) == set(expected[0]) and first["remedy"]["edit"] is None
+    assert len(first["where"]) <= 300
+    assert "workflow_validate returns them whole" in bounded["next"][0]
 
 
 def test_ac_14_tenant_and_write_guards(seed: Path) -> None:

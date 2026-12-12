@@ -1,20 +1,37 @@
-"""Cut the recorded check to the advertised character limit for workflow authoring.
+"""Cut a compose reply's two parts to the advertised character limit for workflow authoring.
 
-WorkflowComposer calls fit_check_reply. The cutter encodes the reply to measure it and uses
-trim_until_fits to remove optional content in order.
+WorkflowComposer calls fit_validate_result on offline validation's findings, then fit_check_reply
+on the recorded check. Each encodes its part to measure it and uses trim_until_fits to remove
+optional content in order, with the same limits (`REPLY_CHARS`, `SUMMARY_LINE_CHARS`) and the same
+pointer cut (`shortened_pointer`).
+
+Validation's part was returned uncut until U17 (66,093 characters for a manifest with a
+9,000-character stage key, 2026-12-12). Validation keeps nothing in custody, so a refusal cut
+there is read whole with `workflow_validate`, which returns every finding uncut; the composer says
+so in its `next` lines.
 """
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from mission_control.application.bounded_reply import TrimStep, trim_until_fits
 from mission_control.application.workflow.draft_compiler import CheckResult, Document
 from mission_control.application.workflow.workflow_surface import CheckReply
 from mission_control.domain.engine.canonical_json import encode_value
-from mission_control.domain.engine.compiler.compile_types import Lock, SourceLocation
-from mission_control.domain.engine.compiler.findings import OpenItem, Refusal, write_detail
+from mission_control.domain.engine.compiler.compile_types import (
+    Lock,
+    SourceLocation,
+    ValidateResult,
+)
+from mission_control.domain.engine.compiler.findings import (
+    OpenItem,
+    Refusal,
+    Remedy,
+    write_detail,
+)
 from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.surface.edge_types import JsonValue
 
 REPLY_CHARS = 8000  # 03 §14.2: a check reply must fit an agent's context without paging.
@@ -28,6 +45,17 @@ SUMMARY_LINE_CHARS = 300  # Fit a short line with the finding's code, reason and
 
 class ReplyCannotFit(ValueError):
     """The fixed fields alone exceed the check reply character limit."""
+
+
+def shortened_pointer(where: str) -> str:
+    """A pointer cut to a summary line at a segment boundary; a short one is returned whole.
+
+    Used for the check's first refusal and for each oversized validation refusal.
+    """
+    if len(where) <= SUMMARY_LINE_CHARS:
+        return where
+    # Keep the segments that end within the limit.
+    return where[: SUMMARY_LINE_CHARS + 1].rsplit("/", 1)[0]
 
 
 @dataclass
@@ -94,14 +122,10 @@ class _CheckDraft:
     def summarize_first_refusal(self) -> None:
         """Keep the first refusal's citation and omit its potentially oversized edit."""
         first = self.result.refusals[0]
-        where = str(first.where)
-        if len(where) > SUMMARY_LINE_CHARS:
-            # Keep a segment that ends exactly at the limit.
-            where = where[: SUMMARY_LINE_CHARS + 1].rsplit("/", 1)[0]
         self.refusals[0] = _with_manifest_line(
             self.locations,
             {
-                "where": where,
+                "where": shortened_pointer(str(first.where)),
                 "remedy": {
                     "text": "Read the complete refusal and edit using detail_ref.",
                     "edit": None,
@@ -295,3 +319,130 @@ def _lock_sample(lock: Lock | None, count: int) -> dict[str, JsonValue] | None:
         "count": count,
         "first": {"written": entry.written, "exact": entry.exact} if entry else None,
     }
+
+
+# ------------------------------------------------------------- offline validation
+
+CUT_WHY = "The refusal was cut to fit the reply; workflow_validate returns it whole."
+CUT_REMEDY = "Read the whole refusal with workflow_validate, then edit the manifest where it says."
+
+
+@dataclass(frozen=True)
+class FittedValidation:
+    """Validation's findings within the limit, and how many of them were cut or left out."""
+
+    result: ValidateResult
+    cut: int
+
+
+@dataclass
+class _ValidateDraft:
+    """The visible findings, each beside the pointer its source location is filed under."""
+
+    result: ValidateResult
+    refusals: list[tuple[str, Refusal]]
+    open_items: list[tuple[str, OpenItem]]
+    shortened: set[int] = field(default_factory=set)
+
+    def reply(self) -> ValidateResult:
+        """The visible findings, with the source locations of those shown, under their pointers."""
+        shown_at = {original: shown.where for original, shown in self.refusals}
+        shown_at.update({original: shown.where for original, shown in self.open_items})
+        return replace(
+            self.result,
+            refusals=tuple(shown for _, shown in self.refusals),
+            open_items=tuple(shown for _, shown in self.open_items),
+            locations=tuple(
+                replace(location, pointer=shown_at[location.pointer])
+                for location in self.result.locations
+                if location.pointer in shown_at
+            ),
+        )
+
+    def oversized(self) -> int | None:
+        """The place of the first visible refusal with a field over a summary line, if any."""
+        return next(
+            (
+                place
+                for place, (_, refusal) in enumerate(self.refusals)
+                if place not in self.shortened and _is_oversized(refusal)
+            ),
+            None,
+        )
+
+    def shorten_refusal(self) -> None:
+        """Cut the first oversized refusal's fields to a summary line and drop its edit."""
+        place = self.oversized()
+        assert place is not None
+        original, refusal = self.refusals[place]
+        self.refusals[place] = (
+            original,
+            replace(
+                refusal,
+                where=JsonPointer(shortened_pointer(refusal.where)),
+                what=refusal.what[:SUMMARY_LINE_CHARS],
+                why=CUT_WHY,
+                remedy=Remedy(text=CUT_REMEDY),
+            ),
+        )
+        self.shortened.add(place)
+
+    def remove_open_item(self) -> None:
+        """Drop the last visible open item."""
+        self.open_items.pop()
+
+    def remove_refusal(self) -> None:
+        """Drop the last visible refusal."""
+        self.refusals.pop()
+        self.shortened.discard(len(self.refusals))
+
+
+def _is_oversized(refusal: Refusal) -> bool:
+    """True when one of the refusal's free-text fields, or its edit, exceeds a summary line."""
+    texts = (refusal.where, refusal.what, refusal.why, refusal.remedy.text)
+    edit = json.dumps(encode_value(refusal.remedy.edit), ensure_ascii=False)
+    return any(len(text) > SUMMARY_LINE_CHARS for text in (*texts, edit))
+
+
+# Shorten oversized refusals first, so every finding stays named; then drop open items, then
+# refusals from the end, always keeping the first.
+VALIDATE_TRIM_STEPS: tuple[TrimStep[_ValidateDraft], ...] = (
+    TrimStep(
+        "shorten an oversized refusal",
+        lambda draft: draft.oversized() is not None,
+        _ValidateDraft.shorten_refusal,
+    ),
+    TrimStep(
+        "drop one open item", lambda draft: bool(draft.open_items), _ValidateDraft.remove_open_item
+    ),
+    TrimStep(
+        "drop one extra refusal",
+        lambda draft: len(draft.refusals) > 1,
+        _ValidateDraft.remove_refusal,
+    ),
+)
+
+
+def fit_validate_result(result: ValidateResult) -> FittedValidation:
+    """Cut validation's findings to REPLY_CHARS, shortening before dropping.
+
+    Args:
+        result: Offline validation's whole findings, with their source locations.
+
+    Returns:
+        The findings within the limit, as far as cutting can take them (the first refusal and
+        the fields every reply has always stay), and how many findings were shortened or left out.
+    """
+    draft = _ValidateDraft(
+        result=result,
+        refusals=[(refusal.where, refusal) for refusal in result.refusals],
+        open_items=[(item.where, item) for item in result.open_items],
+    )
+    trim_until_fits(draft, _measure_validation, REPLY_CHARS, VALIDATE_TRIM_STEPS)
+    shown = len(draft.refusals) + len(draft.open_items)
+    left_out = len(result.refusals) + len(result.open_items) - shown
+    return FittedValidation(draft.reply(), cut=left_out + len(draft.shortened))
+
+
+def _measure_validation(draft: _ValidateDraft) -> int:
+    return len(json.dumps(encode_value(draft.reply()), ensure_ascii=False))
