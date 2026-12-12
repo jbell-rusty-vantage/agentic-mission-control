@@ -1,0 +1,26 @@
+# U14, decision 5: a registered code the operation's spec does not declare is a defect too:
+# logged with the operation and the code, and answered INTERNAL_ERROR.
+group: handler
+entries:
+- name: show_thing
+  refuses: [RUN_NOT_FOUND]
+  handler:
+  - refusal:
+      code: PLAN_LIMIT
+codes:
+- code: RUN_NOT_FOUND
+  kind: fixable
+- code: PLAN_LIMIT
+  kind: needs_person
+call:
+  name: show_thing
+  request_id: h-1
+refusals:
+- code: INTERNAL_ERROR
+  reason: null
+  what: 'show_thing: Mission Control failed.'
+log:
+- event: defect
+  operation: show_thing
+  codes:
+  - PLAN_LIMIT

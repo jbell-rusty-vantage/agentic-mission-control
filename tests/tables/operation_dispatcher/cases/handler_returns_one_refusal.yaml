@@ -2,6 +2,7 @@
 group: handler
 entries:
 - name: show_thing
+  refuses: [RUN_NOT_FOUND]
   handler:
   - refusal:
       code: RUN_NOT_FOUND

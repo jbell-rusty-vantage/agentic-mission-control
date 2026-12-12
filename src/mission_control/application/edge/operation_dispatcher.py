@@ -100,9 +100,10 @@ def check_handler_result(
     reply: type | None = None,
 ) -> DispatchResult:
     """A5, step 7: a handler's result. A refusal, or a tuple of one or more, is the result,
-    unless one has a code of the edge or a code not in `codes` (the snapshot's): a defect, logged
-    and refused `INTERNAL_ERROR`. Anything else is the reply; where `reply` is given, a result
-    that is not of that type is a defect too."""
+    unless one has a code of the edge or a code not in `codes`: a defect, logged and refused
+    `INTERNAL_ERROR`. `codes` is what the caller may be told: the operation's own declared
+    refusals (decision 5), or for a local read the snapshot's codes. Anything else is the reply;
+    where `reply` is given, a result that is not of that type is a defect too."""
 
     def refused(*refusals: Refusal) -> DispatchResult:
         return DispatchResult(request_id=request_id, reply=None, refusals=refusals)
@@ -289,7 +290,11 @@ class OperationDispatcher:
     async def _run_handler(
         self, request_id: str, operation: BoundOperation, call: CallContext, request: object
     ) -> DispatchResult:
-        """Call the bound method, map expected failures and validate its answer."""
+        """Call the bound method, map expected failures and validate its answer.
+
+        A refusal whose code the spec does not declare is a defect (PROPOSAL decision 5): the
+        spec's own list, never the edge's codes, which a handler must not return.
+        """
         handler = operation.handler
         if handler is None:
             raise RuntimeError(f"{operation.published_name} has no bound handler")
@@ -306,7 +311,7 @@ class OperationDispatcher:
             request_id,
             operation.published_name,
             result,
-            self._operations.snapshot.codes,
+            operation.own_refuses,
             operation.spec.reply,
         )
 
