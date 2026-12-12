@@ -40,9 +40,13 @@ def derive_workflow_id(call: CallContext) -> WorkflowId:
 
 
 def next_steps(outcome: str, reply: CheckReply | None, cut: int = 0) -> tuple[str, ...]:
-    """What to do after a compose, in words, naming the operations from their specs (U17
-    renders it anew). `cut` counts the validation findings shortened or left out to fit the
-    reply; then the first step says where to read them whole."""
+    """What to do after a compose, naming the operations from their specs.
+
+    This is the one source of a compose's next steps: the reply carries them and
+    `render_compose` shows them, so the text and the envelope never differ. A call the author
+    can make as it stands is written `<operation> field=value ...`, which `next_line_for` shows
+    as a `missionctl` command on the CLI. `cut` counts the validation findings shortened or left
+    out to fit the reply; then the first step says where to read them whole."""
     whole = (
         (
             f"{cut} validation finding(s) were shortened or left out to keep the reply within "
@@ -66,9 +70,9 @@ def _steps_after(outcome: str, reply: CheckReply | None) -> tuple[str, ...]:
         return (f"Answer each open item at its line, then {compose} again.",)
     assert reply is not None and reply.lock is not None
     return (
-        f"To launch: {LAUNCH_SUBMIT.name} with workflow_id {reply.workflow_id}, lock_hash "
-        f"{reply.lock['hash']} and the inputs; a person answers with {LAUNCH_APPROVE.name}; "
-        f"then {LAUNCH_START.name}.",
+        f"{LAUNCH_SUBMIT.name} workflow_id={reply.workflow_id} lock_hash={reply.lock['hash']} "
+        "inputs=<json> <same manifest>",
+        f"Then a person answers with {LAUNCH_APPROVE.name}, and {LAUNCH_START.name} starts it.",
         "Not launching is fine: this composition is recorded as check_result "
         f"{reply.check_result} and needs nothing more.",
     )

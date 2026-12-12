@@ -160,32 +160,32 @@ def render_validate(reply: ValidateResult) -> Rendered:
     return Rendered(headline=headline, lines=tuple(lines), next=next_calls)
 
 
-def render_check(reply: CheckReply) -> Rendered:
-    """Show the recorded check, its findings and any lock available for launch."""
+def _check_lines(reply: CheckReply) -> tuple[str, ...]:
+    """The recorded check's facts: its result, its findings and the lock it gives, if any."""
     lines = [f"Check result {reply.check_result} for workflow {reply.workflow_id}"]
     for finding in (*reply.refusals, *reply.open_items, *reply.warnings):
         lines.append(
             f"{finding.get('code')} at line {finding.get('line', '?')}: {finding.get('what')}"
         )
     lines.extend(f"{count} {kind} omitted" for kind, count in reply.omitted.items() if count)
-    next_calls = ("Address the findings and compose again",)
     if reply.lock is not None:
-        lock_hash = reply.lock.get("hash")
-        lines.append(f"Lock {lock_hash}")
-        next_calls = (
-            f"launch_submit workflow_id={reply.workflow_id} "
-            f"lock_hash={lock_hash} inputs=<json> <same manifest>",
-        )
-    return Rendered(headline=f"Check: {reply.outcome}", lines=tuple(lines), next=next_calls)
+        lines.append(f"Lock {reply.lock.get('hash')}")
+    return tuple(lines)
 
 
 def render_compose(reply: ComposeReply) -> Rendered:
-    """Show the furthest completed check and what the author can do next."""
-    result = render_validate(reply.validate) if reply.check is None else render_check(reply.check)
+    """Show the furthest completed check, then the reply's own next steps.
+
+    The next steps are `reply.next`, which the composer wrote (`workflow_composer.next_steps`):
+    the text never says something the envelope does not, such as how many findings were cut.
+    """
+    lines = (
+        render_validate(reply.validate).lines if reply.check is None else _check_lines(reply.check)
+    )
     return Rendered(
         headline=f"Compose: {reply.outcome}",
-        lines=(*result.lines, "Nothing was launched."),
-        next=result.next,
+        lines=(*lines, "Nothing was launched."),
+        next=reply.next,
     )
 
 
