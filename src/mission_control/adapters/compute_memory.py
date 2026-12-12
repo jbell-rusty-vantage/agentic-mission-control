@@ -1,4 +1,11 @@
-"""Apply an OS allocation ceiling to the current disposable compute child."""
+"""Apply an OS allocation ceiling to the current disposable compute child.
+
+Linux caps the child's address space with ``setrlimit``; Windows puts the child in a job object
+whose process-memory limit is the ceiling. Each half uses names that exist only on its own platform
+(``resource`` on Linux; ``ctypes.WinDLL``, ``WinError`` and ``get_last_error`` on Windows), so
+each opens with a ``sys.platform`` guard: at run time it refuses the wrong platform, and type
+checkers run for the other platform (CI runs mypy on Linux) skip the rest of that half.
+"""
 
 from __future__ import annotations
 
@@ -11,21 +18,29 @@ from pathlib import Path
 def restrict_working_memory(allowance: int) -> None:
     """Allow the interpreter's startup footprint plus the item's finite working allowance."""
     if sys.platform.startswith("linux"):
-        import resource
-
-        current = int(Path("/proc/self/statm").read_text().split()[0]) * os.sysconf("SC_PAGE_SIZE")
-        _, hard = resource.getrlimit(resource.RLIMIT_AS)
-        cap = current + allowance
-        if hard != resource.RLIM_INFINITY:
-            cap = min(cap, hard)
-        resource.setrlimit(resource.RLIMIT_AS, (cap, hard))
-        return
-    if sys.platform != "win32":
+        _restrict_linux(allowance)
+    elif sys.platform == "win32":
+        _restrict_windows(allowance)
+    else:
         raise OSError("No compute memory limiter is installed on this platform")
-    _restrict_windows(allowance)
+
+
+def _restrict_linux(allowance: int) -> None:
+    if not sys.platform.startswith("linux"):  # Linux only: `resource` limits exist only there.
+        raise OSError("The address-space limiter runs only on Linux")
+    import resource
+
+    current = int(Path("/proc/self/statm").read_text().split()[0]) * os.sysconf("SC_PAGE_SIZE")
+    _, hard = resource.getrlimit(resource.RLIMIT_AS)
+    cap = current + allowance
+    if hard != resource.RLIM_INFINITY:
+        cap = min(cap, hard)
+    resource.setrlimit(resource.RLIMIT_AS, (cap, hard))
 
 
 def _restrict_windows(allowance: int) -> None:
+    if sys.platform != "win32":  # Windows only: the job-object calls below exist only there.
+        raise OSError("The job-object limiter runs only on Windows")
     from ctypes import wintypes as w
 
     size = ctypes.c_size_t
