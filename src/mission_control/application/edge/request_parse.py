@@ -2,6 +2,8 @@
 
 `parse` turns the body and the document a binder passed into the operation's frozen dataclass, or
 raises `ParseError` with one of the reasons of `REQUEST_INVALID`; `parse_refusal` makes its refusal.
+`convert_value` turns one JSON value into its field's type through two tables of small converters
+(by a generic type's origin, then by a plain type's base); `type_label` says a type in words.
 `accept_request_id` is the one rule of the request id (A5, step 0; R-01-55): the client's when it is
 1 to 128 characters of `[A-Za-z0-9._:-]`, else a UUID version 7 minted here, with a refusal when
 the client gave one of another form. `missionctl` imports this file with `dispatch_local`.
@@ -16,7 +18,7 @@ import re
 import time
 import types
 import typing
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Any, Literal, get_args, get_origin
 from uuid import UUID
@@ -62,6 +64,8 @@ def parse_refusal(name: str, error: ParseError) -> Refusal:
 
 
 class _WrongType(Exception):
+    """A value that is not of its field's type; `expected` says the type in words."""
+
     def __init__(self, expected: str) -> None:
         super().__init__(expected)
         self.expected = expected
@@ -98,113 +102,213 @@ def mint_request_id() -> str:
     return str(UUID(int=value))
 
 
-def _describe(t: Any) -> str:
-    origin = get_origin(t)
+# How each plain type is said in a `wrong_type` sentence ("The field `limit` is not an integer").
+_BASE_LABELS: Mapping[object, str] = {
+    bool: "true or false",
+    int: "an integer",
+    float: "a number",
+    str: "a string",
+    UUID: "a UUID",
+    datetime: "a date and time with its offset",
+    type(None): "null",
+}
+
+
+def _base_of(field_type: Any) -> Any:
+    """Return the type under any `NewType`, so `RunId` reads as `UUID`."""
+    while isinstance(field_type, typing.NewType):
+        field_type = field_type.__supertype__
+    return field_type
+
+
+def _is_union(origin: object) -> bool:
+    return origin in (typing.Union, types.UnionType)
+
+
+def type_label(field_type: Any) -> str:
+    """Return a field's type in words, for the `wrong_type` sentence.
+
+    Args:
+        field_type: A field's annotation, as `typing.get_type_hints` resolves it.
+
+    Returns:
+        Words such as "an integer", "one of `a`, `b`" or "a UUID or null".
+    """
+    origin = get_origin(field_type)
     if origin is Literal:
-        return "one of " + ", ".join(f"`{value}`" for value in get_args(t))
-    if origin in (typing.Union, types.UnionType):
-        return " or ".join(_describe(arg) for arg in get_args(t))
+        return "one of " + ", ".join(f"`{value}`" for value in get_args(field_type))
+    if _is_union(origin):
+        return " or ".join(type_label(argument) for argument in get_args(field_type))
     if origin in (tuple, frozenset):
         return "a list"
     if origin is Mapping:
         return "an object"
-    while isinstance(t, typing.NewType):
-        t = t.__supertype__
-    known = {
-        bool: "true or false",
-        int: "an integer",
-        float: "a number",
-        str: "a string",
-        UUID: "a UUID",
-        datetime: "a date and time with its offset",
-        type(None): "null",
-    }
-    if t is None:
+    base = _base_of(field_type)
+    if base is None:
         return "null"
-    if dataclasses.is_dataclass(t):
+    if dataclasses.is_dataclass(base):
         return "an object of the operation's form"
-    return known.get(t, "a JSON value")
+    return _BASE_LABELS.get(base, "a JSON value")
 
 
-def _convert(t: Any, value: object) -> object:
-    """The value as the field's type holds it, or _WrongType."""
-    if t is JsonValue:
+def _to_literal(field_type: Any, value: object) -> object:
+    """Accept a value equal to one of the literal's, of the same JSON type."""
+    if any(type(value) is type(option) and value == option for option in get_args(field_type)):
         return value
-    if isinstance(t, typing.TypeAliasType):
-        return _convert(t.__value__, value)
-    origin = get_origin(t)
-    if origin is Literal:
-        if any(type(value) is type(option) and value == option for option in get_args(t)):
-            return value
-        raise _WrongType(_describe(t))
-    if origin in (typing.Union, types.UnionType):
-        for arg in get_args(t):
-            try:
-                return _convert(arg, value)
-            except _WrongType:
-                continue
-        raise _WrongType(_describe(t))
-    if origin in (tuple, frozenset):
-        if not isinstance(value, list):
-            raise _WrongType(_describe(t))
-        items = [_convert(get_args(t)[0], item) for item in value]
-        return tuple(items) if origin is tuple else frozenset(items)
-    if origin is Mapping:
-        if not isinstance(value, dict):
-            raise _WrongType(_describe(t))
-        key_type, item_type = get_args(t)
-        return {_convert(key_type, key): _convert(item_type, item) for key, item in value.items()}
-    base = t
-    while isinstance(base, typing.NewType):
-        base = base.__supertype__
-    if base is None or base is type(None):
-        if value is None:
-            return None
-        raise _WrongType("null")
-    if base is bool:
-        if isinstance(value, bool):
-            return value
-    elif base is int:
-        if isinstance(value, int) and not isinstance(value, bool):
-            return value
-    elif base is float:
-        if isinstance(value, int | float) and not isinstance(value, bool):
-            return float(value)
-    elif base is str:
-        if isinstance(value, str):
-            return value
-    elif base is UUID:
-        if isinstance(value, str):
-            try:
-                return UUID(value)
-            except ValueError:
-                pass
-    elif base is datetime:
-        if isinstance(value, str):
-            try:
-                moment = datetime.fromisoformat(value)
-            except ValueError:
-                moment = None
-            if moment is not None and moment.tzinfo is not None:
-                return moment
-    elif dataclasses.is_dataclass(base) and isinstance(base, type):
-        if isinstance(value, dict):
-            return _build(base, value)
-    raise _WrongType(_describe(t))
+    raise _WrongType(type_label(field_type))
 
 
-def _build(t: type, value: Mapping[str, object]) -> object:
-    hints = typing.get_type_hints(t)
-    fields = {field.name: field for field in dataclasses.fields(t)}
-    if set(value) - set(fields):
-        raise _WrongType(_describe(t))
+def _to_union(field_type: Any, value: object) -> object:
+    """Accept the value as the first member type that takes it, in declared order."""
+    for member in get_args(field_type):
+        try:
+            return convert_value(member, value)
+        except _WrongType:
+            continue
+    raise _WrongType(type_label(field_type))
+
+
+def _to_list(field_type: Any, value: object) -> object:
+    """Accept a JSON list as a tuple or a frozenset of the item type."""
+    if not isinstance(value, list):
+        raise _WrongType(type_label(field_type))
+    items = [convert_value(get_args(field_type)[0], item) for item in value]
+    return tuple(items) if get_origin(field_type) is tuple else frozenset(items)
+
+
+def _to_mapping(field_type: Any, value: object) -> object:
+    """Accept a JSON object, its keys and values each converted to their types."""
+    if not isinstance(value, dict):
+        raise _WrongType(type_label(field_type))
+    key_type, item_type = get_args(field_type)
+    return {
+        convert_value(key_type, key): convert_value(item_type, item) for key, item in value.items()
+    }
+
+
+def _to_none(value: object) -> object:
+    if value is None:
+        return None
+    raise _WrongType("null")
+
+
+def _to_bool(value: object) -> object:
+    if isinstance(value, bool):
+        return value
+    raise _WrongType(_BASE_LABELS[bool])
+
+
+def _to_int(value: object) -> object:
+    # A JSON `true` is a bool in Python, and a bool is an int: it is never a count.
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    raise _WrongType(_BASE_LABELS[int])
+
+
+def _to_float(value: object) -> object:
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return float(value)
+    raise _WrongType(_BASE_LABELS[float])
+
+
+def _to_str(value: object) -> object:
+    if isinstance(value, str):
+        return value
+    raise _WrongType(_BASE_LABELS[str])
+
+
+def _to_uuid(value: object) -> object:
+    if isinstance(value, str):
+        try:
+            return UUID(value)
+        except ValueError:
+            pass
+    raise _WrongType(_BASE_LABELS[UUID])
+
+
+def _to_datetime(value: object) -> object:
+    # A moment without its offset names no instant, so it is refused rather than guessed.
+    if isinstance(value, str):
+        try:
+            moment = datetime.fromisoformat(value)
+        except ValueError:
+            moment = None
+        if moment is not None and moment.tzinfo is not None:
+            return moment
+    raise _WrongType(_BASE_LABELS[datetime])
+
+
+def _to_dataclass(request_type: type, value: object) -> object:
+    """Build a frozen dataclass from a JSON object: no unknown key, every required one given."""
+    if not isinstance(value, dict):
+        raise _WrongType(type_label(request_type))
+    hints = typing.get_type_hints(request_type)
+    declared = {field.name: field for field in dataclasses.fields(request_type)}
+    if set(value) - set(declared):
+        raise _WrongType(type_label(request_type))
     built: dict[str, object] = {}
-    for name, field in fields.items():
+    for name, field in declared.items():
         if name in value:
-            built[name] = _convert(hints[name], value[name])
+            built[name] = convert_value(hints[name], value[name])
         elif field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING:
-            raise _WrongType(_describe(t))
-    return t(**built)
+            raise _WrongType(type_label(request_type))
+    return request_type(**built)
+
+
+# A generic type's converter, by its origin; each takes the whole annotation and the value.
+_BY_ORIGIN: Mapping[object, Callable[[Any, object], object]] = {
+    Literal: _to_literal,
+    typing.Union: _to_union,
+    types.UnionType: _to_union,
+    tuple: _to_list,
+    frozenset: _to_list,
+    Mapping: _to_mapping,
+}
+
+# A plain type's converter, by the type under any NewType; each takes the value.
+_BY_BASE: Mapping[object, Callable[[object], object]] = {
+    None: _to_none,
+    type(None): _to_none,
+    bool: _to_bool,
+    int: _to_int,
+    float: _to_float,
+    str: _to_str,
+    UUID: _to_uuid,
+    datetime: _to_datetime,
+}
+
+
+def convert_value(field_type: Any, value: object) -> object:
+    """Return a JSON value as its field's type holds it.
+
+    In order: a `JsonValue` field takes any value; a type alias is unwrapped; a generic type is
+    converted by its origin; a plain type by its base under any `NewType`; a frozen dataclass is
+    built from an object.
+
+    Args:
+        field_type: The field's annotation.
+        value: The JSON value the caller sent.
+
+    Returns:
+        The converted value.
+
+    Raises:
+        _WrongType: The value is not of the field's type.
+    """
+    if field_type is JsonValue:
+        return value
+    if isinstance(field_type, typing.TypeAliasType):
+        return convert_value(field_type.__value__, value)
+    by_origin = _BY_ORIGIN.get(get_origin(field_type))
+    if by_origin is not None:
+        return by_origin(field_type, value)
+    base = _base_of(field_type)
+    by_base = _BY_BASE.get(base)
+    if by_base is not None:
+        return by_base(value)
+    if dataclasses.is_dataclass(base) and isinstance(base, type):
+        return _to_dataclass(base, value)
+    raise _WrongType(type_label(field_type))
 
 
 def _size(fields: JsonValue, document: bytes | None) -> int:
@@ -241,7 +345,7 @@ def parse(
     values: dict[str, object] = {}
     for key, value in fields.items():
         try:
-            values[key] = _convert(hints[key], value)
+            values[key] = convert_value(hints[key], value)
         except _WrongType as error:
             raise ParseError("wrong_type", key, error.expected) from error
     if document_field is not None and document is None:
