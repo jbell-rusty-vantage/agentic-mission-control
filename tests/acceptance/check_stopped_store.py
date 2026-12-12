@@ -23,10 +23,11 @@ def stopped_store_walk() -> dict[str, object]:
     document = yaml.safe_load(
         (ROOT / "tests/tables/compiler/fixtures/manifests/f0.yaml").read_bytes()
     )
-    # An output whose form the provider's cell is not qualified for: offline validation passes it,
-    # so workflow_compose runs the catalog check, whose refusal needs a detail blob. (A binding to
-    # no output, which this walk used before U16, is now refused offline and needs no store.)
-    document["workflow"]["stages"][0]["outputs"].append({"name": "patch", "form": "code_change"})
+    # An output schema the catalog does not hold (NAME_NOT_FOUND): offline validation resolves no
+    # ref and passes it, so workflow_compose runs the catalog check, whose refusal needs a detail
+    # blob. (A binding to no output, which this walk used before U16, is now refused offline and
+    # needs no store.)
+    document["workflow"]["stages"][0]["outputs"][0]["schema"] = "schema:sdk-list@9"
     # The refusal fingerprint includes the raw document hash. A fresh YAML comment makes the
     # detail new even when an earlier walk already stored an otherwise identical refusal.
     manifest = yaml.safe_dump(document).encode() + f"\n# {uuid4()}\n".encode()

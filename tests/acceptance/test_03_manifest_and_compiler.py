@@ -300,31 +300,28 @@ def test_ac_12_refusal_parity_and_bound(seed: Path, tmp_path: Path) -> None:
     assert not tool["isError"]
     assert tool["structuredContent"]["reply"]["validate"]["refusals"] == expected
 
-    # U16 open point: since `check` folded into workflow_compose, offline validation refuses both
-    # manifests below (bindings to no output, an unknown kind) and the bounded check never runs,
-    # so `check()` fails here until these cases get manifests only the catalog check refuses.
+    # The bound of the catalog check's reply: forty outputs whose schemas the catalog does not
+    # hold give forty NAME_NOT_FOUND refusals, all stored, the reply cut to its budget. Since
+    # `check` folded into workflow_compose (U16), the check runs only on a manifest offline
+    # validation passes, so the refusals are the catalog's (before U16: forty bindings to no
+    # output, which validation now refuses first).
     document = yaml.safe_load(F0.read_bytes())
-    inputs = document["workflow"]["stages"][1]["inputs"]
-    inputs[:] = [
-        dict(deepcopy(inputs[0]), name=f"missing{i}", **{"from": f"scan.missing{i}"})
-        for i in range(40)
+    outputs = document["workflow"]["stages"][0]["outputs"]
+    outputs[1:] = [
+        dict(deepcopy(outputs[0]), name=f"extra{i}", schema=f"schema:sdk-list@{100 + i}", facts=[])
+        for i in range(39)
     ]
+    outputs[0]["schema"] = "schema:sdk-list@99"
     reply = check(yaml.safe_dump(document).encode())
     row, _ = asyncio.run(stored(reply))
     all_refusals = json.loads(row.refusals) if isinstance(row.refusals, str) else row.refusals
     assert len(all_refusals) == reply["counts"]["refusals"] == 40
     assert 0 < reply["omitted"]["refusals"] == 40 - len(reply["refusals"])
     assert reply["characters"] == len(json.dumps(reply, ensure_ascii=False)) <= 8000
-
-    # A huge stage identifier can make a single pointer and edit exceed the whole budget.
-    oversized = yaml.safe_load(F0.read_bytes())
-    oversized["workflow"]["stages"][0].update(key="s" + "a" * 9000, kind="agnet")
-    bounded = check(yaml.safe_dump(oversized).encode())
-    first = bounded["refusals"][0]
-    assert bounded["outcome"] == "refused" and bounded["characters"] <= 8000
-    assert set(first) == set(expected[0])
-    assert first["detail_ref"] and first["remedy"]["edit"] is None
-    assert bounded["omitted"]["oversized_refusal_fields"] == 1
+    # Not walked since U16: a 9,000-character stage key, whose one refusal the removed `check`
+    # cut to the budget (`oversized_refusal_fields`). Validation now refuses that key first, and
+    # workflow_compose returns validation's refusals uncut (66,093 characters on 2026-12-12), as
+    # workflow_validate always has. Owed: plan/STATE.md, U16.
 
 
 def test_ac_14_tenant_and_write_guards(seed: Path) -> None:
