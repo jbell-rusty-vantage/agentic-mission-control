@@ -31,6 +31,8 @@ What a case gives:
 - `codes`: refusal codes besides the edge's ten, each `{code, kind}`; a handler's refusal takes
   its kind from them.
 - `guards`: a list of `{refuse: {code, reason}}` or `{allow: true}`.
+- `authority`: the authority the verifier resolves for the caller (the owner's by default), e.g.
+  `{grant: scoped, operations: [...]}` for a scoped person.
 - `local_operation`: `{name, request, handler}` for `dispatch_local`.
 - `call`: `via` (`dispatch`, `dispatch_with_retry`, `authenticate`, `dispatch_local`), `name`,
   `mode` (read), `transport` (api), `client_release`, `request_id`, `fields` ({}; any JSON
@@ -79,6 +81,7 @@ from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.domain.surface.constraints import Constraint, GivenWith, Length, OneOf, Range
 from mission_control.domain.surface.edge_types import (
+    Actor,
     CallContext,
     CodeFacts,
     Handler,
@@ -238,6 +241,16 @@ class Guard:
         return None
 
 
+class GivenAuthority:
+    """The authority a case gives the caller, in place of the owner's."""
+
+    def __init__(self, authority: Mapping[str, Any]) -> None:
+        self.authority = dict(authority)
+
+    async def resolve(self, row: Any, subject: Any) -> Mapping[str, Any]:
+        return self.authority
+
+
 class Clock:
     def __init__(self, now: datetime) -> None:
         self.moment = now
@@ -338,7 +351,7 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
     verifier = RequestVerifier(
         LocalIssuerKeys(KEY_SET, ISSUER),
         InstallationOwner(FIXTURES / "seed.yaml", ISSUER),
-        OwnerAuthority(),
+        GivenAuthority(case["authority"]) if "authority" in case else OwnerAuthority(),
         Clock(now),
     )
 
@@ -459,3 +472,30 @@ async def test_handler_cannot_raise_an_edge_refusal_into_the_dispatch_result() -
     handler.assert_awaited_once()
     assert result.reply is None
     assert [refusal.code for refusal in result.refusals] == ["INTERNAL_ERROR"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kind", "grant", "reason"),
+    [("agent", "owner", None), ("person", "scoped", "not_tenant_owner"), ("person", "owner", "")],
+)
+async def test_an_owner_only_operation_checks_the_kind_before_the_owner(
+    kind: str, grant: str, reason: str | None
+) -> None:
+    """Defect: an agent on an owner-only, person-only act is told about the owner, not the kind."""
+    name = "store_thing"
+    item = {"name": name, "mode": "act", "principals": ["person"], "person_only": True}
+    item["needs"] = ["owner"]
+    operations = build_operations([item], Seen(), {}, "dev", list(edge_code_facts()))
+    verifier = AsyncMock()
+    call = CallContext(
+        "tenant", "local", "subject", (Actor("subject", kind),), {"grant": grant}, "id", "api", None
+    )
+    verifier.verify.return_value = call
+    dispatcher = OperationDispatcher(operations, verifier, {}, ())
+    result = await dispatcher.dispatch(name, "act", Presented("t", "api", None, None), {}, None)
+    if reason == "":
+        assert result.refusals == () and result.reply is not None
+        return
+    (refusal,) = result.refusals
+    assert (refusal.code, refusal.reason) == ("PERSON_ONLY", reason)

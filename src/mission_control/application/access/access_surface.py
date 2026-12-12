@@ -223,6 +223,7 @@ ACCESS_SECRET_PUT = OperationSpec(
     reply=PutSecretReply,
     callers=PERSON,
     person_only=True,
+    needs=("owner",),
     surfaces=frozenset({"api", "cli"}),  # never MCP: a value is never typed where a model reads
     summary="Store a secret of the tenant by name, with the hosts it may be sent to. The value is "
     "sealed and never returned.",
@@ -253,6 +254,17 @@ ACCESS_SECRET_PUT = OperationSpec(
             {"name": "tavily_api_key", "value": "short", "hosts": ["api.tavily.com"]},
             expect="REQUEST_INVALID",
             offline=True,
+        ),
+        Example(
+            "A person who is not the tenant's owner is refused at the edge",
+            {
+                "name": "tavily_api_key",
+                "value": "tvly-0123456789abcdef",
+                "hosts": ["api.tavily.com"],
+            },
+            expect="PERSON_ONLY",
+            offline=True,
+            caller="person",
         ),
     ),
 )
@@ -319,6 +331,7 @@ ACCESS_SECRET_ARCHIVE = OperationSpec(
     reply=ArchiveSecretReply,
     callers=PERSON,
     person_only=True,
+    needs=("owner",),
     surfaces=ALL,
     summary="Archive a secret: its value is purged and its name kept. It stops working at the "
     "next boundary.",
@@ -354,6 +367,7 @@ ACCESS_HOST_CEILING_SET = OperationSpec(
     reply=HostCeilingReply,
     callers=PERSON,
     person_only=True,
+    needs=("owner",),
     surfaces=ALL,
     summary="Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public "
     "host.",

@@ -62,7 +62,7 @@ _CODES = (
         "PERSON_ONLY",
         "needs_person",
         False,
-        (),
+        ("not_tenant_owner",),
         "Only a person may do this.",
         "Ask a person to do it.",
     ),

@@ -213,13 +213,24 @@ class OperationDispatcher:
     def _check_caller_may_call(
         self, operation: BoundOperation, call: CallContext, transport: Transport
     ) -> None:
-        """Check whether the published operation accepts this caller kind."""
+        """Check the caller's kind, then what the spec `needs` of the caller."""
         facts = operation.facts
         kind = call.actor_chain[-1].kind
         if facts.person_only and kind != "person":
             raise Refused(edge_refusal("PERSON_ONLY", facts.name))
         if kind not in facts.principals or (kind == "service" and transport != "api"):
             raise Refused(edge_refusal("KIND_NOT_ALLOWED", facts.name, kind=kind))
+        if "owner" in operation.spec.needs and not call.authority_reader.is_owner:
+            raise Refused(
+                edge_refusal(
+                    "PERSON_ONLY",
+                    facts.name,
+                    reason="not_tenant_owner",
+                    remedy_key="ask_tenant_owner",
+                )
+            )
+        # Only `owner` is checked here. `self` and `fresh_passkey` are answered by their services as
+        # receipt states that the browser pages read, until receipts become refusals (U23).
 
     def _check_client_release(self, operation: BoundOperation, call: CallContext) -> None:
         """Require compatible release facts for an act."""

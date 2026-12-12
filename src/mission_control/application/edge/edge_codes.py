@@ -44,6 +44,8 @@ WHY: Mapping[str, str] = MappingProxyType(
         "UNAUTHENTICATED": "The credential was missing or was not accepted.",
         "KIND_NOT_ALLOWED": "A principal of kind `{kind}` may not call this operation.",
         "PERSON_ONLY": "Only a person may do this.",
+        # by reason: an operation that needs the tenant's owner (a spec's `needs`)
+        "not_tenant_owner": "You are signed in, but not as this tenant's owner.",
         "OPERATION_UNKNOWN": "No operation of that name can be called this way.",
         # by reason (2026-12-10: the coordinator sent an act to /v1/reads and was not told which)
         "wrong_mode": (
@@ -108,7 +110,12 @@ HANDED_OVER_REMEDY = "Tell the person: {reason} could not be reached after {trie
 
 # The remedies the edge gives where a case asks for another than its code's (7.6: `missionctl`, at
 # the release `dev`, refuses a missing snapshot "with the remedy 'run `./dev docs`'").
-REMEDY: Mapping[str, str] = MappingProxyType({"run_dev_docs": "Run `./dev docs`."})
+REMEDY: Mapping[str, str] = MappingProxyType(
+    {
+        "run_dev_docs": "Run `./dev docs`.",
+        "ask_tenant_owner": "Ask the tenant's owner to do it.",
+    }
+)
 
 
 def why_of(key: str, **words: object) -> str:

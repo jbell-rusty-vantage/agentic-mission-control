@@ -1,0 +1,29 @@
+# U14: an operation that needs the tenant's owner refuses a scoped person at the edge, before the
+# grants guard, with PERSON_ONLY and the reason `not_tenant_owner`.
+group: kind
+entries:
+- name: store_thing
+  mode: act
+  principals:
+  - person
+  person_only: true
+  needs:
+  - owner
+authority:
+  grant: scoped
+  operations:
+  - store_thing
+call:
+  name: store_thing
+  mode: act
+refusals:
+- code: PERSON_ONLY
+  reason: not_tenant_owner
+  kind: needs_person
+  what: 'store_thing: Only a person may do this.'
+  why: You are signed in, but not as this tenant's owner.
+  remedy:
+    text: Ask the tenant's owner to do it.
+    edit: null
+handler:
+  calls: 0

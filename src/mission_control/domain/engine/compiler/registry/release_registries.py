@@ -29,7 +29,7 @@ def release_registries(
         JOIN_REACHABLE,
         JOIN_UNREACHABLE_CODE,
     )
-    from mission_control.domain.launch.launch_codes import LAUNCH_CODES
+    from mission_control.domain.launch.launch_codes import LAUNCH_CODES, PUBLISH_CODES
     from mission_control.domain.record.record_codes import RECORD_CODES
     from mission_control.domain.sandbox.sandbox_checks import (
         SANDBOX_CODES,
@@ -84,6 +84,7 @@ def release_registries(
         *AGENT_CODES,
         *PROVIDER_CODES,
         *LAUNCH_CODES,
+        *PUBLISH_CODES,
         *RECORD_CODES,
         *TRANSFER_CODES,
         *SANDBOX_CODES,

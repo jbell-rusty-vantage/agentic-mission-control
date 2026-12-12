@@ -160,3 +160,15 @@ class = "member"
 name = "filesystem"
 why = "U02: the members of Effect, Need and Service in operation_spec.py"
 added = "2026-12-10"
+
+[[name]]
+class = "refusal code"
+name = "WORKFLOW_MANIFEST_MISMATCH"
+why = "U14: workflow_publish's two checks against stored state"
+added = "2026-12-11"
+
+[[name]]
+class = "refusal code"
+name = "WORKFLOW_NAME_MISMATCH"
+why = "U14: workflow_publish's two checks against stored state"
+added = "2026-12-11"

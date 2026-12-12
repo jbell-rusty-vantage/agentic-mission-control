@@ -447,6 +447,8 @@ WORKFLOW_PUBLISH = OperationSpec(
         "ITEM_INVALID",
         "ITEM_NOT_FOUND",
         "ITEM_VERSION_EXISTS",
+        "WORKFLOW_NAME_MISMATCH",
+        "WORKFLOW_MANIFEST_MISMATCH",
     ),
     render=render_published,
     resource=("run", "run_id"),

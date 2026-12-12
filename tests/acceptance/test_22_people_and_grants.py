@@ -291,6 +291,14 @@ def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
         assert refused.status_code == 403, refused.text
         assert refused.json()["refusals"][0]["code"] == "KIND_NOT_ALLOWED"
         assert john.read("show_approval", {"approval_id": y["approval_id"]})["state"] == "pending"
+        # She is a person, but not the tenant's owner: storing a secret is refused at the edge.
+        stored = maria.send(
+            "/v1/acts/put_secret",
+            {"name": "maria_key", "value": "x" * 12, "hosts": ["a.example.com"]},
+        )
+        assert stored.status_code == 403, stored.text
+        not_owner = stored.json()["refusals"][0]
+        assert (not_owner["code"], not_owner["reason"]) == ("PERSON_ONLY", "not_tenant_owner")
         # 7. The agent starts X: a person's decision, john the sponsor.
         started = walk.reply(walk.request("start", {"run_id": x["run_id"]}))
         assert (started["decision_kind"], started["sponsor"]) == ("person", str(john.id))

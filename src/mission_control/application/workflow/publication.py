@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from mission_control.application.catalog.items import ItemStore
-from mission_control.application.edge.edge_codes import request_invalid
 from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import LaunchView, scope_of
 from mission_control.application.ports.blob_custody_port import BlobStore
 from mission_control.application.ports.launch_view_port import LaunchViewPort
+from mission_control.application.refusals import RefusalFactory
 from mission_control.application.workflow.workflow_surface import DESCRIPTION_CHARS
 from mission_control.domain.catalog.catalog_items import ItemRefused, RefParts, parse_ref
 from mission_control.domain.catalog.workflow_outline import outline
@@ -69,13 +69,13 @@ class WorkflowPublisher:
                 or the workflow definition is invalid.
             CatalogRefused: The catalog could not accept the requested version.
         """
-        operation = call.operation_name()
+        refusals = RefusalFactory(self.registries)
         ref = _exact_workflow_ref(request.ref)
         view = await self._approved_configuration(call, request)
         stable = decode_configuration(await self.blobs.get(call.tenant, view.document_hash)).stable
         product = json.loads(await self.blobs.get(call.tenant, stable.compile_product_hash))
-        _require_approved_workflow(ref, product["graph"], operation)
-        body = _catalog_body(request, ref, view, stable, product, operation)
+        _require_approved_workflow(ref, product["graph"], refusals)
+        body = _catalog_body(request, ref, view, stable, product, refusals)
         row = await self.items.put_published_workflow(call, request.ref, body)
         return PublishedWorkflow(
             ref=str(row.ref), hash=row.hash, generation=row.generation, created=row.created
@@ -115,15 +115,16 @@ def _exact_workflow_ref(value: str) -> RefParts:
     return ref
 
 
-def _require_approved_workflow(ref: RefParts, graph: Product, operation: str) -> None:
-    if graph["workflow_key"] != ref.item:
-        # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
+def _require_approved_workflow(ref: RefParts, graph: Product, refusals: RefusalFactory) -> None:
+    approved = graph["workflow_key"]
+    if approved != ref.item:
         raise Refused(
-            request_invalid(
-                operation,
-                "wrong_type",
-                field="ref",
-                expected="the approved workflow's name and an exact version",
+            refusals.make(
+                "WORKFLOW_NAME_MISMATCH",
+                where="/ref",
+                why=(
+                    f"The approved run is of the workflow `{approved}`; the ref names `{ref.item}`."
+                ),
             )
         )
 
@@ -183,7 +184,7 @@ def _catalog_body(
     view: LaunchView,
     stable: StablePart,
     product: Product,
-    operation: str,
+    refusals: RefusalFactory,
 ) -> dict[str, JsonValue]:
     graph = product["graph"]
     body: dict[str, JsonValue] = {
@@ -193,7 +194,7 @@ def _catalog_body(
         "title": ref.item,
         "stages": [_stage_summary(key, stage) for key, stage in sorted(graph["stages"].items())],
     }
-    _attach_manifest(body, request, stable, operation)
+    _attach_manifest(body, request, stable, refusals)
     if request.description:
         body["description"] = request.description  # the edge holds it to DESCRIPTION_CHARS
     _attach_examples(body, request)
@@ -204,19 +205,21 @@ def _attach_manifest(
     body: dict[str, JsonValue],
     request: PublishWorkflowRequest,
     stable: StablePart,
-    operation: str,
+    refusals: RefusalFactory,
 ) -> None:
     if request.manifest is not None:
         raw = request.manifest.encode("utf-8")
         parsed = read_document(raw)
-        if hash_bytes(raw) != stable.manifest_hash or not isinstance(parsed, ParsedDocument):
-            # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
+        sent = hash_bytes(raw)
+        if sent != stable.manifest_hash or not isinstance(parsed, ParsedDocument):
             raise Refused(
-                request_invalid(
-                    operation,
-                    "wrong_type",
-                    field="manifest",
-                    expected="the approved run's manifest, byte for byte (its manifest_hash)",
+                refusals.make(
+                    "WORKFLOW_MANIFEST_MISMATCH",
+                    where="/manifest",
+                    why=(
+                        f"The manifest sent hashes to `{sent}`; the approved run's manifest "
+                        f"hashes to `{stable.manifest_hash}`."
+                    ),
                 )
             )
         shown = outline(parsed.value)

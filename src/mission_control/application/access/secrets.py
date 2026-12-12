@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from mission_control.application.edge.edge_codes import edge_refusal, fingerprint
+from mission_control.application.edge.edge_codes import fingerprint
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.ports.blob_custody_port import BlobScope as Scope
 from mission_control.application.ports.secret_store_port import SecretRefused, SecretStorePort
@@ -153,17 +153,8 @@ class TenantSecrets:
         self.store = store
         self.production = production
 
-    def _check_owner(self, call: CallContext) -> Refusal | None:
-        # Preserve the published refusal path until the dispatcher checks owner authority.
-        if not call.authority_reader.is_owner:
-            return edge_refusal("PERSON_ONLY", call.request_id and "the tenant's owner")
-        return None
-
     async def put(self, call: CallContext, request: PutSecretRequest) -> PutSecretReply | Refusal:
         """Store or replace a secret after checking the caller and its input."""
-        owner_refusal = self._check_owner(call)
-        if owner_refusal is not None:
-            return owner_refusal
         value = request.value
         if not _hosts_valid(request.hosts, self.production):
             return secret_refusal("SECRET_INVALID", "hosts", "/hosts")
@@ -177,9 +168,6 @@ class TenantSecrets:
         self, call: CallContext, request: SecretNameRequest
     ) -> ArchiveSecretReply | Refusal:
         """Purge the named secret value while retaining its name."""
-        owner_refusal = self._check_owner(call)
-        if owner_refusal is not None:
-            return owner_refusal
         try:
             await self.secrets.archive(call, request.name)
         except SecretRefused as error:
@@ -204,9 +192,6 @@ class TenantSecrets:
         self, call: CallContext, request: SetHostCeilingRequest
     ) -> HostCeilingReply | Refusal:
         """Set the maximum host grant for this tenant."""
-        owner_refusal = self._check_owner(call)
-        if owner_refusal is not None:
-            return owner_refusal
         hosts = list(request.hosts)
         if hosts != [EVERY_HOST] and not all(is_host_pattern(h) for h in hosts):
             return secret_refusal("HOST_CEILING_INVALID", "pattern", "/hosts")

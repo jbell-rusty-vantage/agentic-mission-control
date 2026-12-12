@@ -1,4 +1,4 @@
-"""The refusal codes of Launch (04, 7.7)."""
+"""The refusal codes of Launch (04, 7.7), and of publishing an approved workflow (12, 6)."""
 
 from mission_control.domain.engine.compiler.compile_types import CodeEntry
 
@@ -106,5 +106,31 @@ LAUNCH_CODES = (
         what_to_change=(
             "Give a value for each required input the workflow declares, and no other name."
         ),
+    ),
+)
+
+# The refusals of publishing a workflow (12, 6) that compare the request with the approved run.
+# Owned by the service, as "Launch gate" is: a specification key as owner would put them in the
+# compile family. Their texts name no operation, so the rename leaves them as they are.
+PUBLISH_CODES = (
+    CodeEntry(
+        code="WORKFLOW_NAME_MISMATCH",
+        list="refusal",
+        owner="Workflow publisher",
+        reasons=(),
+        kind="fixable",
+        retry_safe=False,
+        meaning="The ref names another workflow than the one the approved run is of.",
+        what_to_change="Publish at `workflow:<the approved workflow's key>@<version>`.",
+    ),
+    CodeEntry(
+        code="WORKFLOW_MANIFEST_MISMATCH",
+        list="refusal",
+        owner="Workflow publisher",
+        reasons=(),
+        kind="fixable",
+        retry_safe=False,
+        meaning="The manifest sent is not the approved run's manifest, byte for byte.",
+        what_to_change="Send the manifest text the run was submitted with, unchanged, or none.",
     ),
 )
