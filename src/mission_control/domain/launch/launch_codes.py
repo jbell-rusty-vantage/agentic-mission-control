@@ -12,7 +12,7 @@ LAUNCH_CODES = (
         retry_safe=False,
         meaning="No approval or rule lets this effective run configuration start.",
         what_to_change=(
-            "Ask a person to approve it with the operation approve, then send start again."
+            "Ask a person to approve it with launch_approve, then send launch_start again."
         ),
     ),
     CodeEntry(
@@ -27,8 +27,8 @@ LAUNCH_CODES = (
             "no room left for this ceiling beside the sponsor's other open runs."
         ),
         what_to_change=(
-            "The sponsor sets or raises their policy with configure_run_budget_policy, then "
-            "sends start again."
+            "The sponsor sets or raises their policy with control_budget, then sends "
+            "launch_start again."
         ),
     ),
     CodeEntry(
@@ -39,7 +39,7 @@ LAUNCH_CODES = (
         kind="fixable",
         retry_safe=False,
         meaning="The approval was already answered, or no approval of that id is in your tenant.",
-        what_to_change="Read the approval with show_approval; the first answer stands.",
+        what_to_change="Read the approval with launch_approval; the first answer stands.",
     ),
     CodeEntry(
         code="APPROVAL_USED",

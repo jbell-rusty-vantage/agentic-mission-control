@@ -19,6 +19,10 @@ from mission_control.domain.surface.edge_types import LocalOperation
 
 LOCAL_OPERATIONS: Mapping[str, LocalOperation] = MappingProxyType(
     {
-        "validate": LocalOperation("validate", ValidateRequest, "manifest", validate_offline),
+        # workflow_validate (application/workflow/workflow_surface.py); the domain layer cannot
+        # import the spec, and A1 (step 13) holds this line to it by identity.
+        "workflow_validate": LocalOperation(
+            "workflow_validate", ValidateRequest, "manifest", validate_offline
+        ),
     }
 )

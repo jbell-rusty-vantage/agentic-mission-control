@@ -1,0 +1,197 @@
+{
+  "contract_hash": "sha256:37f2549ceecd28d4883350317dced0540ba6afc387d1b56c5b5e59e8060db4d5",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "run"
+    },
+    "description": "Show one run: status, result, position, unit counts, waits and publications.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "run_show"
+  },
+  "missionctl": "missionctl run show --run-id <run_id>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "accepted": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "created_at": {
+        "format": "date-time",
+        "type": "string"
+      },
+      "ended_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "last_tick_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "position": {
+        "type": "integer"
+      },
+      "publications": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "type": "boolean"
+            },
+            "export": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "key": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "terminal_position": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "export",
+            "target",
+            "state",
+            "revision_id",
+            "hash",
+            "terminal_position",
+            "changed",
+            "key"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "result": {
+        "anyOf": [
+          {
+            "enum": [
+              "completed",
+              "failed",
+              "stopped"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "run_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "started_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "status": {
+        "enum": [
+          "pending",
+          "active",
+          "paused",
+          "ended"
+        ]
+      },
+      "ticks": {
+        "type": "integer"
+      },
+      "units": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "waiting": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "workflow_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "run_id",
+      "workflow_id",
+      "status",
+      "result",
+      "accepted",
+      "created_at",
+      "started_at",
+      "ended_at",
+      "position",
+      "units",
+      "waiting",
+      "last_tick_at",
+      "ticks"
+    ],
+    "type": "object"
+  }
+}

@@ -1,15 +1,24 @@
 """WorkflowComposer: compose a workflow manifest without launching it; and the next steps it gives.
 
-Called by WorkflowHandlers (workflow_compose, workflow_check). Calls validate_manifest (pure, no
+Called by WorkflowHandlers (workflow_compose). Calls validate_manifest (pure, no
 catalog), DraftCompiler.check_draft (compile and record findings) and fit_check_reply (cut
 the reply to 8,000 characters). Holds the stand-in derive_workflow_id (21's naming of a workflow).
 """
 
 from uuid import UUID, uuid5
 
+from mission_control.application.launch.launch_surface import (
+    LAUNCH_APPROVE,
+    LAUNCH_START,
+    LAUNCH_SUBMIT,
+)
 from mission_control.application.workflow.check_reply import fit_check_reply
 from mission_control.application.workflow.draft_compiler import DraftCompiler
-from mission_control.application.workflow.workflow_surface import CheckReply, ComposeReply
+from mission_control.application.workflow.workflow_surface import (
+    WORKFLOW_COMPOSE,
+    CheckReply,
+    ComposeReply,
+)
 from mission_control.domain.engine.compiler.authoring_requests import validate_manifest
 from mission_control.domain.engine.compiler.compiler import Compiler
 from mission_control.domain.launch.launch_types import WorkflowId
@@ -25,18 +34,21 @@ def derive_workflow_id(call: CallContext) -> WorkflowId:
 
 
 def next_steps(outcome: str, reply: CheckReply | None) -> tuple[str, ...]:
-    """What to do after a compose, in words: today's text, word for word (U17 renders it anew)."""
+    """What to do after a compose, in words, naming the operations from their specs (U17
+    renders it anew)."""
+    compose = WORKFLOW_COMPOSE.name
     if outcome == "refused":
         return (
-            "Fix each refusal at its line (where, line, remedy.edit when given), then compose "
-            "again.",
+            "Fix each refusal at its line (where, line, remedy.edit when given), then "
+            f"{compose} again.",
         )
     if outcome == "open":
-        return ("Answer each open item at its line, then compose again.",)
+        return (f"Answer each open item at its line, then {compose} again.",)
     assert reply is not None and reply.lock is not None
     return (
-        f"To launch: submit with workflow_id {reply.workflow_id}, lock_hash "
-        f"{reply.lock['hash']} and the inputs; a person approves the launch plan; then start.",
+        f"To launch: {LAUNCH_SUBMIT.name} with workflow_id {reply.workflow_id}, lock_hash "
+        f"{reply.lock['hash']} and the inputs; a person answers with {LAUNCH_APPROVE.name}; "
+        f"then {LAUNCH_START.name}.",
         "Not launching is fine: this composition is recorded as check_result "
         f"{reply.check_result} and needs nothing more.",
     )
@@ -49,7 +61,7 @@ class WorkflowComposer:
     and returns the lock (every ref the manifest names, resolved to an exact version) that
     launch_submit needs.
 
-    Used by: WorkflowHandlers.workflow_compose, WorkflowHandlers.workflow_check.
+    Used by: WorkflowHandlers.workflow_compose.
     Calls:   validate_manifest (pure), DraftCompiler.check_draft, fit_check_reply, next_steps.
     Spec:    03 §12.2, §14.2.
     """

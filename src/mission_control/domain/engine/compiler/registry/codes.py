@@ -219,14 +219,14 @@ CODES_OF_03: tuple[CodeEntry, ...] = (
         "CELL_NOT_QUALIFIED",
         PROOF_STATES,
         "A cell a stage relies on is below `qualified` at its provider's pin.",
-        "Run `fit` on the stage to see which providers pass.",
+        "Run `workflow_fit` on the stage to see which providers pass.",
     ),
     _refusal(
         "GUARANTEE_ABSENT",
         ("not_in_table", "not_at_pin"),
         "A guarantee a stage needs is absent on its provider, and Mission Control does not "
         "enforce it another way.",
-        "Run `fit` on the stage to see which providers pass.",
+        "Run `workflow_fit` on the stage to see which providers pass.",
     ),
     _refusal(
         "EXPRESSION_INVALID",
@@ -290,7 +290,7 @@ CODES_OF_03: tuple[CodeEntry, ...] = (
         "EXPERIENCE_MISSING",
         ("absent",),
         "An experience a stage uses is absent on its provider.",
-        "Run `fit` on the stage, if the experience matters.",
+        "Run `workflow_fit` on the stage, if the experience matters.",
     ),
     _warning(
         "CELL_NOT_STABLE",

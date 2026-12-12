@@ -1,0 +1,15 @@
+# A4 step 4: the catalog and workflow tools together at 2,500 tokens (10,000 bytes) pass.
+group: ceilings
+tools:
+- count: 15
+  group: catalog
+  prefix: find
+  summary_length: 460
+- count: 1
+  group: catalog
+  prefix: last
+  summary_length: 139
+- count: 1
+  group: control
+  summary_length: 10
+findings: []

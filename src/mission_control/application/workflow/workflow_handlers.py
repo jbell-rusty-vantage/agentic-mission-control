@@ -7,7 +7,6 @@ from mission_control.application.workflow.workflow_composer import WorkflowCompo
 from mission_control.application.workflow.workflow_errors import workflow_refusal
 from mission_control.application.workflow.workflow_surface import (
     SPECS,
-    CheckReply,
     ComposeReply,
     FitReply,
     FitRequest,
@@ -58,10 +57,6 @@ class WorkflowHandlers:
         """Compose a manifest without launching it. See WorkflowComposer.compose."""
         return await self.composer.compose(call, request.manifest, request.workflow_id)
 
-    async def workflow_check(self, call: CallContext, request: CheckRequest) -> CheckReply:
-        """Run the catalog step of compose. See WorkflowComposer.check."""
-        return await self.composer.check(call, request.manifest, request.workflow_id)
-
     async def workflow_fit(self, call: CallContext, request: FitRequest) -> FitReply:
         """Judge one stage against every provider. See StageFit.fit."""
         return await self.stage_fit.fit(call, request.manifest, request.stage, request.stamp)
@@ -88,13 +83,11 @@ DOMAIN = Domain(
         "workflow_compose": (
             "mission_control.application.workflow.workflow_composer:WorkflowComposer.compose"
         ),
-        "workflow_check": (
-            "mission_control.application.workflow.workflow_composer:WorkflowComposer.check"
-        ),
         "workflow_publish": (
             "mission_control.application.workflow.publication:WorkflowPublisher.publish"
         ),
         "workflow_fit": "mission_control.application.workflow.fit:StageFit.fit",
     },
-    merged={},  # `check` is folded into workflow_compose only at U16 (P-3)
+    # `check` was folded into workflow_compose, which always ran it (decision 10, U16).
+    merged={"check": "workflow_compose"},
 )

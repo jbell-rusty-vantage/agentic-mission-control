@@ -189,18 +189,20 @@ async def test_starter_submits_only_run_identity_to_temporal():
 
 
 def test_run_projections_have_only_scoped_read_calls():
-    names = {"show_run", "list_units", "stop_run", "extend_container_limit"}
+    names = {"run_show", "run_units", "control_stop", "control_extend_limit"}
     entries = [entry for entry in make_snapshot().entries.values() if entry.name in names]
     assert {(entry.mode, entry.name) for entry in entries if entry.mode == "read"} == {
-        ("read", "show_run"),
-        ("read", "list_units"),
+        ("read", "run_show"),
+        ("read", "run_units"),
     }
     acts = {entry.name: entry for entry in entries if entry.mode == "act"}
-    assert set(acts) == {"stop_run", "extend_container_limit"}
-    assert all(
-        entry.person_only and set(entry.principals) == {"person"} and set(entry.surfaces) == {"api"}
-        for entry in acts.values()
-    )
+    assert set(acts) == {"control_stop", "control_extend_limit"}
+    assert all(entry.person_only and set(entry.principals) == {"person"} for entry in acts.values())
+    # control_stop gained its missionctl command with the rename (U16); neither is an MCP tool.
+    assert {name: set(entry.surfaces) for name, entry in acts.items()} == {
+        "control_stop": {"api", "cli"},
+        "control_extend_limit": {"api"},
+    }
     assert get_args(PageSize) == (25, 100, 500)
     # These read handlers must never open a decision transaction, accept a command, or do I/O
     # outside the projection port. The PostgreSQL implementation uses generated read wrappers.
@@ -223,7 +225,13 @@ def test_run_projections_have_only_scoped_read_calls():
                     "TypeAdapter(tuple[PublicationStatus, ...]).validate_python",
                     "replace",
                 },
-                "list_units": {"self.run_units", "self.run_overview", "ListUnitsReply", "len"},
+                "list_units": {
+                    "self.run_units",
+                    "self.run_overview",
+                    "ListUnitsReply",
+                    "Page",
+                    "len",
+                },
                 "run_overview": {
                     "reads.run_overview",
                     "Scope",
@@ -261,30 +269,24 @@ def test_run_projections_have_only_scoped_read_calls():
 
 
 def test_unbuilt_service_and_remote_launch_have_no_agent_entry():
-    entries = {
-        entry.name: entry
-        for entry in make_snapshot().entries.values()
-        if entry.owner == "Launch gate"
+    entries = {entry.name: entry for entry in make_snapshot().entries.values()}
+    launch = entries["launch_start"].owner  # the launch domain's title
+    assert {e.name for e in entries.values() if e.owner == launch and e.mode == "act"} == {
+        "launch_submit",
+        "launch_approve",
+        "launch_revoke_approval",
+        "launch_start",
     }
-    assert {entry.name for entry in entries.values() if entry.mode == "act"} == {
-        "submit",
-        "approve",
-        "revoke_approval",
-        "start",
-        "revoke_principal",
-        "publish_workflow",
-    }
-    assert (
-        set(entries["start"].principals) == set(entries["submit"].principals) == {"agent", "person"}
-    )
-    assert set(entries["approve"].principals) == {"person"}
-    assert set(entries["approve"].surfaces) == {"api", "page"}
-    assert entries["revoke_principal"].person_only
-    assert set(entries["revoke_principal"].principals) == {"person"}
-    assert entries["publish_workflow"].person_only
-    assert set(entries["publish_workflow"].principals) == {"person"}
-    assert set(entries["publish_workflow"].surfaces) == {"api"}
-    assert set(entries["start"].request_schema["properties"]) == {"run_id"}
+    start, submit = entries["launch_start"], entries["launch_submit"]
+    assert set(start.principals) == set(submit.principals) == {"agent", "person"}
+    assert set(entries["launch_approve"].principals) == {"person"}
+    assert set(entries["launch_approve"].surfaces) == {"api", "page"}
+    assert entries["access_revoke_principal"].person_only
+    assert set(entries["access_revoke_principal"].principals) == {"person"}
+    assert entries["workflow_publish"].person_only
+    assert set(entries["workflow_publish"].principals) == {"person"}
+    assert set(entries["workflow_publish"].surfaces) == {"api", "cli"}  # its command since U16
+    assert set(start.request_schema["properties"]) == {"run_id"}
 
 
 def test_replaced_admission_modules_cannot_expose_unbounded_reads():
@@ -293,7 +295,7 @@ def test_replaced_admission_modules_cannot_expose_unbounded_reads():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("operations", [None, ("list_units",)])
+@pytest.mark.parametrize("operations", [None, ("run_units",)])
 async def test_authenticated_agent_cannot_request_an_unbounded_units_read(operations):
     tenant, agent, owner = uuid4(), uuid4(), uuid4()
     keys, principals, clock = Mock(), AsyncMock(), Mock()
@@ -305,10 +307,10 @@ async def test_authenticated_agent_cannot_request_an_unbounded_units_read(operat
     authority = ScopedPrincipalGrants()
     clock.now.return_value = datetime(2026, 1, 1, tzinfo=UTC)
     verifier = RequestVerifier(keys, principals, authority, clock)
-    context = await verifier.verify(Presented("token", "api", None, "req"), "req", "list_units")
+    context = await verifier.verify(Presented("token", "api", None, "req"), "req", "run_units")
     assert isinstance(context, CallContext)
     assert principals.by_subject.await_count == 2
-    assert context.authority_reader.allows("list_units")
+    assert context.authority_reader.allows("run_units")
     assert context.actor_chain[-1].kind == "agent" and context.subject == owner
     run_id = str(uuid4())
     for limit in (0, -1, 501, "all", None):
@@ -352,7 +354,9 @@ async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
         assert (args[0].tenant, args[0].application) == (tenant, "local")
         assert args[1:4] == (request.request_ref, actor, request.displayed_revision)
         wake.assert_awaited_once_with("local", run, "")
-    entry = next(entry for entry in make_snapshot().entries.values() if entry.name == "edit_output")
+    entry = next(
+        entry for entry in make_snapshot().entries.values() if entry.name == "control_edit_output"
+    )
     assert entry.person_only and set(entry.principals) == {"person"} and entry.mode == "act"
     assert set(entry.surfaces) == {"api"}
 
@@ -360,7 +364,7 @@ async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
 def test_takeover_inspection_is_person_only():
     """Defect: An agent can read a workspace transfer and capability epoch (SD-52)."""
     entry = next(
-        entry for entry in make_snapshot().entries.values() if entry.name == "inspect_takeover"
+        entry for entry in make_snapshot().entries.values() if entry.name == "control_takeover_show"
     )
     assert entry.mode == "read"
     assert entry.person_only and set(entry.principals) == {"person"}

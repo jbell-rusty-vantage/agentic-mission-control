@@ -60,7 +60,7 @@ RULES_OF_7_3 = {
         "application",
     ),
     "lint": ("ruff",),
-    "names": ("unique", "retired", "pattern", "module", "test"),
+    "names": ("unique", "retired", "pattern", "module", "test", "operations"),
     "secrets": ("committed",),
     "shells": ("function", "binder", "generated"),
     "sql": ("string", "setting"),
@@ -183,7 +183,9 @@ def test_the_enforcers_hold_the_rules_of_7_3() -> None:
     """A rule dropped from an enforcer, with its folder, would leave no trace in the runner."""
     held = {(enforcer, rule) for enforcer, rules in RULES_OF_7_3.items() for rule in rules}
     assert set(list_planted()) == held
-    assert len(held) == 48  # 7.3's 42, SD-173's 3 (MCB-9) and the feature maps' 3 (MCB-16)
+    assert (
+        len(held) == 49
+    )  # 7.3's 42, SD-173's 3 (MCB-9), the feature maps' 3 (MCB-16), names.operations (U16)
 
 
 def test_every_planted_folder_names_a_rule() -> None:

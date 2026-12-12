@@ -1,7 +1,7 @@
 # A1 step 13: the line has another function.
 group: register
 local_operations:
-- name: show_status
+- name: system_status
   request: entry
   document_field: null
   local: other

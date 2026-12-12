@@ -1,0 +1,65 @@
+{
+  "contract_hash": "sha256:5d30abe708e73428bf5eac099a20974d89cd7ceada2e9203bc0e5bbe7847b968",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "system"
+    },
+    "description": "Report this Mission Control's release, the oldest client it serves, and which stores it can reach.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "system_status"
+  },
+  "missionctl": "missionctl system status",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "contract_version": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "oldest_client": {
+        "type": "string"
+      },
+      "production": {
+        "type": "boolean"
+      },
+      "reachable": {
+        "additionalProperties": {
+          "type": "boolean"
+        },
+        "type": "object"
+      },
+      "registry_hash": {
+        "type": "string"
+      },
+      "release": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "release",
+      "oldest_client",
+      "registry_hash",
+      "contract_version",
+      "reachable",
+      "production"
+    ],
+    "type": "object"
+  }
+}

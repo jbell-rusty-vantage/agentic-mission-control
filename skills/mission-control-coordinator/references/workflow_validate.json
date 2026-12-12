@@ -1,0 +1,245 @@
+{
+  "contract_hash": "sha256:b4339d1bca8832a7d21c59071bd638956a9e2eb54d20fc26219604e5015a6f79",
+  "document_field": "manifest",
+  "mcp": {
+    "_meta": {
+      "group": "workflow"
+    },
+    "description": "Check a workflow manifest's schema, structure and expressions without the catalog.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "type": "object"
+    },
+    "name": "workflow_validate"
+  },
+  "missionctl": "missionctl workflow validate <manifest>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "locations": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "column": {
+              "type": "integer"
+            },
+            "exact": {
+              "type": "boolean"
+            },
+            "line": {
+              "type": "integer"
+            },
+            "pointer": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pointer",
+            "line",
+            "column",
+            "exact"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "not_checked": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "open_items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "remedy": {
+              "additionalProperties": false,
+              "properties": {
+                "edit": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "replace",
+                            "add",
+                            "remove"
+                          ]
+                        },
+                        "pointer": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "pointer"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "what": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "where",
+            "what",
+            "remedy"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "refusals": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "detail_ref": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "passing",
+                "fixable",
+                "needs_person"
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "remedy": {
+              "additionalProperties": false,
+              "properties": {
+                "edit": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "replace",
+                            "add",
+                            "remove"
+                          ]
+                        },
+                        "pointer": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "pointer"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "retry_safe": {
+              "type": "boolean"
+            },
+            "see": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "reason",
+            "where",
+            "what",
+            "why",
+            "retry_safe",
+            "remedy",
+            "see",
+            "kind",
+            "fingerprint"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "refusals",
+      "open_items",
+      "not_checked"
+    ],
+    "type": "object"
+  }
+}

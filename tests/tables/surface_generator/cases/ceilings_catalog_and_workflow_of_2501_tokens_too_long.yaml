@@ -1,0 +1,18 @@
+# A4 step 4: the catalog and workflow tools together at 2,501 tokens give group_too_long.
+group: ceilings
+tools:
+- count: 15
+  group: catalog
+  prefix: find
+  summary_length: 460
+- count: 1
+  group: catalog
+  prefix: last
+  summary_length: 140
+- count: 1
+  group: control
+  summary_length: 10
+findings:
+- code: group_too_long
+  measured: 2501
+  limit: 2500

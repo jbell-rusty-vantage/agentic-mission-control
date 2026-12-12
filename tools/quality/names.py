@@ -20,6 +20,15 @@ home for every file, and tests in their five folders (02, 5.2, 5.5, 7.1, 7.2, 7.
   `__init__.py`, `py.typed`, `release.py`, `shipped/` and `adapters/postgres/wrappers/` need none.
 - `test`: a test file outside the five folders of `tests/`; a file of `tests/checks/` whose first
   line is not its `Defect:` line.
+- `operations` (U16): every operation has one name, spelled once, in its spec. It fails on a
+  current operation (a key of `entries` in `.generated/registry.json`) whose name is an old one
+  (an `old` of `tools/quality/retired-operations.toml`, which `./dev docs` writes from the specs);
+  on a Python string under `src/mission_control/` that is a current name, or an old name holding
+  `_`, outside the specs and their domain's declaration (`application/*/*_surface.py`,
+  `*_handlers.py`), `domain/surface/` and the generated
+  wrappers; and on a SQL string literal of the contract package's `functions/`, `internal/`,
+  `tables/` or `reads/` that is one, but `functions/put_scoped_principal.sql`'s list. The eleven
+  ordinary words that were operations (`start`, `open`, `find`, ...) are never judged as strings.
 
 `.sdlc/modules.json` is read when it is off the waiting list: while it waits, `module` and the
 first test of `pattern` hold nothing (7.1).
@@ -28,6 +37,7 @@ first test of `pattern` hold nothing (7.1).
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 from collections.abc import Iterator
@@ -39,8 +49,29 @@ from _tree import SOURCE, Tree, camel_case, declared_names, holds_word, map_pare
 from documents import MODULES, read_modules
 
 ENFORCER = "names"
-RULES = ("unique", "retired", "pattern", "module", "test")
+RULES = ("unique", "retired", "pattern", "module", "test", "operations")
 RETIRED = "tools/quality/retired-names.toml"
+RETIRED_OPERATIONS = "tools/quality/retired-operations.toml"
+SNAPSHOT = ".generated/registry.json"
+# Old operation names that are also ordinary words: as strings they mean the word, so they are not
+# judged (a journal source 'start', a reply key 'check').
+ORDINARY_WORDS = frozenset(
+    {"start", "open", "find", "check", "fit", "describe", "orient", "compose", "submit", "approve",
+     "validate"}
+)  # fmt: skip
+# A domain's specs (`<domain>_surface.py`) and its declaration, whose `services` and `merged`
+# tables are keyed by operation name (`DOMAIN`, at the end of `<domain>_handlers.py`, SPEC P-9).
+SPEC_FILE = re.compile(r"^src/mission_control/application/[a-z_]+/[a-z_]+_(surface|handlers)\.py$")
+NAME_HOMES = (
+    "src/mission_control/domain/surface/",
+    "src/mission_control/adapters/postgres/wrappers/",
+)
+CONTRACT_SQL = tuple(
+    f"packages/mission-control-db-contract/{folder}/"
+    for folder in ("functions", "internal", "tables", "reads")
+)
+SCOPED_PERSON_LIST = "packages/mission-control-db-contract/functions/put_scoped_principal.sql"
+SQL_STRING = re.compile(r"'((?:[^']|'')*)'")
 MATCHES = ("word", "name", "review")
 FOLDER = re.compile(r"^[a-z][a-z0-9]*(_[a-z][a-z0-9]*)?$")
 SETTING = re.compile(r"^MC_[A-Z0-9]+(_[A-Z0-9]+)*$")
@@ -367,6 +398,67 @@ def begins_with_defect(text: str) -> bool:
     return first.lstrip().lstrip("\"'#").lstrip().startswith("Defect:")
 
 
+# --------------------------------------------------------------------------------- operations
+
+
+def read_operation_names(tree: Tree) -> tuple[set[str], dict[str, str]]:
+    """The current operation names and each old name with its name now; empty where the tree
+    holds neither file (a planted tree of another rule)."""
+    current: set[str] = set()
+    if tree.exists(SNAPSHOT):
+        entries = json.loads(tree.read_text(SNAPSHOT)).get("entries", {})
+        if not isinstance(entries, dict):
+            raise EnforcerError(f"{SNAPSHOT}: entries is not an object")
+        current = set(entries)
+    renamed: dict[str, str] = {}
+    if tree.exists(RETIRED_OPERATIONS):
+        rows = tree.read_toml(RETIRED_OPERATIONS).get("renamed", [])
+        if not isinstance(rows, list):
+            raise EnforcerError(f"{RETIRED_OPERATIONS}: [[renamed]] is not an array of tables")
+        for row in rows:
+            old, new = row.get("old"), row.get("new")
+            if not isinstance(old, str) or not isinstance(new, str):
+                raise EnforcerError(f'{RETIRED_OPERATIONS}: a row lacks "old" or "new"')
+            renamed[old] = new
+    return current, renamed
+
+
+def judge_operation_string(text: str, current: set[str], renamed: dict[str, str]) -> str | None:
+    """What a string spelling an operation's name says, or None when it names none."""
+    if text in ORDINARY_WORDS:
+        return None
+    if text in current:
+        return f'"{text}" spells an operation\'s name outside its spec: read it from the spec'
+    if text in renamed and "_" in text:
+        return f'"{text}" is an old operation name; it is now "{renamed[text]}"'
+    return None
+
+
+def find_operations(tree: Tree) -> Iterator[Violation]:
+    current, renamed = read_operation_names(tree)
+    if not current and not renamed:
+        return
+    for name in sorted(current & set(renamed)):
+        yield Violation("operations", SNAPSHOT, f'the operation "{name}" has an old name')
+    for path in tree.files(SOURCE, ".py"):
+        if SPEC_FILE.match(path) or path.startswith(NAME_HOMES):
+            continue
+        for node in ast.walk(tree.parse(path)):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                wrong = judge_operation_string(node.value, current, renamed)
+                if wrong:
+                    yield Violation("operations", path, wrong, node.lineno)
+    for path in tree.files("packages", ".sql"):
+        if not path.startswith(CONTRACT_SQL) or path == SCOPED_PERSON_LIST:
+            continue
+        lines = tree.read_text(path).splitlines()
+        for number, line in enumerate(lines, start=1):
+            for literal in SQL_STRING.findall(line.split("--", 1)[0]):
+                wrong = judge_operation_string(literal, current, renamed)
+                if wrong:
+                    yield Violation("operations", path, wrong, number)
+
+
 def find_violations(context: Context) -> Iterator[Violation]:
     tree = Tree(context)
     entries = read_entries(tree)
@@ -375,6 +467,7 @@ def find_violations(context: Context) -> Iterator[Violation]:
     yield from find_patterns(tree, entries)
     yield from find_modules(tree, entries)
     yield from find_tests(tree)
+    yield from find_operations(tree)
 
 
 if __name__ == "__main__":

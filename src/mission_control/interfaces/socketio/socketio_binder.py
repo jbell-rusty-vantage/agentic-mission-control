@@ -27,7 +27,6 @@ from starlette.types import ASGIApp
 
 from mission_control.application.run.run_surface import RUN_FEED
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
-from mission_control.domain.surface.materialize import published_name
 from mission_control.domain.surface.surface_generator import envelope
 from mission_control.interfaces.http.api_binder import (
     Dispatch,
@@ -38,7 +37,7 @@ from mission_control.interfaces.http.api_binder import (
 NAMESPACE = "/"
 PATH = "socket.io"
 WHAT = "connect"
-_FEED = published_name(RUN_FEED)  # the one operation a subscription dispatches
+_FEED = RUN_FEED.name  # the one operation a subscription dispatches
 
 
 class SocketIoBinder:

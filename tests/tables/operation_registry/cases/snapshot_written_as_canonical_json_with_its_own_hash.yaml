@@ -6,6 +6,8 @@ group: snapshot
 release: 0.1.0
 entries:
 - name: show_status
+  owner: Operation dispatcher
+  group: find_and_author
 codes:
 - code: UNAUTHENTICATED
   owner: Operation dispatcher

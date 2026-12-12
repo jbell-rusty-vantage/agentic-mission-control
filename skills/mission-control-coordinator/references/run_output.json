@@ -1,0 +1,78 @@
+{
+  "contract_hash": "sha256:2fd962a2bc97c5a38230e856a9445e13d10c40ab0484fe001e4043533ebf91b0",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "run"
+    },
+    "description": "Read the custody, checks and decision position of one exact output revision.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "maxLength": 900,
+          "minLength": 1,
+          "type": "string"
+        },
+        "attempt": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "output": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "address",
+        "attempt",
+        "output",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "name": "run_output"
+  },
+  "missionctl": "missionctl run output --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "revision": {
+        "anyOf": [
+          {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "state": {
+        "enum": [
+          "available",
+          "absent"
+        ]
+      }
+    },
+    "required": [
+      "state",
+      "revision"
+    ],
+    "type": "object"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "contract_hash": "sha256:425566759324bb94b5d224877bc0499e54c99a596da01ef34c3442d4765dce68",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "control"
+    },
+    "description": "Read the receipt for one addressed command.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "sender": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "sender",
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "control_command_show"
+  },
+  "missionctl": "missionctl control command show --run-id <run_id> --sender <sender> --id <id>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "receipt": {
+        "additionalProperties": {},
+        "type": "object"
+      }
+    },
+    "required": [
+      "receipt"
+    ],
+    "type": "object"
+  }
+}

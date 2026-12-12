@@ -1,0 +1,63 @@
+{
+  "contract_hash": "sha256:218d758d9b960cefabdc380542a2251da4a1f6bb2369333917a921b0202906d9",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "run"
+    },
+    "description": "Read a scoped snapshot of a run, or resume its ordered changes from a cursor.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "prefix": {
+          "maxLength": 1200,
+          "minLength": 0,
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "run_feed"
+  },
+  "missionctl": "missionctl run feed --run-id <run_id>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "receipt": {
+        "additionalProperties": {},
+        "type": "object"
+      }
+    },
+    "required": [
+      "receipt"
+    ],
+    "type": "object"
+  }
+}

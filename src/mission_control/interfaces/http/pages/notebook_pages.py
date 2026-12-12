@@ -12,7 +12,6 @@ from starlette.routing import Route
 from mission_control.application.control.control_surface import CONTROL_TAKEOVER_SHOW
 from mission_control.application.people.takeover import Notebook
 from mission_control.domain.surface.edge_types import Refusal
-from mission_control.domain.surface.materialize import published_name
 
 from .people_pages import PeoplePages, page_json
 
@@ -60,7 +59,7 @@ class NotebookPages:
         if not self.book or not self.people.origin_matches(request):
             return refused
         try:
-            takeover_show = published_name(CONTROL_TAKEOVER_SHOW)
+            takeover_show = CONTROL_TAKEOVER_SHOW.name
             _, call = await self.people.dispatcher.authenticate(
                 self.people.session(request), takeover_show
             )

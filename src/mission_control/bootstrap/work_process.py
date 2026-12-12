@@ -99,7 +99,6 @@ from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.redaction import load_redaction_patterns
 from mission_control.domain.surface.edge_types import ProcessName, Refusal, TenantId
-from mission_control.domain.surface.materialize import published_name
 from mission_control.interfaces.http.health import Health, make_app
 from mission_control.release import RELEASE
 
@@ -322,7 +321,7 @@ async def serve(settings: ProcessSettings) -> int:
         )
         calls = CallActivities(
             CoveredLaunch(
-                PostgresCoveredCalls(pool, start_operation=published_name(LAUNCH_START)),
+                PostgresCoveredCalls(pool, start_operation=LAUNCH_START.name),
                 ledger,
                 custody,
             ),

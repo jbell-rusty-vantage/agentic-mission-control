@@ -16,7 +16,7 @@ entries:
   - api
   - mcp
   - cli
-  group: launch_and_watch
+  group: launch
   summary: Show one run's state.
   request_schema:
     type: object
@@ -49,7 +49,7 @@ entries:
   - api
   - mcp
   - cli
-  group: steer
+  group: control
   summary: Cancel one run.
   request_schema:
     type: object
@@ -70,7 +70,7 @@ entries:
   - api
   - mcp
   - cli
-  group: find_and_author
+  group: catalog
   summary: Submit a checked manifest.
   document_field: manifest
   request_schema:
@@ -128,7 +128,7 @@ entries:
   - api
   - mcp
   - cli
-  group: people
+  group: system
   summary: Approve a pending launch.
   request_schema:
     type: object
@@ -171,7 +171,7 @@ mcp_tools:
       - manifest
       - workflow_id
       additionalProperties: false
-    group: find_and_author
+    group: catalog
   - name: show_run
     description: Show one run's state.
     input_schema:
@@ -198,7 +198,7 @@ mcp_tools:
       required:
       - run_id
       additionalProperties: false
-    group: launch_and_watch
+    group: launch
   - name: cancel_run
     description: Cancel one run.
     input_schema:
@@ -213,7 +213,7 @@ mcp_tools:
       required:
       - run_id
       additionalProperties: false
-    group: steer
+    group: control
   - name: approve_launch
     description: Approve a pending launch.
     input_schema:
@@ -226,7 +226,7 @@ mcp_tools:
       required:
       - approval_id
       additionalProperties: false
-    group: people
+    group: system
   agent:
   - name: submit_manifest
     description: Submit a checked manifest.
@@ -243,7 +243,7 @@ mcp_tools:
       - manifest
       - workflow_id
       additionalProperties: false
-    group: find_and_author
+    group: catalog
   - name: show_run
     description: Show one run's state.
     input_schema:
@@ -270,7 +270,7 @@ mcp_tools:
       required:
       - run_id
       additionalProperties: false
-    group: launch_and_watch
+    group: launch
   - name: cancel_run
     description: Cancel one run.
     input_schema:
@@ -285,7 +285,7 @@ mcp_tools:
       required:
       - run_id
       additionalProperties: false
-    group: steer
+    group: control
   run:
   - name: show_run
     description: Show one run's state.
@@ -313,7 +313,7 @@ mcp_tools:
       required:
       - run_id
       additionalProperties: false
-    group: launch_and_watch
+    group: launch
   service: []
 cli_commands:
 - name: approve_launch
@@ -324,6 +324,7 @@ cli_commands:
     required: true
   document_field: null
   local: false
+  words: [approve, launch]
 - name: cancel_run
   flags:
   - flag: --run-id
@@ -336,6 +337,7 @@ cli_commands:
     required: false
   document_field: null
   local: false
+  words: [cancel, run]
 - name: explain_code
   flags:
   - flag: --code
@@ -344,6 +346,7 @@ cli_commands:
     required: true
   document_field: null
   local: true
+  words: [explain, code]
 - name: export_trace
   flags:
   - flag: --run-id
@@ -352,6 +355,7 @@ cli_commands:
     required: true
   document_field: null
   local: false
+  words: [export, trace]
 - name: show_run
   flags:
   - flag: --run-id
@@ -380,6 +384,7 @@ cli_commands:
     required: false
   document_field: null
   local: false
+  words: [show, run]
 - name: submit_manifest
   flags:
   - flag: --workflow-id
@@ -388,22 +393,23 @@ cli_commands:
     required: true
   document_field: manifest
   local: false
+  words: [submit, manifest]
 skill_entries:
 - name: approve_launch
   summary: Approve a pending launch.
-  command_line: missionctl approve_launch --approval-id <approval_id>
+  command_line: missionctl approve launch --approval-id <approval_id>
 - name: cancel_run
   summary: Cancel one run.
-  command_line: missionctl cancel_run --run-id <run_id>
+  command_line: missionctl cancel run --run-id <run_id>
 - name: explain_code
   summary: Explain a refusal code.
-  command_line: missionctl explain_code --code <code>
+  command_line: missionctl explain code --code <code>
 - name: export_trace
   summary: Export one run's trace.
-  command_line: missionctl export_trace --run-id <run_id>
+  command_line: missionctl export trace --run-id <run_id>
 - name: show_run
   summary: Show one run's state.
-  command_line: missionctl show_run --run-id <run_id>
+  command_line: missionctl show run --run-id <run_id>
 - name: submit_manifest
   summary: Submit a checked manifest.
-  command_line: missionctl submit_manifest --workflow-id <workflow_id> <manifest>
+  command_line: missionctl submit manifest --workflow-id <workflow_id> <manifest>

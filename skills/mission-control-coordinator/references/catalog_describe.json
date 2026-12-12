@@ -1,0 +1,164 @@
+{
+  "contract_hash": "sha256:ef52ab7725b96c0fc4745b6a13b6b7ce3139d65e63eb1283a37d980341d1121e",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "catalog"
+    },
+    "description": "Open one search row: its text, its exact pin, and the rows under it, in pages.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "children_offset": {
+          "maximum": 100000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "offset": {
+          "maximum": 2147483646,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ref": {
+          "maxLength": 600,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "stamp": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "stamp"
+      ],
+      "type": "object"
+    },
+    "name": "catalog_describe"
+  },
+  "missionctl": "missionctl catalog describe --ref <ref> --stamp <stamp>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "body": {
+        "type": "string"
+      },
+      "children": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "family": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref",
+            "family",
+            "kind",
+            "title",
+            "summary"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "children_total": {
+        "type": "integer"
+      },
+      "component": {
+        "additionalProperties": false,
+        "properties": {
+          "definitions_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facets": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "family": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "item",
+          "parent",
+          "family",
+          "kind",
+          "title",
+          "summary",
+          "hash",
+          "definitions_hash",
+          "facets"
+        ],
+        "type": "object"
+      },
+      "omitted": {
+        "type": "integer"
+      },
+      "stamp": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "stamp",
+      "component",
+      "body",
+      "omitted",
+      "children",
+      "children_total"
+    ],
+    "type": "object"
+  }
+}

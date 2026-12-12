@@ -11,7 +11,7 @@ entries:
   - api
   - mcp
   - cli
-  group: find_and_author
+  group: catalog
   summary: Report this Mission Control's release, the oldest client it serves, and which stores it can
     reach.
 routes:
@@ -30,7 +30,7 @@ mcp_tools:
           type: string
       required: []
       additionalProperties: false
-    group: find_and_author
+    group: catalog
   agent:
   - name: show_status
     description: Report this Mission Control's release, the oldest client it serves, and which stores
@@ -42,7 +42,7 @@ mcp_tools:
           type: string
       required: []
       additionalProperties: false
-    group: find_and_author
+    group: catalog
   run: []
   service: []
 cli_commands:
@@ -50,8 +50,9 @@ cli_commands:
   flags: []
   document_field: null
   local: false
+  words: [show, status]
 skill_entries:
 - name: show_status
   summary: Report this Mission Control's release, the oldest client it serves, and which stores it can
     reach.
-  command_line: missionctl show_status
+  command_line: missionctl show status

@@ -17,6 +17,7 @@ from mission_control.domain.engine.scheduler.state import (
 from mission_control.domain.surface.edge_types import (
     JsonValue,
 )
+from mission_control.domain.surface.operation_spec import Page
 
 
 @dataclass(frozen=True)
@@ -116,4 +117,4 @@ class UnitLine:
 class ListUnitsReply:
     run_id: UUID
     units: tuple[UnitLine, ...]
-    next: str | None
+    page: Page

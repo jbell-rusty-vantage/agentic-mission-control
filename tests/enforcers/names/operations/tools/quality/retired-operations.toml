@@ -1,0 +1,9 @@
+# Planted: two operations renamed, one of them still published under its old name.
+
+[[renamed]]
+old = "show_status"
+new = "system_status"
+
+[[renamed]]
+old = "put_item"
+new = "catalog_put"

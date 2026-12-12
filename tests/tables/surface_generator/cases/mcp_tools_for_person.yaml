@@ -1,6 +1,6 @@
 # A4: a person sees every tool that declares person, the person-only act among them, by group
-# in the order of ToolGroup (find_and_author, launch_and_watch, steer, points_and_forks,
-# people), then by name; export_trace has no mcp and explain_code is local.
+# in the order of ToolGroup (catalog, workflow, launch, run, control, access, system),
+# then by name; export_trace has no mcp and explain_code is local.
 group: mcp_tools
 entries:
 - name: show_run
@@ -13,7 +13,7 @@ entries:
   - api
   - mcp
   - cli
-  group: launch_and_watch
+  group: launch
   summary: Show one run's state.
   request_schema:
     type: object
@@ -46,7 +46,7 @@ entries:
   - api
   - mcp
   - cli
-  group: steer
+  group: control
   summary: Cancel one run.
   request_schema:
     type: object
@@ -67,7 +67,7 @@ entries:
   - api
   - mcp
   - cli
-  group: find_and_author
+  group: catalog
   summary: Submit a checked manifest.
   document_field: manifest
   request_schema:
@@ -125,7 +125,7 @@ entries:
   - api
   - mcp
   - cli
-  group: people
+  group: system
   summary: Approve a pending launch.
   request_schema:
     type: object

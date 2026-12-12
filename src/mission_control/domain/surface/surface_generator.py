@@ -68,17 +68,20 @@ class FlagSpec:
 
 @dataclass(frozen=True)
 class CommandSpec:
-    name: str  # the operation's name: `missionctl <name>`
+    name: str  # the operation's name
     flags: tuple[FlagSpec, ...]  # one for each request field but the document field
     document_field: str | None  # read from a path, or from standard input when the path is `-`
     local: bool
+    # The command's words, the name split on `_`: `missionctl <domain> <verb...>` (U16);
+    # `catalog_approve_tools` is `missionctl catalog approve tools`.
+    words: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class SkillEntry:
     name: str
     summary: str
-    command_line: str  # `missionctl <name>` with its required flags and its document argument
+    command_line: str  # `missionctl <words>` with its required flags and its document argument
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,10 @@ TokenCounter = Callable[[str], int]
 # A4 and R-01-45: the ceilings of the tool list for the kind `agent`, checked at each version cut.
 MOST_TOOLS = 30
 MOST_LIST_TOKENS = 6000
-MOST_FIND_AND_AUTHOR_TOKENS = 2500
+# The catalog and workflow tools together: what an agent reads to find parts and author a
+# workflow, the old authoring group without `system_status` (U16). U18 replaces it with
+# a ceiling for each tool profile.
+MOST_CATALOG_AND_WORKFLOW_TOKENS = 2500
 
 
 _PASSING_WAIT_SECONDS = 2
@@ -174,8 +180,8 @@ def _flag_form(schema: JsonValue) -> Literal["value", "switch", "repeat", "json"
 
 
 def cli_commands(s: RegistrySnapshot) -> tuple[CommandSpec, ...]:
-    """A3: one `missionctl <name>` for each entry with `cli`, in name order: a flag for each
-    request field but the document field, which is one positional argument."""
+    """A3: one `missionctl <domain> <verb...>` for each entry with `cli`, in name order: a flag for
+    each request field but the document field, which is one positional argument."""
     commands: list[CommandSpec] = []
     for facts in _entries_on(s, "cli"):
         raw = facts.request_schema.get("properties")
@@ -201,13 +207,14 @@ def cli_commands(s: RegistrySnapshot) -> tuple[CommandSpec, ...]:
                 flags=flags,
                 document_field=facts.document_field,
                 local=facts.local,
+                words=tuple(facts.name.split("_")),
             )
         )
     return tuple(commands)
 
 
 def _command_line(command: CommandSpec) -> str:
-    words = ["missionctl", command.name]
+    words = ["missionctl", *command.words]
     for flag in command.flags:
         if flag.required:
             words.append(flag.flag if flag.form == "switch" else f"{flag.flag} <{flag.field}>")
@@ -263,10 +270,10 @@ def check_ceilings(s: RegistrySnapshot, count: TokenCounter) -> tuple[CeilingFin
     whole = count(tool_list_json(tools))
     if whole > MOST_LIST_TOKENS:
         findings.append(CeilingFinding("list_too_long", whole, MOST_LIST_TOKENS))
-    finding = tuple(tool for tool in tools if tool.group == "find_and_author")
-    group = count(tool_list_json(finding))
-    if group > MOST_FIND_AND_AUTHOR_TOKENS:
-        findings.append(CeilingFinding("group_too_long", group, MOST_FIND_AND_AUTHOR_TOKENS))
+    authoring = tuple(tool for tool in tools if tool.group in ("catalog", "workflow"))
+    group = count(tool_list_json(authoring))
+    if group > MOST_CATALOG_AND_WORKFLOW_TOKENS:
+        findings.append(CeilingFinding("group_too_long", group, MOST_CATALOG_AND_WORKFLOW_TOKENS))
     return tuple(findings)
 
 

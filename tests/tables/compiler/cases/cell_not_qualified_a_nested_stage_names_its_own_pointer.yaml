@@ -1,4 +1,4 @@
-# 5.9, CELL_NOT_QUALIFIED's remedy (CC-1): "Run `fit <the stage's pointer>`" names the stage's own
+# 5.9, CELL_NOT_QUALIFIED's remedy (CC-1): "Run `workflow_fit <the stage's pointer>`" names the stage's own
 # manifest pointer, here a stage in a `subgraph` body, whose provider the workflow sets (the
 # finding points at `/workflow/environment/provider`); the cell for returning a file is
 # `documented` (fragment: 12).
@@ -10,7 +10,7 @@ expect:
     where: /workflow/environment/provider
     what: "Stage `inner` must return a file. Provider `provider:deep_agents` is not qualified to return a file."
     remedy:
-      text: "Run `fit /workflow/stages/box/body/inner` to see which providers pass, or run `inner` on one of them."
+      text: "Run `workflow_fit /workflow/stages/box/body/inner` to see which providers pass, or run `inner` on one of them."
       edit: null
   open_items: []
   warnings: []

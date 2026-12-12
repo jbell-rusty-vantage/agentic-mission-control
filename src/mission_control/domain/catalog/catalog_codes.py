@@ -113,7 +113,7 @@ CATALOG_CODES = (
         "fixable",
         False,
         "It names nothing in this tenant's catalog.",
-        "Name an item list_items shows",
+        "Name an item catalog_list shows",
     ),
     CodeEntry(
         "ITEM_STATE_REFUSED",
@@ -178,8 +178,8 @@ CATALOG_CODES = (
         "needs_person",
         False,
         "Its tool definitions are compared with the pin when a session starts (SD-97).",
-        "Check again, and approve the new definitions: approve_definitions, "
-        "then a new check and a new approval",
+        "Approve the new definitions with catalog_approve_tools, then compose again with "
+        "workflow_compose and ask for a new approval",
     ),
     CodeEntry(
         "CATALOG_SEED_INVALID",

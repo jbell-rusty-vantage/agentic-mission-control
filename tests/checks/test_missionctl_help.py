@@ -27,7 +27,7 @@ def test_the_help_lists_every_operation_of_the_snapshot(
 
 
 def test_an_operations_help_lists_its_flags(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["submit", "--help"]) == 0
+    assert main(["launch", "submit", "--help"]) == 0
     printed = capsys.readouterr().out
     assert "--inputs <inputs as JSON>   (optional)" in printed
     assert "--workflow-id <workflow_id>   (required)" in printed
@@ -36,7 +36,7 @@ def test_an_operations_help_lists_its_flags(capsys: pytest.CaptureFixture[str]) 
 
 def test_submit_carries_the_inputs_object(tmp_path: Path) -> None:
     snapshot = load_snapshot()
-    submit = {command.name: command for command in cli_commands(snapshot)}["submit"]
+    submit = {command.name: command for command in cli_commands(snapshot)}["launch_submit"]
     manifest = tmp_path / "f0.yaml"
     manifest.write_bytes(b"manifest_version: 1\n")
     fields, document = read_flags(

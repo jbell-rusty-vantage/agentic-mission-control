@@ -16,7 +16,6 @@ from mission_control.domain.surface.edge_types import (
     PrincipalKind,
     Refusal,
     Surface,
-    ToolGroup,
 )
 
 # What running the operation does to the world. One word, chosen by the author; it becomes the
@@ -107,22 +106,15 @@ class Paging:
 
 @dataclass(frozen=True)
 class Page:
-    """Describe the returned page and the cursor that continues it."""
+    """Where a list read stopped, and how to go on: pass `next` back as `after`.
+
+    `returned` is how many items this page holds; `more` is True when another page exists, and
+    then `next` is set.
+    """
 
     next: str | None
     returned: int
     more: bool
-
-
-@dataclass(frozen=True, kw_only=True)
-class TodayFacts:
-    """Published facts kept until the rename so clients see the same registry as code moves."""
-
-    owner: str
-    group: ToolGroup | None
-    summary: str
-    features: tuple[str, ...] | None = None
-    surfaces: frozenset[Surface] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -213,9 +205,9 @@ class OperationSpec:
 
     # -- 12. Traceability ----------------------------------------------------------------------
     features: tuple[str, ...] = ()  # product feature-card keys (canon/cards.yaml); docs only
-    # Today's operation name: the rename map, and the key for comparing schemas (out/compare.md).
-    # None for a new operation.
-    today_facts: TodayFacts | None = None
+    # The operation's name before the rename of database contract 2.1.0 (U16). No longer
+    # published: it feeds the upgrade's rename rows, the `operations` names rule and a search
+    # from an old name (an audit row, a log) to its spec. None for a new operation.
     today: str | None = None
     status: Literal["today", "new", "planned"] = "today"  # planned: needs a DB contract change
 

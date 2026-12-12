@@ -33,7 +33,6 @@ from mission_control.domain.surface.operation_spec import (
     OperationSpec,
     Rendered,
     Repeat,
-    TodayFacts,
 )
 
 Document = Mapping[str, JsonValue]
@@ -219,10 +218,6 @@ def render_fit(reply: FitReply) -> Rendered:
     )
 
 
-def _today_facts(owner: str, summary: str) -> TodayFacts:
-    return TodayFacts(owner=owner, summary=summary, group="find_and_author")
-
-
 # Both catalog checks record the same result when repeated.
 CHECK_REPEAT = Repeat(
     by="content",
@@ -237,11 +232,6 @@ WORKFLOW_VALIDATE = OperationSpec(
     name="workflow_validate",
     title="Validate a workflow (offline)",
     today="validate",
-    today_facts=_today_facts(
-        "Compiler",
-        "Check a workflow manifest's schema, references and expressions without the "
-        "catalog. Returns refusals, open items and what was not checked.",
-    ),
     mode="read",
     request=ValidateRequest,
     reply=ValidateResult,
@@ -272,13 +262,6 @@ WORKFLOW_COMPOSE = OperationSpec(
     name="workflow_compose",
     title="Compose a workflow (check against the catalog)",
     today="compose",
-    today_facts=_today_facts(
-        "Draft check",
-        "Compose a workflow manifest without launching it: validate it, then compile it "
-        "against the catalog. Returns every finding with its manifest line and, when it "
-        "passes, the lock. Nothing is sealed or started; launching is submit, a "
-        "person's approval, then start.",
-    ),
     mode="act",
     request=CheckRequest,
     reply=ComposeReply,
@@ -309,54 +292,10 @@ WORKFLOW_COMPOSE = OperationSpec(
     ),
 )
 
-WORKFLOW_CHECK = OperationSpec(
-    name="workflow_check",
-    title="Check a workflow against the catalog",
-    today="check",
-    today_facts=_today_facts(
-        "Draft check",
-        "Compile a workflow manifest against the catalog. Returns refusals, open items, "
-        "the forecast and, when it passes, the lock.",
-    ),
-    mode="act",
-    request=CheckRequest,
-    reply=CheckReply,
-    document_field="manifest",
-    callers=PEOPLE_AND_AGENTS,
-    surfaces=EVERYWHERE,
-    summary="Compile a manifest against the catalog and return its findings and lock.",
-    use_when="Before launch_submit: the lock it returns is what a launch is held to.",
-    field_notes={
-        "manifest": MANIFEST_NOTE,
-        "workflow_id": "The workflow this is a revision of; leave out for a new workflow.",
-    },
-    effect="writes",  # records a check result, refusal details and, on a pass, the lock
-    refuses=("WORLD_UNAVAILABLE",),
-    reply_holds_findings=True,
-    render=render_check,
-    resource=MANIFEST,
-    stores=("functions.read_catalog_items", "functions.record_check", "functions.record_blob"),
-    services=("custody", "provider_table"),
-    repeat=CHECK_REPEAT,
-    features=("mc.catalog-selection", *FEATURES),
-    examples=(
-        Example(
-            title="Check the seed workflow delegate-call",
-            request={},
-            document=f"{SEED}/delegate-call.yml",
-        ),
-    ),
-)
-
 WORKFLOW_FIT = OperationSpec(
     name="workflow_fit",
     title="Fit a stage to the providers",
     today="fit",
-    today_facts=_today_facts(
-        "Provider table",
-        "Judge one stage of a draft against every provider, with the refusals compile "
-        "would give on each.",
-    ),
     mode="read",
     request=FitRequest,
     reply=FitReply,
@@ -412,12 +351,6 @@ WORKFLOW_PUBLISH = OperationSpec(
     name="workflow_publish",
     title="Publish a workflow as a component",
     today="publish_workflow",
-    today_facts=TodayFacts(
-        owner="Launch gate",
-        group=None,
-        summary=PUBLISH_SUMMARY,
-        surfaces=frozenset({"api"}),
-    ),
     mode="act",
     request=PublishWorkflowRequest,
     reply=PublishedWorkflow,
@@ -495,4 +428,4 @@ WORKFLOW_PUBLISH = OperationSpec(
 )
 
 
-SPECS = (WORKFLOW_VALIDATE, WORKFLOW_COMPOSE, WORKFLOW_CHECK, WORKFLOW_FIT, WORKFLOW_PUBLISH)
+SPECS = (WORKFLOW_VALIDATE, WORKFLOW_COMPOSE, WORKFLOW_FIT, WORKFLOW_PUBLISH)

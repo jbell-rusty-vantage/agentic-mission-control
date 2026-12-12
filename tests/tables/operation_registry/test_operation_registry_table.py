@@ -6,8 +6,10 @@ expected value.
 
 What a case gives:
 
-- An entry is `SHOW_STATUS` of 7.3 with the case's changes over it (`entry`, or each item of a
-  list of entries): any field of `OperationEntry` by its name; `principals`, `features` and
+- An entry is `system_status`'s spec with its domain's owner and group, with the case's changes
+  over it (`entry`, or each item of a list of entries): `owner` and `group` (the facts its domain
+  gives it), `principals` (the spec's `callers`), or any other field of the spec by its name;
+  `principals`, `features` and
   `surfaces` as lists; `request` and `reply` as types; `local: true` for a local handler (one
   function, the same in every case); `summary` may be `{repeat: <text>, times: <n>}`.
 - A type is a word (`str`, `int`, `float`, `bool`, `None`, `UUID`, `datetime`, `bytes`,
@@ -37,7 +39,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import field, make_dataclass, replace
+from dataclasses import dataclass, field, make_dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, NewType
@@ -54,15 +56,16 @@ from mission_control.domain.surface.edge_types import (
     Hash,
     JsonValue,
     LocalOperation,
-    OperationEntry,
     RegistryError,
+    ToolGroup,
 )
-from mission_control.domain.surface.materialize import to_entry
+from mission_control.domain.surface.materialize import mcp_group
 from mission_control.domain.surface.operation_registry import (
     OperationRegistry,
     code_facts,
     contract_hash,
 )
+from mission_control.domain.surface.operation_spec import OperationSpec
 from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.schema_shape import shape
 from mission_control.domain.surface.snapshot_file import (
@@ -131,13 +134,41 @@ def build_type(expression: Any) -> Any:
     return make_dataclass(expression["dataclass"], fields, frozen=expression.get("frozen", True))
 
 
-SHOW_STATUS = to_entry(SYSTEM_STATUS, system_handlers.DOMAIN)
+@dataclass(frozen=True)
+class Entry:
+    """What a case registers: a spec, and the owner and group its domain would give it."""
+
+    spec: OperationSpec
+    owner: str
+    group: ToolGroup | None
+
+    @property
+    def name(self) -> str:
+        return self.spec.name
 
 
-def build_entry(changes: Mapping[str, Any] | None) -> OperationEntry:
+SHOW_STATUS = Entry(
+    SYSTEM_STATUS,
+    system_handlers.DOMAIN.title,
+    mcp_group(SYSTEM_STATUS, system_handlers.DOMAIN),
+)
+
+
+def register(registry: OperationRegistry, entry: Entry) -> None:
+    registry.register(entry.spec, owner=entry.owner, group=entry.group)
+
+
+def build_entry(changes: Mapping[str, Any] | None) -> Entry:
     values: dict[str, Any] = {}
+    owner, group = SHOW_STATUS.owner, SHOW_STATUS.group
     for key, value in (changes or {}).items():
-        if key in ("principals", "surfaces"):
+        if key == "owner":
+            owner = value
+        elif key == "group":
+            group = value
+        elif key == "principals":
+            values["callers"] = frozenset(value)
+        elif key == "surfaces":
             values[key] = frozenset(value)
         elif key == "features":
             values[key] = tuple(value)
@@ -149,7 +180,7 @@ def build_entry(changes: Mapping[str, Any] | None) -> OperationEntry:
             values[key] = value["repeat"] * value["times"]
         else:
             values[key] = value
-    return replace(SHOW_STATUS, **values)
+    return Entry(replace(SHOW_STATUS.spec, **values), owner, group)
 
 
 def build_codes(items: list[Mapping[str, Any]]) -> list[CodeFacts]:
@@ -171,7 +202,7 @@ def build_codes(items: list[Mapping[str, Any]]) -> list[CodeFacts]:
 def build_registry(entries: list[Mapping[str, Any]]) -> OperationRegistry:
     registry = OperationRegistry()
     for changes in entries:
-        registry.register(build_entry(changes))
+        register(registry, build_entry(changes))
     return registry
 
 
@@ -179,7 +210,7 @@ def run_register(case: Case) -> None:
     entry = build_entry(case.get("entry"))
     lines: dict[str, LocalOperation] = {}
     for line in case.get("local_operations", []):
-        request = entry.request if line["request"] == "entry" else build_type(line["request"])
+        request = entry.spec.request if line["request"] == "entry" else build_type(line["request"])
         local = _local if line["local"] == "entry" else _other_local
         lines[line["name"]] = LocalOperation(line["name"], request, line["document_field"], local)
     registry = OperationRegistry(local_operations=lines)
@@ -187,28 +218,28 @@ def run_register(case: Case) -> None:
         if step == "snapshot":
             registry.snapshot("dev", [])
         else:
-            registry.register(build_entry(step["register"]))
+            register(registry, build_entry(step["register"]))
     if "raises" in case:
         with pytest.raises(RegistryError) as raised:
-            registry.register(entry)
+            register(registry, entry)
         assert raised.value.reason == case["raises"]
     else:
-        registry.register(entry)
+        register(registry, entry)
         assert case["registers"] is True
-        assert registry.get(entry.name) is entry
+        assert registry.get(entry.name) is entry.spec
 
 
 def run_shape(case: Case) -> None:
     assert shape(build_type(case["type"])) == case["schema"]
 
 
-def in_given_order(changes: Mapping[str, Any] | None) -> OperationEntry:
-    """An entry whose principals keep the order the case writes them (a tuple, not a set), so
-    that a case can hold the hash to that order."""
-    entry = build_entry(changes)
+def in_given_order(changes: Mapping[str, Any] | None) -> OperationSpec:
+    """A spec whose callers keep the order the case writes them (a tuple, not a set), so that a
+    case can hold the hash to that order."""
+    spec = build_entry(changes).spec
     if changes and "principals" in changes:
-        entry = replace(entry, principals=tuple(changes["principals"]))
-    return entry
+        spec = replace(spec, callers=tuple(changes["principals"]))
+    return spec
 
 
 def run_contract_hash(case: Case) -> None:
@@ -248,7 +279,7 @@ def run_snapshot(case: Case) -> None:
 def facts_of(changes: Mapping[str, Any]) -> Any:
     entry = build_entry(changes)
     registry = OperationRegistry()
-    registry.register(entry)
+    register(registry, entry)
     return registry.snapshot("dev", []).entries[entry.name]
 
 

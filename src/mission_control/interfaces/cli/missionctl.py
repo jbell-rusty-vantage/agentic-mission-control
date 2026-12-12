@@ -55,9 +55,9 @@ from mission_control.domain.surface.surface_generator import (
     envelope,
     to_wire,
 )
+from mission_control.interfaces.cli import missionctl_help as cli_help
 from mission_control.interfaces.cli.missionctl_client import call_server
 from mission_control.interfaces.cli.missionctl_files import list_items, read_file
-from mission_control.interfaces.cli.missionctl_help import HELP_WORDS, asks_for_help, render_help
 from mission_control.release import RELEASE
 
 GLOBAL_VALUES = ("--profile", "--server", "--request-id")
@@ -92,7 +92,7 @@ def load_snapshot(source: Path | Traversable | None = None) -> RegistrySnapshot:
 
 @dataclass
 class Arguments:
-    name: str | None = None
+    words: tuple[str, ...] = ()  # the leading words: a command's words, then maybe a document
     json: bool = False
     profile: str | None = None
     server: str | None = None
@@ -106,9 +106,10 @@ def split_flag(token: str) -> tuple[str, str | None]:
 
 
 def read_globals(argv: Sequence[str]) -> Arguments:
-    """The flags every command takes, wherever they stand, and the command's name: the first
-    word that is not a flag or a flag's value. What remains is the command's own."""
+    """The flags every command takes, wherever they stand, and the words before the command's first
+    flag, which name it (`find_command`). What remains is the command's own."""
     found = Arguments()
+    words: list[str] = []
     rest: list[str] = []
     tokens = list(argv)
     index = 0
@@ -122,12 +123,12 @@ def read_globals(argv: Sequence[str]) -> Arguments:
                 index += 1
                 value = tokens[index]
             setattr(found, flag[2:].replace("-", "_"), value or "")
-        elif found.name is None and not token.startswith("-"):
-            found.name = token
+        elif not rest and not token.startswith("-"):
+            words.append(token)
         else:
             rest.append(token)
         index += 1
-    found.rest = tuple(rest)
+    found.words, found.rest = tuple(words), tuple(rest)
     return found
 
 
@@ -255,11 +256,10 @@ def run(argv: Sequence[str]) -> tuple[DispatchResult, RegistrySnapshot | None, b
         if refused_id is not None:
             raise Refused(refused_id)
         snapshot = load_snapshot()
-        commands = {command.name: command for command in cli_commands(snapshot)}
-        command = commands.get(found.name or "")
+        command, leftover = cli_help.find_command(cli_commands(snapshot), found.words)
         if command is None:
             raise Refused(edge_refusal("OPERATION_UNKNOWN", WHAT, reason="no_such_name"))
-        fields, document = read_flags(command, snapshot, found.rest)
+        fields, document = read_flags(command, snapshot, (*leftover, *found.rest))
         local = LOCAL_OPERATIONS.get(command.name)
         if local is not None:
             result = dispatch_local(local, fields, document, request_id, codes=snapshot.codes)
@@ -281,10 +281,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     words = sys.argv[1:] if argv is None else argv
-    if asks_for_help(words):
+    if cli_help.asks_for_help(words):
         with contextlib.suppress(Refused):  # an unreadable snapshot is refused as any call is
-            name = read_globals([w for w in words if w not in HELP_WORDS]).name
-            sys.stdout.write(render_help(load_snapshot(), name) + "\n")
+            asked = read_globals([w for w in words if w not in cli_help.HELP_WORDS]).words
+            sys.stdout.write(cli_help.render_help(load_snapshot(), asked) + "\n")
             return 0
     result, snapshot, as_json = run(words)
     document = envelope(result)

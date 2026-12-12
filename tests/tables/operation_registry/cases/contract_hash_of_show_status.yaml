@@ -1,5 +1,8 @@
 # A2 and 12.2: the facts of SHOW_STATUS as RFC 8785 canonical JSON, and that JSON's SHA-256.
 group: contract_hash
+# The entry keeps the name the facts below were written for.
+entry:
+  name: show_status
 facts:
   document_field: null
   mode: read

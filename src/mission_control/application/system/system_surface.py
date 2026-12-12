@@ -6,13 +6,11 @@ home that is none of the six others (a future `system_whoami` or `system_operati
 """
 
 from mission_control.application.edge.show_status import ShowStatusReply, ShowStatusRequest
-from mission_control.domain.surface.edge_catalog import EDGE_OWNER
 from mission_control.domain.surface.edge_types import Hash
 from mission_control.domain.surface.operation_spec import (
     Example,
     OperationSpec,
     Rendered,
-    TodayFacts,
 )
 
 
@@ -39,14 +37,6 @@ SYSTEM_STATUS = OperationSpec(
     name="system_status",
     title="Mission Control status",
     today="show_status",
-    today_facts=TodayFacts(
-        owner=EDGE_OWNER,
-        group="find_and_author",
-        summary=(
-            "Report this Mission Control's release, the oldest client it serves, and which stores "
-            "it can reach."
-        ),
-    ),
     mode="read",
     request=ShowStatusRequest,
     reply=ShowStatusReply,

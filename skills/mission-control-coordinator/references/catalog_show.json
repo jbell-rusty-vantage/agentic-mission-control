@@ -1,0 +1,112 @@
+{
+  "contract_hash": "sha256:c1dd154ff0d88241b0bdc06473cee33d294f86ab15e443e7275e94ab44146213",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "catalog"
+    },
+    "description": "Show one catalog item: its state, flags, hash, tool names and body within a budget.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "budget": {
+          "enum": [
+            2000,
+            8000,
+            32000
+          ],
+          "type": "integer"
+        },
+        "ref": {
+          "maxLength": 260,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "type": "object"
+    },
+    "name": "catalog_show"
+  },
+  "missionctl": "missionctl catalog show --ref <ref>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "admitted": {
+        "type": "boolean"
+      },
+      "body": {
+        "type": "string"
+      },
+      "characters": {
+        "type": "integer"
+      },
+      "definitions_hash": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "exact": {
+        "type": "string"
+      },
+      "generation": {
+        "type": "string"
+      },
+      "granted": {
+        "type": "boolean"
+      },
+      "hash": {
+        "type": "string"
+      },
+      "omitted": {
+        "type": "integer"
+      },
+      "ref": {
+        "type": "string"
+      },
+      "runnable": {
+        "type": "boolean"
+      },
+      "state": {
+        "type": "string"
+      },
+      "tools": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "tools_omitted": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ref",
+      "exact",
+      "hash",
+      "state",
+      "admitted",
+      "runnable",
+      "granted",
+      "generation",
+      "definitions_hash",
+      "tools",
+      "tools_omitted",
+      "body",
+      "characters",
+      "omitted"
+    ],
+    "type": "object"
+  }
+}

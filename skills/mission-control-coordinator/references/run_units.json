@@ -1,0 +1,371 @@
+{
+  "contract_hash": "sha256:133f2f3a1b47f9fc42682c574739e47f6bc02f08a5b6335a4be0a5ea969398ff",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "run"
+    },
+    "description": "List a run's units in address order with status, wait reason, release result and seven times.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "maxLength": 900,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "enum": [
+            25,
+            100,
+            500
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "blocked",
+                "ready",
+                "running",
+                "paused",
+                "waiting",
+                "accepted",
+                "rejected",
+                "failed",
+                "cancelled",
+                "skipped",
+                "invalidated"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "name": "run_units"
+  },
+  "missionctl": "missionctl run units --run-id <run_id>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "page": {
+        "additionalProperties": false,
+        "properties": {
+          "more": {
+            "type": "boolean"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next",
+          "returned",
+          "more"
+        ],
+        "type": "object"
+      },
+      "run_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "units": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "address": {
+              "type": "string"
+            },
+            "admitted_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attempt": {
+              "type": "integer"
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "definition_address": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "first_model_call_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "held": {
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "owner_scope": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "parent_address": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "product_hash": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "ready_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason_detail": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "release_result": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "release",
+                    "wait",
+                    "skip",
+                    "closed"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "session_started_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "settled_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "settlement": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "complete",
+                    "incomplete",
+                    "declined",
+                    "cut_short",
+                    "refused",
+                    "uncertain",
+                    "stopped",
+                    "fault"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "start_requested_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "blocked",
+                "ready",
+                "running",
+                "paused",
+                "waiting",
+                "accepted",
+                "rejected",
+                "failed",
+                "cancelled",
+                "skipped",
+                "invalidated"
+              ]
+            },
+            "wait_detail": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "wait_reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "upstream",
+                    "person",
+                    "declared_cap",
+                    "budget",
+                    "pending_guard",
+                    "worker_capacity",
+                    "resolving_sources",
+                    "stagger",
+                    "paused",
+                    "awaiting_decision",
+                    "not_chosen_line"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "address",
+            "kind",
+            "status",
+            "held",
+            "attempt",
+            "wait_reason",
+            "wait_detail",
+            "release_result",
+            "reason",
+            "reason_detail",
+            "settlement",
+            "ready_at",
+            "admitted_at",
+            "start_requested_at",
+            "session_started_at",
+            "first_model_call_at",
+            "settled_at",
+            "decided_at"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "run_id",
+      "units",
+      "page"
+    ],
+    "type": "object"
+  }
+}

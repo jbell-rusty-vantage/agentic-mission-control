@@ -1,8 +1,8 @@
-"""Validate operation entries and seal their published facts.
+"""Validate operation specs and seal their published facts.
 
-Materialization registers the entries and seals a snapshot for the binders and snapshot tool.
-The registry uses edge types, schema shapes, canonical
-JSON and the snapshot file format.
+Materialization registers each spec with the owner and MCP group its domain gives it, and seals a
+snapshot for the binders and the snapshot tool. The registry uses edge types, schema shapes,
+canonical JSON and the snapshot file format.
 
 Spec: 01, 5.6, 7.3 and 7.4, and appendices A1 and A2.
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 import dataclasses
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import cast
 
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
@@ -24,12 +25,13 @@ from mission_control.domain.surface.edge_types import (
     Hash,
     JsonValue,
     LocalOperation,
-    OperationEntry,
     RegistryError,
     RegistrySnapshot,
+    ToolGroup,
 )
 from mission_control.domain.surface.feature_keys import FEATURE_KEYS
 from mission_control.domain.surface.local_operations import LOCAL_OPERATIONS
+from mission_control.domain.surface.operation_spec import OperationSpec
 from mission_control.domain.surface.registry_json import hash_json
 from mission_control.domain.surface.schema_shape import (
     field_types,
@@ -86,23 +88,33 @@ def version_text(version: tuple[int, int, int]) -> str:
     return ".".join(str(part) for part in version)
 
 
-def _check_shapes(entry: OperationEntry) -> None:
+@dataclass(frozen=True)
+class Published:
+    """A registered spec with the two facts its domain gives it: the owner (the domain's title)
+    and the MCP group (the domain's name, or None when the operation is no tool)."""
+
+    spec: OperationSpec
+    owner: str
+    group: ToolGroup | None
+
+
+def _check_shapes(spec: OperationSpec) -> None:
     """A1, step 7: both types are frozen dataclasses of the table; a `bytes` field only as the
     request's document field, and none in the reply."""
-    if not is_frozen_dataclass(entry.request) or not is_frozen_dataclass(entry.reply):
-        raise RegistryError("bad_shape", entry.name)
+    if not is_frozen_dataclass(spec.request) or not is_frozen_dataclass(spec.reply):
+        raise RegistryError("bad_shape", spec.name)
     try:
-        hints = field_types(entry.request)
-        for field in dataclasses.fields(entry.request):
+        hints = field_types(spec.request)
+        for field in dataclasses.fields(spec.request):
             shape(
                 hints[field.name],
-                bytes_ok=field.name == entry.document_field,
-                seen=(entry.request,),
+                bytes_ok=field.name == spec.document_field,
+                seen=(spec.request,),
                 fields_bytes_ok=False,
             )
-        shape(entry.reply, bytes_ok=False, fields_bytes_ok=False)
+        shape(spec.reply, bytes_ok=False, fields_bytes_ok=False)
     except RegistryError as error:
-        raise RegistryError("bad_shape", entry.name) from error
+        raise RegistryError("bad_shape", spec.name) from error
 
 
 # ---------------------------------------------------------------------------------------------
@@ -110,11 +122,11 @@ def _check_shapes(entry: OperationEntry) -> None:
 # ---------------------------------------------------------------------------------------------
 
 
-def contract_hash(entry: OperationEntry) -> Hash:
-    """Hash the entry's contract with a client.
+def contract_hash(spec: OperationSpec) -> Hash:
+    """Hash the operation's contract with a client.
 
     Args:
-        entry: The operation whose name, access rules and wire shapes make up the contract.
+        spec: The operation whose name, access rules and wire shapes make up the contract.
 
     Returns:
         The hash of the contract.
@@ -122,13 +134,13 @@ def contract_hash(entry: OperationEntry) -> Hash:
     Spec: A2 and R-01-39.
     """
     facts: dict[str, JsonValue] = {
-        "name": entry.name,
-        "mode": entry.mode,
-        "principals": cast(list[JsonValue], sorted(entry.principals)),
-        "personOnly": entry.person_only,
-        "request": _request_schema(entry),
-        "reply": shape(entry.reply),
-        "document_field": entry.document_field,
+        "name": spec.name,
+        "mode": spec.mode,
+        "principals": cast(list[JsonValue], sorted(spec.callers)),
+        "personOnly": spec.person_only,
+        "request": _request_schema(spec),
+        "reply": shape(spec.reply),
+        "document_field": spec.document_field,
     }
     return hash_json(facts)
 
@@ -173,27 +185,28 @@ def code_facts(
     )
 
 
-def _request_schema(entry: OperationEntry) -> dict[str, JsonValue]:
-    """The request schema the entry publishes, with the limits it carries written in."""
-    return request_schema_of(entry.request, entry.constraints)
+def _request_schema(spec: OperationSpec) -> dict[str, JsonValue]:
+    """The request schema the operation publishes, with its limits written in."""
+    return request_schema_of(spec.request, spec.constraints)
 
 
-def _entry_facts(entry: OperationEntry) -> EntryFacts:
+def _entry_facts(published: Published) -> EntryFacts:
+    spec = published.spec
     return EntryFacts(
-        name=entry.name,
-        mode=entry.mode,
-        principals=tuple(sorted(entry.principals)),
-        person_only=entry.person_only,
-        features=tuple(sorted(entry.features)),
-        owner=entry.owner,
-        request_schema=_request_schema(entry),
-        reply_schema=shape(entry.reply),
-        summary=entry.summary,
-        group=entry.group,
-        surfaces=tuple(sorted(entry.surfaces)),
-        document_field=entry.document_field,
-        local=entry.local is not None,
-        contract_hash=contract_hash(entry),
+        name=spec.name,
+        mode=spec.mode,
+        principals=tuple(sorted(spec.callers)),
+        person_only=spec.person_only,
+        features=tuple(sorted(spec.features)),
+        owner=published.owner,
+        request_schema=_request_schema(spec),
+        reply_schema=shape(spec.reply),
+        summary=spec.summary,
+        group=published.group,
+        surfaces=tuple(sorted(spec.surfaces)),
+        document_field=spec.document_field,
+        local=spec.local is not None,
+        contract_hash=contract_hash(spec),
     )
 
 
@@ -223,81 +236,84 @@ class OperationRegistry:
     ) -> None:
         self._feature_keys = frozenset(feature_keys)
         self._local_operations = local_operations
-        self._entries: dict[str, OperationEntry] = {}
+        self._entries: dict[str, Published] = {}
         self._sealed = False
 
-    def register(self, entry: OperationEntry) -> None:
+    def register(self, spec: OperationSpec, *, owner: str, group: ToolGroup | None) -> None:
         """Check an operation against the registry rules and store it.
 
         Args:
-            entry: The operation to register.
+            spec: The operation to register, under its name.
+            owner: The published owner, the title of the operation's domain.
+            group: The MCP tool group, the domain's name; None when the operation is no tool.
 
         Raises:
-            RegistryError: The first rule that the entry fails.
+            RegistryError: The first rule that the operation fails.
 
         Spec: A1.
         """
-        name = entry.name
+        name = spec.name
         if self._sealed:
             raise RegistryError("sealed", name)
         if len(name) > OPERATION_NAME_LONGEST or not OPERATION_NAME.fullmatch(name):
             raise RegistryError("bad_name", name)
         if name in self._entries:
             raise RegistryError("duplicate_name", name)
-        if not entry.principals:
+        if not spec.callers:
             raise RegistryError("no_principals", name)
-        if entry.person_only and entry.principals != frozenset({"person"}):
+        if spec.person_only and spec.callers != frozenset({"person"}):
             raise RegistryError("person_only_kinds", name)
-        if not entry.features:
+        if not spec.features:
             raise RegistryError("no_features", name)
-        if any(key not in self._feature_keys for key in entry.features):
+        if any(key not in self._feature_keys for key in spec.features):
             raise RegistryError("unknown_feature", name)
-        summary = entry.summary
+        summary = spec.summary
         if not summary or len(summary) > _SUMMARY_LONGEST or _holds_line_break(summary):
             raise RegistryError("bad_summary", name)
-        _check_shapes(entry)
-        request_types = field_types(entry.request)
-        request_fields = {field.name for field in dataclasses.fields(entry.request)}
-        if entry.document_field is not None and (
-            entry.document_field not in request_fields
-            or unwrap_new_type(request_types[entry.document_field]) is not bytes
+        _check_shapes(spec)
+        request_types = field_types(spec.request)
+        request_fields = {field.name for field in dataclasses.fields(spec.request)}
+        if spec.document_field is not None and (
+            spec.document_field not in request_fields
+            or unwrap_new_type(request_types[spec.document_field]) is not bytes
         ):
             raise RegistryError("bad_document_field", name)
         if request_fields & RESERVED_FIELDS:
             raise RegistryError("reserved_field", name)
-        if "sdk" in entry.surfaces:
+        if "sdk" in spec.surfaces:
             raise RegistryError("sdk_not_built", name)
-        if ("mcp" in entry.surfaces) != (entry.group is not None):
+        if ("mcp" in spec.surfaces) != (group is not None):
             raise RegistryError("tool_without_group", name)
-        if "cli" in entry.surfaces and "api" not in entry.surfaces and entry.local is None:
+        if "cli" in spec.surfaces and "api" not in spec.surfaces and spec.local is None:
             raise RegistryError("cli_without_api", name)
-        if entry.local is not None and entry.mode == "act":
+        if spec.local is not None and spec.mode == "act":
             raise RegistryError("local_act", name)
         local_operation = self._local_operations.get(name)
-        if (entry.local is None) != (local_operation is None) or (
+        if (spec.local is None) != (local_operation is None) or (
             local_operation is not None
             and (
-                local_operation.request is not entry.request
-                or local_operation.document_field != entry.document_field
-                or local_operation.local is not entry.local
+                local_operation.request is not spec.request
+                or local_operation.document_field != spec.document_field
+                or local_operation.local is not spec.local
             )
         ):
             raise RegistryError("local_mismatch", name)
-        self._entries[name] = entry
+        self._entries[name] = Published(spec, owner, group)
 
-    def get(self, name: str) -> OperationEntry | None:
+    def get(self, name: str) -> OperationSpec | None:
         """Look up a registered operation by name.
 
         Args:
             name: The published operation name.
 
         Returns:
-            The entry when it exists, or None.
+            The spec when it exists, or None.
         """
-        return self._entries.get(name)
+        published = self._entries.get(name)
+        return None if published is None else published.spec
 
-    def entries(self) -> tuple[OperationEntry, ...]:
-        """Return every registered entry sorted by name."""
+    def entries(self) -> tuple[Published, ...]:
+        """Return every registered operation, sorted by name."""
         return tuple(self._entries[name] for name in sorted(self._entries))
 
     def snapshot(self, release: str, codes: Iterable[CodeFacts]) -> RegistrySnapshot:
@@ -316,7 +332,7 @@ class OperationRegistry:
         Spec: A2.
         """
         self._sealed = True
-        entries = {entry.name: _entry_facts(entry) for entry in self.entries()}
+        entries = {published.spec.name: _entry_facts(published) for published in self.entries()}
         by_code: dict[str, CodeFacts] = {}
         for facts in codes:
             if facts.code in by_code:

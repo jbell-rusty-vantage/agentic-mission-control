@@ -194,20 +194,40 @@ def judge_code(
 def judge_missionctl(
     path: str, number: int, words: list[str], registry: dict[str, dict[str, object]]
 ) -> Iterator[Violation]:
-    operation = words[1]
-    entry = registry.get(operation)
-    if entry is None or "cli" not in (entry.get("surfaces") or []):  # type: ignore[operator]
+    """`missionctl <domain> <verb...>` (U16): the longest run of leading words that names an
+    operation on the CLI, as `missionctl` reads them; then each flag must be one of its fields."""
+    leading = []
+    for word in words[1:]:
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", word):  # `put_secret` is judged, and refused
+            break
+        leading.append(word)
+    operation, entry, length = "", None, 0
+    for length in range(len(leading), 0, -1):
+        operation = "_".join(leading[:length])
+        entry = registry.get(operation)
+        if entry is not None and "cli" in (entry.get("surfaces") or []):  # type: ignore[operator]
+            break
+        entry = None
+    if entry is None:
         yield Violation(
             "operation",
             path,
-            f"names missionctl {operation}, which the registry does not put on the CLI",
+            f"names missionctl {' '.join(leading)}, which the registry does not put on the CLI",
             number,
         )
         return
+    extra = leading[length:]
+    if len(extra) > (1 if entry.get("document_field") else 0):
+        yield Violation(
+            "operation",
+            path,
+            f"gives missionctl {operation} the words {' '.join(extra)}, which name no command",
+            number,
+        )
     schema = entry.get("request_schema") or {}
     fields = set((schema.get("properties") or {}) if isinstance(schema, dict) else {})
     flags = {f"--{name.replace('_', '-')}" for name in fields} | GLOBAL_FLAGS
-    for word in words[2:]:
+    for word in words[1 + length :]:
         flag = word.split("=", 1)[0]
         if flag.startswith("--") and flag not in flags:
             yield Violation(

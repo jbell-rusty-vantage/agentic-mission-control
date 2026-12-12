@@ -1,0 +1,4 @@
+names.operations: .generated/registry.json: the operation "show_status" has an old name
+names.operations: src/mission_control/application/edge/status_call.py:3: "system_status" spells an operation's name outside its spec: read it from the spec
+names.operations: src/mission_control/application/edge/status_call.py:4: "put_item" is an old operation name; it is now "catalog_put"
+names.operations: packages/mission-control-db-contract/functions/audit_put.sql:2: "put_item" is an old operation name; it is now "catalog_put"

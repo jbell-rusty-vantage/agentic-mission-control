@@ -9,7 +9,7 @@ entries:
   surfaces:
   - mcp
   - api
-  group: people
+  group: system
 - name: a_steer
   mode: read
   principals:
@@ -17,7 +17,7 @@ entries:
   surfaces:
   - mcp
   - api
-  group: steer
+  group: control
 - name: z_find
   mode: read
   principals:
@@ -25,7 +25,7 @@ entries:
   surfaces:
   - mcp
   - api
-  group: find_and_author
+  group: catalog
 - name: a_find
   mode: read
   principals:
@@ -33,7 +33,7 @@ entries:
   surfaces:
   - mcp
   - api
-  group: find_and_author
+  group: catalog
 - name: c_forks
   mode: read
   principals:
@@ -41,7 +41,7 @@ entries:
   surfaces:
   - mcp
   - api
-  group: points_and_forks
+  group: access
 - name: d_launch
   mode: read
   principals:
@@ -49,7 +49,7 @@ entries:
   surfaces:
   - mcp
   - api
-  group: launch_and_watch
+  group: launch
 tools:
 - a_find
 - z_find

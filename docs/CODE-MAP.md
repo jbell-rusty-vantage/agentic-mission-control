@@ -71,7 +71,7 @@ The transaction of a database call bound to one tenant, the pool of one login, a
 
 ## Temporal client
 
-Whether Temporal answers, for the processes' start-up and show_status
+Whether Temporal answers, for the processes' start-up and system_status
 
 - Specification: `01-architecture`
 - Layer: adapters

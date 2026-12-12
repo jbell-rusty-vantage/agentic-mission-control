@@ -96,7 +96,7 @@
     "specification": "01-architecture",
     "layer": "adapters",
     "paths": ["src/mission_control/adapters/temporal/temporal_client.py"],
-    "purpose": "Whether Temporal answers, for the processes' start-up and show_status",
+    "purpose": "Whether Temporal answers, for the processes' start-up and system_status",
     "tests": ["tests/acceptance/test_01_architecture.py"],
     "verify": ["./dev accept 01-architecture"]
   },
@@ -603,7 +603,6 @@
   },
   {
     "name": "Draft compiler",
-    "published_owner": "Draft check",
     "specification": "03-manifest-and-compiler",
     "layer": "application",
     "paths": [

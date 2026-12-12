@@ -27,8 +27,6 @@ class ScopedPrincipalGrants(OwnerAuthority):
         self, call: CallContext, operation: BoundOperation, request: object
     ) -> Refusal | None:
         """Check whether this grant allows the published operation."""
-        if call.authority_reader.allows(operation.published_name):
+        if call.authority_reader.allows(operation.name):
             return None
-        return edge_refusal(
-            "KIND_NOT_ALLOWED", operation.published_name, kind=call.actor_chain[-1].kind
-        )
+        return edge_refusal("KIND_NOT_ALLOWED", operation.name, kind=call.actor_chain[-1].kind)

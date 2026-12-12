@@ -37,10 +37,8 @@ def _check_identity(domain: Domain, spec: OperationSpec, methods: set[str]) -> l
         problems.append(f"{domain.handlers.__name__} has no method {spec.name}")
     if spec.name not in domain.services:
         problems.append("the domain's `services` table does not say which service it calls")
-    if (spec.today is not None) != (spec.status == "today") or (spec.today_facts is not None) != (
-        spec.status == "today"
-    ):
-        problems.append("today and today_facts must both be set exactly when status is 'today'")
+    if (spec.today is not None) != (spec.status == "today"):
+        problems.append("today must be set exactly when status is 'today'")
     return problems
 
 

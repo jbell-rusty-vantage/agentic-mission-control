@@ -2,11 +2,11 @@
 group: ceilings
 tools:
 - count: 31
-  group: steer
+  group: control
   summary_length: 10
   principals:
   - person
 - count: 1
-  group: people
+  group: system
   summary_length: 10
 findings: []

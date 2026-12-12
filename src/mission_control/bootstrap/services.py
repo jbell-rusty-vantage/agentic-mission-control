@@ -103,7 +103,6 @@ from mission_control.domain.surface.edge_types import (
 )
 from mission_control.domain.surface.materialize import (
     Operations,
-    published_name,
     signed_operations,
 )
 from mission_control.release import RELEASE
@@ -307,8 +306,8 @@ def build_services(settings: ProcessSettings) -> Services:
     )
     record = _session_recorder(pool, object_storage, clock, compiler, starter)
     notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
-    people = PostgresPeople(pool, steer_operation=published_name(CONTROL_COMMAND))
-    run_ledger = PostgresRunLedger(pool, start_operation=published_name(LAUNCH_START))
+    people = PostgresPeople(pool, steer_operation=CONTROL_COMMAND.name)
+    run_ledger = PostgresRunLedger(pool, start_operation=LAUNCH_START.name)
     takeover = TakeoverDesk(people, notebook, record.custody, starter.wake_command)
     commands = CommandDesk(run_ledger, record.custody, starter.wake_command, settings.production)
     return Services(

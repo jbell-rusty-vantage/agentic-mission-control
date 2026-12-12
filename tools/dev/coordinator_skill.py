@@ -6,6 +6,17 @@ import shutil
 import sys
 from pathlib import Path
 
+from mission_control.application.catalog.catalog_surface import (
+    CATALOG_DESCRIBE,
+    CATALOG_FIND,
+    CATALOG_ORIENT,
+)
+from mission_control.application.launch.launch_surface import LAUNCH_START, LAUNCH_SUBMIT
+from mission_control.application.workflow.workflow_surface import (
+    WORKFLOW_COMPOSE,
+    WORKFLOW_FIT,
+    WORKFLOW_VALIDATE,
+)
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.snapshot_file import snapshot_from_json, snapshot_json
 from mission_control.domain.surface.surface_generator import (
@@ -15,8 +26,12 @@ from mission_control.domain.surface.surface_generator import (
 )
 
 SKILL = Path(__file__).resolve().parents[2] / "skills/mission-control-coordinator"
-AUTHOR_ACTS = {"validate", "compose", "check", "submit", "start"}
-DISCOVERY = {"orient", "find", "describe", "fit"}
+# The authoring acts an agent's reference lists beside its reads, and the four first-contact
+# navigation reads; named from their specs, so the reference follows a rename.
+AUTHOR_ACTS = {
+    spec.name for spec in (WORKFLOW_VALIDATE, WORKFLOW_COMPOSE, LAUNCH_SUBMIT, LAUNCH_START)
+}
+DISCOVERY = {spec.name for spec in (CATALOG_ORIENT, CATALOG_FIND, CATALOG_DESCRIBE, WORKFLOW_FIT)}
 
 
 def artifacts(snapshot):

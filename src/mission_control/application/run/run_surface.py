@@ -58,7 +58,6 @@ from mission_control.domain.surface.operation_spec import (
     OperationSpec,
     Paging,
     Rendered,
-    TodayFacts,
 )
 from mission_control.domain.surface.receipt_render import make_receipt_renderer
 
@@ -121,7 +120,9 @@ def render_units(reply: ListUnitsReply) -> Rendered:
         + ("  HELD" if unit.held else "")
         for unit in reply.units
     )
-    next_calls = (f"run_units run_id={reply.run_id} after={reply.next}",) if reply.next else ()
+    next_calls = (
+        (f"run_units run_id={reply.run_id} after={reply.page.next}",) if reply.page.next else ()
+    )
     return Rendered(
         f"{len(reply.units)} unit(s) of run {reply.run_id}",
         lines,
@@ -225,13 +226,6 @@ RUN_SHOW = OperationSpec(
     name="run_show",
     title="Show a run",
     today="show_run",
-    today_facts=TodayFacts(
-        owner="Run ledger",
-        group="launch_and_watch",
-        summary=(
-            "Show a run's status, result, unit counts by status and wait reason, and its last tick."
-        ),
-    ),
     mode="read",
     request=ShowRunRequest,
     reply=ShowRunReply,
@@ -260,14 +254,6 @@ RUN_UNITS = OperationSpec(
     name="run_units",
     title="List a run's units",
     today="list_units",
-    today_facts=TodayFacts(
-        owner="Run ledger",
-        group="launch_and_watch",
-        summary=(
-            "List a run's units in address order with status, wait reason,"
-            " release result and seven times."
-        ),
-    ),
     mode="read",
     request=ListUnitsRequest,
     reply=ListUnitsReply,
@@ -288,7 +274,7 @@ RUN_UNITS = OperationSpec(
     effect="reads",
     bounded_by=("limit",),
     paging=Paging(
-        "page", "request `limit` (25, 100 or 500) and `after` (an address); reply `next`"
+        "page", "request `limit` (25, 100 or 500) and `after` (an address); reply `page`", True
     ),
     refuses=("RUN_NOT_FOUND",),
     render=render_units,
@@ -308,11 +294,6 @@ RUN_FEED = OperationSpec(
     name="run_feed",
     title="Follow a run's changes",
     today="read_run_feed",
-    today_facts=TodayFacts(
-        owner="Session recorder",
-        group="launch_and_watch",
-        summary="Read a scoped snapshot or resume ordered changes from its cursor.",
-    ),
     mode="read",
     request=FeedRequest,
     reply=RecordReply,
@@ -356,14 +337,6 @@ RUN_ENTRIES = OperationSpec(
     name="run_entries",
     title="List a run's record entries",
     today="list_entries",
-    today_facts=TodayFacts(
-        owner="Session recorder",
-        group="launch_and_watch",
-        summary=(
-            "List the entries under an address of a run in position order,"
-            " with excerpts, one page at a time."
-        ),
-    ),
     mode="read",
     request=ListEntriesRequest,
     reply=ListEntriesReply,
@@ -406,11 +379,6 @@ RUN_ENTRY = OperationSpec(
     name="run_entry",
     title="Open one record entry",
     today="open",
-    today_facts=TodayFacts(
-        owner="Session recorder",
-        group="launch_and_watch",
-        summary="Open one entry's body by its address, one slice at a time.",
-    ),
     mode="read",
     request=OpenRequest,
     reply=OpenReply,
@@ -462,11 +430,6 @@ RUN_OUTPUT = OperationSpec(
     name="run_output",
     title="Read an output revision",
     today="read_output_revision",
-    today_facts=TodayFacts(
-        owner="Output ledger",
-        group="launch_and_watch",
-        summary="Read the custody, checks and decision position of one exact output revision.",
-    ),
     mode="read",
     request=RevisionRequest,
     reply=RevisionReply,
@@ -498,11 +461,6 @@ RUN_OUTPUT_BODY = OperationSpec(
     name="run_output_body",
     title="Read an output's bytes",
     today="read_output_body",
-    today_facts=TodayFacts(
-        owner="Output ledger",
-        group="launch_and_watch",
-        summary="Open up to 65,536 exact bytes of an authorized output revision.",
-    ),
     mode="read",
     request=OutputBodyRequest,
     reply=OutputBodyReply,
@@ -547,11 +505,6 @@ RUN_HOLD = OperationSpec(
     name="run_hold",
     title="Read a stage's hold",
     today="read_stage_hold",
-    today_facts=TodayFacts(
-        owner="Session recorder",
-        group="launch_and_watch",
-        summary="Read the versioned terminal hold assigned to the signed-in reviewer.",
-    ),
     mode="read",
     request=StageHoldRequest,
     reply=ChoiceReply,
@@ -581,11 +534,6 @@ RUN_ROUND = OperationSpec(
     name="run_round",
     title="Read a review round",
     today="read_task_round",
-    today_facts=TodayFacts(
-        owner="Checkpoint rounds",
-        group=None,
-        summary="Read the exact revisions frozen in a checkpoint round available to this reviewer.",
-    ),
     mode="read",
     request=PacketRequest,
     reply=PacketReply,
@@ -614,11 +562,6 @@ RUN_SPEND = OperationSpec(
     name="run_spend",
     title="Read a run's budget and spend",
     today="read_money_account",
-    today_facts=TodayFacts(
-        owner="Budget and limiter",
-        group=None,
-        summary="Read the run allocation, displayed budget tasks, sealed price and priced usage.",
-    ),
     mode="read",
     request=MoneyLookup,
     reply=CommandReply,

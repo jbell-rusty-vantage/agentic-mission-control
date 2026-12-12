@@ -28,6 +28,7 @@ from tools.dev.feature_maps import (
     render_part,
 )
 from tools.dev.planes import Registry
+from tools.dev.registry_snapshot import render_snapshot
 from tools.dev.runs import (
     Client,
     NotReady,
@@ -41,9 +42,8 @@ from tools.dev.runs import (
 from tools.search import bench_operability
 
 ROOT = Path(__file__).resolve().parents[2]
-# A fixed, committed registry: the snapshot the release ships (releases/ holds no cut until U16).
-SHIPPED = ROOT / "src/mission_control/shipped/registry.json"
-REGISTRY = json.loads(SHIPPED.read_text("utf-8"))["entries"]
+# The registry the specs publish, as `./dev docs` writes it to .generated/registry.json.
+REGISTRY = json.loads(render_snapshot())["entries"]
 sys.path.append(str(ROOT / "tools" / "quality"))  # appended: see tools/quality/_launch.py
 from _enforcer import enforcer_command  # noqa: E402
 
@@ -90,24 +90,24 @@ def test_tables_follow_the_functions_a_function_calls() -> None:
 
 def test_a_map_row_is_generated_from_the_registry_and_the_code_map() -> None:
     text = render_map(
-        source(operations=["approve"], functions=["record_approval"]), REGISTRY, ROOT, "x.md"
+        source(operations=["launch_approve"], functions=["record_approval"]), REGISTRY, ROOT, "x.md"
     )
     row = next(line for line in text.splitlines() if line.startswith("| 1 |"))
-    assert "`approve`" in row and "Launch gate" in row and "approval" in row
-    assert "`POST /v1/acts/approve`" in row  # approve is on the API only: no missionctl form
+    assert "`launch_approve`" in row and "Launch gate" in row and "approval" in row
+    assert "`POST /v1/acts/launch_approve`" in row  # on the API only: no missionctl form
     assert "`tests/acceptance/test_04_launch.py`" in row
     assert "person (person only) · api:" in text
 
 
 def test_an_operation_off_the_cli_takes_the_route_of_its_mode() -> None:
-    api_only = {**REGISTRY, "show_run": {**REGISTRY["show_run"], "surfaces": ["api"]}}
-    text = render_map(source(operations=["show_run"]), api_only, ROOT, "x.md")
-    assert "`POST /v1/reads/show_run`" in text and "/v1/acts/show_run" not in text
+    api_only = {**REGISTRY, "run_show": {**REGISTRY["run_show"], "surfaces": ["api"]}}
+    text = render_map(source(operations=["run_show"]), api_only, ROOT, "x.md")
+    assert "`POST /v1/reads/run_show`" in text and "/v1/acts/run_show" not in text
 
 
 def test_a_field_takes_the_sources_example_where_a_name_would_mislead() -> None:
-    fit = {"operations": ["fit"], "examples": {"stage": "/workflow/stages/scan"}}
-    assert "`missionctl fit --stage /workflow/stages/scan MANIFEST`" in render_map(
+    fit = {"operations": ["workflow_fit"], "examples": {"stage": "/workflow/stages/scan"}}
+    assert "`missionctl workflow fit --stage /workflow/stages/scan MANIFEST`" in render_map(
         source(**fit), REGISTRY, ROOT, "x.md"
     )
 
@@ -115,12 +115,15 @@ def test_a_field_takes_the_sources_example_where_a_name_would_mislead() -> None:
 @pytest.mark.parametrize(
     ("line", "expected"),
     [
-        ("`missionctl fit --nonsense 1 MANIFEST`", "features.operation"),  # a flag of no field
+        ("`missionctl workflow fit --nonsense 1 MANIFEST`", "features.operation"),  # no field
         ("`POST /v1/acts/launch_now`", "features.operation"),  # a route the registry lacks
+        ("`missionctl put_secret --name X`", "features.operation"),  # an old one-word name
+        ("`missionctl launch start now --run-id R`", "features.operation"),  # a stray word
         ("[the map](nowhere.md)", "features.path"),  # a link
         ("`docs/NOWHERE.md`", "features.path"),  # a file in capitals is a path, not a placeholder
         ("`deployments/local/.generated/local.env` and `.generated/runs/RUN_ID`", None),
-        ("`./dev send f0.yaml` and `missionctl show_run --run-id RUN_ID --json`", None),
+        ("`./dev send f0.yaml` and `missionctl run show --run-id RUN_ID --json`", None),
+        ("`missionctl run output body --run-id RUN_ID`", None),  # the longest words win
     ],
 )
 def test_the_features_enforcer_reads_every_form(
@@ -199,8 +202,8 @@ def test_watch_says_why_a_unit_waits() -> None:
 
     class Fake:
         def read(self, operation: str, fields: dict[str, object]) -> dict[str, object]:
-            assert operation == "list_units"
-            return {"units": units, "next": None}
+            assert operation == "run_units"
+            return {"units": units, "page": {"next": None, "returned": 2, "more": False}}
 
     assert read_waits(Fake(), "run") == [  # type: ignore[arg-type]
         {"address": "scan", "status": "waiting", "wait_reason": "person", "wait_detail": "fault",
@@ -241,12 +244,12 @@ def test_a_part_whose_function_writes_a_table_with_no_file_is_refused() -> None:
 
 def test_a_client_routes_by_mode_and_reads_a_lost_body_by_its_code() -> None:
     client = Client.__new__(Client)
-    client.modes = {"open": "read"}
+    client.modes = {"run_entry": "read"}
     with pytest.raises(NotReady, match="launch_now is not in"):
         client.call("launch_now", {})  # a stale snapshot: never guessed as an act
 
     class Lost(Client):
         def call(self, operation, fields, document=None):  # type: ignore[no-untyped-def]
-            raise Refused("open refused: BODY_LOST", ("BODY_LOST",))
+            raise Refused("run_entry refused: BODY_LOST", ("BODY_LOST",))
 
-    assert Lost.__new__(Lost).read("open", {}) == {"state": "lost"}
+    assert Lost.__new__(Lost).read("run_entry", {}) == {"state": "lost"}

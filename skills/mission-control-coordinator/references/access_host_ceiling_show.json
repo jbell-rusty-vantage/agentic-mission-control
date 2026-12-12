@@ -1,0 +1,38 @@
+{
+  "contract_hash": "sha256:a07b84b8d1bb7a4cbe32f92c104754c22bf05a63250c22a6f94128a34fbbb368",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "access"
+    },
+    "description": "Show the tenant's host ceiling.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "access_host_ceiling_show"
+  },
+  "missionctl": "missionctl access host ceiling show",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "hosts": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "hosts"
+    ],
+    "type": "object"
+  }
+}

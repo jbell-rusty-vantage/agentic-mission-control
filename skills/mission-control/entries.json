@@ -1,209 +1,214 @@
 {
   "entries": [
     {
-      "name": "accept_command",
-      "summary": "Apply a scoped run control or queue a command for the addressed generation.",
-      "command_line": "missionctl accept_command --target <target> --kind <kind> --payload <payload>"
-    },
-    {
-      "name": "apply_request_answer",
-      "summary": "Answer a versioned stage decision addressed to the signed-in person.",
-      "command_line": "missionctl apply_request_answer --request-ref <request_ref> --version <version> --choice <choice>"
-    },
-    {
-      "name": "approve_definitions",
-      "summary": "Pin what a remote MCP server serves now as its approved tool definitions.",
-      "command_line": "missionctl approve_definitions --ref <ref>"
-    },
-    {
-      "name": "archive_secret",
-      "summary": "Archive a secret: its value is purged and its name kept. It stops working at the next boundary.",
-      "command_line": "missionctl archive_secret --name <name>"
-    },
-    {
-      "name": "check",
-      "summary": "Compile a workflow manifest against the catalog. Returns refusals, open items, the forecast and, when it passes, the lock.",
-      "command_line": "missionctl check <manifest>"
-    },
-    {
-      "name": "compare_lines",
-      "summary": "Freeze or reopen two authorized lines at their accounting and output cutoffs.",
-      "command_line": "missionctl compare_lines --left <left> --right <right>"
-    },
-    {
-      "name": "compose",
-      "summary": "Compose a workflow manifest without launching it: validate it, then compile it against the catalog. Returns every finding with its manifest line and, when it passes, the lock. Nothing is sealed or started; launching is submit, a person's approval, then start.",
-      "command_line": "missionctl compose <manifest>"
-    },
-    {
-      "name": "describe",
-      "summary": "Inspect a component and its immutable pin at a visible catalog stamp.",
-      "command_line": "missionctl describe --ref <ref> --stamp <stamp>"
-    },
-    {
-      "name": "find",
-      "summary": "Search visible components by ref, title, provider or purpose.",
-      "command_line": "missionctl find"
-    },
-    {
-      "name": "fit",
-      "summary": "Judge one stage of a draft against every provider, with the refusals compile would give on each.",
-      "command_line": "missionctl fit --stage <stage> <manifest>"
-    },
-    {
-      "name": "list_entries",
-      "summary": "List the entries under an address of a run in position order, with excerpts, one page at a time.",
-      "command_line": "missionctl list_entries --run-id <run_id>"
-    },
-    {
-      "name": "list_items",
-      "summary": "List catalog items by kind and state, one line for each version, in pages.",
-      "command_line": "missionctl list_items"
-    },
-    {
-      "name": "list_secrets",
-      "summary": "List the tenant's secrets by name, a page at a time, with their states and hosts. No value is ever shown.",
-      "command_line": "missionctl list_secrets"
-    },
-    {
-      "name": "list_units",
-      "summary": "List a run's units in address order with status, wait reason, release result and seven times.",
-      "command_line": "missionctl list_units --run-id <run_id>"
-    },
-    {
-      "name": "open",
-      "summary": "Open one entry's body by its address, one slice at a time.",
-      "command_line": "missionctl open --run-id <run_id> --address <address>"
-    },
-    {
-      "name": "orient",
-      "summary": "Identify the caller and count visible, runnable components.",
-      "command_line": "missionctl orient"
-    },
-    {
-      "name": "prepare_fork",
-      "summary": "Freeze a continuation plan at an exact visible checkpoint and prepare its variants.",
-      "command_line": "missionctl prepare_fork --source <source> --variants <variants>"
-    },
-    {
-      "name": "put_item",
-      "summary": "Put one version of a catalog item from an item file. A version that exists is never changed.",
-      "command_line": "missionctl put_item <document>"
-    },
-    {
-      "name": "put_secret",
-      "summary": "Store a secret of the tenant by name, with the hosts it may be sent to. The value is sealed and never returned.",
-      "command_line": "missionctl put_secret --name <name> --hosts <hosts>"
-    },
-    {
-      "name": "read_command",
-      "summary": "Read the receipt for one addressed command.",
-      "command_line": "missionctl read_command --run-id <run_id> --sender <sender> --id <id>"
-    },
-    {
-      "name": "read_output_body",
-      "summary": "Open up to 65,536 exact bytes of an authorized output revision.",
-      "command_line": "missionctl read_output_body --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>"
-    },
-    {
-      "name": "read_output_revision",
-      "summary": "Read the custody, checks and decision position of one exact output revision.",
-      "command_line": "missionctl read_output_revision --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>"
-    },
-    {
-      "name": "read_run_feed",
-      "summary": "Read a scoped snapshot or resume ordered changes from its cursor.",
-      "command_line": "missionctl read_run_feed --run-id <run_id>"
-    },
-    {
-      "name": "read_stage_hold",
-      "summary": "Read the versioned terminal hold assigned to the signed-in reviewer.",
-      "command_line": "missionctl read_stage_hold --run-id <run_id> --address <address> --attempt <attempt>"
-    },
-    {
-      "name": "register_context_file",
-      "summary": "Attach immutable file bytes to one addressed generation.",
-      "command_line": "missionctl register_context_file --target <target> --ref <ref> --data-base64 <data_base64>"
-    },
-    {
-      "name": "request_act",
-      "summary": "Prepare an exact operation for the represented person to inspect and confirm.",
-      "command_line": "missionctl request_act --operation <operation> --fields <fields>"
-    },
-    {
-      "name": "retire_item",
-      "summary": "Retire one version of a catalog item. New drafts can no longer name it.",
-      "command_line": "missionctl retire_item --ref <ref>"
-    },
-    {
-      "name": "revoke_approval",
-      "summary": "Revoke an approval you or another person gave, so that it lets nothing start.",
-      "command_line": "missionctl revoke_approval --approval-id <approval_id>"
-    },
-    {
-      "name": "revoke_item",
-      "summary": "Mark one version of a catalog item as revoked. No draft can be checked with it and no run sealed with it from then on.",
-      "command_line": "missionctl revoke_item --ref <ref>"
-    },
-    {
-      "name": "revoke_principal",
-      "summary": "Revokes a principal of your tenant; its credentials are refused from the next request.",
-      "command_line": "missionctl revoke_principal --principal-id <principal_id>"
-    },
-    {
-      "name": "set_host_ceiling",
+      "name": "access_host_ceiling_set",
       "summary": "Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public host.",
-      "command_line": "missionctl set_host_ceiling --hosts <hosts>"
+      "command_line": "missionctl access host ceiling set --hosts <hosts>"
     },
     {
-      "name": "set_record_grant",
-      "summary": "Grant or revoke a reader's live subtree or finished-run archive.",
-      "command_line": "missionctl set_record_grant --run-id <run_id> --reader <reader> --prefix <prefix> --enabled"
-    },
-    {
-      "name": "show_approval",
-      "summary": "Show an approval's state, its short code and the link a person opens to answer it.",
-      "command_line": "missionctl show_approval --approval-id <approval_id>"
-    },
-    {
-      "name": "show_host_ceiling",
+      "name": "access_host_ceiling_show",
       "summary": "Show the tenant's host ceiling.",
-      "command_line": "missionctl show_host_ceiling"
+      "command_line": "missionctl access host ceiling show"
     },
     {
-      "name": "show_item",
-      "summary": "Show one catalog item: its state, its hash and its body, within a budget of characters.",
-      "command_line": "missionctl show_item --ref <ref>"
+      "name": "access_record_grant",
+      "summary": "Grant or revoke a reader's live subtree or finished-run archive.",
+      "command_line": "missionctl access record grant --run-id <run_id> --reader <reader> --prefix <prefix> --enabled"
     },
     {
-      "name": "show_launch_plan",
+      "name": "access_request",
+      "summary": "Prepare an exact operation for the represented person to inspect and confirm.",
+      "command_line": "missionctl access request --operation <operation> --fields <fields>"
+    },
+    {
+      "name": "access_revoke_principal",
+      "summary": "Cut off a principal's credentials for subsequent requests.",
+      "command_line": "missionctl access revoke principal --principal-id <principal_id>"
+    },
+    {
+      "name": "access_secret_archive",
+      "summary": "Archive a secret: its value is purged and its name kept. It stops working at the next boundary.",
+      "command_line": "missionctl access secret archive --name <name>"
+    },
+    {
+      "name": "access_secret_list",
+      "summary": "List the tenant's secrets by name, a page at a time, with their states and hosts. No value is ever shown.",
+      "command_line": "missionctl access secret list"
+    },
+    {
+      "name": "access_secret_put",
+      "summary": "Store a secret of the tenant by name, with the hosts it may be sent to. The value is sealed and never returned.",
+      "command_line": "missionctl access secret put --name <name> --hosts <hosts>"
+    },
+    {
+      "name": "catalog_approve_tools",
+      "summary": "Pin what a remote MCP server serves now as its approved tool definitions.",
+      "command_line": "missionctl catalog approve tools --ref <ref>"
+    },
+    {
+      "name": "catalog_describe",
+      "summary": "Open one search row: its text, its exact pin, and the rows under it, in pages.",
+      "command_line": "missionctl catalog describe --ref <ref> --stamp <stamp>"
+    },
+    {
+      "name": "catalog_find",
+      "summary": "Search visible components by text, kind, provider, MCP server or what they use.",
+      "command_line": "missionctl catalog find"
+    },
+    {
+      "name": "catalog_list",
+      "summary": "List catalog items by kind and state, one line for each version, in pages.",
+      "command_line": "missionctl catalog list"
+    },
+    {
+      "name": "catalog_orient",
+      "summary": "Say who you are to the catalog and count the components you can see, by kind.",
+      "command_line": "missionctl catalog orient"
+    },
+    {
+      "name": "catalog_put",
+      "summary": "Put a catalog item version from an item file. An existing version never changes.",
+      "command_line": "missionctl catalog put <document>"
+    },
+    {
+      "name": "catalog_retire",
+      "summary": "Retire one version of a catalog item. New drafts can no longer name it.",
+      "command_line": "missionctl catalog retire --ref <ref>"
+    },
+    {
+      "name": "catalog_revoke",
+      "summary": "Mark one catalog version as revoked so future drafts and runs cannot use it.",
+      "command_line": "missionctl catalog revoke --ref <ref>"
+    },
+    {
+      "name": "catalog_show",
+      "summary": "Show one catalog item: its state, flags, hash, tool names and body within a budget.",
+      "command_line": "missionctl catalog show --ref <ref>"
+    },
+    {
+      "name": "control_add_context",
+      "summary": "Attach immutable file bytes to one addressed generation, for an add_context command.",
+      "command_line": "missionctl control add context --target <target> --ref <ref> --data-base64 <data_base64>"
+    },
+    {
+      "name": "control_answer",
+      "summary": "Answer a versioned stage decision addressed to the signed-in person.",
+      "command_line": "missionctl control answer --request-ref <request_ref> --version <version> --choice <choice>"
+    },
+    {
+      "name": "control_command",
+      "summary": "Tell, interrupt, relay to, add context to, pause, resume or stop a running unit, or raise the run's budget; returns a receipt.",
+      "command_line": "missionctl control command --target <target> --kind <kind> --payload <payload>"
+    },
+    {
+      "name": "control_command_show",
+      "summary": "Read the receipt for one addressed command.",
+      "command_line": "missionctl control command show --run-id <run_id> --sender <sender> --id <id>"
+    },
+    {
+      "name": "control_fork_compare",
+      "summary": "Freeze or reopen two authorized lines at their accounting and output cutoffs.",
+      "command_line": "missionctl control fork compare --left <left> --right <right>"
+    },
+    {
+      "name": "control_fork_prepare",
+      "summary": "Freeze a continuation plan at an exact visible checkpoint and prepare its variants.",
+      "command_line": "missionctl control fork prepare --source <source> --variants <variants>"
+    },
+    {
+      "name": "control_stop",
+      "summary": "Request a durable stop of an active run and its outstanding work.",
+      "command_line": "missionctl control stop --run-id <run_id>"
+    },
+    {
+      "name": "launch_approval",
+      "summary": "Show an approval's state, its short code and the link a person opens to answer it.",
+      "command_line": "missionctl launch approval --approval-id <approval_id>"
+    },
+    {
+      "name": "launch_plan",
       "summary": "Show the launch plan of a sealed run, whole or by section.",
-      "command_line": "missionctl show_launch_plan --run-id <run_id>"
+      "command_line": "missionctl launch plan --run-id <run_id>"
     },
     {
-      "name": "show_run",
-      "summary": "Show a run's status, result, unit counts by status and wait reason, and its last tick.",
-      "command_line": "missionctl show_run --run-id <run_id>"
+      "name": "launch_revoke_approval",
+      "summary": "Revoke an approval you or another person gave, so that it lets nothing start.",
+      "command_line": "missionctl launch revoke approval --approval-id <approval_id>"
     },
     {
-      "name": "show_status",
-      "summary": "Report this Mission Control's release, the oldest client it serves, and which stores it can reach.",
-      "command_line": "missionctl show_status"
-    },
-    {
-      "name": "start",
+      "name": "launch_start",
       "summary": "Start a sealed run whose launch is approved; the reply says what let it through.",
-      "command_line": "missionctl start --run-id <run_id>"
+      "command_line": "missionctl launch start --run-id <run_id>"
     },
     {
-      "name": "submit",
-      "summary": "Submit a checked workflow with its inputs for launch. Returns the launch plan's hash and summary and the pending approval a person must answer.",
-      "command_line": "missionctl submit --workflow-id <workflow_id> --lock-hash <lock_hash> <manifest>"
+      "name": "launch_submit",
+      "summary": "Seal a composed workflow with its inputs; returns the plan and an approval link.",
+      "command_line": "missionctl launch submit --workflow-id <workflow_id> --lock-hash <lock_hash> <manifest>"
     },
     {
-      "name": "validate",
-      "summary": "Check a workflow manifest's schema, references and expressions without the catalog. Returns refusals, open items and what was not checked.",
-      "command_line": "missionctl validate <manifest>"
+      "name": "run_entries",
+      "summary": "List the entries under an address of a run in position order, with excerpts, one page at a time.",
+      "command_line": "missionctl run entries --run-id <run_id>"
+    },
+    {
+      "name": "run_entry",
+      "summary": "Open one entry's body by its address, one slice at a time.",
+      "command_line": "missionctl run entry --run-id <run_id> --address <address>"
+    },
+    {
+      "name": "run_feed",
+      "summary": "Read a scoped snapshot of a run, or resume its ordered changes from a cursor.",
+      "command_line": "missionctl run feed --run-id <run_id>"
+    },
+    {
+      "name": "run_hold",
+      "summary": "Read the versioned terminal hold assigned to the signed-in reviewer.",
+      "command_line": "missionctl run hold --run-id <run_id> --address <address> --attempt <attempt>"
+    },
+    {
+      "name": "run_output",
+      "summary": "Read the custody, checks and decision position of one exact output revision.",
+      "command_line": "missionctl run output --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>"
+    },
+    {
+      "name": "run_output_body",
+      "summary": "Open up to 65,536 exact bytes of an authorized output revision.",
+      "command_line": "missionctl run output body --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>"
+    },
+    {
+      "name": "run_show",
+      "summary": "Show one run: status, result, position, unit counts, waits and publications.",
+      "command_line": "missionctl run show --run-id <run_id>"
+    },
+    {
+      "name": "run_units",
+      "summary": "List a run's units in address order with status, wait reason, release result and seven times.",
+      "command_line": "missionctl run units --run-id <run_id>"
+    },
+    {
+      "name": "system_status",
+      "summary": "Report this Mission Control's release, the oldest client it serves, and which stores it can reach.",
+      "command_line": "missionctl system status"
+    },
+    {
+      "name": "workflow_compose",
+      "summary": "Validate a manifest, then compile it against the catalog and return its lock.",
+      "command_line": "missionctl workflow compose <manifest>"
+    },
+    {
+      "name": "workflow_fit",
+      "summary": "Judge one stage of a draft against every provider, with the refusals compile would give on each.",
+      "command_line": "missionctl workflow fit --stage <stage> <manifest>"
+    },
+    {
+      "name": "workflow_publish",
+      "summary": "Publish an approved workflow configuration and its typed interface at an immutable catalog version.",
+      "command_line": "missionctl workflow publish --ref <ref> --run-id <run_id> --configuration-hash <configuration_hash>"
+    },
+    {
+      "name": "workflow_validate",
+      "summary": "Check a workflow manifest's schema, structure and expressions without the catalog.",
+      "command_line": "missionctl workflow validate <manifest>"
     }
   ]
 }

@@ -56,7 +56,6 @@ from mission_control.domain.surface.operation_spec import (
     Paging,
     Rendered,
     Repeat,
-    TodayFacts,
 )
 from mission_control.domain.surface.receipt_render import make_receipt_renderer
 
@@ -83,7 +82,7 @@ def render_secret_list(reply: ListSecretsReply) -> Rendered:
         f"{secret.name:<28} {secret.state:<9} hosts: {', '.join(secret.hosts) or '-'}"
         for secret in reply.secrets
     )
-    next_calls = (f"access_secret_list after={reply.next}",) if reply.next else ()
+    next_calls = (f"access_secret_list after={reply.page.next}",) if reply.page.next else ()
     return Rendered(f"{len(reply.secrets)} secret(s); values are never shown", lines, next_calls)
 
 
@@ -135,11 +134,6 @@ ACCESS_REQUEST = OperationSpec(
     name="access_request",
     title="Ask a person to do an act",
     today="request_act",
-    today_facts=TodayFacts(
-        owner="People",
-        group="people",
-        summary="Prepare an exact operation for the represented person to inspect and confirm.",
-    ),
     mode="act",
     request=ActRequest,
     reply=PersonReply,
@@ -185,11 +179,6 @@ ACCESS_ACT_SHOW = OperationSpec(
     name="access_act_show",
     title="Read an act staged for you",
     today="show_act",
-    today_facts=TodayFacts(
-        owner="People",
-        group=None,
-        summary="Read the signed-in person's pending action and its original result.",
-    ),
     mode="read",
     request=ActLookup,
     reply=PersonReply,
@@ -211,14 +200,6 @@ ACCESS_SECRET_PUT = OperationSpec(
     name="access_secret_put",
     title="Store a secret",
     today="put_secret",
-    today_facts=TodayFacts(
-        owner="Secrets module",
-        group=None,
-        summary=(
-            "Store a secret of the tenant by name, with the hosts it may be sent to. The value is "
-            "sealed and never returned."
-        ),
-    ),
     mode="act",
     request=PutSecretRequest,
     reply=PutSecretReply,
@@ -274,14 +255,6 @@ ACCESS_SECRET_LIST = OperationSpec(
     name="access_secret_list",
     title="List secrets (names only)",
     today="list_secrets",
-    today_facts=TodayFacts(
-        owner="Secrets module",
-        group="people",
-        summary=(
-            "List the tenant's secrets by name, a page at a time, with their states and hosts. No "
-            "value is ever shown."
-        ),
-    ),
     mode="read",
     request=ListSecretsRequest,
     reply=ListSecretsReply,
@@ -300,7 +273,7 @@ ACCESS_SECRET_LIST = OperationSpec(
     },
     effect="reads",
     bounded_by=("limit",),
-    paging=Paging("page", "request `limit` (1-100) and `after` (a name); reply `next`"),
+    paging=Paging("page", "request `limit` (1-100) and `after` (a name); reply `page`", True),
     render=render_secret_list,
     stores=("reads.list_secrets",),
     features=FEATURES,
@@ -319,14 +292,6 @@ ACCESS_SECRET_ARCHIVE = OperationSpec(
     name="access_secret_archive",
     title="Archive a secret",
     today="archive_secret",
-    today_facts=TodayFacts(
-        owner="Secrets module",
-        group="people",
-        summary=(
-            "Archive a secret: its value is purged and its name kept. It stops working at the "
-            "next boundary."
-        ),
-    ),
     mode="act",
     request=SecretNameRequest,
     reply=ArchiveSecretReply,
@@ -355,14 +320,6 @@ ACCESS_HOST_CEILING_SET = OperationSpec(
     name="access_host_ceiling_set",
     title="Set the host ceiling",
     today="set_host_ceiling",
-    today_facts=TodayFacts(
-        owner="Secrets module",
-        group="people",
-        summary=(
-            "Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public "
-            "host."
-        ),
-    ),
     mode="act",
     request=SetHostCeilingRequest,
     reply=HostCeilingReply,
@@ -388,11 +345,6 @@ ACCESS_HOST_CEILING_SHOW = OperationSpec(
     name="access_host_ceiling_show",
     title="Show the host ceiling",
     today="show_host_ceiling",
-    today_facts=TodayFacts(
-        owner="Secrets module",
-        group="people",
-        summary="Show the tenant's host ceiling.",
-    ),
     mode="read",
     request=ShowHostCeilingRequest,
     reply=HostCeilingReply,
@@ -419,11 +371,6 @@ ACCESS_WORKFLOW_RIGHT = OperationSpec(
     name="access_workflow_right",
     title="Give or take a right on a workflow",
     today="change_workflow_right",
-    today_facts=TodayFacts(
-        owner="People",
-        group=None,
-        summary="Change one person's review, read or steer right on the displayed workflow.",
-    ),
     mode="act",
     request=RightRequest,
     reply=PersonReply,
@@ -450,11 +397,6 @@ ACCESS_RECORD_GRANT = OperationSpec(
     name="access_record_grant",
     title="Let someone read a run's record",
     today="set_record_grant",
-    today_facts=TodayFacts(
-        owner="Session recorder",
-        group=None,
-        summary="Grant or revoke a reader's live subtree or finished-run archive.",
-    ),
     mode="act",
     request=RecordGrantRequest,
     reply=RecordReply,
@@ -484,13 +426,6 @@ ACCESS_REVOKE_PRINCIPAL = OperationSpec(
     name="access_revoke_principal",
     title="Revoke a principal",
     today="revoke_principal",
-    today_facts=TodayFacts(
-        owner="Launch gate",
-        group="people",
-        summary=(
-            "Revokes a principal of your tenant; its credentials are refused from the next request."
-        ),
-    ),
     mode="act",
     request=RevokePrincipalRequest,
     reply=RevokePrincipalReply,

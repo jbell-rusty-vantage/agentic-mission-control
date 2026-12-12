@@ -20,10 +20,10 @@ from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, 
 from mission_control.domain.surface.operation_spec import (
     Example,
     OperationSpec,
+    Page,
     Paging,
     Rendered,
     Repeat,
-    TodayFacts,
 )
 
 # Fixed budgets keep item bodies within the caller's chosen reply size.
@@ -179,9 +179,7 @@ class ListItemsReply:
     """A page of item versions and the cursor for the next page."""
 
     lines: tuple[ItemLine, ...]
-    returned: int
-    more: bool
-    next: str | None
+    page: Page
 
 
 @dataclass(frozen=True)
@@ -475,10 +473,10 @@ def render_list(reply: ListItemsReply) -> Rendered:
         for line in reply.lines
     )
     next_calls: tuple[str, ...] = (
-        (f"catalog_list <same filters> after={reply.next}",) if reply.next else ()
+        (f"catalog_list <same filters> after={reply.page.next}",) if reply.page.next else ()
     )
     return Rendered(
-        f"{reply.returned} item version(s)" + (", more follow" if reply.more else ""),
+        f"{reply.page.returned} item version(s)" + (", more follow" if reply.page.more else ""),
         lines,
         (*next_calls, "catalog_show ref=<one ref above>"),
     )
@@ -545,15 +543,10 @@ def render_approved_tools(reply: ApproveDefinitionsReply) -> Rendered:
     )
 
 
-def _today_facts(summary: str) -> TodayFacts:
-    return TodayFacts(owner="Catalog", group="find_and_author", summary=summary)
-
-
 CATALOG_ORIENT = OperationSpec(
     name="catalog_orient",
     title="Orient: what can be searched",
     today="orient",
-    today_facts=_today_facts("Identify the caller and count visible, runnable components."),
     mode="read",
     request=OrientRequest,
     reply=OrientReply,
@@ -613,7 +606,6 @@ CATALOG_FIND = OperationSpec(
     name="catalog_find",
     title="Find components",
     today="find",
-    today_facts=_today_facts("Search visible components by ref, title, provider or purpose."),
     mode="read",
     request=FindRequest,
     reply=FindReply,
@@ -709,9 +701,6 @@ CATALOG_DESCRIBE = OperationSpec(
     name="catalog_describe",
     title="Describe one component",
     today="describe",
-    today_facts=_today_facts(
-        "Inspect a component and its immutable pin at a visible catalog stamp."
-    ),
     mode="read",
     request=DescribeRequest,
     reply=DescribeReply,
@@ -781,9 +770,6 @@ CATALOG_SHOW = OperationSpec(
     name="catalog_show",
     title="Show one item version",
     today="show_item",
-    today_facts=_today_facts(
-        "Show one catalog item: its state, its hash and its body, within a budget of characters."
-    ),
     mode="read",
     request=ShowItemRequest,
     reply=ShowItemReply,
@@ -845,9 +831,6 @@ CATALOG_LIST = OperationSpec(
     name="catalog_list",
     title="List item versions",
     today="list_items",
-    today_facts=_today_facts(
-        "List catalog items by kind and state, one line for each version, in pages."
-    ),
     mode="read",
     request=ListItemsRequest,
     reply=ListItemsReply,
@@ -870,9 +853,7 @@ CATALOG_LIST = OperationSpec(
     effect="reads",
     bounded_by=("limit",),
     paging=Paging(
-        "page",
-        "request `limit` (10, 25 or 100) and `after` (a ref); reply `returned`, "
-        "`more`, `next`: already the standard's three facts, as loose fields",
+        "page", "request `limit` (10, 25 or 100) and `after` (a ref); reply `page`", True
     ),
     refuses=("ITEM_INVALID",),
     render=render_list,
@@ -899,9 +880,7 @@ CATALOG_LIST = OperationSpec(
                         newest=True,
                     ),
                 ),
-                returned=2,
-                more=False,
-                next=None,
+                page=Page(next=None, returned=2, more=False),
             ),
         ),
     ),
@@ -911,10 +890,6 @@ CATALOG_PUT = OperationSpec(
     name="catalog_put",
     title="Put a component version",
     today="put_item",
-    today_facts=_today_facts(
-        "Put one version of a catalog item from an item file. A version that exists is "
-        "never changed."
-    ),
     mode="act",
     request=PutItemRequest,
     reply=PutItemReply,
@@ -968,9 +943,6 @@ CATALOG_RETIRE = OperationSpec(
     name="catalog_retire",
     title="Retire a component version",
     today="retire_item",
-    today_facts=_today_facts(
-        "Retire one version of a catalog item. New drafts can no longer name it."
-    ),
     mode="act",
     request=ItemRefRequest,
     reply=ItemStateReply,
@@ -1011,10 +983,6 @@ CATALOG_REVOKE = OperationSpec(
     name="catalog_revoke",
     title="Revoke a component version",
     today="revoke_item",
-    today_facts=_today_facts(
-        "Mark one version of a catalog item as revoked. No draft can be checked with it and no "
-        "run sealed with it from then on."
-    ),
     mode="act",
     request=ItemRefRequest,
     reply=ItemStateReply,
@@ -1044,9 +1012,6 @@ CATALOG_APPROVE_TOOLS = OperationSpec(
     name="catalog_approve_tools",
     title="Approve an MCP server's tools",
     today="approve_definitions",
-    today_facts=_today_facts(
-        "Pin what a remote MCP server serves now as its approved tool definitions."
-    ),
     mode="act",
     request=ApproveDefinitionsRequest,
     reply=ApproveDefinitionsReply,

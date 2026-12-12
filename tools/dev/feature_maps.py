@@ -90,7 +90,7 @@ def missionctl_form(name: str, entry: Mapping[str, Any], examples: Mapping[str, 
     if "cli" not in entry["surfaces"]:
         return None
     document = entry.get("document_field")
-    words = ["missionctl", name]
+    words = ["missionctl", *name.split("_")]
     for field in entry["request_schema"].get("required", []):
         if field != document:
             words.append(f"--{field.replace('_', '-')} {examples.get(field, field.upper())}")
@@ -117,6 +117,28 @@ def acceptance_file(root: Path, specification: str) -> str:
     return path
 
 
+def owning_module(operation: str, modules: Mapping[str, Mapping[str, Any]]) -> str:
+    """The module that owns an operation: the one whose paths hold the file of the service its
+    domain's `services` table names. The registry's owner is the domain's title since U16, so the
+    module is found from the code, not from the published facts."""
+    from mission_control.application.domains import DOMAINS
+
+    for domain in DOMAINS:
+        for spec in domain.specs:
+            if spec.name != operation:
+                continue
+            module_path = domain.services[spec.name].partition(":")[0]
+            path = "src/" + module_path.replace(".", "/") + ".py"
+            for name, entry in modules.items():
+                if any(
+                    path == held.rstrip("/") or path.startswith(held.rstrip("/") + "/")
+                    for held in entry["paths"]
+                ):
+                    return name
+            raise FeatureMapError(f"the service of {operation}, {path}, is in no module")
+    raise FeatureMapError(f"the operation {operation} has no spec")
+
+
 def render_part(
     number: int,
     part: Mapping[str, Any],
@@ -130,11 +152,7 @@ def render_part(
     for name in part["operations"]:
         if name not in registry:
             raise FeatureMapError(f"part {key}: the operation {name} is not in the registry")
-    # A registry owner keeps its published name until the next surface release.
-    owner_names = {entry.get("published_owner", name): name for name, entry in modules.items()}
-    owners = [
-        owner_names.get(registry[op]["owner"], registry[op]["owner"]) for op in part["operations"]
-    ]
+    owners = [owning_module(op, modules) for op in part["operations"]]
     names = list(dict.fromkeys([*owners, *part["modules"]]))
     for name in names:
         if name not in modules:

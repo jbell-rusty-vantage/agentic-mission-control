@@ -1,0 +1,91 @@
+{
+  "contract_hash": "sha256:f30e2b8877a36d0bdd379f4cc8d7256b6349d65b090c19005bcdbe86475bb715",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "control"
+    },
+    "description": "Freeze or reopen two authorized lines at their accounting and output cutoffs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "judge_run": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "left": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "left_revision": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "right": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "right_revision": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot_ref": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "type": "object"
+    },
+    "name": "control_fork_compare"
+  },
+  "missionctl": "missionctl control fork compare --left <left> --right <right>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "receipt": {
+        "additionalProperties": {},
+        "type": "object"
+      }
+    },
+    "required": [
+      "receipt"
+    ],
+    "type": "object"
+  }
+}

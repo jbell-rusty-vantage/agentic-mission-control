@@ -227,9 +227,9 @@ step = 1
 [[ruling]]
 search = 5
 path = "src/mission_control/domain/surface/surface_generator.py"
-text = "MOST_FIND_AND_AUTHOR_TOKENS = 2500"
+text = "MOST_CATALOG_AND_WORKFLOW_TOKENS = 2500"
 ruling = "allowed"
-reason = "01 §15.3 and R-01-45 assign 2,500 tokens within that list to find_and_author."
+reason = "01 §15.3 and R-01-45 assign 2,500 tokens within that list to finding parts and authoring; since U16 those are the catalog and workflow tools."
 step = 1
 
 [[ruling]]

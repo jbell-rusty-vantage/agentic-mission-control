@@ -5,9 +5,9 @@
 #
 # Each case: `words`, the question; `route`, the pages any of which answers it (`./dev search` must
 # rank one in its first five); `commands`, the commands of a right answer, each of which must parse
-# (`./dev <command>` is a command of ./dev; `missionctl <operation>` is on the CLI) and appear in
-# what an agent reads; `paths`, which must exist and appear there; `facts`, words that must appear
-# there. What an agent reads: every AGENTS.md, docs/, features/, ./dev's help text and
+# (`./dev <command>` is a command of ./dev; `missionctl <domain> <verb...>`, an operation's words,
+# is on the CLI) and appear in what an agent reads; `paths`, which must exist and appear there;
+# `facts`, words that must appear there. What an agent reads: every AGENTS.md, docs/, features/, ./dev's help text and
 # skills/mission-control/entries.json.
 #
 # Rules (as the retrieval bench's): never tune a case to pass; a failing item names a gap of the
@@ -58,7 +58,7 @@ cases:
   route: [features/spine.md]
   commands: []
   paths: []
-  facts: ["person only", "/v1/acts/approve", "plan hash", "configuration hash", "APPROVAL_REQUIRED"]
+  facts: ["person only", "/v1/acts/launch_approve", "plan hash", "configuration hash", "APPROVAL_REQUIRED"]
 - id: Q6
   partition: screening
   words: After a run ends, how do I get a readable transcript and a receipt, and reopen each output by its hash?
@@ -98,14 +98,14 @@ cases:
   partition: screening
   words: How do I call Mission Control from the command line, where is the list of commands with their flags, and which profile does it use?
   route: [features/README.md, features/spine.md]
-  commands: ["missionctl show_run", "missionctl list_entries"]
+  commands: ["missionctl run show", "missionctl run entries"]
   paths: [skills/mission-control/entries.json]
   facts: ["--profile"]
 - id: Q12
   partition: screening
   words: Where is a workflow defined, compiled and executed on Temporal?
   route: [features/spine.md, docs/CODE-MAP.md]
-  commands: ["missionctl validate"]
+  commands: ["missionctl workflow validate"]
   paths: [src/mission_control/domain/engine/compiler/compiler.py, src/mission_control/adapters/temporal/runtime/workflows/run_workflow.py]
   facts: ["mc.run.v2"]
 - id: Q13
@@ -119,7 +119,7 @@ cases:
   partition: screening
   words: How do I check whether a provider can run a given stage before I submit?
   route: [features/spine.md]
-  commands: ["missionctl fit"]
+  commands: ["missionctl workflow fit"]
   paths: [src/mission_control/application/workflow/fit.py]
   facts: ["provider table"]
 - id: Q15

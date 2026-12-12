@@ -68,7 +68,7 @@ from mission_control.application.edge.show_status import InstallationStatus, Sta
 from mission_control.application.system import system_handlers
 from mission_control.application.system.system_surface import SYSTEM_STATUS
 from mission_control.domain.surface.edge_types import EntryFacts, Hash, Refused, RegistrySnapshot
-from mission_control.domain.surface.materialize import to_entry
+from mission_control.domain.surface.materialize import mcp_group
 from mission_control.domain.surface.surface_generator import cli_commands
 from mission_control.interfaces.cli.missionctl import load_snapshot, read_flags
 from mission_control.interfaces.cli.missionctl_client import call_server
@@ -264,7 +264,14 @@ def build_binder() -> SocketIoBinder:
     sources = StatusSources(build_snapshot({}), "dev", False, unused_version, {})
     status = system_handlers.SystemHandlers(InstallationStatus(sources))
     operations = bind_table_operations(
-        [(to_entry(SYSTEM_STATUS, system_handlers.DOMAIN), status.system_status)],
+        [
+            (
+                SYSTEM_STATUS,
+                system_handlers.DOMAIN.title,
+                mcp_group(SYSTEM_STATUS, system_handlers.DOMAIN),
+                status.system_status,
+            )
+        ],
         "dev",
         edge_code_facts(),
     )

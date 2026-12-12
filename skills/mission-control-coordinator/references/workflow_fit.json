@@ -1,0 +1,470 @@
+{
+  "contract_hash": "sha256:b9db9f4b29454f9e5ab08e2529c067d5cdccbb33819894c9b28a5da5737f7e14",
+  "document_field": "manifest",
+  "mcp": {
+    "_meta": {
+      "group": "workflow"
+    },
+    "description": "Judge one stage of a draft against every provider, with the refusals compile would give on each.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "stage": {
+          "maxLength": 900,
+          "minLength": 1,
+          "type": "string"
+        },
+        "stamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "manifest",
+        "stage"
+      ],
+      "type": "object"
+    },
+    "name": "workflow_fit"
+  },
+  "missionctl": "missionctl workflow fit --stage <stage> <manifest>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "lines": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "outcome": {
+              "enum": [
+                "fits",
+                "refused",
+                "not_runnable"
+              ]
+            },
+            "provider": {
+              "type": "string"
+            },
+            "refusals": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "detail_ref": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fingerprint": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "passing",
+                      "fixable",
+                      "needs_person"
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "remedy": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "edit": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "op": {
+                                "enum": [
+                                  "replace",
+                                  "add",
+                                  "remove"
+                                ]
+                              },
+                              "pointer": {
+                                "type": "string"
+                              },
+                              "value": {}
+                            },
+                            "required": [
+                              "op",
+                              "pointer"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "type": "object"
+                  },
+                  "retry_safe": {
+                    "type": "boolean"
+                  },
+                  "see": {
+                    "type": "string"
+                  },
+                  "what": {
+                    "type": "string"
+                  },
+                  "where": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "reason",
+                  "where",
+                  "what",
+                  "why",
+                  "retry_safe",
+                  "remedy",
+                  "see",
+                  "kind",
+                  "fingerprint"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "warnings": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "remedy": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "edit": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "op": {
+                                "enum": [
+                                  "replace",
+                                  "add",
+                                  "remove"
+                                ]
+                              },
+                              "pointer": {
+                                "type": "string"
+                              },
+                              "value": {}
+                            },
+                            "required": [
+                              "op",
+                              "pointer"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "type": "object"
+                  },
+                  "see": {
+                    "type": "string"
+                  },
+                  "what": {
+                    "type": "string"
+                  },
+                  "where": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "reason",
+                  "where",
+                  "what",
+                  "why",
+                  "remedy",
+                  "see"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "provider",
+            "outcome",
+            "refusals",
+            "warnings"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "omitted_lines": {
+        "type": "integer"
+      },
+      "omitted_open_items": {
+        "type": "integer"
+      },
+      "omitted_refusals": {
+        "type": "integer"
+      },
+      "open_items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "remedy": {
+              "additionalProperties": false,
+              "properties": {
+                "edit": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "replace",
+                            "add",
+                            "remove"
+                          ]
+                        },
+                        "pointer": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "pointer"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "what": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "where",
+            "what",
+            "remedy"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "refusals": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "detail_ref": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "passing",
+                "fixable",
+                "needs_person"
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "remedy": {
+              "additionalProperties": false,
+              "properties": {
+                "edit": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "op": {
+                          "enum": [
+                            "replace",
+                            "add",
+                            "remove"
+                          ]
+                        },
+                        "pointer": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "pointer"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "retry_safe": {
+              "type": "boolean"
+            },
+            "see": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "reason",
+            "where",
+            "what",
+            "why",
+            "retry_safe",
+            "remedy",
+            "see",
+            "kind",
+            "fingerprint"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "stamp": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "table_version": {
+        "type": "string"
+      },
+      "trimmed": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "lines",
+      "trimmed",
+      "table_version"
+    ],
+    "type": "object"
+  }
+}

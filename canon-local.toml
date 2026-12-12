@@ -231,3 +231,3199 @@ class = "function"
 name = "operation_granted_in"
 why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
 added = "2026-12-11"
+
+[[name]]
+class = "member"
+name = "control"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_act_show"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "id"
+owner = "access_act_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "access_act_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_host_ceiling_set"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hosts"
+owner = "access_host_ceiling_set request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hosts"
+owner = "access_host_ceiling_set reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_host_ceiling_show"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hosts"
+owner = "access_host_ceiling_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_record_grant"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "enabled"
+owner = "access_record_grant request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "prefix"
+owner = "access_record_grant request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "purpose"
+owner = "access_record_grant request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "reader"
+owner = "access_record_grant request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "access_record_grant request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "access_record_grant reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "fields"
+owner = "access_request request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "operation"
+owner = "access_request request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "access_request reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_revoke_principal"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "principal_id"
+owner = "access_revoke_principal request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "found"
+owner = "access_revoke_principal reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "principal_id"
+owner = "access_revoke_principal reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "revoked_at"
+owner = "access_revoke_principal reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_secret_archive"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "name"
+owner = "access_secret_archive request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "name"
+owner = "access_secret_archive reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "access_secret_archive reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_secret_list"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "access_secret_list request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "access_secret_list request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "page"
+owner = "access_secret_list reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "secrets"
+owner = "access_secret_list reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_secret_put"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hosts"
+owner = "access_secret_put request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "name"
+owner = "access_secret_put request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "value"
+owner = "access_secret_put request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "created"
+owner = "access_secret_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hosts"
+owner = "access_secret_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "name"
+owner = "access_secret_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "access_workflow_right"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "enabled"
+owner = "access_workflow_right request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "person"
+owner = "access_workflow_right request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "right"
+owner = "access_workflow_right request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "workflow_id"
+owner = "access_workflow_right request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "access_workflow_right reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_approve_tools"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_approve_tools request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "changed"
+owner = "catalog_approve_tools reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "definitions_hash"
+owner = "catalog_approve_tools reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_approve_tools reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_approve_tools reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_describe"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "children_offset"
+owner = "catalog_describe request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "offset"
+owner = "catalog_describe request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_describe request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "catalog_describe request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "body"
+owner = "catalog_describe reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "children"
+owner = "catalog_describe reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "children_total"
+owner = "catalog_describe reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "component"
+owner = "catalog_describe reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "omitted"
+owner = "catalog_describe reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "catalog_describe reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_find"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "collection"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "families"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "group"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "kinds"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "mcp_server"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "provider"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "query"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "uses"
+owner = "catalog_find request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "collapsed"
+owner = "catalog_find reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "counts"
+owner = "catalog_find reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "next"
+owner = "catalog_find reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "results"
+owner = "catalog_find reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "catalog_find reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "total"
+owner = "catalog_find reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_list"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "catalog_list request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "kind"
+owner = "catalog_list request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "catalog_list request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "catalog_list request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "lines"
+owner = "catalog_list reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "page"
+owner = "catalog_list reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_orient"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "caller"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "collections"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "counts"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "forms"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "patterns"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "placements"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "provider_table"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "providers"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "release"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "servers"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "catalog_orient reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_put"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "document"
+owner = "catalog_put request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "created"
+owner = "catalog_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hash"
+owner = "catalog_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_put reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_retire"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_retire request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "changed"
+owner = "catalog_retire reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_retire reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_retire reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "catalog_retire reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_revoke"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_revoke request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "changed"
+owner = "catalog_revoke reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_revoke reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_revoke reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "catalog_revoke reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_show"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "budget"
+owner = "catalog_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "admitted"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "body"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "characters"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "definitions_hash"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "exact"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "granted"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hash"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "omitted"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "runnable"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "tools"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "tools_omitted"
+owner = "catalog_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_add_context"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "data_base64"
+owner = "control_add_context request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "control_add_context request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "target"
+owner = "control_add_context request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_add_context reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_answer"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "choice"
+owner = "control_answer request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "request_ref"
+owner = "control_answer request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "version"
+owner = "control_answer request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_answer reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_budget"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "expected_version"
+owner = "control_budget request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "maximum_usd"
+owner = "control_budget request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "price_ref"
+owner = "control_budget request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "usd_per_token"
+owner = "control_budget request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_budget reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_command"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "kind"
+owner = "control_command request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "payload"
+owner = "control_command request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "target"
+owner = "control_command request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_command reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_command_show"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "id"
+owner = "control_command_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_command_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sender"
+owner = "control_command_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_command_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_edit_output"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "data_base64"
+owner = "control_edit_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "displayed_revision"
+owner = "control_edit_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "request_ref"
+owner = "control_edit_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_edit_output reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_extend_limit"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_extend_limit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "control_extend_limit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "control_extend_limit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_extend_limit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_extend_limit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "control_extend_limit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_fork_choose"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "destination"
+owner = "control_fork_choose request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "expected_generation"
+owner = "control_fork_choose request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "group"
+owner = "control_fork_choose request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_fork_choose reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_fork_compare"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "judge_run"
+owner = "control_fork_compare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "left"
+owner = "control_fork_compare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "left_revision"
+owner = "control_fork_compare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "right"
+owner = "control_fork_compare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "right_revision"
+owner = "control_fork_compare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "snapshot_ref"
+owner = "control_fork_compare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_fork_compare reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_fork_prepare"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "source"
+owner = "control_fork_prepare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "variants"
+owner = "control_fork_prepare request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_fork_prepare reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_fork_start"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "destinations"
+owner = "control_fork_start request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_hash"
+owner = "control_fork_start request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_ref"
+owner = "control_fork_start request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_fork_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_review_edit"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_review_edit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "data_base64"
+owner = "control_review_edit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "parent"
+owner = "control_review_edit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "round"
+owner = "control_review_edit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_review_edit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_review_edit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_review_preview"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "action"
+owner = "control_review_preview request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_review_preview request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "round"
+owner = "control_review_preview request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_review_preview request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stage"
+owner = "control_review_preview request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_review_preview reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_review_resolve"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "action"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "decision_id"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "kind"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "packet_hash"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "payload"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "purpose"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "result_hash"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "round"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "task"
+owner = "control_review_resolve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_review_resolve reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_stop"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_stop request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "control_stop reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_stop reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "scopes"
+owner = "control_stop reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_takeover_begin"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "expected_epoch"
+owner = "control_takeover_begin request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "pause_ref"
+owner = "control_takeover_begin request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sandbox"
+owner = "control_takeover_begin request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "target"
+owner = "control_takeover_begin request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_takeover_begin reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_takeover_return"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "digest"
+owner = "control_takeover_return request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "expected_epoch"
+owner = "control_takeover_return request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "filename"
+owner = "control_takeover_return request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "handoff"
+owner = "control_takeover_return request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sandbox"
+owner = "control_takeover_return request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "target"
+owner = "control_takeover_return request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_takeover_return reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "control_takeover_show"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sandbox"
+owner = "control_takeover_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "target"
+owner = "control_takeover_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "control_takeover_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "launch_approval"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_approval request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "answer"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "answered_at"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "answered_by"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "configuration_hash"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "kind"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "lapses_at"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "link"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_hash"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "renderer_version"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "short_code"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "launch_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "launch_approve"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "answer"
+owner = "launch_approve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_approve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "configuration_hash"
+owner = "launch_approve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_hash"
+owner = "launch_approve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "renderer_version"
+owner = "launch_approve request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "answered_at"
+owner = "launch_approve reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_approve reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "lapses_at"
+owner = "launch_approve reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "launch_approve reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "launch_plan"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "max_chars"
+owner = "launch_plan request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "launch_plan request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sections"
+owner = "launch_plan request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "brief"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "budget_and_forecast"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "changed"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "configuration_hash"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hash"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "leaves"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "left_out"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_hash"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "renderer_version"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "rules_and_hooks"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "schedule"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "size"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stages"
+owner = "launch_plan reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "launch_revoke_approval"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_revoke_approval request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "reason"
+owner = "launch_revoke_approval request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_revoke_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "revoked_at"
+owner = "launch_revoke_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "launch_revoke_approval reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "launch_start"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "launch_start request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "already_active"
+owner = "launch_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "decision_id"
+owner = "launch_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "decision_kind"
+owner = "launch_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "launch_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sponsor"
+owner = "launch_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "workflow"
+owner = "launch_start reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "launch_submit"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "inputs"
+owner = "launch_submit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "lock_hash"
+owner = "launch_submit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "manifest"
+owner = "launch_submit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "memory_enabled"
+owner = "launch_submit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "record_source"
+owner = "launch_submit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "workflow_id"
+owner = "launch_submit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_id"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "approval_state"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "changed"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "configuration_hash"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "link"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_hash"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "plan_lines"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "short_code"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "workflow_id"
+owner = "launch_submit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_entries"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_entries request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "run_entries request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "budget"
+owner = "run_entries request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "run_entries request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_entries request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "chars"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "entries"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "next"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "over_budget"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sessions"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "sessions_more"
+owner = "run_entries reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_entry"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_entry request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "run_entry request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "offset"
+owner = "run_entry request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_entry request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "base64"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "chars"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hash"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "media_type"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "next"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "offset"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "redacted"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "size"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "text"
+owner = "run_entry reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_feed"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "cursor"
+owner = "run_feed request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "run_feed request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "prefix"
+owner = "run_feed request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_feed request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "run_feed reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_hold"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_hold request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "run_hold request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_hold request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "run_hold reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_output"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "run_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "output"
+owner = "run_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "revision"
+owner = "run_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_output request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "revision"
+owner = "run_output reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "run_output reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_output_body"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "offset"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "output"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "revision"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_output_body request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "availability"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "data_base64"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hash"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "next_offset"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "offset"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "returned_bytes"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "revision_ref"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "state"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "total_bytes"
+owner = "run_output_body reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_round"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "run_round request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "round"
+owner = "run_round request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_round request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "packet"
+owner = "run_round reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "packet_hash"
+owner = "run_round reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_show"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_show request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "accepted"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "created_at"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ended_at"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "last_tick_at"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "publications"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "result"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "started_at"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "status"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ticks"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "units"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "waiting"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "workflow_id"
+owner = "run_show reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_spend"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "run_spend request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_spend request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "through"
+owner = "run_spend request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "run_spend reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "run_units"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "run_units request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "run_units request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_units request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "status"
+owner = "run_units request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "page"
+owner = "run_units reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_units reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "units"
+owner = "run_units reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "system_status"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "contract_version"
+owner = "system_status reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "oldest_client"
+owner = "system_status reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "production"
+owner = "system_status reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "reachable"
+owner = "system_status reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "registry_hash"
+owner = "system_status reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "release"
+owner = "system_status reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "workflow_compose"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "manifest"
+owner = "workflow_compose request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "workflow_id"
+owner = "workflow_compose request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "check"
+owner = "workflow_compose reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "launched"
+owner = "workflow_compose reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "next"
+owner = "workflow_compose reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "outcome"
+owner = "workflow_compose reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "validate"
+owner = "workflow_compose reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "workflow_fit"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "manifest"
+owner = "workflow_fit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stage"
+owner = "workflow_fit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "workflow_fit request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "lines"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "omitted_lines"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "omitted_open_items"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "omitted_refusals"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "open_items"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "refusals"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "stamp"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "table_version"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "trimmed"
+owner = "workflow_fit reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "workflow_publish"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "configuration_hash"
+owner = "workflow_publish request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "description"
+owner = "workflow_publish request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "examples"
+owner = "workflow_publish request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "manifest"
+owner = "workflow_publish request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "workflow_publish request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "workflow_publish request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "created"
+owner = "workflow_publish reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "workflow_publish reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "hash"
+owner = "workflow_publish reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "workflow_publish reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "workflow_validate"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "manifest"
+owner = "workflow_validate request"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "locations"
+owner = "workflow_validate reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "not_checked"
+owner = "workflow_validate reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "open_items"
+owner = "workflow_validate reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "refusals"
+owner = "workflow_validate reply"
+why = "U16: the operations under their domain names"
+added = "2026-12-12"

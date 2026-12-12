@@ -4,17 +4,56 @@ The core of `./dev evidence` (`tools/dev/runs.py`), which gives it `read`, one o
 through the run's `missionctl` profile: `export_transcript(read, run_id, objective, out, receipt)`.
 Every paid fixture keeps this transcript beside its receipt (docs/BUILD.md, "Paid fixture
 transcripts"); a scripted run gets the same.
+
+The reads are named as the registry names them since 2.1.0 (`run_show`, `run_units`,
+`run_entries`, `run_entry`). A paid run's call log written before then (`evidence/paid-runs/**`)
+names the retired operations; `read_call_log` reads either, each retired name mapped to its
+current one through `tools/quality/retired-operations.toml`.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import tomllib
 from collections import Counter
+from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 BODY_KINDS = {"message", "tool_call", "output_submitted", "output_refused"}
+RETIRED = Path(__file__).resolve().parents[2] / "tools" / "quality" / "retired-operations.toml"
+
+
+@cache
+def renamed(table=RETIRED):
+    """Each retired operation name and the name that replaced it, read once from `table`."""
+    try:
+        rows = tomllib.loads(Path(table).read_text(encoding="utf-8"))["renamed"]
+    except (OSError, tomllib.TOMLDecodeError, KeyError) as error:
+        raise ValueError(
+            f"cannot read the retired operation names from {table} ({error}): ./dev docs writes it"
+        ) from None
+    return {row["old"]: row["new"] for row in rows}
+
+
+def current_operation(name, table=RETIRED):
+    """An operation's current name: a retired name mapped to its replacement, any other as is."""
+    return renamed(table).get(name, name)
+
+
+def read_call_log(path, table=RETIRED):
+    """A paid run's call log (JSON lines), each line's `operation` under its current name; a line
+    written under a retired name keeps that name in `logged_as`."""
+    with Path(path).open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            call = json.loads(line)
+            name = current_operation(call["operation"], table)
+            if name != call["operation"]:
+                call = call | {"operation": name, "logged_as": call["operation"]}
+            yield call
 
 
 def pages(read, run_id, operation, collection, **fields):
@@ -22,7 +61,9 @@ def pages(read, run_id, operation, collection, **fields):
     while True:
         reply = read(operation, {"run_id": run_id, "after": after, **fields})
         yield from reply[collection]
-        cursor = reply["next"]
+        # `run_units` replies with one `page` object; `run_entries`, and every reply written
+        # before 2.1.0, with a top-level `next`.
+        cursor = reply["page"]["next"] if "page" in reply else reply["next"]
         if cursor is None:
             return
         if after is not None and cursor <= after:
@@ -41,7 +82,8 @@ def body_text(read, run_id, row):
     redacted = False
     while True:
         page = read(
-            "open", {"run_id": run_id, "address": row["address"], "offset": offset, "limit": 32000}
+            "run_entry",
+            {"run_id": run_id, "address": row["address"], "offset": offset, "limit": 32000},
         )
         if page["state"] != "present":
             return f"_Body {page['state']}._"
@@ -98,7 +140,7 @@ def describe(row):
 
 
 def transcript_lines(read, run_id, objective, receipt):
-    run = read("show_run", {"run_id": run_id})
+    run = read("run_show", {"run_id": run_id})
     if run["run_id"] != run_id or (receipt and receipt["run"]["run_id"] != run_id):
         raise ValueError("Run ID differs from the record or receipt")
     yield "# Run transcript"
@@ -128,12 +170,12 @@ def transcript_lines(read, run_id, objective, receipt):
     else:
         yield "_No priced receipt supplied. The entries below show recorded usage._"
     yield "## Stage outcomes"
-    for unit in pages(read, run_id, "list_units", "units"):
+    for unit in pages(read, run_id, "run_units", "units"):
         reason = f" ({unit['reason']})" if unit["reason"] else ""
         yield f"- `{unit['address']}` · {unit['status']}{reason}"
     counts = Counter()
     previous_session = None
-    for row in pages(read, run_id, "list_entries", "entries", limit=100, budget=32000):
+    for row in pages(read, run_id, "run_entries", "entries", limit=100, budget=32000):
         kind = row["kind"]
         counts[kind] += 1
         if kind == "point":

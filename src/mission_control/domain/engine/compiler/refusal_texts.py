@@ -30,10 +30,11 @@ def write_fact_twice(name: str, first: str, second: str, where: str) -> DraftFin
 
 
 def write_fit_remedy(stage_where: JsonPointer, stage: Address) -> str:
-    """The remedy of a stage that its provider's cells refuse: run `fit` on the stage, at its own
-    pointer (5.9)."""
+    """The remedy of a stage that its provider's cells refuse: run `workflow_fit` on the stage, at
+    its own pointer (5.9)."""
     return (
-        f"Run `fit {stage_where}` to see which providers pass, or run `{read_key(stage)}` on "
+        f"Run `workflow_fit {stage_where}` to see which providers pass, or run "
+        f"`{read_key(stage)}` on "
         "one of them."
     )
 

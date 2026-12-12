@@ -34,7 +34,7 @@ from mission_control.domain.launch.launch_types import (
     SubmitRequest,
 )
 from mission_control.domain.surface.constraints import POSITIVE_INT32, SHA256_HASH, Length, Range
-from mission_control.domain.surface.edge_types import PrincipalKind, Surface, ToolGroup
+from mission_control.domain.surface.edge_types import PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Completion,
     Example,
@@ -42,11 +42,8 @@ from mission_control.domain.surface.operation_spec import (
     Paging,
     Rendered,
     Repeat,
-    TodayFacts,
 )
 
-OWNER = "Launch gate"
-LAUNCH_GROUP: ToolGroup = "launch_and_watch"
 APPROVAL_SUMMARY = (
     "Show an approval's state, its short code and the link a person opens to answer it."
 )
@@ -186,14 +183,6 @@ LAUNCH_SUBMIT = OperationSpec(
     callers=PEOPLE_AND_AGENTS,
     surfaces=EVERYWHERE,
     summary="Seal a composed workflow with its inputs; returns the plan and an approval link.",
-    today_facts=TodayFacts(
-        owner=OWNER,
-        group=LAUNCH_GROUP,
-        summary=(
-            "Submit a checked workflow with its inputs for launch. Returns the "
-            "launch plan's hash and summary and the pending approval a person must answer."
-        ),
-    ),
     use_when="After workflow_compose passed; give its workflow_id and lock hash.",
     field_notes={
         "manifest": "The same manifest workflow_compose passed, byte for byte.",
@@ -269,11 +258,6 @@ LAUNCH_PLAN = OperationSpec(
     callers=PEOPLE_AND_AGENTS,
     surfaces=EVERYWHERE,
     summary="Show the launch plan of a sealed run, whole or by section.",
-    today_facts=TodayFacts(
-        owner=OWNER,
-        group=LAUNCH_GROUP,
-        summary="Show the launch plan of a sealed run, whole or by section.",
-    ),
     use_when="To see what a submitted run will do and cost before a person approves it.",
     field_notes={
         "run_id": "The run launch_submit returned.",
@@ -321,11 +305,6 @@ LAUNCH_APPROVAL = OperationSpec(
     callers=PEOPLE_AND_AGENTS,
     surfaces=EVERYWHERE,
     summary=APPROVAL_SUMMARY,
-    today_facts=TodayFacts(
-        owner=OWNER,
-        group=LAUNCH_GROUP,
-        summary=APPROVAL_SUMMARY,
-    ),
     use_when="After launch_submit, to learn whether the person has answered.",
     field_notes={"approval_id": "The approval launch_submit returned."},
     effect="reads",
@@ -355,11 +334,6 @@ LAUNCH_APPROVE = OperationSpec(
     surfaces=frozenset({"api", "page"}),
     signed_on_page=True,
     summary="Answer a pending approval as a person: yes or no, for the hash you were shown.",
-    today_facts=TodayFacts(
-        owner=OWNER,
-        group=None,
-        summary="Answer a pending approval as a person: yes or no, for the hash you were shown.",
-    ),
     field_notes={
         "approval_id": "The approval to answer.",
         "answer": "yes or no.",
@@ -427,11 +401,6 @@ LAUNCH_REVOKE_APPROVAL = OperationSpec(
     person_only=True,
     surfaces=EVERYWHERE,
     summary="Revoke an approval you or another person gave, so that it lets nothing start.",
-    today_facts=TodayFacts(
-        owner=OWNER,
-        group=LAUNCH_GROUP,
-        summary="Revoke an approval you or another person gave, so that it lets nothing start.",
-    ),
     field_notes={"approval_id": "The approval to revoke.", "reason": "Why, for the audit record."},
     constraints={
         "reason": (Length(0, REASON_CHARS),),
@@ -459,11 +428,6 @@ LAUNCH_START = OperationSpec(
     callers=PEOPLE_AND_AGENTS,
     surfaces=EVERYWHERE,
     summary="Start a sealed run whose launch is approved; the reply says what let it through.",
-    today_facts=TodayFacts(
-        owner=OWNER,
-        group=LAUNCH_GROUP,
-        summary="Start a sealed run whose launch is approved; the reply says what let it through.",
-    ),
     field_notes={"run_id": "The sealed run launch_submit returned."},
     effect="starts_work",
     refuses=(

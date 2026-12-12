@@ -1,0 +1,174 @@
+{
+  "contract_hash": "sha256:b4ba8097fe1de2af41886972a6d2fa576622ffadca952b553c475e5fdb301d52",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "catalog"
+    },
+    "description": "Say who you are to the catalog and count the components you can see, by kind.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "catalog_orient"
+  },
+  "missionctl": "missionctl catalog orient",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "caller": {
+        "type": "string"
+      },
+      "collections": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "counts": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "drill": {
+              "type": "string"
+            },
+            "example": {
+              "type": "string"
+            },
+            "family": {
+              "type": "string"
+            },
+            "filters": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "result": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "family",
+            "kind",
+            "count",
+            "result",
+            "filters",
+            "example",
+            "drill"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "forms": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "patterns": {
+        "additionalProperties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "placements": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "provider_table": {
+        "type": "string"
+      },
+      "providers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "release": {
+        "type": "string"
+      },
+      "servers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "stamp": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "caller",
+      "stamp",
+      "counts",
+      "collections",
+      "providers",
+      "servers",
+      "release",
+      "provider_table",
+      "patterns",
+      "placements",
+      "forms"
+    ],
+    "type": "object"
+  }
+}

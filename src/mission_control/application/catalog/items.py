@@ -45,6 +45,7 @@ from mission_control.domain.engine.compiler.compile_types import CatalogItem, Ca
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import CallContext, PrincipalId, TenantId
+from mission_control.domain.surface.operation_spec import Page
 
 
 class CatalogDefect(Exception):
@@ -379,7 +380,8 @@ class ItemStore:
         )
         more = len(rows) > limit
         return ListItemsReply(
-            lines=lines, returned=len(lines), more=more, next=lines[-1].ref if more else None
+            lines=lines,
+            page=Page(next=lines[-1].ref if more else None, returned=len(lines), more=more),
         )
 
     async def all_of_kind(

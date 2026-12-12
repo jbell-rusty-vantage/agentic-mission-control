@@ -1,10 +1,10 @@
 """The help of `missionctl` (01's build questions, entry 48): `missionctl`, `missionctl --help`
-(or `-h`, `help`) and `missionctl <operation> --help`.
+(or `-h`, `help`), `missionctl <domain> --help` and `missionctl <domain> <verb...> --help`.
 
-Composed from the registry's snapshot alone, as every other fact of the surface is (SD-89): the list
-of operations is `skill_entries`', each with its command line and summary, and an operation's flags
-are its `CommandSpec`'s, with their forms. Pure: `missionctl.main` loads the snapshot, prints the
-text and exits 0, reaching no server.
+Composed from the registry's snapshot alone, as every other fact of the surface is (SD-89): the
+commands are `skill_entries`', each with its command line and summary, grouped by domain under the
+domain's title (each entry's owner), and a command's flags are its `CommandSpec`'s, with their
+forms. Pure: `missionctl.main` loads the snapshot, prints the text and exits 0, reaching no server.
 """
 
 from __future__ import annotations
@@ -32,25 +32,55 @@ def asks_for_help(words: Sequence[str]) -> bool:
     return not words or bool(HELP_WORDS.intersection(words))
 
 
-def render_help(snapshot: RegistrySnapshot, name: str | None) -> str:
-    """The named operation's help when the CLI has it, else the list of every operation."""
-    command = {c.name: c for c in cli_commands(snapshot)}.get(name or "")
-    return help_text(snapshot) if command is None else command_help(command, snapshot)
+def find_command(
+    commands: Sequence[CommandSpec], words: Sequence[str]
+) -> tuple[CommandSpec | None, tuple[str, ...]]:
+    """The command named by the longest run of leading words, and the words after it (a
+    document path). `run output body` is `run_output_body`; `run output` is `run_output`.
+
+    Returns:
+        The command, or None when no leading words name one, and the words left over.
+    """
+    by_words = {command.words: command for command in commands}
+    for length in range(len(words), 0, -1):
+        command = by_words.get(tuple(words[:length]))
+        if command is not None:
+            return command, tuple(words[length:])
+    return None, tuple(words)
 
 
-def help_text(snapshot: RegistrySnapshot) -> str:
-    """Every command of this release, as `skill_entries` names it."""
+def render_help(snapshot: RegistrySnapshot, words: Sequence[str]) -> str:
+    """One command's help when the words name a command, one domain's list when they name a
+    domain, else the list of every command."""
+    commands = cli_commands(snapshot)
+    command, _ = find_command(commands, words)
+    if command is not None:
+        return command_help(command, snapshot)
+    domains = {command.words[0] for command in commands}
+    domain = words[0] if words and words[0] in domains else None
+    return help_text(snapshot, domain)
+
+
+def help_text(snapshot: RegistrySnapshot, domain: str | None = None) -> str:
+    """Every command of this release, or of one domain, by domain as `skill_entries` names it."""
     lines = [
         f"missionctl, the command line of Mission Control (release {snapshot.release})",
         "",
-        "usage: missionctl <operation> [--<field> VALUE]... [MANIFEST] [--json] [--profile P]"
-        " [--server URL] [--request-id ID]",
-        "       missionctl <operation> --help   for one operation's flags",
-        "",
-        "operations (their required flags):",
+        "usage: missionctl <domain> <verb...> [--<field> VALUE]... [MANIFEST] [--json]"
+        " [--profile P] [--server URL] [--request-id ID]",
+        "       missionctl <domain> --help            for one domain's commands",
+        "       missionctl <domain> <verb...> --help  for one command's flags",
     ]
+    shown = None
     for entry in skill_entries(snapshot):
-        lines += [f"  {entry.command_line}", f"      {entry.summary}"]
+        entry_domain = entry.name.split("_", 1)[0]
+        if domain is not None and entry_domain != domain:
+            continue
+        if entry_domain != shown:
+            shown = entry_domain
+            lines += ["", snapshot.entries[entry.name].owner]
+        marks = _marks(snapshot, entry.name)
+        lines += [f"  {entry.command_line}", f"      {entry.summary}{marks}"]
     lines += [
         "",
         "Every operation takes --json (the envelope as JSON), --profile <installation> (a",
@@ -61,10 +91,16 @@ def help_text(snapshot: RegistrySnapshot) -> str:
     return "\n".join(lines)
 
 
+def _marks(snapshot: RegistrySnapshot, name: str) -> str:
+    """` [person]` for a person-only command and ` [offline]` for one that needs no server."""
+    facts = snapshot.entries[name]
+    return (" [person]" if facts.person_only else "") + (" [offline]" if facts.local else "")
+
+
 def command_help(command: CommandSpec, snapshot: RegistrySnapshot) -> str:
-    """One operation's flags, from the snapshot: each field, required or not, and its form."""
+    """One command's flags, from the snapshot: each field, required or not, and its form."""
     facts = snapshot.entries[command.name]
-    lines = [f"missionctl {command.name}: {facts.summary}", ""]
+    lines = [f"missionctl {' '.join(command.words)}: {facts.summary}", ""]
     if command.document_field is not None:
         lines.append(f"  {command.document_field.upper()}   the document's path, or - for stdin")
     for flag in command.flags:

@@ -11,7 +11,7 @@ expect:
     what: "Stage `scan` must gate shell. Provider `provider:deep_agents` is not qualified to gate shell. Also: summarize."
     why: "`cell:deep_agents/approval_shell` is `documented` at its pin, not `qualified`."
     remedy:
-      text: "Run `fit /workflow/stages/scan` to see which providers pass, or run `scan` on one of them."
+      text: "Run `workflow_fit /workflow/stages/scan` to see which providers pass, or run `scan` on one of them."
       edit: null
   open_items: []
   warnings: []

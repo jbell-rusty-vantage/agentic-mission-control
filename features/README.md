@@ -51,7 +51,7 @@ The seed is the catalog of models, schemas and checks that api and work read. `.
 starts both on a fixture's seed, whose scripted model costs nothing; `./dev restart api` or `work`
 without `--set MC_SEED_DIR=...` returns that process to the release's shipped seed (unless your shell
 sets `MC_SEED_DIR`, which every process started from it inherits). A manifest run on
-the wrong seed is refused at `check` (a name its catalog lacks), or its stage stops on a fault
+the wrong seed is refused at `workflow_compose` (a name its catalog lacks), or its stage stops on a fault
 (`SCRIPT_INVALID`, a scripted model with no script for the stage) and waits on a person: `./dev
 watch` shows `wait_detail: fault`, `./dev record RUN_ID --kind fault` says which. Start again with
 `./dev up --seed` on the manifest's own seed.
@@ -80,7 +80,7 @@ drives these commands on every release candidate and every night (`.github/workf
 
 `./dev send` prints the run's id. It checks the manifest, submits it, answers the approval yes with the
 owner's profile (a person's act, on the API only), and starts the run. `./dev evidence` writes
-`.generated/runs/RUN_ID/`: each output reopened through `open` by its address and re-hashed (SHA-256,
+`.generated/runs/RUN_ID/`: each output reopened through `run_entry` by its address and re-hashed (SHA-256,
 `sha256:<hex>`, and its byte count) against the hash and size its entry records, `transcript.md` and `receipt.json` (units, outputs, recorded usage, and the
 cost when a priced receipt is given). The folder outlives the stack, and
 `./dev evidence --check .generated/runs/RUN_ID` re-hashes it with no stack. The six-stage fixture is
@@ -95,7 +95,7 @@ installation) and `kind: vendor` with `vendor: openai` or `vendor: anthropic`; a
 `MODEL_KIND_NOT_BUILT`. For a vendor run, copy a fixture's seed and give its `<seed>/model/default@1.yaml` the
 body `{kind: vendor, vendor: openai, model: <an OpenAI model name>, key: openai_api_key}`. The key is a
 secret of the tenant's store, never an environment variable (spec 10, 7.5): store it once with
-`missionctl put_secret --name openai_api_key --hosts api.openai.com --json`, the value on standard input
+`missionctl access secret put --name openai_api_key --hosts api.openai.com --json`, the value on standard input
 (or `--value-file PATH`), never on a command line. The work process resolves it once in each session
 activity, and the check refuses a model whose key the store cannot give. Then `./dev up --seed <that folder>` and `./dev send` as
 above. A paid run needs the owner's ceiling, and its transcript beside its receipt (`docs/BUILD.md`,
@@ -104,23 +104,26 @@ above. A paid run needs the owner's ceiling, and its transcript beside its recei
 
 ## Without `./dev`: missionctl, the API and MCP
 
-`missionctl <operation> --<field> VALUE`, with a manifest's path last, as the map's last column shows.
-Every command also takes `--json`, `--profile <installation>`, `--server` and `--request-id`.
-`missionctl --help` lists every operation with its required flags, and `missionctl <operation>
---help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
+`missionctl <domain> <verb...> --<field> VALUE`, with a manifest's path last, as the map's last column
+shows. The command is the operation name's words: `workflow_publish` is `missionctl workflow publish`.
+The longest run of leading words that names a command wins, so `missionctl run output body` is
+`run_output_body`. Every command also takes `--json`, `--profile <installation>`, `--server` and
+`--request-id`. `missionctl --help` lists every operation with its required flags, and
+`missionctl <domain> <verb...> --help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
 which `./dev docs` writes (the same list is `skills/mission-control/entries.json`). A field whose value
-is an object takes JSON: `missionctl submit --workflow-id W --lock-hash L --inputs '{"topic": "agent
-SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). `approve` is on the API
-only, `POST /v1/acts/approve`; the link `show_approval` returns answers 404 until step 3's sign-in page.
+is an object takes JSON: `missionctl launch submit --workflow-id W --lock-hash L --inputs '{"topic":
+"agent SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). `launch_approve` is
+on the API only, `POST /v1/acts/launch_approve`; the link `launch_approval` returns answers 404 until
+step 3's sign-in page.
 
 `missionctl` and `./dev` read the profile `<home>/.missionctl/<installation>.json` that `./dev up`
 writes, the owner's (a person); `--profile <installation>-<name>` picks another. For an agent of its own,
 `./dev agent NAME` mints a delegated agent credential and writes its profile. Over MCP, the API
 process serves `POST /mcp` (Streamable HTTP, one JSON-RPC message a request) with a profile's token as
-its bearer token; its tool list holds the operations the caller's kind may call, and never `approve`.
+its bearer token; its tool list holds the operations the caller's kind may call, and never `launch_approve`.
 
-Mission Control's own rows are read through its operations (`show_run`, `list_units`, `list_entries`,
-`open`, `show_approval`), not through `./dev db`: its tables are scoped to a tenant, and the stack's
+Mission Control's own rows are read through its operations (`run_show`, `run_units`, `run_entries`,
+`run_entry`, `launch_approval`), not through `./dev db`: its tables are scoped to a tenant, and the stack's
 admin login holds no grant on them.
 
 ## Exit codes of the runners

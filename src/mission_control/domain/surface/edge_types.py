@@ -13,7 +13,7 @@ Pure: no connection, no clock.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal, NewType
 from uuid import UUID
 
@@ -24,13 +24,14 @@ from mission_control.domain.engine.compiler.findings import Remedy as Remedy
 from mission_control.domain.json_value import JsonValue as JsonValue
 
 if TYPE_CHECKING:  # constraints.py builds schemas with schema_shape, which imports this module
-    from mission_control.domain.surface.constraints import Constraint
+    pass
 
 PrincipalKind = Literal["person", "agent", "run", "service"]  # FV-D134 PG-1
 OperationMode = Literal["read", "act"]  # SD-172
 Transport = Literal["api", "mcp", "socketio", "page"]  # how a call arrived
 Surface = Literal["api", "mcp", "cli", "socketio", "sdk", "page"]  # what is generated for an entry
-ToolGroup = Literal["find_and_author", "launch_and_watch", "steer", "points_and_forks", "people"]
+# The MCP tool groups are the domains, in this order (U16).
+ToolGroup = Literal["catalog", "workflow", "launch", "run", "control", "access", "system"]
 ProcessName = Literal["api", "scheduler", "work", "ingress", "exit"]
 FailureKind = Literal["passing", "fixable", "needs_person"]  # FV-D56; the same type as 03's
 
@@ -164,28 +165,6 @@ SecretText = NewType("SecretText", str)
 Handler = Callable[[CallContext, Any], Awaitable[Any]]
 # (request) -> reply | Refusal | tuple[Refusal, ...]; pure
 LocalHandler = Callable[[Any], Any]
-
-
-@dataclass(frozen=True)
-class OperationEntry:
-    """One operation, as the specification that owns it writes it (01, 5.1); A1 holds it."""
-
-    name: str  # one to four words of `[a-z][a-z0-9]*` joined by `_`; at most 40 characters
-    mode: OperationMode
-    principals: frozenset[PrincipalKind]  # not empty
-    person_only: bool
-    features: tuple[str, ...]  # feature card keys; not empty
-    owner: str  # the canon name of the module that owns the handler
-    request: type  # a frozen dataclass; its fields are the operation's fields
-    reply: type  # a frozen dataclass
-    summary: str  # one to 500 characters, one line; facts only
-    group: ToolGroup | None  # None exactly when "mcp" is not in `surfaces`
-    surfaces: frozenset[Surface]  # no default: an entry states them; `sdk` is refused until step 13
-    document_field: str | None  # the one request field, of type `bytes`, that is a document
-    local: LocalHandler | None = None  # set only for a read that needs no server (R-01-49)
-    # The limits on request values, by field path, from the spec (`to_entry`); the registry
-    # writes them into the published request schema. Until the rename (U16) facts come from here.
-    constraints: Mapping[str, tuple[Constraint, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

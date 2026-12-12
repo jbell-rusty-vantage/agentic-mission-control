@@ -1,12 +1,14 @@
 """Validate operation specs and publish the bindings the API and snapshot tool share.
 
-Also the two names read from the specs: `published_name` (the wire name of one operation) and
-`signed_operations` (the acts a person signs on a page).
+Every operation is published under its spec's name, with its domain's title as owner and its
+domain's name as MCP group (U16). Also the list read from the specs: `signed_operations` (the acts
+a person signs on a page).
 """
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import cast
 
 from mission_control.domain.engine.compiler import CompilerRegistries
 from mission_control.domain.surface.constraints import (
@@ -16,9 +18,9 @@ from mission_control.domain.surface.constraints import (
 from mission_control.domain.surface.edge_types import (
     EntryFacts,
     Handler,
-    OperationEntry,
     RegistryError,
     RegistrySnapshot,
+    ToolGroup,
 )
 from mission_control.domain.surface.operation_registry import OperationRegistry, compiler_code_facts
 from mission_control.domain.surface.operation_rules import check_domain
@@ -51,9 +53,9 @@ class BoundOperation:
     handler: Handler | None
 
     @property
-    def published_name(self) -> str:
-        """Return the name callers and the database use."""
-        return published_name(self.spec)
+    def name(self) -> str:
+        """Return the name callers and the database use: the spec's."""
+        return self.spec.name
 
 
 @dataclass(frozen=True)
@@ -62,18 +64,6 @@ class Operations:
 
     by_name: Mapping[str, BoundOperation]
     snapshot: RegistrySnapshot
-
-
-def published_name(spec: OperationSpec) -> str:
-    """Return the operation name clients use before the rename.
-
-    Args:
-        spec: Operation declaration with an optional current wire name.
-
-    Returns:
-        The current wire name when present, otherwise the spec name.
-    """
-    return spec.today if spec.today is not None else spec.name
 
 
 def signed_operations(domains: Sequence[Domain]) -> frozenset[str]:
@@ -85,45 +75,16 @@ def signed_operations(domains: Sequence[Domain]) -> frozenset[str]:
         domains: The groups of specs to read.
 
     Returns:
-        The published name of every spec marked `signed_on_page`.
+        The name of every spec marked `signed_on_page`.
     """
     return frozenset(
-        published_name(spec) for domain in domains for spec in domain.specs if spec.signed_on_page
+        spec.name for domain in domains for spec in domain.specs if spec.signed_on_page
     )
 
 
-def to_entry(spec: OperationSpec, domain: Domain) -> OperationEntry:
-    """Build a registry entry with the facts current clients expect.
-
-    Args:
-        spec: Declaration whose request and reply types define the contract.
-        domain: Owning domain, used to identify invalid declarations.
-
-    Returns:
-        The entry to register under the published name.
-
-    Raises:
-        SpecError: The declaration lacks the facts needed before the rename.
-    """
-    today = spec.today_facts
-    if today is None:
-        raise SpecError([f"{domain.name}/{spec.name}: published facts required until the rename"])
-    return OperationEntry(
-        name=published_name(spec),
-        mode=spec.mode,
-        principals=spec.callers,
-        person_only=spec.person_only,
-        features=today.features if today.features is not None else spec.features,
-        owner=today.owner,
-        request=spec.request,
-        reply=spec.reply,
-        summary=today.summary,
-        group=today.group,
-        surfaces=today.surfaces if today.surfaces is not None else spec.surfaces,
-        document_field=spec.document_field,
-        local=spec.local,
-        constraints=spec.constraints,
-    )
+def mcp_group(spec: OperationSpec, domain: Domain) -> ToolGroup | None:
+    """Return the MCP tool group of an operation: its domain's name, or None for no tool."""
+    return cast(ToolGroup, domain.name) if "mcp" in spec.surfaces else None
 
 
 def edge_refusals(spec: OperationSpec) -> tuple[str, ...]:
@@ -176,13 +137,13 @@ def materialize(
     ]
     registry = OperationRegistry()
     for domain, spec in declarations:
-        registry.register(to_entry(spec, domain))
+        registry.register(spec, owner=domain.title, group=mcp_group(spec, domain))
     snapshot = registry.snapshot(release, code_facts)
     compiler_family = tuple(
         code for code, facts in snapshot.codes.items() if facts.owner[:1].isdigit()
     )
     by_name = {
-        published_name(spec): _bind_operation(domain, spec, snapshot, compiler_family, handlers)
+        spec.name: _bind_operation(domain, spec, snapshot, compiler_family, handlers)
         for domain, spec in declarations
     }
     return Operations(by_name=MappingProxyType(by_name), snapshot=snapshot)
@@ -195,12 +156,11 @@ def _bind_operation(
     compiler_family: tuple[str, ...],
     handlers: Mapping[str, object] | None,
 ) -> BoundOperation:
-    name = published_name(spec)
     own_codes = (*spec.refuses, *compiler_family) if spec.refuses_compile else spec.refuses
     return BoundOperation(
         spec=spec,
         domain=domain,
-        facts=snapshot.entries[name],
+        facts=snapshot.entries[spec.name],
         refuses=tuple(dict.fromkeys((*own_codes, *edge_refusals(spec)))),
         own_refuses=tuple(dict.fromkeys(own_codes)),
         constraints=MappingProxyType(constraints_of(spec.request, spec.constraints)),

@@ -185,7 +185,7 @@ class OperationDispatcher:
         call = await self._verify_caller(presented, request_id, name)
         operation = self._resolve_operation(name, mode, presented.transport)
         self._check_caller_may_call(operation, call, presented.transport)
-        call = call.for_operation(operation.published_name)
+        call = call.for_operation(operation.name)
         self._check_client_release(operation, call)
         request = self._parse_request(operation, fields, document)
         await self._run_guards(call, operation, request)
@@ -239,7 +239,7 @@ class OperationDispatcher:
         if operation.facts.mode != "act" or stated is None or stated == current.release:
             return
         old = self._earlier.get(stated)
-        name = operation.published_name
+        name = operation.name
         if old is None:
             if _release_sort_key(stated) > _release_sort_key(current.release):
                 raise Refused(
@@ -276,7 +276,7 @@ class OperationDispatcher:
                 operation.constraints,
             )
         except ParseError as error:
-            raise Refused(parse_refusal(operation.published_name, error)) from None
+            raise Refused(parse_refusal(operation.name, error)) from None
 
     async def _run_guards(
         self, call: CallContext, operation: BoundOperation, request: object
@@ -297,7 +297,7 @@ class OperationDispatcher:
         """
         handler = operation.handler
         if handler is None:
-            raise RuntimeError(f"{operation.published_name} has no bound handler")
+            raise RuntimeError(f"{operation.name} has no bound handler")
         domain = operation.domain
         try:
             result: object = await handler(call, request)
@@ -309,7 +309,7 @@ class OperationDispatcher:
             result = domain.to_refusal(error)
         return check_handler_result(
             request_id,
-            operation.published_name,
+            operation.name,
             result,
             operation.own_refuses,
             operation.spec.reply,

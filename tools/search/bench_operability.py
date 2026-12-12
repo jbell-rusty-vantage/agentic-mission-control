@@ -37,6 +37,7 @@ import argparse
 import ast
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -106,7 +107,13 @@ def is_valid_command(command: str, dev: frozenset[str], cli: set[str]) -> bool:
     if words[0] == "./dev":
         return len(words) > 1 and words[1] in dev
     if words[0] == "missionctl":
-        return len(words) > 1 and words[1] in cli
+        # `missionctl <domain> <verb...>`: the longest run of leading words that names a command.
+        leading = []
+        for word in words[1:]:
+            if not re.fullmatch(r"[a-z][a-z0-9]*", word):  # a flag, a path or an old `a_b` name
+                break
+            leading.append(word)
+        return any("_".join(leading[:length]) in cli for length in range(len(leading), 0, -1))
     return False
 
 

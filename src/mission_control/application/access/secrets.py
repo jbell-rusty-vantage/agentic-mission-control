@@ -23,6 +23,7 @@ from mission_control.domain.sandbox.sandbox_rules import (
     is_host_pattern,
 )
 from mission_control.domain.surface.edge_types import CallContext, SecretText
+from mission_control.domain.surface.operation_spec import Page
 
 # Secret values are sealed as a single line within the store's documented size range.
 MIN_VALUE, MAX_VALUE = 8, 8192
@@ -84,10 +85,10 @@ class SecretListLine:
 
 @dataclass(frozen=True)
 class ListSecretsReply:
-    """A page of secret metadata and the next cursor."""
+    """A page of secret metadata and where it stopped."""
 
     secrets: tuple[SecretListLine, ...]
-    next: str | None
+    page: Page
 
 
 @dataclass(frozen=True)
@@ -180,12 +181,13 @@ class TenantSecrets:
         """List a bounded page of metadata for this tenant."""
         after = request.after or ""
         lines = await self.store.lines(_scope(call), after, request.limit + 1)
-        page = lines[: request.limit]
+        shown = lines[: request.limit]
+        after_last = shown[-1].name if len(lines) > request.limit and shown else None
         return ListSecretsReply(
             tuple(
-                SecretListLine(line.name, line.state, line.hosts, line.changed_at) for line in page
+                SecretListLine(line.name, line.state, line.hosts, line.changed_at) for line in shown
             ),
-            page[-1].name if len(lines) > request.limit and page else None,
+            Page(next=after_last, returned=len(shown), more=after_last is not None),
         )
 
     async def set_ceiling(

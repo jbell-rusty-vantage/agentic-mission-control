@@ -38,6 +38,7 @@ from mission_control.domain.engine.canonical_json import hash_canonical
 from mission_control.domain.engine.scheduler.state import RunId, UnitStatus
 from mission_control.domain.launch.launch_ids import audit_row_id_for, decision_id_for
 from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.surface.operation_spec import Page
 from mission_control.domain.surface.surface_generator import to_json
 
 
@@ -358,9 +359,12 @@ class PostgresRunReads:
         )
         if not units and not await self.run_overview(scope, request.run_id):
             return None
-        page = units[: request.limit]
+        shown = units[: request.limit]
+        after_last = shown[-1].address if len(units) > request.limit else None
         return ListUnitsReply(
-            request.run_id, page, page[-1].address if len(units) > request.limit else None
+            request.run_id,
+            shown,
+            Page(after_last, returned=len(shown), more=after_last is not None),
         )
 
     async def run_units(

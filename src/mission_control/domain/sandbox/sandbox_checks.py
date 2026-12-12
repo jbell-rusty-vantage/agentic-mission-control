@@ -68,7 +68,7 @@ _SANDBOX_ONLY: tuple[CodeEntry, ...] = (
         "needs_person",
         False,
         "A hosted sandbox provider is called only with a key the owner has stored.",
-        "The owner stores its key with `put_secret`.",
+        "The owner stores its key with `access_secret_put`.",
     ),
     CodeEntry(
         "SANDBOX_ABILITY_ABSENT",
@@ -173,7 +173,7 @@ SECRET_CODES = (
         (),
         "fixable",
         "A secret is archived by the name it was stored under.",
-        "Use list_secrets.",
+        "Use access_secret_list.",
     ),
     _code(
         "HOST_CEILING_INVALID",
@@ -513,7 +513,7 @@ class SandboxRules:
                 )  # fmt: skip
                 fix = {
                     "unknown": f"The owner stores `{name}` for `{host}` (`./dev secrets push`, "
-                    f"or `put_secret`), or set another `{field.rsplit('/', 1)[-1]}`.",
+                    f"or `access_secret_put`), or set another `{field.rsplit('/', 1)[-1]}`.",
                     "archived": f"The owner stores `{name}` again, or set another item.",
                     "host_outside_secret": f"The owner adds `{host}` to the hosts of `{name}`.",
                 }[reason]

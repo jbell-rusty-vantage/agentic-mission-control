@@ -30,13 +30,12 @@ def test_planned_operation_waits_for_its_contract_file() -> None:
         spec,
         status="planned",
         today=None,
-        today_facts=None,
         planned_stores=("functions.future_catalog_read",),
     )
     domain = replace(DOMAIN, specs=(planned, *other_specs))
     registries = release_registries()
     assert list(materialize((domain,), registries).by_name) == [
-        published.today for published in other_specs
+        published.name for published in other_specs
     ]
     with pytest.raises(SpecError, match="planned_stores"):
         materialize((domain,), registries, file_exists=lambda path: True)
@@ -45,7 +44,7 @@ def test_planned_operation_waits_for_its_contract_file() -> None:
 def test_materialization_shares_published_facts_with_bound_operations() -> None:
     registries = release_registries()
     published = materialize(DOMAINS, registries)
-    assert len(published.by_name) == 59
+    assert len(published.by_name) == 58  # `check` folded into workflow_compose (U16)
     assert published.by_name.keys() == published.snapshot.entries.keys()
     for name, operation in published.by_name.items():
         assert operation.handler is None
@@ -57,6 +56,6 @@ def test_materialization_shares_published_facts_with_bound_operations() -> None:
     sources = StatusSources(published.snapshot, "dev", False, unused_version, {})
     handlers = system_handlers.SystemHandlers(InstallationStatus(sources))
     bound = materialize((system_handlers.DOMAIN,), registries, {"system": handlers}).by_name[
-        "show_status"
+        "system_status"
     ]
     assert bound.handler == handlers.system_status

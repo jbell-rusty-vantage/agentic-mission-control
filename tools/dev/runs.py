@@ -9,13 +9,14 @@
 They are clients of the API process, as `missionctl` is: each reads one `missionctl` profile (01,
 5.8; `--profile <installation>`, or the owner's) and calls the operations of the registry over
 HTTP, `/v1/acts/<operation>` and `/v1/reads/<operation>`. They add no operation and hold no
-credential of their own. `send` is the owner's route: `check`, `submit`, `show_launch_plan`, then
-`approve` (person only, API only) and `start`. With an agent's profile, or `--no-approve`, it stops
-at the pending approval and prints what a person must answer. `watch` follows `show_run` and
-`list_units` to the run's end. `record` pages `list_entries`. `evidence` reopens every submitted
-output by `open`, checks its bytes against the hash the record holds, and writes them, the run's
-transcript (`tools/record/paid_transcript.py`) and a receipt into one folder that outlives the
-stack; `--check` re-hashes that folder against its receipt with no stack at all.
+credential of their own. `send` is the owner's route: `workflow_compose`, `launch_submit`,
+`launch_plan`, then `launch_approve` (person only, API only) and `launch_start`. With an agent's
+profile, or `--no-approve`, it stops at the pending approval and prints what a person must answer.
+`watch` follows `run_show` and `run_units` to the run's end. `record` pages `run_entries`.
+`evidence` reopens every submitted output by `run_entry`, checks its bytes against the hash the
+record holds, and writes them, the run's transcript (`tools/record/paid_transcript.py`) and a
+receipt into one folder that outlives the stack; `--check` re-hashes that folder against its
+receipt with no stack at all.
 
 A scripted run costs nothing: start the stack with `./dev up --seed <seed folder>` (the fixtures'
 seeds are `tests/tables/compiler/fixtures/seed_f0` and `seed_f1`), whose scripted model replaces
@@ -143,7 +144,7 @@ class Client:
         try:
             return self.call(operation, fields)
         except Refused as error:
-            if operation == "open" and "BODY_LOST" in error.codes:
+            if operation == "run_entry" and "BODY_LOST" in error.codes:
                 return {"state": "lost"}
             raise
 
@@ -208,11 +209,13 @@ def read_inputs(pairs: list[str], inputs_file: Path | None) -> dict[str, Any]:
 
 def send(client: Client, manifest: Path, inputs: dict[str, Any], approve: bool) -> dict[str, Any]:
     document = manifest.read_bytes()
-    checked = client.call("check", {}, document)
-    if checked["outcome"] != "passed":
-        raise Refused(f"check: {checked['outcome']}: {json.dumps(checked['refusals'])[:800]}")
+    composed = client.call("workflow_compose", {}, document)
+    checked = composed["check"]
+    if composed["outcome"] != "passed" or checked is None:
+        refusals = (checked or composed["validate"])["refusals"]
+        raise Refused(f"workflow_compose: {composed['outcome']}: {json.dumps(refusals)[:800]}")
     seal = client.call(
-        "submit",
+        "launch_submit",
         {
             "workflow_id": checked["workflow_id"],
             "lock_hash": checked["lock"]["hash"],
@@ -220,7 +223,7 @@ def send(client: Client, manifest: Path, inputs: dict[str, Any], approve: bool) 
         },
         document,
     )
-    plan = client.call("show_launch_plan", {"run_id": seal["run_id"]})
+    plan = client.call("launch_plan", {"run_id": seal["run_id"]})
     sent: dict[str, Any] = {
         "run_id": seal["run_id"],
         "workflow_id": seal["workflow_id"],
@@ -236,18 +239,18 @@ def send(client: Client, manifest: Path, inputs: dict[str, Any], approve: bool) 
     }
     if not approve or client.profile.kind != "owner":
         sent["next"] = (
-            "a person answers the approval (POST /v1/acts/approve with approval_id,"
+            "a person answers the approval (POST /v1/acts/launch_approve with approval_id,"
             f" configuration_hash, plan_hash, renderer_version {plan['renderer_version']},"
             " answer yes), then"
-            f" missionctl start --run-id {seal['run_id']}"
+            f" missionctl launch start --run-id {seal['run_id']}"
         )
         return sent
     answered = client.call(
-        "approve",
+        "launch_approve",
         {key: seal[key] for key in ("approval_id", "configuration_hash", "plan_hash")}
         | {"renderer_version": plan["renderer_version"], "answer": "yes"},
     )
-    started = client.call("start", {"run_id": seal["run_id"]})
+    started = client.call("launch_start", {"run_id": seal["run_id"]})
     sent.update(
         approval=answered["state"],
         started=started["workflow"] == "started" or bool(started["already_active"]),
@@ -265,7 +268,7 @@ def watch(client: Client, run_id: str, timeout: float, interval: float) -> int:
     deadline = time.monotonic() + timeout
     seen = None
     while True:
-        view = client.call("show_run", {"run_id": run_id})
+        view = client.call("run_show", {"run_id": run_id})
         counts = {state: count for state, count in view["units"].items() if count}
         line = {"status": view["status"], "units": counts, "waiting": view["waiting"]}
         if view["waiting"]:
@@ -274,7 +277,7 @@ def watch(client: Client, run_id: str, timeout: float, interval: float) -> int:
             print(json.dumps({"at": now(), **line}, ensure_ascii=False), flush=True)
             seen = line
         if view["status"] == "ended":
-            units = list(pages(client.read, run_id, "list_units", "units"))
+            units = list(pages(client.read, run_id, "run_units", "units"))
             emit(
                 {
                     "run_id": run_id,
@@ -312,7 +315,7 @@ def read_waits(client: Client, run_id: str) -> list[dict[str, Any]]:
     stack not started with the fixture's seed: `./dev status` shows the seed); its fault entry is
     `./dev record RUN_ID --kind fault`."""
     waits = []
-    for unit in pages(client.read, run_id, "list_units", "units"):
+    for unit in pages(client.read, run_id, "run_units", "units"):
         if unit["status"] in ("waiting", "blocked", "paused"):
             waits.append(
                 {
@@ -335,7 +338,7 @@ def record(
 ) -> dict[str, Any]:
     rows = []
     counts: Counter[str] = Counter()
-    for row in pages(client.read, run_id, "list_entries", "entries", limit=100, budget=32000):
+    for row in pages(client.read, run_id, "run_entries", "entries", limit=100, budget=32000):
         counts[row["kind"]] += 1
         if kinds and row["kind"] not in kinds:
             continue
@@ -364,13 +367,13 @@ def record(
 
 
 def read_body(client: Client, run_id: str, address: str) -> bytes:
-    """An entry's whole body, through `open`'s pages (text or base64 as the reply gives it);
+    """An entry's whole body, through `run_entry`'s pages (text or base64 as the reply gives it);
     the offsets are bytes."""
     pieces: list[bytes] = []
     offset = 0
     while True:
         page = client.read(
-            "open", {"run_id": run_id, "address": address, "offset": offset, "limit": 32000}
+            "run_entry", {"run_id": run_id, "address": address, "offset": offset, "limit": 32000}
         )
         if page["state"] != "present":
             raise Refused(f"{address}: the body is {page['state']}")
@@ -380,7 +383,7 @@ def read_body(client: Client, run_id: str, address: str) -> bytes:
         if cursor is None:
             return b"".join(pieces)
         if cursor <= offset:
-            raise Refused(f"{address}: open's cursor stopped advancing")
+            raise Refused(f"{address}: run_entry's cursor stopped advancing")
         offset = cursor
 
 
@@ -396,14 +399,14 @@ def output_file(stage: str, name: str, media_type: str | None) -> Path:
 def evidence(
     client: Client, run_id: str, folder: Path, objective: str, receipt: Path | None
 ) -> dict[str, Any]:
-    run = client.call("show_run", {"run_id": run_id})
-    units = list(pages(client.read, run_id, "list_units", "units"))
+    run = client.call("run_show", {"run_id": run_id})
+    units = list(pages(client.read, run_id, "run_units", "units"))
     outputs = []
     usage: Counter[str] = Counter()
     emitted_paths: set[Path] = set()
     entries = 0
     folder.mkdir(parents=True, exist_ok=True)
-    for row in pages(client.read, run_id, "list_entries", "entries", limit=100, budget=32000):
+    for row in pages(client.read, run_id, "run_entries", "entries", limit=100, budget=32000):
         entries += 1
         if row["kind"] == "model_call":
             usage["model_calls"] += 1

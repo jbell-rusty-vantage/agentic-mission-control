@@ -19,7 +19,7 @@ What a case gives:
   seconds from `now`.
 - `entries`: the registry's entries. Each has `name`, and where it differs: `mode` (read),
   `principals` ([person, agent]), `person_only`, `surfaces` ([api, mcp, cli]), `group`
-  (find_and_author when `mcp` is a surface), `request` and `reply` (types, as in the registry's
+  (system when `mcp` is a surface), `request` and `reply` (types, as in the registry's
   table: a word, or `{dataclass: <name>, fields: [{name, type, default?}]}`; by default no field,
   and one field `ok: bool`), `document_field`, and `handler`: a list of steps, one for each call,
   the last repeated. A step is `{reply: {...}}`, `{refusal: {code, reason}}`, `{refusals: [...]}`,
@@ -69,7 +69,7 @@ import pytest
 import yaml
 from joserfc import jwt
 from joserfc.jwk import OKPKey
-from tests.support.bound_operations import bind_table_operations
+from tests.support.bound_operations import TableBinding, bind_table_operations, table_spec
 from tests.support.installation_owner import InstallationOwner
 
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys
@@ -84,10 +84,8 @@ from mission_control.domain.surface.edge_types import (
     Actor,
     CallContext,
     CodeFacts,
-    Handler,
     Hash,
     LocalOperation,
-    OperationEntry,
     Presented,
     Refusal,
     Refused,
@@ -197,9 +195,7 @@ def run_step(step: Mapping[str, Any], reply: type, request: Any, kinds: Mapping[
     raise RuntimeError(step["text"])
 
 
-def build_entry(
-    item: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]
-) -> tuple[OperationEntry, Handler]:
+def build_entry(item: Mapping[str, Any], seen: Seen, kinds: Mapping[str, str]) -> TableBinding:
     surfaces = frozenset(item.get("surfaces", ["api", "mcp", "cli"]))
     steps = item.get("handler", [{"reply": {"ok": True}}])
     default_reply = ECHO_REPLY if any("echo" in step for step in steps) else OK_REPLY
@@ -213,21 +209,18 @@ def build_entry(
         seen.requests.append({key: _plain(value) for key, value in vars(request).items()})
         return run_step(step, reply, request, kinds)
 
-    entry = OperationEntry(
-        name=item["name"],
+    spec = table_spec(
+        item["name"],
         mode=item.get("mode", "read"),
         principals=frozenset(item.get("principals", ["person", "agent"])),
         person_only=item.get("person_only", False),
-        features=("mc.observe-explain",),
-        owner="Operation dispatcher",
         request=build_type(item.get("request", EMPTY_REQUEST)),
         reply=reply,
-        summary=f"The table's {item['name']}.",
-        group=item.get("group", "find_and_author" if "mcp" in surfaces else None),
         surfaces=surfaces,
         document_field=item.get("document_field"),
     )
-    return entry, handler
+    group = item.get("group", "system" if "mcp" in surfaces else None)
+    return spec, "Operation dispatcher", group, handler
 
 
 class Guard:
