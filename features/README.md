@@ -110,7 +110,9 @@ The longest run of leading words that names a command wins, so `missionctl run o
 `run_output_body`. A reply prints as its operation's rendered text: a headline, the facts to act on,
 `next:` with the exact next commands, and the request id (MCP sends the same text as
 `content[0].text`, with operation-form `next` lines). `--json` prints the envelope instead. Every
-command also takes `--json`, `--profile <installation>`, `--server` and `--request-id`. `missionctl --help` lists every operation with its required flags, and
+command also takes `--json`, `--profile <installation>`, `--server` and `--request-id`. Each
+operation's command, MCP tool, fields, refusals and worked examples, by domain:
+[docs/operations/](../docs/operations/README.md) (written by `./dev docs` from the specs). `missionctl --help` lists every operation with its required flags, and
 `missionctl <domain> <verb...> --help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
 which `./dev docs` writes (the same list is `skills/mission-control/entries.json`). A field whose value
 is an object takes JSON: `missionctl launch submit --workflow-id W --lock-hash L --inputs '{"topic":

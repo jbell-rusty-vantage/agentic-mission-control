@@ -13,7 +13,8 @@ step 6; 01, 7.4 `skill_entries`): run as `python docs_generated.py --root <tree>
 
 - From the operation specs: `tools/quality/retired-operations.toml`, every name an operation had
   before the rename (its spec's `today`, and each domain's `merged`) and its name now, which the
-  names enforcer's `operations` rule and the readers of historical logs read (U16).
+  names enforcer's `operations` rule and the readers of historical logs read (U16); and the
+  operation pages `docs/operations/<domain>.md` with their index (`operation_pages.py`, U17).
 
 - The index of `./dev search` (7.4: `./dev docs` "rebuilds its index"),
   `.generated/search-index.json`, through `tools/search/search.py`'s `write_index`: in every tree,
@@ -45,6 +46,7 @@ from coordinator_skill import artifacts as coordinator_references  # noqa: E402
 from dev_docs import holds_code  # noqa: E402
 from feature_maps import FeatureMapError, render_maps  # noqa: E402
 from names import CanonUnreadable  # noqa: E402
+from operation_pages import operation_pages  # noqa: E402
 from registry_snapshot import make_snapshot, render_snapshot  # noqa: E402
 
 from mission_control.application.domains import DOMAINS  # noqa: E402
@@ -83,6 +85,7 @@ def generated(root: Path) -> dict[str, str | None]:
     if holds_code(root):  # 00's fixture tree holds canon/ alone
         found[ENTRIES] = entries_text()
         found[RETIRED_OPERATIONS] = retired_operations_text()
+        found.update(operation_pages())
         if (root / "skills/mission-control-coordinator/SKILL.md").is_file():
             for name, contents in coordinator_references(make_snapshot()).items():
                 found[f"skills/mission-control-coordinator/references/{name}"] = contents

@@ -13,12 +13,29 @@ from pathlib import Path
 from mission_control.application.domains import DOMAINS
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import RegistrySnapshot
-from mission_control.domain.surface.materialize import materialize
+from mission_control.domain.surface.materialize import Operations, materialize
 from mission_control.domain.surface.registry_json import canonical_json
 from mission_control.domain.surface.snapshot_file import snapshot_json
 from mission_control.release import RELEASE
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def make_operations(release: str = RELEASE) -> Operations:
+    """Bind the domain specs for publication, without building services (no handler is bound).
+
+    Args:
+        release: Version to record in the snapshot.
+
+    Returns:
+        The operations by name, with the snapshot of their facts.
+    """
+    return materialize(
+        DOMAINS,
+        release_registries(),
+        file_exists=lambda path: (ROOT / path).is_file(),
+        release=release,
+    )
 
 
 def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
@@ -30,12 +47,7 @@ def make_snapshot(release: str = RELEASE) -> RegistrySnapshot:
     Returns:
         The sealed snapshot for the requested release.
     """
-    return materialize(
-        DOMAINS,
-        release_registries(),
-        file_exists=lambda path: (ROOT / path).is_file(),
-        release=release,
-    ).snapshot
+    return make_operations(release).snapshot
 
 
 def render_snapshot(release: str = RELEASE) -> bytes:

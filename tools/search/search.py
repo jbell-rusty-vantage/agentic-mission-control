@@ -3,7 +3,8 @@
 
 Corpus (relative to the repository root, or to --root), as 02's 7.4 lists it and, since MCB-16, the
 feature maps (02's build questions, entry 67): every Markdown file
-of `docs/` (the code map `docs/CODE-MAP.md` and the handoff page `docs/HANDOFF.md` among them),
+of `docs/` (the code map `docs/CODE-MAP.md` and the handoff page `docs/HANDOFF.md` among them) but
+the generated operation pages of `docs/operations/` (`NOT_SEARCHED`),
 every Markdown file of `features/` (the feature maps; MCB-16), every `AGENTS.md` of the tree (the
 root guide among them; fixtures and environments are not read), the runnable top-level pytest
 nodes of tests/acceptance/test_*.py, one entry for each row of each of the nine family files of
@@ -69,6 +70,11 @@ from names import (  # noqa: E402 (tools/canon is a folder of modules, not a pac
 
 DOCUMENTS = "docs"
 FEATURES = "features"  # the feature maps (MCB-16): where a feature lives and how it is driven
+# The operation pages `./dev docs` writes from the specs (U17) restate each spec once for every
+# operation and example, so they outrank the code map on design questions (the case "how does a
+# manifest YAML compile..." of `cases/questions.yaml`). The canon's rows already index the
+# operations; the pages are read in the repository, not searched.
+NOT_SEARCHED = ("docs/operations/",)
 INDEX = Path(".generated") / "search-index.json"  # under the root; untracked, as `.generated/` is
 INDEX_FORMAT = 1
 # The code an index was built by: an index another version of it wrote is not fresh.
@@ -146,7 +152,11 @@ def find_sources(root: Path) -> list[Source]:
     found = {f.relative_to(root).as_posix(): f for f in find_guides(root)}
     for folder in (root / DOCUMENTS, root / FEATURES):
         if folder.is_dir():
-            found |= {f.relative_to(root).as_posix(): f for f in folder.rglob("*.md")}
+            found |= {
+                f.relative_to(root).as_posix(): f
+                for f in folder.rglob("*.md")
+                if not f.relative_to(root).as_posix().startswith(NOT_SEARCHED)
+            }
     sources = [Source("document", rel, found[rel]) for rel in sorted(found)]
     sources += [
         Source("specification", f"specs/{SPECIFICATIONS}/{file.name}", file)
