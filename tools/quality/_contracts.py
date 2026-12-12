@@ -20,6 +20,9 @@ a Git working tree, one outside the index. That tree is where Python finds the r
   no file imports one of today's provider packages while the waiting list covers it.
 - `workflow`: a workflow imports nothing of the forbidden packages but the allowed modules, and the
   allowed names of one module.
+- `forbidden_by_name`: import-linter's `forbidden`, on the modules of the graph whose names match
+  patterns that may replace part of a name (`mission_control.application.*.*_handlers`), which
+  import-linter's own wildcards cannot; a side that matches nothing in a tree keeps the contract.
 
 Each check gives, in its metadata `imports`, every import that breaks the contract: the importer,
 the imported module and the line, and what the enforcer words them with.
@@ -36,6 +39,7 @@ import copy
 import importlib
 import importlib.util
 import io
+import re
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -253,6 +257,62 @@ class ConfinedContract(Contract):
             )
             checked = forbidden.check(copy.deepcopy(graph), verbose)
             found += [{**item, "home": home} for item in chain_heads(checked)]
+        return ContractCheck(kept=not found, metadata={"imports": found})
+
+    def render_broken_contract(self, check: ContractCheck) -> None:
+        render_imports(check)
+
+
+def name_pattern(pattern: str) -> re.Pattern[str]:
+    """A dotted pattern as a regular expression: each part is a name, or holds `*` (any letters
+    but a dot) and `?` (one letter but a dot); a part `**` is one or more parts, as in
+    import-linter."""
+    parts = [
+        r"[^.]+(?:\.[^.]+)*"
+        if part == "**"
+        else re.escape(part).replace(r"\*", "[^.]*").replace(r"\?", "[^.]")
+        for part in pattern.split(".")
+    ]
+    return re.compile(r"\.".join(parts))
+
+
+class ForbiddenByName(Contract):
+    """import-linter's `forbidden`, on the modules of the graph whose names match the patterns of
+    `source_modules` and `forbidden_modules`.
+
+    import-linter's own wildcards replace whole names only, and its `forbidden` refuses a named
+    module that a tree lacks; the domain files are prefixed (`catalog_handlers`) and a planted tree
+    holds one domain. So each side is resolved here to the modules present (as `confined` does),
+    and the contract is kept when either side matches nothing.
+    """
+
+    type_name = "forbidden_by_name"
+
+    source_modules = fields.ListField(subfield=fields.StringField())
+    forbidden_modules = fields.ListField(subfield=fields.StringField())
+    allow_indirect_imports = fields.BooleanField(required=False, default=False)
+
+    def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
+        judge(self, graph)
+        sources, forbidden = (
+            sorted(m for m in graph.modules if any(p.fullmatch(m) for p in patterns))
+            for patterns in (
+                [name_pattern(p) for p in self.source_modules],
+                [name_pattern(p) for p in self.forbidden_modules],
+            )
+        )
+        if not sources or not forbidden:
+            return ContractCheck(kept=True, metadata={"imports": []})
+        contract = ForbiddenContract(
+            name=self.name,
+            session_options=self.session_options,
+            contract_options={
+                "source_modules": sources,
+                "forbidden_modules": forbidden,
+                "allow_indirect_imports": str(self.allow_indirect_imports).lower(),
+            },
+        )
+        found = chain_heads(contract.check(copy.deepcopy(graph), verbose))
         return ContractCheck(kept=not found, metadata={"imports": found})
 
     def render_broken_contract(self, check: ContractCheck) -> None:

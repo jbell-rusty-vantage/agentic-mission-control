@@ -55,9 +55,10 @@ RULES_OF_7_3 = {
     # Not of 7.3: MCB-16's feature maps name only what exists (AS-D64).
     "features": ("operation", "command", "path"),
     "doubles": ("prefix", "tests", "standin"),
+    # Not of 7.3: the refactor's layer rules of an operation (U22).
     "imports": (
         "layer", "driver", "provider", "api", "workflow", "scheduler", "cel", "contract",
-        "application",
+        "application", "surface", "handler", "handler_independence", "engine_door",
     ),
     "lint": ("ruff",),
     "names": ("unique", "retired", "pattern", "module", "test", "operations"),
@@ -184,8 +185,9 @@ def test_the_enforcers_hold_the_rules_of_7_3() -> None:
     held = {(enforcer, rule) for enforcer, rules in RULES_OF_7_3.items() for rule in rules}
     assert set(list_planted()) == held
     assert (
-        len(held) == 49
-    )  # 7.3's 42, SD-173's 3 (MCB-9), the feature maps' 3 (MCB-16), names.operations (U16)
+        len(held) == 53
+    )  # 7.3's 42, SD-173's 3 (MCB-9), the feature maps' 3 (MCB-16), names.operations (U16),
+    # the four layer rules of an operation (U22)
 
 
 def test_every_planted_folder_names_a_rule() -> None:

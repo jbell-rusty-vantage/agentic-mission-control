@@ -45,7 +45,18 @@ def test_a_tree_that_keeps_every_contract(tmp_path: Path) -> None:
             "from mission_control.domain.engine import rules\n",
     })  # fmt: skip
     found = _contracts.check_tree(tree)
-    assert set(found) == {"layer", "driver", "provider", "workflow", "cel", "contract"}
+    assert set(found) == {
+        "layer",
+        "driver",
+        "provider",
+        "workflow",
+        "cel",
+        "contract",
+        "surface",
+        "handler",
+        "handler_independence",
+        "engine_door",
+    }
     assert all(imports == [] for imports in found.values()), found
 
 
@@ -59,3 +70,58 @@ def test_a_lower_layer_importing_a_higher_one_breaks_the_layers_contract(tmp_pat
     assert [(i["importer"], i["line"]) for i in broken] == [
         ("mission_control.domain.engine.rules", 3)
     ], broken
+
+
+def test_a_domain_that_keeps_the_layer_rules_of_an_operation(tmp_path: Path) -> None:
+    """A spec importing domain types, a handler importing its service, a service importing its
+    port, and the engine importing the service: no rule of an operation is broken."""
+    tree = make_tree(tmp_path, {
+        "src/mission_control/domain/catalog/catalog_types.py": "VALUE = 1\n",
+        "src/mission_control/application/ports/catalog_port.py": "VALUE = 1\n",
+        "src/mission_control/application/catalog/items.py":
+            "from mission_control.application.ports import catalog_port\n",
+        "src/mission_control/application/catalog/catalog_surface.py":
+            "from mission_control.domain.catalog import catalog_types\n",
+        "src/mission_control/application/catalog/catalog_handlers.py":
+            "from mission_control.application.catalog import catalog_surface, items\n",
+        "src/mission_control/application/engine/tick.py":
+            "from mission_control.application.catalog import items\n",
+    })  # fmt: skip
+    found = _contracts.check_tree(tree)
+    for rule in ("surface", "handler", "handler_independence", "engine_door"):
+        assert found[rule] == [], (rule, found[rule])
+
+
+def test_a_surface_module_outside_application_is_no_spec(tmp_path: Path) -> None:
+    """`adapters/providers/deep_agents/graph_surface.py` is named like a spec but is not one: it
+    may import an adapter."""
+    tree = make_tree(tmp_path, {
+        "src/mission_control/adapters/providers/deep_agents/kernel.py": "VALUE = 1\n",
+        "src/mission_control/adapters/providers/deep_agents/graph_surface.py":
+            "from mission_control.adapters.providers.deep_agents import kernel\n",
+    })  # fmt: skip
+    assert _contracts.check_tree(tree)["surface"] == []
+
+
+def test_a_handler_that_reaches_a_port_through_its_service_is_kept(tmp_path: Path) -> None:
+    """The handler rule reads direct imports only, and the engine door indirect ones too."""
+    tree = make_tree(tmp_path, {
+        "src/mission_control/application/ports/catalog_port.py": "VALUE = 1\n",
+        "src/mission_control/application/catalog/items.py":
+            "from mission_control.application.ports import catalog_port\n",
+        "src/mission_control/application/catalog/catalog_handlers.py":
+            "from mission_control.application.catalog import items\n",
+        "src/mission_control/application/catalog/catalog_reads.py":
+            "from mission_control.application.catalog import catalog_handlers\n",
+        "src/mission_control/application/engine/tick.py":
+            '"""Tick."""\n\nfrom mission_control.application.catalog import catalog_reads\n',
+    })  # fmt: skip
+    found = _contracts.check_tree(tree)
+    assert found["handler"] == [], found["handler"]
+    assert [(i["importer"], i["imported"], i["line"]) for i in found["engine_door"]] == [
+        (
+            "mission_control.application.engine.tick",
+            "mission_control.application.catalog.catalog_reads",
+            3,
+        )
+    ], found["engine_door"]

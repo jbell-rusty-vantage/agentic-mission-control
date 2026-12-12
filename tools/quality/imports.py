@@ -2,9 +2,9 @@
 
     ./dev check imports [--root <path>]
 
-Nine rules, each over the Python files under `src/` that are off the waiting list. Six are rules
-of the import graph, carried by import-linter (7.3, "The tool that carries the `imports` rules is
-`import-linter`, with its contracts in `pyproject.toml`"): each is a contract of
+Thirteen rules, each over the Python files under `src/` that are off the waiting list. Ten are
+rules of the import graph, carried by import-linter (7.3, "The tool that carries the `imports`
+rules is `import-linter`, with its contracts in `pyproject.toml`"): each is a contract of
 `[tool.importlinter]` in the repository's `pyproject.toml`, of a type of `_contracts.py`.
 
 - `layer` (import-linter's `layers`): a file imports from a later layer, in the order domain,
@@ -24,6 +24,24 @@ of the import graph, carried by import-linter (7.3, "The tool that carries the `
   `domain/engine/expressions/`.
 - `contract` (import-linter's `forbidden`): the contract package is imported by a file other than
   `bootstrap/install.py`.
+
+The next four hold the layers of an operation (the refactor's SPEC §3: a spec says what the
+operation is, a handler makes one service call, the engine's door is an activity). Each is a
+`forbidden_by_name` contract: its modules are name patterns (`application.*.*_handlers`), because
+the domain files are prefixed and a planted tree holds one domain.
+
+- `surface`: an operation spec, `application/<domain>/<domain>_surface.py`, imports an adapter, an
+  interface, the bootstrap, a port, the dispatcher or a handler. A spec imports types only. Direct
+  imports only: a spec takes a type from a module that may also hold a service, which imports ports.
+- `handler`: a handler, `application/<domain>/<domain>_handlers.py`, imports an adapter, an
+  interface, the bootstrap, a port, the dispatcher or a driver (asyncpg, temporalio, aioboto3,
+  httpx). Every operation goes through a service, and the service imports its ports. Direct
+  imports only, for that reason.
+- `handler_independence`: one domain's handlers import another domain's handlers, directly or
+  through a module between them. A use case that spans two domains belongs in a service.
+- `engine_door`: the engine (`adapters/temporal/`, `application/engine/`, `domain/engine/`) or the
+  scheduler or work process imports a handler, a spec or the dispatcher, directly or through a
+  module between them. Not `interfaces/`: the two processes serve their health page from it.
 
 The enforcer has grimp build the graph of the tree of `--root`, its `src/` first on the path, and
 import-linter check the contracts of the repository's `pyproject.toml` on it, with the use case
@@ -85,9 +103,24 @@ RULES = (
     "cel",
     "contract",
     "application",
+    "surface",
+    "handler",
+    "handler_independence",
+    "engine_door",
 )
 # The rules import-linter carries: the `id` of each contract of `[tool.importlinter]`.
-CONTRACTS = ("layer", "driver", "provider", "workflow", "cel", "contract")
+CONTRACTS = (
+    "layer",
+    "driver",
+    "provider",
+    "workflow",
+    "cel",
+    "contract",
+    "surface",
+    "handler",
+    "handler_independence",
+    "engine_door",
+)
 DATA = "tools/quality/imports.toml"
 PACKAGE = "mission_control"
 DRIVER_KEYS = ("postgres", "temporal", "storage", "cel")
@@ -305,6 +338,29 @@ def word_lines(
         yield Violation(rule, path, what, line)
 
 
+def word_doors(
+    rule: str, what: str, tree: Tree, paths: dict[str, str], found: list[dict[str, Any]]
+) -> Iterator[Violation]:
+    """One line for each line of a file that breaks one of the layer rules of an operation, naming
+    the module its statement imports; when that module only leads to the forbidden one, the line
+    names that one too. `what` is worded with `{module}`; one import can reach two forbidden
+    modules (a package and its module), so a file and line give one line."""
+    seen: set[tuple[str, int]] = set()
+    for item in found:
+        path, line, imported = paths[item["importer"]], item["line"], item["imported"]
+        if (path, line) in seen:
+            continue
+        seen.add((path, line))
+        stated = modules_at(tree, path, line)
+        named = [m for m in stated if m == imported or imported.startswith(m + ".")]
+        module = max(named, key=len, default=imported)
+        worded = what.format(module=module)
+        forbidden = item["forbidden"]
+        if not (module == forbidden or module.startswith(forbidden + ".")):
+            worded += f", through which it reaches {forbidden}"
+        yield Violation(rule, path, worded, line)
+
+
 def in_order(violations: Iterator[Violation]) -> list[Violation]:
     return sorted(violations, key=lambda v: (v.path, v.line or 0, v.message))
 
@@ -442,6 +498,14 @@ def find_violations(context: Context) -> Iterator[Violation]:
     contract = "the contract package is imported outside bootstrap/install.py"
     yield from word_lines("contract", contract, modules, found["contract"])
     yield from find_applications(tree, paths, lists)
+    doors = (
+        ("surface", "an operation spec imports {module}"),
+        ("handler", "a handler imports {module}"),
+        ("handler_independence", "a handler imports another domain's handlers, {module}"),
+        ("engine_door", "the engine imports {module}, a door of the API"),
+    )
+    for rule, what in doors:
+        yield from in_order(word_doors(rule, what, tree, modules, found[rule]))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1 @@
+imports.handler_independence: src/mission_control/application/workflow/workflow_handlers.py:3: a handler imports another domain's handlers, mission_control.application.catalog.catalog_handlers

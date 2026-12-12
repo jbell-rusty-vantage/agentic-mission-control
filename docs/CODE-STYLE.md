@@ -32,6 +32,11 @@ who knows Python but not Mission Control's specifications can follow the code.
 - About 40 lines per function. Over 60 needs a reason in its docstring.
 - A long function becomes a short one that reads as named steps.
 - A handler makes one service call. A service holds the use case. The domain holds pure rules.
+- `./dev check imports` holds the layers of an operation: a spec imports types only
+  (`imports.surface`); a handler imports its services and domain types, no port, adapter or
+  driver (`imports.handler`), and no other domain's handlers (`imports.handler_independence`);
+  the engine and the scheduler and work processes never import a handler, a spec or the
+  dispatcher (`imports.engine_door`). A type both a spec and the engine need lives in `domain/`.
 - Do not reach through another object's collaborators (`gate.rows`): inject what you need.
 - Build wide dataclasses with keywords.
 - A closure that holds a use case becomes a class.

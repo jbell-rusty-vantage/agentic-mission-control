@@ -290,6 +290,7 @@ contract_types = [
   "confined: tools.quality._contracts.ConfinedContract",
   "provider: tools.quality._contracts.ProviderContract",
   "workflow: tools.quality._contracts.WorkflowContract",
+  "forbidden_by_name: tools.quality._contracts.ForbiddenByName",
 ]
 
 # A layer imports none after it; today's sixth top-level package, `contracts`, is the domain's.
@@ -359,6 +360,63 @@ forbidden_modules = ["mission_control_db_contract"]
 ignore_imports = ["mission_control.bootstrap.install -> mission_control_db_contract"]
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
+
+# A spec file imports types only: no handler, port, adapter, interface, bootstrap or dispatcher.
+# Direct imports only: a spec imports types from a module that may also hold a service. Patterns,
+# because the domain files are prefixed (catalog_surface.py) and a tree may lack a domain (the
+# planted violations do).
+[[tool.importlinter.contracts]]
+id = "surface"
+name = "imports.surface: an operation spec imports types only"
+type = "forbidden_by_name"
+source_modules = ["mission_control.application.*.*_surface"]
+forbidden_modules = [
+  "mission_control.adapters.**", "mission_control.interfaces.**", "mission_control.bootstrap.**",
+  "mission_control.application.ports.*", "mission_control.*.*.operation_dispatcher",
+  "mission_control.application.*.*_handlers",
+]
+allow_indirect_imports = true
+
+# A handler imports its services and domain types only: no port (every operation through a
+# service), adapter, interface, bootstrap, dispatcher or driver. Direct imports only: the service a
+# handler calls imports its ports.
+[[tool.importlinter.contracts]]
+id = "handler"
+name = "imports.handler: a handler imports its services and domain types only"
+type = "forbidden_by_name"
+source_modules = ["mission_control.application.*.*_handlers"]
+forbidden_modules = [
+  "mission_control.adapters.**", "mission_control.interfaces.**", "mission_control.bootstrap.**",
+  "mission_control.application.ports.*", "mission_control.*.*.operation_dispatcher",
+  "asyncpg", "temporalio", "aioboto3", "httpx",
+]
+allow_indirect_imports = true
+
+# One domain's handlers never import another's, even through a module between them: a use case
+# that spans two domains belongs in a service.
+[[tool.importlinter.contracts]]
+id = "handler_independence"
+name = "imports.handler_independence: one domain's handlers never import another's"
+type = "forbidden_by_name"
+source_modules = ["mission_control.application.*.*_handlers"]
+forbidden_modules = ["mission_control.application.*.*_handlers"]
+
+# The engine's door is an activity, the API's a handler: the engine never imports a handler, a spec
+# or the dispatcher, even through a module between them. `*.engine` also matches `domain.engine`,
+# which the layer rule already holds. Not `interfaces`: the scheduler and work processes serve
+# their health page from it.
+[[tool.importlinter.contracts]]
+id = "engine_door"
+name = "imports.engine_door: the engine never imports a handler, a spec or the dispatcher"
+type = "forbidden_by_name"
+source_modules = [
+  "mission_control.*.temporal", "mission_control.*.engine",
+  "mission_control.*.scheduler_process", "mission_control.*.work_process",
+]
+forbidden_modules = [
+  "mission_control.application.*.*_handlers", "mission_control.application.*.*_surface",
+  "mission_control.*.*.operation_dispatcher",
+]
 
 # ---------------------------------------------------------------------------
 # deptry: declared-vs-imported dependency drift
