@@ -20,6 +20,8 @@ packages/mission-control-db-contract/seeds/common/mc.catalog.knowledge-tools-1.1
 deployments/*/release.lock.json text eol=lf
 # Hosted pack digests (the pack digest a saved agent is keyed by) hash LF bytes on every host.
 deployments/hosted-packs/** text eol=lf
+# Component seed (FV-D264): pins.json hashes the LF bytes of every item and vendored skill file.
+deployments/component-seed/** text eol=lf
 # skills-lock.json computedHash values hash the committed (upstream LF) skill bytes.
 .agents/skills/** text eol=lf
 # Environment Kit bundles: pinned by digest over LF bytes, and their scripts run under bash.
