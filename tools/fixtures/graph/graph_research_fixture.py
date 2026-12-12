@@ -82,12 +82,12 @@ def provision(out, owner):
         for ref, body in bodies.items():
             try:
                 row = f.call(
-                    "publisher", "put_item", {"document": json.dumps({"ref": ref, "body": body})}
+                    "publisher", "catalog_put", {"document": json.dumps({"ref": ref, "body": body})}
                 )
             except RuntimeError as error:
                 if "ITEM_VERSION_EXISTS" not in str(error):
                     raise
-                row = f.call("owner", "show_item", {"ref": ref})
+                row = f.call("owner", "catalog_show", {"ref": ref})
                 require(
                     row["admitted"] and yaml.safe_load(row["body"]) == body,
                     "Different admitted pin " + ref,
@@ -102,7 +102,7 @@ def provision(out, owner):
 def reopen(owner, run_id, out):
     client = Client(read_profile_file(owner))
     try:
-        units = list(pages(client.read, run_id, "list_units", "units"))
+        units = list(pages(client.read, run_id, "run_units", "units"))
         unit = next(row for row in units if row["address"] == "integrate")
         args = {
             "run_id": run_id,
@@ -111,9 +111,9 @@ def reopen(owner, run_id, out):
             "output": "synthesis",
             "revision": 1,
         }
-        revision = client.read("read_output_revision", args)["revision"]
+        revision = client.read("run_output", args)["revision"]
         slices = [
-            client.read("read_output_body", args | {"offset": offset, "limit": 65536})
+            client.read("run_output_body", args | {"offset": offset, "limit": 65536})
             for offset in (0, 65536)
         ]
         data = b"".join(base64.b64decode(s["data_base64"], validate=True) for s in slices)
@@ -168,7 +168,7 @@ def reopen(owner, run_id, out):
             "Distinct evidence counts differ",
         )
         entries = list(
-            pages(client.read, run_id, "list_entries", "entries", limit=100, budget=32000)
+            pages(client.read, run_id, "run_entries", "entries", limit=100, budget=32000)
         )
         opens = [
             e
@@ -258,7 +258,7 @@ def run(out, owner_path, author, case, body, reply, *, gateway=ResearchGateway, 
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             seal = author.call(
-                "submit",
+                "launch_submit",
                 {
                     "workflow_id": reply["workflow_id"],
                     "lock_hash": reply["lock"]["hash"],
@@ -270,8 +270,8 @@ def run(out, owner_path, author, case, body, reply, *, gateway=ResearchGateway, 
             dest = out / case / run_id
             save(dest / "submit.json", seal)
             save(dest / "inputs.json", topic)
-            plan = owner.call("show_launch_plan", {"run_id": run_id})
-            approval = owner.call("show_approval", {"approval_id": seal["approval_id"]})
+            plan = owner.call("launch_plan", {"run_id": run_id})
+            approval = owner.call("launch_approval", {"approval_id": seal["approval_id"]})
             signed = {k: plan[k] for k in ("configuration_hash", "plan_hash", "renderer_version")}
             require(
                 approval["state"] == "pending" and all(approval[k] == v for k, v in signed.items()),
@@ -281,18 +281,18 @@ def run(out, owner_path, author, case, body, reply, *, gateway=ResearchGateway, 
             save(
                 dest / "approve.json",
                 owner.call(
-                    "approve", signed | {"approval_id": seal["approval_id"], "answer": "yes"}
+                    "launch_approve", signed | {"approval_id": seal["approval_id"], "answer": "yes"}
                 ),
             )
-            save(dest / "start.json", owner.call("start", {"run_id": run_id}))
+            save(dest / "start.json", owner.call("launch_start", {"run_id": run_id}))
             print(run_id, flush=True)
             last = None
             trace = []
             deadline = time.monotonic() + 160
             while time.monotonic() < deadline:
                 try:
-                    view = owner.call("show_run", {"run_id": run_id})
-                    units = list(pages(owner.read, run_id, "list_units", "units"))
+                    view = owner.call("run_show", {"run_id": run_id})
+                    units = list(pages(owner.read, run_id, "run_units", "units"))
                 except NotReady:
                     time.sleep(0.4)
                     continue

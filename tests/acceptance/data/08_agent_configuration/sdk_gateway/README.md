@@ -50,7 +50,7 @@ At the MCB-136 access cut, use three distinct profiles on one disposable install
 
 ```powershell
 .\dev.ps1 publisher peer --catalog-item schema:private-report-shape
-.\dev.ps1 agent proposer --operation put_item --catalog-item skill:proposed-release-reader
+.\dev.ps1 agent proposer --operation catalog_put --catalog-item skill:proposed-release-reader
 .\dev.ps1 sdk-fixture seed-access --profile OWNER --private-profile PEER --proposal-profile PROPOSER
 ```
 

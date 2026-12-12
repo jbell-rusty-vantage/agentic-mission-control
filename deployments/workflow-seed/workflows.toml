@@ -2,7 +2,7 @@
 # composed only of the component seed's real items, Mission Control's built-in operators and this
 # folder's schemas. `tools/fixtures/graph/workflow_seed.py publish` checks, submits and approves
 # each (as the owner, no start: nothing runs and nothing is paid) and publishes it with its
-# manifest and these examples, so `find` returns it as a worked example of the manifest language.
+# manifest and these examples, so `catalog_find` returns it as a worked example of the manifest language.
 # Order matters: a workflow that calls another comes after it.
 #
 # `version` is the version every workflow here is published at; `publish` retires its earlier

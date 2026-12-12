@@ -40,7 +40,7 @@ from tests.conformance.fixtures.sdk_chat_gateway import content_text
 from tools.dev.planes import read_env_file
 from tools.fixtures.graph.graph_covered_fixture import wait_for
 from tools.fixtures.graph.graph_research_fixture import items as research_items
-from tools.fixtures.graph.graph_session import save
+from tools.fixtures.graph.graph_session import checked_reply, save
 from tools.fixtures.graph.graph_session_two import check
 from tools.fixtures.graph.provision_catalog_fixture import ROOT, Fixture, require
 from tools.fixtures.graph.reopen_graph_handoff import reopen
@@ -306,11 +306,11 @@ def put_catalog(folder, fixture, bodies):
         for ref, body in bodies.items():
             try:
                 document = json.dumps({"ref": ref, "body": body})
-                row = fixture.call("publisher", "put_item", {"document": document})
+                row = fixture.call("publisher", "catalog_put", {"document": document})
             except RuntimeError as error:
                 if "ITEM_VERSION_EXISTS" not in str(error):
                     raise
-                row = fixture.call("owner", "show_item", {"ref": ref})
+                row = fixture.call("owner", "catalog_show", {"ref": ref})
                 require(
                     row["admitted"] and yaml.safe_load(row["body"]) == body, "Different pin " + ref
                 )
@@ -388,13 +388,13 @@ def restart(settings):
 
 def store_gateway_key(folder):
     """The scripted supplier's key: the gateway model items name `secret:gateway_key` (10,
-    R-10-83), sent to the loopback supplier. The owner stores it with `missionctl put_secret`, the
-    value on standard input; a fixture value, not a credential."""
+    R-10-83), sent to the loopback supplier. The owner stores it with `missionctl access secret
+    put`, the value on standard input; a fixture value, not a credential."""
     profile = GENERATED / "profile"
     done = subprocess.run(
         [
             str(ROOT / ".venv/Scripts/missionctl.exe"),
-            *("put_secret", "--name", "gateway_key", "--hosts", "localhost", "--json"),
+            *("access", "secret", "put", "--name", "gateway_key", "--hosts", "localhost", "--json"),
         ],
         cwd=ROOT,
         input="rs1-fixture-gateway-0001\n",
@@ -405,7 +405,7 @@ def store_gateway_key(folder):
         timeout=120,
         env=dict(os.environ, HOME=str(profile), USERPROFILE=str(profile)),
     )
-    require(done.returncode == 0, f"put_secret gateway_key refused: {done.stdout[-400:]}")
+    require(done.returncode == 0, f"access_secret_put gateway_key refused: {done.stdout[-400:]}")
     save(folder / "gateway-key.json", json.loads(done.stdout).get("reply"))
 
 
@@ -446,7 +446,7 @@ def provision(args):
         if args.budget_policy:
             version = held.get("budget_policy_version", 0)
             policy = person.call(
-                "configure_run_budget_policy",
+                "control_budget",
                 {
                     "expected_version": version,
                     "maximum_usd": args.budget_policy,
@@ -493,14 +493,14 @@ def lock_variant(person, folder, source, body, workflow):
     request_id = uuid4().hex
     fields = {"workflow_id": workflow} if workflow else {}
     response = person.http.post(
-        "/v1/acts/check",
+        "/v1/acts/workflow_compose",
         headers={"MC-Request-Id": request_id},
         files={
             "manifest": ("manifest.yaml", body),
             "request": (None, json.dumps(fields), "application/json"),
         },
     )
-    reply = response.json().get("reply") or response.json()
+    reply = checked_reply(response.json())
     save(
         folder / "check.json",
         {
@@ -524,11 +524,11 @@ def start(campaign, person, folder, checked, body, begin=True):
         "lock_hash": checked["lock"]["hash"],
         "inputs": {"topic": "OpenAI SDK release evidence"},
     }
-    receipt = person.call("submit", params, body)
+    receipt = person.call("launch_submit", params, body)
     save(folder / "submit.json", receipt)
     run = receipt["run_id"]
-    plan = person.call("show_launch_plan", {"run_id": run})
-    display = person.call("show_approval", {"approval_id": receipt["approval_id"]})
+    plan = person.call("launch_plan", {"run_id": run})
+    display = person.call("launch_approval", {"approval_id": receipt["approval_id"]})
     save(folder / "display.json", display)
     save(folder / "plan.json", plan)
     hashes = {key: plan[key] for key in ("configuration_hash", "plan_hash", "renderer_version")}
@@ -540,11 +540,13 @@ def start(campaign, person, folder, checked, body, begin=True):
         require(hashes[key] == receipt[key], "Submit hash changed")
     save(
         folder / "approve.json",
-        person.call("approve", hashes | {"approval_id": receipt["approval_id"], "answer": "yes"}),
+        person.call(
+            "launch_approve", hashes | {"approval_id": receipt["approval_id"], "answer": "yes"}
+        ),
     )
     if not begin:
         return {"run_id": run, "configuration_hash": plan["configuration_hash"]}
-    save(folder / "start.json", person.call("start", {"run_id": run}))
+    save(folder / "start.json", person.call("launch_start", {"run_id": run}))
     settings = campaign_settings(campaign)
     if "workflow_id" not in settings:
         save(campaign / "campaign.json", settings | {"workflow_id": workflow})
@@ -558,7 +560,7 @@ def product_rows(campaign, run):
 def finish_review(args, folder, person, run):
     report, data = reopen(person, run, "reports", "report")
     require(data == EXPORTED[args.arm], "Report differs from chapter bytes")
-    packet = person.read("read_task_round", {"run_id": run, "address": "review", "round": 1})
+    packet = person.read("run_round", {"run_id": run, "address": "review", "round": 1})
     save(folder / "packet.json", packet)
     revisions = [r["revision_id"] for r in packet["packet"]["entries"]]
     require(report["revision_id"] in revisions and len(revisions) == 2, "Signed subjects differ")
@@ -575,18 +577,18 @@ def finish_review(args, folder, person, run):
         "payload": payload,
         "result_hash": hash_canonical({"action": "accept", "payload": payload}),
     }
-    act, shown = person.stage("resolve_review", fields)
+    act, shown = person.stage("control_review_resolve", fields)
     save(folder / "review-display.json", shown)
     result = person.confirm(act)
     save(folder / "decision.json", result.json())
     require(result.json()["reply"]["receipt"]["state"] == "effective", "Review refusal")
-    wait_for(lambda: person.read("show_run", {"run_id": run})["accepted"], "Run not accepted", 120)
+    wait_for(lambda: person.read("run_show", {"run_id": run})["accepted"], "Run not accepted", 120)
     fresh = SignedPage("Ada")
     try:
         revision, opened = reopen(fresh, run, "reports", "report")
         save(
             folder / "independent.json",
-            {"revision": revision, "text": opened, "run": fresh.read("show_run", {"run_id": run})},
+            {"revision": revision, "text": opened, "run": fresh.read("run_show", {"run_id": run})},
         )
     finally:
         fresh.http.close()
@@ -620,11 +622,11 @@ def receipt_of(reply):
 
 
 def units_of(person, run):
-    return {u["address"]: u for u in pages(person.read, run, "list_units", "units")}
+    return {u["address"]: u for u in pages(person.read, run, "run_units", "units")}
 
 
 def show(person, run):
-    return person.read("show_run", {"run_id": run})
+    return person.read("run_show", {"run_id": run})
 
 
 def ended(person, run, what, seconds=150):
@@ -633,7 +635,7 @@ def ended(person, run, what, seconds=150):
 
 def report_revision(person, run, revision):
     fields = {"run_id": run, "address": "reports", "attempt": 1, "output": "report"}
-    return person.read("read_output_revision", fields | {"revision": revision})
+    return person.read("run_output", fields | {"revision": revision})
 
 
 def signed_review(person, run, round_, packet, action, payload, folder, name):
@@ -648,7 +650,7 @@ def signed_review(person, run, round_, packet, action, payload, folder, name):
         "payload": payload,
         "result_hash": hash_canonical({"action": action, "payload": payload}),
     }
-    act, shown = person.stage("resolve_review", fields)
+    act, shown = person.stage("control_review_resolve", fields)
     save(folder / (name + "-display.json"), shown)
     result = person.confirm(act).json()
     save(folder / (name + ".json"), result)
@@ -704,13 +706,13 @@ def fork_arm(args, folder, person, run, child):
     wait_for(review_open, "Review round 1 not open", 120)
     target = {"run_id": run, "address": "review", "attempt": 0, "generation": 1}
     pause = receipt_of(
-        person.call("accept_command", {"kind": "pause", "target": target, "payload": {}})
+        person.call("control_command", {"kind": "pause", "target": target, "payload": {}})
     )
     save(folder / "pause.json", pause)
     require(pause.get("state") == "applied", "Checkpoint pause refused")
     report, data = reopen(person, run, "reports", "report")
     require(data == C, "Parent report differs from C")
-    packet = person.read("read_task_round", {"run_id": run, "address": "review", "round": 1})
+    packet = person.read("run_round", {"run_id": run, "address": "review", "round": 1})
     save(folder / "packet.json", packet)
     revisions = [r["revision_id"] for r in packet["packet"]["entries"]]
     require(report["revision_id"] in revisions and len(revisions) == 2, "Signed subjects differ")
@@ -749,7 +751,9 @@ def fork_arm(args, folder, person, run, child):
         "position": point,
     }
     variants = [{"name": "child", "allocation": {"USD": money}}]
-    preview = receipt_of(person.call("prepare_fork", {"source": source, "variants": variants}))
+    preview = receipt_of(
+        person.call("control_fork_prepare", {"source": source, "variants": variants})
+    )
     save(folder / "fork-preview.json", preview)
     require(
         preview.get("state") == "prepared"
@@ -767,7 +771,7 @@ def fork_arm(args, folder, person, run, child):
     fields = {"plan_ref": preview["plan_ref"], "plan_hash": preview["hash"]}
     altered = preview["hash"][:-1] + ("0" if preview["hash"][-1] != "0" else "1")
     stale = person.act(
-        "fork_at_point", fields | {"plan_hash": altered, "destinations": destinations}
+        "control_fork_start", fields | {"plan_hash": altered, "destinations": destinations}
     )
     stale_child = show(person, state["child"])
     save(folder / "negative-stale-display.json", {"reply": stale, "child": stale_child})
@@ -775,7 +779,7 @@ def fork_arm(args, folder, person, run, child):
         receipt_of(stale).get("state") != "started" and stale_child.get("started_at") is None,
         "A stale display started the fork",
     )
-    started = receipt_of(person.act("fork_at_point", fields | {"destinations": destinations}))
+    started = receipt_of(person.act("control_fork_start", fields | {"destinations": destinations}))
     save(folder / "fork-at-point.json", started)
     require(started.get("state") == "started", "Fork did not start")
     unchosen = ended(person, state["child"], "Child did not close")
@@ -798,7 +802,7 @@ def fork_arm(args, folder, person, run, child):
     remember(stage="forked", group=preview["plan_ref"], plan_hash=preview["hash"])
     resumed = receipt_of(
         person.call(
-            "accept_command",
+            "control_command",
             {"kind": "resume", "target": target, "payload": {"pause_ref": pause["pause_ref"]}},
         )
     )
@@ -816,7 +820,7 @@ def parent_edit(args, folder, person, state, remember):
         return units_of(person, run)["review"]["wait_detail"] == "checkpoint_review"
 
     wait_for(round_open, "Round 2 not open", 120)
-    packet = person.read("read_task_round", {"run_id": run, "address": "review", "round": 2})
+    packet = person.read("run_round", {"run_id": run, "address": "review", "round": 2})
     save(folder / "packet-2.json", packet)
     data = base64.b64encode(U.encode()).decode()
     fields = {
@@ -826,11 +830,11 @@ def parent_edit(args, folder, person, state, remember):
         "parent": state["c_revision"],
         "data_base64": data,
     }
-    edit = person.post("prepare_review_edit", fields)
+    edit = person.post("control_review_edit", fields)
     save(folder / "edit-candidate.json", edit)
     edited = receipt_of(edit.get("reply"))
     if not edited.get("edited_ref"):
-        diverge(folder, state, "prepare_review_edit", person, edit, args)
+        diverge(folder, state, "control_review_edit", person, edit, args)
     payload = {
         "parent": state["c_revision"],
         "expected_head": state["c_revision"],
@@ -839,7 +843,7 @@ def parent_edit(args, folder, person, state, remember):
     }
     receipt = signed_review(person, run, 2, packet, "edit_it_yourself", payload, folder, "review-2")
     if receipt.get("state") != "effective":
-        diverge(folder, state, "resolve_review edit_it_yourself", person, receipt, args)
+        diverge(folder, state, "control_review_resolve edit_it_yourself", person, receipt, args)
     u_revision = receipt["edited"]["revision_id"]
     remember(stage="edited", u_revision=u_revision)
     parent_end = ended(person, run, "Parent did not close")
@@ -862,7 +866,7 @@ def choose(args, folder, person, state, remember):
     child = state["child"]
     fields = {"group": state["group"], "destination": child, "expected_generation": 1}
     request = uuid4().hex
-    choice = person.act("choose_line", fields, request)
+    choice = person.act("control_fork_choose", fields, request)
     save(folder / "choose.json", choice)
     require(receipt_of(choice).get("state") == "selected", "Choice refused")
     remember(stage="chosen", choice_request=request)
@@ -874,8 +878,8 @@ def choose(args, folder, person, state, remember):
 
     final = wait_for(delivered, "The child's C was not delivered to both targets", 180)
     save(folder / "child-delivered.json", final)
-    duplicate = person.act("choose_line", fields, request)
-    stale = person.act("choose_line", fields)
+    duplicate = person.act("control_fork_choose", fields, request)
+    stale = person.act("control_fork_choose", fields)
     save(folder / "negative-duplicate-choice.json", duplicate)
     save(folder / "negative-stale-generation.json", stale)
     require(receipt_of(duplicate) == receipt_of(choice), "A repeated choice did not replay")
@@ -930,7 +934,9 @@ def closed_source(args, folder, person, source):
         "position": review["position"],
     }
     variants = [{"name": "child", "allocation": {"USD": money}}]
-    preview = receipt_of(person.call("prepare_fork", {"source": point, "variants": variants}))
+    preview = receipt_of(
+        person.call("control_fork_prepare", {"source": point, "variants": variants})
+    )
     save(out / "fork-preview.json", preview)
     reply = None
     if preview.get("state") == "prepared":
@@ -943,7 +949,7 @@ def closed_source(args, folder, person, source):
             }
         ]
         reply = person.act(
-            "fork_at_point",
+            "control_fork_start",
             {
                 "plan_ref": preview["plan_ref"],
                 "plan_hash": preview["hash"],
@@ -1002,7 +1008,7 @@ def exercise(args, folder):
                 print(run, flush=True)
 
                 def ready():
-                    units = list(pages(person.read, run, "list_units", "units"))
+                    units = list(pages(person.read, run, "run_units", "units"))
                     if any("item:b" in u["address"] and u["status"] == "accepted" for u in units):
                         server.barrier.set()
                     if any(u["held"] or u["wait_detail"] == "checkpoint_review" for u in units):

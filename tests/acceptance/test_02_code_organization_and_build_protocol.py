@@ -766,7 +766,7 @@ LOST = "    production: bool  # `MC_PRODUCTION` (SD-164)\n"
 
 
 def test_ac_13_a_release_cut_after_a_read_loses_a_field(clone: Clone) -> None:
-    """AC-13. `./dev cut release 0.1.0` writes the release; after `show_status`'s reply loses a
+    """AC-13. `./dev cut release 0.1.0` writes the release; after `system_status`'s reply loses a
     field, `./dev cut release 0.1.1` fails with one `surfaces.reads` line for each release before it
     in `releases/` (0.1.0, and 0.2.0 since the gate of step 2). Proves R-02-24."""
     try:
@@ -796,7 +796,7 @@ def test_ac_13_a_release_cut_after_a_read_loses_a_field(clone: Clone) -> None:
         )
         assert "0.1.0" in released
         lines = [
-            "surfaces.reads: releases/0.1.1/registry.json: show_status: the reply lost the field "
+            "surfaces.reads: releases/0.1.1/registry.json: system_status: the reply lost the field "
             f"production since {name}"
             for name in released
         ]

@@ -152,13 +152,13 @@ def seed(owner, out):
     for label in ("first", "repeat"):
         row = fixture.call(
             "publisher",
-            "put_item",
+            "catalog_put",
             {"document": yaml.safe_dump({"ref": "model:session2-map@1", "body": model})},
         )
         save(out / f"seed-{label}.json", row)
         skill = fixture.call(
             "publisher",
-            "put_item",
+            "catalog_put",
             {
                 "document": yaml.safe_dump(
                     {
@@ -178,7 +178,7 @@ def seed(owner, out):
         save(out / f"skill-extra-{label}.json", skill)
         wide = fixture.call(
             "publisher",
-            "put_item",
+            "catalog_put",
             {
                 "document": yaml.safe_dump(
                     {
@@ -195,7 +195,7 @@ def seed(owner, out):
         save(out / f"seed-wide-{label}.json", wide)
         stagger = fixture.call(
             "publisher",
-            "put_item",
+            "catalog_put",
             {
                 "document": yaml.safe_dump(
                     {
@@ -208,7 +208,7 @@ def seed(owner, out):
         save(out / f"seed-stagger-{label}.json", stagger)
         planned = fixture.call(
             "publisher",
-            "put_item",
+            "catalog_put",
             {
                 "document": yaml.safe_dump(
                     {
@@ -231,10 +231,10 @@ def seed(owner, out):
 
 def reopen(client, run, address, output):
     query = {"run_id": run, "address": address, "attempt": 1, "output": output, "revision": 1}
-    revision = client.read("read_output_revision", query)["revision"]
+    revision = client.read("run_output", query)["revision"]
     data = bytearray()
     for offset in range(0, revision["size"], 65536):
-        block = client.read("read_output_body", query | {"offset": offset, "limit": 65536})
+        block = client.read("run_output_body", query | {"offset": offset, "limit": 65536})
         data.extend(base64.b64decode(block["data_base64"], validate=True))
     require(
         "sha256:" + hashlib.sha256(data).hexdigest() == revision["hash"],
@@ -268,7 +268,7 @@ def run(args, out, owner, author, doc, reply):
             )
         else:
             seal = author.call(
-                "submit",
+                "launch_submit",
                 {
                     "workflow_id": reply["workflow_id"],
                     "lock_hash": reply["lock"]["hash"],
@@ -280,8 +280,8 @@ def run(args, out, owner, author, doc, reply):
             dest = out / args.case / run_id
             save(dest / "submit.json", seal)
             print(run_id, flush=True)
-            plan = client.call("show_launch_plan", {"run_id": run_id})
-            approval = client.call("show_approval", {"approval_id": seal["approval_id"]})
+            plan = client.call("launch_plan", {"run_id": run_id})
+            approval = client.call("launch_approval", {"approval_id": seal["approval_id"]})
             signed = {k: plan[k] for k in ("configuration_hash", "plan_hash", "renderer_version")}
             require(
                 approval["state"] == "pending" and all(approval[k] == v for k, v in signed.items()),
@@ -291,12 +291,12 @@ def run(args, out, owner, author, doc, reply):
             save(
                 dest / "approve.json",
                 client.call(
-                    "approve", signed | {"approval_id": seal["approval_id"], "answer": "yes"}
+                    "launch_approve", signed | {"approval_id": seal["approval_id"], "answer": "yes"}
                 ),
             )
 
             def start():
-                save(dest / "start.json", client.call("start", {"run_id": run_id}))
+                save(dest / "start.json", client.call("launch_start", {"run_id": run_id}))
 
             if args.arm in {"install-after-put-replay", "scope-start-replay"}:
                 from graph_fragment_fault import start_through_fault
@@ -314,8 +314,8 @@ def run(args, out, owner, author, doc, reply):
         last = None
         while time.monotonic() < end:
             try:
-                units = list(pages(client.read, run_id, "list_units", "units"))
-                view = client.read("show_run", {"run_id": run_id})
+                units = list(pages(client.read, run_id, "run_units", "units"))
+                view = client.read("run_show", {"run_id": run_id})
             except NotReady as exc:
                 if "does not answer" not in str(exc):
                     raise
@@ -367,9 +367,9 @@ def run(args, out, owner, author, doc, reply):
                         "position": view["position"],
                         "limit": 4,
                     }
-                    stale = client.call("extend_container_limit", {**query, "position": 0})
-                    receipt = client.call("extend_container_limit", query)
-                    repeated = client.call("extend_container_limit", query)
+                    stale = client.call("control_extend_limit", {**query, "position": 0})
+                    receipt = client.call("control_extend_limit", query)
+                    repeated = client.call("control_extend_limit", query)
                     save(
                         dest / "amendment.json",
                         {"stale": stale, "accepted": receipt, "repeat": repeated},

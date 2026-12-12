@@ -113,7 +113,7 @@ def invite(person, run, parent, digest, address="review"):
             ),
         )
     fields = {"request_ref": str(request), "version": 1, "choice": choice}
-    answer = person.call("apply_request_answer", fields)["receipt"]
+    answer = person.call("control_answer", fields)["receipt"]
     require(answer["state"] == "answered", "Person did not approve edit")
     return str(request), answer
 
@@ -147,7 +147,7 @@ def main():
         ["model:head-review", "provider:deep_agents", "transfer_profile:standard"]
         + (["model:scripted-judge", "rubric:report", "schema:check_result"] if args.judge else []),
     )
-    f.call("publisher", "put_item", {"document": yaml.safe_dump({"ref": ref, "body": body})})
+    f.call("publisher", "catalog_put", {"document": yaml.safe_dump({"ref": ref, "body": body})})
     author = Client(read_profile_file(f.profiles["author"]))
     person = Client(read_profile_file(owner))
     inp = {"name": "report", "from": "source.report", "placement": "reference"}
@@ -235,8 +235,8 @@ def main():
                     "attempt": 1,
                     "revision": 2,
                 }
-                r1 = person.read("read_output_revision", req | {"revision": 1})["revision"]
-                r2 = person.read("read_output_revision", req)["revision"]
+                r1 = person.read("run_output", req | {"revision": 1})["revision"]
+                r2 = person.read("run_output", req)["revision"]
                 require(
                     r1["acceptance_position"] is None and r2["acceptance_position"] is not None,
                     "Wrong initial selection",
@@ -248,21 +248,24 @@ def main():
                     "displayed_revision": r2["revision_id"],
                     "data_base64": base64.b64encode(data).decode(),
                 }
-                changed = person.call("edit_output", edit)["receipt"]
+                changed = person.call("control_edit_output", edit)["receipt"]
                 save(dest / "edit.json", {"answer": answer, "reply": changed})
                 require(changed["state"] == "edited", str(changed))
-                identical = person.call("edit_output", edit)["receipt"]
+                identical = person.call("control_edit_output", edit)["receipt"]
                 conflict = person.call(
-                    "edit_output", edit | {"data_base64": base64.b64encode(b"different").decode()}
+                    "control_edit_output",
+                    edit | {"data_base64": base64.b64encode(b"different").decode()},
                 )["receipt"]
                 require(
                     identical == changed and conflict["state"] == "operation_conflict",
                     "Edit replay moved",
                 )
                 stale_ref, _ = invite(person, run, r2["revision_id"], hash_bytes(data))
-                stale = person.call("edit_output", edit | {"request_ref": stale_ref})["receipt"]
+                stale = person.call("control_edit_output", edit | {"request_ref": stale_ref})[
+                    "receipt"
+                ]
                 require(stale["state"] == "stale_head", "Old display replaced the head")
-                r3 = person.read("read_output_revision", req | {"revision": 3})["revision"]
+                r3 = person.read("run_output", req | {"revision": 3})["revision"]
                 require(
                     r3["edited_parent"] == r2["revision_id"] and r3["hash"] == hash_bytes(data),
                     "Edited revision mismatch",
@@ -318,8 +321,8 @@ def main():
                     "displayed_revision": r3["revision_id"],
                     "data_base64": base64.b64encode(final_data).decode(),
                 }
-                r4 = person.call("edit_output", edit4)["receipt"]
-                historical = person.call("edit_output", edit)["receipt"]
+                r4 = person.call("control_edit_output", edit4)["receipt"]
+                historical = person.call("control_edit_output", edit)["receipt"]
                 require(
                     r4["state"] == "edited" and r4["revision"] == 4 and historical == changed,
                     "First reviewed edit failed authorized replay after the second edit",
@@ -338,7 +341,7 @@ def main():
             job.result()
             if args.judge:
                 actual = person.read(
-                    "read_output_revision",
+                    "run_output",
                     req | {"address": "rejudge", "output": "result", "revision": 1},
                 )["revision"]
                 assessed = actual["stated"]["assessment"]
@@ -348,7 +351,7 @@ def main():
                     ),
                     "Judge failed to cite the person-edited revision",
                 )
-                frozen = person.read("read_output_body", req | {"revision": 4})
+                frozen = person.read("run_output_body", req | {"revision": 4})
                 require(
                     base64.b64decode(frozen["data_base64"]) == final_data,
                     "Edited revision did not reopen",
@@ -363,7 +366,7 @@ def main():
                 ("later", SourceGateway.markers[2]),
             ):
                 body = person.read(
-                    "read_output_body",
+                    "run_output_body",
                     req | {"address": address, "output": "observed", "revision": 1},
                 )
                 require(

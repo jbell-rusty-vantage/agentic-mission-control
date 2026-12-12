@@ -51,7 +51,7 @@ def main():
     }
     body["limits"] = {**body["limits"], "time_ms": 10}
     pins = [
-        f.call("publisher", "put_item", {"document": json.dumps({"ref": ref, "body": body})})
+        f.call("publisher", "catalog_put", {"document": json.dumps({"ref": ref, "body": body})})
         for _ in range(2)
     ]
     require(pins[0]["hash"] == pins[1]["hash"], "Script pin moved")

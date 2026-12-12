@@ -1,6 +1,6 @@
 """One retrieval and contract run through the API (2026-12-09): what is searchable, exact and
-full-text search, describe, then `validate` and `compose` (compile against the catalog) of real
-manifests. Nothing is submitted or started.
+full-text search, describe, then `workflow_validate` and `workflow_compose` (compile against the
+catalog) of real manifests. Nothing is submitted or started.
 
     python -m tools.fixtures.graph.retrieval_contract_run --out <folder> [--profile P]
 
@@ -83,28 +83,28 @@ def _digest(name: str, envelope: dict[str, Any]) -> dict[str, Any]:
     reply = envelope.get("reply")
     if reply is None:
         return {"refused": [r.get("code") for r in envelope.get("refusals") or []]}
-    if name == "orient":
+    if name == "catalog_orient":
         return {
             "rows": sum(c["count"] for c in reply["counts"]),
             "kinds": {c["kind"]: c["count"] for c in reply["counts"]},
         }
-    if name == "find":
+    if name == "catalog_find":
         return {
             "total": reply["total"],
             "top": [f"{m['basis']}: {m['ref']}" for m in reply["results"][:5]],
         }
-    if name == "describe":
+    if name == "catalog_describe":
         return {
             "ref": reply["component"]["ref"],
             "body_chars": len(reply["body"]),
             "children": reply["children_total"],
         }
-    if name == "validate":
+    if name == "workflow_validate":
         return {
             "refusals": [f"{r['code']} @ {r['where']}" for r in reply["refusals"]],
             "located": len(reply.get("locations", [])),
         }
-    if name == "compose":
+    if name == "workflow_compose":
         check = reply.get("check") or {}
         refusals = [
             f"{r['code']} line {r.get('line')} @ {r['where']}" for r in check.get("refusals", [])
@@ -134,7 +134,7 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     run = Run(client, args.out)
 
-    oriented = run.step("orient", "reads", "orient", {})
+    oriented = run.step("orient", "reads", "catalog_orient", {})
     stamp = oriented["reply"]["stamp"]
     finds = [
         ("exact ref skill", {"query": "skill:firecrawl-crawl@1"}),
@@ -162,13 +162,13 @@ def main() -> int:
         ("stop words only", {"query": "the and of"}),
     ]
     for label, fields in finds:
-        run.step(f"find {label}", "reads", "find", fields)
+        run.step(f"find {label}", "reads", "catalog_find", fields)
     for ref in (
         "workflow:question-map@2",
         "workflow:question-map@2#stage/investigate",
         "operator:count_support@1",
     ):
-        run.step(f"describe {ref}", "reads", "describe", {"ref": ref, "stamp": stamp})
+        run.step(f"describe {ref}", "reads", "catalog_describe", {"ref": ref, "stamp": stamp})
 
     manifests = [
         ("deep research fixture", CASES / "deep-research.manifest.yml"),
@@ -180,8 +180,8 @@ def main() -> int:
     for label, path in manifests:
         data = path.read_bytes()
         source = path.relative_to(ROOT).as_posix()
-        run.step(f"validate {label}", "reads", "validate", {}, data, source)
-        run.step(f"compose {label}", "acts", "compose", {}, data, source)
+        run.step(f"validate {label}", "reads", "workflow_validate", {}, data, source)
+        run.step(f"compose {label}", "acts", "workflow_compose", {}, data, source)
 
     (args.out / "summary.json").write_text(
         json.dumps(

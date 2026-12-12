@@ -53,10 +53,10 @@ ANSWER = "Three sources on deep agents."  # the scripts' closing text: each chil
 
 
 def put_items():
-    command("put_item", SKILL)
+    command("catalog", "put", SKILL)
     for kind in ("instruction_part", "agent_profile", "model"):
         for path in sorted((DATA / "items" / kind).glob("*.yaml")):
-            command("put_item", path)
+            command("catalog", "put", path)
 
 
 def run_to_end(manifest):
@@ -68,7 +68,7 @@ def run_to_end(manifest):
     run = json.loads(sent.stdout)["run_id"]
     watched = run_dev("watch", run, "--timeout", "180")
     assert watched.returncode == 0, (watched.stdout, watched.stderr)
-    view = command("show_run", "--run-id", run)
+    view = command("run", "show", "--run-id", run)
     assert view["result"] == "completed" and view["accepted"], view
     entries = dev_json("record", run)["entries"]
     logs = defaultdict(list)
@@ -92,7 +92,7 @@ def run_to_end(manifest):
         ).fetchall()
     cfg = asyncio.run(reopen(env, tenant, hashes["research"]))
     spawns = {call: reply for actor, call, reply in invocations if actor == ""}
-    note(run, "watch: completed", "show_run: accepted", f"record: {len(entries)} entries",
+    note(run, "watch: completed", "run_show: accepted", f"record: {len(entries)} entries",
          f"subagent_session: {len(sessions)} rows", "stage configuration by hash")  # fmt: skip
     return run, logs, cfg, sessions, spawns
 

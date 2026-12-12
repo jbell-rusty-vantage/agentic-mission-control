@@ -57,7 +57,7 @@ def provision(out, source):
                 "family": "scripted-" + role,
             }
             pins[ref] = f.call(
-                "publisher", "put_item", {"document": json.dumps({"ref": ref, "body": body})}
+                "publisher", "catalog_put", {"document": json.dumps({"ref": ref, "body": body})}
             )
         if arm == "repeat":
             require(
@@ -184,7 +184,7 @@ def main():
 def verify(out, run_id):
     owner = Client(read_profile_file(OWNER))
     try:
-        units = list(pages(owner.read, run_id, "list_units", "units"))
+        units = list(pages(owner.read, run_id, "run_units", "units"))
         judges = [u for u in units if u["kind"] == "agent" and u["address"].endswith("/judge")]
         require(
             len(judges) == 2

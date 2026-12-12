@@ -152,7 +152,7 @@ def provision(out, legacy):
     save(out / "author.json", author)
     for pin, body in ((MODEL, model), (ref, target)):
         reply = fixture.call(
-            "publisher", "put_item", {"document": yaml.safe_dump({"ref": pin, "body": body})}
+            "publisher", "catalog_put", {"document": yaml.safe_dump({"ref": pin, "body": body})}
         )
         save(
             out / ("item-" + pin.split(":")[0] + ".json"),
@@ -181,14 +181,14 @@ def start(author, person, source, ref, folder):
     checked = check(author, body, folder, "installed")
     require(checked.get("outcome") == "passed", str(checked.get("refusals", checked)))
     sealed = author.call(
-        "submit",
+        "launch_submit",
         {"workflow_id": checked["workflow_id"], "lock_hash": checked["lock"]["hash"], "inputs": {}},
         body,
     )
     save(folder / "submit.json", sealed)
     run = sealed["run_id"]
-    plan = person.call("show_launch_plan", {"run_id": run})
-    approval = person.call("show_approval", {"approval_id": sealed["approval_id"]})
+    plan = person.call("launch_plan", {"run_id": run})
+    approval = person.call("launch_approval", {"approval_id": sealed["approval_id"]})
     save(folder / "plan.json", plan)
     save(folder / "approval-display.json", approval)
     keys = ("configuration_hash", "plan_hash", "renderer_version")
@@ -201,11 +201,11 @@ def start(author, person, source, ref, folder):
     save(
         folder / "approve.json",
         person.call(
-            "approve",
+            "launch_approve",
             {k: plan[k] for k in keys} | {"approval_id": sealed["approval_id"], "answer": "yes"},
         ),
     )
-    save(folder / "start.json", person.call("start", {"run_id": run}))
+    save(folder / "start.json", person.call("launch_start", {"run_id": run}))
     return run
 
 
@@ -220,11 +220,11 @@ def verify(folder, run, arm):
     save(folder / "target-read.json", {"operations": operations, "calls": calls})
     fresh = Client(read_profile_file(OWNER))
     try:
-        units = list(pages(fresh.read, run, "list_units", "units"))
-        entries = list(pages(fresh.read, run, "list_entries", "entries"))
+        units = list(pages(fresh.read, run, "run_units", "units"))
+        entries = list(pages(fresh.read, run, "run_entries", "entries"))
         save(folder / "units.json", units)
         save(folder / "entries.json", entries)
-        state = fresh.call("show_run", {"run_id": run})
+        state = fresh.call("run_show", {"run_id": run})
         save(folder / "outcome.json", state)
         require(len(operations) == 1, "Expected one independently observed target operation")
         confirmation = operations[0]
@@ -258,7 +258,7 @@ def verify(folder, run, arm):
                 "Expected an uncertain effect and zero reader starts",
             )
             absent = fresh.call(
-                "read_output_revision",
+                "run_output",
                 {
                     "run_id": run,
                     "address": "send",
@@ -377,8 +377,8 @@ def main():
             print(run, flush=True)
             deadline = time.monotonic() + 100
             while time.monotonic() < deadline:
-                state = person.call("show_run", {"run_id": run})
-                units = list(pages(person.read, run, "list_units", "units"))
+                state = person.call("run_show", {"run_id": run})
+                units = list(pages(person.read, run, "run_units", "units"))
                 if state["status"] == "ended" or any(
                     row["held"] or row["wait_detail"] == "uncertain" for row in units
                 ):

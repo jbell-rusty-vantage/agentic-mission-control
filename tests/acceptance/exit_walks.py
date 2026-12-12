@@ -242,7 +242,7 @@ def put_items(prefix: str, commands: list[str], recipe: dict, hooks: list | None
             path = Path(folder) / (item["ref"].replace(":", "_").replace("@", "_") + ".yaml")
             path.write_text(f"ref: {json.dumps(item['ref'])}\nbody: {json.dumps(item['body'])}\n",
                             encoding="utf-8")  # fmt: skip
-            command("put_item", path)
+            command("catalog", "put", path)
     return prefix
 
 
@@ -300,7 +300,7 @@ def output_of(run: str, entry: dict) -> str:
     """A `shell` entry's close body, `{"command", "output"}`, opened by its address."""
     parts, offset = [], 0
     while True:
-        page = command("open", "--run-id", run, "--address", entry["address"],
+        page = command("run", "entry", "--run-id", run, "--address", entry["address"],
                        "--offset", offset, "--limit", 32000)  # fmt: skip
         assert page["state"] == "present", page
         parts.append(page["text"] if page.get("text") is not None else "")
@@ -340,7 +340,7 @@ def engine_clean(sandbox: str) -> bool:
 
 def nowhere(run: str) -> None:
     assert MARKER not in json.dumps(entries(run))
-    plan = command("show_launch_plan", "--run-id", run)
+    plan = command("launch", "plan", "--run-id", run)
     assert MARKER not in json.dumps(plan)
 
 
@@ -426,9 +426,9 @@ def ac_7(fixture: Fixture) -> None:
     """An archived key at the exit, then the two production starts refused."""
     env = read_env()
     put = subprocess.run(
-        [console_script("missionctl"), "put_secret", "--name", "ac_seven", "--hosts", HOSTS[0],
-         "--json"], cwd=ROOT, input=f"{MARKER}\n", capture_output=True, text=True,
-        encoding="utf-8", check=False, timeout=120,
+        [console_script("missionctl"), "access", "secret", "put", "--name", "ac_seven",
+         "--hosts", HOSTS[0], "--json"], cwd=ROOT, input=f"{MARKER}\n", capture_output=True,
+        text=True, encoding="utf-8", check=False, timeout=120,
     )  # fmt: skip
     assert put.returncode == 0, put.stderr
     started = fixture.restart_exit("--set", "MC_EXIT_CACHE_SECONDS=1")
@@ -440,7 +440,7 @@ def ac_7(fixture: Fixture) -> None:
     deadline = time.time() + 300
     while time.time() < deadline and len(shells(run)) < 2:
         time.sleep(1)
-    assert command("archive_secret", "--name", "ac_seven")["state"] == "archived"
+    assert command("access", "secret", "archive", "--name", "ac_seven")["state"] == "archived"
     watch(run)
     outputs = [output_of(run, e) for e in shells(run)]
     assert KEYED_HASH in outputs[0] and "none" in outputs[2], outputs
@@ -540,7 +540,7 @@ def ac_9(fixture: Fixture) -> None:
     put_items(prefix, [hold, fetch(f"https://{HOSTS[0]}/")], RECIPE)
     for item in _items_yaml(prefix, [hold, fetch(f"https://{HOSTS[1]}/")], RECIPE):
         parts = {"document": ("item.yaml", item), "request": (None, "{}", "application/json")}
-        put = other.http.post("/v1/acts/put_item", files=parts,
+        put = other.http.post("/v1/acts/catalog_put", files=parts,
                               headers={"MC-Request-Id": uuid4().hex})  # fmt: skip
         assert put.status_code == 200, put.text
     mine = manifest(prefix, keyed_grants())
@@ -575,7 +575,7 @@ def ac_9(fixture: Fixture) -> None:
     watch(runs["a"])
     watch_other = time.time() + 300
     while time.time() < watch_other:
-        if other.call("show_run", {"run_id": runs["b"]}).get("status") == "ended":
+        if other.call("run_show", {"run_id": runs["b"]}).get("status") == "ended":
             break
         time.sleep(3)
     _, a_events = rows(runs["a"])
@@ -583,7 +583,10 @@ def ac_9(fixture: Fixture) -> None:
     with database(env) as conn:
         seen = "SELECT 1 FROM mission_control.sandbox WHERE id = %s"
         assert not conn.execute(seen, (b_sandbox,)).fetchall()
-    assert command("list_secrets")["secrets"] and not other.call("list_secrets", {})["secrets"]
+    assert (
+        command("access", "secret", "list")["secrets"]
+        and not other.call("access_secret_list", {})["secrets"]
+    )
 
 
 def _items_yaml(prefix: str, commands: list[str], recipe: dict) -> list[bytes]:

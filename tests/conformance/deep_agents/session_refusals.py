@@ -44,7 +44,7 @@ from mission_control.domain.surface.edge_types import TenantId
 
 def _approve(walk: LaunchWalk) -> UUID:
     sealed = walk.submit()
-    approved = walk.reply(walk.request("approve", walk.decision(sealed), owner=True))
+    approved = walk.reply(walk.request("launch_approve", walk.decision(sealed), owner=True))
     assert approved["state"] == "approved"
     return UUID(sealed["run_id"])
 
@@ -63,7 +63,7 @@ async def _admit(walk, fixture, api, tick) -> UnitStart:
         scope,
         run,
         decision_id_for(scope.tenant, run),
-        "start",
+        "launch_start",
         uuid4(),
         person,
         [{"kind": "person", "principal": str(person)}],

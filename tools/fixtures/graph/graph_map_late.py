@@ -52,10 +52,10 @@ def main():
         try:
             revision, body = reopen(client, args.run_id, "fan", "results")
             rows = json.loads(body)
-            units = client.read("list_units", {"run_id": args.run_id, "limit": 25})["units"]
+            units = client.read("run_units", {"run_id": args.run_id, "limit": 25})["units"]
             unit = next(u for u in units if u["status"] == "cancelled" and u["attempt"] == 1)
             return {
-                "run": client.read("show_run", {"run_id": args.run_id}),
+                "run": client.read("run_show", {"run_id": args.run_id}),
                 "revision": revision,
                 "rows": rows,
                 "surplus": unit,

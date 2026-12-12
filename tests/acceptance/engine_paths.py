@@ -20,13 +20,15 @@ def audit_selection(walk, run, source_hash, source_size):
     fields = {"run_id": run, "address": "audit/attempt:1/session:1"}
     entries = []
     while True:
-        page = walk.reply(walk.request("list_entries", fields))
+        page = walk.reply(walk.request("run_entries", fields))
         entries.extend(page["entries"])
         if page["next"] is None:
             break
         fields["after"] = page["next"]
     (delivered,) = [e for e in entries if e["kind"] == "plan_delivered"]
-    document = walk.reply(walk.request("open", {"run_id": run, "address": delivered["address"]}))
+    document = walk.reply(
+        walk.request("run_entry", {"run_id": run, "address": delivered["address"]})
+    )
     items = json.loads(document["text"])["items"]
     (selected,) = [item for item in items if item["binding"] == "vendor_ids"]
     value = write_canonical(["acme", "globex"])
@@ -77,8 +79,7 @@ def f1_path(folder: Path, accepted: bool):
         wait_for_end(walk, seal, accepted=accepted)
         run = seal["run_id"]
         units = {
-            u["address"]: u
-            for u in walk.reply(walk.request("list_units", {"run_id": run}))["units"]
+            u["address"]: u for u in walk.reply(walk.request("run_units", {"run_id": run}))["units"]
         }
         statuses = {key: unit["status"] for key, unit in units.items()}
         assert statuses == {

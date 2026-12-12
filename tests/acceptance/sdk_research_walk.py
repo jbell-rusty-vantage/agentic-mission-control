@@ -69,15 +69,15 @@ def wait_for_tool(process, port, tool):
 
 def seed(directory: Path, command):
     files = sorted((directory / "items").glob("*/*.yaml"))
-    first = [command("put_item", path) for path in files]
+    first = [command("catalog", "put", path) for path in files]
     assert first
-    retired = command("revoke_item", "--ref", "skill:release-archive@1")
+    retired = command("catalog", "revoke", "--ref", "skill:release-archive@1")
     generation = retired["generation"]
     for path, saved in zip(files, first, strict=True):
-        repeat = command("put_item", path)
+        repeat = command("catalog", "put", path)
         assert repeat["ref"] == saved["ref"] and repeat["hash"] == saved["hash"]
         assert not repeat["created"] and repeat["generation"] == generation
-    assert command("show_item", "--ref", "skill:release-archive@1")["state"] == "revoked"
+    assert command("catalog", "show", "--ref", "skill:release-archive@1")["state"] == "revoked"
     return generation
 
 

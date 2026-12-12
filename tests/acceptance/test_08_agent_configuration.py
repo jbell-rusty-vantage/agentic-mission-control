@@ -67,12 +67,19 @@ def command(*args, refused=False):
     return envelope["reply"]
 
 
+def compose_check(manifest):
+    """The catalog check `workflow_compose` ran, for a manifest offline validation passes."""
+    composed = command("workflow", "compose", manifest)
+    assert composed["check"] is not None, composed
+    return composed["check"]
+
+
 def put(path):
-    return command("put_item", DATA / "items" / path)
+    return command("catalog", "put", DATA / "items" / path)
 
 
 def shown(ref):
-    return command("show_item", "--ref", ref)
+    return command("catalog", "show", "--ref", ref)
 
 
 def test_ac_1_shipped_items_and_startup_refusals():
@@ -80,7 +87,7 @@ def test_ac_1_shipped_items_and_startup_refusals():
     # blobs); the module fixture keeps this walk on the stack's own database.
     fresh = run_dev("up", "--fresh")
     assert fresh.returncode == 0, fresh.stderr
-    page = command("list_items", "--limit", 25)
+    page = command("catalog", "list", "--limit", 25)
     expected = {
         "schema:text@1",
         "schema:finding-row@1",
@@ -93,7 +100,7 @@ def test_ac_1_shipped_items_and_startup_refusals():
         "contract_profile:file-bundle@1",
     }
     assert {r["ref"] for r in page["lines"]} == expected
-    assert page["returned"] == 9 and page["more"] is False
+    assert page["page"]["returned"] == 9 and page["page"]["more"] is False
     assert all(r["state"] == "active" and r["admitted"] and r["newest"] for r in page["lines"])
     generation = shown("schema:text@1")["generation"]
     restart()
@@ -160,7 +167,7 @@ def test_ac_2_put_show_repeat_and_refuse():
         ("provider.yaml", "KIND_NOT_AUTHORED", "shipped_only"),
         ("unknown-key.yaml", "ITEM_BODY_INVALID", "schema"),
     ]:
-        refusal = command("put_item", DATA / "refused" / path, refused=True)
+        refusal = command("catalog", "put", DATA / "refused" / path, refused=True)
         assert refusal["code"] == code
         if reason:
             assert refusal["reason"] == reason
@@ -194,7 +201,7 @@ def sealed_stage(manifest, expected_lock=None):
         assert receipt["lock_hash"] == expected_lock
     run = receipt["run_id"]
     plan = command(
-        "show_launch_plan", "--run-id", run, "--sections", "leaves", "--sections", "rules_and_hooks"
+        "launch", "plan", "--run-id", run, "--sections", "leaves", "--sections", "rules_and_hooks"
     )
     env = read_env()
     with database(env) as conn:
@@ -258,14 +265,16 @@ def stored_vendor_key(name="openai_api_key", variable="OPENAI_API_KEY", host="ap
     standard input and is never printed; this walk only checks and seals, so nothing is spent."""
     from tests.acceptance.test_10_sandbox_and_environment import secretctl
 
-    names = {line["name"] for line in secretctl("list_secrets", "--limit", "100")["secrets"]}
+    names = {
+        line["name"] for line in secretctl("access", "secret", "list", "--limit", "100")["secrets"]
+    }
     if name in names:
         return
     lines = (ROOT / ".env").read_text(encoding="utf-8").splitlines()
     (value,) = [line.split("=", 1)[1].strip().strip('"') for line in lines
                 if line.startswith(variable + "=")]  # fmt: skip
     assert value, f"{variable} is empty in .env"
-    secretctl("put_secret", "--name", name, "--hosts", host, value=value)
+    secretctl("access", "secret", "put", "--name", name, "--hosts", host, value=value)
 
 
 def test_ac_3_sdk_research_seal():
@@ -275,7 +284,7 @@ def test_ac_3_sdk_research_seal():
     folder = DATA / "sdk_research"
     with sdk_research_walk.sources(ROOT):
         generation = sdk_research_walk.seed(folder, command)
-        checked = command("check", folder / "research.yaml")
+        checked = compose_check(folder / "research.yaml")
         assert checked["outcome"] == "passed", checked["refusals"]
         with database(read_env()) as conn:
             (entries,) = conn.execute(
@@ -339,7 +348,7 @@ def test_ac_3_sdk_research_seal():
 def test_ac_5_refused_widening_dropped_and_optional_hooks(fixture_server):
     seed_ac3()
     put("hook/watch@1.yaml")
-    widened = command("check", DATA / "manifests/ac5-widened.yaml")
+    widened = compose_check(DATA / "manifests/ac5-widened.yaml")
     assert any(
         finding["code"] == "ENVIRONMENT_WIDENED"
         and finding["reason"] == "capabilities"
@@ -351,20 +360,21 @@ def test_ac_5_refused_widening_dropped_and_optional_hooks(fixture_server):
         plan["rules_and_hooks"]
     )
     assert cfg["hooks"] == [] and cfg["dropped"] == {"hooks": ["hook:protect"]}
-    required = command("check", DATA / "manifests/ac5-compaction.yaml")
+    required = compose_check(DATA / "manifests/ac5-compaction.yaml")
     assert "HOOK_EVENT_ABSENT" in {f["code"] for f in required["refusals"]}
-    assert command("check", DATA / "manifests/ac5-compaction-optional.yaml")["outcome"] == "passed"
+    assert compose_check(DATA / "manifests/ac5-compaction-optional.yaml")["outcome"] == "passed"
 
 
 def test_ac_6_retired_capability_and_latest():
     put("model/ac-proof@1.yaml")
     put("skill/ac-old@1.yaml")
     manifest = DATA / "manifests/ac6.yaml"
-    checked = command("check", manifest)
+    checked = compose_check(manifest)
     assert checked["outcome"] == "passed"
-    retired = command("retire_item", "--ref", "skill:ac-old@1")
+    retired = command("catalog", "retire", "--ref", "skill:ac-old@1")
     assert retired["changed"] and retired["state"] == "retired"
     refused = command(
+        "launch",
         "submit",
         manifest,
         "--workflow-id",
@@ -374,10 +384,10 @@ def test_ac_6_retired_capability_and_latest():
         refused=True,
     )
     assert refused["code"] == "CATALOG_MOVED" and "skill:ac-old@1" in json.dumps(refused)
-    checked = command("check", manifest)
+    checked = compose_check(manifest)
     assert "NAME_RETIRED" in {r["code"] for r in checked["refusals"]}
     put("skill/ac-old@2.yaml")
-    latest = command("check", DATA / "manifests/ac6-latest.yaml")
+    latest = compose_check(DATA / "manifests/ac6-latest.yaml")
     assert latest["outcome"] == "passed"
     with database(read_env()) as connection:
         (entries,) = connection.execute(
@@ -397,9 +407,9 @@ def test_ac_7_f0_and_development_seed_replacement():
         run = json.loads(sent.stdout)["run_id"]
         watched = run_dev("watch", run, "--timeout", "120")
         assert watched.returncode == 0, watched.stderr
-        view = command("show_run", "--run-id", run)
+        view = command("run", "show", "--run-id", run)
         assert view["result"] == "completed" and view["accepted"]
-        units = command("list_units", "--run-id", run)["units"]
+        units = command("run", "units", "--run-id", run)["units"]
         assert [(u["address"], u["status"]) for u in units] == [
             ("scan", "accepted"),
             ("summarize", "accepted"),
@@ -462,7 +472,7 @@ def test_ac_9_concurrent_puts_and_generation(fixture_server):
     agent_profile = f"{env['MC_INSTALLATION']}-catalog-ac9"
     ids = {
         name: uuid4().hex
-        for name in ("put_item", "retire_item", "approve_definitions", "revoke_item")
+        for name in ("catalog_put", "catalog_retire", "catalog_approve_tools", "catalog_revoke")
     }
     discovered = put("mcp_server/fixture@1.yaml")
     assert shown(discovered["ref"])["tools"] == ["lookup"]
@@ -471,34 +481,37 @@ def test_ac_9_concurrent_puts_and_generation(fixture_server):
     for reply, delta in [
         (
             command(
-                "put_item",
+                "catalog",
+                "put",
                 DATA / "items" / path,
                 "--profile",
                 agent_profile,
                 "--request-id",
-                ids["put_item"],
+                ids["catalog_put"],
             ),
             1,
         ),
         (put(path), 0),
-        (command("retire_item", "--ref", ref, "--request-id", ids["retire_item"]), 1),
-        (command("retire_item", "--ref", ref), 0),
+        (command("catalog", "retire", "--ref", ref, "--request-id", ids["catalog_retire"]), 1),
+        (command("catalog", "retire", "--ref", ref), 0),
     ]:
         generation += delta
         assert int(reply["generation"]) == generation
     fixture_server.touch()
     approved = command(
-        "approve_definitions", "--ref", ref, "--request-id", ids["approve_definitions"]
+        "catalog", "approve", "tools", "--ref", ref, "--request-id", ids["catalog_approve_tools"]
     )
     assert approved["changed"] and int(approved["generation"]) == generation + 1
     row = shown(ref)
     assert row["tools"] == ["lookup", "lookup_more"]
-    again = command("approve_definitions", "--ref", ref)
+    again = command("catalog", "approve", "tools", "--ref", ref)
     assert not again["changed"] and again["generation"] == row["generation"]
 
-    revoked = command("revoke_item", "--ref", ref, "--request-id", ids["revoke_item"])
+    revoked = command("catalog", "revoke", "--ref", ref, "--request-id", ids["catalog_revoke"])
     assert revoked["changed"] and int(revoked["generation"]) == int(row["generation"]) + 1
-    assert not command("revoke_item", "--ref", ref, "--request-id", ids["revoke_item"])["changed"]
+    assert not command("catalog", "revoke", "--ref", ref, "--request-id", ids["catalog_revoke"])[
+        "changed"
+    ]
     assert_catalog_audit(env, ref, ids)
 
 
@@ -519,7 +532,7 @@ def assert_catalog_audit(env, ref, ids):
     for row, (operation, request_id), outcome in zip(rows, ids.items(), outcomes, strict=True):
         actor = (
             {"kind": "agent", "principal": str(agent)}
-            if operation == "put_item"
+            if operation == "catalog_put"
             else {"kind": "person", "principal": str(owner)}
         )
         assert row == (

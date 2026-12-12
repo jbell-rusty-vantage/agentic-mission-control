@@ -107,18 +107,20 @@ def observations(path, surface):
     candidates = {}
     checked = None
     for name, args, reply in exchanges(path, surface):
-        if name == "orient":
+        if name == "catalog_orient":
             if stamp and stamp != reply["stamp"]:
                 raise ValueError("Catalog moved within a caller trace")
             stamp = reply["stamp"]
-        if name in {"find", "describe", "fit"} and (not stamp or args.get("stamp") != stamp):
+        if name in {"catalog_find", "catalog_describe", "workflow_fit"} and (
+            not stamp or args.get("stamp") != stamp
+        ):
             raise ValueError(f"{name} did not use the oriented stamp")
-        if name in {"find", "describe"} and reply["stamp"] != stamp:
+        if name in {"catalog_find", "catalog_describe"} and reply["stamp"] != stamp:
             raise ValueError("Discovery returned another stamp")
-        if name == "find":
+        if name == "catalog_find":
             candidates.update((hit["ref"], hit) for hit in reply["results"])
         if (
-            name == "find"
+            name == "catalog_find"
             and args.get("kind") in KINDS
             and not args["query"]
             and not args.get("after")
@@ -126,20 +128,21 @@ def observations(path, surface):
             and int(args.get("limit", 10)) == 10
         ):
             pages[args.get("kind")] = reply
-        if name == "describe" and not int(args.get("offset", 0)):
+        if name == "catalog_describe" and not int(args.get("offset", 0)):
             if reply["component"]["ref"] == args["ref"]:
                 descriptions[args["ref"]] = reply
-        if name == "fit" and any(line.get("outcome") == "fits" for line in reply["lines"]):
+        if name == "workflow_fit" and any(line.get("outcome") == "fits" for line in reply["lines"]):
             fits.add((args["manifest"], args["stage"]))
-        if name == "check" and reply.get("outcome") == "passed":
+        if name == "workflow_compose" and reply.get("outcome") == "passed":
+            check = reply["check"]
             workflow = yaml.safe_load(args["manifest"])["workflow"]
             stages = workflow["stages"]
             if len(stages) == 2 and all(
                 (args["manifest"], "/workflow/stages/" + stage["key"]) in fits for stage in stages
             ):
                 checked = {
-                    "workflow_id": reply["workflow_id"],
-                    "lock_hash": reply["lock"]["hash"],
+                    "workflow_id": check["workflow_id"],
+                    "lock_hash": check["lock"]["hash"],
                     "stages": [stage["key"] for stage in stages],
                     "manifest": args["manifest"],
                     "pins": checked_selection(workflow, descriptions, candidates),

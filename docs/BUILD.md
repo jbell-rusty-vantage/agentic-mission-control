@@ -99,7 +99,7 @@ a model or reasoning level for a session, follow that choice. For live Mission C
 The model factory builds two vendors, OpenAI (`kind: vendor`, `vendor: openai`) and Anthropic
 (`vendor: anthropic`). A `vendor` or `gateway` model item names its `key`, a secret of the tenant's
 store (MCB-28, spec 10 section 7.5): the owner stores it once with
-`missionctl put_secret --name openai_api_key --hosts api.openai.com --json`, the value on standard
+`missionctl access secret put --name openai_api_key --hosts api.openai.com --json`, the value on standard
 input, never on the command line. The work process resolves the key from the store once in each
 session activity; no process reads a key from its environment, and the check refuses a model whose
 key the store cannot give (`SECRET_NOT_GRANTABLE`). The second OpenAI project is a second secret

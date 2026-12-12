@@ -13,12 +13,12 @@ from mission_control.adapters.local.missionctl_profile import read_profile_file
 
 def reopen(client, run, stage, name):
     fields = {"run_id": run, "address": stage, "attempt": 1, "output": name, "revision": 1}
-    revision = client.call("read_output_revision", fields)["revision"]
+    revision = client.call("run_output", fields)["revision"]
     if not revision or revision.get("acceptance_position") is None:
         raise ValueError(f"Missing accepted revision at {stage}.{name}")
     data = bytearray()
     while True:
-        reply = client.call("read_output_body", fields | {"offset": len(data), "limit": 37})
+        reply = client.call("run_output_body", fields | {"offset": len(data), "limit": 37})
         if reply["state"] != "available" or reply["revision_ref"] != revision["revision_id"]:
             raise ValueError(f"Failed to reopen {stage}.{name} at the sealed revision")
         data.extend(base64.b64decode(reply["data_base64"], validate=True))
@@ -32,7 +32,7 @@ def reopen(client, run, stage, name):
 
 
 def inspect(client, run, enabled):
-    info = client.call("show_run", {"run_id": run})
+    info = client.call("run_show", {"run_id": run})
     if not info["accepted"]:
         raise ValueError("Run has no accepted product")
     source, report = reopen(client, run, "investigate", "report")
@@ -48,7 +48,7 @@ def inspect(client, run, enabled):
             raise ValueError("Writer cited a different source revision")
         (observation,) = notes["observations"]
         (citation,) = observation["citations"]
-        original = client.call("open", {"run_id": run, "address": citation["id"]})
+        original = client.call("run_entry", {"run_id": run, "address": citation["id"]})
         if citation["run"] != run or original["state"] != "present":
             raise ValueError("Cited producer entry could not be independently reopened")
         if (

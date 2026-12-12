@@ -32,7 +32,7 @@ def answer(person, run):
                 (tenant, request_ref, run, reviewer),
             )
     fields = {"request_ref": str(request_ref), "version": 1, "choice": "staff"}
-    receipt = person.call("apply_request_answer", fields)["receipt"]
+    receipt = person.call("control_answer", fields)["receipt"]
     assert receipt["state"] == "answered"
-    assert person.call("apply_request_answer", fields)["receipt"] == receipt
+    assert person.call("control_answer", fields)["receipt"] == receipt
     return {"reviewer": str(reviewer), "request": fields, "receipt": receipt}

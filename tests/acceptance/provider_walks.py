@@ -43,7 +43,7 @@ def lines(walk, run, stage):
     fields = {"run_id": run, "address": stage}
     result = []
     while True:
-        page = walk.reply(walk.request("list_entries", fields))
+        page = walk.reply(walk.request("run_entries", fields))
         result.extend(page["entries"])
         if page["next"] is None:
             break
@@ -58,7 +58,7 @@ def opened(walk, run, entry):
     fields = {"run_id": run, "address": entry["address"]}
     content = bytearray()
     while True:
-        reply = walk.reply(walk.request("open", fields))
+        reply = walk.reply(walk.request("run_entry", fields))
         assert reply["state"] == "present" and reply["offset"] == len(content)
         content.extend(
             reply["text"].encode()
@@ -112,7 +112,7 @@ def verify_f0(walk, seal):
         "summarize": b"One SDK: x, version 1.",
     }
     run = seal["run_id"]
-    units = walk.reply(walk.request("list_units", {"run_id": run}))["units"]
+    units = walk.reply(walk.request("run_units", {"run_id": run}))["units"]
     assert [(u["address"], u["settlement"]) for u in units] == [
         ("scan", "complete"),
         ("summarize", "complete"),
@@ -174,7 +174,7 @@ def verify_outcomes(directory, names):
                 (stored,) = [m for m in messages if m.id == "mc:repair:1:1"]
                 assert stored.type == "human" and "sdks" in stored.text
             else:
-                unit = walk.reply(walk.request("list_units", {"run_id": run}))["units"][1]
+                unit = walk.reply(walk.request("run_units", {"run_id": run}))["units"][1]
                 assert unit["status"] == "cancelled" and unit["reason"] == "upstream_not_accepted"
                 if name == "ac5a":
                     (reply,) = [
@@ -192,7 +192,7 @@ def verify_fit():
     fields = {"stage": "/workflow/stages/scan"}
     with configured(FIXTURES / "seed_f0"):
         f0 = (MANIFESTS / "f0.yaml").read_bytes()
-        reply = api("fit", f0, **fields).json()["reply"]
+        reply = api("workflow_fit", f0, **fields).json()["reply"]
         (line,) = reply["lines"]
         assert (line["provider"], line["outcome"], line["refusals"]) == (
             "provider:deep_agents@0.7.43",
@@ -206,7 +206,7 @@ def verify_fit():
             {"name": "patch", "form": "code_change"}
         )
         data = yaml.safe_dump(document).encode()
-        (refused,) = api("fit", data, **fields).json()["reply"]["lines"]
+        (refused,) = api("workflow_fit", data, **fields).json()["reply"]["lines"]
         refusals = check(data)["refusals"]
         assert refused["outcome"] == "refused"
         for fitted, checked in zip(refused["refusals"], refusals, strict=True):
@@ -217,7 +217,7 @@ def verify_fit():
         assert any(
             f["code"] == "CELL_NOT_QUALIFIED" and "return_code_change" in str(f) for f in refusals
         )
-        missing = api("fit", f0, stage="/workflow/stages/report").json()
+        missing = api("workflow_fit", f0, stage="/workflow/stages/report").json()
         assert missing["refusals"][0]["code"] == "STAGE_NOT_FOUND" and not missing.get("reply")
 
 

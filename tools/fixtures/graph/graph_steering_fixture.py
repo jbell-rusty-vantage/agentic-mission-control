@@ -32,7 +32,7 @@ def prepare(args):
         "author",
         "agent",
         "steerer",
-        [*OPS, "register_context_file", "accept_command"],
+        [*OPS, "control_add_context", "control_command"],
         ["provider:deep_agents", "model:session2-loop", "transfer_profile:standard", "schema:text"],
     )
     reader = fixture.mint(
@@ -40,12 +40,12 @@ def prepare(args):
         "agent",
         "observer",
         [
-            "show_run",
-            "list_units",
-            "list_entries",
-            "open",
-            "read_output_revision",
-            "read_output_body",
+            "run_show",
+            "run_units",
+            "run_entries",
+            "run_entry",
+            "run_output",
+            "run_output_body",
         ],
         [],
     )
@@ -87,7 +87,7 @@ def grant_reader(args, run):
         grants = [
             post(
                 owner,
-                "set_record_grant",
+                "access_record_grant",
                 {
                     "run_id": run,
                     "reader": profiles["reader"]["principal"],
@@ -120,7 +120,7 @@ def verify(args, run):
     try:
         source, source_bytes = reopen(reader, run, "write", "source")
         answer, answer_bytes = reopen(reader, run, "read", "answer")
-        rows = list(pages(reader.read, run, "list_entries", "entries", address="read"))
+        rows = list(pages(reader.read, run, "run_entries", "entries", address="read"))
     finally:
         reader.http.close()
     actual = [r for r in rows if r["kind"] == "input_opened"]
@@ -218,24 +218,24 @@ def exercise_control(args, run, target, folder, steerer, release, job):
         }
         caller = owner if kind in ("stop", "pause") else steerer
         rid = uuid4().hex
-        receipt = post(caller, "accept_command", request, rid)
+        receipt = post(caller, "control_command", request, rid)
         proof = {"run_id": run, "request": request, "request_id": rid, "received": receipt}
         save(folder / "control.json", proof)
         assert receipt["state"] in ("accepted", "applied"), receipt
         if kind == "pause":
-            assert owner.read("show_run", {"run_id": run})["status"] == "paused"
+            assert owner.read("run_show", {"run_id": run})["status"] == "paused"
             release.touch()
             deadline = time.monotonic() + 24
             while time.monotonic() < deadline:
-                units = owner.read("list_units", {"run_id": run})["units"]
+                units = owner.read("run_units", {"run_id": run})["units"]
                 if any(row["address"] == "read" and row["status"] == "paused" for row in units):
                     proof["parked_units"] = units
                     break
                 time.sleep(0.2)
             invalid = {"kind": "resume", "target": root, "payload": {"pause_ref": "stale"}}
-            proof["wrong_resume"] = post(owner, "accept_command", invalid, uuid4().hex)
+            proof["wrong_resume"] = post(owner, "control_command", invalid, uuid4().hex)
             good = {**invalid, "payload": {"pause_ref": receipt["pause_ref"]}}
-            proof["resume"] = post(owner, "accept_command", good, uuid4().hex)
+            proof["resume"] = post(owner, "control_command", good, uuid4().hex)
             save(folder / "control.json", proof)
             assert (
                 proof["wrong_resume"]["state"] == "MCF02" and proof["resume"]["state"] == "applied"
@@ -243,13 +243,13 @@ def exercise_control(args, run, target, folder, steerer, release, job):
         release.touch()
         if job.wait(timeout=150):
             raise ValueError("Control run failed after release")
-        proof["applied"] = post(caller, "accept_command", request, rid)
-        proof["final"] = owner.read("show_run", {"run_id": run})
+        proof["applied"] = post(caller, "control_command", request, rid)
+        proof["final"] = owner.read("run_show", {"run_id": run})
         lookup = {"run_id": run, "sender": receipt["actor"], "id": receipt["request_id"]}
-        proof["reopened_command"] = owner.read("read_command", lookup)["receipt"]
+        proof["reopened_command"] = owner.read("control_command_show", lookup)["receipt"]
         assert proof["reopened_command"]["applied"] == proof["applied"]["applied"]
         if args.control == "stop-prefix":
-            units = owner.read("list_units", {"run_id": run})["units"]
+            units = owner.read("run_units", {"run_id": run})["units"]
             assert {u["address"]: u["status"] for u in units} == {
                 "write": "accepted",
                 "read": "cancelled",
@@ -257,7 +257,7 @@ def exercise_control(args, run, target, folder, steerer, release, job):
             proof["units"] = units
         proof["boundaries"] = [
             r
-            for r in pages(owner.read, run, "list_entries", "entries", address="read")
+            for r in pages(owner.read, run, "run_entries", "entries", address="read")
             if r["kind"]
             in {"addition", "relay", "session_started", "session_ended", "model_call", "point"}
         ]
@@ -332,7 +332,7 @@ def run_case(args):
         (folder / name).write_bytes(value)
         attachment = {"ref": name, "hash": digest, "purpose": "source"}
         register = {"target": target, "ref": name, "data_base64": base64.b64encode(value).decode()}
-        file_grant = post(steerer, "register_context_file", register, uuid4().hex)
+        file_grant = post(steerer, "control_add_context", register, uuid4().hex)
         assert file_grant["state"] == "granted", file_grant
         commands = []
         envelope = {
@@ -343,10 +343,10 @@ def run_case(args):
         tell = {"target": target, "kind": "tell", "payload": {"message": "Cite B."}}
         for item in [tell, envelope] if args.arm == "chapter" else [envelope]:
             rid = uuid4().hex
-            first = post(steerer, "accept_command", item, rid)
-            duplicate = post(steerer, "accept_command", item, rid)
+            first = post(steerer, "control_command", item, rid)
+            duplicate = post(steerer, "control_command", item, rid)
             conflict = post(
-                steerer, "accept_command", {**tell, "payload": {"message": "Changed."}}, rid
+                steerer, "control_command", {**tell, "payload": {"message": "Changed."}}, rid
             )
             commands.append(
                 {
@@ -361,11 +361,11 @@ def run_case(args):
                 first["state"] == "accepted" and first == duplicate and conflict["state"] == "MCF01"
             ), commands
         stale = post(
-            steerer, "accept_command", {**tell, "target": {**target, "attempt": 2}}, uuid4().hex
+            steerer, "control_command", {**tell, "target": {**target, "attempt": 2}}, uuid4().hex
         )
         assert stale["state"] == "MCF02", stale
         deny = reader.http.post(
-            "/v1/acts/accept_command", json=tell, headers={"MC-Request-Id": uuid4().hex}
+            "/v1/acts/control_command", json=tell, headers={"MC-Request-Id": uuid4().hex}
         )
         assert deny.status_code != 200 or deny.json().get("reply") is None
         proof = {
@@ -376,13 +376,13 @@ def run_case(args):
             "commands": commands,
             "stale": stale,
             "reader_denial": deny.json(),
-            "observed": reader.read("show_run", {"run_id": run}),
+            "observed": reader.read("run_show", {"run_id": run}),
         }
         save(folder / "commands.json", proof)
         if args.stop_race:
             owner = Client(read_profile_file(args.owner))
             try:
-                proof["stop"] = owner.call("stop_run", {"run_id": run})
+                proof["stop"] = owner.call("control_stop", {"run_id": run})
             finally:
                 owner.http.close()
         if fault_folder:
@@ -400,7 +400,7 @@ def run_case(args):
             raise ValueError("Launcher failed after release")
         for command in commands:
             command["delivered"] = post(
-                steerer, "accept_command", command["envelope"], command["request_id"]
+                steerer, "control_command", command["envelope"], command["request_id"]
             )
         if args.fault:
             late = asyncio.run(late_claimant(proof["worker_loss"]))
@@ -415,7 +415,7 @@ def run_case(args):
             owner = Client(read_profile_file(args.owner))
             try:
                 absent = owner.read(
-                    "read_output_revision",
+                    "run_output",
                     {
                         "run_id": run,
                         "address": "read",

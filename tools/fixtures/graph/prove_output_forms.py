@@ -137,7 +137,9 @@ def main():
     try:
         seed = [
             fixture.call(
-                "publisher", "put_item", {"document": yaml.safe_dump({"ref": ref, "body": model})}
+                "publisher",
+                "catalog_put",
+                {"document": yaml.safe_dump({"ref": ref, "body": model})},
             )
             for _ in range(2)
         ]

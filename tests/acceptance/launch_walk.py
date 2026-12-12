@@ -17,6 +17,8 @@ from tests.acceptance.test_01_architecture import (
 )
 
 MANIFESTS = ROOT / "tests/tables/compiler/fixtures/manifests"
+# The reads the walks send besides the `run_` ones, which are all reads.
+READS = frozenset({"launch_plan", "launch_approval", "system_status"})
 
 
 def install(*args: str) -> subprocess.CompletedProcess[str]:
@@ -39,8 +41,9 @@ class LaunchWalk:
         self.inputs = inputs
         profile = profile_path(self.env).with_name(f"{self.env['MC_INSTALLATION']}-{agent}.json")
         self.agent = json.loads(profile.read_bytes())["token"]
-        self.checked = self.reply(self.request("check", {}, document=self.manifest))
-        assert self.checked["outcome"] == "passed", self.checked
+        composed = self.reply(self.request("workflow_compose", {}, document=self.manifest))
+        assert composed["outcome"] == "passed", composed
+        self.checked = composed["check"]
 
     def request(
         self,
@@ -57,9 +60,7 @@ class LaunchWalk:
             **bearer(token if token is not None else actor),
             "MC-Request-Id": request_id or uuid4().hex,
         }
-        family = (
-            "reads" if operation.startswith(("show_", "list_")) or operation == "open" else "acts"
-        )
+        family = "reads" if operation.startswith("run_") or operation in READS else "acts"
         url = f"{self.url}/v1/{family}/{operation}"
         if document is None:
             return httpx.post(url, json=fields, headers=headers, timeout=45)
@@ -86,7 +87,7 @@ class LaunchWalk:
             "lock_hash": self.checked["lock"]["hash"],
             "inputs": self.inputs if inputs is None else inputs,
         }
-        return self.request("submit", fields, document=self.manifest, request_id=request_id)
+        return self.request("launch_submit", fields, document=self.manifest, request_id=request_id)
 
     def submit(self, request_id: str | None = None) -> dict:
         return self.reply(self.submission(request_id))

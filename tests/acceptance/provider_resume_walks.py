@@ -65,7 +65,7 @@ def _fixture(folder, case, inputs):
 
 
 def _cli(operation, fields):
-    args = [operation, "--json"]
+    args = [*operation.split("_"), "--json"]  # `run_entries` is `missionctl run entries`
     for name, value in fields.items():
         args.extend(["--" + name.replace("_", "-"), str(value)])
     done = missionctl(*args)
@@ -78,9 +78,7 @@ def _entries(walk, run, address, *, cli=False):
     rows = []
     while True:
         page = (
-            _cli("list_entries", fields)
-            if cli
-            else walk.reply(walk.request("list_entries", fields))
+            _cli("run_entries", fields) if cli else walk.reply(walk.request("run_entries", fields))
         )
         rows.extend(page["entries"])
         if page["next"] is None:
@@ -114,7 +112,7 @@ def _read_body(run, row):
     fields = {"run_id": run, "address": row["address"]}
     output = bytearray()
     while True:
-        page = _cli("open", fields)
+        page = _cli("run_entry", fields)
         output.extend(
             page["text"].encode() if page["text"] is not None else base64.b64decode(page["base64"])
         )
@@ -140,7 +138,7 @@ def _check_both_sessions(walk, run, model):
             (run,),
         ).fetchall()
     assert [(row["address"], row["key"], row["position"]) for row in whole] == stored
-    units = _cli("list_units", {"run_id": run})["units"]
+    units = _cli("run_units", {"run_id": run})["units"]
     assert [(u["address"], u["status"], u["settlement"]) for u in units] == [
         ("scan", "accepted", "complete"),
         ("summarize", "accepted", "complete"),

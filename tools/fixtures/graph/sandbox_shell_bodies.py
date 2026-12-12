@@ -2,7 +2,7 @@
 
     PYTHONPATH=. python tools/fixtures/graph/sandbox_shell_bodies.py RUN_ID [--profile P]
 
-Reads only: `list_entries` and `open` with the caller's profile. Prints one JSON object per
+Reads only: `run_entries` and `run_entry` with the caller's profile. Prints one JSON object per
 command: the sandbox, the command, its exit code and the output the session received.
 """
 
@@ -24,7 +24,7 @@ def main() -> int:
     parser.add_argument("--profile")
     args = parser.parse_args()
     client = open_client(args.profile)
-    for row in pages(client.read, args.run_id, "list_entries", "entries", limit=100, budget=32000):
+    for row in pages(client.read, args.run_id, "run_entries", "entries", limit=100, budget=32000):
         if row["kind"] != "shell":
             continue
         body = json.loads(read_body(client, args.run_id, row["address"]))

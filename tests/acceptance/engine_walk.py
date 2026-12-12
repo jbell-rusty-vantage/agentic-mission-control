@@ -37,9 +37,11 @@ def fixture_agent() -> str:
 
 def launch(walk: LaunchWalk, start_id: str | None = None) -> dict:
     seal = walk.submit()
-    approved = walk.reply(walk.request("approve", walk.decision(seal), owner=True))
+    approved = walk.reply(walk.request("launch_approve", walk.decision(seal), owner=True))
     assert approved["state"] == "approved"
-    started = walk.reply(walk.request("start", {"run_id": seal["run_id"]}, request_id=start_id))
+    started = walk.reply(
+        walk.request("launch_start", {"run_id": seal["run_id"]}, request_id=start_id)
+    )
     assert started["decision_kind"] == "person"
     return {**seal, "start_reply": started}
 
@@ -49,12 +51,12 @@ def wait_for_end(
 ) -> dict:
     until = time.monotonic() + 120
     while True:
-        view = walk.reply(walk.request("show_run", {"run_id": seal["run_id"]}))
+        view = walk.reply(walk.request("run_show", {"run_id": seal["run_id"]}))
         if view["status"] == "ended":
             assert view["result"] == result and view["accepted"] is accepted, view
             return view
         if view["waiting"].get("person"):
-            units = walk.reply(walk.request("list_units", {"run_id": seal["run_id"]}))
+            units = walk.reply(walk.request("run_units", {"run_id": seal["run_id"]}))
             raise AssertionError(f"Scripted run needs intervention: {units}")
         if time.monotonic() >= until:
             raise AssertionError(f"Run did not end within 120 s: {view}")

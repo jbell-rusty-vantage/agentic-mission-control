@@ -35,7 +35,7 @@ async def run(args):
     for path in documents:
         document = path.read_bytes()
         item = read_item_file(document, path=path.relative_to(ITEMS).as_posix())
-        name = "show_item" if args.readback else "put_item"
+        name = "catalog_show" if args.readback else "catalog_put"
         result = await call_server(
             snapshot,
             name,

@@ -196,7 +196,7 @@ class Api:
         return env["reply"]
 
     def tool(self, name, fields):
-        """An operation through the MCP surface (put_item takes its document there)."""
+        """An operation through the MCP surface (catalog_put takes its document there)."""
         r = self.client.http.post(
             "/mcp",
             json={
@@ -265,14 +265,14 @@ def sandbox_containers(names):
 
 
 def entries(api, run_id):
-    return list(pages(api.quiet_read, run_id, "list_entries", "entries", limit=100))
+    return list(pages(api.quiet_read, run_id, "run_entries", "entries", limit=100))
 
 
 def open_body(api, run_id, address):
     pieces, offset = [], 0
     while True:
         page = api.quiet_read(
-            "open", {"run_id": run_id, "address": address, "offset": offset, "limit": 32000}
+            "run_entry", {"run_id": run_id, "address": address, "offset": offset, "limit": 32000}
         )
         if page["state"] != "present":
             return None
@@ -285,12 +285,12 @@ def open_body(api, run_id, address):
 
 def read_output(api, run_id, stage, name):
     fields = {"run_id": run_id, "address": stage, "attempt": 1, "output": name, "revision": 1}
-    revision = api.quiet_read("read_output_revision", fields)["revision"]
+    revision = api.quiet_read("run_output", fields)["revision"]
     data = bytearray()
     while True:
-        reply = api.quiet_read("read_output_body", fields | {"offset": len(data), "limit": 32000})
+        reply = api.quiet_read("run_output_body", fields | {"offset": len(data), "limit": 32000})
         if reply["state"] != "available":
-            raise Divergence(f"read_output_body state {reply['state']}")
+            raise Divergence(f"run_output_body state {reply['state']}")
         data.extend(base64.b64decode(reply["data_base64"]))
         if reply["next_offset"] is None:
             break
@@ -325,14 +325,17 @@ def launch(api, ev, manifest, inputs, timeout):
     ev.raw("manifest.yaml", manifest)
     declared = {i["name"] for i in yaml.safe_load(manifest)["workflow"].get("inputs", [])}
     inputs = {k: v for k, v in inputs.items() if k in declared}
-    checked = api.act("check", {}, manifest)
+    composed = api.act("workflow_compose", {}, manifest)
+    # The check's result is the compose reply's `check`, null when validate refused.
+    checked = composed.get("check") or composed
     ev.save("check.json", checked)
-    if checked.get("outcome") != "passed":
+    if composed.get("outcome") != "passed":
+        refusals = checked.get("refusals") or composed.get("validate", {}).get("refusals")
         raise Divergence(
-            f"check {checked.get('outcome')}: {json.dumps(checked.get('refusals'))[:800]}"
+            f"workflow_compose {composed.get('outcome')}: {json.dumps(refusals)[:800]}"
         )
     seal = api.act(
-        "submit",
+        "launch_submit",
         {
             "workflow_id": checked["workflow_id"],
             "lock_hash": checked["lock"]["hash"],
@@ -341,22 +344,22 @@ def launch(api, ev, manifest, inputs, timeout):
         manifest,
     )
     run_id = seal["run_id"]
-    plan = api.read("show_launch_plan", {"run_id": run_id})
+    plan = api.read("launch_plan", {"run_id": run_id})
     ev.save("plan.json", plan)
     api.act(
-        "approve",
+        "launch_approve",
         {k: seal[k] for k in ("approval_id", "configuration_hash", "plan_hash")}
         | {"renderer_version": plan["renderer_version"], "answer": "yes"},
     )
-    started = api.act("start", {"run_id": run_id})
+    started = api.act("launch_start", {"run_id": run_id})
     start_at = datetime.now(UTC)
     deadline = time.monotonic() + timeout
     while True:
-        view = api.quiet_read("show_run", {"run_id": run_id})
+        view = api.quiet_read("run_show", {"run_id": run_id})
         if view["status"] == "ended" or time.monotonic() > deadline:
             break
         time.sleep(3)
-    ev.save("run.json", {"seal": seal, "started": started, "show_run": view})
+    ev.save("run.json", {"seal": seal, "started": started, "run_show": view})
     return run_id, plan, view, start_at
 
 
@@ -409,8 +412,8 @@ def session_sandbox(opened, where="body"):
 
 
 def shells(opened):
-    """One row per `shell` entry as list_entries gives it: open and close facts merged, the body
-    the output the session received (the command's open body is not returned by `open`)."""
+    """One row per `shell` entry as run_entries gives it: open and close facts merged, the body
+    the output the session received (the command's open body is not returned by `run_entry`)."""
     pairs = []
     for r in opened:
         if r["kind"] != "shell":
@@ -767,7 +770,8 @@ def run_arm(args, seed, arm_name):
             state = (cells.get("network_allow_list") or {}).get("proof_state")
             ev.save("langsmith-table.json", cells)
             if state != "qualified":
-                checked = api.act("check", {}, manifests[arm_name])
+                composed = api.act("workflow_compose", {}, manifests[arm_name])
+                checked = composed.get("check") or composed.get("validate") or {}
                 ev.save("check.json", checked)
                 found = [(r.get("code"), r.get("reason")) for r in checked.get("refusals", [])]
                 ok = ("SANDBOX_ABILITY_NOT_QUALIFIED", "network_allow_list") in found
@@ -781,15 +785,15 @@ def run_arm(args, seed, arm_name):
         if args.verify_run:
             # Judge a run already launched by this driver (its own receipts are in its folder).
             run_id = args.verify_run
-            plan = api.read("show_launch_plan", {"run_id": run_id})
-            view = api.read("show_run", {"run_id": run_id})
+            plan = api.read("launch_plan", {"run_id": run_id})
+            view = api.read("run_show", {"run_id": run_id})
             ev.save("plan.json", plan)
-            ev.save("run.json", {"show_run": view, "verified_after_the_fact": True})
+            ev.save("run.json", {"run_show": view, "verified_after_the_fact": True})
             start_at = datetime.fromisoformat(view["started_at"].replace("Z", "+00:00"))
         elif arm_name in ("owner-example", "owner-example-daytona"):
             profile, manifest = cases.research_manifest(seed, provider or "docker")
             if profile["body"] is not None:
-                api.tool("put_item", {"document": cases.item_yaml(profile)})
+                api.tool("catalog_put", {"document": cases.item_yaml(profile)})
             run_id, plan, view, start_at = launch(api, ev, manifest, {}, 1800)
         else:
             run_id, plan, view, start_at = launch(
@@ -934,11 +938,13 @@ def provision(args, seed):
             raise LookupError("the secret store is not integrated (MCB-28)")
         for key, var in SECRET_ENV.items():
             name = seed["secret_names"].get(key, f"{key}_api_key")
-            words = ["put_secret", "--name", name]
+            words = ["access", "secret", "put", "--name", name]
             for host in SECRET_HOSTS[key]:
                 words += ["--hosts", host]
             code, envelope = missionctl(*words, value=env[var])
-            ev.save(f"missionctl-put_secret-{name}.json", {"exit": code, "envelope": envelope})
+            ev.save(
+                f"missionctl-access_secret_put-{name}.json", {"exit": code, "envelope": envelope}
+            )
             reply = envelope.get("reply") or {}
             j(
                 f"P1-{name}",
@@ -947,16 +953,18 @@ def provision(args, seed):
             )
         spare = f"{cases.PREFIX}_spare"
         code, envelope = missionctl(
-            "put_secret",
+            "access",
+            "secret",
+            "put",
             "--name",
             spare,
             "--hosts",
             "api.tavily.com",
             value="cp1r-spare-marker-0001",
         )
-        ev.save("missionctl-put_secret-spare.json", {"exit": code, "envelope": envelope})
-        api.act("archive_secret", {"name": spare})
-        listed = api.read("list_secrets", {"limit": 100})
+        ev.save("missionctl-access_secret_put-spare.json", {"exit": code, "envelope": envelope})
+        api.act("access_secret_archive", {"name": spare})
+        listed = api.read("access_secret_list", {"limit": 100})
         rows = {r["name"]: r for r in listed.get("secrets", [])}
         j(
             "P2",
@@ -968,22 +976,22 @@ def provision(args, seed):
             and not any("value" in r for r in rows.values()),
             listed,
         )
-        api.act("set_host_ceiling", {"hosts": CEILING})
-        shown = api.read("show_host_ceiling", {})
+        api.act("access_host_ceiling_set", {"hosts": CEILING})
+        shown = api.read("access_host_ceiling_show", {})
         j("P3", shown.get("hosts") == CEILING, shown)
     except (Divergence, LookupError) as error:
         for pid in ("P1", "P2", "P3"):
             j.waits(pid, "blocked_on_A", str(error))
     try:
         for item in cases.items(seed):
-            reply = api.tool("put_item", {"document": cases.item_yaml(item)})
+            reply = api.tool("catalog_put", {"document": cases.item_yaml(item)})
             j(f"put-{item['ref']}", bool(reply.get("ref")), reply)
         for ref in [
             *seed["skills"].values(),
             *seed["mcp_servers"].values(),
             *seed["models"].values(),
         ]:
-            shown = api.tool("show_item", {"ref": ref})
+            shown = api.tool("catalog_show", {"ref": ref})
             j(f"seed-{ref}", bool(shown), {"ref": ref, "admitted": shown.get("admitted")})
     except Divergence as error:
         j.block("provision", str(error))
@@ -1022,8 +1030,10 @@ def negatives(args, seed):
         before = engine_snapshot()
         rows_before = db(SQL["sandbox_count"])[0]["n"]
         ev.raw(name + ".yaml", body)
-        status, env = api.raw("acts", "check", {}, body)
-        reply = env.get("reply") or {}
+        status, env = api.raw("acts", "workflow_compose", {}, body)
+        composed = env.get("reply") or {}
+        # The check's result is the compose reply's `check`, null when validate refused.
+        reply = composed.get("check") or composed.get("validate") or {}
         found = [
             (r.get("code"), r.get("reason"))
             for r in (reply.get("refusals") or env.get("refusals") or [])
@@ -1035,13 +1045,13 @@ def negatives(args, seed):
             for code, reason in wanted
             for c, r in found
         )
-        j(name + "-check", reply.get("outcome") != "passed" and hit, found, name + "-check.json")
+        j(name + "-check", composed.get("outcome") != "passed" and hit, found, name + "-check.json")
         fields = {
             "workflow_id": reply.get("workflow_id"),
             "lock_hash": (reply.get("lock") or {}).get("hash"),
             "inputs": cases.INPUTS,
         }
-        s_status, s_env = api.raw("acts", "submit", fields, body)
+        s_status, s_env = api.raw("acts", "launch_submit", fields, body)
         run = (s_env.get("reply") or {}).get("run_id")
         after = engine_snapshot()
         rows_after = db(SQL["sandbox_count"])[0]["n"]

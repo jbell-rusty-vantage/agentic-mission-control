@@ -136,13 +136,13 @@ def clients(args):
     model = yaml.safe_load(template.read_bytes())["body"]
     model.update(model="session3-child-control", base_url="http://127.0.0.1:18973/v1")
     doc = {"document": yaml.safe_dump({"ref": ref, "body": model})}
-    first = fixture.call("publisher", "put_item", doc)
-    assert first["hash"] == fixture.call("publisher", "put_item", doc)["hash"]
+    first = fixture.call("publisher", "catalog_put", doc)
+    assert first["hash"] == fixture.call("publisher", "catalog_put", doc)["hash"]
     author = fixture.mint(
         "steerer",
         "agent",
         "steerer",
-        [*OPS, "register_context_file", "accept_command", "read_command"],
+        [*OPS, "control_add_context", "control_command", "control_command_show"],
         families,
     )
     save(args.out / "provision.json", {"publisher": publisher, "steerer": author, "model": first})
@@ -200,20 +200,20 @@ def verify_native(owner, steerer, server, run, folder):
             "payload": {"message": "Save the draft."} if kind == "interrupt" else {},
         }
         rid = uuid4().hex
-        receipt = post(steerer, "accept_command", request, rid)
-        repeat = post(steerer, "accept_command", request, rid)
+        receipt = post(steerer, "control_command", request, rid)
+        repeat = post(steerer, "control_command", request, rid)
         assert (
             receipt == repeat
             and receipt["state"] == "unsupported_target"
             and receipt["applied"] is None
         ), receipt
         lookup = {"run_id": run, "sender": receipt["actor"], "id": receipt["request_id"]}
-        reopened = owner.read("read_command", lookup)["receipt"]
+        reopened = owner.read("control_command_show", lookup)["receipt"]
         assert reopened == receipt
         commands.append({"request": request, "id": rid, "receipt": receipt, "reopened": reopened})
     server.continue_first.set()
     final = wait_for(
-        lambda: r if (r := owner.read("show_run", {"run_id": run}))["status"] == "ended" else None,
+        lambda: r if (r := owner.read("run_show", {"run_id": run}))["status"] == "ended" else None,
         "Native child did not finish",
         90,
     )
@@ -265,7 +265,7 @@ def run(args):
             def command(kind, payload, address=target):
                 data = {"kind": kind, "target": address, "payload": payload}
                 rid = uuid4().hex
-                result = post(steerer, "accept_command", data, rid)
+                result = post(steerer, "control_command", data, rid)
                 proof["commands"].append({"request": data, "accept": result, "id": rid})
                 save(folder / "steering.json", proof)
                 assert result["state"] == "accepted", result
@@ -282,7 +282,7 @@ def run(args):
                 }
                 receipt = post(
                     steerer,
-                    "register_context_file",
+                    "control_add_context",
                     {"target": target, "ref": "B", "data_base64": base64.b64encode(raw).decode()},
                     uuid4().hex,
                 )
@@ -301,7 +301,7 @@ def run(args):
             result = wait_for(
                 lambda: (
                     r
-                    if (r := owner.read("show_run", {"run_id": run}))["status"] == "ended"
+                    if (r := owner.read("run_show", {"run_id": run}))["status"] == "ended"
                     else None
                 ),
                 "Child did not complete",
@@ -310,11 +310,11 @@ def run(args):
             assert result["accepted"], result
             revision, body = reopen(owner, run, "research", "report")
             expected = marker if args.arm == "message" else "relayed"
-            entries = list(pages(owner.read, run, "list_entries", "entries", address="research"))
+            entries = list(pages(owner.read, run, "run_entries", "entries", address="research"))
             for row in proof["commands"]:
                 receipt = row["accept"]
                 row["applied"] = owner.read(
-                    "read_command",
+                    "control_command_show",
                     {"run_id": run, "sender": receipt["actor"], "id": receipt["request_id"]},
                 )["receipt"]
                 assert row["applied"]["state"] == "applied", row

@@ -6,9 +6,9 @@ through the catalog. No Anthropic skills and no Firecrawl MCP server.
 
     vendor     copy each upstream skill folder, at its pinned commit, into the component seed
     check      judge every item body with the catalog's own validators, in this process
-    provision  put every item as the owner through `put_item`, approve served MCP definitions, read
-               each back admitted and runnable at its pinned hash, and retire replaced stand-ins
-               and superseded versions
+    provision  put every item as the owner through `catalog_put`, approve served MCP definitions,
+               read each back admitted and runnable at its pinned hash, and retire replaced
+               stand-ins and superseded versions
 
 Run from the repository root with the root on the import path (tools/fixtures/graph/README.md).
 """
@@ -413,12 +413,12 @@ def provision(owner_profile: Path, retire_stand_ins: bool) -> dict:
     rows = []
     for path, data in documents():
         file = item_of(path, data)
-        reply = fixture.call("owner", "put_item", {"document": data.decode("utf-8")})
+        reply = fixture.call("owner", "catalog_put", {"document": data.decode("utf-8")})
         require(reply["hash"] == pins[file.ref]["item_hash"], f"{file.ref}: stored hash differs")
-        shown = fixture.call("owner", "show_item", {"ref": file.ref})
+        shown = fixture.call("owner", "catalog_show", {"ref": file.ref})
         if file.kind == "mcp_server" and not shown["runnable"]:
-            fixture.call("owner", "approve_definitions", {"ref": file.ref})
-            shown = fixture.call("owner", "show_item", {"ref": file.ref})
+            fixture.call("owner", "catalog_approve_tools", {"ref": file.ref})
+            shown = fixture.call("owner", "catalog_show", {"ref": file.ref})
         require(
             shown["admitted"] and shown["runnable"] and shown["state"] == "active",
             f"{file.ref} is not active, admitted and runnable",
@@ -435,11 +435,11 @@ def provision(owner_profile: Path, retire_stand_ins: bool) -> dict:
     replaced = {**(STAND_INS if retire_stand_ins else {}), **SUPERSEDED}
     for old, real in sorted(replaced.items()):
         result = fixture.rpc(
-            "owner", "tools/call", {"name": "show_item", "arguments": {"ref": old}}
+            "owner", "tools/call", {"name": "catalog_show", "arguments": {"ref": old}}
         )
         found = None if result["isError"] else result["structuredContent"]["reply"]
         if found is not None and found["state"] == "active":
-            fixture.call("owner", "retire_item", {"ref": old})
+            fixture.call("owner", "catalog_retire", {"ref": old})
             retired.append({"ref": old, "replaced_by": real})
     return {"api": fixture.api, "items": rows, "retired": retired}
 

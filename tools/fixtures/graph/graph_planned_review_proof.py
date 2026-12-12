@@ -52,7 +52,7 @@ def main():
         )
         fields = {"workflow_id": control["workflow_id"], "lock_hash": control["lock"]["hash"]}
         response = author.http.post(
-            "/v1/acts/submit",
+            "/v1/acts/launch_submit",
             headers={"MC-Request-Id": uuid4().hex},
             files={
                 "manifest": ("manifest.yaml", proposed),
@@ -65,7 +65,7 @@ def main():
             submitted.get("reply") is None and submitted["refusals"], "Protected host submitted"
         )
         candidate = owner.call(
-            "read_output_revision",
+            "run_output",
             {
                 "run_id": NEIGHBOR,
                 "address": "planner",
@@ -77,11 +77,14 @@ def main():
         task = raw(
             owner,
             "reads",
-            "read_task_round",
+            "run_round",
             {"run_id": NEIGHBOR, "address": "installed", "round": 1},
         )
         require(task["envelope"].get("reply") is None, "Ordinary host exposed a checkpoint task")
-        acts = {name: raw(owner, "acts", name, {}) for name in ("request_act", "resolve_review")}
+        acts = {
+            name: raw(owner, "acts", name, {})
+            for name in ("access_request", "control_review_resolve")
+        }
         require(all(reply["status"] == 404 for reply in acts.values()), "Person surface changed")
         save(
             args.out / "neighbor-review-boundary.json",

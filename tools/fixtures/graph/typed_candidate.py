@@ -27,8 +27,8 @@ def export_revisions(owner_path, destination, run):
                 "output": "report",
                 "revision": 1,
             }
-            revision = owner.call("read_output_revision", lookup)["revision"]
-            opened = owner.call("read_output_body", lookup)
+            revision = owner.call("run_output", lookup)["revision"]
+            opened = owner.call("run_output_body", lookup)
             data = base64.b64decode(opened["data_base64"], validate=True)
             assert (
                 revision["hash"] == opened["hash"] == "sha256:" + hashlib.sha256(data).hexdigest()
@@ -40,7 +40,7 @@ def export_revisions(owner_path, destination, run):
             save(
                 destination / f"{address}-mc.json",
                 {
-                    "source": "read_output_revision",
+                    "source": "run_output",
                     "run": run,
                     "address": address,
                     "attempt": 1,
@@ -90,7 +90,7 @@ def main():
     save(opts.out / "profiles.json", {"publisher": publisher, "author": coordinator})
     seed = [
         {
-            ref: f.call("issuer", "put_item", {"document": doc})
+            ref: f.call("issuer", "catalog_put", {"document": doc})
             for ref, doc in zip(refs, docs, strict=True)
         }
         for _ in range(2)

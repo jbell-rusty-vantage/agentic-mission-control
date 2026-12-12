@@ -16,6 +16,18 @@ from tools.fixtures.graph.provision_catalog_fixture import OPS, ROOT, Fixture, r
 from mission_control.adapters.local.missionctl_profile import read_profile_file
 
 
+def checked_reply(envelope):
+    """What a manifest's check replied, from a `workflow_compose` envelope: the reply's `check`;
+    when validate refused and `check` is null, the compose outcome with validate's refusals; an
+    envelope that holds no compose reply (a refusal) as it is."""
+    composed = envelope.get("reply") or envelope
+    if "validate" not in composed:
+        return composed
+    if composed.get("check") is not None:
+        return composed["check"]
+    return {"outcome": composed["outcome"], "refusals": composed["validate"].get("refusals", [])}
+
+
 def save(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -239,7 +251,7 @@ def provision(args):
         rows = {}
         for ref, body in items.items():
             rows[ref] = f.call(
-                "publisher", "put_item", {"document": yaml.safe_dump({"ref": ref, "body": body})}
+                "publisher", "catalog_put", {"document": yaml.safe_dump({"ref": ref, "body": body})}
             )
             save(args.out / f"seed-{label}.json", rows)
         if label == "first":
@@ -271,7 +283,7 @@ def check(args, author, name, source):
     for variant, body in (("source", source), ("installed", installed)):
         rid = uuid4().hex
         response = author.http.post(
-            "/v1/acts/check",
+            "/v1/acts/workflow_compose",
             headers={"MC-Request-Id": rid},
             files={
                 "manifest": ("manifest.yaml", body),
@@ -279,7 +291,7 @@ def check(args, author, name, source):
             },
         )
         env = response.json()
-        checked = env.get("reply") or env
+        checked = checked_reply(env)
         (folder / f"{variant}.yaml").write_bytes(body)
         save(
             folder / f"{variant}-check.json",
@@ -303,14 +315,14 @@ def launch(args, author, name, checked, body):
         "lock_hash": checked["lock"]["hash"],
         "inputs": inputs,
     }
-    seal = author.call("submit", fields, body)
+    seal = author.call("launch_submit", fields, body)
     run = seal["run_id"]
     dest = args.out / name / run
     save(dest / "submit.json", seal)
     owner = Client(read_profile_file(args.owner))
     try:
-        plan = owner.call("show_launch_plan", {"run_id": run})
-        approval = owner.call("show_approval", {"approval_id": seal["approval_id"]})
+        plan = owner.call("launch_plan", {"run_id": run})
+        approval = owner.call("launch_approval", {"approval_id": seal["approval_id"]})
         keys = ("configuration_hash", "plan_hash", "renderer_version")
         require(
             approval["state"] == "pending" and all(approval[k] == plan[k] for k in keys),
@@ -325,7 +337,7 @@ def launch(args, author, name, checked, body):
         save(
             dest / "approve.json",
             owner.call(
-                "approve",
+                "launch_approve",
                 {k: plan[k] for k in keys} | {"approval_id": seal["approval_id"], "answer": "yes"},
             ),
         )
@@ -335,11 +347,11 @@ def launch(args, author, name, checked, body):
         if name == "handoff-head-race" and args.holds:
             for suffix in ("reached", "release"):
                 (args.holds / ("edit." + suffix)).unlink(missing_ok=True)
-        save(dest / "start.json", owner.call("start", {"run_id": run}))
+        save(dest / "start.json", owner.call("launch_start", {"run_id": run}))
         print(run, flush=True)
         deadline = time.monotonic() + 110
         while time.monotonic() < deadline:
-            units = list(pages(owner.read, run, "list_units", "units"))
+            units = list(pages(owner.read, run, "run_units", "units"))
             states = {u["address"]: u["status"] for u in units}
             if args.holds:
                 if (
@@ -360,7 +372,7 @@ def launch(args, author, name, checked, body):
                         "output": "report",
                         "revision": 2,
                     }
-                    selected = owner.read("read_output_revision", request)["revision"]
+                    selected = owner.read("run_output", request)["revision"]
                     replacement = ("Edited evidence " + uuid4().hex).encode()
                     ticket, signed = invite(
                         owner,
@@ -370,7 +382,7 @@ def launch(args, author, name, checked, body):
                         "prepare_reader",
                     )
                     changed = owner.call(
-                        "edit_output",
+                        "control_edit_output",
                         {
                             "request_ref": ticket,
                             "displayed_revision": selected["revision_id"],
@@ -378,9 +390,7 @@ def launch(args, author, name, checked, body):
                         },
                     )["receipt"]
                     require(changed["state"] == "edited", str(changed))
-                    next_revision = owner.read("read_output_revision", request | {"revision": 3})[
-                        "revision"
-                    ]
+                    next_revision = owner.read("run_output", request | {"revision": 3})["revision"]
                     save(
                         dest / "r2-r3-edit.json",
                         {
@@ -415,7 +425,7 @@ def launch(args, author, name, checked, body):
                         save(dest / f"{hold}-units.json", units)
                         save(dest / f"{hold}-record.json", record(owner, run, None, None, None))
                         gate.touch()
-            view = owner.call("show_run", {"run_id": run})
+            view = owner.call("run_show", {"run_id": run})
             if view["status"] == "ended" or view["waiting"]:
                 save(dest / "run.json", view)
                 if view["status"] == "ended" or (
@@ -431,8 +441,8 @@ def launch(args, author, name, checked, body):
                 ):
                     break
             time.sleep(0.3)
-        save(dest / "units.json", list(pages(owner.read, run, "list_units", "units")))
-        save(dest / "run.json", owner.call("show_run", {"run_id": run}))
+        save(dest / "units.json", list(pages(owner.read, run, "run_units", "units")))
+        save(dest / "run.json", owner.call("run_show", {"run_id": run}))
         evidence(owner, run, dest / "execution", name, None)
         require(not check_evidence(dest / "execution"), "Independent output digest check failed")
         final = json.loads((dest / "run.json").read_bytes())

@@ -24,20 +24,20 @@ def proof(run, historical, dest):
         "output": "report",
         "revision": 1,
     }
-    report = owner.read("read_output_revision", request)["revision"]
+    report = owner.read("run_output", request)["revision"]
     samples = [
-        owner.read("read_output_body", request | {"offset": off, "limit": 17})
+        owner.read("run_output_body", request | {"offset": off, "limit": 17})
         for off in range(0, report["size"] + 17, 17)
     ]
     actual = b"".join(base64.b64decode(p["data_base64"], validate=True) for p in samples)
     assert hash_bytes(actual) == report["hash"] and samples[-1]["returned_bytes"] == 0
-    old = owner.read("read_output_revision", request | {"run_id": historical})
+    old = owner.read("run_output", request | {"run_id": historical})
     assert old["state"] == "absent"
     old_entry = owner.read(
-        "open", {"run_id": historical, "address": "investigate/attempt:1/session:1/entry:43"}
+        "run_entry", {"run_id": historical, "address": "investigate/attempt:1/session:1/entry:43"}
     )
     assert hash_bytes(old_entry["text"].encode()) == old_entry["hash"]
-    ops = ["check", "submit", "read_output_revision", "read_output_body"]
+    ops = ["workflow_compose", "launch_submit", "run_output", "run_output_body"]
     minted = f.mint(
         "reader",
         "agent",
@@ -46,20 +46,20 @@ def proof(run, historical, dest):
         ["model:scripted", "provider:deep_agents", "transfer_profile:standard"],
     )
     reader = Client(read_profile_file(f.profiles["reader"]))
-    other = reader.read("read_output_body", request)
+    other = reader.read("run_output_body", request)
     assert other["state"] == "absent"
     # The installation's standard delegated operator acts for this run's approving person.
     # Give the throwaway credential no standing after the read. The independent scoped
     # catalog principal above established object-level denial even with the read operation.
-    revoked_scoped = owner.call("revoke_principal", {"principal_id": minted["principal"]})
+    revoked_scoped = owner.call("access_revoke_principal", {"principal_id": minted["principal"]})
     observer = f.mint("observer", "agent", "delegate", [], [])
     permitted = Client(read_profile_file(f.profiles["observer"]))
     try:
-        original = permitted.read("read_output_body", request)
+        original = permitted.read("run_output_body", request)
         assert original["state"] == "available" and original["hash"] == report["hash"]
     finally:
-        revoked = owner.call("revoke_principal", {"principal_id": observer["principal"]})
-    denied = permitted.http.post("/v1/reads/read_output_body", json=request)
+        revoked = owner.call("access_revoke_principal", {"principal_id": observer["principal"]})
+    denied = permitted.http.post("/v1/reads/run_output_body", json=request)
     wire = denied.json()
     assert denied.status_code >= 400 and not wire.get("reply"), wire
     report_doc = {

@@ -120,7 +120,7 @@ async def search_cases(call):
         args = {**scenario, "limit": 3}
         seen, total = [], None
         while True:
-            page = await call("find", args)
+            page = await call("catalog_find", args)
             total = page["total"] if total is None else total
             assert page["total"] == total
             seen.extend(r["ref"] for r in page["results"])
@@ -133,7 +133,7 @@ async def search_cases(call):
                 break
             args.update(stamp=page["stamp"], after=page["next"])
         assert len(seen) == len(set(seen)) == total, (scenario, seen, total)
-    exact = await call("find", {"query": "schema:visible@1"})
+    exact = await call("catalog_find", {"query": "schema:visible@1"})
     assert exact["results"][0]["basis"] == "exact ref", exact
     return len(scenarios)
 
@@ -142,14 +142,14 @@ async def walk(connection, objects):
     tenant, owner, coordinator, retriever, sibling = (uuid4() for _ in range(5))
     issuer = "https://fixture.invalid"
     coordinator_operations = [
-        "orient",
-        "find",
-        "describe",
-        "fit",
-        "check",
-        "submit",
-        "show_item",
-        "list_items",
+        "catalog_orient",
+        "catalog_find",
+        "catalog_describe",
+        "workflow_fit",
+        "workflow_compose",
+        "launch_submit",
+        "catalog_show",
+        "catalog_list",
     ]
     families = sorted(
         {p.parent.name + ":" + p.stem.split("@")[0] for p in (FIXTURE / "seed_f0").rglob("*.yaml")}
@@ -179,7 +179,7 @@ async def walk(connection, objects):
 
         async def provision(family):
             return await functions.put_scoped_principal(
-                admin, competing, tenant, "agent", issuer, "competing", ["find"], [family]
+                admin, competing, tenant, "agent", issuer, "competing", ["catalog_find"], [family]
             )
 
         attempts = await asyncio.gather(
@@ -196,12 +196,12 @@ async def walk(connection, objects):
             "person",
             issuer,
             "publisher",
-            ["put_item", "show_item"],
+            ["catalog_put", "catalog_show"],
             ["schema:private"],
         )
         for principal, name, ops in (
             (coordinator, "coordinator", coordinator_operations),
-            (retriever, "retriever", ["orient", "find", "describe"]),
+            (retriever, "retriever", ["catalog_orient", "catalog_find", "catalog_describe"]),
         ):
             await functions.put_scoped_principal(
                 admin, principal, tenant, "agent", issuer, name, ops, families
@@ -286,7 +286,7 @@ async def walk(connection, objects):
         profile = objects / "reissue-profile.json"
         keys = LocalIssuerKeys(public_key_set(key), issuer)
         with patch.object(install, "profile_path", return_value=profile):
-            for grant in ((["find"], ["schema:first"]), None):
+            for grant in ((["catalog_find"], ["schema:first"]), None):
                 await install.mint_agent(settings, seed, "reissue", grant)
                 credential = json.loads(profile.read_text())["token"]
                 now = datetime.now(UTC)
@@ -366,7 +366,7 @@ async def walk(connection, objects):
                         },
                     }
                 )
-                return await call("put_item", {"document": document}, name)
+                return await call("catalog_put", {"document": document}, name)
 
             await rpc("initialize", {})
             listed = sorted(tool["name"] for tool in (await rpc("tools/list", {}))["tools"])
@@ -381,13 +381,15 @@ async def walk(connection, objects):
                         "\n  - key: tool_call_limit\n    params:"
                         " {tool_name: second, run_limit: 1}\n"
                     )
-                await call("put_item", {"document": source}, "owner")
+                await call("catalog_put", {"document": source}, "owner")
             document = {
                 "ref": "mcp_server:reader@1",
                 "body": {"transport": "http", "url": remote + "/mcp", "tools": ["lookup"]},
             }
-            await call("put_item", {"document": json.dumps(document)}, "owner")
-            features = await call("find", {"query": "tool_call_limit", "kinds": ["feature"]})
+            await call("catalog_put", {"document": json.dumps(document)}, "owner")
+            features = await call(
+                "catalog_find", {"query": "tool_call_limit", "kinds": ["feature"]}
+            )
             limits = [
                 x
                 for x in features["results"]
@@ -395,16 +397,18 @@ async def walk(connection, objects):
                 and x["ref"].endswith("#feature/tool_call_limit")
             ]
             assert len(limits) == 1, features
-            grouped = await call("describe", {"ref": limits[0]["ref"], "stamp": features["stamp"]})
+            grouped = await call(
+                "catalog_describe", {"ref": limits[0]["ref"], "stamp": features["stamp"]}
+            )
             assert [x["params"]["tool_name"] for x in json.loads(grouped["body"])] == [
                 "lookup",
                 "second",
             ]
             unlisted = "mcp_server:reader@1#tool/unlisted"
             # Every served tool is found; one off the pin's allowlist says so (owner, 2026-12-09).
-            excluded = await call("find", {"query": "unlisted", "kinds": ["tool"]})
+            excluded = await call("catalog_find", {"query": "unlisted", "kinds": ["tool"]})
             assert [r["ref"] for r in excluded["results"]] == [unlisted], excluded
-            opened = await call("describe", {"ref": unlisted, "stamp": excluded["stamp"]})
+            opened = await call("catalog_describe", {"ref": unlisted, "stamp": excluded["stamp"]})
             assert opened["component"]["facets"]["enabled"] is False, opened
             inspected = {}
             for query, kind in (
@@ -412,9 +416,11 @@ async def walk(connection, objects):
                 ("model call limit", "feature"),
                 ("reconcile conflicting claims", "skill"),
             ):
-                matches = await call("find", {"query": query, "kinds": [kind]})
+                matches = await call("catalog_find", {"query": query, "kinds": [kind]})
                 selected = matches["results"][0]["ref"]
-                detail = await call("describe", {"ref": selected, "stamp": matches["stamp"]})
+                detail = await call(
+                    "catalog_describe", {"ref": selected, "stamp": matches["stamp"]}
+                )
                 inspected[kind] = detail["component"]
                 if kind == "tool":
                     assert detail["component"]["definitions_hash"]
@@ -422,34 +428,42 @@ async def walk(connection, objects):
 
             manifest = (FIXTURE / "manifests/f0.yaml").read_text()
             fit_args = {"manifest": manifest, "stage": "/workflow/stages/scan"}
-            fit_before_private = await call("fit", fit_args)
+            fit_before_private = await call("workflow_fit", fit_args)
             manifest_hidden = manifest.replace("schema:sdk-list@1", "schema:private@1")
-            hidden_fit = await call("fit", {**fit_args, "manifest": manifest_hidden})
-            before = await call("orient")
-            ranked = await call("find", {"query": "SDK release evidence"})
+            hidden_fit = await call("workflow_fit", {**fit_args, "manifest": manifest_hidden})
+            before = await call("catalog_orient")
+            ranked = await call("catalog_find", {"query": "SDK release evidence"})
             assert ranked["results"][0]["ref"] == "schema:visible@1", ranked
             await publish("private", "publisher")
             parity_cases = await search_cases(call)
-            assert before == await call("orient")
-            assert fit_before_private == await call("fit", fit_args)
-            assert hidden_fit == await call("fit", {**fit_args, "manifest": manifest_hidden})
-            assert ranked == await call("find", {"query": "SDK release evidence"})
-            opened = await call("describe", {"ref": "schema:visible@1", "stamp": before["stamp"]})
+            assert before == await call("catalog_orient")
+            assert fit_before_private == await call("workflow_fit", fit_args)
+            assert hidden_fit == await call(
+                "workflow_fit", {**fit_args, "manifest": manifest_hidden}
+            )
+            assert ranked == await call("catalog_find", {"query": "SDK release evidence"})
+            opened = await call(
+                "catalog_describe", {"ref": "schema:visible@1", "stamp": before["stamp"]}
+            )
             assert opened["component"]["hash"]
             for unknown in ("private", "absent"):
                 for operation, args in (
-                    ("show_item", {}),
-                    ("describe", {"stamp": before["stamp"]}),
+                    ("catalog_show", {}),
+                    ("catalog_describe", {"stamp": before["stamp"]}),
                 ):
                     denial = await call(
                         operation, {**args, "ref": f"schema:{unknown}@1"}, refused=True
                     )
                     assert denial[0]["code"] == "ITEM_NOT_FOUND"
-            assert all("private" not in row["ref"] for row in (await call("list_items"))["lines"])
+            assert all("private" not in row["ref"] for row in (await call("catalog_list"))["lines"])
             manifest = (FIXTURE / "manifests/f0.yaml").read_text()
-            fit = await call("fit", {"manifest": manifest, "stage": "/workflow/stages/scan"})
+            fit = await call(
+                "workflow_fit", {"manifest": manifest, "stage": "/workflow/stages/scan"}
+            )
             assert any(line["outcome"] == "fits" for line in fit["lines"]), fit
-            checked = await call("check", {"manifest": manifest})
+            composed = await call("workflow_compose", {"manifest": manifest})
+            assert composed["outcome"] == "passed", composed
+            checked = composed["check"]
             assert checked["lock"], checked
             params = {
                 "manifest": manifest,
@@ -457,22 +471,22 @@ async def walk(connection, objects):
                 "lock_hash": checked["lock"]["hash"],
                 "inputs": {"topic": "SDK releases"},
             }
-            denied = await call("submit", params, "retriever", refused=True)
+            denied = await call("launch_submit", params, "retriever", refused=True)
             assert denied[0]["code"] == "KIND_NOT_ALLOWED", denied
-            approval_denied = await call("approve", {}, refused=True)
+            approval_denied = await call("launch_approve", {}, refused=True)
             assert approval_denied[0]["code"] == "OPERATION_UNKNOWN"
             direct = await client.post(
-                "/v1/acts/approve",
+                "/v1/acts/launch_approve",
                 json={},
                 headers={"authorization": "Bearer " + token("coordinator")},
             )
             assert direct.status_code == 403
             assert direct.json()["refusals"][0]["code"] == "PERSON_ONLY"
             params["request_id"] = mint_request_id()
-            sealed = await call("submit", params)
+            sealed = await call("launch_submit", params)
             assert sealed["approval_state"] == "pending"
             assert sealed["changed"] == []
-            replay = await call("submit", params)
+            replay = await call("launch_submit", params)
             assert replay == sealed
             print(
                 json.dumps(

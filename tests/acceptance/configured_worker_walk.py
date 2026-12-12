@@ -113,7 +113,7 @@ def changed_definitions(switch, destination):
         (destination / run / "refused-record.json").write_text(
             json.dumps(rows, indent=2), encoding="utf-8"
         )
-        approved = command("approve_definitions", "--ref", ref, "--profile", profile)
+        approved = command("catalog", "approve", "tools", "--ref", ref, "--profile", profile)
         new = shown(ref)
         assert approved["changed"] and set(new["tools"]) == {"lookup", "lookup_more"}
         assert new["definitions_hash"] == approved["definitions_hash"] != before["definitions_hash"]
@@ -134,4 +134,4 @@ def changed_definitions(switch, destination):
         )
     finally:
         switch.unlink(missing_ok=True)
-        command("approve_definitions", "--ref", ref, "--profile", profile)
+        command("catalog", "approve", "tools", "--ref", ref, "--profile", profile)

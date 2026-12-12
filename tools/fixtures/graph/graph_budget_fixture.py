@@ -35,18 +35,18 @@ def seed(out):
     )["body"]
     model.update(model="session3-budget", base_url="http://127.0.0.1:18972/v1")
     item = {"document": yaml.safe_dump({"ref": ref, "body": model})}
-    first = fixture.call("publisher", "put_item", item)
-    again = fixture.call("publisher", "put_item", item)
+    first = fixture.call("publisher", "catalog_put", item)
+    again = fixture.call("publisher", "catalog_put", item)
     assert first["hash"] == again["hash"]
     save(out / "priced-model.json", first)
 
 
 def inspect(sponsor, out, run):
-    sponsor.modes["read_money_account"] = "read"
+    sponsor.modes["run_spend"] = "read"
     query = {"run_id": run}
-    final = sponsor.call("read_money_account", query)["receipt"]
+    final = sponsor.call("run_spend", query)["receipt"]
     assert final["state"] == "found" and final["version"] >= 2
-    frozen = sponsor.call("read_money_account", {**query, "through": final["through"]})["receipt"]
+    frozen = sponsor.call("run_spend", {**query, "through": final["through"]})["receipt"]
     assert final == frozen
     postings = final["postings"]
     assert postings and all(Decimal(p["quantity"]) == 18 for p in postings)
@@ -60,14 +60,14 @@ def inspect(sponsor, out, run):
 
 
 def drive(sponsor, out, *, waiter_arm="single"):
-    sponsor.modes["read_money_account"] = "read"
+    sponsor.modes["run_spend"] = "read"
     policy = {
         "expected_version": 0,
         "maximum_usd": "10.00",
         "price_ref": "fixture:measured@1",
         "usd_per_token": "0.0001",
     }
-    configured = sponsor.act("configure_run_budget_policy", policy)["receipt"]
+    configured = sponsor.act("control_budget", policy)["receipt"]
     assert configured["state"] == "configured", configured
     save(
         out / "sponsor-policy.json",
@@ -95,7 +95,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
     target = {"run_id": run, "address": "", "attempt": 0, "generation": 1}
 
     def account():
-        return sponsor.call("read_money_account", {"run_id": run})["receipt"]
+        return sponsor.call("run_spend", {"run_id": run})["receipt"]
 
     required = 1 if waiter_arm == "single" else 2
     parked = wait_for(
@@ -111,7 +111,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
     units = wait_for(
         lambda: [
             u
-            for u in sponsor.call("list_units", {"run_id": run})["units"]
+            for u in sponsor.call("run_units", {"run_id": run})["units"]
             if u["status"] == "paused"
         ],
         "Exhausted budget did not park the addressed worker",
@@ -130,7 +130,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
         ("changed_display", [{**selector, "display_hash": "sha256:" + "0" * 64}]),
     ):
         result = sponsor.act(
-            "accept_command", {**request, "payload": {**payload, "waiters": waiters}}
+            "control_command", {**request, "payload": {**payload, "waiters": waiters}}
         )["receipt"]
         assert result["state"] == "MCF02" and account()["version"] == 1
         save(folder / (label + ".json"), result)
@@ -139,7 +139,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
 
         neighbor = SignedPage("Ada")
         try:
-            refused = neighbor.act("accept_command", request)["receipt"]
+            refused = neighbor.act("control_command", request)["receipt"]
             assert refused["state"] == "unavailable" and account()["version"] == 1, refused
             save(folder / "wrong-person.json", {"person": str(neighbor.person), "receipt": refused})
         finally:
@@ -147,10 +147,10 @@ def drive(sponsor, out, *, waiter_arm="single"):
     if waiter_arm == "race":
         from fixture_people import body
 
-        pending, display = sponsor.stage("accept_command", request)
+        pending, display = sponsor.stage("control_command", request)
         address = first["display"]["address"]
         stop = sponsor.act(
-            "accept_command",
+            "control_command",
             {"target": {**target, "address": address}, "kind": "stop", "payload": {}},
         )["receipt"]
         assert stop["state"] == "applied", stop
@@ -170,15 +170,15 @@ def drive(sponsor, out, *, waiter_arm="single"):
         )
         first = others.pop()
         payload["waiters"] = [first["selector"]]
-    above = sponsor.act("accept_command", {**request, "payload": {**payload, "new_ceiling": "20"}})[
-        "receipt"
-    ]
+    above = sponsor.act(
+        "control_command", {**request, "payload": {**payload, "new_ceiling": "20"}}
+    )["receipt"]
     assert above["state"] == "MCF02", above
     rid = uuid4().hex
-    raised = sponsor.act("accept_command", request, rid)["receipt"]
+    raised = sponsor.act("control_command", request, rid)["receipt"]
     act = sponsor.last_act
-    repeated = sponsor.act("accept_command", request, rid)["receipt"]
-    stale = sponsor.act("accept_command", {**request, "payload": {**payload, "new_ceiling": "3"}})[
+    repeated = sponsor.act("control_command", request, rid)["receipt"]
+    stale = sponsor.act("control_command", {**request, "payload": {**payload, "new_ceiling": "3"}})[
         "receipt"
     ]
     save(
@@ -214,7 +214,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
             "expected_version": 2,
             "waiters": [others[0]["selector"]],
         }
-        next_raise = sponsor.act("accept_command", {**request, "payload": second})["receipt"]
+        next_raise = sponsor.act("control_command", {**request, "payload": second})["receipt"]
         assert next_raise["state"] == "applied", next_raise
         save(
             folder / "second-raise.json",
@@ -222,7 +222,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
         )
     final = wait_for(
         lambda: (
-            r if (r := sponsor.call("show_run", {"run_id": run}))["status"] == "ended" else None
+            r if (r := sponsor.call("run_show", {"run_id": run}))["status"] == "ended" else None
         ),
         "Run did not finish after raise",
         120,

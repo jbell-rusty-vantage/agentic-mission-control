@@ -20,9 +20,9 @@ from mission_control.domain.engine.canonical_json import hash_bytes, hash_canoni
 
 def read_record(walk, run, model):
     rows = entries(walk, run)
-    cli = missionctl("list_entries", "--run-id", run, "--json")
+    cli = missionctl("run", "entries", "--run-id", run, "--json")
     assert cli.returncode == 0, cli.stderr
-    first_page = walk.reply(walk.request("list_entries", {"run_id": run}))
+    first_page = walk.reply(walk.request("run_entries", {"run_id": run}))
     assert first_page["entries"] and json.loads(cli.stdout)["reply"] == first_page
     sessions = {}
     outputs = {}
@@ -75,7 +75,7 @@ def scripted_f1():
         seal = launch(walk)
         view = wait_for_end(walk, seal)
         run = seal["run_id"]
-        units = walk.reply(walk.request("list_units", {"run_id": run}))["units"]
+        units = walk.reply(walk.request("run_units", {"run_id": run}))["units"]
         statuses = {unit["address"]: unit["status"] for unit in units}
         assert statuses == {
             **dict.fromkeys(OUTPUTS, "accepted"),

@@ -31,47 +31,47 @@ GENERATED = ROOT / "deployments/local/.generated"
 # The acts a person signs on a page: each spec's `signed_on_page`, read once.
 SIGNED = signed_operations(DOMAINS)
 REVIEW = [
-    "request_act",
-    "show_act",
-    "resolve_review",
-    "read_task_round",
+    "access_request",
+    "access_act_show",
+    "control_review_resolve",
+    "run_round",
     "read_review_packet",
-    "read_stage_hold",
-    "read_output_revision",
-    "read_output_body",
-    "open",
+    "run_hold",
+    "run_output",
+    "run_output_body",
+    "run_entry",
 ]
 ENROLLED = [
     *REVIEW,
     *[
-        "orient",
-        "find",
-        "describe",
-        "fit",
-        "validate",
-        "check",
-        "submit",
-        "approve",
-        "start",
-        "show_launch_plan",
-        "show_approval",
-        "show_run",
-        "list_units",
-        "list_entries",
+        "catalog_orient",
+        "catalog_find",
+        "catalog_describe",
+        "workflow_fit",
+        "workflow_validate",
+        "workflow_compose",
+        "launch_submit",
+        "launch_approve",
+        "launch_start",
+        "launch_plan",
+        "launch_approval",
+        "run_show",
+        "run_units",
+        "run_entries",
         "read_entry_body",
-        "read_run_feed",
+        "run_feed",
         "read_entries_since",
         "grant_record_read",
-        "change_workflow_right",
-        "prepare_fork",
-        "fork_at_point",
-        "compare_lines",
-        "choose_line",
-        "begin_takeover",
-        "return_takeover",
-        "accept_command",
-        "read_command",
-        "apply_request_answer",
+        "access_workflow_right",
+        "control_fork_prepare",
+        "control_fork_start",
+        "control_fork_compare",
+        "control_fork_choose",
+        "control_takeover_begin",
+        "control_takeover_return",
+        "control_command",
+        "control_command_show",
+        "control_answer",
         "apply_rewind",
         "raise_budget",
         "read_budget",
@@ -93,20 +93,26 @@ ENROLLED = [
         "grant_record_access",
         "change_record_scope",
         "read_record_scope",
-        "edit_output",
+        "control_edit_output",
     ],
 ]
 # Added for the fork arm (spec 15 section 9.2 step 4): the checkpoint pause and resume, the run
 # budget policy a destination's money budget needs, and the held review's next-round edit.
 FORK = [
-    "configure_run_budget_policy",
-    "read_money_account",
-    "prepare_review_edit",
-    "preview_review_control",
-    "set_record_grant",
+    "control_budget",
+    "run_spend",
+    "control_review_edit",
+    "control_review_preview",
+    "access_record_grant",
 ]
 OWNER = sorted({*ENROLLED, *FORK})
-READS = ["read_task_round", "read_review_packet", "show_act", "compare_lines", "read_command"]
+READS = [
+    "run_round",
+    "read_review_packet",
+    "access_act_show",
+    "control_fork_compare",
+    "control_command_show",
+]
 
 
 def installation() -> tuple[str, Path]:
@@ -163,7 +169,9 @@ class SignedPage(Client):
         self.profile = SimpleNamespace(server=self.origin)  # type: ignore[assignment]
         self.modes = read_modes()
         self.modes.update(dict.fromkeys(READS, "read"))
-        self.modes.update(dict.fromkeys(("prepare_fork", "request_act", "start"), "act"))
+        self.modes.update(
+            dict.fromkeys(("control_fork_prepare", "access_request", "launch_start"), "act")
+        )
         self.http = httpx.Client(
             base_url=self.origin, headers={"Origin": self.origin}, timeout=45, trust_env=False
         )
@@ -201,13 +209,13 @@ class SignedPage(Client):
                 json={"operation": operation, "fields": fields},
                 headers={"MC-Request-Id": request_id or uuid4().hex},
             ),
-            "request_act",
+            "access_request",
         )
         act = started["reply"]["receipt"]["id"]
         path = "/acts/" + act
         if self.http.get(path).status_code != 200:
             raise RuntimeError("Action page unavailable")
-        shown = body(self.http.post(path + "/show", json={}), "show_act")
+        shown = body(self.http.post(path + "/show", json={}), "access_act_show")
         if (shown["operation"], shown["fields"]) != (operation, fields):
             raise ValueError("The page displayed different fields")
         return act, shown

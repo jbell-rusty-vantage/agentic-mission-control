@@ -68,7 +68,7 @@ def main():
         dest = root / run
 
         def waiting():
-            units = list(pages(fresh.read, run, "list_units", "units"))
+            units = list(pages(fresh.read, run, "run_units", "units"))
             return next(
                 (u for u in units if u["address"] == "ack" and u["status"] == "waiting"), None
             )
@@ -84,14 +84,14 @@ def main():
             )
             save(dest / "outstanding.json", opened)
         finally:
-            save(dest / "stop.json", owner.call("stop_run", {"run_id": run}))
+            save(dest / "stop.json", owner.call("control_stop", {"run_id": run}))
 
         def stopped():
-            row = fresh.call("show_run", {"run_id": run})
+            row = fresh.call("run_show", {"run_id": run})
             return row if row["status"] == "ended" else None
 
         terminal = wait_for(stopped, "Stop never settled")
-        units = list(pages(fresh.read, run, "list_units", "units"))
+        units = list(pages(fresh.read, run, "run_units", "units"))
         save(dest / "terminal.json", {"run": terminal, "units": units})
         require(
             terminal["result"] == "stopped" and units[0]["status"] == "cancelled",

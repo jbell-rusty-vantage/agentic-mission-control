@@ -35,7 +35,8 @@ def opened_tool(run, address, profile=None):
     offset = 0
     while True:
         page = command(
-            "open",
+            "run",
+            "entry",
             "--run-id",
             run,
             "--address",
@@ -112,8 +113,8 @@ def approve_start(run, destination, profile=None, *, ac3=False, submission=None)
         client.http.close()
         raise ValueError("Approval profile belongs to another installation")
     try:
-        plan = client.call("show_launch_plan", {"run_id": run})
-        approval = client.call("show_approval", {"approval_id": seal["approval_id"]})
+        plan = client.call("launch_plan", {"run_id": run})
+        approval = client.call("launch_approval", {"approval_id": seal["approval_id"]})
         if approval["run_id"] != run or any(
             seal[key] != plan[key] or seal[key] != approval[key]
             for key in ("configuration_hash", "plan_hash")
@@ -123,7 +124,7 @@ def approve_start(run, destination, profile=None, *, ac3=False, submission=None)
             (out / "submitted.json").write_text(json.dumps(seal, indent=2), encoding="utf-8")
         (out / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
         answer = client.call(
-            "approve",
+            "launch_approve",
             {key: seal[key] for key in ("approval_id", "configuration_hash", "plan_hash")}
             | {"renderer_version": plan["renderer_version"], "answer": "yes"},
         )
@@ -145,7 +146,7 @@ def approve_start(run, destination, profile=None, *, ac3=False, submission=None)
         (out / "approved-lock.json").write_text(
             json.dumps(approved_lock, indent=2), encoding="utf-8"
         )
-        start = client.call("start", {"run_id": run})
+        start = client.call("launch_start", {"run_id": run})
         (out / "start.json").write_text(json.dumps(start, indent=2), encoding="utf-8")
     finally:
         client.http.close()
@@ -301,17 +302,17 @@ def seed_all(profile=None):
     def apply(*args):
         return command(*args, "--profile", owner)
 
-    first = [apply("put_item", path) for path in paths]
+    first = [apply("catalog", "put", path) for path in paths]
     archive = "skill:release-archive@1"
-    state = apply("show_item", "--ref", archive)
+    state = apply("catalog", "show", "--ref", archive)
     if state["state"] != "revoked":
-        state = apply("revoke_item", "--ref", archive)
+        state = apply("catalog", "revoke", "--ref", archive)
     generation = state["generation"]
     for path, original in zip(paths, first, strict=True):
-        repeated = apply("put_item", path)
+        repeated = apply("catalog", "put", path)
         assert not repeated["created"] and repeated["generation"] == generation
         assert (repeated["ref"], repeated["hash"]) == (original["ref"], original["hash"])
-    assert apply("show_item", "--ref", archive)["state"] == "revoked"
+    assert apply("catalog", "show", "--ref", archive)["state"] == "revoked"
     env = read_env()
     with database(env) as conn:
         (postgres,) = conn.execute("SHOW server_version").fetchone()
@@ -347,13 +348,13 @@ def seed_access(profile, private_profile, proposal_profile):
         access / "proposed-release-reader@1.yaml",
     ]
     first = [
-        command("put_item", path, "--profile", actor)
+        command("catalog", "put", path, "--profile", actor)
         for path, actor in zip(files, profiles, strict=True)
     ]
     generation = first[-1]["generation"]
     entries = []
     for path, actor, saved in zip(files, profiles, first, strict=True):
-        repeated = command("put_item", path, "--profile", actor)
+        repeated = command("catalog", "put", path, "--profile", actor)
         assert not repeated["created"] and repeated["generation"] == generation
         assert repeated["ref"] == saved["ref"] and repeated["hash"] == saved["hash"]
         entries.append({"ref": saved["ref"], "hash": saved["hash"]})

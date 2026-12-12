@@ -22,8 +22,16 @@ from fresh_catalog_caller_compare import compare, verify_cli
 
 IMAGE = "mc-codex-fixture:0.172.0"
 MODEL = "gpt-6.2-astra"
-REQUIRED = {"orient", "find", "describe", "fit", "check", "submit"}
-ALLOWED = REQUIRED | {"validate", "show_item", "list_items", "show_status"}
+REQUIRED = {
+    "catalog_orient",
+    "catalog_find",
+    "catalog_describe",
+    "workflow_fit",
+    "workflow_compose",
+    "launch_submit",
+}
+ALLOWED = REQUIRED | {"workflow_validate", "catalog_show", "catalog_list", "system_status"}
+DISCOVERY = {"tools/list", "catalog_orient", "catalog_find", "catalog_describe", "workflow_fit"}
 DISABLE = (
     "shell_tool",
     "unified_exec",
@@ -149,23 +157,27 @@ def verify(trace):
         reply = envelope.get("reply")
         if not isinstance(reply, dict):
             continue
-        if name == "orient" and reply.get("stamp") and reply.get("caller"):
+        if name == "catalog_orient" and reply.get("stamp") and reply.get("caller"):
             caller = reply["caller"]
             seen.add(name)
-        if name == "find" and reply.get("results"):
+        if name == "catalog_find" and reply.get("results"):
             seen.add(name)
-        if name == "describe" and (reply.get("component") or {}).get("ref") == args.get("ref"):
+        component = reply.get("component") or {}
+        if name == "catalog_describe" and component.get("ref") == args.get("ref"):
             seen.add(name)
-        if name == "fit" and any(row["outcome"] == "fits" for row in reply.get("lines", [])):
+        if name == "workflow_fit" and any(
+            row["outcome"] == "fits" for row in reply.get("lines", [])
+        ):
             seen.add(name)
-        if name == "check" and reply.get("outcome") == "passed" and reply.get("lock"):
-            key = (reply["workflow_id"], reply["lock"]["hash"], args["manifest"])
-            checked[key] = reply["check_result"]
-        if name == "submit" and reply.get("approval_state") == "pending":
+        check = reply.get("check") or {}
+        if name == "workflow_compose" and reply.get("outcome") == "passed" and check.get("lock"):
+            key = (check["workflow_id"], check["lock"]["hash"], args["manifest"])
+            checked[key] = check["check_result"]
+        if name == "launch_submit" and reply.get("approval_state") == "pending":
             key = (args["workflow_id"], args["lock_hash"], args["manifest"])
             if (
                 key in checked
-                and seen == {"tools/list", "orient", "find", "describe", "fit"}
+                and seen == DISCOVERY
                 and reply.get("workflow_id") == key[0]
                 and reply.get("run_id")
                 and reply.get("approval_id")
@@ -249,7 +261,9 @@ def launch(skill, profile, out, brief, cli_cache, timeout, surface, executable, 
         shutil.copyfile(profile, folder / "caller.json")
         token = uuid.uuid4().hex
         observer = terminal(executable, home, token, out / "missionctl.jsonl", auth["token"])
-        prompt += "\nUse the missionctl terminal for all operations. Stop after a passing check."
+        prompt += (
+            "\nUse the missionctl terminal for all operations. Stop after workflow_compose passes."
+        )
     else:
         observer = witness(endpoint, token, out / "coordinator-mcp.jsonl")
     relay_port = observer.server_address[1]

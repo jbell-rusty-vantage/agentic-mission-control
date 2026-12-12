@@ -180,7 +180,7 @@ async def database_cases(env, run_id, cases):
         process = ApiProcess(read_settings("api", env))
         stack.push_async_callback(process.services.pool.close)
         stack.push_async_callback(process.services.close_storage)
-        for name in ("list_entries", "open"):
+        for name in ("run_entries", "run_entry"):
             handlers = process.operations.by_name[name].handler.__self__
             recorder = handlers.entries
             assert isinstance(recorder, SessionRecorder)
@@ -263,13 +263,13 @@ def append_entries_walk(walk, run):
     )["cases"]
     sessions = asyncio.run(database_cases(walk.env, RunId(UUID(run)), cases))
     fields = {"run_id": run, "address": "scan/attempt:1/session:227"}
-    messages = walk.reply(walk.request("list_entries", fields))["entries"]
+    messages = walk.reply(walk.request("run_entries", fields))["entries"]
     assert [row["facts"]["message_id"] for row in messages] == list(MESSAGE_IDS)
     assert [row["key"] for row in messages] == ["message:" + value for value in MESSAGE_IDS]
     assert messages[1]["cause"] == {"kind": "entry", "id": messages[0]["key"]}
     for row in messages:
         assert row["excerpt"] == "[redacted:api_key_sk]"
-        opened = walk.reply(walk.request("open", {**fields, "address": row["address"]}))
+        opened = walk.reply(walk.request("run_entry", {**fields, "address": row["address"]}))
         assert opened["redacted"] and opened["text"] == row["excerpt"]
     for prefix in ("", "scan", "scan/attempt:1", "summarize", "scan/attempt:1/session:20"):
         expected = sorted(
@@ -278,17 +278,17 @@ def append_entries_walk(walk, run):
         if prefix in ("", "scan", "scan/attempt:1"):
             assert len(expected) > 25
         params = {"run_id": run, "address": prefix, "limit": 10}
-        first = walk.reply(walk.request("list_entries", params))
+        first = walk.reply(walk.request("run_entries", params))
         assert first["sessions"] == expected[:25] and first["sessions_more"] == max(
             0, len(expected) - 25
         )
         if first["next"] is not None:
-            following = walk.reply(walk.request("list_entries", {**params, "after": first["next"]}))
+            following = walk.reply(walk.request("run_entries", {**params, "after": first["next"]}))
             assert (following["sessions"], following["sessions_more"]) == ([], 0)
     binary = next(case for case in cases if case["name"] == "binary_inline")
     opened = walk.reply(
         walk.request(
-            "open",
+            "run_entry",
             {"run_id": run, "address": f"scan/attempt:1/session:{binary['session']}/entry:1"},
         )
     )
@@ -298,13 +298,13 @@ def append_entries_walk(walk, run):
         "address": f"scan/attempt:1/session:{binary['session']}/entry:2",
         "limit": 2000,
     }
-    first = walk.reply(walk.request("open", params))
-    following = walk.reply(walk.request("open", {**params, "offset": first["next"]}))
+    first = walk.reply(walk.request("run_entry", params))
+    following = walk.reply(walk.request("run_entry", {**params, "offset": first["next"]}))
     assert first["next"] == 1999 and first["text"] + following["text"] == UNICODE
-    inside = walk.reply(walk.request("open", {**params, "offset": 2000}))
+    inside = walk.reply(walk.request("run_entry", {**params, "offset": 2000}))
     assert (inside["offset"], inside["text"], inside["next"]) == (2003, "end", None)
     # A negative offset is outside the declared limit (the edge); one past the end, the body's.
     past_end = len(UNICODE.encode()) + 1
     for offset, code in ((-1, "REQUEST_INVALID"), (past_end, "SLICE_OUT_OF_RANGE")):
-        (refusal,) = walk.request("open", {**params, "offset": offset}).json()["refusals"]
+        (refusal,) = walk.request("run_entry", {**params, "offset": offset}).json()["refusals"]
         assert refusal["code"] == code

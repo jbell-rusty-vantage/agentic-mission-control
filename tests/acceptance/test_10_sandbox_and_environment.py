@@ -21,7 +21,7 @@ from tests.acceptance.launch_sql_parity import _owner
 from tests.acceptance.sandbox_contract_walk import run_sandbox_contract_walk
 from tests.acceptance.support.receipts import note
 from tests.acceptance.test_01_architecture import ROOT, console_script, read_env, run_dev
-from tests.acceptance.test_03_manifest_and_compiler import check, restart
+from tests.acceptance.test_03_manifest_and_compiler import compose, restart
 
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.domain.surface.edge_types import TenantId
@@ -57,7 +57,7 @@ def secretctl(*args: str, value: str | None = None, refused: bool = False) -> di
 
 
 def put_secret(name: str, hosts: list[str], request_id: str | None = None) -> dict:
-    words = ["put_secret", "--name", name]
+    words = ["access", "secret", "put", "--name", name]
     for host in hosts:
         words += ["--hosts", host]
     if request_id:
@@ -81,17 +81,18 @@ async def stored(env: dict[str, str], names: list[str]) -> tuple[list, list]:
             audits = await connection.fetch(
                 "SELECT operation, outcome, request_id, inputs::text AS inputs "
                 "FROM mission_control.audit_row WHERE inputs->>'name' = ANY($1::text[]) "
-                "OR operation = 'set_host_ceiling' ORDER BY at", names)  # fmt: skip
+                "OR operation = 'access_host_ceiling_set' ORDER BY at", names)  # fmt: skip
     finally:
         await admin.close()
     return list(secrets), list(audits)
 
 
 def listed() -> dict[str, dict]:
-    page = secretctl("list_secrets", "--limit", "100")
+    page = secretctl("access", "secret", "list", "--limit", "100")
     found = {line["name"]: line for line in page["secrets"]}
-    while page["next"]:
-        page = secretctl("list_secrets", "--after", page["next"], "--limit", "100")
+    while page["page"]["next"]:
+        after = page["page"]["next"]
+        page = secretctl("access", "secret", "list", "--after", after, "--limit", "100")
         found |= {line["name"]: line for line in page["secrets"]}
     return found
 
@@ -100,28 +101,29 @@ def test_ac_1_secrets_and_the_ceiling() -> None:
     env = read_env()
     spare = f"ac_spare_{uuid4().hex[:8]}"
     before = listed()
-    # 1. put_secret of fixture_key and of the spare; 3. the same request again.
+    # 1. access_secret_put of fixture_key and of the spare; 3. the same request again.
     first = put_secret("fixture_key", ["keyed.fixture.test", "localhost"])
     assert first["created"] is ("fixture_key" not in before)
     assert first["hosts"] == ["keyed.fixture.test", "localhost"]
     request = f"ac1-{uuid4()}"
     assert put_secret(spare, ["*.fixture.test"], request)["created"] is True
     assert put_secret(spare, ["*.fixture.test"], request)["created"] is False
-    # 2. list_secrets: both active, with their hosts, and no value.
+    # 2. access_secret_list: both active, with their hosts, and no value.
     now = listed()
     assert now["fixture_key"]["state"] == "active" and now[spare]["state"] == "active"
     assert now[spare]["hosts"] == ["*.fixture.test"]
     assert all(set(line) == {"name", "state", "hosts", "changed_at"} for line in now.values())
-    # 4. set_host_ceiling and show_host_ceiling.
+    # 4. access_host_ceiling_set and access_host_ceiling_show.
     ceiling = ["*.fixture.test", "*.example.com"]
     words = [w for host in ceiling for w in ("--hosts", host)]
-    assert secretctl("set_host_ceiling", *words)["hosts"] == ceiling
-    assert secretctl("show_host_ceiling")["hosts"] == ceiling
-    # 5. archive_secret twice.
+    assert secretctl("access", "host", "ceiling", "set", *words)["hosts"] == ceiling
+    assert secretctl("access", "host", "ceiling", "show")["hosts"] == ceiling
+    # 5. access_secret_archive twice.
     for _ in range(2):
-        assert secretctl("archive_secret", "--name", spare) == {"name": spare, "state": "archived"}
+        archived = secretctl("access", "secret", "archive", "--name", spare)
+        assert archived == {"name": spare, "state": "archived"}
     # A value never on the command line; a short value refused at the edge, naming the field.
-    refusal = secretctl("put_secret", "--name", "x_short", "--hosts", "a.example.com",
+    refusal = secretctl("access", "secret", "put", "--name", "x_short", "--hosts", "a.example.com",
                         value="short", refused=True)  # fmt: skip
     assert (refusal["code"], refusal["reason"]) == ("REQUEST_INVALID", "wrong_type")
     assert "`value`" in refusal["why"]
@@ -138,11 +140,11 @@ def test_ac_1_secrets_and_the_ceiling() -> None:
     assert all(MARKER not in a["inputs"] for a in audits)
     # 18.5: section 8's database cases, group by group.
     run_sandbox_contract_walk(env)
-    assert secretctl("set_host_ceiling", *words)["hosts"] == ceiling  # the walk left `*`
+    assert secretctl("access", "host", "ceiling", "set", *words)["hosts"] == ceiling  # left `*`
 
 
 def draft(change: dict) -> dict:
-    """The proof stage's draft with one change, as `check` returns it."""
+    """The proof stage's draft with one change, as `workflow_compose` returns it."""
     document = {
         "manifest_version": 1,
         "workflow": {
@@ -180,11 +182,13 @@ def draft(change: dict) -> dict:
         grants["hosts"] = [*grants["hosts"], change["host"]]
     if "stage" in change:
         document["workflow"]["stages"][0].update(change["stage"])
-    return check(json.dumps(document).encode())
+    return compose(json.dumps(document).encode())
 
 
 def holds(reply: dict, code: str, reason: str) -> None:
-    found = [(r["code"], r["reason"], r["where"]) for r in reply["refusals"]]
+    """Offline validation's refusals, then the catalog check's when it ran."""
+    refusals = [*reply["validate"]["refusals"], *(reply["check"] or {}).get("refusals", [])]
+    found = [(r["code"], r["reason"], r["where"]) for r in refusals]
     assert any(c == code and r == reason and w.startswith("/workflow") for c, r, w in found), found
 
 
@@ -192,8 +196,10 @@ def test_ac_2_drafts_the_check_refuses() -> None:
     spare = f"ac_spare_{uuid4().hex[:8]}"
     put_secret("fixture_key", ["keyed.fixture.test", "localhost"])
     put_secret(spare, ["*.fixture.test"])
-    secretctl("archive_secret", "--name", spare)
-    secretctl("set_host_ceiling", "--hosts", "*.fixture.test", "--hosts", "*.example.com")
+    secretctl("access", "secret", "archive", "--name", spare)
+    secretctl(
+        "access", "host", "ceiling", "set", "--hosts", "*.fixture.test", "--hosts", "*.example.com"
+    )
     result = run_dev("restart", "api", "--set", "MC_OWN_HOSTS=own.fixture.test")
     assert result.returncode == 0, result.stderr
     try:
@@ -214,19 +220,22 @@ def test_ac_2_drafts_the_check_refuses() -> None:
             reply = draft(change)
             holds(reply, code, reason)
             # A check starts no run: its receipt is the stored check result (MCB-37's named set).
-            note(f"check_result:{reply['check_result']}", f"check refused {code}/{reason}")
+            # A draft offline validation refuses is not checked, so it stores no check result.
+            if reply["check"] is not None:
+                checked = reply["check"]["check_result"]
+                note(f"check_result:{checked}", f"workflow_compose refused {code}/{reason}")
         # AC-2 b: a vendor model item with no key is refused by 08's check of the body.
         path = ROOT / "tests/acceptance/data/10_sandbox_and_environment/vendor-no-key@1.yaml"
-        refusal = secretctl("put_item", str(path), refused=True)
+        refusal = secretctl("catalog", "put", str(path), refused=True)
         assert (refusal["code"], refusal["reason"], refusal["where"]) == (
             "ITEM_BODY_INVALID",
             "schema",
             "/key",
         ), refusal
-        assert secretctl("set_host_ceiling", "--hosts", "*")["hosts"] == ["*"]
+        assert secretctl("access", "host", "ceiling", "set", "--hosts", "*")["hosts"] == ["*"]
     finally:
         restart()
-    assert secretctl("show_host_ceiling")["hosts"] == ["*"]
+    assert secretctl("access", "host", "ceiling", "show")["hosts"] == ["*"]
 
 
 # ------------------------------------------------------------------- the exit's walks (MCB-30)

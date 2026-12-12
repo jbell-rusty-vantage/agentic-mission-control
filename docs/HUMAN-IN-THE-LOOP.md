@@ -10,7 +10,7 @@ same person surfaces. **The order is not decided.** Research with file:line refe
 | What the person answers | one tool call a session wants to make: approve or reject (edit later) | a packet of accepted outputs: accept, stop, or edit and resolve |
 | Where it is declared | `gated_tool_classes` in a workflow profile (`workflow_profile:human-in-the-loop@1`: `[shell, mcp_tools]`) or the stage environment | a stage `kind: checkpoint` with `packet: [stage.output, ...]`; an export with `after: [review]` waits for it |
 | Granularity | a class of tools: `shell` (`execute`, so every skill script), `mcp_tools` (every `mcp__<server>__<tool>`), file edits | the whole stage graph position |
-| State on 2026-12-09 | **not built**: compile refuses with `CELL_NOT_QUALIFIED` (`approval_shell`, `approval_mcp_tools` are `documented`) | **built**: `read_task_round`, `resolve_review` (signed page act), pause and fork at a review (STAGE-GRAPH-RUNS) |
+| State on 2026-12-09 | **not built**: compile refuses with `CELL_NOT_QUALIFIED` (`approval_shell`, `approval_mcp_tools` are `documented`) | **built**: `run_round`, `control_review_resolve` (signed page act), pause and fork at a review (STAGE-GRAPH-RUNS) |
 | Seeded example | `workflow_profile:human-in-the-loop@1` | `workflow:research-review@2`, `workflow:findings-swarm@2` |
 
 ## 1. Tool-call approval
@@ -45,7 +45,7 @@ command string; what the command reaches on the network is the sandbox exit's jo
    them, not their value.
 3. Child graphs (`child_graph.py`) omit the middleware, so a gate could be bypassed through a child.
 4. The release reader is the stub `NoReleaseRead` (`session_collaborators.py`).
-5. There is no person act for a tool hold: it would be the tool variant of `resolve_review`, plus
+5. There is no person act for a tool hold: it would be the tool variant of `control_review_resolve`, plus
    a database contract change for the hold and its decision, released through the AI Engineer
    database process.
 6. Suites and evidence that move `approval_shell` and `approval_mcp_tools` from `documented` to
@@ -62,11 +62,11 @@ how to proceed without it.
 
 A `checkpoint` stage holds the graph until a person resolves a review round over its `packet`.
 An export listing the checkpoint in `after` is guarded: it is accepted and published only after
-the signed review. The person reads the round with `read_task_round`, opens the revisions, and
-signs `resolve_review` with the packet hash, round and revision IDs, or edits
-(`prepare_review_edit`, then `resolve_review` `edit_it_yourself`). A review can be paused, forked
+the signed review. The person reads the round with `run_round`, opens the revisions, and
+signs `control_review_resolve` with the packet hash, round and revision IDs, or edits
+(`control_review_edit`, then `control_review_resolve` `edit_it_yourself`). A review can be paused, forked
 and chosen between: see [STAGE-GRAPH-RUNS](STAGE-GRAPH-RUNS.md), "Fork at a signed review".
-Search finds review nodes with `find query="signed review" kinds=["stage"]`.
+Search finds review nodes with `catalog_find query="signed review" kinds=["stage"]`.
 
 A staged act waiting for a person's signature survives the rename of the operations (database
 contract 2.1.0): the passkey signs the act's id, not its operation's name, so the upgrade rewrites
@@ -74,7 +74,7 @@ each pending act's operation to its new name and the person's signature still co
 
 ## 3. Approving a launch (not a loop, but the same person)
 
-Every run starts only after a person approves its launch plan. An agent may `compose` (validate
-and compile; never launches) and `submit` (seals and asks for approval). Only a person can
-`approve`. Only then may an agent `start`. Only a person can `publish_workflow`, and only for an
+Every run starts only after a person approves its launch plan. An agent may `workflow_compose` (validate
+and compile; never launches) and `launch_submit` (seals and asks for approval). Only a person can
+`launch_approve`. Only then may an agent `launch_start`. Only a person can `workflow_publish`, and only for an
 approved configuration.

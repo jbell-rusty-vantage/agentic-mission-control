@@ -82,7 +82,7 @@ def main():
         first["configuration_hash"],
         child,
         uuid5(child, "launch-decision"),
-        "start",  # the launch start's name, which the engine's covered start is audited under
+        "launch_start",  # the launch start's name, the engine's covered start's audit operation
         uuid5(child, "launch-audit"),
         first["document_hash"],
         first["rendered_plan"],

@@ -25,16 +25,16 @@ def start_checked(body, owner, author, base, inputs, *, before_approval=None):
     reply = check(author, body, base / "checks" / uuid4().hex, "installed")
     require(reply.get("outcome") == "passed", str(reply.get("refusals")))
     seal = author.call(
-        "submit",
+        "launch_submit",
         {"workflow_id": reply["workflow_id"], "lock_hash": reply["lock"]["hash"], "inputs": inputs},
         body,
     )
     run_id = seal["run_id"]
     folder = base / run_id
     save(folder / "submit.json", seal)
-    plan = owner.call("show_launch_plan", {"run_id": run_id})
+    plan = owner.call("launch_plan", {"run_id": run_id})
     shown = {k: plan[k] for k in ("configuration_hash", "plan_hash", "renderer_version")}
-    pending = owner.call("show_approval", {"approval_id": seal["approval_id"]})
+    pending = owner.call("launch_approval", {"approval_id": seal["approval_id"]})
     require(
         pending["state"] == "pending" and all(pending[k] == v for k, v in shown.items()),
         "Approval differs",
@@ -44,9 +44,9 @@ def start_checked(body, owner, author, base, inputs, *, before_approval=None):
         before_approval(run_id)
     save(
         folder / "approve.json",
-        owner.call("approve", shown | {"approval_id": seal["approval_id"], "answer": "yes"}),
+        owner.call("launch_approve", shown | {"approval_id": seal["approval_id"], "answer": "yes"}),
     )
-    save(folder / "start.json", owner.call("start", {"run_id": run_id}))
+    save(folder / "start.json", owner.call("launch_start", {"run_id": run_id}))
     return run_id
 
 
@@ -70,7 +70,7 @@ def inspect(owner_path, out, run_id):
     fresh = Client(read_profile_file(owner_path))
     child = str(uuid5(UUID(run_id), "covered/delegated/1"))
     try:
-        child_record = fresh.call("show_run", {"run_id": child})
+        child_record = fresh.call("run_show", {"run_id": child})
         require(child_record["accepted"], "Child did not accept")
         rows = {}
         for label, r, stage, name in (
@@ -82,11 +82,9 @@ def inspect(owner_path, out, run_id):
             revision, data = reopen(fresh, r, stage, name)
             require(data == "sdk", "Covered call changed the bound bytes at " + label)
             rows[label] = {"revision": revision, "text": data}
-        parent = fresh.call("show_run", {"run_id": run_id})
+        parent = fresh.call("run_show", {"run_id": run_id})
         require(parent["accepted"], "Parent did not accept")
-        entries = list(
-            pages(fresh.read, run_id, "list_entries", "entries", limit=100, budget=32000)
-        )
+        entries = list(pages(fresh.read, run_id, "run_entries", "entries", limit=100, budget=32000))
         save(
             out / "covered-call" / run_id / "independent-reader.json",
             {
@@ -186,7 +184,7 @@ def main():
             folder = base / "echo-wait" / source
             seal = json.loads((folder / "submit.json").read_bytes())
             response = owner.call(
-                "publish_workflow",
+                "workflow_publish",
                 {
                     "run_id": source,
                     "configuration_hash": seal["configuration_hash"],
@@ -204,10 +202,10 @@ def main():
             save(publication, response)
             save(
                 folder / "reopened.json",
-                owner.read("show_item", {"ref": "workflow:echo@2", "budget": 8000}),
+                owner.read("catalog_show", {"ref": "workflow:echo@2", "budget": 8000}),
             )
-            if owner.call("show_run", {"run_id": source})["status"] != "ended":
-                save(folder / "stop.json", owner.call("stop_run", {"run_id": source}))
+            if owner.call("run_show", {"run_id": source})["status"] != "ended":
+                save(folder / "stop.json", owner.call("control_stop", {"run_id": source}))
         elif args.action == "cancel":
             with ThreadingHTTPServer(("127.0.0.1", 18921), ResearchGateway) as server:
                 server.barrier = threading.Event()
@@ -224,7 +222,7 @@ def main():
                     child = str(uuid5(UUID(run_id), "covered/delegated/1"))
 
                     def waiting():
-                        units = list(pages(owner.read, child, "list_units", "units"))
+                        units = list(pages(owner.read, child, "run_units", "units"))
                         return (
                             units
                             if any(
@@ -235,13 +233,13 @@ def main():
                         )
 
                     save(dest / "outstanding.json", wait_for(waiting, "No outstanding child wait"))
-                    save(dest / "stop.json", owner.call("stop_run", {"run_id": run_id}))
+                    save(dest / "stop.json", owner.call("control_stop", {"run_id": run_id}))
                     fresh = Client(read_profile_file(owner_path))
                     try:
                         for name, ident in (("child", child), ("parent", run_id)):
 
                             def ended(ident=ident):
-                                v = fresh.call("show_run", {"run_id": ident})
+                                v = fresh.call("run_show", {"run_id": ident})
                                 return v if v["status"] == "ended" else None
 
                             terminal = wait_for(ended, name + " did not stop")

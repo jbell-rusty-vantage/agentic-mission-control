@@ -14,7 +14,6 @@ import httpx
 import pytest
 import yaml
 from tests.acceptance.check_result_database import (
-    check_refusal_recorded,
     check_result_database_walk,
 )
 from tests.acceptance.check_stopped_store import stopped_store_walk
@@ -68,7 +67,7 @@ def restart(seed: Path | None = None) -> None:
 
 
 def active_refs() -> set[str]:
-    """Every active item version the owner sees, through list_items' pages."""
+    """Every active item version the owner sees, through catalog_list's pages."""
     settings = read_env()
     refs: set[str] = set()
     after: str | None = None
@@ -77,14 +76,14 @@ def active_refs() -> set[str]:
         if after:
             fields["after"] = after
         reply = httpx.post(
-            f"{settings['MC_API_URL']}/v1/reads/list_items",
+            f"{settings['MC_API_URL']}/v1/reads/catalog_list",
             headers=bearer(owner_token(settings)),
             json=fields,
             timeout=30,
         ).json()["reply"]
         refs.update(line["ref"] for line in reply["lines"])
-        after = reply.get("next")
-        if not reply.get("more") or not after:
+        after = reply["page"]["next"]
+        if not reply["page"]["more"] or not after:
             return refs
 
 
@@ -92,7 +91,7 @@ def retire(refs: set[str]) -> None:
     settings = read_env()
     for ref in sorted(refs):
         httpx.post(
-            f"{settings['MC_API_URL']}/v1/acts/retire_item",
+            f"{settings['MC_API_URL']}/v1/acts/catalog_retire",
             headers=bearer(owner_token(settings)),
             json={"ref": ref},
             timeout=30,
@@ -119,7 +118,7 @@ def api(
     command: str, manifest: bytes, *, token: str | None = None, **fields: object
 ) -> httpx.Response:
     settings = read_env()
-    mode = "acts" if command in ("check", "submit") else "reads"
+    mode = "acts" if command in ("workflow_compose", "launch_submit") else "reads"
     return httpx.post(
         f"{settings['MC_API_URL']}/v1/{mode}/{command}",
         headers=bearer(token or owner_token(settings)),
@@ -131,10 +130,18 @@ def api(
     )
 
 
-def check(manifest: bytes, **fields: str) -> dict:
-    response = api("check", manifest, **fields)
+def compose(manifest: bytes, **fields: str) -> dict:
+    """`workflow_compose`'s whole reply: `validate`, then `check` when validate refused nothing."""
+    response = api("workflow_compose", manifest, **fields)
     assert response.status_code == 200, response.text
     return response.json()["reply"]
+
+
+def check(manifest: bytes, **fields: str) -> dict:
+    """The catalog check of `workflow_compose`, for a manifest offline validation passes."""
+    reply = compose(manifest, **fields)
+    assert reply["check"] is not None, reply
+    return reply["check"]
 
 
 async def stored(reply: dict):
@@ -169,7 +176,7 @@ def test_ac_1_validate_with_api_stopped(seed: Path, tmp_path: Path) -> None:
     try:
         stack.stop_process("api")
         assert not stack.is_health_answering(read_env()["MC_API_BIND"])
-        result = missionctl("validate", str(path), "--json")
+        result = missionctl("workflow", "validate", str(path), "--json")
         assert result.returncode == 0, result.stdout
         reply = json.loads(result.stdout)["reply"]
         refusal = next(r for r in reply["refusals"] if r["code"] == "KIND_UNKNOWN")
@@ -185,8 +192,8 @@ def test_ac_1_validate_with_api_stopped(seed: Path, tmp_path: Path) -> None:
 
 
 def test_ac_2_check_and_store_one_lock(seed: Path) -> None:
-    response = api("check", F0.read_bytes()).json()
-    reply = response["reply"]
+    response = api("workflow_compose", F0.read_bytes()).json()
+    reply = response["reply"]["check"]
     row, locks = asyncio.run(stored(reply))
     assert reply["outcome"] == row.outcome == "passed"
     assert str(uuid5(row.tenant_id, response["request_id"])) == reply["workflow_id"]
@@ -210,9 +217,11 @@ def test_ac_3_missing_outputs(seed: Path) -> None:
 
 def test_ac_4_binding_edit(seed: Path) -> None:
     manifest = broken_binding()
-    reply = check(manifest)
-    check_refusal_recorded(reply)
-    refusal = reply["refusals"][0]
+    # A binding to no output is refused by offline validation, so the catalog check does not run
+    # and records no check result.
+    reply = compose(manifest)
+    assert reply["outcome"] == "refused" and reply["check"] is None
+    refusal = reply["validate"]["refusals"][0]
     assert (refusal["code"], refusal["reason"]) == ("BINDING_UNCOVERED", "no_such_output")
     assert refusal["remedy"]["edit"] == {
         "op": "replace",
@@ -245,7 +254,7 @@ def test_ac_6_repeat_and_move_generation(seed: Path) -> None:
     path.write_text(
         yaml.safe_dump({"ref": ref, "body": {"text": "One instruction."}}), encoding="utf-8"
     )
-    put = missionctl("put_item", str(path), "--json")
+    put = missionctl("catalog", "put", str(path), "--json")
     assert put.returncode == 0 and json.loads(put.stdout)["reply"]["created"], put.stdout
     third = check(manifest, workflow_id=first["workflow_id"])
     assert third["check_result"] != first["check_result"]
@@ -254,20 +263,22 @@ def test_ac_6_repeat_and_move_generation(seed: Path) -> None:
 
 
 def test_ac_11_fit_agrees_across_surfaces(seed: Path) -> None:
-    result = api("fit", F0.read_bytes(), stage="/workflow/stages/summarize").json()["reply"]
-    cli = missionctl("fit", str(F0), "--stage", "/workflow/stages/summarize", "--json")
+    result = api("workflow_fit", F0.read_bytes(), stage="/workflow/stages/summarize").json()[
+        "reply"
+    ]
+    cli = missionctl("workflow", "fit", str(F0), "--stage", "/workflow/stages/summarize", "--json")
     assert json.loads(cli.stdout)["reply"] == result
     assert [(line["outcome"], line["refusals"]) for line in result["lines"]] == [("fits", [])]
     partial = yaml.safe_load(F0.read_bytes())
     partial["workflow"]["stages"][1]["outputs"] = []
     report = api(
-        "fit", yaml.safe_dump(partial).encode(), stage="/workflow/stages/summarize"
+        "workflow_fit", yaml.safe_dump(partial).encode(), stage="/workflow/stages/summarize"
     ).json()["reply"]
     assert report["lines"] == [] and not report["refusals"]
     assert [(i["code"], i["where"]) for i in report["open_items"]] == [
         ("OUTPUT_MISSING", "/workflow/stages/summarize/outputs")
     ]
-    missing = api("fit", F0.read_bytes(), stage="missing")
+    missing = api("workflow_fit", F0.read_bytes(), stage="missing")
     assert missing.json()["refusals"][0]["code"] == "STAGE_NOT_FOUND"
 
 
@@ -275,19 +286,23 @@ def test_ac_12_refusal_parity_and_bound(seed: Path, tmp_path: Path) -> None:
     manifest = broken_binding()
     path = tmp_path / "binding.yaml"
     path.write_bytes(manifest)
-    expected = check(manifest)["refusals"]
-    cli = missionctl("check", str(path), "--json")
-    assert json.loads(cli.stdout)["reply"]["refusals"] == expected
+    expected = compose(manifest)["validate"]["refusals"]
+    cli = missionctl("workflow", "compose", str(path), "--json")
+    assert json.loads(cli.stdout)["reply"]["validate"]["refusals"] == expected
     env = read_env()
     message = {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "tools/call",
-        "params": {"name": "check", "arguments": {"manifest": manifest.decode()}},
+        "params": {"name": "workflow_compose", "arguments": {"manifest": manifest.decode()}},
     }
     tool = mcp(env, message, owner_token(env)).json()["result"]
-    assert not tool["isError"] and tool["structuredContent"]["reply"]["refusals"] == expected
+    assert not tool["isError"]
+    assert tool["structuredContent"]["reply"]["validate"]["refusals"] == expected
 
+    # U16 open point: since `check` folded into workflow_compose, offline validation refuses both
+    # manifests below (bindings to no output, an unknown kind) and the bounded check never runs,
+    # so `check()` fails here until these cases get manifests only the catalog check refuses.
     document = yaml.safe_load(F0.read_bytes())
     inputs = document["workflow"]["stages"][1]["inputs"]
     inputs[:] = [
@@ -345,23 +360,14 @@ def test_f1_check_through_missionctl(tmp_path: Path) -> None:
     try:
         restart(FIXTURES / "seed_f1")
         for path, outcome in ((f1, "passed"), (broken, "refused")):
-            cli = missionctl("check", str(path), "--json")
+            cli = missionctl("workflow", "compose", str(path), "--json")
             assert cli.returncode == 0, cli.stdout
             envelope = json.loads(cli.stdout)
-            reply = envelope["reply"]
-            row, locks = asyncio.run(stored(reply))
-            assert reply["outcome"] == outcome == row.outcome
-            assert str(uuid5(row.tenant_id, envelope["request_id"])) == reply["workflow_id"]
-            assert row.provider_table_version == reply["read_at"]["provider_table_version"]
-            if outcome == "passed":
-                assert reply["counts"]["lock_entries"] == reply["lock"]["count"] == 10
-                assert [w["code"] for w in reply["warnings"]] == ["FORECAST_UNAVAILABLE"]
-                assert len(locks) == 1 and locks[0].hash == reply["lock"]["hash"]
-                entries = locks[0].entries
-                assert len(json.loads(entries) if isinstance(entries, str) else entries) == 10
-            else:
-                assert not locks and reply["lock"] is None
-                (refusal,) = reply["refusals"]
+            if outcome == "refused":
+                # A binding to no output: offline validation refuses it and the check never runs.
+                composed = envelope["reply"]
+                assert composed["outcome"] == outcome and composed["check"] is None
+                (refusal,) = composed["validate"]["refusals"]
                 assert (refusal["code"], refusal["reason"]) == (
                     "BINDING_UNCOVERED",
                     "no_such_output",
@@ -371,7 +377,18 @@ def test_f1_check_through_missionctl(tmp_path: Path) -> None:
                     "pointer": "/workflow/stages/audit/inputs/report/from",
                     "value": "merge.report",
                 }
-                check_refusal_recorded(reply)
+                print(cli.stdout.rstrip())
+                continue
+            reply = envelope["reply"]["check"]
+            row, locks = asyncio.run(stored(reply))
+            assert reply["outcome"] == outcome == row.outcome
+            assert str(uuid5(row.tenant_id, envelope["request_id"])) == reply["workflow_id"]
+            assert row.provider_table_version == reply["read_at"]["provider_table_version"]
+            assert reply["counts"]["lock_entries"] == reply["lock"]["count"] == 10
+            assert [w["code"] for w in reply["warnings"]] == ["FORECAST_UNAVAILABLE"]
+            assert len(locks) == 1 and locks[0].hash == reply["lock"]["hash"]
+            entries = locks[0].entries
+            assert len(json.loads(entries) if isinstance(entries, str) else entries) == 10
             print(cli.stdout.rstrip())
     finally:
         restart()
@@ -384,7 +401,7 @@ def submit(document: bytes, checked: dict, *, token: str | None = None, **fields
         "inputs": {"topic": "SDK versions"},
         **fields,
     }
-    return api("submit", document, token=token, **request).json()
+    return api("launch_submit", document, token=token, **request).json()
 
 
 async def sealed_product(run: dict) -> dict:
@@ -428,7 +445,7 @@ def assert_unsealed(envelope: dict, code: str, where: str = "") -> dict:
     tenant = yaml.safe_load(Path(env["MC_INSTALLATION_FILE"]).read_bytes())["tenant"]
     run_id = run_id_for(TenantId(UUID(tenant["id"])), envelope["request_id"])
     response = httpx.post(
-        f"{env['MC_API_URL']}/v1/reads/show_run",
+        f"{env['MC_API_URL']}/v1/reads/run_show",
         json={"run_id": str(run_id)},
         headers=bearer(owner_token(env)),
         timeout=30,
@@ -450,7 +467,7 @@ def test_ac_9_retired_item(seed: Path) -> None:
     checked = check(doc)
     ref = "schema:sdk-list@1"
     try:
-        retired = missionctl("retire_item", "--ref", ref, "--json")
+        retired = missionctl("catalog", "retire", "--ref", ref, "--json")
         assert retired.returncode == 0 and json.loads(retired.stdout)["reply"]["changed"], (
             retired.stdout
         )
@@ -499,7 +516,9 @@ def test_ac_13_agent_and_owner_check_and_submit(seed: Path) -> None:
     owner = str(asyncio.run(stored(owner_check))[0].subject_id)
     workflow_id = owner_check["workflow_id"]
     for kind, token in (("agent", agent), ("person", owner_token(env))):
-        checked = api("check", doc, token=token, workflow_id=workflow_id).json()["reply"]
+        checked = api("workflow_compose", doc, token=token, workflow_id=workflow_id).json()[
+            "reply"
+        ]["check"]
         row, _ = asyncio.run(stored(checked))
         actors = (
             json.loads(row.actor_chain) if isinstance(row.actor_chain, str) else row.actor_chain

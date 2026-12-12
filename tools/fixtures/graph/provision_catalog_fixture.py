@@ -20,7 +20,15 @@ SCOPES = {
     "held": "research-indexed-three",
     "retriever": "research-retrieval",
 }
-OPS = ["orient", "find", "describe", "fit", "validate", "check", "submit"]
+OPS = [
+    "catalog_orient",
+    "catalog_find",
+    "catalog_describe",
+    "workflow_fit",
+    "workflow_validate",
+    "workflow_compose",
+    "launch_submit",
+]
 ELIGIBLE = [
     "check:release-unique-sdks",
     "contract_profile:release-report",
@@ -161,7 +169,7 @@ class Fixture:
             field = "base_url" if parsed["ref"].startswith("model:") else "url"
             parsed["body"][field] = self.endpoints[parsed["ref"]]
             body = yaml.safe_dump(parsed, allow_unicode=True, sort_keys=False)
-        return self.call(key, "put_item", {"document": body})
+        return self.call(key, "catalog_put", {"document": body})
 
     def provision(self):
         require(
@@ -175,11 +183,15 @@ class Fixture:
             "proposal",
             "agent",
             "fixture-proposal",
-            ["put_item", "show_item"],
+            ["catalog_put", "catalog_show"],
             ["skill:proposed-release-reader"],
         )
         for key, name in SCOPES.items():
-            ops = OPS if key != "retriever" else ["orient", "find", "describe"]
+            ops = (
+                OPS
+                if key != "retriever"
+                else ["catalog_orient", "catalog_find", "catalog_describe"]
+            )
             profiles[key] = self.mint(
                 key, "agent", name, ops, ELIGIBLE + EXTRA["held" if key == "retriever" else key]
             )
@@ -194,28 +206,28 @@ class Fixture:
         items = [("owner", p) for p in paths] + [("owner", access / "public-report-shape@1.yaml")]
         first = [self.put(key, p) for key, p in items]
         archive = "skill:release-archive@1"
-        if self.call("owner", "show_item", {"ref": archive})["state"] != "revoked":
-            self.call("owner", "revoke_item", {"ref": archive})
+        if self.call("owner", "catalog_show", {"ref": archive})["state"] != "revoked":
+            self.call("owner", "catalog_revoke", {"ref": archive})
         hidden = [
             ("private", access / "private-report-shape@1.yaml"),
             ("proposal", access / "proposed-release-reader@1.yaml"),
         ]
-        before = {key: self.call(key, "orient") for key in SCOPES}
+        before = {key: self.call(key, "catalog_orient") for key in SCOPES}
         first.extend(self.put(key, p) for key, p in hidden)
-        after = {key: self.call(key, "orient") for key in SCOPES}
+        after = {key: self.call(key, "catalog_orient") for key in SCOPES}
         require(
             before == after,
             "Private publication or unadmitted proposal changed a caller's projection",
         )
         require(
-            self.call("private", "show_item", {"ref": first[-2]["ref"]})["admitted"],
+            self.call("private", "catalog_show", {"ref": first[-2]["ref"]})["admitted"],
             "Private sibling was not admitted",
         )
         require(
-            not self.call("proposal", "show_item", {"ref": first[-1]["ref"]})["admitted"],
+            not self.call("proposal", "catalog_show", {"ref": first[-1]["ref"]})["admitted"],
             "Agent proposal was admitted",
         )
-        generation = self.call("owner", "show_item", {"ref": archive})["generation"]
+        generation = self.call("owner", "catalog_show", {"ref": archive})["generation"]
         repeat = [self.put(key, p) for key, p in items + hidden]
         for original, again in zip(first, repeat, strict=True):
             require(
@@ -225,7 +237,7 @@ class Fixture:
                 f"Repeated seed changed {original['ref']}",
             )
         require(
-            self.call("owner", "show_item", {"ref": archive})["generation"] == generation,
+            self.call("owner", "catalog_show", {"ref": archive})["generation"] == generation,
             "Repeated seed advanced the catalog generation",
         )
         return {
@@ -238,7 +250,7 @@ class Fixture:
     def verify(self, profiles):
         receipts = {}
         for key in SCOPES:
-            orient = self.call(key, "orient")
+            orient = self.call(key, "catalog_orient")
             require(
                 orient["caller"] == profiles[key]["principal"],
                 "Authenticated actor differs from minted principal",
@@ -250,7 +262,9 @@ class Fixture:
                 "Unexpected coordinator operation set",
             )
             visible = self.call(
-                key, "find", {"query": "SDK release comparison", "kind": "schema", "stamp": stamp}
+                key,
+                "catalog_find",
+                {"query": "SDK release comparison", "kind": "schema", "stamp": stamp},
             )
             refs = [row["ref"] for row in visible["results"]]
             require(
@@ -265,14 +279,16 @@ class Fixture:
             ):
                 ref = family + "@1"
                 granted = family in EXTRA[route]
-                result = self.call(key, "describe", {"ref": ref, "stamp": stamp}, deny=not granted)
+                result = self.call(
+                    key, "catalog_describe", {"ref": ref, "stamp": stamp}, deny=not granted
+                )
                 require(
                     result["component"]["ref"] == ref
                     if granted
                     else result[0]["code"] == "ITEM_NOT_FOUND",
                     f"Unexpected visibility for {key} {ref}",
                 )
-            models = self.call(key, "find", {"query": "", "kind": "model", "stamp": stamp})
+            models = self.call(key, "catalog_find", {"query": "", "kind": "model", "stamp": stamp})
             require(
                 [m["ref"] for m in models["results"]] == ["model:release-gateway@1"],
                 "Unexpected model inventory",
@@ -298,7 +314,7 @@ class Fixture:
                 )
                 fit = self.call(
                     key,
-                    "fit",
+                    "workflow_fit",
                     {
                         "manifest": manifest.read_text(encoding="utf-8"),
                         "stage": "/workflow/stages/research",

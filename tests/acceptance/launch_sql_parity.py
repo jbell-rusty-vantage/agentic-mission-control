@@ -140,7 +140,7 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
                 seal["plan_hash"],
                 seal["renderer_version"],
                 lapse,
-                *audit("approve"),
+                *audit("launch_approve"),
             )
 
         for lapse in (past, at + timedelta(days=367)):
@@ -181,7 +181,7 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
                 seal["stage_configurations"],
                 seal["inputs"],
                 lapse,
-                *audit("submit"),
+                *audit("launch_submit"),
                 {},
             )
             await _refused(new_seal, "MC499", "lapses_at_too_late")
@@ -223,7 +223,9 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
             assert expected
             before = await _snapshot(admin, scope, run)
             await _refused(
-                functions.start_run(pool, scope, run, uuid4(), *audit("start")), "MC400", *expected
+                functions.start_run(pool, scope, run, uuid4(), *audit("launch_start")),
+                "MC400",
+                *expected,
             )
             if state == "pending" and lapse == past:
                 await _refused(approve(future), "MC400", "APPROVAL_LAPSED", "unanswered")
@@ -242,7 +244,9 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
         assert expected
         before = await _snapshot(admin, scope, run)
         await _refused(
-            functions.start_run(pool, scope, run, uuid4(), *audit("start")), "MC400", *expected
+            functions.start_run(pool, scope, run, uuid4(), *audit("launch_start")),
+            "MC400",
+            *expected,
         )
         assert await _snapshot(admin, scope, run) == before
     finally:
@@ -327,7 +331,7 @@ def assert_started_rows(
             audits = await db.fetch(
                 """
                 SELECT request_id, decision_id FROM mission_control.audit_row
-                WHERE operation='start' AND inputs->>'run_id'=$1
+                WHERE operation='launch_start' AND inputs->>'run_id'=$1
             """,
                 str(run),
             )
@@ -355,7 +359,7 @@ def assert_submitted_rows(walk: ParityWalk, first: dict, second: dict) -> None:
                     await db.fetchval(
                         """
                     SELECT count(*) FROM mission_control.audit_row
-                    WHERE operation='submit' AND outcome='sealed' AND request_id=$1
+                    WHERE operation='launch_submit' AND outcome='sealed' AND request_id=$1
                 """,
                         rows[0]["request_id"],
                     )

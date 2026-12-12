@@ -16,7 +16,7 @@ import yaml
 from tests.conformance.fixtures.graph_chat_gateway import submit
 from tests.conformance.fixtures.sdk_chat_gateway import Gateway, content_text
 from tools.dev.runs import Client, check_evidence, evidence, pages, read_body
-from tools.fixtures.graph.graph_session import ROOT, catalog, documents, save
+from tools.fixtures.graph.graph_session import ROOT, catalog, checked_reply, documents, save
 from tools.fixtures.graph.provision_catalog_fixture import OPS, Fixture, require
 
 from mission_control.adapters.local.missionctl_profile import read_profile_file
@@ -215,12 +215,12 @@ def read_hold(owner, author, run_id, unit, finish):
 
     def read(client, fields):
         return client.http.post(
-            "/v1/reads/read_stage_hold", json=fields, headers={"MC-Request-Id": uuid4().hex}
+            "/v1/reads/run_hold", json=fields, headers={"MC-Request-Id": uuid4().hex}
         )
 
     def decide(fields):
         return owner.http.post(
-            "/v1/acts/apply_request_answer", json=fields, headers={"MC-Request-Id": uuid4().hex}
+            "/v1/acts/control_answer", json=fields, headers={"MC-Request-Id": uuid4().hex}
         ).json()["reply"]["receipt"]
 
     current = read(owner, request).json()["reply"]["receipt"]
@@ -295,12 +295,14 @@ def run(args, case, server, packet, profiles):
                 text_publisher.profile("publisher", "publisher")
             else:
                 text_publisher.mint("publisher", "publisher", "values", [], ["schema:text"])
-            row = text_publisher.call("publisher", "put_item", {"document": yaml.safe_dump(schema)})
+            row = text_publisher.call(
+                "publisher", "catalog_put", {"document": yaml.safe_dump(schema)}
+            )
             seed.append({"ref": row["ref"], "hash": row["hash"]})
         for ref, model in authored(doc, case):
             body = {**server.model, "model": model, "base_url": f"http://127.0.0.1:{args.port}/v1"}
             row = publisher.call(
-                "publisher", "put_item", {"document": yaml.safe_dump({"ref": ref, "body": body})}
+                "publisher", "catalog_put", {"document": yaml.safe_dump({"ref": ref, "body": body})}
             )
             seed.append({"ref": row["ref"], "hash": row["hash"]})
         save(folder / "seed.json", seed)
@@ -309,14 +311,14 @@ def run(args, case, server, packet, profiles):
         (folder / "source.yaml").write_bytes(packet[carrier])
         request_id = uuid4().hex
         reply = author.http.post(
-            "/v1/acts/check",
+            "/v1/acts/workflow_compose",
             headers={"MC-Request-Id": request_id},
             files={
                 "manifest": ("manifest.yaml", body),
                 "request": (None, "{}", "application/json"),
             },
         ).json()
-        checked = reply.get("reply", reply)
+        checked = checked_reply(reply)
         save(folder / "check.json", {"request_id": request_id, "reply": checked})
         meta["manifest_hash"] = checked.get("manifest_hash")
         if checked.get("outcome") != "passed":
@@ -341,7 +343,7 @@ def run(args, case, server, packet, profiles):
         }
         request_id = uuid4().hex
         submitted = author.http.post(
-            "/v1/acts/submit",
+            "/v1/acts/launch_submit",
             headers={"MC-Request-Id": request_id},
             files={
                 "manifest": ("manifest.yaml", body),
@@ -359,8 +361,8 @@ def run(args, case, server, packet, profiles):
         seal = submitted.json()["reply"]
         run_id = meta["run"] = seal["run_id"]
         save(folder / "submit.json", seal)
-        plan = owner.call("show_launch_plan", {"run_id": run_id})
-        approval = owner.call("show_approval", {"approval_id": seal["approval_id"]})
+        plan = owner.call("launch_plan", {"run_id": run_id})
+        approval = owner.call("launch_approval", {"approval_id": seal["approval_id"]})
         keys = ("configuration_hash", "plan_hash", "renderer_version")
         require(
             approval["state"] == "pending" and all(plan[k] == approval[k] for k in keys),
@@ -370,16 +372,16 @@ def run(args, case, server, packet, profiles):
         save(
             folder / "approve.json",
             owner.call(
-                "approve",
+                "launch_approve",
                 {k: plan[k] for k in keys} | {"approval_id": seal["approval_id"], "answer": "yes"},
             ),
         )
-        save(folder / "start.json", owner.call("start", {"run_id": run_id}))
+        save(folder / "start.json", owner.call("launch_start", {"run_id": run_id}))
         print(case, run_id, flush=True)
         deadline = time.monotonic() + args.timeout
         witnesses = {}
         while time.monotonic() < deadline:
-            units = list(pages(owner.read, run_id, "list_units", "units"))
+            units = list(pages(owner.read, run_id, "run_units", "units"))
             by = {u["address"]: u for u in units}
             for stage, conditions in gates.items():
                 if stage in witnesses or stage not in by:
@@ -390,10 +392,10 @@ def run(args, case, server, packet, profiles):
                 ):
                     witnesses[stage] = {
                         "units": units,
-                        "position": owner.call("show_run", {"run_id": run_id})["position"],
+                        "position": owner.call("run_show", {"run_id": run_id})["position"],
                     }
                     server.barriers[(case, stage)].set()
-            view = owner.call("show_run", {"run_id": run_id})
+            view = owner.call("run_show", {"run_id": run_id})
             waiting = next((u for u in units if u["held"] or u["wait_reason"] == "person"), None)
             if waiting and (
                 case in ("join-settled", "join-settled-person") or case.endswith("-hold")
@@ -408,14 +410,12 @@ def run(args, case, server, packet, profiles):
             if view["status"] == "ended" or waiting:
                 break
             time.sleep(0.35)
-        units = list(pages(owner.read, run_id, "list_units", "units"))
+        units = list(pages(owner.read, run_id, "run_units", "units"))
         by = {u["address"]: u for u in units}
         save(folder / "barriers.json", witnesses)
         save(folder / "units.json", units)
         save(folder / "run.json", view)
-        entries = list(
-            pages(owner.read, run_id, "list_entries", "entries", limit=100, budget=32000)
-        )
+        entries = list(pages(owner.read, run_id, "run_entries", "entries", limit=100, budget=32000))
         projection = []
         for row in entries:
             if row["kind"] in ("plan_delivered", "input_opened", "message", "tool_call"):
@@ -509,11 +509,11 @@ def sdk_profiles(args, profiles):
             doc["ref"] = "model:scripted@3.0"
         try:
             key = "publisher" if doc["ref"].startswith("model:scripted@") else "sdk-publisher"
-            row = f.call(key, "put_item", {"document": yaml.safe_dump(doc)})
+            row = f.call(key, "catalog_put", {"document": yaml.safe_dump(doc)})
         except RuntimeError as exc:
             if "ITEM_VERSION_EXISTS" not in str(exc):
                 raise
-            row = f.call("owner", "show_item", {"ref": doc["ref"]})
+            row = f.call("owner", "catalog_show", {"ref": doc["ref"]})
             require(
                 row["admitted"]
                 and not row["omitted"]

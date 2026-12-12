@@ -4,11 +4,11 @@
     ./dev secrets list [--profile P]
     ./dev secrets push [NAME]... [--replace] [--env-file F] [--map F] [--profile P]
 
-`push` stores each mapped secret that the store lacks (`put_secret`, the owner's act, through the
-API as every client does); `--replace` overwrites one already there. A value is read from the env
-file only, sent once in the request body and never printed. Exit 0 when every asked secret is
-stored or already present; 1 on a refusal or a variable missing from the env file; 3 when the
-stack does not answer or no profile is found.
+`push` stores each mapped secret that the store lacks (`access_secret_put`, the owner's act,
+through the API as every client does); `--replace` overwrites one already there. A value is read
+from the env file only, sent once in the request body and never printed. Exit 0 when every asked
+secret is stored or already present; 1 on a refusal or a variable missing from the env file; 3
+when the stack does not answer or no profile is found.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         client = open_client(args.profile)
-        stored = {s["name"]: s for s in client.call("list_secrets", {})["secrets"]}
+        stored = {s["name"]: s for s in client.call("access_secret_list", {})["secrets"]}
         if args.verb == "list":
             emit([{k: s[k] for k in ("name", "state", "hosts")} for s in stored.values()])
             return 0
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
                 failed = True
                 continue
             hosts = list(entry["hosts"])
-            reply = client.call("put_secret", {"name": name, "value": value, "hosts": hosts})
+            reply = client.call("access_secret_put", {"name": name, "value": value, "hosts": hosts})
             report.append(
                 {
                     "name": name,

@@ -51,13 +51,13 @@ def main():
                     "output": "result",
                     "revision": 1,
                 }
-                verdict = owner.call("read_output_body", fields)
+                verdict = owner.call("run_output_body", fields)
                 require(
                     json.loads(base64.b64decode(verdict["data_base64"]))["accepted"] is True,
                     "No passing candidate",
                 )
                 save(path / "passing-before-fence.json", verdict)
-                stopped = raw(owner, "acts", "stop_run", {"run_id": run})
+                stopped = raw(owner, "acts", "control_stop", {"run_id": run})
                 require(
                     stopped["envelope"].get("reply", {}).get("run_id") == run, "Person stop failed"
                 )
@@ -66,14 +66,14 @@ def main():
                 (holds / "pass.release").touch()
             return
         if options.action == "extend":
-            position = owner.call("show_run", {"run_id": run})["position"]
+            position = owner.call("run_show", {"run_id": run})["position"]
             fields = {"run_id": run, "address": "reports", "position": position, "limit": 2}
             for label, args in (
                 ("stale", fields | {"position": position - 1}),
                 ("first", fields),
                 ("retry", fields),
             ):
-                envelope = raw(owner, "acts", "extend_container_limit", args)
+                envelope = raw(owner, "acts", "control_extend_limit", args)
                 save(path / ("extend-" + label + ".json"), envelope)
                 require(
                     envelope["envelope"]["reply"]["state"]
@@ -81,7 +81,7 @@ def main():
                     "Unexpected cap response",
                 )
             for _ in range(100):
-                view = owner.call("show_run", {"run_id": run})
+                view = owner.call("run_show", {"run_id": run})
                 if view["status"] == "ended":
                     break
                 time.sleep(0.4)
@@ -92,7 +92,7 @@ def main():
             return
         address = "publish_review" if options.action == "named" else "reports/iter:1/review"
         fields = {"run_id": run, "address": address, "round": 1}
-        first = raw(owner, "reads", "read_task_round", fields)
+        first = raw(owner, "reads", "run_round", fields)
         save(path / "reviewer-open.json", first)
         if options.action == "named":
             require(
@@ -105,13 +105,13 @@ def main():
             require(
                 reply["packet_hash"] == hash_canonical(reply["packet"]), "Packet digest differs"
             )
-            second = raw(owner, "reads", "read_task_round", fields)
+            second = raw(owner, "reads", "run_round", fields)
             require(second["envelope"]["reply"] == reply, "Refresh moved the packet")
             save(path / "reviewer-refresh.json", second)
             item = reply["packet"]["entries"][0]
             source = {k: item[k] for k in ("address", "attempt", "output", "revision")}
-        grant = owner.call("read_output_revision", source | {"run_id": run})
-        body = owner.call("read_output_body", source | {"run_id": run})
+        grant = owner.call("run_output", source | {"run_id": run})
+        body = owner.call("run_output_body", source | {"run_id": run})
         data = base64.b64decode(body["data_base64"])
         require(
             "sha256:" + hashlib.sha256(data).hexdigest() == grant["revision"]["hash"],
@@ -149,7 +149,7 @@ def main():
                 "",
             ]
             (path / "owner-packet.md").write_text("\n".join(display), encoding="utf-8")
-        stale = raw(owner, "reads", "read_task_round", fields | {"round": 2})
+        stale = raw(owner, "reads", "run_round", fields | {"round": 2})
         require(stale["envelope"].get("reply") is None, "Opened unissued packet")
         save(path / "unissued-round.json", stale)
     finally:

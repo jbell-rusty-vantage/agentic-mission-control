@@ -102,7 +102,7 @@ class Person:
         return ok(self.send(f"/v1/reads/{operation}", fields))["reply"]
 
     def park(self, operation: str, fields: dict) -> str:
-        """`request_act` from the page: the act the person then sees and confirms."""
+        """`access_request` from the page: the act the person then sees and confirms."""
         started = ok(self.send("/acts", {"operation": operation, "fields": fields}))
         return started["reply"]["receipt"]["id"]
 
@@ -183,8 +183,8 @@ def test_ac_1_enrol_and_sign_in(tmp_path: Path) -> None:
             "SELECT used FROM mission_control.person_enrolment WHERE person = %s", (john.id,)
         ).fetchall() == [(True,)]
     # 5. A read with the page token answers; without the header it is refused.
-    assert john.read("show_status", {})
-    bare = john.send("/v1/reads/show_status", {}, page=False)
+    assert john.read("system_status", {})
+    bare = john.send("/v1/reads/system_status", {}, page=False)
     assert (bare.status_code, bare.json()) == (403, UNAVAILABLE)
     # 6. The link spent: its options are refused.
     spent = john.send(path + "/options", {})
@@ -237,7 +237,7 @@ def test_ac_1_failures_counted() -> None:
 def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
     """AC-3 a and b, on 04's AC-1 draft (`f0.yaml`, the scripted model of `seed_f0`), submitted
     twice by an agent of `./dev agent`'s kind: approvals X and Y. Differs: john is an enrolled
-    person holding `approve` in his operation list (the owner's profile has no page session);
+    person holding `launch_approve` in his operation list (the owner's profile has no page session);
     the approval is answered on the act's page (`/acts/<id>`, the assertion for `act:<id>`),
     not on `/approvals/<X>`, which does not exist; the cookie alone is refused
     `fresh_assertion_required`, not `NOT_GRANTED`; an assertion made for Y's act and sent to X's
@@ -252,57 +252,57 @@ def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
         x, y = walk.submit(), walk.submit()
         assert x["approval_state"] == y["approval_state"] == "pending"
         # 2. The agent's own approval: person only.
-        own = walk.request("approve", walk.decision(x))
+        own = walk.request("launch_approve", walk.decision(x))
         assert own.status_code == 403 and own.json()["refusals"][0]["code"] == "PERSON_ONLY"
         john = Person(env, "approver")
         assert ok(john.enrol()) == {"state": "signed_in"}
         # 4. john reads X and its plan; his page shows the exact act he will sign.
-        approval = john.read("show_approval", {"approval_id": x["approval_id"]})
+        approval = john.read("launch_approval", {"approval_id": x["approval_id"]})
         assert (approval["state"], approval["short_code"]) == ("pending", x["short_code"])
-        plan = john.read("show_launch_plan", {"run_id": x["run_id"]})
+        plan = john.read("launch_plan", {"run_id": x["run_id"]})
         assert plan["plan_hash"] == x["plan_hash"]
-        act_x = john.park("approve", walk.decision(x))
-        act_y = john.park("approve", walk.decision(y))
+        act_x = john.park("launch_approve", walk.decision(x))
+        act_y = john.park("launch_approve", walk.decision(y))
         assert john.http.get(f"/acts/{act_x}").status_code == 200
         shown = ok(john.send(f"/acts/{act_x}/show", {}))
-        assert (shown["state"], shown["operation"]) == ("pending", "approve")
+        assert (shown["state"], shown["operation"]) == ("pending", "launch_approve")
         assert shown["fields"] == walk.decision(x)
         # 3. With no cookie, the act is not shown.
         with httpx.Client(base_url=john.origin, headers={"Origin": john.origin}) as stranger:
             hidden = stranger.post(f"/acts/{act_x}/show", json={})
             assert (hidden.status_code, hidden.json()) == (403, UNAVAILABLE)
         # The sign-in's cookie alone does not approve.
-        direct = john.send("/v1/acts/approve", walk.decision(x))
+        direct = john.send("/v1/acts/launch_approve", walk.decision(x))
         assert (direct.status_code, direct.json()) == (403, {"state": "fresh_assertion_required"})
         # 5. An assertion made for Y's act, spent on X's: refused, X stays pending.
         spent = john.confirm(act_x, opened=john.options(act_y))
         assert (spent.status_code, spent.json()) == (403, UNAVAILABLE)
-        assert john.read("show_approval", {"approval_id": x["approval_id"]})["state"] == "pending"
+        assert john.read("launch_approval", {"approval_id": x["approval_id"]})["state"] == "pending"
         # 6. With his passkey for X's act: 04's ApproveReply; a second confirm runs nothing.
         answered = john.confirm(act_x)
         reply = ok(answered)["reply"]
         assert (reply["approval_id"], reply["state"]) == (x["approval_id"], "approved")
         again = john.send(f"/acts/{act_x}/confirm", {})
         assert ok(again) == answered.json()
-        # AC-3 b: a second person, who holds no `approve`, signs Y's act and is refused.
+        # AC-3 b: a second person, who holds no `launch_approve`, signs Y's act and is refused.
         maria = Person(env, "second")
         assert ok(maria.enrol()) == {"state": "signed_in"}
-        refused = maria.confirm(maria.park("approve", walk.decision(y)))
+        refused = maria.confirm(maria.park("launch_approve", walk.decision(y)))
         assert refused.status_code == 403, refused.text
         assert refused.json()["refusals"][0]["code"] == "KIND_NOT_ALLOWED"
-        assert john.read("show_approval", {"approval_id": y["approval_id"]})["state"] == "pending"
+        assert john.read("launch_approval", {"approval_id": y["approval_id"]})["state"] == "pending"
         # She is a person, but not the tenant's owner: storing a secret is refused at the edge.
         stored = maria.send(
-            "/v1/acts/put_secret",
+            "/v1/acts/access_secret_put",
             {"name": "maria_key", "value": "x" * 12, "hosts": ["a.example.com"]},
         )
         assert stored.status_code == 403, stored.text
         not_owner = stored.json()["refusals"][0]
         assert (not_owner["code"], not_owner["reason"]) == ("PERSON_ONLY", "not_tenant_owner")
         # 7. The agent starts X: a person's decision, john the sponsor.
-        started = walk.reply(walk.request("start", {"run_id": x["run_id"]}))
+        started = walk.reply(walk.request("launch_start", {"run_id": x["run_id"]}))
         assert (started["decision_kind"], started["sponsor"]) == ("person", str(john.id))
-        view = walk.reply(walk.request("show_run", {"run_id": x["run_id"]}))
+        view = walk.reply(walk.request("run_show", {"run_id": x["run_id"]}))
         assert view["status"] == "active", view
         # The audit row `approved`: john alone, with his passkey in the authority.
         with database(env) as db:
@@ -311,7 +311,7 @@ def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
             ).fetchone()
             rows = db.execute(
                 "SELECT actor_chain, authority FROM mission_control.audit_row "
-                "WHERE operation = 'approve' AND outcome = 'approved' AND subject_id = %s",
+                "WHERE operation = 'launch_approve' AND outcome = 'approved' AND subject_id = %s",
                 (john.id,),
             ).fetchall()
         assert len(rows) == 1, rows
@@ -319,6 +319,7 @@ def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
         assert [actor["principal"] for actor in chain] == [str(john.id)]
         assert authority["passkey"] == str(passkey)
         wait_for_end(walk, x)
-        note(x["run_id"], f"show_approval {x['approval_id']}: approved on /acts/{act_x}",
-             "start: decision_kind person, sponsor john", "audit_row approve/approved: passkey",
-             f"show_approval {y['approval_id']}: pending after KIND_NOT_ALLOWED")  # fmt: skip
+        note(x["run_id"], f"launch_approval {x['approval_id']}: approved on /acts/{act_x}",
+             "launch_start: decision_kind person, sponsor john",
+             "audit_row launch_approve/approved: passkey",
+             f"launch_approval {y['approval_id']}: pending after KIND_NOT_ALLOWED")  # fmt: skip

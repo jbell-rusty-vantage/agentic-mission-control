@@ -49,15 +49,15 @@ def test_f1_six_stage_launch():
         )
         seal = walk.submit()
         fields = {"run_id": seal["run_id"]}
-        assert walk.reply(walk.request("show_run", fields))["status"] == "pending"
-        plan = walk.reply(walk.request("show_launch_plan", fields))
+        assert walk.reply(walk.request("run_show", fields))["status"] == "pending"
+        plan = walk.reply(walk.request("launch_plan", fields))
         assert plan["plan_hash"] == seal["plan_hash"] and len(plan["stages"]) == 6
-        walk.reply(walk.request("approve", walk.decision(seal), owner=True))
+        walk.reply(walk.request("launch_approve", walk.decision(seal), owner=True))
         request_id = uuid4().hex
-        started = walk.reply(walk.request("start", fields, request_id=request_id))
+        started = walk.reply(walk.request("launch_start", fields, request_id=request_id))
         assert started["workflow"] == "started" and started["decision_kind"] == "person"
         assert_started_rows(walk, seal, started, request_id)
-        active = walk.reply(walk.request("show_run", fields))
+        active = walk.reply(walk.request("run_show", fields))
         assert active["status"] == "active" and active["started_at"]
     finally:
         restart()
@@ -82,11 +82,11 @@ def person_launch(walk):
     seed = yaml.safe_load(Path(walk.env["MC_INSTALLATION_FILE"]).read_bytes())
     tenant = UUID(seed["tenant"]["id"])
     owner = seed["owner"]["principal"]
-    ids = {op: uuid4().hex for op in ("submit", "approve", "start")}
-    seal = walk.submit(ids["submit"])
+    ids = {op: uuid4().hex for op in ("launch_submit", "launch_approve", "launch_start")}
+    seal = walk.submit(ids["launch_submit"])
     run, approval = seal["run_id"], seal["approval_id"]
-    assert run == str(uuid5(tenant, "run/" + ids["submit"]))
-    assert approval == str(uuid5(tenant, "approval/" + ids["submit"]))
+    assert run == str(uuid5(tenant, "run/" + ids["launch_submit"]))
+    assert approval == str(uuid5(tenant, "approval/" + ids["launch_submit"]))
     assert seal["approval_state"] == "pending" and "stages" not in seal and "plan" not in seal
     assert seal["link"] == f"{walk.url}/approvals/{approval}"
     assert re.fullmatch(r"[0-9A-HJKMNP-TV-Z]{8}", seal["short_code"])
@@ -101,7 +101,7 @@ def person_launch(walk):
     ]
     assert all(row["result"] == "wider" and row["first_approval"] for row in seal["changed"])
     fields = {"run_id": run}
-    plan = walk.reply(walk.request("show_launch_plan", fields))
+    plan = walk.reply(walk.request("launch_plan", fields))
     assert tuple(key for key in plan if key in SECTIONS) == SECTIONS
     sections = {name: plan[name] for name in SECTIONS}
     assert list(map(len, sections.values())) == [7, 0, 2, 0, 0, 0, 0, 1]
@@ -120,11 +120,11 @@ def person_launch(walk):
         len(write_canonical(line).decode()) for lines in sections.values() for line in lines
     )
     assert plan["size"] <= 8000 and plan["left_out"] == []
-    selected = walk.reply(walk.request("show_launch_plan", fields | {"sections": ["changed"]}))
+    selected = walk.reply(walk.request("launch_plan", fields | {"sections": ["changed"]}))
     assert selected["changed"] == plan["changed"] and all(
         selected.get(k) is None for k in SECTIONS[1:]
     )
-    view = walk.reply(walk.request("show_approval", {"approval_id": approval}))
+    view = walk.reply(walk.request("launch_approval", {"approval_id": approval}))
     assert (view["state"], view["link"], view["short_code"]) == (
         "pending",
         seal["link"],
@@ -132,25 +132,27 @@ def person_launch(walk):
     )
     assert httpx.get(view["link"]).status_code == 404
     assert (
-        walk.reply(walk.request("show_approval", {"approval_id": approval}))["state"] == "pending"
+        walk.reply(walk.request("launch_approval", {"approval_id": approval}))["state"] == "pending"
     )
     answer = walk.reply(
-        walk.request("approve", walk.decision(seal), owner=True, request_id=ids["approve"])
+        walk.request(
+            "launch_approve", walk.decision(seal), owner=True, request_id=ids["launch_approve"]
+        )
     )
     assert answer["state"] == "approved"
     lapse = datetime.fromisoformat(answer["lapses_at"]) - datetime.fromisoformat(
         answer["answered_at"]
     )
     assert abs(lapse.total_seconds() - 86400) <= 60
-    start = walk.reply(walk.request("start", fields, request_id=ids["start"]))
+    start = walk.reply(walk.request("launch_start", fields, request_id=ids["launch_start"]))
     assert (
         start["decision_kind"],
         start["sponsor"],
         start["already_active"],
         start["workflow"],
     ) == ("person", owner, False, "started")
-    assert walk.reply(walk.request("show_run", fields))["started_at"]
-    assert_started_rows(walk, seal, start, ids["start"])
+    assert walk.reply(walk.request("run_show", fields))["started_at"]
+    assert_started_rows(walk, seal, start, ids["launch_start"])
     assert_configuration(walk, seal, owner)
     assert_journal_and_audit(walk, seal, start, ids, tenant, owner)
     return seal
@@ -263,9 +265,9 @@ def assert_journal_and_audit(walk, seal, start, ids, tenant, owner):
             ("run.started", {"launch_decision": decision}),
         ]
         for operation, outcome in (
-            ("submit", "sealed"),
-            ("approve", "approved"),
-            ("start", "started"),
+            ("launch_submit", "sealed"),
+            ("launch_approve", "approved"),
+            ("launch_start", "started"),
         ):
             rid = ids[operation]
             (audit,) = conn.execute(
@@ -279,10 +281,10 @@ def assert_journal_and_audit(walk, seal, start, ids, tenant, owner):
             assert str(subject) == owner and authority == {"grant": "owner"} and recorded == outcome
             assert (actor["kind"], actor["principal"]) == (
                 ("person", owner)
-                if operation == "approve"
+                if operation == "launch_approve"
                 else ("agent", str(uuid5(tenant, "agent:heal-mcb")))
             )
-            if operation == "submit":
+            if operation == "launch_submit":
                 assert inputs["manifest"] == {
                     "bytes": len(walk.manifest),
                     "hash": hash_bytes(walk.manifest),
@@ -295,22 +297,25 @@ def test_recorded_start_recovers_after_temporal_returns(launch):
 
 def heal_recorded_start(walk):
     seal = walk.submit()
-    walk.reply(walk.request("approve", walk.decision(seal), owner=True))
+    walk.reply(walk.request("launch_approve", walk.decision(seal), owner=True))
     fields = {"run_id": seal["run_id"]}
     rid = uuid4().hex
     stack = stack_module()
     try:
         stack.compose("stop", "temporal")
         failure = refused(
-            walk.request("start", fields, request_id=rid), 503, "SERVICE_UNAVAILABLE", "temporal"
+            walk.request("launch_start", fields, request_id=rid),
+            503,
+            "SERVICE_UNAVAILABLE",
+            "temporal",
         )
         assert failure["retry_safe"]
-        assert walk.reply(walk.request("show_run", fields))["status"] == "active"
+        assert walk.reply(walk.request("run_show", fields))["status"] == "active"
     finally:
         stack.compose("start", "temporal")
         stack.make_temporal_ready(walk.env)
-    healed = walk.reply(walk.request("start", fields, request_id=rid))
-    repeated = walk.reply(walk.request("start", fields, request_id=rid))
+    healed = walk.reply(walk.request("launch_start", fields, request_id=rid))
+    repeated = walk.reply(walk.request("launch_start", fields, request_id=rid))
     assert healed["already_active"] and healed["workflow"] == "started"
     assert repeated == healed | {"workflow": "already_started"}
     assert_started_rows(walk, seal, healed, rid)

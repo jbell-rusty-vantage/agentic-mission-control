@@ -156,8 +156,8 @@ def audit(folder):
     run = json.loads((folder / "submit.json").read_bytes())["run_id"]
     person = SignedPage("Ada")
     try:
-        status = person.read("show_run", {"run_id": run})
-        entries = list(pages(person.read, run, "list_entries", "entries", limit=100, budget=32000))
+        status = person.read("run_show", {"run_id": run})
+        entries = list(pages(person.read, run, "run_entries", "entries", limit=100, budget=32000))
     finally:
         person.http.close()
     save(folder / "public-status.json", status)

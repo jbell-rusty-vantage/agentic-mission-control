@@ -8,19 +8,20 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 FLAGS = {
-    "orient": (),
-    "find": ("query", "kind", "provider", "limit", "after", "stamp"),
-    "describe": ("ref", "stamp", "offset"),
-    "fit": ("stage", "stamp"),
-    "check": ("workflow_id",),
+    "catalog_orient": (),
+    "catalog_find": ("query", "kind", "provider", "limit", "after", "stamp"),
+    "catalog_describe": ("ref", "stamp", "offset"),
+    "workflow_fit": ("stage", "stamp"),
+    "workflow_compose": ("workflow_id",),
 }
 TOOL = {
     "name": "missionctl",
     "description": (
         "Run the installed missionctl CLI against the scoped API. "
-        "orient takes no flags. find takes query and optional kind, provider, limit, after, stamp. "
-        "describe takes ref, stamp and optional offset. fit takes stage and optional stamp. "
-        "check takes optional workflow_id. Supply the complete manifest on stdin for fit and check."
+        "catalog_orient takes no flags. catalog_find takes query and optional kind, provider, "
+        "limit, after, stamp. catalog_describe takes ref, stamp and optional offset. workflow_fit "
+        "takes stage and optional stamp. workflow_compose takes optional workflow_id. Supply the "
+        "complete manifest on stdin for workflow_fit and workflow_compose."
     ),
     "inputSchema": {
         "type": "object",
@@ -41,9 +42,12 @@ def execute(executable, home, args):
     if command not in FLAGS or not isinstance(flags, dict) or set(flags) - set(FLAGS[command]):
         raise ValueError("Unsupported command or flags")
     document = args.get("stdin", "")
-    if not isinstance(document, str) or bool(document) != (command in {"check", "fit"}):
-        raise ValueError("Only fit and check take a manifest on stdin")
-    argv = [command, "--json"]
+    if not isinstance(document, str) or bool(document) != (
+        command in {"workflow_compose", "workflow_fit"}
+    ):
+        raise ValueError("Only workflow_fit and workflow_compose take a manifest on stdin")
+    # missionctl's command is the operation's words: catalog_find is `missionctl catalog find`.
+    argv = [*command.split("_"), "--json"]
     for name, value in flags.items():
         if type(value) not in (int, str):
             raise ValueError("Flag values must be strings or integers")

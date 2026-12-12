@@ -4,13 +4,13 @@ Use the schema 1.1.5 runtime checkout and its pinned environment. Keep the insta
 
 ## Seed the live research catalog
 
-Verify the installation, API origin, tenant UUID, and schema 1.1.5 before publishing. Store the vendors' keys as the tenant's secrets (`missionctl put_secret --name tavily_api_key --hosts mcp.tavily.com`, the value on standard input; likewise `firecrawl_api_key`). The API resolves an MCP server's header from the store at each probe, and the work process once in each session activity (spec 10, 7.5). Use the installer's scoped publisher profile granting the 14 families in [the live catalog](../deployments/live-research/items). The publisher reads its API origin from that profile.
+Verify the installation, API origin, tenant UUID, and schema 1.1.5 before publishing. Store the vendors' keys as the tenant's secrets (`missionctl access secret put --name tavily_api_key --hosts mcp.tavily.com`, the value on standard input; likewise `firecrawl_api_key`). The API resolves an MCP server's header from the store at each probe, and the work process once in each session activity (spec 10, 7.5). Use the installer's scoped publisher profile granting the 14 families in [the live catalog](../deployments/live-research/items). The publisher reads its API origin from that profile.
 
 From a trusted operator process with the same tenant and vendor environment, capture a fresh authenticated tool inventory. This lists schemas without invoking either research tool. Set `$publisherProfile` to the publisher profile file and `$evidence` to an existing operator receipt directory.
 
 ```powershell
 $inventory = Join-Path $evidence 'vendor-inventory.json'
-# tools/dev/probe_live_catalog.py read keys from the environment and is retired (MCB-28): put_item probes the server through the store.
+# tools/dev/probe_live_catalog.py read keys from the environment and is retired (MCB-28): catalog_put probes the server through the store.
 if ($LASTEXITCODE) { throw 'Vendor inventory verification failed' }
 foreach ($pass in 'first', 'repeat') {
     uv run --no-sync python tools/dev/seed_live_catalog.py --profile $publisherProfile --vendor-inventory $inventory | Set-Content -Encoding utf8 (Join-Path $evidence "seed-$pass.json")
@@ -18,7 +18,7 @@ foreach ($pass in 'first', 'repeat') {
 }
 ```
 
-Each invocation uses authenticated `put_item` and starts a new process for `show_item`. On a new target, expect 14 created, then 14 reused with identical refs and hashes. Both readbacks must report 14 active, runnable, admitted items. The two MCP pins must match the fresh inventory and the selected tools must be `tavily_search` and `firecrawl_scrape`. A conflicting immutable version or changed vendor definitions produces a nonzero exit. Review the reported ref and hash before publishing a new version. The installation supplies the pinned Deep Agents provider at startup.
+Each invocation uses authenticated `catalog_put` and starts a new process for `catalog_show`. On a new target, expect 14 created, then 14 reused with identical refs and hashes. Both readbacks must report 14 active, runnable, admitted items. The two MCP pins must match the fresh inventory and the selected tools must be `tavily_search` and `firecrawl_scrape`. A conflicting immutable version or changed vendor definitions produces a nonzero exit. Review the reported ref and hash before publishing a new version. The installation supplies the pinned Deep Agents provider at startup.
 
 ## Prepare the disposable installation
 
@@ -64,7 +64,7 @@ From the isolated caller environment, set `CODEX_HOME` to that home. Supply the 
 codex mcp add mission-control --url "$env:MC_API_URL/mcp" --bearer-token-env-var MC_COORDINATOR_BEARER
 ```
 
-Give the caller the brief and the published skill. The owner handles normal launch authorization and record reopening separately. Scoped submit replies omit owner-history comparisons. The owner can inspect the complete sealed plan. The grant above covers discovery, validation, checking and submission.
+Give the caller the brief and the published skill. The owner handles normal launch authorization and record reopening separately. Scoped `launch_submit` replies omit owner-history comparisons. The owner can inspect the complete sealed plan. The grant above covers discovery, validation, checking and submission.
 
 ## Reproduce the transport and authorization proof
 
@@ -94,7 +94,7 @@ For the alternate run, provision another scoped principal and use a new brief or
 
 ## Compare two independent callers
 
-Use the same brief file, published skill revision and scoped principal for both fresh homes. The catalog stamp includes principal identity. Keep the catalog stable until both callers finish. The CLI caller uses the installed missionctl from the local virtual environment through a restricted command terminal. It can run orient, find, describe, fit and check, and passes each manifest on stdin. Its temporary profile home contains the agent credential. The terminal supplies the subprocess with an allowlisted environment and records argv, stdin, stdout, stderr and exit status. The MCP caller submits one checked contract for person approval.
+Use the same brief file, published skill revision and scoped principal for both fresh homes. The catalog stamp includes principal identity. Keep the catalog stable until both callers finish. The CLI caller uses the installed missionctl from the local virtual environment through a restricted command terminal. It can run `catalog orient`, `catalog find`, `catalog describe`, `workflow fit` and `workflow compose`, and passes each manifest on stdin. Its temporary profile home contains the agent credential. The terminal supplies the subprocess with an allowlisted environment and records argv, stdin, stdout, stderr and exit status. The MCP caller submits one checked contract for person approval.
 
 ```powershell
 uv run --no-sync python tools/dev/fresh_catalog_caller.py run --two-stage --surface cli --profile $agentProfile --brief-file $briefFile --out $cliEvidence
@@ -112,7 +112,7 @@ uv run --no-sync python tools/dev/fresh_catalog_caller_replay.py --profile $agen
 
 ## Approve, run and reopen the live mission
 
-For a paid run, keep the agreed maximum and stage configuration hashes beside the pending submission. Reopen both configurations from custody and verify the worker model, skills, allowed tools, output contracts and source transfer. From the runtime checkout, use the owner profile for the installation that received the submission. Inspect the sealed plan with `missionctl show_launch_plan --run-id RUN --profile PROFILE --json`. Once the person has decided to approve that plan, this example posts their decision through the owner client to `/v1/acts/approve`. Set the three environment variables from the owner profile name and the coordinator's submission receipt.
+For a paid run, keep the agreed maximum and stage configuration hashes beside the pending submission. Reopen both configurations from custody and verify the worker model, skills, allowed tools, output contracts and source transfer. From the runtime checkout, use the owner profile for the installation that received the submission. Inspect the sealed plan with `missionctl launch plan --run-id RUN --profile PROFILE --json`. Once the person has decided to approve that plan, this example posts their decision through the owner client to `/v1/acts/launch_approve`. Set the three environment variables from the owner profile name and the coordinator's submission receipt.
 
 ```powershell
 @'
@@ -121,13 +121,13 @@ from tools.dev.runs import open_client
 
 client = open_client(os.environ["MC_OWNER_PROFILE"])
 try:
-    approval = client.call("show_approval", {"approval_id": os.environ["MC_APPROVAL_ID"]})
-    plan = client.call("show_launch_plan", {"run_id": os.environ["MC_RUN_ID"]})
+    approval = client.call("launch_approval", {"approval_id": os.environ["MC_APPROVAL_ID"]})
+    plan = client.call("launch_plan", {"run_id": os.environ["MC_RUN_ID"]})
     fields = ("run_id", "configuration_hash", "plan_hash", "renderer_version")
     if client.profile.kind != "owner" or approval["state"] != "pending" or any(approval[k] != plan[k] for k in fields):
         raise SystemExit("Check the owner, pending approval and sealed plan")
     decision = {k: approval[k] for k in ("approval_id", *fields[1:])}
-    print(client.call("approve", {**decision, "answer": "yes"})["state"])
+    print(client.call("launch_approve", {**decision, "answer": "yes"})["state"])
 finally:
     client.http.close()
 '@ | uv run --no-sync python -
@@ -142,4 +142,4 @@ uv run --no-sync python tools/dev/live_research_worker.py work --budget $budget
 
 The guard is local to the work process. Drain ordinary work pollers from this installation's release queue and verify that every active work poller uses this budget before starting the mission. Keep the guard in place while the run can resume.
 
-Use `missionctl start --run-id RUN --profile PROFILE --json` after the person approval. Run `.\dev.ps1 watch RUN --profile PROFILE` and `.\dev.ps1 evidence RUN --profile PROFILE --out EVIDENCE` to reopen output bytes and export the journal transcript. Match each final citation to the named source transfer and a successful page read. Reconcile the budget file's model usage with recorded tokens, and report Tavily and Firecrawl credits separately. The guard reserves the maximum before each request and retains the reservation if the outcome is unknown.
+Use `missionctl launch start --run-id RUN --profile PROFILE --json` after the person approval. Run `.\dev.ps1 watch RUN --profile PROFILE` and `.\dev.ps1 evidence RUN --profile PROFILE --out EVIDENCE` to reopen output bytes and export the journal transcript. Match each final citation to the named source transfer and a successful page read. Reconcile the budget file's model usage with recorded tokens, and report Tavily and Firecrawl credits separately. The guard reserves the maximum before each request and retains the reservation if the outcome is unknown.

@@ -37,7 +37,7 @@ def main():
         for _ in range(2):
             request = uuid4().hex
             res = client.http.post(
-                "/v1/acts/publish_workflow", headers={"MC-Request-Id": request}, json=fields
+                "/v1/acts/workflow_publish", headers={"MC-Request-Id": request}, json=fields
             )
             env = res.json()
             records.append({"request": request, "status": res.status_code, "response": env})
@@ -54,7 +54,7 @@ def main():
         client.http.close()
     reader = Client(read_profile_file(profile))
     try:
-        opened = reader.read("show_item", {"ref": args.ref, "budget": 8000})
+        opened = reader.read("catalog_show", {"ref": args.ref, "budget": 8000})
         save(dest / "reopened.json", opened)
         require(
             opened["admitted"] and opened["hash"] == records[0]["response"]["reply"]["hash"],

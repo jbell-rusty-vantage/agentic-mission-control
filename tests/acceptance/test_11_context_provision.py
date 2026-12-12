@@ -1,9 +1,9 @@
 """11 section 18.2. The Window keeper's compaction and relay, through the real surfaces.
 
-Every walk puts its items with `missionctl put_item`, sends its manifest with `./dev send` (check,
-submit, the owner's approval, start), and reads the session's log with `missionctl list_entries` and
-`open`. Only the model is replaced, by 06's scripted model: its `usage` is the occupancy the Window
-keeper reads, and its `summaries` are the summaries.
+Every walk puts its items with `missionctl catalog put`, sends its manifest with `./dev send`
+(compose, submit, the owner's approval, start), and reads the session's log with `missionctl run
+entries` and `run entry`. Only the model is replaced, by 06's scripted model: its `usage` is the
+occupancy the Window keeper reads, and its `summaries` are the summaries.
 
 The built shape (MCB-32's `SessionWindowKeeper` and `KeeperSlotMiddleware`) differs from the spec's
 words in these ways, which every walk below follows:
@@ -63,9 +63,9 @@ OWN = (
 def put_items(model: str) -> dict:
     """08's two items, this file's profiles and `model`; returns the model's script."""
     for path in SHARED:
-        command("put_item", DATA_08 / "items" / path)
+        command("catalog", "put", DATA_08 / "items" / path)
     for path in (*OWN, f"model/{model}@1.yaml"):
-        command("put_item", DATA / "items" / path)
+        command("catalog", "put", DATA / "items" / path)
     item = yaml.safe_load((DATA / "items/model" / f"{model}@1.yaml").read_bytes())
     return item["body"]["scripts"]["summarize"]
 
@@ -104,7 +104,7 @@ def reply_id(run: str, number: int, session: int = 1) -> str:
 
 
 def unit(run: str) -> dict:
-    (row,) = command("list_units", "--run-id", run)["units"]
+    (row,) = command("run", "units", "--run-id", run)["units"]
     return row
 
 
@@ -159,7 +159,7 @@ def test_ac_4_a_compaction_and_the_rule_that_survives_it():
     assert kind(rows, "relay") == []
     (submitted,) = kind(rows, "output_submitted")
     assert submitted["facts"]["name"] == "report"
-    note(run, "watch: completed", f"list_entries summarize/attempt:1/session:1: {len(rows)}",
+    note(run, "watch: completed", f"run_entries summarize/attempt:1/session:1: {len(rows)}",
          f"open {compaction['address']}: summary, cut and keep block")  # fmt: skip
 
 
@@ -267,8 +267,8 @@ def test_ac_7_over_the_hard_line_on_the_first_call():
     16,000 input tokens, over the hard line of 8,500 on the session's first call. Differs from the
     spec: the check locks with the warning FORECAST_UNAVAILABLE (no forecast is built)."""
     put_items("ac-window-big")
-    checked = command("check", DATA / "manifests/ac7.yaml")
-    assert checked["outcome"] == "passed" and checked["refusals"] == []
+    composed = command("workflow", "compose", DATA / "manifests/ac7.yaml")
+    assert composed["outcome"] == "passed" and composed["check"]["refusals"] == []
     run = send("ac7.yaml")
     deadline = monotonic() + 240
     while unit(run)["settlement"] is None:

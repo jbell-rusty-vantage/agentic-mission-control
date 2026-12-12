@@ -73,11 +73,11 @@ def test_ac_1_person_launch_to_completion():
         seal = person_launch(walk)
         wait_for_end(walk, seal)
         fields = {"run_id": seal["run_id"]}
-        plan = walk.reply(walk.request("show_launch_plan", fields))
+        plan = walk.reply(walk.request("launch_plan", fields))
         assert plan["plan_hash"] == seal["plan_hash"]
-        approval = walk.reply(walk.request("show_approval", {"approval_id": seal["approval_id"]}))
+        approval = walk.reply(walk.request("launch_approval", {"approval_id": seal["approval_id"]}))
         assert approval["state"] == "used"
-        result = walk.reply(walk.request("list_units", fields))
+        result = walk.reply(walk.request("run_units", fields))
         assert [(row["address"], row["status"]) for row in result["units"]] == [
             ("scan", "accepted"),
             ("summarize", "accepted"),
@@ -140,7 +140,7 @@ def test_ac_11_installer():
         assert claims["act"] == {"iss": env["MC_ISSUER"], "sub": seed["owner"]["subject"]}
         assert claims["sub"] == "agent:build" and claims["exp"] - claims["iat"] == 43200
         status = httpx.post(
-            env["MC_API_URL"] + "/v1/reads/show_status",
+            env["MC_API_URL"] + "/v1/reads/system_status",
             headers={"Authorization": "Bearer " + tokens[-1]},
         )
         assert status.status_code == 200
@@ -164,9 +164,9 @@ def test_ac_2_person_only(walk):
         "agent:launch-walk",
     )
     for op, fields in [
-        ("approve", walk.decision(seal)),
-        ("revoke_approval", approval),
-        ("revoke_principal", {"principal_id": str(agent_id)}),
+        ("launch_approve", walk.decision(seal)),
+        ("launch_revoke_approval", approval),
+        ("access_revoke_principal", {"principal_id": str(agent_id)}),
     ]:
         refused(walk.request(op, fields), 403, "PERSON_ONLY")
     for token in (walk.agent, owner_token(walk.env)):
@@ -176,23 +176,23 @@ def test_ac_2_person_only(walk):
                 walk.env, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, token
             ).json()["result"]["tools"]
         }
-        assert "approve" not in names
+        assert "launch_approve" not in names
         if token == walk.agent:
-            assert names.isdisjoint({"revoke_approval", "revoke_principal"})
+            assert names.isdisjoint({"launch_revoke_approval", "access_revoke_principal"})
     call = mcp(
         walk.env,
         {
             "jsonrpc": "2.0",
             "id": 2,
             "method": "tools/call",
-            "params": {"name": "approve", "arguments": walk.decision(seal)},
+            "params": {"name": "launch_approve", "arguments": walk.decision(seal)},
         },
         owner_token(walk.env),
     )
     assert "OPERATION_UNKNOWN" in call.text and "not_on_transport" in call.text
-    result = missionctl("approve", "--json")
+    result = missionctl("launch", "approve", "--json")
     assert result.returncode == 1 and "OPERATION_UNKNOWN" in result.stdout + result.stderr
-    view = walk.reply(walk.request("show_approval", approval))
+    view = walk.reply(walk.request("launch_approval", approval))
     assert view["state"] == "pending" and view["answer"] is None
     assert httpx.get(view["link"]).status_code == 404
 
@@ -200,14 +200,14 @@ def test_ac_2_person_only(walk):
 def test_ac_3_start_pending(walk):
     seal = walk.submit()
     fields = {"run_id": seal["run_id"]}
-    refusal = refused(walk.request("start", fields), 403, "APPROVAL_REQUIRED", "pending")
+    refusal = refused(walk.request("launch_start", fields), 403, "APPROVAL_REQUIRED", "pending")
     assert all(seal[k] in refusal["why"] for k in ("approval_id", "configuration_hash"))
     assert (
         refusal["remedy"]["text"]
-        == "Ask a person to approve it with the operation approve, then send start again."
+        == "Ask a person to approve it with launch_approve, then send launch_start again."
     )
     assert refusal["kind"] == "needs_person" and refusal["retry_safe"] is False
-    assert walk.reply(walk.request("show_run", fields))["status"] == "pending"
+    assert walk.reply(walk.request("run_show", fields))["status"] == "pending"
     with database(walk.env) as conn:
         assert conn.execute(
             "SELECT count(*) FROM mission_control.launch_decision WHERE run_id=%s",
@@ -219,36 +219,42 @@ def test_ac_4_mismatch_decline_revoke(walk):
     seal, other = walk.submit(), walk.submit()
     for field, reason in [("configuration_hash", "configuration"), ("plan_hash", "plan")]:
         mismatch = refused(
-            walk.request("approve", walk.decision(seal) | {field: other[field]}, owner=True),
+            walk.request("launch_approve", walk.decision(seal) | {field: other[field]}, owner=True),
             422,
             "CONFIGURATION_MISMATCH",
             reason,
         )
         assert other[field] in mismatch["why"] and seal[field] in mismatch["why"]
     assert (
-        walk.reply(walk.request("approve", walk.decision(seal, "no"), owner=True))["state"]
+        walk.reply(walk.request("launch_approve", walk.decision(seal, "no"), owner=True))["state"]
         == "revoked"
     )
     declined = refused(
-        walk.request("start", {"run_id": seal["run_id"]}), 403, "APPROVAL_REVOKED", "declined"
+        walk.request("launch_start", {"run_id": seal["run_id"]}),
+        403,
+        "APPROVAL_REVOKED",
+        "declined",
     )
-    answered = walk.reply(walk.request("show_approval", {"approval_id": seal["approval_id"]}))
+    answered = walk.reply(walk.request("launch_approval", {"approval_id": seal["approval_id"]}))
     assert answered["answered_by"] in declined["why"]
     assert utc_text(answered["answered_at"]) in declined["why"]
     first = walk.reply(
-        walk.request("revoke_approval", {"approval_id": other["approval_id"]}, owner=True)
+        walk.request("launch_revoke_approval", {"approval_id": other["approval_id"]}, owner=True)
     )
     assert first == walk.reply(
-        walk.request("revoke_approval", {"approval_id": other["approval_id"]}, owner=True)
+        walk.request("launch_revoke_approval", {"approval_id": other["approval_id"]}, owner=True)
     )
     refused(
-        walk.request("approve", walk.decision(other), owner=True),
+        walk.request("launch_approve", walk.decision(other), owner=True),
         403,
         "APPROVAL_REVOKED",
         "revoked",
     )
     revoked = refused(
-        walk.request("start", {"run_id": other["run_id"]}), 403, "APPROVAL_REVOKED", "revoked"
+        walk.request("launch_start", {"run_id": other["run_id"]}),
+        403,
+        "APPROVAL_REVOKED",
+        "revoked",
     )
     assert (
         answered["answered_by"] in revoked["why"]
@@ -268,7 +274,7 @@ def test_ac_5_concurrent_answers(walk):
     def answer(item):
         choice, request_id = item
         return walk.request(
-            "approve", walk.decision(seal, choice), owner=True, request_id=request_id
+            "launch_approve", walk.decision(seal, choice), owner=True, request_id=request_id
         )
 
     choices = [("yes", uuid4().hex), ("no", uuid4().hex)]
@@ -279,14 +285,16 @@ def test_ac_5_concurrent_answers(walk):
         if response.status_code == 200:
             assert walk.reply(answer(choice)) == walk.reply(response)
             assert (
-                walk.reply(walk.request("show_approval", {"approval_id": seal["approval_id"]}))[
+                walk.reply(walk.request("launch_approval", {"approval_id": seal["approval_id"]}))[
                     "answer"
                 ]
                 == choice[0]
             )
         else:
             loss = refused(response, 422, "APPROVAL_NOT_PENDING", "answered")
-            actual = walk.reply(walk.request("show_approval", {"approval_id": seal["approval_id"]}))
+            actual = walk.reply(
+                walk.request("launch_approval", {"approval_id": seal["approval_id"]})
+            )
             assert actual["answer"] in loss["why"] and actual["answered_by"] in loss["why"]
             assert utc_text(actual["answered_at"]) in loss["why"]
     with database(walk.env) as conn:
@@ -298,10 +306,12 @@ def test_ac_5_concurrent_answers(walk):
 
 def test_ac_6_concurrent_starts(walk):
     seal = walk.submit()
-    walk.reply(walk.request("approve", walk.decision(seal), owner=True))
+    walk.reply(walk.request("launch_approve", walk.decision(seal), owner=True))
 
     def start(request_id):
-        return walk.reply(walk.request("start", {"run_id": seal["run_id"]}, request_id=request_id))
+        return walk.reply(
+            walk.request("launch_start", {"run_id": seal["run_id"]}, request_id=request_id)
+        )
 
     requests = [uuid4().hex for _ in range(3)]
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -334,15 +344,15 @@ def test_ac_6_concurrent_starts(walk):
 
 def test_ac_7_repeat_submit(walk):
     previous = walk.submit()
-    walk.reply(walk.request("approve", walk.decision(previous), owner=True))
-    walk.reply(walk.request("start", {"run_id": previous["run_id"]}))
+    walk.reply(walk.request("launch_approve", walk.decision(previous), owner=True))
+    walk.reply(walk.request("launch_start", {"run_id": previous["run_id"]}))
     request_id = uuid4().hex
     first = walk.submit(request_id)
     assert walk.submit(request_id) == first
     assert len(first["changed"]) == 7 and all(
         row["result"] == "equal" and not row["first_approval"] for row in first["changed"]
     )
-    stages = walk.reply(walk.request("show_launch_plan", {"run_id": first["run_id"]}))["stages"]
+    stages = walk.reply(walk.request("launch_plan", {"run_id": first["run_id"]}))["stages"]
     assert all(not stage["new"] for stage in stages)
     second = walk.submit()
     assert all(
@@ -379,7 +389,7 @@ def test_ac_9_invalid_inputs(walk):
         tenant = UUID(
             yaml.safe_load(Path(walk.env["MC_INSTALLATION_FILE"]).read_bytes())["tenant"]["id"]
         )
-        missing = walk.request("show_run", {"run_id": str(uuid5(tenant, "run/" + request_id))})
+        missing = walk.request("run_show", {"run_id": str(uuid5(tenant, "run/" + request_id))})
         assert missing.json()["refusals"][0]["code"] == "RUN_NOT_FOUND"
         run_id = uuid5(tenant, "run/" + request_id)
         with database(walk.env) as conn:
@@ -405,16 +415,16 @@ def test_ac_10_acting_for_and_revocation(walk):
         (walk.env["MC_ISSUER"], "nobody"),
         timedelta(hours=1),
     )
-    first = walk.request("show_status", {}, token=bad)
+    first = walk.request("system_status", {}, token=bad)
     refused(first, 401, "UNAUTHENTICATED")
     replies = []
     for _ in range(2):
-        result = missionctl("revoke_principal", "--principal-id", principal, "--json")
+        result = missionctl("access", "revoke", "principal", "--principal-id", principal, "--json")
         assert result.returncode == 0, result.stdout + result.stderr
         replies.append(json.loads(result.stdout)["reply"])
     assert replies[0] == replies[1] and replies[0]["found"] and replies[0]["revoked_at"]
     file = profile_path(walk.env).with_name(f"{walk.env['MC_INSTALLATION']}-build.json")
-    revoked = walk.request("show_status", {}, token=json.loads(file.read_bytes())["token"])
+    revoked = walk.request("system_status", {}, token=json.loads(file.read_bytes())["token"])
     assert refused(revoked, 401, "UNAUTHENTICATED") == first.json()["refusals"][0]
     log = (ROOT / "deployments/local/.generated/logs/api.log").read_text(errors="replace")
     for response, reason in [(first, "acting_for"), (revoked, "revoked")]:
@@ -423,8 +433,8 @@ def test_ac_10_acting_for_and_revocation(walk):
         )
     with database(walk.env) as conn:
         assert conn.execute(
-            "SELECT outcome FROM mission_control.audit_row WHERE operation='revoke_principal' "
-            "AND inputs->>'principal_id'=%s",
+            "SELECT outcome FROM mission_control.audit_row "
+            "WHERE operation='access_revoke_principal' AND inputs->>'principal_id'=%s",
             (principal,),
         ).fetchall() == [("principal_revoked",)]
     before = file.read_bytes()

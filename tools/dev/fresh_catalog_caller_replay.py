@@ -29,12 +29,12 @@ def discovery_requests(path, surface):
         else:
             args = row["arguments"]
             name, fields = args["command"], args.get("flags", {})
-        if name in {"find", "describe"}:
+        if name in {"catalog_find", "catalog_describe"}:
             yield name, fields
 
 
 def replay(request, path, surface, original, private_ref, shared_title):
-    orient = request("orient", {})
+    orient = request("catalog_orient", {})
     stamp = orient["reply"]["stamp"]
     removed = []
     for name, fields in discovery_requests(path, surface):
@@ -44,14 +44,14 @@ def replay(request, path, surface, original, private_ref, shared_title):
         if not reply.get("reply"):
             codes = [row["code"] for row in reply.get("refusals", [])]
             if (
-                name != "describe"
+                name != "catalog_describe"
                 or fields["ref"] in original["pins"]
                 or codes != ["ITEM_NOT_FOUND"]
             ):
                 raise ValueError(f"Unexpected replay refusal for {name}: {codes}")
             removed.append(fields["ref"])
     sibling = request(
-        "find",
+        "catalog_find",
         {"kind": private_ref.partition(":")[0], "query": shared_title, "stamp": stamp, "limit": 10},
     )["reply"]
     if (
@@ -62,21 +62,23 @@ def replay(request, path, surface, original, private_ref, shared_title):
         raise ValueError("Incomplete private-sibling search")
     if any(row["ref"] == private_ref for row in sibling["results"]):
         raise ValueError("Private sibling exposed")
-    hidden = request("describe", {"ref": private_ref, "stamp": stamp})
+    hidden = request("catalog_describe", {"ref": private_ref, "stamp": stamp})
     if [r["code"] for r in hidden.get("refusals", [])] != ["ITEM_NOT_FOUND"]:
         raise ValueError("Private sibling description exposed")
     manifest = original["manifest"]
     for stage in original["stages"]:
         reply = request(
-            "fit", {"manifest": manifest, "stage": "/workflow/stages/" + stage, "stamp": stamp}
+            "workflow_fit",
+            {"manifest": manifest, "stage": "/workflow/stages/" + stage, "stamp": stamp},
         )
         if not any(
             line["outcome"] == "fits" for line in (reply.get("reply") or {}).get("lines", [])
         ):
             raise ValueError(f"Replayed stage no longer fits: {stage}")
-    reply = request("check", {"manifest": manifest})
-    checked = reply.get("reply") or {}
-    if checked.get("outcome") != "passed" or checked["lock"]["hash"] != original["lock_hash"]:
+    reply = request("workflow_compose", {"manifest": manifest})
+    composed = reply.get("reply") or {}
+    checked = composed.get("check") or {}
+    if composed.get("outcome") != "passed" or checked["lock"]["hash"] != original["lock_hash"]:
         raise ValueError("The original checked manifest did not reproduce its lock")
     return {
         "removed": sorted(set(removed)),

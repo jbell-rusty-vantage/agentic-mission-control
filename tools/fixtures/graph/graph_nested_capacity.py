@@ -121,7 +121,7 @@ def manifest(source, case, originals):
 
 
 def verify(fresh, root, run_id, case, originals):
-    units = list(pages(fresh.read, run_id, "list_units", "units"))
+    units = list(pages(fresh.read, run_id, "run_units", "units"))
     save(root / "units.json", units)
     names = ["left", "right"] if case == "capped-double" else ["left"]
     require(
@@ -343,7 +343,9 @@ def main():
         }
     }
     for ref, body in ((MODEL, model), (SCHEMA, schema)):
-        pin = f.call("publisher", "put_item", {"document": json.dumps({"ref": ref, "body": body})})
+        pin = f.call(
+            "publisher", "catalog_put", {"document": json.dumps({"ref": ref, "body": body})}
+        )
         save(args.out / ("pin-" + ref.split(":")[0] + ".json"), pin)
     save(args.out / "profiles.json", {"publisher": pub, "author": auth})
     owner = Client(read_profile_file(OWNER))
@@ -376,7 +378,7 @@ def main():
                     deadline = time.monotonic() + 5400
                     while time.monotonic() < deadline:
                         try:
-                            status = fresh.call("show_run", {"run_id": run_id})
+                            status = fresh.call("run_show", {"run_id": run_id})
                         except NotReady:
                             time.sleep(2)
                             continue

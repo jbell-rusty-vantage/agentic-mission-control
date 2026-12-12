@@ -66,8 +66,8 @@ def watched_f0(engine_run_ids):
     with held_run() as (walk, seal, release):
         engine_run_ids.add(UUID(seal["run_id"]))
         fields = {"run_id": seal["run_id"]}
-        active = walk.reply(walk.request("show_run", fields))
-        scan, summary = walk.reply(walk.request("list_units", fields))["units"]
+        active = walk.reply(walk.request("run_show", fields))
+        scan, summary = walk.reply(walk.request("run_units", fields))["units"]
         release.touch()
         wait_for_end(walk, seal)
     return walk, seal, active, scan, summary
@@ -97,9 +97,9 @@ def test_ac_1_f0_from_start_to_end(watched_f0):
         summary["wait_detail"],
         summary["release_result"],
     ) == ("summarize", "blocked", "upstream", "scan", "wait")
-    all_units = walk.reply(walk.request("list_units", fields))
-    accepted = walk.reply(walk.request("list_units", {**fields, "status": "accepted", "limit": 25}))
-    assert accepted == all_units and accepted["next"] is None
+    all_units = walk.reply(walk.request("run_units", fields))
+    accepted = walk.reply(walk.request("run_units", {**fields, "status": "accepted", "limit": 25}))
+    assert accepted == all_units and accepted["page"]["next"] is None
     assert [u["address"] for u in accepted["units"]] == ["scan", "summarize"]
     for unit in accepted["units"]:
         assert (
@@ -122,13 +122,13 @@ def test_ac_1_f0_from_start_to_end(watched_f0):
             )
         ]
         assert all(times) and times == sorted(times)
-    missing = walk.request("show_run", {"run_id": str(uuid4())}).json()["refusals"][0]
+    missing = walk.request("run_show", {"run_id": str(uuid4())}).json()["refusals"][0]
     assert (missing["code"], missing["kind"], missing["retry_safe"]) == (
         "RUN_NOT_FOUND",
         "fixable",
         False,
     )
-    invalid = walk.request("list_units", {**fields, "limit": 7}).json()["refusals"][0]
+    invalid = walk.request("run_units", {**fields, "limit": 7}).json()["refusals"][0]
     assert invalid["code"] == "REQUEST_INVALID"
     assert_run_rows(walk.env, seal)
     from tests.acceptance.engine_histories import assert_histories
@@ -216,7 +216,7 @@ def test_ac_4_declared_ceiling(engine_run_ids):
     with held_run(ceiling=True) as (walk, seal, release):
         engine_run_ids.add(UUID(seal["run_id"]))
         fields = {"run_id": seal["run_id"]}
-        left, right = walk.reply(walk.request("list_units", fields))["units"]
+        left, right = walk.reply(walk.request("run_units", fields))["units"]
         assert (right["address"], right["status"]) == ("right", "running")
         assert (
             left["address"],
@@ -225,10 +225,10 @@ def test_ac_4_declared_ceiling(engine_run_ids):
             left["wait_detail"],
             left["release_result"],
         ) == ("left", "ready", "declared_cap", "max_sessions", "release")
-        assert walk.reply(walk.request("show_run", fields))["waiting"]["declared_cap"] == 1
+        assert walk.reply(walk.request("run_show", fields))["waiting"]["declared_cap"] == 1
         release.touch()
         wait_for_end(walk, seal)
-        left, right = walk.reply(walk.request("list_units", fields))["units"]
+        left, right = walk.reply(walk.request("run_units", fields))["units"]
         assert left["status"] == right["status"] == "accepted"
         assert left["admitted_at"] >= right["decided_at"]
 
@@ -340,8 +340,8 @@ def test_ac_7_terminated_run_restarts_under_the_same_id(engine_run_ids):
             await client.get_workflow_handle(identity).terminate(reason="05 AC-7")
 
         asyncio.run(terminate())
-        assert walk.reply(walk.request("show_run", fields))["status"] == "active"
-        healed = walk.reply(walk.request("start", fields, request_id=start_id))
+        assert walk.reply(walk.request("run_show", fields))["status"] == "active"
+        healed = walk.reply(walk.request("launch_start", fields, request_id=start_id))
         assert (
             healed["decision_id"] == original["decision_id"]
             and healed["run_id"] == fields["run_id"]
@@ -370,7 +370,7 @@ def test_ac_8_run_and_units_when_temporal_is_offline(watched_f0):
     fields = {"run_id": seal["run_id"]}
 
     def both():
-        return [walk.reply(walk.request(name, fields)) for name in ("show_run", "list_units")]
+        return [walk.reply(walk.request(name, fields)) for name in ("run_show", "run_units")]
 
     before = both()
     stack = stack_module()
@@ -381,7 +381,7 @@ def test_ac_8_run_and_units_when_temporal_is_offline(watched_f0):
         stack.compose("start", "temporal")
         stack.make_temporal_ready(walk.env)
         until = time.monotonic() + 60
-        while not walk.reply(walk.request("show_status", {}))["reachable"]["temporal"]:
+        while not walk.reply(walk.request("system_status", {}))["reachable"]["temporal"]:
             assert time.monotonic() < until
             time.sleep(0.5)
 
@@ -406,10 +406,12 @@ def test_ac_9_unreachable_join():
         ):
             manifest["workflow"]["stages"][1]["join"] = rule
             result = walk.reply(
-                walk.request("check", {}, document=yaml.safe_dump(manifest).encode())
+                walk.request("workflow_compose", {}, document=yaml.safe_dump(manifest).encode())
             )
             assert result["outcome"] != "passed"
-            refusal = next(f for f in result["refusals"] if f["code"] == "JOIN_UNREACHABLE")
+            # Offline validation's refusals, then the catalog check's when it ran.
+            found = [*result["validate"]["refusals"], *(result["check"] or {}).get("refusals", [])]
+            refusal = next(f for f in found if f["code"] == "JOIN_UNREACHABLE")
             assert (refusal["reason"], refusal["where"]) == (reason, pointer)
             if reason == "quorum_k":
                 assert (
@@ -528,7 +530,7 @@ def test_ac_12_fail_fast_stops_the_running_unit(tmp_path, engine_run_ids):
                 assert time.monotonic() < until
                 time.sleep(0.2)
             wait_for_end(walk, seal, result="failed", accepted=False)
-            keeper, refuser = walk.reply(walk.request("list_units", fields))["units"]
+            keeper, refuser = walk.reply(walk.request("run_units", fields))["units"]
             assert (refuser["status"], refuser["held"], refuser["settlement"]) == (
                 "rejected",
                 False,
@@ -552,7 +554,7 @@ def test_ac_12_fail_fast_stops_the_running_unit(tmp_path, engine_run_ids):
             release.touch()
         until = time.monotonic() + 120
         while True:
-            keeper = walk.reply(walk.request("list_units", fields))["units"][0]
+            keeper = walk.reply(walk.request("run_units", fields))["units"][0]
             assert (keeper["status"], keeper["reason"], keeper["wait_reason"]) == (
                 "cancelled",
                 "fail_fast",
@@ -570,7 +572,7 @@ def test_ac_12_fail_fast_stops_the_running_unit(tmp_path, engine_run_ids):
         ) == ("cancelled", "fail_fast", None, "stopped")
         (row,) = attempt_row(walk, run, "keeper")
         assert row[2] == "unit" and row[3] and row[3] == row[4]
-        final = walk.reply(walk.request("show_run", fields))
+        final = walk.reply(walk.request("run_show", fields))
         assert (final["status"], final["result"], final["accepted"], final["waiting"]) == (
             "ended",
             "failed",

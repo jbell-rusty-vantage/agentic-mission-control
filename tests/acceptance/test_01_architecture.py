@@ -93,7 +93,7 @@ def bearer(token: str) -> dict[str, str]:
 
 
 def show_status(env: Mapping[str, str], **headers: str) -> httpx.Response:
-    return httpx.post(f"{api(env)}/v1/reads/show_status", headers=headers, timeout=30)
+    return httpx.post(f"{api(env)}/v1/reads/system_status", headers=headers, timeout=30)
 
 
 def mcp(env: Mapping[str, str], message: dict[str, Any], token: str | None) -> httpx.Response:
@@ -193,7 +193,7 @@ def test_ac_1_dev_up_on_an_empty_database() -> None:
 
 
 def assert_show_status_reply(env: Mapping[str, str], answered: httpx.Response) -> None:
-    """AC-2's clauses for one answer of `show_status` through the API."""
+    """AC-2's clauses for one answer of `system_status` through the API."""
     assert answered.status_code == 200, answered.text
     assert answered.headers["MC-Release"] == RELEASE
     document = answered.json()
@@ -219,7 +219,7 @@ def test_ac_2_show_status_through_the_api(env: Mapping[str, str]) -> None:
     # Step 3: the scheduler and the work process answer nothing but their health check.
     for setting in ("MC_SCHEDULER_HEALTH_BIND", "MC_WORK_HEALTH_BIND"):
         address = f"http://{env[setting]}"
-        assert httpx.post(f"{address}/v1/reads/show_status", timeout=5).status_code == 404
+        assert httpx.post(f"{address}/v1/reads/system_status", timeout=5).status_code == 404
         assert httpx.get(f"{address}/", timeout=5).status_code == 404
 
 
@@ -227,7 +227,7 @@ def test_ac_3_show_status_through_the_mcp_server_and_missionctl(env: Mapping[str
     token = owner_token(env)
     through_api = show_status(env, **bearer(token)).json()["reply"]
     # Step 1: a call of the tool, with no earlier request on the connection.
-    call = {"name": "show_status", "arguments": {}}
+    call = {"name": "system_status", "arguments": {}}
     answered = mcp(env, {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call}, token)
     assert answered.status_code == 200, answered.text
     assert "mcp-session-id" not in answered.headers
@@ -236,8 +236,8 @@ def test_ac_3_show_status_through_the_mcp_server_and_missionctl(env: Mapping[str
     document = result["structuredContent"]
     assert set(document) == {"request_id", "reply"}
     assert document["reply"] == through_api
-    # Step 2: `missionctl show_status --json`, with the profile AC-1 wrote.
-    done = missionctl("show_status", "--json")
+    # Step 2: `missionctl system status --json`, with the profile AC-1 wrote.
+    done = missionctl("system", "status", "--json")
     assert done.returncode == 0, done.stdout + done.stderr
     printed = json.loads(done.stdout)
     assert set(printed) == {"request_id", "reply"}
@@ -248,8 +248,8 @@ def test_ac_4_the_mcp_tool_list_with_the_owners_credential(env: Mapping[str, str
     answered = mcp(env, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, owner_token(env))
     assert answered.status_code == 200, answered.text
     tools = {tool["name"]: tool for tool in answered.json()["result"]["tools"]}
-    tool = tools["show_status"]
-    assert tool["_meta"]["group"] == "find_and_author"
+    tool = tools["system_status"]
+    assert tool["_meta"]["group"] == "system"
     assert tool["description"] == SUMMARY
     assert len(tool["description"]) <= 500
     schema = tool["inputSchema"]
@@ -261,18 +261,18 @@ def test_ac_5_no_credential_on_each_surface(env: Mapping[str, str], empty_home: 
     # Step 1: the API.
     answered = show_status(env)
     assert answered.status_code == 401
-    assert_unauthenticated(answered.json(), "show_status")
+    assert_unauthenticated(answered.json(), "system_status")
     # Step 2: the MCP server, a list of the tools then a call, each answered on the transport.
     listed = mcp(env, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, None)
     assert listed.status_code == 401
     assert_unauthenticated(listed.json(), "tools/list")
-    call = {"name": "show_status", "arguments": {}}
+    call = {"name": "system_status", "arguments": {}}
     called = mcp(env, {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": call}, None)
     assert called.status_code == 401
     assert "result" not in called.json()
-    assert_unauthenticated(called.json(), "show_status")
+    assert_unauthenticated(called.json(), "system_status")
     # Step 3: `missionctl` with a home that holds no profile.
-    done = missionctl("show_status", "--json", home=empty_home)
+    done = missionctl("system", "status", "--json", home=empty_home)
     assert done.returncode == 3, done.stdout + done.stderr
     assert_unauthenticated(json.loads(done.stdout), "missionctl")
 
@@ -331,7 +331,7 @@ def test_ac_6_a_credential_of_another_key_and_one_that_expired(env: Mapping[str,
     answers = [show_status(env, **bearer(token)) for token in (stranger, expired)]
     for answered in answers:
         assert answered.status_code == 401, answered.text
-        assert_unauthenticated(answered.json(), "show_status")
+        assert_unauthenticated(answered.json(), "system_status")
     first, second = (answered.json() for answered in answers)
     assert without_request_id(first) == without_request_id(second)
     reasons = []
@@ -353,7 +353,7 @@ def test_ac_7_an_unknown_name_the_wrong_modes_path_and_an_unknown_command(
     token = owner_token(env)
     for path, reason in (
         ("/v1/reads/no_such_operation", "no_such_name"),
-        ("/v1/acts/show_status", "wrong_mode"),
+        ("/v1/acts/system_status", "wrong_mode"),
     ):
         answered = httpx.post(f"{api(env)}{path}", headers=bearer(token), timeout=30)
         assert answered.status_code == 404, answered.text
@@ -367,7 +367,7 @@ def test_ac_7_an_unknown_name_the_wrong_modes_path_and_an_unknown_command(
 
 def test_ac_8_an_unknown_field_and_an_unknown_flag(env: Mapping[str, str]) -> None:
     answered = httpx.post(
-        f"{api(env)}/v1/reads/show_status",
+        f"{api(env)}/v1/reads/system_status",
         headers=bearer(owner_token(env)),
         json={"verbose": True},
         timeout=30,
@@ -376,7 +376,7 @@ def test_ac_8_an_unknown_field_and_an_unknown_flag(env: Mapping[str, str]) -> No
     (refusal,) = answered.json()["refusals"]
     assert (refusal["code"], refusal["reason"]) == ("REQUEST_INVALID", "unknown_field")
     assert "`verbose`" in refusal["why"]
-    done = missionctl("show_status", "--verbose", "--json")
+    done = missionctl("system", "status", "--verbose", "--json")
     assert done.returncode == 1, done.stdout + done.stderr
     (refusal,) = json.loads(done.stdout)["refusals"]
     assert (refusal["code"], refusal["reason"]) == ("REQUEST_INVALID", "unknown_field")
@@ -634,7 +634,7 @@ def test_ac_14_the_skills_generated_entries_and_the_tool_descriptions(
     )
     listed = entries["entries"] if isinstance(entries, dict) else entries
     by_name = {entry["name"]: entry for entry in listed}
-    assert by_name["show_status"]["command_line"] == "missionctl show_status"
+    assert by_name["system_status"]["command_line"] == "missionctl system status"
     assert all(entry["command_line"].startswith("missionctl ") for entry in listed)
     # Step 2: the tool descriptions of AC-4's list.
     answered = mcp(env, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, owner_token(env))

@@ -92,7 +92,7 @@ def manifests(documents, name, ref):
 
 
 def observe(owner, run):
-    row = owner.call("show_run", {"run_id": run})
+    row = owner.call("run_show", {"run_id": run})
     return row if row["status"] == "ended" else None
 
 
@@ -123,7 +123,9 @@ def main():
         "model": "covered-causes",
         "base_url": f"http://127.0.0.1:{PORT}/v1",
     }
-    pin = f.call("publisher", "put_item", {"document": json.dumps({"ref": MODEL, "body": model})})
+    pin = f.call(
+        "publisher", "catalog_put", {"document": json.dumps({"ref": MODEL, "body": model})}
+    )
     save(dest / "model.json", pin)
     author = Client(read_profile_file(Path(auth["profile_file"])))
     owner = Client(read_profile_file(OWNER))
@@ -149,7 +151,7 @@ def main():
                     save(
                         area / "publication.json",
                         owner.call(
-                            "publish_workflow",
+                            "workflow_publish",
                             {
                                 "run_id": source,
                                 "configuration_hash": seal["configuration_hash"],
@@ -165,7 +167,7 @@ def main():
                         child = str(uuid5(UUID(parent), "covered/delegated/1"))
                         if server.hold:
                             require(server.reached.wait(80), "Child model did not reach barrier")
-                            child_open = fresh.call("show_run", {"run_id": child})
+                            child_open = fresh.call("run_show", {"run_id": child})
                             require(child_open["status"] == "active", "Child was not outstanding")
                             renewal = asyncio.run(renew(parent))
                             save(
@@ -178,8 +180,8 @@ def main():
                     pe = wait_for(
                         partial(observe, fresh, parent), "caller did not apply the selected handler"
                     )
-                    cu = list(pages(fresh.read, child, "list_units", "units"))
-                    pu = list(pages(fresh.read, parent, "list_units", "units"))
+                    cu = list(pages(fresh.read, child, "run_units", "units"))
+                    pu = list(pages(fresh.read, parent, "run_units", "units"))
                     call = next(u for u in pu if u["address"] == "delegated")
                     expected = "rejected" if name == "rejected" else "failed"
                     receipt = {

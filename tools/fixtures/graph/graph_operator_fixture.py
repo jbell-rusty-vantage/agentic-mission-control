@@ -119,7 +119,7 @@ def seed(out):
         rows = {}
         for ref, body in bodies.items():
             reply = f.call(
-                "publisher", "put_item", {"document": json.dumps({"ref": ref, "body": body})}
+                "publisher", "catalog_put", {"document": json.dumps({"ref": ref, "body": body})}
             )
             rows[ref] = reply
             if phase == "repeat":
@@ -204,7 +204,7 @@ def run(args, docs, name, stamp, *, arm=None, replacement=None, expected_rows=No
             )
             faults = [
                 entry
-                for entry in pages(owner.read, dest.name, "list_entries", "entries")
+                for entry in pages(owner.read, dest.name, "run_entries", "entries")
                 if entry["kind"] == "fault" and entry["address"].startswith("compute/")
             ]
             save(folder / "fault-entries.json", faults)

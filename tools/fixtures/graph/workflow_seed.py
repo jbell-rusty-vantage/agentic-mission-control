@@ -1,9 +1,9 @@
 """The workflow seed (2026-12-09): one published workflow for each stage-graph family of the atlas,
 built from the component seed, Mission Control's built-in operators and the seed's own schemas.
 
-    items    put the seed's schemas and every built-in operator as the owner (`put_item`)
-    check    compile each manifest against the catalog (`check`) and print its findings
-    publish  check, submit and approve each manifest as the owner, then `publish_workflow` it at
+    items    put the seed's schemas and every built-in operator as the owner (`catalog_put`)
+    check    compile each manifest against the catalog (`workflow_compose`) and print its findings
+    publish  check, submit and approve each manifest as the owner, then `workflow_publish` it at
              the index's `version` with its manifest, description and examples, and retire its
              earlier versions. Nothing is started, so nothing is paid.
 
@@ -32,14 +32,14 @@ NL = chr(10)
 
 
 def put_item(client: Client, document: bytes) -> dict[str, Any]:
-    """`put_item` takes the item file as its multipart part `document` (08, 5.2)."""
+    """`catalog_put` takes the item file as its multipart part `document` (08, 5.2)."""
     parts = {"document": ("item.yaml", document), "request": (None, "{}", "application/json")}
     response = client.http.post(
-        "/v1/acts/put_item", files=parts, headers={"MC-Request-Id": uuid4().hex}
+        "/v1/acts/catalog_put", files=parts, headers={"MC-Request-Id": uuid4().hex}
     )
     envelope = response.json()
     if envelope.get("reply") is None:
-        raise Refused(f"put_item refused: {json.dumps(envelope.get('refusals'))[:600]}")
+        raise Refused(f"catalog_put refused: {json.dumps(envelope.get('refusals'))[:600]}")
     reply: dict[str, Any] = envelope["reply"]
     return reply
 
@@ -67,18 +67,30 @@ def retire_earlier(client: Client, key: str, version: int) -> list[str]:
     for earlier in range(1, version):
         ref = f"workflow:{key}@{earlier}"
         try:
-            shown = client.call("show_item", {"ref": ref})
+            shown = client.call("catalog_show", {"ref": ref})
         except Refused:
             continue
         if shown["state"] == "active":
-            client.call("retire_item", {"ref": ref})
+            client.call("catalog_retire", {"ref": ref})
             retired.append(ref)
     return retired
 
 
+def compose(client: Client, document: bytes) -> dict[str, Any]:
+    """A manifest's check: `workflow_compose`'s `check`; when validate refused and `check` is
+    null, the compose outcome with validate's refusals."""
+    composed = client.call("workflow_compose", {}, document)
+    if composed["check"] is None:
+        return {"outcome": composed["outcome"], "refusals": composed["validate"]["refusals"]}
+    checked: dict[str, Any] = composed["check"]
+    return checked
+
+
 def check_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
     document = (SEED / "workflows" / entry["file"]).read_bytes()
-    checked = client.call("check", {}, document)
+    checked = compose(client, document)
+    if "lock" not in checked:
+        return {"file": entry["file"], **checked}
     return {
         "file": entry["file"],
         "outcome": checked["outcome"],
@@ -94,7 +106,7 @@ def check_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
 def publish_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
     path = SEED / "workflows" / entry["file"]
     document = path.read_bytes()
-    checked = client.call("check", {}, document)
+    checked = compose(client, document)
     if checked["outcome"] != "passed":
         return {
             "file": entry["file"],
@@ -103,7 +115,7 @@ def publish_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
         }
     key = document.decode("utf-8").split("\n  key: ", 1)[1].split("\n", 1)[0].strip()
     seal = client.call(
-        "submit",
+        "launch_submit",
         {
             "workflow_id": checked["workflow_id"],
             "lock_hash": checked["lock"]["hash"],
@@ -111,14 +123,14 @@ def publish_one(client: Client, entry: dict[str, Any]) -> dict[str, Any]:
         },
         document,
     )
-    plan = client.call("show_launch_plan", {"run_id": seal["run_id"]})
+    plan = client.call("launch_plan", {"run_id": seal["run_id"]})
     answered = client.call(
-        "approve",
+        "launch_approve",
         {k: seal[k] for k in ("approval_id", "configuration_hash", "plan_hash")}
         | {"renderer_version": plan["renderer_version"], "answer": "yes"},
     )
     published = client.call(
-        "publish_workflow",
+        "workflow_publish",
         {
             "ref": f"workflow:{key}@{entry['version']}",
             "run_id": seal["run_id"],

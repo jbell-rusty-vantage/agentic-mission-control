@@ -67,15 +67,15 @@ def assert_outcome(walk: LaunchWalk, run: str, name: str) -> None:
     fields = {"run_id": run}
     until = time.monotonic() + 120
     while time.monotonic() < until:
-        view = walk.reply(walk.request("show_run", fields))
+        view = walk.reply(walk.request("run_show", fields))
         if view["status"] == "ended":
             break
         if view["waiting"].get("person"):
-            raise AssertionError(walk.reply(walk.request("list_units", fields)))
+            raise AssertionError(walk.reply(walk.request("run_units", fields)))
         time.sleep(0.25)
     assert view["status"] == "ended" and view["result"] == "completed", view
     assert view["accepted"] is (name == "ac4")
-    scan, summary = walk.reply(walk.request("list_units", fields))["units"]
+    scan, summary = walk.reply(walk.request("run_units", fields))["units"]
     outcome = CASES[name][0]
     assert scan["settlement"] == outcome and not scan["held"], scan
     with database(walk.env) as connection:

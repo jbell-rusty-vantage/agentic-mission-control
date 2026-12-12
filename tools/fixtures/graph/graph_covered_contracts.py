@@ -48,11 +48,11 @@ def main():
     try:
         item = {"ref": schema, "body": {"document": {"type": "string", "const": "allowed"}}}
         try:
-            fixture.call("publisher", "put_item", {"document": json.dumps(item)})
+            fixture.call("publisher", "catalog_put", {"document": json.dumps(item)})
         except RuntimeError as error:
             if "ITEM_VERSION_EXISTS" not in str(error):
                 raise
-        pinned = owner.read("show_item", {"ref": schema, "budget": 8000})
+        pinned = owner.read("catalog_show", {"ref": schema, "budget": 8000})
         require(
             pinned["admitted"] and json.loads(pinned["body"]) == item["body"], "Schema mismatch"
         )
@@ -89,7 +89,7 @@ def main():
                         "run_id": source,
                         "configuration_hash": seal["configuration_hash"],
                     }
-                published = owner.call("publish_workflow", fields)
+                published = owner.call("workflow_publish", fields)
                 save(dest / "publication.json", {"fields": fields, "reply": published})
                 denials = {}
                 for name, client, request in (
@@ -101,7 +101,7 @@ def main():
                     ),
                 ):
                     try:
-                        client.call("publish_workflow", request)
+                        client.call("workflow_publish", request)
                     except Refused as error:
                         require(error.codes, "Missing refusal code")
                         denials[name] = error.codes
@@ -126,7 +126,7 @@ def main():
                 def early_start(parent_id):
                     child_id = str(uuid5(UUID(parent_id), "covered/delegated/1"))
                     responses = {}
-                    for action in ("start", "show_run"):
+                    for action in ("launch_start", "run_show"):
                         try:
                             owner.call(action, {"run_id": child_id})
                         except Refused as error:
@@ -134,7 +134,7 @@ def main():
                             responses[action] = error.codes
                         else:
                             raise AssertionError("Early child launch bypassed the parent")
-                    pending = owner.call("show_run", {"run_id": parent_id})
+                    pending = owner.call("run_show", {"run_id": parent_id})
                     require(pending["status"] == "pending", "Parent started before approval")
                     save(
                         dest / "early-start.json",
@@ -150,7 +150,7 @@ def main():
                 )
 
                 def finished():
-                    units = list(pages(owner.read, run_id, "list_units", "units"))
+                    units = list(pages(owner.read, run_id, "run_units", "units"))
                     return (
                         units
                         if any(
@@ -165,7 +165,7 @@ def main():
                 units = wait_for(
                     finished, "Incompatible covered input did not reach its refusal hold"
                 )
-                view = owner.call("show_run", {"run_id": run_id})
+                view = owner.call("run_show", {"run_id": run_id})
                 save(dest / "parent.json", {"run": view, "units": units})
                 delegated = next(u for u in units if u["address"] == "delegated")
                 reader = next(u for u in units if u["address"] == "read")
@@ -177,13 +177,13 @@ def main():
                 )
                 child = str(uuid5(UUID(run_id), "covered/delegated/1"))
                 try:
-                    owner.call("show_run", {"run_id": child})
+                    owner.call("run_show", {"run_id": child})
                 except Refused as error:
                     require(error.codes == ("RUN_NOT_FOUND",), "Unexpected child disposition")
                     save(dest / "child.json", {"id": child, "disposition": error.codes})
                 else:
                     raise AssertionError("Created a child for incompatible input")
-                save(dest / "stop.json", owner.call("stop_run", {"run_id": run_id}))
+                save(dest / "stop.json", owner.call("control_stop", {"run_id": run_id}))
                 print(dest, flush=True)
             finally:
                 server.shutdown()

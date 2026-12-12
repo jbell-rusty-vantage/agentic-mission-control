@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from tools.dev.runs import Client
-from tools.fixtures.graph.graph_session import ROOT, save
+from tools.fixtures.graph.graph_session import ROOT, checked_reply, save
 from tools.fixtures.graph.provision_catalog_fixture import require
 
 from mission_control.adapters.local.missionctl_profile import read_profile_file
@@ -29,12 +29,12 @@ def documents(packet):
 def check(author, body, folder, name):
     request = str(uuid4())
     response = author.http.post(
-        "/v1/acts/check",
+        "/v1/acts/workflow_compose",
         headers={"MC-Request-Id": request},
         files={"manifest": ("manifest.yaml", body), "request": (None, "{}", "application/json")},
     )
     env = response.json()
-    reply = env.get("reply") or env
+    reply = checked_reply(env)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / (name + ".yaml")).write_bytes(body)
     save(

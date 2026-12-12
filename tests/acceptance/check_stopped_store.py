@@ -20,11 +20,16 @@ def stopped_store_walk() -> dict[str, object]:
     env, stack = read_env(), stack_module()
     tenant = yaml.safe_load(Path(env["MC_INSTALLATION_FILE"]).read_text(encoding="utf-8"))["tenant"]
     scope = Scope(TenantId(UUID(tenant["id"])), tenant["application"])
-    original = (ROOT / "tests/tables/compiler/fixtures/manifests/f0.yaml").read_bytes()
-    assert original.count(b"from: scan.sdks") == 1
+    document = yaml.safe_load(
+        (ROOT / "tests/tables/compiler/fixtures/manifests/f0.yaml").read_bytes()
+    )
+    # An output whose form the provider's cell is not qualified for: offline validation passes it,
+    # so workflow_compose runs the catalog check, whose refusal needs a detail blob. (A binding to
+    # no output, which this walk used before U16, is now refused offline and needs no store.)
+    document["workflow"]["stages"][0]["outputs"].append({"name": "patch", "form": "code_change"})
     # The refusal fingerprint includes the raw document hash. A fresh YAML comment makes the
-    # detail new even when AC-4 already stored a previous walk's otherwise identical refusal.
-    manifest = original.replace(b"from: scan.sdks", b"from: scan.sdk") + f"\n# {uuid4()}\n".encode()
+    # detail new even when an earlier walk already stored an otherwise identical refusal.
+    manifest = yaml.safe_dump(document).encode() + f"\n# {uuid4()}\n".encode()
     digest = hash_bytes(manifest)
 
     async def row_count() -> int:
@@ -40,7 +45,7 @@ def stopped_store_walk() -> dict[str, object]:
     stack.compose("stop", "object-storage")
     try:
         response = httpx.post(
-            env["MC_API_URL"] + "/v1/acts/check",
+            env["MC_API_URL"] + "/v1/acts/workflow_compose",
             headers=bearer(owner_token(env)),
             files={
                 "request": (None, b"{}", "application/json"),

@@ -313,7 +313,7 @@ async def verify_sdk_cases(walk, fixture, *, record=False):
             if case == "closing":
                 view = walk.reply(
                     await asyncio.to_thread(
-                        walk.request, "list_units", {"run_id": str(start.unit.run_id)}
+                        walk.request, "run_units", {"run_id": str(start.unit.run_id)}
                     )
                 )
                 (scan,) = [unit for unit in view["units"] if unit["address"] == start.unit.address]

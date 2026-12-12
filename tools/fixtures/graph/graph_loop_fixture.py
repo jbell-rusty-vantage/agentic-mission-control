@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import yaml
 from tools.dev.runs import Client
-from tools.fixtures.graph.graph_session import launch, save
+from tools.fixtures.graph.graph_session import checked_reply, launch, save
 from tools.fixtures.graph.provision_catalog_fixture import OPS, ROOT, Fixture, require
 
 from mission_control.adapters.local.missionctl_profile import read_profile_file
@@ -62,7 +62,7 @@ def seed(args):
     for label in ("first", "repeat"):
         put = {
             ref: f.call(
-                "publisher", "put_item", {"document": yaml.safe_dump({"ref": ref, "body": body})}
+                "publisher", "catalog_put", {"document": yaml.safe_dump({"ref": ref, "body": body})}
             )
             for ref, body in items.items()
         }
@@ -154,7 +154,7 @@ def run(args):
         (dest / "source.yaml").write_bytes(body)
         (dest / "installed.yaml").write_bytes(candidate)
         raw = author.http.post(
-            "/v1/acts/check",
+            "/v1/acts/workflow_compose",
             headers={"MC-Request-Id": rid},
             files={
                 "manifest": ("manifest.yaml", candidate),
@@ -168,8 +168,10 @@ def run(args):
                 dest / "http-failure.json",
                 {"status": raw.status_code, "body": raw.text[:2000], "request": rid},
             )
-            raise RuntimeError(f"check returned HTTP {raw.status_code}, see {dest}") from None
-        reply = envelope.get("reply") or envelope
+            raise RuntimeError(
+                f"workflow_compose returned HTTP {raw.status_code}, see {dest}"
+            ) from None
+        reply = checked_reply(envelope)
         save(
             dest / "check.json",
             {

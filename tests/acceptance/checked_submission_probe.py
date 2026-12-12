@@ -49,10 +49,12 @@ async def observe_submission(
                 assert response.status_code == 200, response.text
                 return response.json()["reply"]
 
-            checked = await act("check", {})
+            composed = await act("workflow_compose", {})
+            assert composed["outcome"] == "passed", composed
+            checked = composed["check"]
             assert checked["outcome"] == "passed"
             run = await act(
-                "submit",
+                "launch_submit",
                 {
                     "workflow_id": checked["workflow_id"],
                     "lock_hash": checked["lock"]["hash"],

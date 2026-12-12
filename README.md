@@ -20,8 +20,8 @@ The code is being rebuilt to its specifications, issue by issue (`MCB-<n>`), on 
 - **The canon and the generated surfaces** (MCB-1, MCB-3, MCB-4): one operation registry, from which the HTTP API, the MCP
   server and `missionctl` are generated; four processes (API, scheduler, work, ingress) and the installer.
 - **Schema 1.0.0 and the local stack** (MCB-5): `./dev up` runs PostgreSQL, Temporal and object storage.
-- **The compiler, launch and the engine** (MCB-8 to MCB-12): `validate`, `fit`, `check`, `submit`, the seal, a person's
-  approval, `start`; the tick, the run and unit workflows, the Deep Agents adapter and the session recorder. Fixtures F0 and
+- **The compiler, launch and the engine** (MCB-8 to MCB-12): `workflow_validate`, `workflow_fit`, `workflow_compose` (with its check),
+  `launch_submit`, the seal, a person's approval, `launch_start`; the tick, the run and unit workflows, the Deep Agents adapter and the session recorder. Fixtures F0 and
   F1 run to completion on the scripted model.
 - **Qualified and released** (MCB-13, MCB-7, MCB-14): crash, recovery and read walks; the Deep Agents cells qualified;
   release `0.1.0` at the gate of step 1 and `0.2.0` at the gate of step 2, where F1 also ran once on a paid vendor model.

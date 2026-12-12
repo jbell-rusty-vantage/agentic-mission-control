@@ -97,7 +97,7 @@ def pages(walk, run_id, address="", limit=100, budget=32000):
     fields = {"run_id": run_id, "address": address, "limit": limit, "budget": budget}
     with httpx.Client(base_url=walk.url, headers=bearer(walk.agent), timeout=45) as client:
         while True:
-            page = walk.reply(client.post("/v1/reads/list_entries", json=fields))
+            page = walk.reply(client.post("/v1/reads/run_entries", json=fields))
             assert page["chars"] == chars(page)
             assert page["over_budget"] == (chars(page) > budget)
             if page["over_budget"]:
@@ -121,7 +121,7 @@ def open_text(walk, run_id, line, limit=8000, redacted=False):
     offset = 0
     while True:
         fields = {"run_id": run_id, "address": line["address"], "offset": offset, "limit": limit}
-        reply = walk.reply(walk.request("open", fields))
+        reply = walk.reply(walk.request("run_entry", fields))
         assert reply["chars"] == chars(reply)
         assert reply["redacted"] is redacted
         piece = reply["text"].encode()
@@ -137,10 +137,10 @@ def open_text(walk, run_id, line, limit=8000, redacted=False):
 
 def read_f0(walk, run_id):
     for operation, address, reason in (
-        ("open", "not//an/address", "not_entry"),
-        ("open", "scan/attempt:1/session:1", "not_entry"),
-        ("list_entries", "not//an/address", "grammar"),
-        ("list_entries", "scan/attempt:1/session:1/entry:1", "entry_address"),
+        ("run_entry", "not//an/address", "not_entry"),
+        ("run_entry", "scan/attempt:1/session:1", "not_entry"),
+        ("run_entries", "not//an/address", "grammar"),
+        ("run_entries", "scan/attempt:1/session:1/entry:1", "entry_address"),
     ):
         response = walk.request(operation, {"run_id": run_id, "address": address})
         (refusal,) = response.json()["refusals"]
@@ -190,7 +190,7 @@ def read_f0(walk, run_id):
         assert group[-1]["kind"] == "session_ended"
     scan = by_session[sessions[0]]
     point = next(row for row in scan if row["kind"] == "point" and row["body"] is None)
-    (refusal,) = walk.request("open", {"run_id": run_id, "address": point["address"]}).json()[
+    (refusal,) = walk.request("run_entry", {"run_id": run_id, "address": point["address"]}).json()[
         "refusals"
     ]
     assert (refusal["code"], refusal["reason"]) == ("ENTRY_NOT_FOUND", "no_body")
@@ -220,7 +220,7 @@ def read_f0(walk, run_id):
     fields = {"run_id": run_id, "address": "", "limit": 10, "budget": 32000}
     mcp_entries = []
     for expected in pages(walk, run_id, limit=10):
-        page = mcp_read("list_entries", fields)
+        page = mcp_read("run_entries", fields)
         assert page == expected
         mcp_entries.extend(page["entries"])
         fields["after"] = page["next"]
@@ -231,8 +231,8 @@ def read_f0(walk, run_id):
         pieces = []
         fields = {"run_id": run_id, "address": submitted["address"], "limit": 2000, "offset": 0}
         while True:
-            opened = mcp_read("open", fields)
-            assert opened == walk.reply(walk.request("open", fields))
+            opened = mcp_read("run_entry", fields)
+            assert opened == walk.reply(walk.request("run_entry", fields))
             pieces.append(opened["text"])
             if opened["next"] is None:
                 break
@@ -240,8 +240,8 @@ def read_f0(walk, run_id):
             fields["offset"] = opened["next"]
         assert hash_bytes("".join(pieces).encode()) == submitted["body"]["hash"]
     fields = {"run_id": run_id, "address": sessions[0]}
-    expected = walk.reply(walk.request("list_entries", fields))
-    cli = missionctl("list_entries", "--run-id", run_id, "--address", sessions[0], "--json")
+    expected = walk.reply(walk.request("run_entries", fields))
+    cli = missionctl("run", "entries", "--run-id", run_id, "--address", sessions[0], "--json")
     assert cli.returncode == 0, cli.stderr
     assert json.loads(cli.stdout)["reply"] == expected
 
@@ -337,7 +337,7 @@ def missing_object(walk, first, second):
     asyncio.run(object_of(walk.env, line, delete=True))
 
     def refused():
-        (refusal,) = walk.request("open", fields).json()["refusals"]
+        (refusal,) = walk.request("run_entry", fields).json()["refusals"]
         assert (refusal["code"], refusal["kind"]) == ("BODY_LOST", "needs_person")
 
     refused()
@@ -389,7 +389,7 @@ def interrupted_storage(walk, folder):
     wait_for_end(walk, seal)
     assert tool["body"]["state"] == "not_kept" and tool["body"]["size"] > 8192
     assert "[redacted:api_key_sk]" in tool["excerpt"]
-    opened = walk.reply(walk.request("open", {"run_id": run_id, "address": tool["address"]}))
+    opened = walk.reply(walk.request("run_entry", {"run_id": run_id, "address": tool["address"]}))
     assert (
         opened["state"],
         opened["offset"],
@@ -460,13 +460,13 @@ def cross_tenant(walk, run_id):
     )
     session = "scan/attempt:1/session:1"
     fields = {"run_id": run_id, "address": session}
-    expected = walk.reply(walk.request("list_entries", fields))
+    expected = walk.reply(walk.request("run_entries", fields))
     assert expected["entries"]
     for address in ("", session):
-        page = walk.reply(walk.request("list_entries", dict(fields, address=address), token=token))
+        page = walk.reply(walk.request("run_entries", dict(fields, address=address), token=token))
         assert (page["entries"], page["sessions"], page["next"]) == ([], [], None)
     (refusal,) = walk.request(
-        "open", dict(fields, address=session + "/entry:1"), token=token
+        "run_entry", dict(fields, address=session + "/entry:1"), token=token
     ).json()["refusals"]
     assert (refusal["code"], refusal["reason"]) == ("ENTRY_NOT_FOUND", "no_entry")
-    assert walk.reply(walk.request("list_entries", fields)) == expected
+    assert walk.reply(walk.request("run_entries", fields)) == expected
