@@ -188,7 +188,7 @@ Open the workspace ledger index for the paid F1 interaction and its four-stage s
 The local tag `step-1` identifies release **0.1.0** at `a8a71c3deefaa6c6b090c36aa523a858e0209f2c`.
 Its parent is candidate `d2e9f6b07dd45c8b0394e4718f29215299a3e378`, which the release manifest names.
 The next commit, `daca6f3e90a5b3fb580e5b36bfec24cc5f4d2ec3`, restores `dev` and records all six gate
-lines passing. John owns remote tag publication. [Release manifest](../releases/0.1.0/release.toml) ·
+lines passing. John owns remote tag publication. Release manifest: `git show step-1:releases/0.1.0/release.toml` (the folder left the tree on 2026-12-11; 0.1.0 is no longer a compatibility target) ·
 [Six-line gate evidence](../evidence/step-1/gate.json)
 
 All 31 mandatory criteria passed on the disposable installation. Its eight candidate-specific reports

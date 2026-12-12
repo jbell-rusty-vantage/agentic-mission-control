@@ -41,7 +41,9 @@ from tools.dev.runs import (
 from tools.search import bench_operability
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = json.loads((ROOT / "releases" / "0.2.0" / "registry.json").read_text("utf-8"))["entries"]
+# A fixed, committed registry: the snapshot the release ships (releases/ holds no cut until U16).
+SHIPPED = ROOT / "src/mission_control/shipped/registry.json"
+REGISTRY = json.loads(SHIPPED.read_text("utf-8"))["entries"]
 sys.path.append(str(ROOT / "tools" / "quality"))  # appended: see tools/quality/_launch.py
 from _enforcer import enforcer_command  # noqa: E402
 
