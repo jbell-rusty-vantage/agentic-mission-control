@@ -10,10 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
-from mission_control.application.edge.operation_dispatcher import (
-    check_handler_result,
-    fault_refusal,
-)
+from mission_control.application.edge.edge_codes import fault_refusal
+from mission_control.application.edge.operation_dispatcher import check_handler_result
 from mission_control.application.edge.request_parse import (
     ParseError,
     accept_request_id,

@@ -12,11 +12,7 @@ from mission_control.adapters.temporal.runtime.capacity_reporter import RunningA
 from mission_control.adapters.temporal.runtime.workflows.child_exchange_workflow import (
     ChildExchangeWorkflow,
 )
-from mission_control.application.engine.child_broker import (
-    ChildBroker,
-    ChildExchange,
-    exchange_message,
-)
+from mission_control.application.engine.child_broker import ChildBroker, exchange_message
 from mission_control.application.engine.session_activities import SessionDriveContext
 from mission_control.application.engine.session_collaborators import (
     EntrySubmitDesk,
@@ -32,6 +28,7 @@ from mission_control.domain.agents.agent_configuration import (
 )
 from mission_control.domain.context.window_rules import WindowSettings
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
+from mission_control.domain.engine.session_wire import ChildExchange
 from mission_control.domain.engine.temporal_names import name_task_queue
 from mission_control.domain.surface.edge_types import TenantId
 

@@ -15,16 +15,9 @@ from mission_control.domain.agents.agent_configuration import (
     WorkerConfiguration,
 )
 from mission_control.domain.engine.canonical_json import hash_canonical, write_canonical
+from mission_control.domain.engine.session_wire import ChildExchange
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
-
-
-@dataclass(frozen=True)
-class ChildExchange:
-    unit: UnitRef
-    session: int
-    name: str
-    number: int
 
 
 class ChildRows(Protocol):

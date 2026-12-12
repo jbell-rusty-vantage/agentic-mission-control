@@ -1,5 +1,5 @@
-"""The ten codes of the edge (01, 7.6; R-01-60), the refusals the edge makes with them (5.5), and
-the one JSON log line of the edge.
+"""The ten codes of the edge (01, 7.6; R-01-60), the refusals the edge makes with them (5.5), the
+mapping of a fault to its refusal (A5, step 0), and the one JSON log line of the edge.
 
 Their owner in the registry of codes is the Operation dispatcher. No handler returns one: a handler
 that does is a defect, turned into `INTERNAL_ERROR`. `EDGE_WIRE` holds their status and exit, which
@@ -18,6 +18,7 @@ import logging
 from collections.abc import Mapping
 from types import MappingProxyType
 
+from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.surface.edge_catalog import EDGE_CODES as EDGE_CODES
 from mission_control.domain.surface.edge_catalog import EDGE_OWNER as EDGE_OWNER
@@ -178,6 +179,29 @@ def edge_refusal(
         fingerprint=fingerprint(code, reason, "", None),
         detail_ref=None,
     )
+
+
+def fault_refusal(request_id: str, what: str, error: Exception) -> Refusal:
+    """A5, step 0, the mapping of faults: `StoreUnavailable` and `ServiceUnavailable` with their
+    reason; any other fault logged with the request id and refused `INTERNAL_ERROR`, with nothing
+    of its own text (R-01-62).
+
+    Here rather than in the dispatcher because the start-up checks of the scheduler and work
+    processes use it too, and they never import the dispatcher (`imports.engine_door`).
+
+    Used by: OperationDispatcher, dispatch_local, startup, bootstrap/serving."""
+    if isinstance(error, StoreUnavailable):
+        return edge_refusal("STORE_UNAVAILABLE", what, reason=error.reason)
+    if isinstance(error, ServiceUnavailable):
+        return edge_refusal("SERVICE_UNAVAILABLE", what, reason=error.reason)
+    log_event(
+        "fault",
+        level=logging.ERROR,
+        error=error,
+        request_id=request_id,
+        fault=type(error).__name__,
+    )
+    return edge_refusal("INTERNAL_ERROR", what)
 
 
 def request_invalid(

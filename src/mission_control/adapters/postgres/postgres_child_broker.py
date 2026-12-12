@@ -4,7 +4,7 @@ from typing import Any, cast
 
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.engine.child_broker import ChildExchange
+from mission_control.domain.engine.session_wire import ChildExchange
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
 

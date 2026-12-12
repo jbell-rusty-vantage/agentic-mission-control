@@ -6,7 +6,7 @@ from temporalio import workflow
 from temporalio.common import RetryPolicy, VersioningBehavior
 
 with workflow.unsafe.imports_passed_through():
-    from mission_control.application.engine.child_broker import ChildExchange
+    from mission_control.domain.engine.session_wire import ChildExchange
 
 
 @workflow.defn(name="mc.subagent.exchange.v1", versioning_behavior=VersioningBehavior.PINNED)

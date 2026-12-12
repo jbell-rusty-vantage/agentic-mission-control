@@ -50,6 +50,18 @@ class UnitCarry:
     drives: int
 
 
+@dataclass(frozen=True)
+class ChildExchange:
+    """One exchange with a child agent of a session: the payload of the child exchange workflow
+    and its activity. Here, not beside the child broker, because a workflow may import the domain
+    and never the application (`imports.workflow`)."""
+
+    unit: UnitRef
+    session: int
+    name: str
+    number: int
+
+
 def opening_state(u: UnitStart) -> SessionState:
     return SessionState(
         unit=u.unit,

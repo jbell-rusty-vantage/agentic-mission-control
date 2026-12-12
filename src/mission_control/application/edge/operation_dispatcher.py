@@ -14,7 +14,12 @@ from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import replace
 from typing import Protocol
 
-from mission_control.application.edge.edge_codes import EDGE_CODES, edge_refusal, log_event
+from mission_control.application.edge.edge_codes import (
+    EDGE_CODES,
+    edge_refusal,
+    fault_refusal,
+    log_event,
+)
 from mission_control.application.edge.repeat_passing import repeat_passing
 from mission_control.application.edge.request_parse import (
     ParseError,
@@ -24,7 +29,6 @@ from mission_control.application.edge.request_parse import (
     parse_refusal,
 )
 from mission_control.application.edge.request_verifier import RequestVerifier
-from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
 from mission_control.domain.surface.compatibility import changed_since
 from mission_control.domain.surface.edge_types import (
     CallContext,
@@ -72,24 +76,6 @@ def _summarize_changes(changes: tuple[str, ...]) -> str:
         if len(text) <= _WHY_LONGEST:
             return text
     return f"and {len(changes)} more"
-
-
-def fault_refusal(request_id: str, what: str, error: Exception) -> Refusal:
-    """A5, step 0, the mapping of faults: `StoreUnavailable` and `ServiceUnavailable` with their
-    reason; any other fault logged with the request id and refused `INTERNAL_ERROR`, with nothing
-    of its own text (R-01-62)."""
-    if isinstance(error, StoreUnavailable):
-        return edge_refusal("STORE_UNAVAILABLE", what, reason=error.reason)
-    if isinstance(error, ServiceUnavailable):
-        return edge_refusal("SERVICE_UNAVAILABLE", what, reason=error.reason)
-    log_event(
-        "fault",
-        level=logging.ERROR,
-        error=error,
-        request_id=request_id,
-        fault=type(error).__name__,
-    )
-    return edge_refusal("INTERNAL_ERROR", what)
 
 
 def check_handler_result(

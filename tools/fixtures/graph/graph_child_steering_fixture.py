@@ -25,9 +25,9 @@ from tools.fixtures.graph.provision_catalog_fixture import OPS, ROOT, Fixture
 from mission_control.adapters.local.missionctl_profile import read_profile_file
 from mission_control.adapters.postgres.postgres_child_broker import PostgresChildBroker
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
-from mission_control.application.engine.child_broker import ChildExchange
 from mission_control.bootstrap.process_settings import read_settings
 from mission_control.domain.engine.canonical_json import hash_canonical
+from mission_control.domain.engine.session_wire import ChildExchange
 from mission_control.domain.engine.unit_wire import UnitRef
 
 
