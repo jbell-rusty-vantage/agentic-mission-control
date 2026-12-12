@@ -360,7 +360,7 @@ ACCESS_HOST_CEILING_SHOW = OperationSpec(
         Example(
             "Which hosts may anything reach?",
             {},
-            reply=HostCeilingReply(("api.tavily.com", "api.anthropic.com")),
+            reply=lambda: HostCeilingReply(hosts=("api.tavily.com", "api.anthropic.com")),
         ),
     ),
 )

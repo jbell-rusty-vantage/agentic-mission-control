@@ -167,7 +167,9 @@ CONTROL_COMMAND = OperationSpec(
                 "kind": "tell",
                 "payload": {"message": "Focus on primary sources."},
             },
-            reply=CommandReply({"state": "accepted", "command": "c-41", "position": 112}),
+            reply=lambda: CommandReply(
+                receipt={"state": "accepted", "command": "c-41", "position": 112}
+            ),
             after=("launch_start",),
         ),
         Example(
@@ -301,7 +303,7 @@ CONTROL_STOP = OperationSpec(
         Example(
             "Stop a run",
             {"run_id": RUN_ID},
-            reply=StopRunReply(run_id=UUID(RUN_ID), position=214, scopes=("",)),
+            reply=lambda: StopRunReply(run_id=UUID(RUN_ID), position=214, scopes=("",)),
             after=("launch_start",),
         ),
     ),

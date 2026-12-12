@@ -406,7 +406,7 @@ WORKFLOW_PUBLISH = OperationSpec(
                 "run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10",
                 "configuration_hash": "sha256:" + "c3d9" * 16,
             },
-            reply=PublishedWorkflow(
+            reply=lambda: PublishedWorkflow(
                 ref="workflow:research-review@2",
                 hash=Hash("sha256:" + "c3d9" * 16),
                 generation="c1f0e9",

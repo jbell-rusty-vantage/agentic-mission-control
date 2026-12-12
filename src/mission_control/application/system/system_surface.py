@@ -54,13 +54,13 @@ SYSTEM_STATUS = OperationSpec(
         Example(
             "Status on the local stack",
             {},
-            reply=ShowStatusReply(
-                "dev",
-                "dev",
-                Hash("sha256:" + "0" * 64),
-                "2.0.1",
-                {"database": True, "temporal": True, "object_storage": True},
-                False,
+            reply=lambda: ShowStatusReply(
+                release="dev",
+                oldest_client="dev",
+                registry_hash=Hash("sha256:" + "0" * 64),
+                contract_version="2.0.1",
+                reachable={"database": True, "temporal": True, "object_storage": True},
+                production=False,
             ),
         ),
     ),

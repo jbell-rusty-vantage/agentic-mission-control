@@ -563,7 +563,7 @@ CATALOG_ORIENT = OperationSpec(
         Example(
             "See what the catalog holds",
             {},
-            reply=OrientReply(
+            reply=lambda: OrientReply(
                 caller="5f0e…",
                 stamp="c1f0e2",
                 counts=(
@@ -646,7 +646,7 @@ CATALOG_FIND = OperationSpec(
         Example(
             "Find web-research skills",
             {"query": "web research", "kinds": ["skill"], "limit": 3},
-            reply=FindReply(
+            reply=lambda: FindReply(
                 stamp="c1f0e2",
                 results=(
                     Match(
@@ -735,7 +735,7 @@ CATALOG_DESCRIBE = OperationSpec(
         Example(
             "Read a skill",
             {"ref": "skill:knowledge-research@1.1.0", "stamp": "c1f0e2"},
-            reply=DescribeReply(
+            reply=lambda: DescribeReply(
                 stamp="c1f0e2",
                 component=Component(
                     ref="skill:knowledge-research@1.1.0",
@@ -801,7 +801,7 @@ CATALOG_SHOW = OperationSpec(
         Example(
             "Show the Tavily MCP server",
             {"ref": "mcp_server:tavily@2", "budget": 2000},
-            reply=ShowItemReply(
+            reply=lambda: ShowItemReply(
                 ref="mcp_server:tavily@2",
                 exact="mcp_server:tavily@2",
                 hash="sha256:0d4e…",
@@ -863,7 +863,7 @@ CATALOG_LIST = OperationSpec(
         Example(
             "List active skills",
             {"kind": "skill", "state": "active", "limit": 10},
-            reply=ListItemsReply(
+            reply=lambda: ListItemsReply(
                 lines=(
                     ItemLine(
                         ref="skill:knowledge-research@1.1.0",
@@ -929,7 +929,7 @@ CATALOG_PUT = OperationSpec(
         Example(
             "Put a hook",
             {"document": "ref: hook:report-written@1\nbody: {…}"},
-            reply=PutItemReply(
+            reply=lambda: PutItemReply(
                 ref="hook:report-written@1", hash="sha256:e19c…", generation="c1f0e3", created=True
             ),
         ),
@@ -969,7 +969,7 @@ CATALOG_RETIRE = OperationSpec(
         Example(
             "Retire an old profile",
             {"ref": "agent_profile:deep-research@1"},
-            reply=ItemStateReply(
+            reply=lambda: ItemStateReply(
                 ref="agent_profile:deep-research@1",
                 state="retired",
                 generation="c1f0e4",

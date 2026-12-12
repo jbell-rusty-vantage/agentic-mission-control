@@ -55,13 +55,16 @@ class Example:
     """A worked call for the documentation, reply preview and acceptance walk.
 
     The request carries wire values. A document path supplies the bytes for a document field.
-    The optional typed reply lets documentation render the example offline.
+    The optional `reply` builds the example's typed reply, with keyword arguments, so documentation
+    can render the example offline. It is built on demand, not at import: when a reply type loses
+    a field, the domain modules still import and the release cut reports the lost field
+    (`surfaces.reads`); `tests/checks/test_example_replies.py` then names the stale example.
     """
 
     title: str
     request: Mapping[str, JsonValue]
     expect: str = "reply"
-    reply: object | None = None
+    reply: Callable[[], object] | None = None
     document: str | None = None
     offline: bool = False
     after: tuple[str, ...] = ()
