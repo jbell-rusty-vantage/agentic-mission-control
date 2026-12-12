@@ -1,8 +1,8 @@
 -- 04-launch, section 8, Function `record_approval(p_approval_id uuid, p_answer text, p_configuration_hash text,
--- p_plan_hash text, p_renderer_version integer, p_lapses_at timestamptz, p_audit_id uuid, p_subject_id uuid,
--- p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> jsonb`: tenant-scoped; a person's answer to an
+-- p_plan_hash text, p_renderer_version integer, p_lapses_at timestamptz, p_operation text, p_audit_id uuid,
+-- p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> jsonb`: tenant-scoped; a person's answer to an
 -- approval, the first committed answer winning; returns the row as approval_view.sql returns it.
-CREATE FUNCTION mission_control.record_approval(p_approval_id uuid, p_answer text, p_configuration_hash text, p_plan_hash text, p_renderer_version integer, p_lapses_at timestamptz, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.record_approval(p_approval_id uuid, p_answer text, p_configuration_hash text, p_plan_hash text, p_renderer_version integer, p_lapses_at timestamptz, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -140,7 +140,7 @@ BEGIN
     revoked_by = CASE WHEN p_answer = 'no' THEN p_subject_id ELSE revoked_by END
   WHERE id = p_approval_id;
   -- Write 5.
-  PERFORM mission_control.write_audit_row(p_audit_id, 'approve', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, NULL, NULL, NULL, CASE WHEN p_answer = 'yes' THEN 'approved' ELSE 'declined' END,
     jsonb_build_object('approval_id', p_approval_id, 'answer', p_answer,
       'configuration_hash', p_configuration_hash, 'plan_hash', p_plan_hash,

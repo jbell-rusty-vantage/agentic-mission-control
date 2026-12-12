@@ -12,8 +12,11 @@ from mission_control.domain.surface.edge_types import CallContext, TenantId
 
 
 class PostgresPeople:
-    def __init__(self, pool: LoginPool) -> None:
+    def __init__(self, pool: LoginPool, *, steer_operation: str | None = None) -> None:
         self.pool = pool
+        # The control command's published name: a takeover needs the right to steer the run, as
+        # a command does. Given by the composition root; adapters import no specs.
+        self.steer_operation = steer_operation
 
     async def act(
         self,
@@ -99,11 +102,15 @@ class PostgresPeople:
         value: dict[str, Any],
         observed: dict[str, Any],
     ) -> dict[str, Any]:
+        if self.steer_operation is None:
+            raise RuntimeError("A takeover is checked only by people given the steer right's name")
         result = await functions.sandbox_transfer(
             self.pool,
             Scope(call.tenant, call.application),
             mode,
             call.subject,
+            call.operation_name(),
+            self.steer_operation,
             UUID(act) if act else None,
             value,
             observed,

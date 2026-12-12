@@ -1,12 +1,12 @@
 -- 15 §5.2. Register an authorized, expiring custody plan. Retries keep the original expiration.
-CREATE FUNCTION mission_control.store_fork_preview(p_run uuid,p_actor uuid,p_request text,
+CREATE FUNCTION mission_control.store_fork_preview(p_run uuid,p_actor uuid,p_operation text,p_request text,
   p_request_hash text,p_plan_hash text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
   tenant_ uuid:=mission_control.current_tenant();
   row_ mission_control.fork_preview%ROWTYPE;
 BEGIN
-  IF NOT mission_control.steering_authorized(p_run,p_actor,'prepare_fork') OR
+  IF NOT mission_control.steering_authorized(p_run,p_actor,p_operation) OR
      NOT mission_control.record_permitted(p_run,p_actor,'') THEN RETURN NULL; END IF;
   IF p_request IS NULL OR length(p_request) NOT BETWEEN 1 AND 128 OR p_request_hash IS NULL OR
      p_request_hash !~ '^sha256:[a-f0-9]{64}$' OR NOT mission_control.blob_present(tenant_,p_plan_hash) THEN

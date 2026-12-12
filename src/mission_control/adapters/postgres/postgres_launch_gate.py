@@ -47,9 +47,13 @@ def _scope(scope: LaunchScope) -> Scope:
     return Scope(scope.tenant, scope.application)
 
 
-def _audit(call: CallContext) -> tuple[UUID, UUID, JsonValue, JsonValue, str]:
+def _audit(call: CallContext) -> tuple[str, UUID, UUID, JsonValue, JsonValue, str]:
+    """An act's six audit fields, as the contract's functions take them: the operation's name,
+    the audit row's id, the subject, the actor chain, the authority and the request id."""
+    operation = call.operation_name()
     return (
-        audit_row_id_for(call.tenant, call.operation_name(), call.request_id),
+        operation,
+        audit_row_id_for(call.tenant, operation, call.request_id),
         call.subject,
         to_json(call.actor_chain),
         to_json(call.authority),

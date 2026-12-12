@@ -1,5 +1,5 @@
 -- 08-agent-configuration, section 8, Function `approve_item_definitions`.
-CREATE FUNCTION mission_control.approve_item_definitions(p_tenant_id uuid, p_ref text, p_tool_definitions jsonb, p_definitions_hash text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.approve_item_definitions(p_tenant_id uuid, p_ref text, p_tool_definitions jsonb, p_definitions_hash text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -27,7 +27,7 @@ BEGIN
       RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
     END IF;
-  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 5 THEN
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 6 THEN
     RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
   END IF;
   SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
@@ -46,7 +46,7 @@ BEGIN
     UPDATE mission_control.catalog_item SET tool_definitions = p_tool_definitions,
       definitions_hash = p_definitions_hash, definitions_changed_at = now(), definitions_changed_by = p_subject_id
       WHERE tenant_id = p_tenant_id AND ref = p_ref;
-    PERFORM mission_control.write_audit_row(p_audit_id, 'approve_definitions', p_request_id, p_subject_id, p_actor_chain,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
         p_authority, NULL, NULL, NULL, 'definitions_approved', jsonb_build_object('ref', p_ref, 'definitions_hash', p_definitions_hash), NULL);
     v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
   ELSE

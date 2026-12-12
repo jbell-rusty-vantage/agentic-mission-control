@@ -1,9 +1,9 @@
-CREATE FUNCTION mission_control.accept_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
+CREATE FUNCTION mission_control.accept_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_operation text,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE cmd mission_control.addressed_command%ROWTYPE; pos bigint; item jsonb; state text:='accepted';
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
-  IF NOT mission_control.steering_authorized(p_run_id,p_actor,'accept_command') THEN RETURN '{"state":"unavailable"}'; END IF;
+  IF NOT mission_control.steering_authorized(p_run_id,p_actor,p_operation) THEN RETURN '{"state":"unavailable"}'; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('command:'||p_actor||':'||p_request,0));
   SELECT * INTO cmd FROM mission_control.addressed_command WHERE actor=p_actor AND request_id=p_request AND tenant_id=mission_control.current_tenant();
   IF FOUND THEN
@@ -21,8 +21,8 @@ BEGIN
     END IF;
     pos:=mission_control.command_event(p_run_id,p_address,p_attempt,CASE WHEN state='accepted' THEN 'command.accepted' ELSE 'command.refused' END,
         jsonb_build_object('actor',p_actor,'request_id',p_request,'digest',p_digest,'kind',p_kind,'generation',p_generation,'disposition',state));
-    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition)
-      VALUES(mission_control.current_tenant(),p_run_id,p_address,p_attempt,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state) RETURNING * INTO cmd;
+    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition,operation)
+      VALUES(mission_control.current_tenant(),p_run_id,p_address,p_attempt,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state,p_operation) RETURNING * INTO cmd;
   END IF;
   RETURN jsonb_build_object('state',CASE WHEN cmd.disposition='stale' THEN 'MCF02' ELSE cmd.disposition END,'request_id',cmd.request_id,'actor',cmd.actor,
       'kind',cmd.kind,'digest',cmd.digest,'received',cmd.received,'seen',cmd.seen,'applied',cmd.applied,'boundary',cmd.boundary,

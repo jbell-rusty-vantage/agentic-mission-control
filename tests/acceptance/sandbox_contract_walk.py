@@ -61,8 +61,9 @@ class Walk:
     def name(self, word: str) -> str:
         return f"{self.prefix}_{word}"
 
-    def act(self) -> dict[str, object]:
+    def act(self, operation: str) -> dict[str, object]:
         return {
+            "p_operation": operation,
             "p_audit_id": uuid4(),
             "p_subject_id": self.person,
             "p_actor_chain": [{"kind": "person", "principal": str(self.person)}],
@@ -72,15 +73,19 @@ class Walk:
 
     def put(self, name: str, hosts=("keyed.fixture.test",), **changes):
         args = {"p_tenant_id": self.tenant, "p_name": name, "p_sealed": SEALED, "p_key_id": "k1",
-                "p_hosts": list(hosts)} | self.act() | changes  # fmt: skip
+                "p_hosts": list(hosts)} | self.act("put_secret") | changes  # fmt: skip
         return functions.put_secret(self.api, self.scope, **args)
 
     def archive(self, name: str, **changes):
-        args = {"p_tenant_id": self.tenant, "p_name": name} | self.act() | changes
+        args = {"p_tenant_id": self.tenant, "p_name": name} | self.act("archive_secret") | changes
         return functions.archive_secret(self.api, self.scope, **args)
 
     def ceiling(self, hosts, **changes):
-        args = {"p_tenant_id": self.tenant, "p_hosts": list(hosts)} | self.act() | changes
+        args = (
+            {"p_tenant_id": self.tenant, "p_hosts": list(hosts)}
+            | self.act("set_host_ceiling")
+            | changes
+        )
         return functions.set_host_ceiling(self.api, self.scope, **args)
 
     async def audits(self, operation: str, key: str, value: object) -> int:
@@ -127,8 +132,8 @@ async def _fill_and_put(w: Walk, many: dict) -> None:
         )  # fmt: skip
         with pytest.raises(asyncpg.PostgresError) as error:
             await connection.fetchval(
-                "SELECT mission_control.put_secret($1,$2,$3,'k1',ARRAY['a.example.com'],$4,$5,"
-                "$6::jsonb,'{\"grant\":\"owner\"}'::jsonb,$7)",
+                "SELECT mission_control.put_secret($1,$2,$3,'k1',ARRAY['a.example.com'],"
+                "'put_secret',$4,$5,$6::jsonb,'{\"grant\":\"owner\"}'::jsonb,$7)",
                 w.tenant, w.name("one_more"), SEALED, uuid4(), w.person,
                 json.dumps([{"kind": "person", "principal": str(w.person)}]), str(uuid4()),
             )  # fmt: skip
@@ -174,7 +179,7 @@ async def secret_group(w: Walk) -> None:
 
 async def ceiling_group(w: Walk) -> None:
     case = w.cases["ceiling"]
-    request = w.act()
+    request = w.act("set_host_ceiling")
     assert await w.ceiling(case["every"], **request) == {"hosts": case["every"]}
     assert await w.ceiling(case["every"], **request) == {"hosts": case["every"]}
     async with _owner(w.admin, w.scope) as connection:

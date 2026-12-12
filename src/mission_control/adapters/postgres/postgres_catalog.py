@@ -46,10 +46,13 @@ def _catalog_guards() -> Iterator[None]:
 
 def _act(
     tenant: TenantId, audit: ActBy | None
-) -> tuple[UUID | None, UUID | None, JsonValue, JsonValue, str | None]:
+) -> tuple[str | None, UUID | None, UUID | None, JsonValue, JsonValue, str | None]:
+    """A catalog act's six audit fields, as the contract's functions take them (the operation's
+    name first); six `None`s for a write no act makes, the seed loader's."""
     if audit is None:
-        return None, None, None, None, None
+        return None, None, None, None, None, None
     return (
+        audit.operation,
         audit_row_id_for(tenant, audit.operation, audit.request_id),
         audit.subject,
         to_json(audit.actor_chain),

@@ -11,8 +11,8 @@ LANGUAGE sql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
              WHERE g.tenant_id=r.tenant_id AND g.workflow_id=c.workflow_id AND g.person=p.id AND g.right_name='steer'))) OR
            (p.kind='agent' AND p.operations IS NOT NULL AND EXISTS (
               SELECT 1 FROM mission_control.approval ap JOIN mission_control.audit_row ar
-                ON ar.tenant_id=ap.tenant_id AND ar.request_id=ap.request_id AND ar.operation='submit'
+                ON ar.tenant_id=ap.tenant_id AND ar.request_id=ap.request_id
               WHERE ap.run_id=r.id AND ap.kind='one_start' AND ar.outcome='sealed'
                 AND ar.actor_chain->-1->>'principal'=p.id::text AND ar.subject_id=c.sealed_by
-                AND ar.authority->>'grant'='scoped' AND ar.authority->'operations' ? p_operation))))
+                AND ar.authority->>'grant'='scoped' AND mission_control.operation_granted_in(ar.authority->'operations', p_operation)))))
 $$;

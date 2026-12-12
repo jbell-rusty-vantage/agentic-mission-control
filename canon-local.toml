@@ -172,3 +172,62 @@ class = "refusal code"
 name = "WORKFLOW_NAME_MISMATCH"
 why = "U14: workflow_publish's two checks against stored state"
 added = "2026-12-11"
+
+[[name]]
+class = "field"
+name = "operation"
+owner = "addressed_command"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "member"
+name = "item_admitted"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "table"
+name = "operation_rename"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "field"
+name = "tenant_id"
+owner = "operation_rename"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "field"
+name = "old_name"
+owner = "operation_rename"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "field"
+name = "new_name"
+owner = "operation_rename"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "field"
+name = "renamed_in"
+owner = "operation_rename"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "function"
+name = "admit_catalog_item"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"
+
+[[name]]
+class = "function"
+name = "operation_granted_in"
+why = "U15: operation names in the database contract (operation_rename, admit_catalog_item, operation_granted_in)"
+added = "2026-12-11"

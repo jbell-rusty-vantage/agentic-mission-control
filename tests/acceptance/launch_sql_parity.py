@@ -120,8 +120,9 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
         different = Hash("sha256:" + "0" * 64)
         assert digest != different
 
-        def audit() -> tuple[UUID, UUID, Any, Any, str]:
+        def audit(operation: str) -> tuple[str, UUID, UUID, Any, Any, str]:
             return (
+                operation,
                 uuid4(),
                 person,
                 [{"kind": "person", "principal": str(person)}],
@@ -139,7 +140,7 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
                 seal["plan_hash"],
                 seal["renderer_version"],
                 lapse,
-                *audit(),
+                *audit("approve"),
             )
 
         for lapse in (past, at + timedelta(days=367)):
@@ -180,7 +181,7 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
                 seal["stage_configurations"],
                 seal["inputs"],
                 lapse,
-                *audit(),
+                *audit("submit"),
                 {},
             )
             await _refused(new_seal, "MC499", "lapses_at_too_late")
@@ -222,7 +223,7 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
             assert expected
             before = await _snapshot(admin, scope, run)
             await _refused(
-                functions.start_run(pool, scope, run, uuid4(), *audit()), "MC400", *expected
+                functions.start_run(pool, scope, run, uuid4(), *audit("start")), "MC400", *expected
             )
             if state == "pending" and lapse == past:
                 await _refused(approve(future), "MC400", "APPROVAL_LAPSED", "unanswered")
@@ -240,7 +241,9 @@ async def _parity(env: Mapping[str, str], submitted: Mapping[str, Any]) -> None:
         expected = start_refusal(None, digest, at)
         assert expected
         before = await _snapshot(admin, scope, run)
-        await _refused(functions.start_run(pool, scope, run, uuid4(), *audit()), "MC400", *expected)
+        await _refused(
+            functions.start_run(pool, scope, run, uuid4(), *audit("start")), "MC400", *expected
+        )
         assert await _snapshot(admin, scope, run) == before
     finally:
         if initial:

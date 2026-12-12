@@ -1,7 +1,7 @@
 -- 10-sandbox-and-environment, section 8, Function `put_secret(p_tenant_id uuid, p_name text, p_sealed bytea,
--- p_key_id text, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb,
+-- p_key_id text, p_hosts text[], p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb,
 -- p_request_id text) -> jsonb`: stores or replaces one secret, sealed by the caller (R-10-36), with its audit row.
-CREATE FUNCTION mission_control.put_secret(p_tenant_id uuid, p_name text, p_sealed bytea, p_key_id text, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.put_secret(p_tenant_id uuid, p_name text, p_sealed bytea, p_key_id text, p_hosts text[], p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -30,7 +30,7 @@ BEGIN
       DETAIL = json_build_object('reason', 'hosts')::text;
   END IF;
   -- Guard 2: the act.
-  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+  IF p_operation IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
      OR p_request_id IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
   END IF;
@@ -47,7 +47,7 @@ BEGIN
     SET state = 'active', sealed = EXCLUDED.sealed, key_id = EXCLUDED.key_id, hosts = EXCLUDED.hosts,
         changed_at = now(), changed_by = EXCLUDED.changed_by
   RETURNING (s.xmax = 0) INTO v_created;
-  PERFORM mission_control.write_audit_row(p_audit_id, 'put_secret', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, NULL, NULL, NULL, 'secret_put',
     jsonb_build_object('name', p_name, 'hosts', to_jsonb(p_hosts), 'sealed_length', octet_length(p_sealed),
       'sealed_hash', 'sha256:' || encode(sha256(p_sealed), 'hex')), NULL);

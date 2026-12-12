@@ -7,6 +7,8 @@ CREATE TABLE mission_control.addressed_command (
   generation integer NOT NULL,
   actor uuid NOT NULL REFERENCES mission_control.principal(id),
   request_id text NOT NULL,
+  -- The operation the command was accepted under, whose right its sender must still hold (2.1.0).
+  operation text NOT NULL CHECK (operation ~ '^[a-z][a-z0-9_]{0,39}$'),
   kind text NOT NULL CHECK (kind IN ('tell','add_context','interrupt','relay','pause','resume','stop','raise_budget')),
   payload jsonb NOT NULL,
   digest text NOT NULL,

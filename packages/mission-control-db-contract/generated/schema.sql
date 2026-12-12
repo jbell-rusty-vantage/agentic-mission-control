@@ -400,7 +400,8 @@ CREATE TABLE mission_control.principal (
   revoked_by uuid REFERENCES mission_control.principal (id),
   catalog_items text[],
   operations text[],
-  CHECK ((catalog_items IS NULL) = (operations IS NULL)),
+  -- A list of items needs a list of operations; a profile agent's operations may come without items (2.1.0).
+  CONSTRAINT principal_items_need_operations CHECK (catalog_items IS NULL OR operations IS NOT NULL),
   CHECK (operations IS NULL OR kind IN ('agent','person')),
   written_by text NOT NULL CHECK (written_by IN ('installer', 'start_run')),
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -431,6 +432,8 @@ CREATE TABLE mission_control.addressed_command (
   generation integer NOT NULL,
   actor uuid NOT NULL REFERENCES mission_control.principal(id),
   request_id text NOT NULL,
+  -- The operation the command was accepted under, whose right its sender must still hold (2.1.0).
+  operation text NOT NULL CHECK (operation ~ '^[a-z][a-z0-9_]{0,39}$'),
   kind text NOT NULL CHECK (kind IN ('tell','add_context','interrupt','relay','pause','resume','stop','raise_budget')),
   payload jsonb NOT NULL,
   digest text NOT NULL,
@@ -633,8 +636,8 @@ CREATE TABLE mission_control.audit_row (
   policy_version integer,
   -- reading: "the launch decision" names no foreign key; none is written
   decision_id uuid,
-  -- reading: the outcomes are a closed set; later specifications widen the CHECK (10 adds secret_put, secret_archived, host_ceiling_set)
-  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked', 'item_put', 'item_retired', 'item_revoked', 'definitions_approved', 'secret_put', 'secret_archived', 'host_ceiling_set')),
+  -- reading: the outcomes are a closed set; later specifications widen the CHECK (10 adds secret_put, secret_archived, host_ceiling_set; 2.1.0 adds item_admitted)
+  outcome text NOT NULL CHECK (outcome IN ('sealed', 'approved', 'declined', 'revoked', 'started', 'principal_revoked', 'item_put', 'item_retired', 'item_revoked', 'definitions_approved', 'secret_put', 'secret_archived', 'host_ceiling_set', 'item_admitted')),
   inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'object'),
   -- reading: `{"text": <the outside user>, "evidence": <a hash>}`: an object whose text is a string and whose
   -- evidence matches the hash pattern
@@ -1541,6 +1544,29 @@ CREATE POLICY tenant_isolation ON mission_control.money_posting FOR ALL
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
 CREATE POLICY installation_scope ON mission_control.money_posting FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.operation_rename (
+  tenant_id uuid NOT NULL,
+  old_name text NOT NULL CHECK (old_name ~ '^[a-z][a-z0-9_]{0,39}$'),
+  new_name text NOT NULL CHECK (new_name ~ '^[a-z][a-z0-9_]{0,39}$'),
+  renamed_in text NOT NULL CHECK (renamed_in ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
+  PRIMARY KEY (tenant_id, old_name),
+  CHECK (old_name <> new_name),
+  CONSTRAINT operation_rename_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.operation_rename ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.operation_rename FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.operation_rename FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.operation_rename FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -2859,7 +2885,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.create_pending_run FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.decide_launch(p_run_id uuid, p_decision_id uuid, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text)
+CREATE FUNCTION mission_control.decide_launch(p_run_id uuid, p_decision_id uuid, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text)
 RETURNS TABLE (repeated boolean, decision_id uuid, decision_kind text, sponsor_id uuid)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -2912,7 +2938,7 @@ BEGIN
       p_run_id,'covered',v_hash,v_parent.approval_id,v_parent.run_id,v_parent.sponsor_id,p_request_id);
     INSERT INTO mission_control.principal(id,tenant_id,kind,issuer,issuer_subject,written_by,created_at)
       VALUES(p_run_id,mission_control.current_tenant(),'run','mission-control/run',p_run_id::text,'start_run',now());
-    PERFORM mission_control.write_audit_row(p_audit_id,'start',p_request_id,p_subject_id,p_actor_chain,
+    PERFORM mission_control.write_audit_row(p_audit_id,p_operation,p_request_id,p_subject_id,p_actor_chain,
       p_authority,p_decision_id,NULL,NULL,'started',jsonb_build_object('run_id',p_run_id),NULL);
     PERFORM mission_control.append_event(p_run_id,'','launch.decided','',0,jsonb_build_object(
       'approval',v_parent.approval_id,'launch_decision',p_decision_id,'parent_decision',v_parent.id));
@@ -2985,7 +3011,7 @@ BEGIN
   END IF;
   INSERT INTO mission_control.principal (id, tenant_id, kind, issuer, issuer_subject, written_by, created_at)
   VALUES (p_run_id, mission_control.current_tenant(), 'run', 'mission-control/run', p_run_id::text, 'start_run', now());
-  PERFORM mission_control.write_audit_row(p_audit_id, 'start', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, p_decision_id, NULL, NULL, 'started', jsonb_build_object('run_id', p_run_id), NULL);
   -- calls: 07-record
   PERFORM mission_control.append_event(p_run_id, '', 'launch.decided', '', 0,
@@ -3246,13 +3272,13 @@ END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.freeze_export_selections FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.increase_run_money(p_run_id uuid,p_actor uuid,p_payload jsonb) RETURNS text
+CREATE FUNCTION mission_control.increase_run_money(p_run_id uuid,p_actor uuid,p_operation text,p_payload jsonb) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE current_account mission_control.run_money_account%ROWTYPE; available numeric; committed numeric; next_value numeric; selected jsonb:=p_payload->'waiters'; payer_id uuid; total_spent numeric;
 BEGIN
   IF p_payload->>'account' IS DISTINCT FROM p_run_id::text OR p_payload->>'metric'<>'USD' OR jsonb_typeof(selected)<>'array'
     OR p_payload->>'new_ceiling' !~ '^(0|[1-9][0-9]{0,10})(\.[0-9]{1,6})?$' THEN RETURN 'unavailable'; END IF;
-  IF NOT mission_control.budget_authorized(p_run_id,p_actor,'accept_command') THEN RETURN 'unavailable'; END IF;
+  IF NOT mission_control.budget_authorized(p_run_id,p_actor,p_operation) THEN RETURN 'unavailable'; END IF;
   SELECT payer INTO payer_id FROM mission_control.run_money_account WHERE run_id=p_run_id;
   SELECT maximum_usd INTO available FROM mission_control.sponsor_money_account WHERE tenant_id=mission_control.current_tenant() AND payer=payer_id FOR UPDATE;
   IF NOT FOUND THEN RETURN 'unavailable'; END IF;
@@ -3426,6 +3452,17 @@ END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.open_workflow FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.operation_granted_in(p_stored jsonb, p_operation text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+  SELECT jsonb_typeof(p_stored) = 'array' AND (
+    p_stored ? p_operation
+    OR EXISTS (SELECT 1 FROM mission_control.operation_rename r
+               WHERE r.tenant_id = mission_control.current_tenant()
+                 AND r.new_name = p_operation AND p_stored ? r.old_name))
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.operation_granted_in FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.outstanding_work(p_run_id uuid, p_scope text, p_silence_s integer,
                                                  p_ending boolean) RETURNS jsonb
@@ -3830,10 +3867,10 @@ LANGUAGE sql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
              WHERE g.tenant_id=r.tenant_id AND g.workflow_id=c.workflow_id AND g.person=p.id AND g.right_name='steer'))) OR
            (p.kind='agent' AND p.operations IS NOT NULL AND EXISTS (
               SELECT 1 FROM mission_control.approval ap JOIN mission_control.audit_row ar
-                ON ar.tenant_id=ap.tenant_id AND ar.request_id=ap.request_id AND ar.operation='submit'
+                ON ar.tenant_id=ap.tenant_id AND ar.request_id=ap.request_id
               WHERE ap.run_id=r.id AND ap.kind='one_start' AND ar.outcome='sealed'
                 AND ar.actor_chain->-1->>'principal'=p.id::text AND ar.subject_id=c.sealed_by
-                AND ar.authority->>'grant'='scoped' AND ar.authority->'operations' ? p_operation))))
+                AND ar.authority->>'grant'='scoped' AND mission_control.operation_granted_in(ar.authority->'operations', p_operation)))))
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.steering_authorized FROM PUBLIC;
@@ -3957,12 +3994,12 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.write_audit_row FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.accept_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
+CREATE FUNCTION mission_control.accept_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_operation text,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE cmd mission_control.addressed_command%ROWTYPE; pos bigint; item jsonb; state text:='accepted';
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
-  IF NOT mission_control.steering_authorized(p_run_id,p_actor,'accept_command') THEN RETURN '{"state":"unavailable"}'; END IF;
+  IF NOT mission_control.steering_authorized(p_run_id,p_actor,p_operation) THEN RETURN '{"state":"unavailable"}'; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('command:'||p_actor||':'||p_request,0));
   SELECT * INTO cmd FROM mission_control.addressed_command WHERE actor=p_actor AND request_id=p_request AND tenant_id=mission_control.current_tenant();
   IF FOUND THEN
@@ -3980,8 +4017,8 @@ BEGIN
     END IF;
     pos:=mission_control.command_event(p_run_id,p_address,p_attempt,CASE WHEN state='accepted' THEN 'command.accepted' ELSE 'command.refused' END,
         jsonb_build_object('actor',p_actor,'request_id',p_request,'digest',p_digest,'kind',p_kind,'generation',p_generation,'disposition',state));
-    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition)
-      VALUES(mission_control.current_tenant(),p_run_id,p_address,p_attempt,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state) RETURNING * INTO cmd;
+    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition,operation)
+      VALUES(mission_control.current_tenant(),p_run_id,p_address,p_attempt,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state,p_operation) RETURNING * INTO cmd;
   END IF;
   RETURN jsonb_build_object('state',CASE WHEN cmd.disposition='stale' THEN 'MCF02' ELSE cmd.disposition END,'request_id',cmd.request_id,'actor',cmd.actor,
       'kind',cmd.kind,'digest',cmd.digest,'received',cmd.received,'seen',cmd.seen,'applied',cmd.applied,'boundary',cmd.boundary,
@@ -3990,6 +4027,51 @@ END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.accept_command FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.admit_catalog_item(p_tenant_id uuid, p_ref text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_row mission_control.catalog_item%ROWTYPE;
+  v_changed boolean;
+  v_generation text;
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF p_ref IS NULL OR p_ref !~ '^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]{0,127}@(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' OR char_length(split_part(p_ref, '@', 2)) > 64 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'ref', 'ref', p_ref)::text;
+  END IF;
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 6 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
+  END IF;
+  IF jsonb_typeof(p_actor_chain) IS DISTINCT FROM 'array' OR p_actor_chain->-1->>'kind' IS DISTINCT FROM 'person' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"person"}';
+  END IF;
+  SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC803', MESSAGE = 'ITEM_NOT_FOUND', DETAIL = json_build_object('ref', p_ref)::text;
+  END IF;
+  IF v_row.state <> 'active' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC804', MESSAGE = 'ITEM_STATE_REFUSED',
+      DETAIL = json_build_object('ref', p_ref, 'from', v_row.state, 'to', v_row.state)::text;
+  END IF;
+  UPDATE mission_control.catalog_item SET admitted = true
+    WHERE tenant_id = p_tenant_id AND ref = p_ref AND NOT admitted;
+  v_changed := FOUND;
+  IF v_changed THEN
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
+        p_authority, NULL, NULL, NULL, 'item_admitted', jsonb_build_object('ref', p_ref), NULL);
+    v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
+  ELSE
+    v_generation := coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text;
+  END IF;
+  RETURN jsonb_build_object('ref', p_ref, 'admitted', true, 'generation', v_generation, 'changed', v_changed);
+END
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.admit_catalog_item FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.append_entries(p_run_id uuid, p_unit_address text, p_attempt integer, p_session integer, p_sub text, p_batch_id uuid, p_batch jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -4652,13 +4734,13 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.apply_child_invocation FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.apply_control_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
+CREATE FUNCTION mission_control.apply_control_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_operation text,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE cmd mission_control.addressed_command%ROWTYPE; phase text; actor_kind text; pos bigint;
         stop_reply jsonb; child record; pause_key text; state text:='applied';
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
-  IF NOT (CASE WHEN p_kind='raise_budget' THEN mission_control.budget_authorized(p_run_id,p_actor,'accept_command') ELSE mission_control.steering_authorized(p_run_id,p_actor,'accept_command') END) THEN RETURN '{"state":"unavailable"}'; END IF;
+  IF NOT (CASE WHEN p_kind='raise_budget' THEN mission_control.budget_authorized(p_run_id,p_actor,p_operation) ELSE mission_control.steering_authorized(p_run_id,p_actor,p_operation) END) THEN RETURN '{"state":"unavailable"}'; END IF;
   SELECT kind INTO actor_kind FROM mission_control.principal WHERE id=p_actor;
   IF actor_kind<>'person' AND p_kind IN ('stop','resume','raise_budget') THEN RETURN '{"state":"unavailable"}'; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('command:'||p_actor||':'||p_request,0));
@@ -4679,7 +4761,7 @@ BEGIN
     ELSIF p_kind='resume' AND NOT EXISTS(SELECT 1 FROM mission_control.run_control_fence WHERE run_id=p_run_id AND prefix=p_address AND cleared IS NULL AND pause_ref=p_payload->>'pause_ref') THEN state:='stale';
     ELSIF EXISTS(SELECT 1 FROM mission_control.run_prefix_stop f WHERE f.run_id=p_run_id AND (p_address=f.prefix OR starts_with(p_address,f.prefix||'/'))) THEN state:='stale';
     ELSIF p_kind='raise_budget' THEN
-      state:=mission_control.increase_run_money(p_run_id,p_actor,p_payload);
+      state:=mission_control.increase_run_money(p_run_id,p_actor,p_operation,p_payload);
       IF state='unavailable' THEN RETURN '{"state":"unavailable"}'; END IF;
     END IF;
     pos:=mission_control.command_event(p_run_id,p_address,0,CASE WHEN state='applied' THEN 'command.accepted' ELSE 'command.refused' END,
@@ -5005,7 +5087,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.approval_effective_state FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.approve_item_definitions(p_tenant_id uuid, p_ref text, p_tool_definitions jsonb, p_definitions_hash text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.approve_item_definitions(p_tenant_id uuid, p_ref text, p_tool_definitions jsonb, p_definitions_hash text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -5033,7 +5115,7 @@ BEGIN
       RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
     END IF;
-  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 5 THEN
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 6 THEN
     RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
   END IF;
   SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
@@ -5052,7 +5134,7 @@ BEGIN
     UPDATE mission_control.catalog_item SET tool_definitions = p_tool_definitions,
       definitions_hash = p_definitions_hash, definitions_changed_at = now(), definitions_changed_by = p_subject_id
       WHERE tenant_id = p_tenant_id AND ref = p_ref;
-    PERFORM mission_control.write_audit_row(p_audit_id, 'approve_definitions', p_request_id, p_subject_id, p_actor_chain,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
         p_authority, NULL, NULL, NULL, 'definitions_approved', jsonb_build_object('ref', p_ref, 'definitions_hash', p_definitions_hash), NULL);
     v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
   ELSE
@@ -5064,7 +5146,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.approve_item_definitions FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.archive_secret(p_tenant_id uuid, p_name text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.archive_secret(p_tenant_id uuid, p_name text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -5078,7 +5160,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MCA01', MESSAGE = 'SECRET_INVALID',
       DETAIL = json_build_object('reason', 'name')::text;
   END IF;
-  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+  IF p_operation IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
      OR p_request_id IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
   END IF;
@@ -5093,7 +5175,7 @@ BEGIN
     UPDATE mission_control.secret
     SET state = 'archived', sealed = NULL, key_id = NULL, changed_at = now(), changed_by = p_subject_id
     WHERE tenant_id = p_tenant_id AND name = p_name;
-    PERFORM mission_control.write_audit_row(p_audit_id, 'archive_secret', p_request_id, p_subject_id,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
       p_actor_chain, p_authority, NULL, NULL, NULL, 'secret_archived', jsonb_build_object('name', p_name), NULL);
   END IF;
   RETURN jsonb_build_object('name', p_name, 'state', 'archived');
@@ -5341,15 +5423,15 @@ END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.change_workflow_right FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.choose_fork_line(p_group uuid,p_run uuid,p_generation integer,p_actor uuid,p_act uuid,p_key uuid)
+CREATE FUNCTION mission_control.choose_fork_line(p_group uuid,p_run uuid,p_generation integer,p_actor uuid,p_operation text,p_act uuid,p_key uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE g_ fork_group%ROWTYPE; r_ run%ROWTYPE; complete_ jsonb;
 BEGIN
  SELECT * INTO g_ FROM fork_group WHERE id=p_group AND tenant_id=current_tenant() FOR UPDATE;
- IF NOT FOUND OR NOT steering_authorized(g_.source_run,p_actor,'choose_line') OR NOT record_permitted(p_run,p_actor,'')
+ IF NOT FOUND OR NOT steering_authorized(g_.source_run,p_actor,p_operation) OR NOT record_permitted(p_run,p_actor,'')
    OR NOT EXISTS(SELECT FROM fork_line WHERE group_id=p_group AND run_id=p_run)
    OR NOT EXISTS(SELECT FROM person_page_act WHERE id=p_act AND person=p_actor AND passkey=p_key AND expires_at>now()
-    AND operation='choose_line' AND fields=jsonb_build_object('group',p_group,'destination',p_run,'expected_generation',p_generation))
+    AND operation=p_operation AND fields=jsonb_build_object('group',p_group,'destination',p_run,'expected_generation',p_generation))
    THEN RETURN NULL; END IF;
  IF g_.selection_act=p_act AND g_.selected=p_run THEN RETURN jsonb_build_object('state','selected','generation',g_.generation); END IF;
  IF g_.generation<>p_generation THEN RETURN jsonb_build_object('state','stale_generation','code','MCF02');END IF;
@@ -5376,7 +5458,7 @@ BEGIN
   IF NOT mission_control.steering_live(p_run_id,p_address,p_attempt,p_generation) THEN RETURN items; END IF;
   FOR cmd IN SELECT * FROM mission_control.addressed_command WHERE run_id=p_run_id AND address=p_address AND attempt=p_attempt
     AND generation=p_generation AND disposition IN ('accepted','applied') AND NOT(received::text=ANY(p_known)) ORDER BY received LIMIT 16 FOR UPDATE LOOP
-    IF NOT mission_control.steering_authorized(p_run_id,cmd.actor,'accept_command') THEN
+    IF NOT mission_control.steering_authorized(p_run_id,cmd.actor,cmd.operation) THEN
       IF cmd.disposition='accepted' THEN
         pos:=mission_control.command_event(p_run_id,p_address,p_attempt,'command.refused',jsonb_build_object('digest',cmd.digest,'reason','revoked'));
         UPDATE mission_control.addressed_command SET disposition='revoked' WHERE run_id=p_run_id AND received=cmd.received;
@@ -5811,7 +5893,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '2.0.1';
+  RETURN '2.1.0';
 END
 $$;
 -- role: mc_installation
@@ -6206,7 +6288,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.finish_operator_result FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.fork_group_start(p_ref uuid,p_hash text,p_actor uuid,p_act uuid,p_key uuid,
+CREATE FUNCTION mission_control.fork_group_start(p_ref uuid,p_hash text,p_actor uuid,p_operation text,p_start_operation text,p_act uuid,p_key uuid,
  p_signed jsonb,p_plan_text text,p_launches jsonb,p_chain jsonb,p_authority jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE preview_ fork_preview%ROWTYPE; group_ fork_group%ROWTYPE; c_ effective_run_configuration%ROWTYPE;
@@ -6215,9 +6297,9 @@ DECLARE preview_ fork_preview%ROWTYPE; group_ fork_group%ROWTYPE; c_ effective_r
  call_ jsonb; point_ jsonb; target_ uuid; t_ uuid:=current_tenant(); reviewed_ boolean;
 BEGIN
  SELECT * INTO preview_ FROM fork_preview WHERE tenant_id=t_ AND id=p_ref FOR UPDATE;
- IF NOT FOUND OR NOT steering_authorized(preview_.run_id,p_actor,'fork_at_point') OR NOT record_permitted(preview_.run_id,p_actor,'')
+ IF NOT FOUND OR NOT steering_authorized(preview_.run_id,p_actor,p_operation) OR NOT record_permitted(preview_.run_id,p_actor,'')
    OR p_hash<>preview_.plan_hash OR NOT EXISTS(SELECT 1 FROM person_page_act WHERE id=p_act AND tenant_id=t_
-     AND person=p_actor AND passkey=p_key AND operation='fork_at_point' AND expires_at>now()
+     AND person=p_actor AND passkey=p_key AND operation=p_operation AND expires_at>now()
      AND fields=jsonb_build_object('plan_ref',p_ref,'plan_hash',p_hash,'destinations',p_signed)) THEN RETURN NULL; END IF;
  SELECT * INTO group_ FROM fork_group WHERE id=p_ref;
  IF FOUND THEN
@@ -6274,7 +6356,7 @@ BEGIN
    target_:=(line_->>'run_id')::uuid;amount_:=(variant_#>>'{allocation,USD}')::numeric;
    SELECT x INTO STRICT call_ FROM jsonb_array_elements(p_launches) x WHERE x->>'run_id'=target_::text;
    INSERT INTO fork_line VALUES(t_,target_,p_ref,variant_->>'name',amount_,'{}');
-   grant_:=start_run(target_,(call_->>'decision')::uuid,(call_->>'audit')::uuid,p_actor,p_chain,p_authority,call_->>'request');
+   grant_:=start_run(target_,(call_->>'decision')::uuid,p_start_operation,(call_->>'audit')::uuid,p_actor,p_chain,p_authority,call_->>'request');
    IF grant_->>'sponsor_id' IS DISTINCT FROM p_actor::text THEN RAISE EXCEPTION 'fork launch payer changed'; END IF;
    UPDATE run_money_account SET maximum_usd=amount_ WHERE run_id=target_ AND payer=p_actor;
    IF NOT FOUND THEN PERFORM open_run_money(target_,p_actor,(amount_*1000000)::bigint); END IF;
@@ -6508,7 +6590,7 @@ BEGIN
   IF cmd.disposition<>'accepted' THEN RETURN jsonb_build_object('state',cmd.disposition,'applied',cmd.applied); END IF;
   IF cmd.expires_at<=clock_timestamp() THEN RETURN '{"state":"stale_claimant"}'; END IF;
   IF NOT mission_control.steering_live(p_run_id,p_address,p_attempt,p_generation) THEN state:='stale';
-  ELSIF NOT mission_control.steering_authorized(p_run_id,cmd.actor,'accept_command') THEN state:='revoked';
+  ELSIF NOT mission_control.steering_authorized(p_run_id,cmd.actor,cmd.operation) THEN state:='revoked';
   ELSIF cmd.kind IN ('relay','interrupt') AND mission_control.native_child_drive(p_run_id,p_address,p_attempt) THEN state:='unsupported_target'; END IF;
   pos:=mission_control.command_event(p_run_id,p_address,p_attempt,CASE WHEN state='applied' THEN 'command.applied' ELSE 'command.refused' END,
     jsonb_build_object('digest',cmd.digest,'request_id',cmd.request_id,'generation',p_generation,'boundary',p_boundary,'claimant',p_claimant,'disposition',state));
@@ -6599,7 +6681,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.previous_workflow_export FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.put_catalog_item(p_tenant_id uuid, p_ref text, p_hash text, p_document text, p_admitted boolean, p_runnable boolean, p_tool_definitions jsonb, p_definitions_hash text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_replace boolean) RETURNS jsonb
+CREATE FUNCTION mission_control.put_catalog_item(p_tenant_id uuid, p_ref text, p_hash text, p_document text, p_admitted boolean, p_runnable boolean, p_tool_definitions jsonb, p_definitions_hash text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_replace boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -6669,7 +6751,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
   END IF;
-  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) NOT IN (0, 5)
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) NOT IN (0, 6)
      OR p_replace IS NULL OR (p_replace AND p_subject_id IS NOT NULL) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
   END IF;
@@ -6682,7 +6764,7 @@ BEGIN
   v_created := FOUND;
   IF v_created THEN
     IF p_subject_id IS NOT NULL THEN
-      PERFORM mission_control.write_audit_row(p_audit_id, 'put_item', p_request_id, p_subject_id, p_actor_chain,
+      PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
         p_authority, NULL, NULL, NULL, 'item_put', jsonb_build_object('ref', p_ref, 'hash', p_hash), NULL);
     END IF;
   ELSE
@@ -7019,8 +7101,8 @@ DECLARE
   existing mission_control.principal%ROWTYPE;
 BEGIN
   IF p_kind NOT IN ('agent', 'person') OR p_kind IS NULL
-     OR (p_kind = 'person' AND NOT p_operations <@ ARRAY['put_item','show_item','list_items'])
-     OR p_operations IS NULL OR p_items IS NULL OR cardinality(p_operations) = 0
+     OR (p_kind = 'person' AND NOT p_operations <@ ARRAY['catalog_put','catalog_show','catalog_list'])
+     OR p_operations IS NULL OR (p_items IS NULL AND p_kind <> 'agent') OR cardinality(p_operations) = 0
      OR EXISTS (SELECT FROM unnest(p_operations) op WHERE op IS NULL OR op !~ '^[a-z][a-z0-9_]*$')
      OR EXISTS (SELECT FROM unnest(p_items) it WHERE it IS NULL OR it !~ '^[a-z_]+:[a-z0-9][a-z0-9_-]{0,127}$') THEN
     RAISE EXCEPTION 'Invalid scoped agent grant';
@@ -7039,7 +7121,7 @@ $$;
 -- role: mc_installation
 REVOKE EXECUTE ON FUNCTION mission_control.put_scoped_principal FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.put_secret(p_tenant_id uuid, p_name text, p_sealed bytea, p_key_id text, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.put_secret(p_tenant_id uuid, p_name text, p_sealed bytea, p_key_id text, p_hosts text[], p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -7068,7 +7150,7 @@ BEGIN
       DETAIL = json_build_object('reason', 'hosts')::text;
   END IF;
   -- Guard 2: the act.
-  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+  IF p_operation IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
      OR p_request_id IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
   END IF;
@@ -7085,7 +7167,7 @@ BEGIN
     SET state = 'active', sealed = EXCLUDED.sealed, key_id = EXCLUDED.key_id, hosts = EXCLUDED.hosts,
         changed_at = now(), changed_by = EXCLUDED.changed_by
   RETURNING (s.xmax = 0) INTO v_created;
-  PERFORM mission_control.write_audit_row(p_audit_id, 'put_secret', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, NULL, NULL, NULL, 'secret_put',
     jsonb_build_object('name', p_name, 'hosts', to_jsonb(p_hosts), 'sealed_length', octet_length(p_sealed),
       'sealed_hash', 'sha256:' || encode(sha256(p_sealed), 'hex')), NULL);
@@ -7217,7 +7299,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp 
    JOIN mission_control.principal p ON p.id=p_actor AND p.tenant_id=c.tenant_id
    WHERE c.run_id=p_run_id AND c.tenant_id=current_tenant() AND c.actor=p_sender AND c.request_id=p_id
      AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())
-     AND (p.id=r.sponsor_id OR (p.id=c.actor AND mission_control.steering_authorized(r.id,p.id,'accept_command')))),
+     AND (p.id=r.sponsor_id OR (p.id=c.actor AND mission_control.steering_authorized(r.id,p.id,c.operation)))),
    '{"state":"unavailable"}'::jsonb)
 $$;
 -- role: mc_owner
@@ -7289,7 +7371,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.read_export_deliveries FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.read_fork_source(p_run uuid,p_actor uuid,p_unit text,
+CREATE FUNCTION mission_control.read_fork_source(p_run uuid,p_actor uuid,p_operation text,p_unit text,
   p_attempt integer,p_session integer,p_entry text,p_position bigint) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 BEGIN
@@ -7311,7 +7393,7 @@ BEGIN
  JOIN mission_control.review_point rp ON rp.tenant_id=r.tenant_id AND rp.run_id=r.id AND rp.address=u.address
    AND rp.round=p_session AND rp.position=p_position
  WHERE r.id=p_run AND r.tenant_id=mission_control.current_tenant()
-   AND mission_control.steering_authorized(r.id,p_actor,'prepare_fork')
+   AND mission_control.steering_authorized(r.id,p_actor,p_operation)
    AND mission_control.record_permitted(r.id,p_actor,''));
  END IF;
  RETURN (SELECT jsonb_build_object('run_id',r.id,'line',r.id,'entry',e.id,'position',e.position,
@@ -7342,14 +7424,14 @@ BEGIN
    ) v
  ) heads ON true
  WHERE r.id=p_run AND r.tenant_id=mission_control.current_tenant()
-   AND mission_control.steering_authorized(r.id,p_actor,'prepare_fork')
+   AND mission_control.steering_authorized(r.id,p_actor,p_operation)
    AND mission_control.record_permitted(r.id,p_actor,''));
 END
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.read_fork_source FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.read_money_account(p_run_id uuid,p_actor uuid,p_after bigint,p_through bigint)
+CREATE FUNCTION mission_control.read_money_account(p_run_id uuid,p_actor uuid,p_operation text,p_after bigint,p_through bigint)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
  WITH account AS (
    SELECT a.*,s.maximum_usd AS sponsor_maximum, s.maximum_usd - COALESCE((SELECT SUM(CASE WHEN r.status='ended' THEN
@@ -7361,7 +7443,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
    JOIN mission_control.sponsor_money_account s USING(tenant_id,payer)
    JOIN mission_control.run_money_price price USING(tenant_id,run_id,payer)
    JOIN mission_control.principal person ON person.tenant_id=a.tenant_id AND person.id=p_actor
-   WHERE a.tenant_id=mission_control.current_tenant() AND a.run_id=p_run_id AND mission_control.budget_authorized(p_run_id,p_actor,'read_money_account')
+   WHERE a.tenant_id=mission_control.current_tenant() AND a.run_id=p_run_id AND mission_control.budget_authorized(p_run_id,p_actor,p_operation)
      AND person.kind='person' AND person.revoked_at IS NULL AND (person.expires_at IS NULL OR person.expires_at>now())
      AND p_after>=0 AND (p_through IS NULL OR p_through BETWEEN p_after AND s.posting_watermark)
  ), rows_ AS (
@@ -7611,7 +7693,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.record_alive FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.record_approval(p_approval_id uuid, p_answer text, p_configuration_hash text, p_plan_hash text, p_renderer_version integer, p_lapses_at timestamptz, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.record_approval(p_approval_id uuid, p_answer text, p_configuration_hash text, p_plan_hash text, p_renderer_version integer, p_lapses_at timestamptz, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -7749,7 +7831,7 @@ BEGIN
     revoked_by = CASE WHEN p_answer = 'no' THEN p_subject_id ELSE revoked_by END
   WHERE id = p_approval_id;
   -- Write 5.
-  PERFORM mission_control.write_audit_row(p_audit_id, 'approve', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, NULL, NULL, NULL, CASE WHEN p_answer = 'yes' THEN 'approved' ELSE 'declined' END,
     jsonb_build_object('approval_id', p_approval_id, 'answer', p_answer,
       'configuration_hash', p_configuration_hash, 'plan_hash', p_plan_hash,
@@ -8020,12 +8102,12 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.record_unit_condition FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.register_steering_file(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_ref text,p_hash text,p_commit boolean) RETURNS jsonb
+CREATE FUNCTION mission_control.register_steering_file(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_operation text,p_ref text,p_hash text,p_commit boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE existing text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
-  IF NOT mission_control.steering_authorized(p_run_id,p_actor,'register_context_file') THEN RETURN '{"state":"unavailable"}'; END IF;
+  IF NOT mission_control.steering_authorized(p_run_id,p_actor,p_operation) THEN RETURN '{"state":"unavailable"}'; END IF;
   SELECT hash INTO existing FROM mission_control.steering_file WHERE run_id=p_run_id AND address=p_address AND attempt=p_attempt
     AND generation=p_generation AND actor=p_actor AND ref=p_ref;
   IF FOUND THEN RETURN jsonb_build_object('state',CASE WHEN existing=p_hash THEN 'granted' ELSE 'MCF01' END,'ref',p_ref,'hash',existing); END IF;
@@ -8100,7 +8182,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.request_run_stop FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.resolve_checkpoint(p_run uuid,p_address text,p_round integer,p_actor uuid,
+CREATE FUNCTION mission_control.resolve_checkpoint(p_run uuid,p_address text,p_round integer,p_actor uuid,p_operation text,
   p_request text,p_hash text,p_display text,p_act uuid,p_key uuid,p_action text,p_payload jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
@@ -8121,7 +8203,7 @@ BEGIN
   SELECT * INTO r FROM mission_control.run WHERE tenant_id=mission_control.current_tenant() AND id=p_run FOR UPDATE;
   display_:=mission_control.review_packet_for(p_run,p_address,p_round,p_actor);
   IF display_ IS NULL OR NOT EXISTS(SELECT 1 FROM mission_control.person_page_act WHERE tenant_id=r.tenant_id AND id=p_act
-    AND person=p_actor AND passkey=p_key AND operation='resolve_review' AND expires_at>now()
+    AND person=p_actor AND passkey=p_key AND operation=p_operation AND expires_at>now()
     AND fields @> jsonb_build_object('kind','checkpoint','task',p_run::text||'/'||p_address,'round',p_round,
       'decision_id',p_request,'packet_hash',p_display,'action',p_action,'payload',p_payload))
     THEN RETURN NULL; END IF;
@@ -8357,7 +8439,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.review_packet_for FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.revoke_approval(p_approval_id uuid, p_reason text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.revoke_approval(p_approval_id uuid, p_reason text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -8411,7 +8493,7 @@ BEGIN
   IF v_a.state <> 'revoked' THEN
     UPDATE mission_control.approval SET state = 'revoked', revoked_at = now(), revoked_by = p_subject_id
     WHERE id = p_approval_id;
-    PERFORM mission_control.write_audit_row(p_audit_id, 'revoke_approval', p_request_id, p_subject_id,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
       p_actor_chain, p_authority, NULL, NULL, NULL, 'revoked',
       jsonb_build_object('approval_id', p_approval_id, 'reason', p_reason), NULL);
   END IF;
@@ -8437,7 +8519,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.revoke_approval FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.revoke_principal(p_principal_id uuid, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.revoke_principal(p_principal_id uuid, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -8469,7 +8551,7 @@ BEGIN
     UPDATE mission_control.principal SET revoked_at = now(), revoked_by = p_subject_id
     WHERE id = p_principal_id;
     v_revoked_at := now();
-    PERFORM mission_control.write_audit_row(p_audit_id, 'revoke_principal', p_request_id, p_subject_id,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
       p_actor_chain, p_authority, NULL, NULL, NULL, 'principal_revoked',
       jsonb_build_object('principal_id', p_principal_id), NULL);
   END IF;
@@ -8513,14 +8595,14 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.run_memory_enabled FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.sandbox_transfer(p_mode text,p_actor uuid,p_act uuid,p_fields jsonb,p_observed jsonb)
+CREATE FUNCTION mission_control.sandbox_transfer(p_mode text,p_actor uuid,p_operation text,p_steer_operation text,p_act uuid,p_fields jsonb,p_observed jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE t jsonb:=p_fields->'target'; r uuid:=(t->>'run_id')::uuid; addr text:=t->>'address';
  att integer:=(t->>'attempt')::integer; gen integer:=(t->>'generation')::integer;
  wk uuid:=(p_fields->>'sandbox')::uuid; epoch integer:=(p_fields->>'expected_epoch')::integer;
  h sandbox_handoff%ROWTYPE; f run_control_fence%ROWTYPE; live boolean; result jsonb; pos bigint; args jsonb;
 BEGIN
- IF NOT steering_authorized(r,p_actor,'accept_command') THEN RETURN '{"state":"unavailable"}'; END IF;
+ IF NOT steering_authorized(r,p_actor,p_steer_operation) THEN RETURN '{"state":"unavailable"}'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||r,0));
  SELECT * INTO h FROM sandbox_handoff WHERE tenant_id=current_tenant() AND sandbox=wk AND run_id=r AND address=addr
    AND attempt=att AND generation=gen ORDER BY begin_position DESC LIMIT 1 FOR UPDATE;
@@ -8533,7 +8615,7 @@ BEGIN
  ELSE
    IF NOT EXISTS(SELECT 1 FROM person_page_act a WHERE a.tenant_id=current_tenant() AND a.id=p_act AND a.person=p_actor
       AND a.passkey IS NOT NULL AND a.fields=p_fields
-      AND a.operation=CASE WHEN p_mode IN ('begin','held') THEN 'begin_takeover' ELSE 'return_takeover' END)
+      AND a.operation=p_operation)
    THEN RETURN '{"state":"unavailable"}'; END IF;
    SELECT EXISTS(SELECT 1 FROM unit_attempt a JOIN run ON run.id=a.run_id WHERE a.run_id=r AND a.address=addr
      AND a.attempt=att AND a.settled_at IS NULL AND (a.sessions->-1->>'session')::integer=gen AND run.status IN ('active','paused')
@@ -8601,7 +8683,7 @@ END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.sandbox_transfer FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.seal_configuration(p_run_id uuid, p_approval_id uuid, p_short_code text, p_workflow_id uuid, p_owner uuid, p_version text, p_hash text, p_stable_hash text, p_per_run_hash text, p_document_hash text, p_plan_hash text, p_renderer_version integer, p_manifest_hash text, p_lock_hash text, p_check_result_id uuid, p_graph_hash text, p_compile_product_hash text, p_forecast_hash text, p_scheduler text, p_scope_width integer, p_silence_bound_s integer, p_reconcile_interval_s integer, p_admission_batch integer, p_fairness text, p_blobs text[], p_parent_run_id uuid, p_root_run_id uuid, p_graph text, p_stage_configurations jsonb, p_inputs jsonb, p_lapses_at timestamptz, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_audit_inputs jsonb) RETURNS jsonb
+CREATE FUNCTION mission_control.seal_configuration(p_run_id uuid, p_approval_id uuid, p_short_code text, p_workflow_id uuid, p_owner uuid, p_version text, p_hash text, p_stable_hash text, p_per_run_hash text, p_document_hash text, p_plan_hash text, p_renderer_version integer, p_manifest_hash text, p_lock_hash text, p_check_result_id uuid, p_graph_hash text, p_compile_product_hash text, p_forecast_hash text, p_scheduler text, p_scope_width integer, p_silence_bound_s integer, p_reconcile_interval_s integer, p_admission_batch integer, p_fairness text, p_blobs text[], p_parent_run_id uuid, p_root_run_id uuid, p_graph text, p_stage_configurations jsonb, p_inputs jsonb, p_lapses_at timestamptz, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_audit_inputs jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -8737,7 +8819,7 @@ BEGIN
     PERFORM mission_control.use_blob(mission_control.current_tenant(), v_blob, 'effective_run_configuration', p_run_id::text);
   END LOOP;
   -- Write 8.
-  PERFORM mission_control.write_audit_row(p_audit_id, 'submit', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, NULL, NULL, NULL, 'sealed', p_audit_inputs, NULL);
   -- Write 9 (calls: 07-record).
   PERFORM mission_control.append_event(p_run_id, '', 'launch.waiting', '', 0,
@@ -8753,7 +8835,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.seal_configuration FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.set_catalog_item_state(p_tenant_id uuid, p_ref text, p_state text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.set_catalog_item_state(p_tenant_id uuid, p_ref text, p_state text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -8772,7 +8854,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'state', 'ref', p_ref)::text;
   END IF;
-  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 5 THEN
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 6 THEN
     RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
   END IF;
   SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
@@ -8787,7 +8869,7 @@ BEGIN
   IF v_changed THEN
     UPDATE mission_control.catalog_item SET state = p_state, state_changed_at = now(), state_changed_by = p_subject_id
       WHERE tenant_id = p_tenant_id AND ref = p_ref;
-    PERFORM mission_control.write_audit_row(p_audit_id, CASE WHEN p_state = 'retired' THEN 'retire_item' ELSE 'revoke_item' END, p_request_id, p_subject_id, p_actor_chain,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
         p_authority, NULL, NULL, NULL, 'item_' || p_state, jsonb_build_object('ref', p_ref), NULL);
     v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
   ELSE
@@ -8799,7 +8881,7 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.set_catalog_item_state FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.set_host_ceiling(p_tenant_id uuid, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.set_host_ceiling(p_tenant_id uuid, p_hosts text[], p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
@@ -8819,14 +8901,14 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MCA03', MESSAGE = 'HOST_CEILING_INVALID',
       DETAIL = json_build_object('reason', 'too_many')::text;
   END IF;
-  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+  IF p_operation IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
      OR p_request_id IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
   END IF;
   INSERT INTO mission_control.host_ceiling (tenant_id, hosts, changed_at, changed_by)
   VALUES (p_tenant_id, p_hosts, now(), p_subject_id)
   ON CONFLICT (tenant_id) DO UPDATE SET hosts = EXCLUDED.hosts, changed_at = now(), changed_by = EXCLUDED.changed_by;
-  PERFORM mission_control.write_audit_row(p_audit_id, 'set_host_ceiling', p_request_id, p_subject_id,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
     p_actor_chain, p_authority, NULL, NULL, NULL, 'host_ceiling_set', jsonb_build_object('hosts', to_jsonb(p_hosts)),
     NULL);
   RETURN jsonb_build_object('hosts', to_jsonb(p_hosts));
@@ -9007,7 +9089,7 @@ $$;
 REVOKE EXECUTE ON FUNCTION mission_control.settle_unit_attempt FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.start_covered_call(p_run_id uuid, p_address text, p_attempt integer,
-  p_plan_hash text, p_configuration_hash text, p_child uuid, p_decision uuid, p_audit uuid,
+  p_plan_hash text, p_configuration_hash text, p_child uuid, p_decision uuid, p_operation text, p_audit uuid,
   p_document_hash text, p_plan_blob text, p_per_run_hash text, p_hash text, p_inputs jsonb)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
@@ -9117,7 +9199,7 @@ BEGIN
   FOREACH blob_hash IN ARRAY source_config.blobs LOOP
     PERFORM mission_control.use_blob(tenant,blob_hash,'effective_run_configuration',p_child::text);
   END LOOP;
-  decision := mission_control.start_run(p_child,p_decision,p_audit,p_run_id,
+  decision := mission_control.start_run(p_child,p_decision,p_operation,p_audit,p_run_id,
     jsonb_build_array(jsonb_build_object('principal',p_run_id,'kind','run')),
     jsonb_build_object('grant','covered','parent_decision',authority_row.id),
     'covered:'||p_child);
@@ -9130,7 +9212,8 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.start_covered_call FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.start_run(p_run_id uuid, p_decision_id uuid, p_audit_id uuid, p_subject_id uuid,
+CREATE FUNCTION mission_control.start_run(p_run_id uuid, p_decision_id uuid, p_operation text, p_audit_id uuid,
+                                          p_subject_id uuid,
                                           p_actor_chain jsonb, p_authority jsonb, p_request_id text)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -9149,7 +9232,7 @@ DECLARE
 BEGIN
   -- 1. 04's part: every check and write of the Launch gate.
   SELECT d.repeated, d.decision_id, d.decision_kind, d.sponsor_id INTO v
-    FROM mission_control.decide_launch(p_run_id, p_decision_id, p_audit_id, p_subject_id, p_actor_chain,
+    FROM mission_control.decide_launch(p_run_id, p_decision_id, p_operation, p_audit_id, p_subject_id, p_actor_chain,
                                        p_authority, p_request_id) AS d;
   -- 2. A repeat: write nothing, return the first result.
   IF v.repeated THEN
@@ -9230,14 +9313,14 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.start_run FROM PUBLIC;
 -- role: mc_owner
-CREATE FUNCTION mission_control.store_fork_preview(p_run uuid,p_actor uuid,p_request text,
+CREATE FUNCTION mission_control.store_fork_preview(p_run uuid,p_actor uuid,p_operation text,p_request text,
   p_request_hash text,p_plan_hash text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
   tenant_ uuid:=mission_control.current_tenant();
   row_ mission_control.fork_preview%ROWTYPE;
 BEGIN
-  IF NOT mission_control.steering_authorized(p_run,p_actor,'prepare_fork') OR
+  IF NOT mission_control.steering_authorized(p_run,p_actor,p_operation) OR
      NOT mission_control.record_permitted(p_run,p_actor,'') THEN RETURN NULL; END IF;
   IF p_request IS NULL OR length(p_request) NOT BETWEEN 1 AND 128 OR p_request_hash IS NULL OR
      p_request_hash !~ '^sha256:[a-f0-9]{64}$' OR NOT mission_control.blob_present(tenant_,p_plan_hash) THEN
@@ -9302,7 +9385,7 @@ BEGIN
  SELECT operations INTO old_ops FROM principal p WHERE p.id=p_person AND p.tenant_id=p_tenant
  AND p.kind='person' AND p.revoked_at IS NULL AND EXISTS(SELECT 1 FROM person_passkey WHERE person=p.id) FOR UPDATE;
  IF NOT FOUND OR old_ops IS NULL OR p_before IS NULL OR p_after IS NULL OR cardinality(p_after)>128 OR
-  p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT op FROM unnest(p_after) op ORDER BY op) OR
+  p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT op FROM unnest(p_after) op ORDER BY op COLLATE "C") OR
   EXISTS(SELECT FROM unnest(p_after) op WHERE op IS NULL OR op !~ '^[a-z][a-z0-9_]{0,63}$')
  THEN RETURN 'unavailable'; END IF;
  IF old_ops=p_after THEN RETURN 'unchanged'; END IF;
@@ -9326,6 +9409,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION mission_control.workflow_person_right FROM PUBLIC;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.accept_command TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.admit_catalog_item TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.apply_control_command TO mc_api;
 -- role: mc_owner

@@ -10,7 +10,8 @@ CREATE TABLE mission_control.principal (
   revoked_by uuid REFERENCES mission_control.principal (id),
   catalog_items text[],
   operations text[],
-  CHECK ((catalog_items IS NULL) = (operations IS NULL)),
+  -- A list of items needs a list of operations; a profile agent's operations may come without items (2.1.0).
+  CONSTRAINT principal_items_need_operations CHECK (catalog_items IS NULL OR operations IS NOT NULL),
   CHECK (operations IS NULL OR kind IN ('agent','person')),
   written_by text NOT NULL CHECK (written_by IN ('installer', 'start_run')),
   created_at timestamptz NOT NULL DEFAULT now(),

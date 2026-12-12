@@ -46,8 +46,9 @@ class Walk:
     def ref(self, template):
         return template.replace("ac8-", f"ac8-{self.prefix}-")
 
-    def audit(self):
+    def audit(self, operation):
         return {
+            "p_operation": operation,
             "p_audit_id": uuid4(),
             "p_subject_id": self.person,
             "p_actor_chain": [{"kind": "person", "principal": str(self.person)}],
@@ -69,7 +70,7 @@ class Walk:
             "p_definitions_hash": hash_canonical([]) if server else None,
             "p_replace": False,
         }
-        args.update(self.audit() if act else dict.fromkeys(self.audit()))
+        args.update(self.audit("put_item") if act else dict.fromkeys(self.audit("put_item")))
         if changes.get("p_document") is not None and "p_hash" not in changes:
             args["p_hash"] = hash_bytes(changes["p_document"].encode())
         return functions.put_catalog_item(pool or self.pool, self.scope, **(args | changes))
@@ -77,7 +78,7 @@ class Walk:
     def state(self, ref, state, **changes):
         args = (
             {"p_tenant_id": self.scope.tenant, "p_ref": ref, "p_state": state}
-            | self.audit()
+            | self.audit({"retired": "retire_item"}.get(state, "revoke_item"))
             | changes
         )
         return functions.set_catalog_item_state(self.pool, self.scope, **args)
@@ -90,7 +91,7 @@ class Walk:
                 "p_tool_definitions": definitions,
                 "p_definitions_hash": hash_canonical(definitions),
             }
-            | self.audit()
+            | self.audit("approve_definitions")
             | changes
         )
         return functions.approve_item_definitions(self.pool, self.scope, **args)
@@ -330,7 +331,7 @@ async def _seal(w, case):
         {"grant": "owner"},
     )
     await w.state(ref, "retired")
-    audit = w.audit()
+    audit = w.audit("submit")
     operation = functions.seal_configuration(
         w.pool,
         w.scope,

@@ -1,8 +1,8 @@
--- 04-launch, section 8, Function `revoke_approval(p_approval_id uuid, p_reason text, p_audit_id uuid,
+-- 04-launch, section 8, Function `revoke_approval(p_approval_id uuid, p_reason text, p_operation text, p_audit_id uuid,
 -- p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> jsonb`: tenant-scoped; a
 -- person revokes an approval, with its audit row and the event `approval.revoked` with its one position.
 -- Idempotent on p_approval_id; returns the row as approval_view.sql returns it.
-CREATE FUNCTION mission_control.revoke_approval(p_approval_id uuid, p_reason text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.revoke_approval(p_approval_id uuid, p_reason text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -56,7 +56,7 @@ BEGIN
   IF v_a.state <> 'revoked' THEN
     UPDATE mission_control.approval SET state = 'revoked', revoked_at = now(), revoked_by = p_subject_id
     WHERE id = p_approval_id;
-    PERFORM mission_control.write_audit_row(p_audit_id, 'revoke_approval', p_request_id, p_subject_id,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
       p_actor_chain, p_authority, NULL, NULL, NULL, 'revoked',
       jsonb_build_object('approval_id', p_approval_id, 'reason', p_reason), NULL);
   END IF;

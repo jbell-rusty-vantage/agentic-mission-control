@@ -1,5 +1,5 @@
 -- A sponsor may reopen its own pinned run price and posted receipts at a fixed watermark.
-CREATE FUNCTION mission_control.read_money_account(p_run_id uuid,p_actor uuid,p_after bigint,p_through bigint)
+CREATE FUNCTION mission_control.read_money_account(p_run_id uuid,p_actor uuid,p_operation text,p_after bigint,p_through bigint)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
  WITH account AS (
    SELECT a.*,s.maximum_usd AS sponsor_maximum, s.maximum_usd - COALESCE((SELECT SUM(CASE WHEN r.status='ended' THEN
@@ -11,7 +11,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
    JOIN mission_control.sponsor_money_account s USING(tenant_id,payer)
    JOIN mission_control.run_money_price price USING(tenant_id,run_id,payer)
    JOIN mission_control.principal person ON person.tenant_id=a.tenant_id AND person.id=p_actor
-   WHERE a.tenant_id=mission_control.current_tenant() AND a.run_id=p_run_id AND mission_control.budget_authorized(p_run_id,p_actor,'read_money_account')
+   WHERE a.tenant_id=mission_control.current_tenant() AND a.run_id=p_run_id AND mission_control.budget_authorized(p_run_id,p_actor,p_operation)
      AND person.kind='person' AND person.revoked_at IS NULL AND (person.expires_at IS NULL OR person.expires_at>now())
      AND p_after>=0 AND (p_through IS NULL OR p_through BETWEEN p_after AND s.posting_watermark)
  ), rows_ AS (

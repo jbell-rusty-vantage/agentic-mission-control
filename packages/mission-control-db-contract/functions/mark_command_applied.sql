@@ -11,7 +11,7 @@ BEGIN
   IF cmd.disposition<>'accepted' THEN RETURN jsonb_build_object('state',cmd.disposition,'applied',cmd.applied); END IF;
   IF cmd.expires_at<=clock_timestamp() THEN RETURN '{"state":"stale_claimant"}'; END IF;
   IF NOT mission_control.steering_live(p_run_id,p_address,p_attempt,p_generation) THEN state:='stale';
-  ELSIF NOT mission_control.steering_authorized(p_run_id,cmd.actor,'accept_command') THEN state:='revoked';
+  ELSIF NOT mission_control.steering_authorized(p_run_id,cmd.actor,cmd.operation) THEN state:='revoked';
   ELSIF cmd.kind IN ('relay','interrupt') AND mission_control.native_child_drive(p_run_id,p_address,p_attempt) THEN state:='unsupported_target'; END IF;
   pos:=mission_control.command_event(p_run_id,p_address,p_attempt,CASE WHEN state='applied' THEN 'command.applied' ELSE 'command.refused' END,
     jsonb_build_object('digest',cmd.digest,'request_id',cmd.request_id,'generation',p_generation,'boundary',p_boundary,'claimant',p_claimant,'disposition',state));

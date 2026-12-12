@@ -7,6 +7,7 @@ import json
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Literal, cast
+from uuid import UUID
 
 import asyncpg
 
@@ -19,7 +20,7 @@ from mission_control.application.ports.secret_store_port import (
     StoredSecret,
 )
 from mission_control.domain.launch.launch_ids import audit_row_id_for
-from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.surface.edge_types import CallContext, JsonValue
 from mission_control.domain.surface.surface_generator import to_json
 
 _CODES = {"MCA01", "MCA02", "MCA03"}
@@ -45,6 +46,20 @@ def _scope(scope: BlobScope | CallContext) -> Scope:
     return Scope(scope.tenant, scope.application)
 
 
+def _audit(call: CallContext) -> tuple[str, UUID, UUID, JsonValue, JsonValue, str]:
+    """An act's six audit fields, as the contract's functions take them, the operation's name
+    first."""
+    operation = call.operation_name()
+    return (
+        operation,
+        audit_row_id_for(call.tenant, operation, call.request_id),
+        call.subject,
+        to_json(call.actor_chain),
+        to_json(call.authority),
+        call.request_id,
+    )
+
+
 def _state(text: str) -> Literal["active", "archived"]:
     return "archived" if text == "archived" else "active"
 
@@ -59,8 +74,7 @@ class PostgresSecretStore:
         with _guards():
             result = await functions.put_secret(
                 self.pool, _scope(call), call.tenant, name, sealed, key_id, list(hosts),
-                audit_row_id_for(call.tenant, call.operation_name(), call.request_id), call.subject,
-                to_json(call.actor_chain), to_json(call.authority), call.request_id,
+                *_audit(call),
             )  # fmt: skip
         return bool(cast(Mapping[str, object], result).get("created"))
 
@@ -68,8 +82,7 @@ class PostgresSecretStore:
         with _guards():
             await functions.archive_secret(
                 self.pool, _scope(call), call.tenant, name,
-                audit_row_id_for(call.tenant, call.operation_name(), call.request_id), call.subject,
-                to_json(call.actor_chain), to_json(call.authority), call.request_id,
+                *_audit(call),
             )  # fmt: skip
 
     async def read(self, scope: BlobScope, names: Sequence[str]) -> Mapping[str, StoredSecret]:
@@ -111,6 +124,5 @@ class PostgresSecretStore:
         with _guards():
             await functions.set_host_ceiling(
                 self.pool, _scope(call), call.tenant, list(hosts),
-                audit_row_id_for(call.tenant, call.operation_name(), call.request_id), call.subject,
-                to_json(call.actor_chain), to_json(call.authority), call.request_id,
+                *_audit(call),
             )  # fmt: skip

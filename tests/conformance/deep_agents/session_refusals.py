@@ -63,6 +63,7 @@ async def _admit(walk, fixture, api, tick) -> UnitStart:
         scope,
         run,
         decision_id_for(scope.tenant, run),
+        "start",
         uuid4(),
         person,
         [{"kind": "person", "principal": str(person)}],

@@ -1,10 +1,10 @@
-CREATE FUNCTION mission_control.increase_run_money(p_run_id uuid,p_actor uuid,p_payload jsonb) RETURNS text
+CREATE FUNCTION mission_control.increase_run_money(p_run_id uuid,p_actor uuid,p_operation text,p_payload jsonb) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE current_account mission_control.run_money_account%ROWTYPE; available numeric; committed numeric; next_value numeric; selected jsonb:=p_payload->'waiters'; payer_id uuid; total_spent numeric;
 BEGIN
   IF p_payload->>'account' IS DISTINCT FROM p_run_id::text OR p_payload->>'metric'<>'USD' OR jsonb_typeof(selected)<>'array'
     OR p_payload->>'new_ceiling' !~ '^(0|[1-9][0-9]{0,10})(\.[0-9]{1,6})?$' THEN RETURN 'unavailable'; END IF;
-  IF NOT mission_control.budget_authorized(p_run_id,p_actor,'accept_command') THEN RETURN 'unavailable'; END IF;
+  IF NOT mission_control.budget_authorized(p_run_id,p_actor,p_operation) THEN RETURN 'unavailable'; END IF;
   SELECT payer INTO payer_id FROM mission_control.run_money_account WHERE run_id=p_run_id;
   SELECT maximum_usd INTO available FROM mission_control.sponsor_money_account WHERE tenant_id=mission_control.current_tenant() AND payer=payer_id FOR UPDATE;
   IF NOT FOUND THEN RETURN 'unavailable'; END IF;

@@ -12,8 +12,12 @@ from mission_control.domain.surface.edge_types import JsonValue, TenantId
 
 
 class PostgresCoveredCalls:
-    def __init__(self, pool: LoginPool) -> None:
+    def __init__(self, pool: LoginPool, *, start_operation: str) -> None:
         self.pool = pool
+        # The launch start's published name: a covered child's start is audited as a start. The
+        # engine runs no operation, so the composition root gives the name; adapters import no
+        # specs.
+        self.start_operation = start_operation
 
     async def memory_enabled(self, unit: UnitRef) -> bool:
         return cast(
@@ -35,6 +39,7 @@ class PostgresCoveredCalls:
             parent.configuration_hash,
             seal.run_id,
             uuid5(seal.run_id, "launch-decision"),
+            self.start_operation,
             uuid5(seal.run_id, "launch-audit"),
             seal.document,
             seal.plan,

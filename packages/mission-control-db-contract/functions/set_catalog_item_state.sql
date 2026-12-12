@@ -1,5 +1,5 @@
 -- 08-agent-configuration, section 8, Function `set_catalog_item_state`.
-CREATE FUNCTION mission_control.set_catalog_item_state(p_tenant_id uuid, p_ref text, p_state text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.set_catalog_item_state(p_tenant_id uuid, p_ref text, p_state text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -18,7 +18,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'state', 'ref', p_ref)::text;
   END IF;
-  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 5 THEN
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 6 THEN
     RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
   END IF;
   SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
@@ -33,7 +33,7 @@ BEGIN
   IF v_changed THEN
     UPDATE mission_control.catalog_item SET state = p_state, state_changed_at = now(), state_changed_by = p_subject_id
       WHERE tenant_id = p_tenant_id AND ref = p_ref;
-    PERFORM mission_control.write_audit_row(p_audit_id, CASE WHEN p_state = 'retired' THEN 'retire_item' ELSE 'revoke_item' END, p_request_id, p_subject_id, p_actor_chain,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
         p_authority, NULL, NULL, NULL, 'item_' || p_state, jsonb_build_object('ref', p_ref), NULL);
     v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
   ELSE

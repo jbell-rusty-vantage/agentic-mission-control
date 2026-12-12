@@ -68,6 +68,10 @@ signs `resolve_review` with the packet hash, round and revision IDs, or edits
 and chosen between: see [STAGE-GRAPH-RUNS](STAGE-GRAPH-RUNS.md), "Fork at a signed review".
 Search finds review nodes with `find query="signed review" kinds=["stage"]`.
 
+A staged act waiting for a person's signature survives the rename of the operations (database
+contract 2.1.0): the passkey signs the act's id, not its operation's name, so the upgrade rewrites
+each pending act's operation to its new name and the person's signature still completes it.
+
 ## 3. Approving a launch (not a loop, but the same person)
 
 Every run starts only after a person approves its launch plan. An agent may `compose` (validate

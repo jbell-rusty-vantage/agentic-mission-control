@@ -24,6 +24,7 @@ async def accept_command(
     p_attempt: int | None,
     p_generation: int | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_request: str | None,
     p_kind: str | None,
     p_payload: JsonValue | None,
@@ -40,10 +41,41 @@ async def accept_command(
             p_attempt,
             p_generation,
             p_actor,
+            p_operation,
             p_request,
             p_kind,
             p_payload,
             p_digest,
+        ),
+    )
+
+
+async def admit_catalog_item(
+    pool: LoginPool,
+    scope: Scope,
+    p_tenant_id: UUID | None,
+    p_ref: str | None,
+    p_operation: str | None,
+    p_audit_id: UUID | None,
+    p_subject_id: UUID | None,
+    p_actor_chain: JsonValue | None,
+    p_authority: JsonValue | None,
+    p_request_id: str | None,
+) -> Any:
+    """functions/admit_catalog_item.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "admit_catalog_item",
+        (
+            p_tenant_id,
+            p_ref,
+            p_operation,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
         ),
     )
 
@@ -117,6 +149,7 @@ async def apply_control_command(
     p_attempt: int | None,
     p_generation: int | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_request: str | None,
     p_kind: str | None,
     p_payload: JsonValue | None,
@@ -133,6 +166,7 @@ async def apply_control_command(
             p_attempt,
             p_generation,
             p_actor,
+            p_operation,
             p_request,
             p_kind,
             p_payload,
@@ -196,6 +230,7 @@ async def approve_item_definitions(
     p_ref: str | None,
     p_tool_definitions: JsonValue | None,
     p_definitions_hash: str | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -212,6 +247,7 @@ async def approve_item_definitions(
             p_ref,
             p_tool_definitions,
             p_definitions_hash,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -226,6 +262,7 @@ async def archive_secret(
     scope: Scope,
     p_tenant_id: UUID | None,
     p_name: str | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -237,7 +274,16 @@ async def archive_secret(
         pool,
         scope,
         "archive_secret",
-        (p_tenant_id, p_name, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id),
+        (
+            p_tenant_id,
+            p_name,
+            p_operation,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
+        ),
     )
 
 
@@ -327,12 +373,16 @@ async def choose_fork_line(
     p_run: UUID | None,
     p_generation: int | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_act: UUID | None,
     p_key: UUID | None,
 ) -> Any:
     """functions/choose_fork_line.sql."""
     return await call_function(
-        pool, scope, "choose_fork_line", (p_group, p_run, p_generation, p_actor, p_act, p_key)
+        pool,
+        scope,
+        "choose_fork_line",
+        (p_group, p_run, p_generation, p_actor, p_operation, p_act, p_key),
     )
 
 
@@ -735,6 +785,8 @@ async def fork_group_start(
     p_ref: UUID | None,
     p_hash: str | None,
     p_actor: UUID | None,
+    p_operation: str | None,
+    p_start_operation: str | None,
     p_act: UUID | None,
     p_key: UUID | None,
     p_signed: JsonValue | None,
@@ -752,6 +804,8 @@ async def fork_group_start(
             p_ref,
             p_hash,
             p_actor,
+            p_operation,
+            p_start_operation,
             p_act,
             p_key,
             p_signed,
@@ -920,6 +974,7 @@ async def put_catalog_item(
     p_runnable: bool | None,
     p_tool_definitions: JsonValue | None,
     p_definitions_hash: str | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -941,6 +996,7 @@ async def put_catalog_item(
             p_runnable,
             p_tool_definitions,
             p_definitions_hash,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1064,6 +1120,7 @@ async def put_secret(
     p_sealed: bytes | None,
     p_key_id: str | None,
     p_hosts: list[str] | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1081,6 +1138,7 @@ async def put_secret(
             p_sealed,
             p_key_id,
             p_hosts,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1190,6 +1248,7 @@ async def read_fork_source(
     scope: Scope,
     p_run: UUID | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_unit: str | None,
     p_attempt: int | None,
     p_session: int | None,
@@ -1201,7 +1260,7 @@ async def read_fork_source(
         pool,
         scope,
         "read_fork_source",
-        (p_run, p_actor, p_unit, p_attempt, p_session, p_entry, p_position),
+        (p_run, p_actor, p_operation, p_unit, p_attempt, p_session, p_entry, p_position),
     )
 
 
@@ -1210,12 +1269,13 @@ async def read_money_account(
     scope: Scope,
     p_run_id: UUID | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_after: int | None,
     p_through: int | None,
 ) -> Any:
     """functions/read_money_account.sql."""
     return await call_function(
-        pool, scope, "read_money_account", (p_run_id, p_actor, p_after, p_through)
+        pool, scope, "read_money_account", (p_run_id, p_actor, p_operation, p_after, p_through)
     )
 
 
@@ -1333,6 +1393,7 @@ async def record_approval(
     p_plan_hash: str | None,
     p_renderer_version: int | None,
     p_lapses_at: datetime | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1351,6 +1412,7 @@ async def record_approval(
             p_plan_hash,
             p_renderer_version,
             p_lapses_at,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1491,6 +1553,7 @@ async def register_steering_file(
     p_attempt: int | None,
     p_generation: int | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_ref: str | None,
     p_hash: str | None,
     p_commit: bool | None,
@@ -1500,7 +1563,17 @@ async def register_steering_file(
         pool,
         scope,
         "register_steering_file",
-        (p_run_id, p_address, p_attempt, p_generation, p_actor, p_ref, p_hash, p_commit),
+        (
+            p_run_id,
+            p_address,
+            p_attempt,
+            p_generation,
+            p_actor,
+            p_operation,
+            p_ref,
+            p_hash,
+            p_commit,
+        ),
     )
 
 
@@ -1531,6 +1604,7 @@ async def resolve_checkpoint(
     p_address: str | None,
     p_round: int | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_request: str | None,
     p_hash: str | None,
     p_display: str | None,
@@ -1549,6 +1623,7 @@ async def resolve_checkpoint(
             p_address,
             p_round,
             p_actor,
+            p_operation,
             p_request,
             p_hash,
             p_display,
@@ -1622,6 +1697,7 @@ async def revoke_approval(
     scope: Scope,
     p_approval_id: UUID | None,
     p_reason: str | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1636,6 +1712,7 @@ async def revoke_approval(
         (
             p_approval_id,
             p_reason,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1649,6 +1726,7 @@ async def revoke_principal(
     pool: LoginPool,
     scope: Scope,
     p_principal_id: UUID | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1660,7 +1738,15 @@ async def revoke_principal(
         pool,
         scope,
         "revoke_principal",
-        (p_principal_id, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id),
+        (
+            p_principal_id,
+            p_operation,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
+        ),
     )
 
 
@@ -1695,13 +1781,18 @@ async def sandbox_transfer(
     scope: Scope,
     p_mode: str | None,
     p_actor: UUID | None,
+    p_operation: str | None,
+    p_steer_operation: str | None,
     p_act: UUID | None,
     p_fields: JsonValue | None,
     p_observed: JsonValue | None,
 ) -> Any:
     """functions/sandbox_transfer.sql."""
     return await call_function(
-        pool, scope, "sandbox_transfer", (p_mode, p_actor, p_act, p_fields, p_observed)
+        pool,
+        scope,
+        "sandbox_transfer",
+        (p_mode, p_actor, p_operation, p_steer_operation, p_act, p_fields, p_observed),
     )
 
 
@@ -1739,6 +1830,7 @@ async def seal_configuration(
     p_stage_configurations: JsonValue | None,
     p_inputs: JsonValue | None,
     p_lapses_at: datetime | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1783,6 +1875,7 @@ async def seal_configuration(
             p_stage_configurations,
             p_inputs,
             p_lapses_at,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1799,6 +1892,7 @@ async def set_catalog_item_state(
     p_tenant_id: UUID | None,
     p_ref: str | None,
     p_state: str | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1814,6 +1908,7 @@ async def set_catalog_item_state(
             p_tenant_id,
             p_ref,
             p_state,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1828,6 +1923,7 @@ async def set_host_ceiling(
     scope: Scope,
     p_tenant_id: UUID | None,
     p_hosts: list[str] | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1839,7 +1935,16 @@ async def set_host_ceiling(
         pool,
         scope,
         "set_host_ceiling",
-        (p_tenant_id, p_hosts, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id),
+        (
+            p_tenant_id,
+            p_hosts,
+            p_operation,
+            p_audit_id,
+            p_subject_id,
+            p_actor_chain,
+            p_authority,
+            p_request_id,
+        ),
     )
 
 
@@ -1923,6 +2028,7 @@ async def start_covered_call(
     p_configuration_hash: str | None,
     p_child: UUID | None,
     p_decision: UUID | None,
+    p_operation: str | None,
     p_audit: UUID | None,
     p_document_hash: str | None,
     p_plan_blob: str | None,
@@ -1943,6 +2049,7 @@ async def start_covered_call(
             p_configuration_hash,
             p_child,
             p_decision,
+            p_operation,
             p_audit,
             p_document_hash,
             p_plan_blob,
@@ -1958,6 +2065,7 @@ async def start_run(
     scope: Scope,
     p_run_id: UUID | None,
     p_decision_id: UUID | None,
+    p_operation: str | None,
     p_audit_id: UUID | None,
     p_subject_id: UUID | None,
     p_actor_chain: JsonValue | None,
@@ -1972,6 +2080,7 @@ async def start_run(
         (
             p_run_id,
             p_decision_id,
+            p_operation,
             p_audit_id,
             p_subject_id,
             p_actor_chain,
@@ -1986,13 +2095,17 @@ async def store_fork_preview(
     scope: Scope,
     p_run: UUID | None,
     p_actor: UUID | None,
+    p_operation: str | None,
     p_request: str | None,
     p_request_hash: str | None,
     p_plan_hash: str | None,
 ) -> Any:
     """functions/store_fork_preview.sql."""
     return await call_function(
-        pool, scope, "store_fork_preview", (p_run, p_actor, p_request, p_request_hash, p_plan_hash)
+        pool,
+        scope,
+        "store_fork_preview",
+        (p_run, p_actor, p_operation, p_request, p_request_hash, p_plan_hash),
     )
 
 

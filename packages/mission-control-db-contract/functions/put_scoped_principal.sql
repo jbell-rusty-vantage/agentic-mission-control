@@ -1,4 +1,6 @@
--- Installer-owned operation and catalog grants are immutable for each scoped agent identity.
+-- Installer-owned operation and catalog grants are immutable for each scoped agent identity. A scoped person
+-- holds only catalog operations and names its items; an agent installed with a tool profile may hold no
+-- catalog-item limit (NULL items), and then sees its tenant's catalog.
 CREATE FUNCTION mission_control.put_scoped_principal(p_id uuid, p_tenant uuid, p_kind text, p_issuer text, p_subject text, p_operations text[], p_items text[]) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -6,8 +8,8 @@ DECLARE
   existing mission_control.principal%ROWTYPE;
 BEGIN
   IF p_kind NOT IN ('agent', 'person') OR p_kind IS NULL
-     OR (p_kind = 'person' AND NOT p_operations <@ ARRAY['put_item','show_item','list_items'])
-     OR p_operations IS NULL OR p_items IS NULL OR cardinality(p_operations) = 0
+     OR (p_kind = 'person' AND NOT p_operations <@ ARRAY['catalog_put','catalog_show','catalog_list'])
+     OR p_operations IS NULL OR (p_items IS NULL AND p_kind <> 'agent') OR cardinality(p_operations) = 0
      OR EXISTS (SELECT FROM unnest(p_operations) op WHERE op IS NULL OR op !~ '^[a-z][a-z0-9_]*$')
      OR EXISTS (SELECT FROM unnest(p_items) it WHERE it IS NULL OR it !~ '^[a-z_]+:[a-z0-9][a-z0-9_-]{0,127}$') THEN
     RAISE EXCEPTION 'Invalid scoped agent grant';

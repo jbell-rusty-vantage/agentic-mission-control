@@ -1,7 +1,7 @@
 -- 14 §5. Signed page resolution, fenced by displayed packet, run and current producer head.
 -- 15 §9.2 step 4: a person's pause on the checkpoint holds it. A signed accept or edit there is kept as the
 -- reviewed snapshot a line can fork from, and the checkpoint opens its next round when the pause is resumed.
-CREATE FUNCTION mission_control.resolve_checkpoint(p_run uuid,p_address text,p_round integer,p_actor uuid,
+CREATE FUNCTION mission_control.resolve_checkpoint(p_run uuid,p_address text,p_round integer,p_actor uuid,p_operation text,
   p_request text,p_hash text,p_display text,p_act uuid,p_key uuid,p_action text,p_payload jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
@@ -22,7 +22,7 @@ BEGIN
   SELECT * INTO r FROM mission_control.run WHERE tenant_id=mission_control.current_tenant() AND id=p_run FOR UPDATE;
   display_:=mission_control.review_packet_for(p_run,p_address,p_round,p_actor);
   IF display_ IS NULL OR NOT EXISTS(SELECT 1 FROM mission_control.person_page_act WHERE tenant_id=r.tenant_id AND id=p_act
-    AND person=p_actor AND passkey=p_key AND operation='resolve_review' AND expires_at>now()
+    AND person=p_actor AND passkey=p_key AND operation=p_operation AND expires_at>now()
     AND fields @> jsonb_build_object('kind','checkpoint','task',p_run::text||'/'||p_address,'round',p_round,
       'decision_id',p_request,'packet_hash',p_display,'action',p_action,'payload',p_payload))
     THEN RETURN NULL; END IF;

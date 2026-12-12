@@ -9,7 +9,7 @@ BEGIN
   IF NOT mission_control.steering_live(p_run_id,p_address,p_attempt,p_generation) THEN RETURN items; END IF;
   FOR cmd IN SELECT * FROM mission_control.addressed_command WHERE run_id=p_run_id AND address=p_address AND attempt=p_attempt
     AND generation=p_generation AND disposition IN ('accepted','applied') AND NOT(received::text=ANY(p_known)) ORDER BY received LIMIT 16 FOR UPDATE LOOP
-    IF NOT mission_control.steering_authorized(p_run_id,cmd.actor,'accept_command') THEN
+    IF NOT mission_control.steering_authorized(p_run_id,cmd.actor,cmd.operation) THEN
       IF cmd.disposition='accepted' THEN
         pos:=mission_control.command_event(p_run_id,p_address,p_attempt,'command.refused',jsonb_build_object('digest',cmd.digest,'reason','revoked'));
         UPDATE mission_control.addressed_command SET disposition='revoked' WHERE run_id=p_run_id AND received=cmd.received;

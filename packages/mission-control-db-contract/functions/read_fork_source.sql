@@ -1,5 +1,5 @@
 -- 15 §5.2. Recheck complete source scope before reading any sibling for a group preview.
-CREATE FUNCTION mission_control.read_fork_source(p_run uuid,p_actor uuid,p_unit text,
+CREATE FUNCTION mission_control.read_fork_source(p_run uuid,p_actor uuid,p_operation text,p_unit text,
   p_attempt integer,p_session integer,p_entry text,p_position bigint) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 BEGIN
@@ -21,7 +21,7 @@ BEGIN
  JOIN mission_control.review_point rp ON rp.tenant_id=r.tenant_id AND rp.run_id=r.id AND rp.address=u.address
    AND rp.round=p_session AND rp.position=p_position
  WHERE r.id=p_run AND r.tenant_id=mission_control.current_tenant()
-   AND mission_control.steering_authorized(r.id,p_actor,'prepare_fork')
+   AND mission_control.steering_authorized(r.id,p_actor,p_operation)
    AND mission_control.record_permitted(r.id,p_actor,''));
  END IF;
  RETURN (SELECT jsonb_build_object('run_id',r.id,'line',r.id,'entry',e.id,'position',e.position,
@@ -52,7 +52,7 @@ BEGIN
    ) v
  ) heads ON true
  WHERE r.id=p_run AND r.tenant_id=mission_control.current_tenant()
-   AND mission_control.steering_authorized(r.id,p_actor,'prepare_fork')
+   AND mission_control.steering_authorized(r.id,p_actor,p_operation)
    AND mission_control.record_permitted(r.id,p_actor,''));
 END
 $$;

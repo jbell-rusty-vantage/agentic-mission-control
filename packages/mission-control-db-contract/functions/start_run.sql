@@ -1,9 +1,10 @@
--- 05-engine, section 8, Function `start_run(p_run_id uuid, p_decision_id uuid, p_audit_id uuid,
+-- 05-engine, section 8, Function `start_run(p_run_id uuid, p_decision_id uuid, p_operation text, p_audit_id uuid,
 -- p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> jsonb`: starts a `pending`
 -- run: 04's `decide_launch` first, then the run `active`, one unit for each stage of the root graph, the root
 -- head, the start's decision row and `run.started`; the last statement numbers the transaction's journal rows.
 -- reading: a missing `effective_run_configuration` row is a defect, MC599 `configuration_missing`.
-CREATE FUNCTION mission_control.start_run(p_run_id uuid, p_decision_id uuid, p_audit_id uuid, p_subject_id uuid,
+CREATE FUNCTION mission_control.start_run(p_run_id uuid, p_decision_id uuid, p_operation text, p_audit_id uuid,
+                                          p_subject_id uuid,
                                           p_actor_chain jsonb, p_authority jsonb, p_request_id text)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -22,7 +23,7 @@ DECLARE
 BEGIN
   -- 1. 04's part: every check and write of the Launch gate.
   SELECT d.repeated, d.decision_id, d.decision_kind, d.sponsor_id INTO v
-    FROM mission_control.decide_launch(p_run_id, p_decision_id, p_audit_id, p_subject_id, p_actor_chain,
+    FROM mission_control.decide_launch(p_run_id, p_decision_id, p_operation, p_audit_id, p_subject_id, p_actor_chain,
                                        p_authority, p_request_id) AS d;
   -- 2. A repeat: write nothing, return the first result.
   IF v.repeated THEN

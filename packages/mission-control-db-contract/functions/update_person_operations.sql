@@ -6,7 +6,7 @@ BEGIN
  SELECT operations INTO old_ops FROM principal p WHERE p.id=p_person AND p.tenant_id=p_tenant
  AND p.kind='person' AND p.revoked_at IS NULL AND EXISTS(SELECT 1 FROM person_passkey WHERE person=p.id) FOR UPDATE;
  IF NOT FOUND OR old_ops IS NULL OR p_before IS NULL OR p_after IS NULL OR cardinality(p_after)>128 OR
-  p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT op FROM unnest(p_after) op ORDER BY op) OR
+  p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT op FROM unnest(p_after) op ORDER BY op COLLATE "C") OR
   EXISTS(SELECT FROM unnest(p_after) op WHERE op IS NULL OR op !~ '^[a-z][a-z0-9_]{0,63}$')
  THEN RETURN 'unavailable'; END IF;
  IF old_ops=p_after THEN RETURN 'unchanged'; END IF;

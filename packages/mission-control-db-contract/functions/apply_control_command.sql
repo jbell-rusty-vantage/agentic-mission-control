@@ -1,11 +1,11 @@
 -- Commit run-owned commands under the tick lock. The unit gate and scheduler read the same fences.
-CREATE FUNCTION mission_control.apply_control_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
+CREATE FUNCTION mission_control.apply_control_command(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_operation text,p_request text,p_kind text,p_payload jsonb,p_digest text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE cmd mission_control.addressed_command%ROWTYPE; phase text; actor_kind text; pos bigint;
         stop_reply jsonb; child record; pause_key text; state text:='applied';
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
-  IF NOT (CASE WHEN p_kind='raise_budget' THEN mission_control.budget_authorized(p_run_id,p_actor,'accept_command') ELSE mission_control.steering_authorized(p_run_id,p_actor,'accept_command') END) THEN RETURN '{"state":"unavailable"}'; END IF;
+  IF NOT (CASE WHEN p_kind='raise_budget' THEN mission_control.budget_authorized(p_run_id,p_actor,p_operation) ELSE mission_control.steering_authorized(p_run_id,p_actor,p_operation) END) THEN RETURN '{"state":"unavailable"}'; END IF;
   SELECT kind INTO actor_kind FROM mission_control.principal WHERE id=p_actor;
   IF actor_kind<>'person' AND p_kind IN ('stop','resume','raise_budget') THEN RETURN '{"state":"unavailable"}'; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('command:'||p_actor||':'||p_request,0));
@@ -26,7 +26,7 @@ BEGIN
     ELSIF p_kind='resume' AND NOT EXISTS(SELECT 1 FROM mission_control.run_control_fence WHERE run_id=p_run_id AND prefix=p_address AND cleared IS NULL AND pause_ref=p_payload->>'pause_ref') THEN state:='stale';
     ELSIF EXISTS(SELECT 1 FROM mission_control.run_prefix_stop f WHERE f.run_id=p_run_id AND (p_address=f.prefix OR starts_with(p_address,f.prefix||'/'))) THEN state:='stale';
     ELSIF p_kind='raise_budget' THEN
-      state:=mission_control.increase_run_money(p_run_id,p_actor,p_payload);
+      state:=mission_control.increase_run_money(p_run_id,p_actor,p_operation,p_payload);
       IF state='unavailable' THEN RETURN '{"state":"unavailable"}'; END IF;
     END IF;
     pos:=mission_control.command_event(p_run_id,p_address,0,CASE WHEN state='applied' THEN 'command.accepted' ELSE 'command.refused' END,

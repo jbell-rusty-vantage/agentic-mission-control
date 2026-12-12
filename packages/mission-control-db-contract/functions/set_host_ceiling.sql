@@ -1,7 +1,7 @@
 -- 10-sandbox-and-environment, section 8, Function `set_host_ceiling(p_tenant_id uuid, p_hosts text[], p_audit_id
 -- uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> jsonb`: sets the tenant's
 -- host ceiling (R-10-76), with its audit row.
-CREATE FUNCTION mission_control.set_host_ceiling(p_tenant_id uuid, p_hosts text[], p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.set_host_ceiling(p_tenant_id uuid, p_hosts text[], p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
@@ -21,14 +21,14 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MCA03', MESSAGE = 'HOST_CEILING_INVALID',
       DETAIL = json_build_object('reason', 'too_many')::text;
   END IF;
-  IF p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
+  IF p_operation IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL OR p_actor_chain IS NULL OR p_authority IS NULL
      OR p_request_id IS NULL THEN
     RAISE EXCEPTION USING ERRCODE = 'MCA99', MESSAGE = 'act', DETAIL = '{}';
   END IF;
   INSERT INTO mission_control.host_ceiling (tenant_id, hosts, changed_at, changed_by)
   VALUES (p_tenant_id, p_hosts, now(), p_subject_id)
   ON CONFLICT (tenant_id) DO UPDATE SET hosts = EXCLUDED.hosts, changed_at = now(), changed_by = EXCLUDED.changed_by;
-  PERFORM mission_control.write_audit_row(p_audit_id, 'set_host_ceiling', p_request_id, p_subject_id,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
     p_actor_chain, p_authority, NULL, NULL, NULL, 'host_ceiling_set', jsonb_build_object('hosts', to_jsonb(p_hosts)),
     NULL);
   RETURN jsonb_build_object('hosts', to_jsonb(p_hosts));

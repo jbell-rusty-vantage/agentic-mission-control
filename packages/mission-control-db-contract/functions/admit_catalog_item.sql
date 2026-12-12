@@ -1,0 +1,44 @@
+-- Admit one version of a catalog item an agent put or imported, so that runs may use it. A person's
+-- act; an existing admission is left as it is (PROPOSAL decision 17, finding 3).
+CREATE FUNCTION mission_control.admit_catalog_item(p_tenant_id uuid, p_ref text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
+AS $$
+DECLARE
+  v_row mission_control.catalog_item%ROWTYPE;
+  v_changed boolean;
+  v_generation text;
+BEGIN
+  IF p_tenant_id IS NULL OR p_tenant_id IS DISTINCT FROM mission_control.current_tenant() THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'tenant', DETAIL = '{"reason":"tenant"}';
+  END IF;
+  IF p_ref IS NULL OR p_ref !~ '^[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]{0,127}@(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*$' OR char_length(split_part(p_ref, '@', 2)) > 64 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
+      DETAIL = json_build_object('reason', 'ref', 'ref', p_ref)::text;
+  END IF;
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) <> 6 THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
+  END IF;
+  IF jsonb_typeof(p_actor_chain) IS DISTINCT FROM 'array' OR p_actor_chain->-1->>'kind' IS DISTINCT FROM 'person' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"person"}';
+  END IF;
+  SELECT * INTO v_row FROM mission_control.catalog_item WHERE tenant_id = p_tenant_id AND ref = p_ref FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC803', MESSAGE = 'ITEM_NOT_FOUND', DETAIL = json_build_object('ref', p_ref)::text;
+  END IF;
+  IF v_row.state <> 'active' THEN
+    RAISE EXCEPTION USING ERRCODE = 'MC804', MESSAGE = 'ITEM_STATE_REFUSED',
+      DETAIL = json_build_object('ref', p_ref, 'from', v_row.state, 'to', v_row.state)::text;
+  END IF;
+  UPDATE mission_control.catalog_item SET admitted = true
+    WHERE tenant_id = p_tenant_id AND ref = p_ref AND NOT admitted;
+  v_changed := FOUND;
+  IF v_changed THEN
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
+        p_authority, NULL, NULL, NULL, 'item_admitted', jsonb_build_object('ref', p_ref), NULL);
+    v_generation := mission_control.bump_catalog_generation(p_tenant_id)::text;
+  ELSE
+    v_generation := coalesce((SELECT generation FROM mission_control.catalog_head WHERE tenant_id = p_tenant_id), 0)::text;
+  END IF;
+  RETURN jsonb_build_object('ref', p_ref, 'admitted', true, 'generation', v_generation, 'changed', v_changed);
+END
+$$;

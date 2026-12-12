@@ -1,12 +1,12 @@
 -- Only the page session and the exact verified act can operate this workspace.
-CREATE FUNCTION mission_control.sandbox_transfer(p_mode text,p_actor uuid,p_act uuid,p_fields jsonb,p_observed jsonb)
+CREATE FUNCTION mission_control.sandbox_transfer(p_mode text,p_actor uuid,p_operation text,p_steer_operation text,p_act uuid,p_fields jsonb,p_observed jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE t jsonb:=p_fields->'target'; r uuid:=(t->>'run_id')::uuid; addr text:=t->>'address';
  att integer:=(t->>'attempt')::integer; gen integer:=(t->>'generation')::integer;
  wk uuid:=(p_fields->>'sandbox')::uuid; epoch integer:=(p_fields->>'expected_epoch')::integer;
  h sandbox_handoff%ROWTYPE; f run_control_fence%ROWTYPE; live boolean; result jsonb; pos bigint; args jsonb;
 BEGIN
- IF NOT steering_authorized(r,p_actor,'accept_command') THEN RETURN '{"state":"unavailable"}'; END IF;
+ IF NOT steering_authorized(r,p_actor,p_steer_operation) THEN RETURN '{"state":"unavailable"}'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||r,0));
  SELECT * INTO h FROM sandbox_handoff WHERE tenant_id=current_tenant() AND sandbox=wk AND run_id=r AND address=addr
    AND attempt=att AND generation=gen ORDER BY begin_position DESC LIMIT 1 FOR UPDATE;
@@ -19,7 +19,7 @@ BEGIN
  ELSE
    IF NOT EXISTS(SELECT 1 FROM person_page_act a WHERE a.tenant_id=current_tenant() AND a.id=p_act AND a.person=p_actor
       AND a.passkey IS NOT NULL AND a.fields=p_fields
-      AND a.operation=CASE WHEN p_mode IN ('begin','held') THEN 'begin_takeover' ELSE 'return_takeover' END)
+      AND a.operation=p_operation)
    THEN RETURN '{"state":"unavailable"}'; END IF;
    SELECT EXISTS(SELECT 1 FROM unit_attempt a JOIN run ON run.id=a.run_id WHERE a.run_id=r AND a.address=addr
      AND a.attempt=att AND a.settled_at IS NULL AND (a.sessions->-1->>'session')::integer=gen AND run.status IN ('active','paused')

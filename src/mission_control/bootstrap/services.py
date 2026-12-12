@@ -44,6 +44,7 @@ from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.catalog.seed import SeedLoader
 from mission_control.application.control.control_handlers import ControlHandlers
+from mission_control.application.control.control_surface import CONTROL_COMMAND
 from mission_control.application.control.forks import ForkGroups
 from mission_control.application.control.review_desk import ReviewDesk
 from mission_control.application.control.run_control import RunControl
@@ -306,7 +307,7 @@ def build_services(settings: ProcessSettings) -> Services:
     )
     record = _session_recorder(pool, object_storage, clock, compiler, starter)
     notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
-    people = PostgresPeople(pool)
+    people = PostgresPeople(pool, steer_operation=published_name(CONTROL_COMMAND))
     run_ledger = PostgresRunLedger(pool, start_operation=published_name(LAUNCH_START))
     takeover = TakeoverDesk(people, notebook, record.custody, starter.wake_command)
     commands = CommandDesk(run_ledger, record.custody, starter.wake_command, settings.production)

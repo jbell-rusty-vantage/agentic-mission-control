@@ -1,6 +1,6 @@
 -- Reserve a child of one concrete, current calling attempt and activate it under its parent's authority.
 CREATE FUNCTION mission_control.start_covered_call(p_run_id uuid, p_address text, p_attempt integer,
-  p_plan_hash text, p_configuration_hash text, p_child uuid, p_decision uuid, p_audit uuid,
+  p_plan_hash text, p_configuration_hash text, p_child uuid, p_decision uuid, p_operation text, p_audit uuid,
   p_document_hash text, p_plan_blob text, p_per_run_hash text, p_hash text, p_inputs jsonb)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
@@ -110,7 +110,7 @@ BEGIN
   FOREACH blob_hash IN ARRAY source_config.blobs LOOP
     PERFORM mission_control.use_blob(tenant,blob_hash,'effective_run_configuration',p_child::text);
   END LOOP;
-  decision := mission_control.start_run(p_child,p_decision,p_audit,p_run_id,
+  decision := mission_control.start_run(p_child,p_decision,p_operation,p_audit,p_run_id,
     jsonb_build_array(jsonb_build_object('principal',p_run_id,'kind','run')),
     jsonb_build_object('grant','covered','parent_decision',authority_row.id),
     'covered:'||p_child);

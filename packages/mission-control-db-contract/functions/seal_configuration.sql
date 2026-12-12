@@ -2,7 +2,7 @@
 -- -> jsonb`: tenant-scoped; the seal of `submit`, in one transaction: the workflow, the effective run
 -- configuration, 05's pending run, the one-start approval, the blob uses, the audit row and the event
 -- `launch.waiting` with its one position. Idempotent on p_run_id: a repeat returns the first seal.
-CREATE FUNCTION mission_control.seal_configuration(p_run_id uuid, p_approval_id uuid, p_short_code text, p_workflow_id uuid, p_owner uuid, p_version text, p_hash text, p_stable_hash text, p_per_run_hash text, p_document_hash text, p_plan_hash text, p_renderer_version integer, p_manifest_hash text, p_lock_hash text, p_check_result_id uuid, p_graph_hash text, p_compile_product_hash text, p_forecast_hash text, p_scheduler text, p_scope_width integer, p_silence_bound_s integer, p_reconcile_interval_s integer, p_admission_batch integer, p_fairness text, p_blobs text[], p_parent_run_id uuid, p_root_run_id uuid, p_graph text, p_stage_configurations jsonb, p_inputs jsonb, p_lapses_at timestamptz, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_audit_inputs jsonb) RETURNS jsonb
+CREATE FUNCTION mission_control.seal_configuration(p_run_id uuid, p_approval_id uuid, p_short_code text, p_workflow_id uuid, p_owner uuid, p_version text, p_hash text, p_stable_hash text, p_per_run_hash text, p_document_hash text, p_plan_hash text, p_renderer_version integer, p_manifest_hash text, p_lock_hash text, p_check_result_id uuid, p_graph_hash text, p_compile_product_hash text, p_forecast_hash text, p_scheduler text, p_scope_width integer, p_silence_bound_s integer, p_reconcile_interval_s integer, p_admission_batch integer, p_fairness text, p_blobs text[], p_parent_run_id uuid, p_root_run_id uuid, p_graph text, p_stage_configurations jsonb, p_inputs jsonb, p_lapses_at timestamptz, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_audit_inputs jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -138,7 +138,7 @@ BEGIN
     PERFORM mission_control.use_blob(mission_control.current_tenant(), v_blob, 'effective_run_configuration', p_run_id::text);
   END LOOP;
   -- Write 8.
-  PERFORM mission_control.write_audit_row(p_audit_id, 'submit', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, NULL, NULL, NULL, 'sealed', p_audit_inputs, NULL);
   -- Write 9 (calls: 07-record).
   PERFORM mission_control.append_event(p_run_id, '', 'launch.waiting', '', 0,

@@ -712,6 +712,13 @@ logins = ["mc_api"]
 reads = []
 writes = {}
 
+[function.admit_catalog_item]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = []
+writes = {}
+
 [function.approve_item_definitions]
 scope = "tenant"
 reason = ""
@@ -911,11 +918,22 @@ reason = ""
 scope = "tenant"
 reason = ""
 
+[table.operation_rename]
+scope = "tenant"
+reason = ""
+
+[function.operation_granted_in]   # internal/
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["operation_rename"]
+writes = {}
+
 [function.steering_authorized]
 scope = "tenant"
 reason = ""
 logins = []
-reads = ["workflow_right","run","effective_run_configuration","principal","approval","audit_row"]
+reads = ["workflow_right","run","effective_run_configuration","principal","approval","audit_row","operation_rename"]
 writes = {}
 
 [function.native_child_drive]

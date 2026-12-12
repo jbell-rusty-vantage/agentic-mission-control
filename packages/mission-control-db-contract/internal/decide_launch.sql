@@ -1,9 +1,9 @@
--- 04-launch, section 8, Function `decide_launch(p_run_id uuid, p_decision_id uuid, p_audit_id uuid,
+-- 04-launch, section 8, Function `decide_launch(p_run_id uuid, p_decision_id uuid, p_operation text, p_audit_id uuid,
 -- p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> TABLE (repeated boolean,
 -- decision_id uuid, decision_kind text, sponsor_id uuid)`: internal; the Launch gate's part of 05's start_run,
 -- in its transaction: the decision order, the launch decision, the approval used, the run's principal, the
 -- audit row and the event `launch.decided` (left unpositioned: start_run's last statement numbers it).
-CREATE FUNCTION mission_control.decide_launch(p_run_id uuid, p_decision_id uuid, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text)
+CREATE FUNCTION mission_control.decide_launch(p_run_id uuid, p_decision_id uuid, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text)
 RETURNS TABLE (repeated boolean, decision_id uuid, decision_kind text, sponsor_id uuid)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -56,7 +56,7 @@ BEGIN
       p_run_id,'covered',v_hash,v_parent.approval_id,v_parent.run_id,v_parent.sponsor_id,p_request_id);
     INSERT INTO mission_control.principal(id,tenant_id,kind,issuer,issuer_subject,written_by,created_at)
       VALUES(p_run_id,mission_control.current_tenant(),'run','mission-control/run',p_run_id::text,'start_run',now());
-    PERFORM mission_control.write_audit_row(p_audit_id,'start',p_request_id,p_subject_id,p_actor_chain,
+    PERFORM mission_control.write_audit_row(p_audit_id,p_operation,p_request_id,p_subject_id,p_actor_chain,
       p_authority,p_decision_id,NULL,NULL,'started',jsonb_build_object('run_id',p_run_id),NULL);
     PERFORM mission_control.append_event(p_run_id,'','launch.decided','',0,jsonb_build_object(
       'approval',v_parent.approval_id,'launch_decision',p_decision_id,'parent_decision',v_parent.id));
@@ -129,7 +129,7 @@ BEGIN
   END IF;
   INSERT INTO mission_control.principal (id, tenant_id, kind, issuer, issuer_subject, written_by, created_at)
   VALUES (p_run_id, mission_control.current_tenant(), 'run', 'mission-control/run', p_run_id::text, 'start_run', now());
-  PERFORM mission_control.write_audit_row(p_audit_id, 'start', p_request_id, p_subject_id, p_actor_chain,
+  PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
     p_authority, p_decision_id, NULL, NULL, 'started', jsonb_build_object('run_id', p_run_id), NULL);
   -- calls: 07-record
   PERFORM mission_control.append_event(p_run_id, '', 'launch.decided', '', 0,

@@ -1,5 +1,5 @@
 -- 08-agent-configuration, section 8, Function `put_catalog_item`.
-CREATE FUNCTION mission_control.put_catalog_item(p_tenant_id uuid, p_ref text, p_hash text, p_document text, p_admitted boolean, p_runnable boolean, p_tool_definitions jsonb, p_definitions_hash text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_replace boolean) RETURNS jsonb
+CREATE FUNCTION mission_control.put_catalog_item(p_tenant_id uuid, p_ref text, p_hash text, p_document text, p_admitted boolean, p_runnable boolean, p_tool_definitions jsonb, p_definitions_hash text, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text, p_replace boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -69,7 +69,7 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'MC801', MESSAGE = 'ITEM_INVALID',
       DETAIL = json_build_object('reason', 'definitions', 'ref', p_ref)::text;
   END IF;
-  IF num_nonnulls(p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) NOT IN (0, 5)
+  IF num_nonnulls(p_operation, p_audit_id, p_subject_id, p_actor_chain, p_authority, p_request_id) NOT IN (0, 6)
      OR p_replace IS NULL OR (p_replace AND p_subject_id IS NOT NULL) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC899', MESSAGE = 'act', DETAIL = '{"reason":"act"}';
   END IF;
@@ -82,7 +82,7 @@ BEGIN
   v_created := FOUND;
   IF v_created THEN
     IF p_subject_id IS NOT NULL THEN
-      PERFORM mission_control.write_audit_row(p_audit_id, 'put_item', p_request_id, p_subject_id, p_actor_chain,
+      PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id, p_actor_chain,
         p_authority, NULL, NULL, NULL, 'item_put', jsonb_build_object('ref', p_ref, 'hash', p_hash), NULL);
     END IF;
   ELSE

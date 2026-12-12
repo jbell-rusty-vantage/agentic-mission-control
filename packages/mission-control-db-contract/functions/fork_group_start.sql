@@ -1,5 +1,5 @@
 -- All approvals, allocations, origin checkpoints and destination starts share a transaction.
-CREATE FUNCTION mission_control.fork_group_start(p_ref uuid,p_hash text,p_actor uuid,p_act uuid,p_key uuid,
+CREATE FUNCTION mission_control.fork_group_start(p_ref uuid,p_hash text,p_actor uuid,p_operation text,p_start_operation text,p_act uuid,p_key uuid,
  p_signed jsonb,p_plan_text text,p_launches jsonb,p_chain jsonb,p_authority jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE preview_ fork_preview%ROWTYPE; group_ fork_group%ROWTYPE; c_ effective_run_configuration%ROWTYPE;
@@ -8,9 +8,9 @@ DECLARE preview_ fork_preview%ROWTYPE; group_ fork_group%ROWTYPE; c_ effective_r
  call_ jsonb; point_ jsonb; target_ uuid; t_ uuid:=current_tenant(); reviewed_ boolean;
 BEGIN
  SELECT * INTO preview_ FROM fork_preview WHERE tenant_id=t_ AND id=p_ref FOR UPDATE;
- IF NOT FOUND OR NOT steering_authorized(preview_.run_id,p_actor,'fork_at_point') OR NOT record_permitted(preview_.run_id,p_actor,'')
+ IF NOT FOUND OR NOT steering_authorized(preview_.run_id,p_actor,p_operation) OR NOT record_permitted(preview_.run_id,p_actor,'')
    OR p_hash<>preview_.plan_hash OR NOT EXISTS(SELECT 1 FROM person_page_act WHERE id=p_act AND tenant_id=t_
-     AND person=p_actor AND passkey=p_key AND operation='fork_at_point' AND expires_at>now()
+     AND person=p_actor AND passkey=p_key AND operation=p_operation AND expires_at>now()
      AND fields=jsonb_build_object('plan_ref',p_ref,'plan_hash',p_hash,'destinations',p_signed)) THEN RETURN NULL; END IF;
  SELECT * INTO group_ FROM fork_group WHERE id=p_ref;
  IF FOUND THEN
@@ -67,7 +67,7 @@ BEGIN
    target_:=(line_->>'run_id')::uuid;amount_:=(variant_#>>'{allocation,USD}')::numeric;
    SELECT x INTO STRICT call_ FROM jsonb_array_elements(p_launches) x WHERE x->>'run_id'=target_::text;
    INSERT INTO fork_line VALUES(t_,target_,p_ref,variant_->>'name',amount_,'{}');
-   grant_:=start_run(target_,(call_->>'decision')::uuid,(call_->>'audit')::uuid,p_actor,p_chain,p_authority,call_->>'request');
+   grant_:=start_run(target_,(call_->>'decision')::uuid,p_start_operation,(call_->>'audit')::uuid,p_actor,p_chain,p_authority,call_->>'request');
    IF grant_->>'sponsor_id' IS DISTINCT FROM p_actor::text THEN RAISE EXCEPTION 'fork launch payer changed'; END IF;
    UPDATE run_money_account SET maximum_usd=amount_ WHERE run_id=target_ AND payer=p_actor;
    IF NOT FOUND THEN PERFORM open_run_money(target_,p_actor,(amount_*1000000)::bigint); END IF;

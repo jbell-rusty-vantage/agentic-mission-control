@@ -1,7 +1,7 @@
--- 04-launch, section 8, Function `revoke_principal(p_principal_id uuid, p_audit_id uuid, p_subject_id uuid,
+-- 04-launch, section 8, Function `revoke_principal(p_principal_id uuid, p_operation text, p_audit_id uuid, p_subject_id uuid,
 -- p_actor_chain jsonb, p_authority jsonb, p_request_id text) -> jsonb`: tenant-scoped; a person revokes a
 -- principal of the tenant once, with its audit row. Idempotent on p_principal_id.
-CREATE FUNCTION mission_control.revoke_principal(p_principal_id uuid, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
+CREATE FUNCTION mission_control.revoke_principal(p_principal_id uuid, p_operation text, p_audit_id uuid, p_subject_id uuid, p_actor_chain jsonb, p_authority jsonb, p_request_id text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 DECLARE
@@ -33,7 +33,7 @@ BEGIN
     UPDATE mission_control.principal SET revoked_at = now(), revoked_by = p_subject_id
     WHERE id = p_principal_id;
     v_revoked_at := now();
-    PERFORM mission_control.write_audit_row(p_audit_id, 'revoke_principal', p_request_id, p_subject_id,
+    PERFORM mission_control.write_audit_row(p_audit_id, p_operation, p_request_id, p_subject_id,
       p_actor_chain, p_authority, NULL, NULL, NULL, 'principal_revoked',
       jsonb_build_object('principal_id', p_principal_id), NULL);
   END IF;

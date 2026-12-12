@@ -78,6 +78,7 @@ from mission_control.application.engine.loop_results import loop_outputs
 from mission_control.application.engine.map_results import map_outputs, subgraph_outputs
 from mission_control.application.engine.session_activities import SessionActivities
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.launch.launch_surface import LAUNCH_START
 from mission_control.application.people.secrets_module import SecretsModule
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.faults import ServiceUnavailable
@@ -98,6 +99,7 @@ from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.redaction import load_redaction_patterns
 from mission_control.domain.surface.edge_types import ProcessName, Refusal, TenantId
+from mission_control.domain.surface.materialize import published_name
 from mission_control.interfaces.http.health import Health, make_app
 from mission_control.release import RELEASE
 
@@ -319,7 +321,11 @@ async def serve(settings: ProcessSettings) -> int:
             )
         )
         calls = CallActivities(
-            CoveredLaunch(PostgresCoveredCalls(pool), ledger, custody),
+            CoveredLaunch(
+                PostgresCoveredCalls(pool, start_operation=published_name(LAUNCH_START)),
+                ledger,
+                custody,
+            ),
             TemporalRunStarter(temporal.wait_connected, settings.installation),
             pool,
             recorder,

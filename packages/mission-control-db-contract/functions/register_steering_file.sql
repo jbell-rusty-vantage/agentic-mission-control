@@ -1,9 +1,9 @@
-CREATE FUNCTION mission_control.register_steering_file(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_ref text,p_hash text,p_commit boolean) RETURNS jsonb
+CREATE FUNCTION mission_control.register_steering_file(p_run_id uuid,p_address text,p_attempt integer,p_generation integer,p_actor uuid,p_operation text,p_ref text,p_hash text,p_commit boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE existing text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('scopes:'||p_run_id,0));
-  IF NOT mission_control.steering_authorized(p_run_id,p_actor,'register_context_file') THEN RETURN '{"state":"unavailable"}'; END IF;
+  IF NOT mission_control.steering_authorized(p_run_id,p_actor,p_operation) THEN RETURN '{"state":"unavailable"}'; END IF;
   SELECT hash INTO existing FROM mission_control.steering_file WHERE run_id=p_run_id AND address=p_address AND attempt=p_attempt
     AND generation=p_generation AND actor=p_actor AND ref=p_ref;
   IF FOUND THEN RETURN jsonb_build_object('state',CASE WHEN existing=p_hash THEN 'granted' ELSE 'MCF01' END,'ref',p_ref,'hash',existing); END IF;

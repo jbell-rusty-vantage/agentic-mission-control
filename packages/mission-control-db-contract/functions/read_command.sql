@@ -9,6 +9,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp 
    JOIN mission_control.principal p ON p.id=p_actor AND p.tenant_id=c.tenant_id
    WHERE c.run_id=p_run_id AND c.tenant_id=current_tenant() AND c.actor=p_sender AND c.request_id=p_id
      AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())
-     AND (p.id=r.sponsor_id OR (p.id=c.actor AND mission_control.steering_authorized(r.id,p.id,'accept_command')))),
+     AND (p.id=r.sponsor_id OR (p.id=c.actor AND mission_control.steering_authorized(r.id,p.id,c.operation)))),
    '{"state":"unavailable"}'::jsonb)
 $$;
