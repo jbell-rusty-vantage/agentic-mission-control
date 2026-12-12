@@ -947,7 +947,8 @@ RUNNER = "tests/enforcers/test_enforcers_fire.py"
 PLANTS = ROOT / "tests" / "enforcers"
 NEEDS_THE_STACK = {"contract"}  # 7.3: the one enforcer whose rules need the stack (AC-5)
 RULES_THAT_NEED_NOTHING = (
-    48  # 7.3's table (02's build questions, entry 33), SD-173's three, and MCB-16's features three
+    49  # 7.3's table (02's build questions, entry 33), SD-173's three, MCB-16's features three,
+    # and names.operations (operation-domains U16)
 )
 
 
