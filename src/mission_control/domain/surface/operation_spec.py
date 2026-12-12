@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from mission_control.domain.surface.constraints import Constraint
 from mission_control.domain.surface.edge_types import (
+    Effect,
     JsonValue,
     LocalHandler,
     OperationMode,
@@ -17,15 +18,6 @@ from mission_control.domain.surface.edge_types import (
     Refusal,
     Surface,
 )
-
-# What running the operation does to the world. One word, chosen by the author; it becomes the
-# MCP tool annotations (readOnlyHint, destructiveHint, openWorldHint) and the docs' "Effect" line.
-#   reads        - changes nothing (every `read`)
-#   writes       - records something new; nothing existing is lost (put a version, seal a run)
-#   destructive  - takes something away or stops something (retire, revoke, stop a run)
-#   external     - also calls a service outside Mission Control (probe a remote MCP server)
-#   starts_work  - starts or resumes paid work (start a run, steer a running one)
-Effect = Literal["reads", "writes", "destructive", "external", "starts_work"]
 
 # A condition on WHO is calling, beyond the caller's kind. The dispatcher refuses `owner` (U14);
 # the other two are still checked by their services and answered as receipt states (U23).
@@ -247,3 +239,22 @@ class Domain:
     services: Mapping[str, str] = field(default_factory=dict)
     merged: Mapping[str, str] = field(default_factory=dict)
     notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class ToolProfile:
+    """What an agent's MCP tool list holds, for one role.
+
+    `domains` names, for each domain, either "*" (every tool of the domain an agent may call) or
+    the operations it holds. A profile becomes a grant only at install: the installer expands it
+    to operation names (`materialize.profile_operations`) and writes them on the principal row,
+    where scoped grants live. Nothing about profiles is stored. The build checks each profile's
+    tool list against the ceilings (`surface_generator.check_ceilings`).
+
+    Used by: application/domains.py (`PROFILES`), materialize, the installer's `--tool-profile`.
+    Spec: plan SPEC §12; PROPOSAL decision 7.
+    """
+
+    name: str
+    purpose: str  # one line: what an agent with this profile does
+    domains: Mapping[str, Literal["*"] | tuple[str, ...]]

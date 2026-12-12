@@ -13,6 +13,7 @@ from typing import Any, cast
 
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
+    Effect,
     EntryFacts,
     FailureKind,
     Hash,
@@ -52,6 +53,10 @@ def entry_facts_json(facts: EntryFacts) -> dict[str, JsonValue]:
         "document_field": facts.document_field,
         "local": facts.local,
         "contract_hash": facts.contract_hash,
+        "title": facts.title,
+        "description": facts.description,
+        "effect": facts.effect,
+        "field_notes": dict(facts.field_notes),
     }
 
 
@@ -110,14 +115,16 @@ def snapshot_json(snapshot: RegistrySnapshot) -> dict[str, JsonValue]:
         snapshot: The registry snapshot to publish.
 
     Returns:
-        The release, entry and refusal facts, and the registry hash as a JSON object.
+        The release, entry and refusal facts, and the registry hash as a JSON object, with the
+        tool profiles beside them, outside the hash.
 
-    Spec: 01, 5.6.
+    Spec: 01, 5.6; plan SPEC §12.
     """
     return {
         "release": snapshot.release,
         **_hashed_json(snapshot.entries, snapshot.codes),
         "registry_hash": snapshot.registry_hash,
+        "profiles": {name: list(held) for name, held in snapshot.profiles.items()},
     }
 
 
@@ -131,6 +138,21 @@ def _schema(value: object) -> Mapping[str, JsonValue]:
     if not isinstance(value, dict):
         raise ValueError("a schema object was expected")
     return cast(Mapping[str, JsonValue], value)
+
+
+def _notes(value: object) -> Mapping[str, str]:
+    if not isinstance(value, dict) or any(not isinstance(note, str) for note in value.values()):
+        raise ValueError("an object of field notes was expected")
+    return cast(Mapping[str, str], value)
+
+
+def _profiles(value: object) -> Mapping[str, tuple[str, ...]]:
+    """The tool profiles as published; a snapshot written before profiles existed has none."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("an object of tool profiles was expected")
+    return {str(name): _strings(held) for name, held in value.items()}
 
 
 # Any at the JSON boundary keeps decoder access to the field types in the file.
@@ -150,6 +172,10 @@ def _decode_entry(item: Mapping[str, Any]) -> EntryFacts:
         document_field=item["document_field"],
         local=bool(item["local"]),
         contract_hash=Hash(item["contract_hash"]),
+        title=item["title"],
+        description=item["description"],
+        effect=cast(Effect, item["effect"]),
+        field_notes=_notes(item["field_notes"]),
     )
 
 
@@ -186,10 +212,15 @@ def snapshot_from_json(document: object) -> RegistrySnapshot:
         entries = {name: _decode_entry(item) for name, item in document["entries"].items()}
         codes = {code: _decode_code(item) for code, item in document["codes"].items()}
         release, stated_hash = str(document["release"]), Hash(document["registry_hash"])
+        profiles = _profiles(document.get("profiles"))
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"registry.json does not have the form of 5.6: {error!r}") from error
     if registry_hash(entries, codes) != stated_hash:
         raise ValueError("registry.json: registry_hash is not the hash of its entries and codes")
     return RegistrySnapshot(
-        release=release, entries=entries, codes=codes, registry_hash=stated_hash
+        release=release,
+        entries=entries,
+        codes=codes,
+        registry_hash=stated_hash,
+        profiles=profiles,
     )

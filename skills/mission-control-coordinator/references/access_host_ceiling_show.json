@@ -5,18 +5,27 @@
     "_meta": {
       "group": "access"
     },
-    "description": "Show the tenant's host ceiling.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Show the host ceiling"
+    },
+    "description": "Show the tenant's host ceiling. Use when: A compile refused a host: this shows what the tenant allows at most.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         }
       },
       "required": [],
       "type": "object"
     },
-    "name": "access_host_ceiling_show"
+    "name": "access_host_ceiling_show",
+    "title": "Show the host ceiling"
   },
   "missionctl": "missionctl access host ceiling show",
   "mode": "read",

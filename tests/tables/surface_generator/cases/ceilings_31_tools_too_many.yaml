@@ -1,10 +1,13 @@
-# A4 step 2: 31 tools give too_many_tools.
+# A4 step 2: a profile of 31 tools gives too_many_tools, naming the profile.
 group: ceilings
 tools:
 - count: 31
   group: control
   summary_length: 10
+profiles:
+  wide: all
 findings:
-- code: too_many_tools
+- profile: wide
+  code: too_many_tools
   measured: 31
   limit: 30

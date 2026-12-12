@@ -5,6 +5,10 @@ no hand (R-01-36). It hides the route shape, how a document's bytes travel, the 
 mapping of a refusal to a status, an error mark and an exit code, and the filtering of a tool list
 by principal kind. It renders nothing that belongs to one operation.
 
+An MCP tool item is built from the published facts alone (`mcp_tools`, `tool_list_items`), so the
+binder that sends `tools/list` and `check_ceilings`, which measures each agent tool profile's list,
+read the same thing (U18).
+
 `sdk_module` (7.4) is specified so that an entry carries what an SDK needs, and is not built: it is
 built at build step 13 with the offer to other people (R-01-37).
 
@@ -51,10 +55,27 @@ class RouteSpec:
 
 
 @dataclass(frozen=True)
+class ToolAnnotations:
+    """MCP's hints about what a tool's call does (protocol 2025-06-18), from the entry's mode and
+    effect. An act is idempotent per request id, not per arguments, so only a read is marked so."""
+
+    title: str
+    read_only: bool  # readOnlyHint
+    destructive: bool  # destructiveHint
+    idempotent: bool  # idempotentHint
+    open_world: bool  # openWorldHint: it reaches a service outside Mission Control, or paid work
+
+
+@dataclass(frozen=True)
 class ToolSpec:
+    """One MCP tool as an agent sees it. No output schema (decision 8): the reply's shape costs
+    tokens on every list, and the text of a call's result already says what came back."""
+
     name: str  # the operation's name
-    description: str  # the entry's summary
-    input_schema: Mapping[str, JsonValue]  # the request schema; see A4
+    title: str
+    description: str  # the entry's description: summary, when to use it, refusals
+    input_schema: Mapping[str, JsonValue]  # the request schema with a note on every field; see A4
+    annotations: ToolAnnotations
     group: ToolGroup
 
 
@@ -93,20 +114,37 @@ class WireError:
 
 @dataclass(frozen=True)
 class CeilingFinding:
-    code: Literal["too_many_tools", "list_too_long", "group_too_long"]
+    """One agent tool profile's list past a ceiling."""
+
+    profile: str
+    code: Literal["too_many_tools", "list_too_long"]
     measured: int
     limit: int
 
 
+@dataclass(frozen=True)
+class ProfileMeasure:
+    """The size of one agent tool profile's list: its tools, and its tokens as sent."""
+
+    profile: str
+    tools: int
+    tokens: int
+
+    def __str__(self) -> str:
+        return f"{self.profile} {self.tools} tools, {self.tokens:,} tokens"
+
+
 TokenCounter = Callable[[str], int]
 
-# A4 and R-01-45: the ceilings of the tool list for the kind `agent`, checked at each version cut.
+# A4 and R-01-45: the ceilings of an agent's tool list, checked for each tool profile at each
+# version cut. Knowledge Services' K1 (R-K1-16) holds its own tool lists to the same numbers.
 MOST_TOOLS = 30
 MOST_LIST_TOKENS = 6000
-# The catalog and workflow tools together: what an agent reads to find parts and author a
-# workflow, the old authoring group without `system_status` (U16). U18 replaces it with
-# a ceiling for each tool profile.
-MOST_CATALOG_AND_WORKFLOW_TOKENS = 2500
+# `request_id`'s property in every tool's input schema: not a field of any request.
+_REQUEST_ID_PROPERTY: dict[str, JsonValue] = {
+    "type": "string",
+    "description": "Optional. Reuse it to repeat a call safely.",
+}
 
 
 _PASSING_WAIT_SECONDS = 2
@@ -128,33 +166,70 @@ def routes(s: RegistrySnapshot) -> tuple[RouteSpec, ...]:
     )
 
 
+def _noted(prop: JsonValue, note: str | None) -> JsonValue:
+    """A property of the request schema with its field note as its `description`."""
+    if note is None or not isinstance(prop, dict):
+        return prop
+    return {**prop, "description": note}
+
+
 def _tool_input_schema(facts: EntryFacts) -> dict[str, JsonValue]:
+    """The request schema an agent fills in: each field with its note and the limits the schema
+    already holds, the document as a string (its text over MCP), and the optional `request_id`."""
     schema = dict(facts.request_schema)
     raw = schema.get("properties")
-    properties: dict[str, JsonValue] = dict(raw) if isinstance(raw, dict) else {}
+    given: dict[str, JsonValue] = dict(raw) if isinstance(raw, dict) else {}
+    properties = {name: _noted(prop, facts.field_notes.get(name)) for name, prop in given.items()}
     if facts.document_field is not None:
-        properties[facts.document_field] = {"type": "string"}
-    properties["request_id"] = {"type": "string"}
+        properties[facts.document_field] = _noted(
+            {"type": "string"}, facts.field_notes.get(facts.document_field)
+        )
+    properties["request_id"] = dict(_REQUEST_ID_PROPERTY)
     schema["properties"] = properties
     return schema
 
 
+def _annotations(facts: EntryFacts) -> ToolAnnotations:
+    read = facts.mode == "read"
+    return ToolAnnotations(
+        title=facts.title,
+        read_only=read,
+        destructive=facts.effect == "destructive",
+        idempotent=read,
+        open_world=facts.effect in ("external", "starts_work"),
+    )
+
+
 def mcp_tools(s: RegistrySnapshot, kind: PrincipalKind) -> tuple[ToolSpec, ...]:
     """A4: the tools a caller of `kind` is shown, by group in the order of `ToolGroup`, then by
-    name. A service reaches Mission Control through the API only (R-01-31)."""
+    name. A service reaches Mission Control through the API only (R-01-31). The binder narrows
+    the list to a scoped caller's grant."""
     if kind == "service":
         return ()
     tools = [
         ToolSpec(
             name=facts.name,
-            description=facts.summary,
+            title=facts.title,
+            description=facts.description,
             input_schema=_tool_input_schema(facts),
+            annotations=_annotations(facts),
             group=facts.group,
         )
         for facts in _entries_on(s, "mcp")
         if kind in facts.principals and facts.group is not None  # A1 holds: mcp has a group
     ]
     return tuple(sorted(tools, key=lambda tool: (_GROUP_ORDER.index(tool.group), tool.name)))
+
+
+def profile_tools(s: RegistrySnapshot, profile: str) -> tuple[ToolSpec, ...]:
+    """The tool list an agent installed with `profile` is shown: the agent's tools that the
+    profile's grant holds, as the binder filters them by that grant.
+
+    Raises:
+        KeyError: The snapshot publishes no profile of that name.
+    """
+    held = frozenset(s.profiles[profile])
+    return tuple(tool for tool in mcp_tools(s, "agent") if tool.name in held)
 
 
 def _flag_form(schema: JsonValue) -> Literal["value", "switch", "repeat", "json", "secret"]:
@@ -243,12 +318,21 @@ def approximate_tokens(text: str) -> int:
 
 def tool_list_items(tools: tuple[ToolSpec, ...]) -> list[JsonValue]:
     """The items of the MCP server's `tools/list` result, exactly as the binder sends them:
-    `name`, `description`, `inputSchema`, and the tool's group under `_meta.group`."""
+    `name`, `title`, `description`, `inputSchema`, `annotations`, and the tool's group under
+    `_meta.group`. No `outputSchema` (decision 8)."""
     return [
         {
             "name": tool.name,
+            "title": tool.title,
             "description": tool.description,
             "inputSchema": dict(tool.input_schema),
+            "annotations": {
+                "title": tool.annotations.title,
+                "readOnlyHint": tool.annotations.read_only,
+                "destructiveHint": tool.annotations.destructive,
+                "idempotentHint": tool.annotations.idempotent,
+                "openWorldHint": tool.annotations.open_world,
+            },
             "_meta": {"group": tool.group},
         }
         for tool in tools
@@ -261,19 +345,46 @@ def tool_list_json(tools: tuple[ToolSpec, ...]) -> str:
     return canonical_json(tool_list_items(tools)).decode("utf-8")
 
 
+def profile_measures(s: RegistrySnapshot, count: TokenCounter) -> tuple[ProfileMeasure, ...]:
+    """Measure each agent tool profile's list, in the snapshot's order of profiles.
+
+    Args:
+        s: The snapshot that publishes the profiles.
+        count: The token counter (`approximate_tokens` until 11's).
+
+    Returns:
+        For each profile, its tools and the tokens of `tool_list_json` of them.
+    """
+    return tuple(
+        ProfileMeasure(name, len(tools), count(tool_list_json(tools)))
+        for name in s.profiles
+        for tools in (profile_tools(s, name),)
+    )
+
+
 def check_ceilings(s: RegistrySnapshot, count: TokenCounter) -> tuple[CeilingFinding, ...]:
-    """A4: the ceilings of the tool list for the kind `agent` (R-01-45); a finding fails the cut."""
-    tools = mcp_tools(s, "agent")
+    """A4: hold each agent tool profile's list to the ceilings (R-01-45); a finding fails the cut.
+
+    An agent installed with no profile and no operations still holds every agent tool: that list
+    is not measured here (plan U18, an open point for John).
+
+    Args:
+        s: The snapshot that publishes the profiles.
+        count: The token counter.
+
+    Returns:
+        One finding for each ceiling a profile passes; empty when every profile fits.
+    """
     findings: list[CeilingFinding] = []
-    if len(tools) > MOST_TOOLS:
-        findings.append(CeilingFinding("too_many_tools", len(tools), MOST_TOOLS))
-    whole = count(tool_list_json(tools))
-    if whole > MOST_LIST_TOKENS:
-        findings.append(CeilingFinding("list_too_long", whole, MOST_LIST_TOKENS))
-    authoring = tuple(tool for tool in tools if tool.group in ("catalog", "workflow"))
-    group = count(tool_list_json(authoring))
-    if group > MOST_CATALOG_AND_WORKFLOW_TOKENS:
-        findings.append(CeilingFinding("group_too_long", group, MOST_CATALOG_AND_WORKFLOW_TOKENS))
+    for measure in profile_measures(s, count):
+        if measure.tools > MOST_TOOLS:
+            findings.append(
+                CeilingFinding(measure.profile, "too_many_tools", measure.tools, MOST_TOOLS)
+            )
+        if measure.tokens > MOST_LIST_TOKENS:
+            findings.append(
+                CeilingFinding(measure.profile, "list_too_long", measure.tokens, MOST_LIST_TOKENS)
+            )
     return tuple(findings)
 
 

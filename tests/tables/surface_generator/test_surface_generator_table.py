@@ -8,14 +8,17 @@ What a case gives:
 
 - `entries`: the snapshot's entries, each an `EntryFacts` as `registry.json` publishes it (5.6),
   of which a case writes what it needs: `name`, `mode`, `principals`, `surfaces`, `group`, and where
-  they matter `personOnly`, `request_schema`, `summary`, `document_field`, `local`. The rest are
-  fixed (`features` `[mc.observe-explain]`, `owner` `table`, an empty reply schema, the summary
-  the name, a contract hash of zeros). Or `tools`, a list of `{count, group, summary_length,
-  fields, prefix, principals}`: `count` reads (of the kinds `person` and `agent` unless
-  `principals` names others) on `api` and `mcp`, named
-  `<prefix>_<n>` (the prefix is the group when not given), each with a summary of
-  `summary_length` letters `x` and `fields` optional string fields `field_<n>` (none when not
-  given).
+  they matter `personOnly`, `request_schema`, `summary`, `document_field`, `local`, `title`,
+  `description`, `effect`, `field_notes`. The rest are fixed (`features` `[mc.observe-explain]`,
+  `owner` `table`, an empty reply schema, the summary the name, the title the name, the
+  description the summary, the effect `reads` for a read and `writes` for an act, no field notes,
+  a contract hash of zeros). Or `tools`, a list of `{count, group, summary_length, fields, prefix,
+  principals}`: `count` reads (of the kinds `person` and `agent` unless `principals` names others)
+  on `api` and `mcp`, named `<prefix>_<n>` (the prefix is the group when not given), each with a
+  summary of `summary_length` letters `x` and `fields` optional string fields `field_<n>` (none
+  when not given), each noted `note`.
+- `profiles`: the snapshot's agent tool profiles, each a list of operation names, or `all` for
+  the name of every entry; none when not given.
 - `codes`: `edge` for the ten `CodeFacts` of the edge (`edge_code_facts`), with `extra_codes`,
   each `{code, kind}`, made by `code_facts` with no status or exit.
 - A refusal is `{code, kind}`, with `reason` where it matters; its other fields are fixed.
@@ -25,8 +28,10 @@ The groups:
 - `parity`: `entries`; then `routes`, `mcp_tools` (by kind), `cli_commands` and `skill_entries`,
   each exactly.
 - `mcp_tools`: `entries` and `kind`; then `tools`, the names in order.
-- `ceilings`: `entries` or `tools`; then `findings`, each `{code, measured, limit}`, counted with
-  `approximate_tokens`. Or `text`, then `tokens`, for `approximate_tokens` itself.
+- `ceilings`: `entries` or `tools`, and `profiles`; then `findings`, each `{profile, code,
+  measured, limit}`, counted with `approximate_tokens`, and `measures` when given, each
+  `{profile, tools, tokens}`. Or `text`, then `tokens`, for `approximate_tokens` itself.
+- `tool_items`: `entries` and `kind`; then `items`, the `tools/list` items exactly.
 - `to_wire`: `codes` and `refusals`; then `status`, `exit` and `retry_after_seconds`.
 - `envelope`: `request_id` with `reply` (a JSON object) or `refusals`; then `envelope`.
 """
@@ -56,9 +61,11 @@ from mission_control.domain.surface.surface_generator import (
     cli_commands,
     envelope,
     mcp_tools,
+    profile_measures,
     routes,
     skill_entries,
     to_wire,
+    tool_list_items,
 )
 
 CASES = Path(__file__).resolve().parent / "cases"
@@ -68,6 +75,7 @@ EMPTY_SCHEMA = {"type": "object", "properties": {}, "required": [], "additionalP
 
 
 def build_facts(item: dict[str, Any]) -> EntryFacts:
+    summary = item.get("summary", item["name"])
     return EntryFacts(
         name=item["name"],
         mode=item["mode"],
@@ -77,12 +85,16 @@ def build_facts(item: dict[str, Any]) -> EntryFacts:
         owner="table",
         request_schema=item.get("request_schema", EMPTY_SCHEMA),
         reply_schema=EMPTY_SCHEMA,
-        summary=item.get("summary", item["name"]),
+        summary=summary,
         group=item.get("group"),
         surfaces=tuple(sorted(item["surfaces"])),
         document_field=item.get("document_field"),
         local=item.get("local", False),
         contract_hash=ZERO,
+        title=item.get("title", item["name"]),
+        description=item.get("description", summary),
+        effect=item.get("effect", "reads" if item["mode"] == "read" else "writes"),
+        field_notes=item.get("field_notes", {}),
     )
 
 
@@ -106,6 +118,7 @@ def build_tools(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "group": spec["group"],
                     "summary": "x" * spec["summary_length"],
                     "request_schema": schema,
+                    "field_notes": dict.fromkeys(fields, "note"),
                 }
             )
     return entries
@@ -116,11 +129,16 @@ def build_snapshot(case: Case) -> RegistrySnapshot:
     codes = list(edge_code_facts()) if case.get("codes") == "edge" else []
     for extra in case.get("extra_codes", []):
         codes.append(code_facts(extra["code"], "table", extra["kind"], False, "m.", "r."))
+    profiles = {
+        name: tuple(item["name"] for item in items) if held == "all" else tuple(held)
+        for name, held in case.get("profiles", {}).items()
+    }
     return RegistrySnapshot(
         release="dev",
         entries={item["name"]: build_facts(item) for item in items},
         codes={facts.code: facts for facts in codes},
         registry_hash=ZERO,
+        profiles=profiles,
     )
 
 
@@ -166,12 +184,19 @@ def run_mcp_tools(case: Case) -> None:
     assert [tool.name for tool in tools] == case["tools"]
 
 
+def run_tool_items(case: Case) -> None:
+    items = tool_list_items(mcp_tools(build_snapshot(case), case["kind"]))
+    assert items == case["items"]
+
+
 def run_ceilings(case: Case) -> None:
     if "text" in case:
         assert approximate_tokens(case["text"]) == case["tokens"]
         return
-    findings = check_ceilings(build_snapshot(case), approximate_tokens)
-    assert as_data(findings) == case["findings"]
+    snapshot = build_snapshot(case)
+    assert as_data(check_ceilings(snapshot, approximate_tokens)) == case["findings"]
+    if "measures" in case:
+        assert as_data(profile_measures(snapshot, approximate_tokens)) == case["measures"]
 
 
 def run_to_wire(case: Case) -> None:
@@ -192,6 +217,7 @@ def run_envelope(case: Case) -> None:
 RUNNERS = {
     "parity": run_parity,
     "mcp_tools": run_mcp_tools,
+    "tool_items": run_tool_items,
     "ceilings": run_ceilings,
     "to_wire": run_to_wire,
     "envelope": run_envelope,

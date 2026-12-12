@@ -5,7 +5,14 @@
     "_meta": {
       "group": "run"
     },
-    "description": "List a run's units in address order with status, wait reason, release result and seven times.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List a run's units"
+    },
+    "description": "List a run's units in address order with status, wait reason, release result and seven times. Use when: To find which stage is running, waiting or failed, and its address. Refusals: RUN_NOT_FOUND.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -19,9 +26,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The previous reply's `next` (an address)."
         },
         "limit": {
+          "description": "Units per page: 25, 100 or 500.",
           "enum": [
             25,
             100,
@@ -29,9 +38,11 @@
           ]
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         },
@@ -55,7 +66,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Only units in this status."
         }
       },
       "required": [
@@ -63,7 +75,8 @@
       ],
       "type": "object"
     },
-    "name": "run_units"
+    "name": "run_units",
+    "title": "List a run's units"
   },
   "missionctl": "missionctl run units --run-id <run_id>",
   "mode": "read",

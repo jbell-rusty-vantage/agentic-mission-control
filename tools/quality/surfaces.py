@@ -9,8 +9,8 @@ It reads the registry's snapshot, `.generated/registry.json` of the root, which 
 - `parity`: `check_parity`, the Surface generator's: the surfaces made from the snapshot disagree
   with its entries (an entry missing from a surface it names, or on one it does not; a tool's or a
   command's fields that are not the request's).
-- `ceilings`: `check_ceilings` with the stand-in counter `approximate_tokens` finds the tool list
-  of the kind `agent` past a ceiling.
+- `ceilings`: `check_ceilings` with the stand-in counter `approximate_tokens` finds an agent tool
+  profile's list (the snapshot's `profiles`) past a ceiling: 30 tools, 6,000 tokens (U18).
 - `reads`: against each earlier snapshot `releases/<release>/registry.json`, `reads_compatible`
   finds a read that lost compatibility.
 
@@ -58,7 +58,10 @@ def find_ceilings(snapshot: Any) -> Iterator[Violation]:
     from mission_control.domain.surface.surface_generator import approximate_tokens, check_ceilings
 
     for finding in check_ceilings(snapshot, approximate_tokens):
-        what = f"{finding.code}: {finding.measured} against the ceiling {finding.limit}"
+        what = (
+            f"profile {finding.profile}: {finding.code}: {finding.measured} "
+            f"against the ceiling {finding.limit}"
+        )
         yield Violation("ceilings", SNAPSHOT, what)
 
 

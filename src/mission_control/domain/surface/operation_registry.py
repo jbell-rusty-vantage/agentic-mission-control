@@ -46,6 +46,9 @@ OPERATION_NAME = re.compile(r"[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){0,3}")
 OPERATION_NAME_LONGEST = 40
 # A1 sets the limit for the one-line summary shared by all surfaces.
 _SUMMARY_LONGEST = 500
+# The refusal codes a tool's description names: enough for an agent to expect the usual ones,
+# few enough that a code-heavy operation does not spend the tool list's tokens on them.
+_REFUSALS_SHOWN = 6
 # A1, step 9: the names every `missionctl` command takes as its own flags (01, 7.4).
 RESERVED_FIELDS = frozenset({"json", "profile", "server", "request_id"})
 # 01, 5.6 and A2: a code's status and exit from its kind, for every code but the edge's ten; and
@@ -190,9 +193,44 @@ def _request_schema(spec: OperationSpec) -> dict[str, JsonValue]:
     return request_schema_of(spec.request, spec.constraints)
 
 
+def tool_description(spec: OperationSpec) -> str:
+    """Write what an agent reads before choosing the operation's tool, as one paragraph.
+
+    The summary; when to pick it (`use_when`); whether the work is finished when the call
+    returns; that a reply carries the manifest's problems, when it does; and how the call can be
+    refused, the operation's own codes, at most six of them.
+
+    Args:
+        spec: The operation.
+
+    Returns:
+        The tool's description, published with the entry.
+
+    Spec: plan SPEC §12; PROPOSAL decision 8.
+    """
+    text = spec.summary
+    if spec.use_when:
+        text += f" Use when: {spec.use_when}"
+    if spec.completion.when == "later":
+        text += f" Not finished on return: follow with {', '.join(spec.completion.follow)}."
+    if spec.reply_holds_findings:
+        text += " The manifest's problems come back in the reply, each with its line."
+    if spec.refuses or spec.refuses_compile:
+        shown = ", ".join(spec.refuses[:_REFUSALS_SHOWN])
+        left = len(spec.refuses) - _REFUSALS_SHOWN
+        more = f" and {left} more" if left > 0 else ""
+        family = " or any compile finding" if spec.refuses_compile else ""
+        text += f" Refusals: {shown}{more}{family}."
+    return text
+
+
 def _entry_facts(published: Published) -> EntryFacts:
     spec = published.spec
     return EntryFacts(
+        title=spec.title,
+        description=tool_description(spec),
+        effect=spec.effect,
+        field_notes=dict(spec.field_notes),
         name=spec.name,
         mode=spec.mode,
         principals=tuple(sorted(spec.callers)),

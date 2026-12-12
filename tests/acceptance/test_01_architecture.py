@@ -250,11 +250,18 @@ def test_ac_4_the_mcp_tool_list_with_the_owners_credential(env: Mapping[str, str
     tools = {tool["name"]: tool for tool in answered.json()["result"]["tools"]}
     tool = tools["system_status"]
     assert tool["_meta"]["group"] == "system"
-    assert tool["description"] == SUMMARY
-    assert len(tool["description"]) <= 500
+    # The description begins with the summary, then says when to use the tool (U18).
+    assert tool["description"].startswith(SUMMARY)
     schema = tool["inputSchema"]
-    assert schema["properties"] == {"request_id": {"type": "string"}}
+    assert schema["properties"] == {
+        "request_id": {
+            "type": "string",
+            "description": "Optional. Reuse it to repeat a call safely.",
+        }
+    }
     assert schema["required"] == []
+    assert tool["annotations"]["readOnlyHint"] is True
+    assert "outputSchema" not in tool
 
 
 def test_ac_5_no_credential_on_each_surface(env: Mapping[str, str], empty_home: Path) -> None:

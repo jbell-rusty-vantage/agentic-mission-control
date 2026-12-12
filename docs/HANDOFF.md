@@ -138,7 +138,8 @@ drive a workflow run, test, and find where each step lives from `AGENTS.md`, `./
   (`tools/dev/feature_maps.py`): thirteen parts, each with its operations, modules, tables, acceptance file
   and commands, and the knowledge seam's row (FV-D199). How to drive a run: [features/README.md](../features/README.md).
 - **The runners**: the stack, `./dev up --seed DIR` (the scripted model, $0), `./dev status` (each process's
-  health and seed, the claim), `./dev down`, `./dev agent NAME` (an agent's credential for MCP or the API);
+  health and seed, the claim), `./dev down`, `./dev agent NAME` (an agent's credential for MCP or the API;
+  `--tool-profile composer|watcher|operator` scopes it to one role's tools);
   a run, `./dev send`, `watch`, `record`; its evidence, `./dev evidence RUN_ID` (outputs reopened and
   re-hashed, the transcript, a receipt) and `--check`. They are clients of the API (`tools/dev/runs.py`);
   CI's acceptance job drives them on scripted F0.

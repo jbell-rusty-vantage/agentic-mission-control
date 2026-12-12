@@ -5,16 +5,25 @@
     "_meta": {
       "group": "run"
     },
-    "description": "Open one entry's body by its address, one slice at a time.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Open one record entry"
+    },
+    "description": "Open one entry's body by its address, one slice at a time. Use when: A line of run_entries has a body you need to read in full. Refusals: ADDRESS_INVALID, SLICE_OUT_OF_RANGE, ENTRY_NOT_FOUND, BODY_LOST.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "address": {
+          "description": "The entry's address from run_entries, e.g. `frame/entry:3`.",
           "maxLength": 1200,
           "minLength": 1,
           "type": "string"
         },
         "limit": {
+          "description": "At most this many bytes: 2000, 8000 or 32000.",
           "enum": [
             2000,
             8000,
@@ -22,14 +31,17 @@
           ]
         },
         "offset": {
+          "description": "The byte to start at; use the last reply's `next`.",
           "maximum": 9223372036854775807,
           "minimum": 0,
           "type": "integer"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         }
@@ -40,7 +52,8 @@
       ],
       "type": "object"
     },
-    "name": "run_entry"
+    "name": "run_entry",
+    "title": "Open one record entry"
   },
   "missionctl": "missionctl run entry --run-id <run_id> --address <address>",
   "mode": "read",

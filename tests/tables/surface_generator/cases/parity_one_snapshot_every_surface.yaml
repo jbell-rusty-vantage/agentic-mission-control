@@ -157,6 +157,7 @@ routes:
 mcp_tools:
   person:
   - name: submit_manifest
+    title: submit_manifest
     description: Submit a checked manifest.
     input_schema:
       type: object
@@ -167,12 +168,20 @@ mcp_tools:
           type: string
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - manifest
       - workflow_id
       additionalProperties: false
+    annotations:
+      title: submit_manifest
+      read_only: false
+      destructive: false
+      idempotent: false
+      open_world: false
     group: catalog
   - name: show_run
+    title: show_run
     description: Show one run's state.
     input_schema:
       type: object
@@ -195,11 +204,19 @@ mcp_tools:
           type: integer
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - run_id
       additionalProperties: false
+    annotations:
+      title: show_run
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
     group: launch
   - name: cancel_run
+    title: cancel_run
     description: Cancel one run.
     input_schema:
       type: object
@@ -210,11 +227,19 @@ mcp_tools:
           type: string
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - run_id
       additionalProperties: false
+    annotations:
+      title: cancel_run
+      read_only: false
+      destructive: false
+      idempotent: false
+      open_world: false
     group: control
   - name: approve_launch
+    title: approve_launch
     description: Approve a pending launch.
     input_schema:
       type: object
@@ -223,12 +248,20 @@ mcp_tools:
           type: string
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - approval_id
       additionalProperties: false
+    annotations:
+      title: approve_launch
+      read_only: false
+      destructive: false
+      idempotent: false
+      open_world: false
     group: system
   agent:
   - name: submit_manifest
+    title: submit_manifest
     description: Submit a checked manifest.
     input_schema:
       type: object
@@ -239,12 +272,20 @@ mcp_tools:
           type: string
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - manifest
       - workflow_id
       additionalProperties: false
+    annotations:
+      title: submit_manifest
+      read_only: false
+      destructive: false
+      idempotent: false
+      open_world: false
     group: catalog
   - name: show_run
+    title: show_run
     description: Show one run's state.
     input_schema:
       type: object
@@ -267,11 +308,19 @@ mcp_tools:
           type: integer
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - run_id
       additionalProperties: false
+    annotations:
+      title: show_run
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
     group: launch
   - name: cancel_run
+    title: cancel_run
     description: Cancel one run.
     input_schema:
       type: object
@@ -282,12 +331,20 @@ mcp_tools:
           type: string
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - run_id
       additionalProperties: false
+    annotations:
+      title: cancel_run
+      read_only: false
+      destructive: false
+      idempotent: false
+      open_world: false
     group: control
   run:
   - name: show_run
+    title: show_run
     description: Show one run's state.
     input_schema:
       type: object
@@ -310,9 +367,16 @@ mcp_tools:
           type: integer
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required:
       - run_id
       additionalProperties: false
+    annotations:
+      title: show_run
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
     group: launch
   service: []
 cli_commands:

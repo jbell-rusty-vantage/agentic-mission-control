@@ -14,7 +14,7 @@ import sys
 from importlib import resources
 
 from mission_control.adapters.passkeys.passkey_verifier import PasskeyVerifier
-from mission_control.application.domains import DOMAINS
+from mission_control.application.domains import DOMAINS, PROFILES
 from mission_control.application.edge.edge_codes import edge_refusal, log_event
 from mission_control.application.edge.request_parse import mint_request_id
 from mission_control.application.edge.startup import STARTUP_LOG, snapshot_refusal
@@ -98,7 +98,9 @@ def bind_operations(services: Services) -> Operations:
     registries = services.compiler.registries
     try:
         published = materialize(DOMAINS, registries).snapshot
-        operations = materialize(DOMAINS, registries, bind_handlers(services, published))
+        operations = materialize(
+            DOMAINS, registries, bind_handlers(services, published), profiles=PROFILES
+        )
     except RegistryError as error:
         refusal = edge_refusal(
             "INTERNAL_ERROR",

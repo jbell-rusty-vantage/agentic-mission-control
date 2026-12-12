@@ -1,0 +1,9 @@
+# U18: a snapshot that publishes no profile (one written before profiles existed) gives no
+# finding, however many tools an agent may call: the ceilings hold profiles, not the flat list.
+group: ceilings
+tools:
+- count: 31
+  group: control
+  summary_length: 10
+findings: []
+measures: []

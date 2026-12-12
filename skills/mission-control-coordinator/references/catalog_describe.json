@@ -5,29 +5,41 @@
     "_meta": {
       "group": "catalog"
     },
-    "description": "Open one search row: its text, its exact pin, and the rows under it, in pages.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Describe one component"
+    },
+    "description": "Open one search row: its text, its exact pin, and the rows under it, in pages. Use when: After catalog_find, to read a skill, a server's tools or a workflow's stages. Refusals: ITEM_INVALID, ITEM_NOT_FOUND, CATALOG_STAMP_CHANGED.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "children_offset": {
+          "description": "How many children to skip.",
           "maximum": 100000,
           "minimum": 0,
           "type": "integer"
         },
         "offset": {
+          "description": "Where in the body to start, in characters; use the last reply's body length.",
           "maximum": 2147483646,
           "minimum": 0,
           "type": "integer"
         },
         "ref": {
+          "description": "A ref from catalog_find or from a `children` list.",
           "maxLength": 600,
           "minLength": 1,
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "stamp": {
+          "description": "The stamp of the reply the ref came from.",
           "type": "string"
         }
       },
@@ -37,7 +49,8 @@
       ],
       "type": "object"
     },
-    "name": "catalog_describe"
+    "name": "catalog_describe",
+    "title": "Describe one component"
   },
   "missionctl": "missionctl catalog describe --ref <ref> --stamp <stamp>",
   "mode": "read",

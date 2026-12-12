@@ -31,7 +31,7 @@ What an operation declares, the limits on its request values, the rules each dec
 
 ## Surface generator
 
-What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings; and the one rendered text of a result, the same on the CLI and over MCP
+What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings of each agent tool profile; and the one rendered text of a result, the same on the CLI and over MCP
 
 - Specification: `01-architecture`
 - Layer: domain

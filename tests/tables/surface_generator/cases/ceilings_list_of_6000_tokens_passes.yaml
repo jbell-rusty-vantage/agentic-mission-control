@@ -1,12 +1,15 @@
-# A4 step 3: a list of 6,000 tokens (24,000 bytes, divided by four) passes.
+# A4 step 3: a profile's list of 6,000 tokens (24,000 bytes of the tool items as sent, divided by
+# four) passes.
 group: ceilings
 tools:
-- count: 29
+- count: 21
   group: control
   summary_length: 500
   fields: 4
 - count: 1
   group: access
-  summary_length: 381
+  summary_length: 435
   fields: 4
+profiles:
+  wide: all
 findings: []

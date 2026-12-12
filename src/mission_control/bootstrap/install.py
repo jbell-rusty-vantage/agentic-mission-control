@@ -17,8 +17,11 @@ each login's password, which it sets to the one its setting holds.
 8. In the same case: write the `missionctl` profile, by rename, readable by its owner only.
 
 `--mint` renews the owner profile offline. With `--agent`, the installer locks the database,
-checks the agent principal and writes its delegated profile. Every refusal names
-`install` in `what` and prints one envelope on standard error before exiting with status 1.
+checks the agent principal and writes its delegated profile. `--operation` scopes the agent to the
+named operations; `--tool-profile composer|watcher|operator` scopes it to a profile's tools,
+expanded to operation names (`application.domains.PROFILES`, `materialize.profile_operations`)
+and written on the principal row as those names alone. Every refusal names `install` in `what`
+and prints one envelope on standard error before exiting with status 1.
 
 Steps 7 and 8 are an accepted stand-in of build step 1 (01, 2.4): 22's browser sign-in replaces
 them at build step 3.
@@ -66,6 +69,7 @@ from mission_control.application.catalog.catalog_surface import (
     CATALOG_PUT,
     CATALOG_SHOW,
 )
+from mission_control.application.domains import DOMAINS, PROFILES
 from mission_control.application.edge.edge_codes import edge_refusal
 from mission_control.application.edge.settings_schema import INSTALLATION, LOGINS
 from mission_control.application.edge.startup import contract_range_refusal, settings_refusals
@@ -76,8 +80,10 @@ from mission_control.bootstrap.serving import (
     configure_log,
     write_refusals,
 )
+from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.launch.launch_ids import agent_principal_id_for, engine_principal_id_for
 from mission_control.domain.surface.edge_types import PrincipalId, PrincipalKind
+from mission_control.domain.surface.materialize import materialize
 from mission_control.domain.surface.operation_registry import version_text, version_triple
 from mission_control.release import CONTRACT_BELOW, CONTRACT_MIN
 from mission_control_db_contract import SchemaVersionError, install, installer_lock
@@ -91,6 +97,21 @@ APPLICATION = INSTALLATION
 SLUG = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 # SQLSTATEs `create_tenant` raises (01, section 8).
 TENANT_ID_TAKEN = "MC002"
+# A scoped grant: the operation names, and the catalog families, or None for no catalog limit.
+Grant = tuple[list[str], list[str] | None]
+
+
+def profile_grant(profile: str) -> list[str]:
+    """Expand a tool profile to the operation names it holds, as the API publishes them.
+
+    Args:
+        profile: A key of `PROFILES`.
+
+    Returns:
+        The sorted names: the grant written on the agent's principal row.
+    """
+    published = materialize(DOMAINS, release_registries(), profiles=PROFILES).snapshot
+    return list(published.profiles[profile])
 
 
 def refuse(
@@ -291,7 +312,7 @@ async def mint_agent(
     settings: ProcessSettings,
     seed: SeedFile,
     name: str,
-    grant: tuple[list[str], list[str]] | None = None,
+    grant: Grant | None = None,
     publisher: bool = False,
 ) -> PrincipalId:
     principal = agent_principal_id_for(seed.tenant_id, name)
@@ -359,7 +380,7 @@ def run(
     environment: Mapping[str, str],
     forced_mint: bool,
     agent: str | None = None,
-    grant: tuple[list[str], list[str]] | None = None,
+    grant: Grant | None = None,
     publisher: bool = False,
 ) -> dict[str, str]:
     refused = settings_refusals("install", environment)
@@ -407,6 +428,20 @@ def run(
     }
 
 
+def scoped_grant(
+    operations: list[str], tool_profile: str | None, catalog_items: list[str]
+) -> Grant | None:
+    """The grant `--operation`, `--tool-profile` and `--catalog-item` give; None for neither.
+
+    A profile agent given no catalog family has no catalog-item limit (NULL, contract 2.1.0), so
+    it sees the catalog its subject sees; an agent given operations keeps a list, empty or not.
+    """
+    items = sorted(set(catalog_items))
+    if tool_profile is not None:
+        return profile_grant(tool_profile), items or None
+    return (sorted(set(operations)), items) if operations else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mission-control", description=__doc__.splitlines()[0])
     verbs = parser.add_subparsers(dest="verb", required=True)
@@ -421,23 +456,32 @@ def main(argv: list[str] | None = None) -> int:
         default=[],
         help="Allow a catalog family (kind:item) for this scoped agent",
     )
-    verb.add_argument(
+    grants = verb.add_mutually_exclusive_group()
+    grants.add_argument(
         "--operation",
         action="append",
         default=[],
         help="Allow a registry operation for this scoped agent",
     )
+    grants.add_argument(
+        "--tool-profile",
+        choices=sorted(PROFILES),
+        help="Allow the tools of this profile for this scoped agent, expanded to operation names; "
+        "with no --catalog-item, the agent sees its tenant's catalog",
+    )
     args = parser.parse_args(argv)
     if args.publisher:
-        if not args.catalog_item or args.operation:
+        if not args.catalog_item or args.operation or args.tool_profile:
             parser.error("--publisher requires catalog items and uses fixed publishing operations")
         args.agent = args.publisher
         args.operation = sorted(spec.name for spec in (CATALOG_PUT, CATALOG_LIST, CATALOG_SHOW))
-    if (args.catalog_item or args.operation) and not (args.agent and args.operation):
-        parser.error("Scoped grants require --agent and at least one --operation")
-    grant = (
-        (sorted(set(args.operation)), sorted(set(args.catalog_item))) if args.operation else None
-    )
+    if args.tool_profile and not args.agent:
+        parser.error("--tool-profile requires --agent")
+    if (args.catalog_item or args.operation) and not (
+        args.agent and (args.operation or args.tool_profile)
+    ):
+        parser.error("Scoped grants require --agent and at least one --operation or --tool-profile")
+    grant = scoped_grant(args.operation, args.tool_profile, args.catalog_item)
     configure_log()
     try:
         done = run(

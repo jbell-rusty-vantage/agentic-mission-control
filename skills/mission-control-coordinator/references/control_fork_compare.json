@@ -5,7 +5,14 @@
     "_meta": {
       "group": "control"
     },
-    "description": "Freeze or reopen two authorized lines at their accounting and output cutoffs.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Compare two lines of a fork"
+    },
+    "description": "Freeze or reopen two authorized lines at their accounting and output cutoffs. Use when: Two variants of a fork have run and you need their outputs and costs side by side.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -18,9 +25,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A run that judged the two, if one did."
         },
         "left": {
+          "description": "One line's run.",
           "format": "uuid",
           "type": "string"
         },
@@ -33,12 +42,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The left line's output revision to compare."
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "right": {
+          "description": "The other line's run.",
           "format": "uuid",
           "type": "string"
         },
@@ -51,7 +63,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The right line's output revision to compare."
         },
         "snapshot_ref": {
           "anyOf": [
@@ -62,7 +75,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A comparison frozen earlier, to reopen it."
         }
       },
       "required": [
@@ -71,7 +85,8 @@
       ],
       "type": "object"
     },
-    "name": "control_fork_compare"
+    "name": "control_fork_compare",
+    "title": "Compare two lines of a fork"
   },
   "missionctl": "missionctl control fork compare --left <left> --right <right>",
   "mode": "read",

@@ -1,16 +1,19 @@
-# A4 step 3: a list of 6,001 tokens (24,001 bytes, divided by four and rounded up) gives
-# list_too_long, with its measured value and its limit.
+# A4 step 3: a profile's list of 6,001 tokens (24,001 bytes, divided by four and rounded up)
+# gives list_too_long, with the profile, its measured value and its limit.
 group: ceilings
 tools:
-- count: 29
+- count: 21
   group: control
   summary_length: 500
   fields: 4
 - count: 1
   group: access
-  summary_length: 382
+  summary_length: 436
   fields: 4
+profiles:
+  wide: all
 findings:
-- code: list_too_long
+- profile: wide
+  code: list_too_long
   measured: 6001
   limit: 6000

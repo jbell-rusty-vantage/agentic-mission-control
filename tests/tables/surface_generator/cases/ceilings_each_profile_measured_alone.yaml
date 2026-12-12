@@ -1,0 +1,24 @@
+# U18: each profile is measured alone: one under both ceilings gives no finding, one holding every
+# agent tool (31) gives too_many_tools under its own name.
+group: ceilings
+tools:
+- count: 31
+  group: run
+  summary_length: 10
+profiles:
+  narrow:
+  - run_01
+  - run_02
+  every_tool: all
+findings:
+- profile: every_tool
+  code: too_many_tools
+  measured: 31
+  limit: 30
+measures:
+- profile: narrow
+  tools: 2
+  tokens: 195
+- profile: every_tool
+  tools: 31
+  tokens: 3008

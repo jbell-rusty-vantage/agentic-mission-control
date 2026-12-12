@@ -5,15 +5,24 @@
     "_meta": {
       "group": "launch"
     },
-    "description": "Show an approval's state, its short code and the link a person opens to answer it.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Read an approval"
+    },
+    "description": "Show an approval's state, its short code and the link a person opens to answer it. Use when: After launch_submit, to learn whether the person has answered. Refusals: APPROVAL_NOT_PENDING.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "approval_id": {
+          "description": "The approval launch_submit returned.",
           "format": "uuid",
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         }
       },
@@ -22,7 +31,8 @@
       ],
       "type": "object"
     },
-    "name": "launch_approval"
+    "name": "launch_approval",
+    "title": "Read an approval"
   },
   "missionctl": "missionctl launch approval --approval-id <approval_id>",
   "mode": "read",

@@ -5,7 +5,14 @@
     "_meta": {
       "group": "catalog"
     },
-    "description": "List catalog items by kind and state, one line for each version, in pages.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List item versions"
+    },
+    "description": "List catalog items by kind and state, one line for each version, in pages. Use when: Read every version of a kind, including retired and unadmitted versions. Refusals: ITEM_INVALID.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -18,7 +25,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The previous reply's `next` (the last ref of that page)."
         },
         "kind": {
           "anyOf": [
@@ -49,9 +57,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Only this item kind, e.g. skill."
         },
         "limit": {
+          "description": "Lines per page.",
           "enum": [
             10,
             25,
@@ -60,6 +70,7 @@
           "type": "integer"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "state": {
@@ -75,13 +86,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Only versions in this state."
         }
       },
       "required": [],
       "type": "object"
     },
-    "name": "catalog_list"
+    "name": "catalog_list",
+    "title": "List item versions"
   },
   "missionctl": "missionctl catalog list",
   "mode": "read",

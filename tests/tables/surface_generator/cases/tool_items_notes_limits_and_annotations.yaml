@@ -1,0 +1,120 @@
+# U18 (decision 8): a tools/list item as the binder sends it: its title, its description, each
+# request field with its note as `description` beside the limits the schema holds, the document
+# as a string with its note, `request_id` described, the annotations from the mode and effect, the
+# group under `_meta`, and no outputSchema.
+group: tool_items
+kind: agent
+entries:
+- name: submit_manifest
+  mode: act
+  principals:
+  - person
+  - agent
+  surfaces:
+  - api
+  - mcp
+  group: launch
+  title: Submit a manifest
+  description: 'Submit a checked manifest. Refusals: LOCK_STALE.'
+  effect: starts_work
+  document_field: manifest
+  field_notes:
+    manifest: The manifest's text.
+    workflow_id: The checked workflow.
+  request_schema:
+    type: object
+    properties:
+      manifest:
+        type: string
+        contentEncoding: binary
+      workflow_id:
+        type: string
+        maxLength: 64
+    required:
+    - manifest
+    - workflow_id
+    additionalProperties: false
+- name: retire_item
+  mode: act
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  group: catalog
+  title: Retire an item
+  effect: destructive
+- name: show_run
+  mode: read
+  principals:
+  - agent
+  surfaces:
+  - mcp
+  group: run
+  title: Show a run
+items:
+- name: retire_item
+  title: Retire an item
+  description: retire_item
+  inputSchema:
+    type: object
+    properties:
+      request_id:
+        type: string
+        description: Optional. Reuse it to repeat a call safely.
+    required: []
+    additionalProperties: false
+  annotations:
+    title: Retire an item
+    readOnlyHint: false
+    destructiveHint: true
+    idempotentHint: false
+    openWorldHint: false
+  _meta:
+    group: catalog
+- name: submit_manifest
+  title: Submit a manifest
+  description: 'Submit a checked manifest. Refusals: LOCK_STALE.'
+  inputSchema:
+    type: object
+    properties:
+      manifest:
+        type: string
+        description: The manifest's text.
+      workflow_id:
+        type: string
+        maxLength: 64
+        description: The checked workflow.
+      request_id:
+        type: string
+        description: Optional. Reuse it to repeat a call safely.
+    required:
+    - manifest
+    - workflow_id
+    additionalProperties: false
+  annotations:
+    title: Submit a manifest
+    readOnlyHint: false
+    destructiveHint: false
+    idempotentHint: false
+    openWorldHint: true
+  _meta:
+    group: launch
+- name: show_run
+  title: Show a run
+  description: show_run
+  inputSchema:
+    type: object
+    properties:
+      request_id:
+        type: string
+        description: Optional. Reuse it to repeat a call safely.
+    required: []
+    additionalProperties: false
+  annotations:
+    title: Show a run
+    readOnlyHint: true
+    destructiveHint: false
+    idempotentHint: true
+    openWorldHint: false
+  _meta:
+    group: run

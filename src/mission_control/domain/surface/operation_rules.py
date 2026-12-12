@@ -1,14 +1,15 @@
 """Check declarations before the API binds handlers or the snapshot tool publishes facts.
 
 The groups below check what an operation accepts, does and returns. Only the snapshot tool
-also checks repository files, since the running API does not need a SQL checkout.
+also checks repository files, since the running API does not need a SQL checkout. `check_profiles`
+checks the agent tool profiles against the specs.
 """
 
 import inspect
 import re
 import types
 import typing
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import fields, is_dataclass
 from typing import Literal, get_args, get_origin, get_type_hints
 
@@ -24,7 +25,7 @@ from mission_control.domain.surface.constraints import (
 )
 from mission_control.domain.surface.edge_catalog import EDGE_CODES
 from mission_control.domain.surface.operation_registry import OPERATION_NAME, OPERATION_NAME_LONGEST
-from mission_control.domain.surface.operation_spec import Domain, OperationSpec
+from mission_control.domain.surface.operation_spec import Domain, OperationSpec, ToolProfile
 
 
 def _check_identity(domain: Domain, spec: OperationSpec, methods: set[str]) -> list[str]:
@@ -259,4 +260,53 @@ def check_domain(
         problems.append(f"{domain.name}: handler method {extra} has no spec")
     for extra in sorted(set(domain.services) - names):
         problems.append(f"{domain.name}: service mapping {extra} has no spec")
+    return problems
+
+
+def _check_profile(profile: ToolProfile, by_domain: Mapping[str, Domain]) -> list[str]:
+    problems: list[str] = []
+    for domain_name, wanted in profile.domains.items():
+        domain = by_domain.get(domain_name)
+        if domain is None:
+            problems.append(f"names the domain {domain_name}, which does not exist")
+            continue
+        if wanted == "*":
+            continue
+        if not wanted:
+            problems.append(f"lists no operation of {domain_name}; leave the domain out")
+        specs = {spec.name: spec for spec in domain.specs if spec.status != "planned"}
+        for name in wanted:
+            spec = specs.get(name)
+            if spec is None:
+                problems.append(f"names {name}, not a published operation of {domain_name}")
+            elif "mcp" not in spec.surfaces:
+                problems.append(f"names {name}, which is not on MCP")
+            elif "agent" not in spec.callers:
+                problems.append(f"names {name}, which an agent may not call")
+    return problems
+
+
+def check_profiles(profiles: Mapping[str, ToolProfile], domains: Sequence[Domain]) -> list[str]:
+    """Every problem with the agent tool profiles, as `profile <name>: <what is wrong>` lines.
+
+    Each profile is held to the specs as they are, so a later unit that adds an operation to a
+    domain or a name to a profile needs no change here: every domain a profile names exists, and
+    every operation it lists is a published operation of that domain, on MCP, that an agent may
+    call.
+
+    Args:
+        profiles: the profiles by name (`application.domains.PROFILES`).
+        domains: every domain the registry publishes.
+
+    Returns:
+        One line per problem; empty when every profile passes.
+    """
+    by_domain = {domain.name: domain for domain in domains}
+    problems: list[str] = []
+    for key, profile in profiles.items():
+        if key != profile.name:
+            problems.append(f"profile {key}: is filed under another name than its own")
+        problems.extend(
+            f"profile {key}: {problem}" for problem in _check_profile(profile, by_domain)
+        )
     return problems

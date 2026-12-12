@@ -1,1 +1,1 @@
-surfaces.ceilings: .generated/registry.json: too_many_tools: 31 against the ceiling 30
+surfaces.ceilings: .generated/registry.json: profile every_tool: too_many_tools: 31 against the ceiling 30

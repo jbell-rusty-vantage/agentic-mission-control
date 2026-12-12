@@ -1114,11 +1114,18 @@ def down() -> int:
     return 0
 
 
-def mint_agent(name: str, operations: list[str], items: list[str], publisher: bool = False) -> int:
+def mint_agent(
+    name: str,
+    operations: list[str],
+    items: list[str],
+    publisher: bool = False,
+    tool_profile: str | None = None,
+) -> int:
     """`./dev agent NAME`: the installer's `--mint --agent NAME` with the stack's settings (01,
     7.9): a delegated agent principal and its `missionctl` profile,
     `<home>/.missionctl/<installation>-<name>.json`, whose token an outside agent sends as its
-    bearer token to `POST /mcp` or to the API. A stand-in until step 3's sign-in."""
+    bearer token to `POST /mcp` or to the API. `--tool-profile` and `--operation` pass through
+    to the installer, which scopes the agent. A stand-in until step 3's sign-in."""
     local_env = find_generated_folder(ROOT) / "local.env"
     if not local_env.is_file():
         raise StackError("the local stack is not up: ./dev up")
@@ -1127,6 +1134,7 @@ def mint_agent(name: str, operations: list[str], items: list[str], publisher: bo
         [sys.executable, "-X", "utf8", "-m", "mission_control.bootstrap.install", "install",
          "--mint", "--publisher" if publisher else "--agent", name,
          *(arg for op in operations for arg in ("--operation", op)),
+         *(("--tool-profile", tool_profile) if tool_profile else ()),
          *(arg for item in items for arg in ("--catalog-item", item))],
         cwd=find_tree(), env={**os.environ, **env}, capture_output=True, text=True,
         encoding="utf-8", errors="replace", check=False,
@@ -1263,6 +1271,9 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     p_agent.add_argument("name", help="the agent's name, such as coordinator")
     p_agent.add_argument("--operation", action="append", default=[])
+    p_agent.add_argument(
+        "--tool-profile", help="composer, watcher or operator: the agent's MCP tools (U18)"
+    )
     p_agent.add_argument("--catalog-item", action="append", default=[])
     p_publisher = sub.add_parser("publisher", help="mint a scoped fixture publisher")
     p_publisher.add_argument("name")
@@ -1288,7 +1299,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.verb == "restart":
             return restart(args.process, args.set)
         if args.verb == "agent":
-            return mint_agent(args.name, args.operation, args.catalog_item)
+            return mint_agent(
+                args.name, args.operation, args.catalog_item, tool_profile=args.tool_profile
+            )
         if args.verb == "publisher":
             return mint_agent(args.name, [], args.catalog_item, publisher=True)
         if args.verb == "claim":

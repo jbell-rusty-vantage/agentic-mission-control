@@ -13,7 +13,7 @@ Pure: no connection, no clock.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal, NewType
 from uuid import UUID
 
@@ -33,6 +33,15 @@ Surface = Literal["api", "mcp", "cli", "socketio", "sdk", "page"]  # what is gen
 # The MCP tool groups are the domains, in this order (U16).
 ToolGroup = Literal["catalog", "workflow", "launch", "run", "control", "access", "system"]
 ProcessName = Literal["api", "scheduler", "work", "ingress", "exit"]
+# What running the operation does to the world. One word, chosen by the spec's author; published
+# with the entry, it becomes the MCP tool annotations (readOnlyHint, destructiveHint,
+# openWorldHint) and the docs' "Effect" line.
+#   reads        - changes nothing (every `read`)
+#   writes       - records something new; nothing existing is lost (put a version, seal a run)
+#   destructive  - takes something away or stops something (retire, revoke, stop a run)
+#   external     - also calls a service outside Mission Control (probe a remote MCP server)
+#   starts_work  - starts or resumes paid work (start a run, steer a running one)
+Effect = Literal["reads", "writes", "destructive", "external", "starts_work"]
 FailureKind = Literal["passing", "fixable", "needs_person"]  # FV-D56; the same type as 03's
 
 TenantId = NewType("TenantId", UUID)
@@ -167,9 +176,16 @@ Handler = Callable[[CallContext, Any], Awaitable[Any]]
 LocalHandler = Callable[[Any], Any]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class EntryFacts:
-    """An entry without its handlers: what is published and hashed (01, 5.6)."""
+    """An entry without its handlers: what is published and hashed (01, 5.6).
+
+    The registry hash covers every field. The contract hash covers only the contract's: the
+    name, mode, principals, person-only mark, both schemas and the document field. `title`,
+    `description`, `effect` and `field_notes` are what an MCP tool item is built from
+    (`surface_generator.mcp_tools`), so the binder that sends the item and the check that
+    measures it read the same published facts (U18).
+    """
 
     name: str
     mode: OperationMode
@@ -185,6 +201,12 @@ class EntryFacts:
     document_field: str | None
     local: bool
     contract_hash: Hash
+    title: str  # a short human label: the MCP tool's title, the docs' heading
+    # What an agent reads before choosing the tool: the summary, when to pick it, whether it is
+    # finished on return, and how it can be refused (`operation_registry.tool_description`).
+    description: str
+    effect: Effect
+    field_notes: Mapping[str, str]  # one note for each request field, by field name
 
 
 @dataclass(frozen=True)
@@ -203,10 +225,19 @@ class CodeFacts:
 
 @dataclass(frozen=True)
 class RegistrySnapshot:
+    """What one release publishes: its entries and codes under one hash, and the tool profiles.
+
+    `profiles` holds each agent tool profile expanded to the operation names it holds
+    (`materialize.profile_operations`). It is outside the registry hash: a profile is install-time
+    data, written on a principal row as operation names, and never part of an entry. A snapshot
+    written before profiles existed has none.
+    """
+
     release: str
     entries: Mapping[str, EntryFacts]  # by name
     codes: Mapping[str, CodeFacts]  # by code
     registry_hash: Hash  # over the canonical JSON of `entries` and `codes`
+    profiles: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # by profile name
 
 
 @dataclass(frozen=True)

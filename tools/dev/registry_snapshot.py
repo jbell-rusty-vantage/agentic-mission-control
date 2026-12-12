@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from mission_control.application.domains import DOMAINS
+from mission_control.application.domains import DOMAINS, PROFILES
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.edge_types import RegistrySnapshot
 from mission_control.domain.surface.materialize import Operations, materialize
@@ -22,7 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def make_operations(release: str = RELEASE) -> Operations:
-    """Bind the domain specs for publication, without building services (no handler is bound).
+    """Bind the domain specs for publication, without building services (no handler is bound),
+    with the agent tool profiles the API publishes too.
 
     Args:
         release: Version to record in the snapshot.
@@ -33,6 +34,7 @@ def make_operations(release: str = RELEASE) -> Operations:
     return materialize(
         DOMAINS,
         release_registries(),
+        profiles=PROFILES,
         file_exists=lambda path: (ROOT / path).is_file(),
         release=release,
     )

@@ -5,7 +5,14 @@
     "_meta": {
       "group": "catalog"
     },
-    "description": "Search visible components by text, kind, provider, MCP server or what they use.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Find components"
+    },
+    "description": "Search visible components by text, kind, provider, MCP server or what they use. Use when: You know roughly what you need; use catalog_describe once you have a ref. Refusals: ITEM_INVALID, CATALOG_STAMP_CHANGED.",
     "inputSchema": {
       "additionalProperties": false,
       "dependentRequired": {
@@ -22,7 +29,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The previous reply's `next`, to read the next page; given only with `stamp`."
         },
         "collection": {
           "anyOf": [
@@ -32,7 +40,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Narrow to one source collection, e.g. tavily or knowledge-services."
         },
         "families": {
           "anyOf": [
@@ -51,7 +60,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Narrow to component, tool, capability, workflow or example."
         },
         "group": {
           "anyOf": [
@@ -64,7 +74,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "item: one row per item (default for an open search); none: every matching row."
         },
         "kinds": {
           "anyOf": [
@@ -77,9 +88,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Narrow to item kinds, e.g. skill, mcp_server, agent_profile, hook."
         },
         "limit": {
+          "description": "Results per page, 1 to 10; follow `next` for more.",
           "maximum": 10,
           "minimum": 1,
           "type": "integer"
@@ -92,7 +105,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Only tools served by this MCP server ref."
         },
         "provider": {
           "anyOf": [
@@ -102,14 +116,17 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Only rows of this provider, e.g. provider:deep_agents."
         },
         "query": {
+          "description": "Words to match against refs, titles and purposes; empty browses everything.",
           "maxLength": 300,
           "minLength": 0,
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "stamp": {
@@ -120,7 +137,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The previous reply's `stamp`; required with `after`, so pages stay consistent."
         },
         "uses": {
           "anyOf": [
@@ -130,13 +148,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Only items that use this ref."
         }
       },
       "required": [],
       "type": "object"
     },
-    "name": "catalog_find"
+    "name": "catalog_find",
+    "title": "Find components"
   },
   "missionctl": "missionctl catalog find",
   "mode": "read",

@@ -1,12 +1,13 @@
 """Validate operation specs and publish the bindings the API and snapshot tool share.
 
 Every operation is published under its spec's name, with its domain's title as owner and its
-domain's name as MCP group (U16). Also the list read from the specs: `signed_operations` (the acts
-a person signs on a page).
+domain's name as MCP group (U16). The snapshot also carries each agent tool profile expanded to
+operation names (`profile_operations`, U18). Also the list read from the specs:
+`signed_operations` (the acts a person signs on a page).
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import cast
 
@@ -23,8 +24,8 @@ from mission_control.domain.surface.edge_types import (
     ToolGroup,
 )
 from mission_control.domain.surface.operation_registry import OperationRegistry, compiler_code_facts
-from mission_control.domain.surface.operation_rules import check_domain
-from mission_control.domain.surface.operation_spec import Domain, OperationSpec
+from mission_control.domain.surface.operation_rules import check_domain, check_profiles
+from mission_control.domain.surface.operation_spec import Domain, OperationSpec, ToolProfile
 from mission_control.release import RELEASE
 
 
@@ -87,6 +88,31 @@ def mcp_group(spec: OperationSpec, domain: Domain) -> ToolGroup | None:
     return cast(ToolGroup, domain.name) if "mcp" in spec.surfaces else None
 
 
+def profile_operations(
+    profile: ToolProfile, operations: Mapping[str, BoundOperation]
+) -> tuple[str, ...]:
+    """List the operations a tool profile holds: on MCP, callable by an agent, in a domain it names.
+
+    A domain the profile gives as "*" holds every such operation of the domain, so an operation
+    added to the domain later joins the profile; a domain given as names holds those alone.
+
+    Args:
+        profile: The profile to expand.
+        operations: The published operations, by name.
+
+    Returns:
+        The names the profile holds, sorted: the grant the installer writes for it.
+    """
+    held = []
+    for name, operation in operations.items():
+        wanted = profile.domains.get(operation.domain.name)
+        if wanted is None or "mcp" not in operation.spec.surfaces:
+            continue
+        if "agent" in operation.spec.callers and (wanted == "*" or name in wanted):
+            held.append(name)
+    return tuple(sorted(held))
+
+
 def edge_refusals(spec: OperationSpec) -> tuple[str, ...]:
     """List the edge refusals a call to this operation may receive."""
     codes = ["UNAUTHENTICATED", "KIND_NOT_ALLOWED", "REQUEST_INVALID"]
@@ -103,15 +129,18 @@ def materialize(
     registries: CompilerRegistries,
     handlers: Mapping[str, object] | None = None,
     *,
+    profiles: Mapping[str, ToolProfile] = MappingProxyType({}),
     file_exists: Callable[[str], bool] | None = None,
     release: str = RELEASE,
 ) -> Operations:
-    """Check the domains, publish their facts and bind their handlers.
+    """Check the domains and the tool profiles, publish their facts and bind their handlers.
 
     Args:
         domains: The groups of specs to publish.
         registries: Compiler registries that own the refusal facts.
         handlers: Handler objects by domain. Omit them to publish facts alone.
+        profiles: The agent tool profiles, by name (`application.domains.PROFILES`); the snapshot
+            publishes each expanded to operation names. Omit them to publish none.
         file_exists: Optional repository path check during offline publication.
         release: Version printed in the snapshot.
 
@@ -129,6 +158,7 @@ def materialize(
         for domain in domains
         for problem in check_domain(domain, codes, file_exists=file_exists)
     ]
+    problems.extend(check_profiles(profiles, domains))
     if problems:
         raise SpecError(problems)
 
@@ -146,6 +176,8 @@ def materialize(
         spec.name: _bind_operation(domain, spec, snapshot, compiler_family, handlers)
         for domain, spec in declarations
     }
+    expanded = {name: profile_operations(profile, by_name) for name, profile in profiles.items()}
+    snapshot = replace(snapshot, profiles=MappingProxyType(expanded))
     return Operations(by_name=MappingProxyType(by_name), snapshot=snapshot)
 
 

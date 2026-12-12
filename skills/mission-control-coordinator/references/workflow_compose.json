@@ -5,14 +5,23 @@
     "_meta": {
       "group": "workflow"
     },
-    "description": "Validate a manifest, then compile it against the catalog and return its lock.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Compose a workflow (check against the catalog)"
+    },
+    "description": "Validate a manifest, then compile it against the catalog and return its lock. Use when: Before launch_submit: the lock it returns is what a launch is held to. The manifest's problems come back in the reply, each with its line. Refusals: WORLD_UNAVAILABLE.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "manifest": {
+          "description": "The workflow manifest (YAML): a file path on the CLI, the text itself over MCP.",
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "workflow_id": {
@@ -24,7 +33,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The workflow this is a revision of; leave out for a new workflow."
         }
       },
       "required": [
@@ -32,7 +42,8 @@
       ],
       "type": "object"
     },
-    "name": "workflow_compose"
+    "name": "workflow_compose",
+    "title": "Compose a workflow (check against the catalog)"
   },
   "missionctl": "missionctl workflow compose <manifest>",
   "mode": "act",

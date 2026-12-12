@@ -125,6 +125,14 @@ writes, the owner's (a person); `--profile <installation>-<name>` picks another.
 `./dev agent NAME` mints a delegated agent credential and writes its profile. Over MCP, the API
 process serves `POST /mcp` (Streamable HTTP, one JSON-RPC message a request) with a profile's token as
 its bearer token; its tool list holds the operations the caller's kind may call, and never `launch_approve`.
+`./dev agent NAME --tool-profile composer|watcher|operator` scopes the agent to one role's tools
+(`PROFILES` in `src/mission_control/application/domains.py`: composer finds parts, writes, composes and
+submits a workflow; watcher reads runs; operator starts, watches and steers them), expanded to operation
+names on its principal row; with no `--catalog-item` it sees its tenant's catalog. Its tools/list holds
+those tools alone, each with a title, a description with its refusals, a note and the limits on every
+field, and annotations. Grants are immutable: a scoped credential lives 30 minutes, re-mint it with the
+same name and profile; another profile needs another name. `./dev check surfaces` holds each profile to
+30 tools and 6,000 tokens.
 
 Mission Control's own rows are read through its operations (`run_show`, `run_units`, `run_entries`,
 `run_entry`, `launch_approval`), not through `./dev db`: its tables are scoped to a tenant, and the stack's

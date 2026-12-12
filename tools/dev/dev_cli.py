@@ -94,7 +94,8 @@ STACK_COMMANDS = {
     "down": "stop the local stack; its volumes stay",
     "restart": "restart PROCESS [--set KEY=VALUE]...: one process again",
     "publisher": "publisher NAME --catalog-item KIND:ITEM: mint a scoped publisher",
-    "agent": "agent NAME: an agent's credential and missionctl profile, for MCP or the API",
+    "agent": "agent NAME [--tool-profile composer|watcher|operator]: an agent's credential and"
+    " missionctl profile, for MCP or the API; a profile scopes it to one role's tools",
 }
 # The run and evidence runners (tools/dev/runs.py): clients of the API, as missionctl is.
 RUN_COMMANDS = {

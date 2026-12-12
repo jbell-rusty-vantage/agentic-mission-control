@@ -5,22 +5,33 @@
     "_meta": {
       "group": "launch"
     },
-    "description": "Seal a composed workflow with its inputs; returns the plan and an approval link.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Submit a workflow for launch"
+    },
+    "description": "Seal a composed workflow with its inputs; returns the plan and an approval link. Use when: After workflow_compose passed; give its workflow_id and lock hash. Not finished on return: follow with launch_approval, launch_plan. Refusals: LOCK_NOT_FOUND, LOCK_REVISION_MISMATCH, CATALOG_MOVED, INPUTS_INVALID, WORLD_UNAVAILABLE or any compile finding.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "inputs": {
           "additionalProperties": {},
+          "description": "A value for each input the workflow declares, by name.",
           "type": "object"
         },
         "lock_hash": {
+          "description": "The lock's hash workflow_compose returned.",
           "pattern": "^(?:sha256:[0-9a-f]{64})$",
           "type": "string"
         },
         "manifest": {
+          "description": "The same manifest workflow_compose passed, byte for byte.",
           "type": "string"
         },
         "memory_enabled": {
+          "description": "false to run without the workflow's memory.",
           "type": "boolean"
         },
         "record_source": {
@@ -32,12 +43,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A finished run whose record the workflow reads; only when it reads one."
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "workflow_id": {
+          "description": "The `workflow_id` workflow_compose returned.",
           "format": "uuid",
           "type": "string"
         }
@@ -49,7 +63,8 @@
       ],
       "type": "object"
     },
-    "name": "launch_submit"
+    "name": "launch_submit",
+    "title": "Submit a workflow for launch"
   },
   "missionctl": "missionctl launch submit --workflow-id <workflow_id> --lock-hash <lock_hash> <manifest>",
   "mode": "act",

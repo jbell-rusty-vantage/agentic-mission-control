@@ -5,11 +5,19 @@
     "_meta": {
       "group": "catalog"
     },
-    "description": "Show one catalog item: its state, flags, hash, tool names and body within a budget.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Show one item version"
+    },
+    "description": "Show one catalog item: its state, flags, hash, tool names and body within a budget. Use when: You have a ref and need its stored state (admitted, runnable) or its exact document. Refusals: ITEM_INVALID, ITEM_NOT_FOUND.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "budget": {
+          "description": "At most this many characters of the body.",
           "enum": [
             2000,
             8000,
@@ -18,11 +26,13 @@
           "type": "integer"
         },
         "ref": {
+          "description": "`kind:item@version`, or `kind:item@latest` for the newest admitted version.",
           "maxLength": 260,
           "minLength": 1,
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         }
       },
@@ -31,7 +41,8 @@
       ],
       "type": "object"
     },
-    "name": "catalog_show"
+    "name": "catalog_show",
+    "title": "Show one item version"
   },
   "missionctl": "missionctl catalog show --ref <ref>",
   "mode": "read",

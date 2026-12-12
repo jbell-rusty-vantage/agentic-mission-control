@@ -41,7 +41,7 @@
       "src/mission_control/domain/surface/surface_generator.py",
       "src/mission_control/domain/surface/rendered_reply.py"
     ],
-    "purpose": "What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings; and the one rendered text of a result, the same on the CLI and over MCP",
+    "purpose": "What each surface needs, made from a registry snapshot: the routes, the tools by principal kind, the commands, the skill entries, the envelope and the ceilings of each agent tool profile; and the one rendered text of a result, the same on the CLI and over MCP",
     "tests": [
       "tests/tables/surface_generator/",
       "tests/tables/rendered_reply/",

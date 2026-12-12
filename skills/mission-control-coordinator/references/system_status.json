@@ -5,18 +5,27 @@
     "_meta": {
       "group": "system"
     },
-    "description": "Report this Mission Control's release, the oldest client it serves, and which stores it can reach.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Mission Control status"
+    },
+    "description": "Report this Mission Control's release, the oldest client it serves, and which stores it can reach. Use when: First call of a session, or when another call fails with *_UNAVAILABLE.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         }
       },
       "required": [],
       "type": "object"
     },
-    "name": "system_status"
+    "name": "system_status",
+    "title": "Mission Control status"
   },
   "missionctl": "missionctl system status",
   "mode": "read",

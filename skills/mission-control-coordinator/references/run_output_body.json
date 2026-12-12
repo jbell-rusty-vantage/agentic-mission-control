@@ -5,42 +5,57 @@
     "_meta": {
       "group": "run"
     },
-    "description": "Open up to 65,536 exact bytes of an authorized output revision.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Read an output's bytes"
+    },
+    "description": "Open up to 65,536 exact bytes of an authorized output revision. Use when: To read what a run produced.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "address": {
+          "description": "The stage that made the output.",
           "maxLength": 900,
           "minLength": 1,
           "type": "string"
         },
         "attempt": {
+          "description": "Which attempt of that stage, from 1.",
           "maximum": 2147483647,
           "minimum": 1,
           "type": "integer"
         },
         "limit": {
+          "description": "At most this many bytes.",
           "maximum": 65536,
           "minimum": 1,
           "type": "integer"
         },
         "offset": {
+          "description": "The byte to start at; use the last reply's `next_offset`.",
           "maximum": 9223372036854775807,
           "minimum": 0,
           "type": "integer"
         },
         "output": {
+          "description": "The output's name in the manifest.",
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "revision": {
+          "description": "Which revision of the output, from 1.",
           "maximum": 2147483647,
           "minimum": 1,
           "type": "integer"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         }
@@ -54,7 +69,8 @@
       ],
       "type": "object"
     },
-    "name": "run_output_body"
+    "name": "run_output_body",
+    "title": "Read an output's bytes"
   },
   "missionctl": "missionctl run output body --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>",
   "mode": "read",

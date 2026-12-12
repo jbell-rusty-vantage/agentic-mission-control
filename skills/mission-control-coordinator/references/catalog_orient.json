@@ -5,18 +5,27 @@
     "_meta": {
       "group": "catalog"
     },
-    "description": "Say who you are to the catalog and count the components you can see, by kind.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Orient: what can be searched"
+    },
+    "description": "Say who you are to the catalog and count the components you can see, by kind. Use when: First call of a session. It names the kinds, filters and stamp to search with. Refusals: ITEM_INVALID, CATALOG_STAMP_CHANGED.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         }
       },
       "required": [],
       "type": "object"
     },
-    "name": "catalog_orient"
+    "name": "catalog_orient",
+    "title": "Orient: what can be searched"
   },
   "missionctl": "missionctl catalog orient",
   "mode": "read",

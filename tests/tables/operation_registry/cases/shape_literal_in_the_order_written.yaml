@@ -3,10 +3,10 @@ group: shape
 type:
   Literal:
   - steer
-  - find_and_author
+  - author
   - people
 schema:
   enum:
   - steer
-  - find_and_author
+  - author
   - people

@@ -5,23 +5,34 @@
     "_meta": {
       "group": "launch"
     },
-    "description": "Show the launch plan of a sealed run, whole or by section.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Read a launch plan"
+    },
+    "description": "Show the launch plan of a sealed run, whole or by section. Use when: To see what a submitted run will do and cost before a person approves it. Refusals: RUN_NOT_PENDING.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "max_chars": {
+          "description": "Stop adding lines after this many characters.",
           "maximum": 32000,
           "minimum": 1,
           "type": "integer"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run launch_submit returned.",
           "format": "uuid",
           "type": "string"
         },
         "sections": {
+          "description": "Only these sections; empty means all eight.",
           "items": {
             "enum": [
               "changed",
@@ -42,7 +53,8 @@
       ],
       "type": "object"
     },
-    "name": "launch_plan"
+    "name": "launch_plan",
+    "title": "Read a launch plan"
   },
   "missionctl": "missionctl launch plan --run-id <run_id>",
   "mode": "read",

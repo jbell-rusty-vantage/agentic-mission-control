@@ -5,32 +5,45 @@
     "_meta": {
       "group": "run"
     },
-    "description": "Read the custody, checks and decision position of one exact output revision.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Read an output revision"
+    },
+    "description": "Read the custody, checks and decision position of one exact output revision. Use when: To learn whether an output was accepted and where its bytes are.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "address": {
+          "description": "The stage that made the output.",
           "maxLength": 900,
           "minLength": 1,
           "type": "string"
         },
         "attempt": {
+          "description": "Which attempt of that stage, from 1.",
           "maximum": 2147483647,
           "minimum": 1,
           "type": "integer"
         },
         "output": {
+          "description": "The output's name in the manifest.",
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "revision": {
+          "description": "Which revision of the output, from 1.",
           "maximum": 2147483647,
           "minimum": 1,
           "type": "integer"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         }
@@ -44,7 +57,8 @@
       ],
       "type": "object"
     },
-    "name": "run_output"
+    "name": "run_output",
+    "title": "Read an output revision"
   },
   "missionctl": "missionctl run output --run-id <run_id> --address <address> --attempt <attempt> --output <output> --revision <revision>",
   "mode": "read",

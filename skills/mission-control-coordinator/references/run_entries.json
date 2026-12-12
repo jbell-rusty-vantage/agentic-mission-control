@@ -5,11 +5,19 @@
     "_meta": {
       "group": "run"
     },
-    "description": "List the entries under an address of a run in position order, with excerpts, one page at a time.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List a run's record entries"
+    },
+    "description": "List the entries under an address of a run in position order, with excerpts, one page at a time. Use when: To see what a run's sessions did, step by step. Refusals: ADDRESS_INVALID, ENTRY_NOT_FOUND.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "address": {
+          "description": "Only entries under this address; empty means the whole run.",
           "maxLength": 1200,
           "minLength": 0,
           "type": "string"
@@ -24,9 +32,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The previous reply's `next` (a position)."
         },
         "budget": {
+          "description": "At most this many characters in the reply: 2000, 8000 or 32000.",
           "enum": [
             2000,
             8000,
@@ -34,6 +44,7 @@
           ]
         },
         "limit": {
+          "description": "Entries per page: 10, 25 or 100.",
           "enum": [
             10,
             25,
@@ -41,9 +52,11 @@
           ]
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         }
@@ -53,7 +66,8 @@
       ],
       "type": "object"
     },
-    "name": "run_entries"
+    "name": "run_entries",
+    "title": "List a run's record entries"
   },
   "missionctl": "missionctl run entries --run-id <run_id>",
   "mode": "read",

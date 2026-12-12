@@ -5,14 +5,23 @@
     "_meta": {
       "group": "run"
     },
-    "description": "Show one run: status, result, position, unit counts, waits and publications.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Show a run"
+    },
+    "description": "Show one run: status, result, position, unit counts, waits and publications. Use when: First look at a run, and to see whether it has ended. Refusals: RUN_NOT_FOUND.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         }
@@ -22,7 +31,8 @@
       ],
       "type": "object"
     },
-    "name": "run_show"
+    "name": "run_show",
+    "title": "Show a run"
   },
   "missionctl": "missionctl run show --run-id <run_id>",
   "mode": "read",

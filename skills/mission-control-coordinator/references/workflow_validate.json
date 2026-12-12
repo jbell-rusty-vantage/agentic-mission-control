@@ -5,14 +5,23 @@
     "_meta": {
       "group": "workflow"
     },
-    "description": "Check a workflow manifest's schema, structure and expressions without the catalog.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Validate a workflow (offline)"
+    },
+    "description": "Check a workflow manifest's schema, structure and expressions without the catalog. Use when: Fast first pass while writing; runs inside missionctl with no server. The manifest's problems come back in the reply, each with its line.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "manifest": {
+          "description": "The workflow manifest (YAML): a file path on the CLI, the text itself over MCP.",
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         }
       },
@@ -21,7 +30,8 @@
       ],
       "type": "object"
     },
-    "name": "workflow_validate"
+    "name": "workflow_validate",
+    "title": "Validate a workflow (offline)"
   },
   "missionctl": "missionctl workflow validate <manifest>",
   "mode": "read",

@@ -5,17 +5,27 @@
     "_meta": {
       "group": "workflow"
     },
-    "description": "Judge one stage of a draft against every provider, with the refusals compile would give on each.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Fit a stage to the providers"
+    },
+    "description": "Judge one stage of a draft against every provider, with the refusals compile would give on each. Use when: A compile refused a stage on its provider, or you are choosing a provider for it. The manifest's problems come back in the reply, each with its line. Refusals: WORLD_UNAVAILABLE, CATALOG_STAMP_CHANGED, STAGE_NOT_FOUND or any compile finding.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "manifest": {
+          "description": "The workflow manifest (YAML): a file path on the CLI, the text itself over MCP.",
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "stage": {
+          "description": "The stage's place in the manifest as a pointer, e.g. /workflow/stages/frame.",
           "maxLength": 900,
           "minLength": 1,
           "type": "string"
@@ -28,7 +38,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A catalog stamp to hold the answer to; refused if the catalog moved since."
         }
       },
       "required": [
@@ -37,7 +48,8 @@
       ],
       "type": "object"
     },
-    "name": "workflow_fit"
+    "name": "workflow_fit",
+    "title": "Fit a stage to the providers"
   },
   "missionctl": "missionctl workflow fit --stage <stage> <manifest>",
   "mode": "read",

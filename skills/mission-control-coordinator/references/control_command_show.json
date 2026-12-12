@@ -5,23 +5,34 @@
     "_meta": {
       "group": "control"
     },
-    "description": "Read the receipt for one addressed command.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Read a command's receipt"
+    },
+    "description": "Read the receipt for one addressed command. Use when: To learn whether a command you sent was delivered and applied.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "id": {
+          "description": "The command's id: the request id it was sent with.",
           "maxLength": 128,
           "minLength": 1,
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run the command was sent to.",
           "format": "uuid",
           "type": "string"
         },
         "sender": {
+          "description": "The principal that sent it.",
           "format": "uuid",
           "type": "string"
         }
@@ -33,7 +44,8 @@
       ],
       "type": "object"
     },
-    "name": "control_command_show"
+    "name": "control_command_show",
+    "title": "Read a command's receipt"
   },
   "missionctl": "missionctl control command show --run-id <run_id> --sender <sender> --id <id>",
   "mode": "read",

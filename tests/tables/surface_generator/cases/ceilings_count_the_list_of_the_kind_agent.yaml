@@ -1,4 +1,5 @@
-# A4 step 1 (TE-12): the ceilings count the list of the kind agent: 31 tools a person alone may call, and one an agent may, give no finding.
+# A4 step 1 (TE-12): a profile counts the tools an agent is shown: 31 tools a person alone may
+# call, and one an agent may, give no finding, though the profile names all 32.
 group: ceilings
 tools:
 - count: 31
@@ -9,4 +10,10 @@ tools:
 - count: 1
   group: system
   summary_length: 10
+profiles:
+  wide: all
 findings: []
+measures:
+- profile: wide
+  tools: 1
+  tokens: 101

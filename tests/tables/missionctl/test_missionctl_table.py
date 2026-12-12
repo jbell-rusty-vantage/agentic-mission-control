@@ -132,6 +132,10 @@ def build_snapshot(case: Case) -> RegistrySnapshot:
         document_field=document_field,
         local=False,
         contract_hash=Hash("sha256:" + "0" * 64),
+        title="A read of the table",
+        description="A read of the table.",
+        effect="reads",
+        field_notes={},
     )
     codes = {facts.code: facts for facts in edge_code_facts()}
     return RegistrySnapshot("dev", {ENTRY: facts}, codes, Hash("sha256:" + "1" * 64))

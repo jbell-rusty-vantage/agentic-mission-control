@@ -21,6 +21,7 @@ routes:
 mcp_tools:
   person:
   - name: show_status
+    title: show_status
     description: Report this Mission Control's release, the oldest client it serves, and which stores
       it can reach.
     input_schema:
@@ -28,11 +29,19 @@ mcp_tools:
       properties:
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required: []
       additionalProperties: false
+    annotations:
+      title: show_status
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
     group: catalog
   agent:
   - name: show_status
+    title: show_status
     description: Report this Mission Control's release, the oldest client it serves, and which stores
       it can reach.
     input_schema:
@@ -40,8 +49,15 @@ mcp_tools:
       properties:
         request_id:
           type: string
+          description: Optional. Reuse it to repeat a call safely.
       required: []
       additionalProperties: false
+    annotations:
+      title: show_status
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
     group: catalog
   run: []
   service: []

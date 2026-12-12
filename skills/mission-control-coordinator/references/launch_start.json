@@ -5,14 +5,23 @@
     "_meta": {
       "group": "launch"
     },
-    "description": "Start a sealed run whose launch is approved; the reply says what let it through.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Start an approved run"
+    },
+    "description": "Start a sealed run whose launch is approved; the reply says what let it through. Not finished on return: follow with run_show, run_feed. Refusals: RUN_NOT_PENDING, APPROVAL_REQUIRED, APPROVAL_LAPSED, APPROVAL_REVOKED, APPROVAL_USED, CONFIGURATION_MISMATCH and 1 more.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The sealed run launch_submit returned.",
           "format": "uuid",
           "type": "string"
         }
@@ -22,7 +31,8 @@
       ],
       "type": "object"
     },
-    "name": "launch_start"
+    "name": "launch_start",
+    "title": "Start an approved run"
   },
   "missionctl": "missionctl launch start --run-id <run_id>",
   "mode": "act",

@@ -5,7 +5,14 @@
     "_meta": {
       "group": "run"
     },
-    "description": "Read a scoped snapshot of a run, or resume its ordered changes from a cursor.",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Follow a run's changes"
+    },
+    "description": "Read a scoped snapshot of a run, or resume its ordered changes from a cursor. Use when: Watching a run: call again with the cursor the last reply gave.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -18,22 +25,27 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The cursor of the last reply; leave out for a first snapshot."
         },
         "limit": {
+          "description": "Changes per reply.",
           "maximum": 100,
           "minimum": 1,
           "type": "integer"
         },
         "prefix": {
+          "description": "Only changes under this address; empty means the whole run.",
           "maxLength": 1200,
           "minLength": 0,
           "type": "string"
         },
         "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
           "type": "string"
         },
         "run_id": {
+          "description": "The run, as launch_submit returned it.",
           "format": "uuid",
           "type": "string"
         }
@@ -43,7 +55,8 @@
       ],
       "type": "object"
     },
-    "name": "run_feed"
+    "name": "run_feed",
+    "title": "Follow a run's changes"
   },
   "missionctl": "missionctl run feed --run-id <run_id>",
   "mode": "read",
