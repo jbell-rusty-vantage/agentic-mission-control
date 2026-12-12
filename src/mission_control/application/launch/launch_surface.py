@@ -36,6 +36,7 @@ from mission_control.domain.launch.launch_types import (
 from mission_control.domain.surface.constraints import POSITIVE_INT32, SHA256_HASH, Length, Range
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
+    LAUNCH_START_NAME,
     Completion,
     Example,
     OperationSpec,
@@ -419,7 +420,7 @@ LAUNCH_REVOKE_APPROVAL = OperationSpec(
 )
 
 LAUNCH_START = OperationSpec(
-    name="launch_start",
+    name=LAUNCH_START_NAME,
     title="Start an approved run",
     today="start",
     mode="act",

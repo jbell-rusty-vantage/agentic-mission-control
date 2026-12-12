@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from mission_control.application.ports.check_results_port import Outcome
 from mission_control.domain.catalog.catalog_items import EXACT_REF_PATTERN
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.authoring_requests import (
@@ -18,7 +17,7 @@ from mission_control.domain.engine.compiler.authoring_requests import (
     validate_offline,
 )
 from mission_control.domain.engine.compiler.compile_types import ValidateResult, WorldRead
-from mission_control.domain.engine.compiler.findings import OpenItem, Refusal
+from mission_control.domain.engine.compiler.findings import OpenItem, Outcome, Refusal
 from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
 from mission_control.domain.engine.compiler.manifest_types import Ref
 from mission_control.domain.launch.launch_types import (

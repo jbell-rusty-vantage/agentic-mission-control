@@ -26,6 +26,8 @@ from mission_control.domain.json_value import JsonValue
 
 FailureKind = Literal["passing", "fixable", "needs_person"]
 FindingList = Literal["refusal", "open_item", "warning"]
+# A draft check's outcome: a refusal refuses it, else an open item leaves it open.
+Outcome = Literal["passed", "refused", "open"]
 
 
 @dataclass(frozen=True)

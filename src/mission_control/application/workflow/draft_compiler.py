@@ -13,11 +13,7 @@ from typing import cast
 from uuid import UUID
 
 from mission_control.application.ports.blob_custody_port import BlobStore
-from mission_control.application.ports.check_results_port import (
-    CheckResultsPort,
-    Outcome,
-    PassingCheck,
-)
+from mission_control.application.ports.check_results_port import CheckResultsPort, PassingCheck
 from mission_control.application.ports.window_composer_port import (
     ForecastUnavailable,
     WindowComposerPort,
@@ -45,7 +41,13 @@ from mission_control.domain.engine.compiler.compile_types import (
 from mission_control.domain.engine.compiler.compile_types import PrincipalId as WorldViewer
 from mission_control.domain.engine.compiler.compile_types import TenantId as WorldTenant
 from mission_control.domain.engine.compiler.compiler import Compiler
-from mission_control.domain.engine.compiler.findings import OpenItem, Refusal, Remedy, write_detail
+from mission_control.domain.engine.compiler.findings import (
+    OpenItem,
+    Outcome,
+    Refusal,
+    Remedy,
+    write_detail,
+)
 from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
 from mission_control.domain.launch.launch_types import WorkflowId

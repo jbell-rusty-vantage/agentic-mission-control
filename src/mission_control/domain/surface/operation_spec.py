@@ -40,6 +40,10 @@ Need = Literal["owner", "fresh_passkey", "self"]
 # Another system an operation reaches besides Postgres.
 Service = Literal["custody", "temporal", "remote_mcp", "notebook", "provider_table", "filesystem"]
 
+# The launch start's published name, spelled here once and read by its spec: the work process
+# audits a covered child's start under it, and the engine imports no spec (`imports.engine_door`).
+LAUNCH_START_NAME = "launch_start"
+
 
 @dataclass(frozen=True)
 class Rendered:

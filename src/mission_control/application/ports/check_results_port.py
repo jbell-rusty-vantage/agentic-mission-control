@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal, Protocol
+from typing import Protocol
 from uuid import UUID
 
 from mission_control.domain.engine.canonical_json import (
@@ -13,12 +13,10 @@ from mission_control.domain.engine.compiler.compile_types import (
     Lock,
     WorldRead,
 )
-from mission_control.domain.engine.compiler.findings import OpenItem, Refusal
+from mission_control.domain.engine.compiler.findings import OpenItem, Outcome, Refusal
 from mission_control.domain.engine.compiler.findings import Warning as CompileWarning
 from mission_control.domain.launch.launch_types import WorkflowId
 from mission_control.domain.surface.edge_types import CallContext
-
-Outcome = Literal["passed", "refused", "open"]
 
 
 class PassingCheck(Protocol):
