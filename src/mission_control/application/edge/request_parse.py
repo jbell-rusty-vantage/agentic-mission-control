@@ -4,6 +4,8 @@
 raises `ParseError` with one of the reasons of `REQUEST_INVALID`; `parse_refusal` makes its refusal.
 `convert_value` turns one JSON value into its field's type through two tables of small converters
 (by a generic type's origin, then by a plain type's base); `type_label` says a type in words.
+`parse_checked` is validation layer 1 whole: `parse`, then the limits the spec declares
+(`check_constraints`; the limit types are in domain/surface/constraints.py).
 `accept_request_id` is the one rule of the request id (A5, step 0; R-01-55): the client's when it is
 1 to 128 characters of `[A-Za-z0-9._:-]`, else a UUID version 7 minted here, with a refusal when
 the client gave one of another form. `missionctl` imports this file with `dispatch_local`.
@@ -24,6 +26,7 @@ from typing import Any, Literal, get_args, get_origin
 from uuid import UUID
 
 from mission_control.application.edge.edge_codes import edge_refusal
+from mission_control.domain.surface.constraints import Constraint, GivenWith
 from mission_control.domain.surface.edge_types import JsonValue, Refusal
 
 # The one ceiling on a whole request (01, A3, the table's note): a starting value above every
@@ -355,3 +358,67 @@ def parse(
     if document_field is not None:
         values[document_field] = document
     return request(**values)
+
+
+def _value_at(request: object, path: str) -> object:
+    """Return the value a field path names; None when any part on the way is not given."""
+    current: object = request
+    for part in path.split("."):
+        if current is None:
+            return None
+        current = getattr(current, part)
+    return current
+
+
+def check_constraints(request: object, constraints: Mapping[str, tuple[Constraint, ...]]) -> None:
+    """Hold a parsed request to its declared limits.
+
+    A field left at None is not given, so it is not checked; a `GivenWith` asks that its partner
+    is given too.
+
+    Args:
+        request: The request `parse` built.
+        constraints: The limits by field path (`BoundOperation.constraints`).
+
+    Raises:
+        ParseError: `wrong_type` naming the field and the limit it breaks, or `missing_field`
+            naming the partner a `GivenWith` needs.
+    """
+    for path, rules in constraints.items():
+        value = _value_at(request, path)
+        if value is None:
+            continue
+        for rule in rules:
+            if isinstance(rule, GivenWith):
+                if _value_at(request, rule.other) is None:
+                    raise ParseError("missing_field", rule.other)
+            elif not rule.allows(value):
+                raise ParseError("wrong_type", path, rule.expected())
+
+
+def parse_checked(
+    request: type,
+    fields: JsonValue,
+    document: bytes | None,
+    document_field: str | None,
+    constraints: Mapping[str, tuple[Constraint, ...]],
+) -> Any:
+    """Validation layer 1, whole: `parse`, then the declared limits.
+
+    Args:
+        request: The operation's request dataclass.
+        fields: The body as the binder read it.
+        document: The document's bytes, when one was sent.
+        document_field: The request field that holds the document, if any.
+        constraints: The limits by field path.
+
+    Returns:
+        The request, built and within its limits.
+
+    Raises:
+        ParseError: Any refusal of `parse` or of `check_constraints`; the dispatcher turns it
+            into REQUEST_INVALID.
+    """
+    parsed = parse(request, fields, document, document_field)
+    check_constraints(parsed, constraints)
+    return parsed

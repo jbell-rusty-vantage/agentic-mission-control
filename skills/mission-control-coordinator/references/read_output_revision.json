@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:9c6bd3223e98b0ee46ddf2aeeb4a19485943626c27ff0886da52bec6af01cded",
+  "contract_hash": "sha256:a5b10a692a1452069a8a3f83c4ea533d5cb9bdde0a6a6b52c7be220180698390",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -10,9 +10,13 @@
       "additionalProperties": false,
       "properties": {
         "address": {
+          "maxLength": 900,
+          "minLength": 1,
           "type": "string"
         },
         "attempt": {
+          "maximum": 2147483647,
+          "minimum": 1,
           "type": "integer"
         },
         "output": {
@@ -22,6 +26,8 @@
           "type": "string"
         },
         "revision": {
+          "maximum": 2147483647,
+          "minimum": 1,
           "type": "integer"
         },
         "run_id": {

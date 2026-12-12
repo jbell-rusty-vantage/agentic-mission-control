@@ -19,6 +19,7 @@ any handler.
 """
 
 from mission_control.domain.launch.launch_types import (
+    PLAN_READ_MAX,
     ApproveReply,
     ApproveRequest,
     RevokeApprovalReply,
@@ -32,6 +33,7 @@ from mission_control.domain.launch.launch_types import (
     SubmitReply,
     SubmitRequest,
 )
+from mission_control.domain.surface.constraints import POSITIVE_INT32, SHA256_HASH, Length, Range
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface, ToolGroup
 from mission_control.domain.surface.operation_spec import (
     Completion,
@@ -68,6 +70,7 @@ PLAN_SECTIONS = (
 NEXT_SECTIONS_SHOWN = 2
 EXAMPLE_RUN = "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10"
 EXAMPLE_APPROVAL = "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44"
+REASON_CHARS = 2000  # A revocation's reason is prose for the audit record, as a description is.
 
 
 def render_submit(reply: SubmitReply) -> Rendered:
@@ -200,6 +203,9 @@ LAUNCH_SUBMIT = OperationSpec(
         "record_source": "A finished run whose record the workflow reads; only when it reads one.",
         "memory_enabled": "false to run without the workflow's memory.",
     },
+    constraints={
+        "lock_hash": (SHA256_HASH,),
+    },
     effect="writes",
     refuses=(
         "LOCK_NOT_FOUND",
@@ -274,6 +280,9 @@ LAUNCH_PLAN = OperationSpec(
         "sections": "Only these sections; empty means all eight.",
         "max_chars": "Stop adding lines after this many characters.",
     },
+    constraints={
+        "max_chars": (Range(1, PLAN_READ_MAX),),
+    },
     effect="reads",
     bounded_by=("max_chars", "sections"),
     paging=Paging(
@@ -292,6 +301,12 @@ LAUNCH_PLAN = OperationSpec(
             title="Read the stages and the budget",
             request={"run_id": EXAMPLE_RUN, "sections": ["stages", "budget_and_forecast"]},
             after=("launch_submit",),
+        ),
+        Example(
+            "A size above the limit is refused at the edge",
+            {"run_id": EXAMPLE_RUN, "max_chars": 500000},
+            expect="REQUEST_INVALID",
+            offline=True,
         ),
     ),
 )
@@ -352,6 +367,11 @@ LAUNCH_APPROVE = OperationSpec(
         "plan_hash": "The launch plan's hash shown to you.",
         "renderer_version": "The version of the plan renderer that showed it.",
     },
+    constraints={
+        "configuration_hash": (SHA256_HASH,),
+        "plan_hash": (SHA256_HASH,),
+        "renderer_version": (POSITIVE_INT32,),
+    },
     effect="writes",
     refuses=(
         "APPROVAL_NOT_PENDING",
@@ -381,6 +401,18 @@ LAUNCH_APPROVE = OperationSpec(
             },
             after=("launch_submit",),
         ),
+        Example(
+            "A hash that is not a hash is refused at the edge",
+            {
+                "approval_id": EXAMPLE_APPROVAL,
+                "answer": "yes",
+                "configuration_hash": "c3d9",
+                "plan_hash": "sha256:" + "71fe" * 16,
+                "renderer_version": 1,
+            },
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
     ),
 )
 
@@ -401,6 +433,9 @@ LAUNCH_REVOKE_APPROVAL = OperationSpec(
         summary="Revoke an approval you or another person gave, so that it lets nothing start.",
     ),
     field_notes={"approval_id": "The approval to revoke.", "reason": "Why, for the audit record."},
+    constraints={
+        "reason": (Length(0, REASON_CHARS),),
+    },
     effect="destructive",
     refuses=("APPROVAL_NOT_PENDING", "APPROVAL_LAPSED", "APPROVAL_USED"),
     render=render_revoked,

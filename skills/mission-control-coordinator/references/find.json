@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:e731118daa458127f3eabd754794244857f3a91b5423ea9d3756d2a49ad3dbca",
+  "contract_hash": "sha256:4e06d28b12e027557964f3cddd8fd4be0f3b4fe61d980f7ad7a3ddc04e6ad1cd",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -8,6 +8,11 @@
     "description": "Search visible components by ref, title, provider or purpose.",
     "inputSchema": {
       "additionalProperties": false,
+      "dependentRequired": {
+        "after": [
+          "stamp"
+        ]
+      },
       "properties": {
         "after": {
           "anyOf": [
@@ -75,6 +80,8 @@
           ]
         },
         "limit": {
+          "maximum": 10,
+          "minimum": 1,
           "type": "integer"
         },
         "mcp_server": {
@@ -98,6 +105,8 @@
           ]
         },
         "query": {
+          "maxLength": 300,
+          "minLength": 0,
           "type": "string"
         },
         "request_id": {

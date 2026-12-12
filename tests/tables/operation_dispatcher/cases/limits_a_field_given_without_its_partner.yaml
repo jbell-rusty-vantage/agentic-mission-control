@@ -1,0 +1,22 @@
+# U14: a field declared `given_with` another is refused when the other is missing, naming it.
+group: parse
+entries:
+- name: show_thing
+  request:
+    dataclass: Request
+    fields:
+    - {name: after, type: str, default: null}
+    - {name: stamp, type: str, default: null}
+  limits:
+    after:
+    - given_with: stamp
+call:
+  name: show_thing
+  fields:
+    after: 7f3a
+refusals:
+- code: REQUEST_INVALID
+  reason: missing_field
+  why: The request lacks the field `stamp`.
+handler:
+  calls: 0

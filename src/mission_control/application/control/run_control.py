@@ -11,10 +11,6 @@ from mission_control.application.ports.run_starter_port import Wake
 from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.surface.edge_types import CallContext, Refusal
 
-# The contract stores the limit as a PostgreSQL integer and the position as a bigint.
-MAX_LIMIT = 2**31 - 1
-POSITION_UPPER_BOUND = 2**63
-
 
 class RunControl:
     """Stop a run or raise a held container limit before notifying its scheduler."""
@@ -45,8 +41,6 @@ class RunControl:
             call: Verified caller and scope.
             request: Run, container, displayed position and new limit.
         """
-        if not 0 < request.limit <= MAX_LIMIT or not 0 <= request.position < POSITION_UPPER_BOUND:
-            return LimitReply(state="stale_or_ineligible", receipt=None)
         result = await self.rows.extend_limit(call, request)
         if result.receipt:
             await self.wake(call.application, request.run_id, str(result.receipt["scope"]))

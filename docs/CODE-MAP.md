@@ -21,12 +21,12 @@ Validate and publish operation facts and compare their versioned snapshots. The 
 
 ## Operation spec
 
-What an operation declares, the rules each declaration must satisfy, and how the API binds handlers to checked declarations.
+What an operation declares, the limits on its request values, the rules each declaration must satisfy, and how the API binds handlers to checked declarations.
 
 - Specification: `01-architecture`
 - Layer: domain
-- Paths: `src/mission_control/domain/surface/operation_spec.py`, `src/mission_control/domain/surface/receipt_render.py`, `src/mission_control/domain/surface/operation_rules.py`, `src/mission_control/domain/surface/materialize.py`, `src/mission_control/application/domains.py`
-- Tests: `tests/checks/test_operation_spec.py`, `tests/acceptance/test_08_agent_configuration.py`
+- Paths: `src/mission_control/domain/surface/operation_spec.py`, `src/mission_control/domain/surface/receipt_render.py`, `src/mission_control/domain/surface/operation_rules.py`, `src/mission_control/domain/surface/constraints.py`, `src/mission_control/domain/surface/materialize.py`, `src/mission_control/application/domains.py`
+- Tests: `tests/checks/test_operation_spec.py`, `tests/checks/test_operation_limits.py`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev docs`, `./dev accept 08-agent-configuration`
 
 ## Surface generator

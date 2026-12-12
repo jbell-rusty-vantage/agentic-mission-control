@@ -1,0 +1,22 @@
+# U14: a limit the spec declares is refused at the edge, before the handler, naming the field and
+# the limit in words.
+group: parse
+entries:
+- name: show_thing
+  request:
+    dataclass: Request
+    fields:
+    - {name: limit, type: int}
+  limits:
+    limit:
+    - range: [1, 10]
+call:
+  name: show_thing
+  fields:
+    limit: 50
+refusals:
+- code: REQUEST_INVALID
+  reason: wrong_type
+  why: The field `limit` is not an integer from 1 to 10.
+handler:
+  calls: 0

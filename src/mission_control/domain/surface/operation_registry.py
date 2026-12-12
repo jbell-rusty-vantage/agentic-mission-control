@@ -15,6 +15,7 @@ from collections.abc import Iterable, Mapping
 from typing import cast
 
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
+from mission_control.domain.surface.constraints import request_schema_of
 from mission_control.domain.surface.edge_catalog import EDGE_WIRE
 from mission_control.domain.surface.edge_types import (
     CodeFacts,
@@ -125,7 +126,7 @@ def contract_hash(entry: OperationEntry) -> Hash:
         "mode": entry.mode,
         "principals": cast(list[JsonValue], sorted(entry.principals)),
         "personOnly": entry.person_only,
-        "request": shape(entry.request),
+        "request": _request_schema(entry),
         "reply": shape(entry.reply),
         "document_field": entry.document_field,
     }
@@ -172,6 +173,11 @@ def code_facts(
     )
 
 
+def _request_schema(entry: OperationEntry) -> dict[str, JsonValue]:
+    """The request schema the entry publishes, with the limits it carries written in."""
+    return request_schema_of(entry.request, entry.constraints)
+
+
 def _entry_facts(entry: OperationEntry) -> EntryFacts:
     return EntryFacts(
         name=entry.name,
@@ -180,7 +186,7 @@ def _entry_facts(entry: OperationEntry) -> EntryFacts:
         person_only=entry.person_only,
         features=tuple(sorted(entry.features)),
         owner=entry.owner,
-        request_schema=shape(entry.request),
+        request_schema=_request_schema(entry),
         reply_schema=shape(entry.reply),
         summary=entry.summary,
         group=entry.group,

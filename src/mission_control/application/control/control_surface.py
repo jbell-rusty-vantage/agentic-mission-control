@@ -29,6 +29,17 @@ from mission_control.application.people.page_acts import PersonReply
 from mission_control.application.people.takeover import Takeover, TakeoverReturn, Workspace
 from mission_control.application.record.entry_reads import ChoiceReply, ChoiceRequest
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.surface.constraints import (
+    ADDRESS_CHARS,
+    POSITION,
+    POSITIVE_INT32,
+    SHA256_HASH,
+    SHORT_NAME,
+    Constraint,
+    Length,
+    OneOf,
+    Range,
+)
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Completion,
@@ -42,6 +53,29 @@ from mission_control.domain.surface.receipt_render import make_receipt_renderer
 
 FEATURES = ("mc.run-control",)
 REVIEW = ("mc.human-review",)
+
+# The limits the control specs declare (U14). The edge refuses a value outside them.
+# A unit's address in the record, 1 to 900 characters.
+ADDRESS = Length(1, ADDRESS_CHARS)
+# A command's target: an empty address is the whole run; attempt 0 is the unit, not one attempt.
+TARGET_LIMITS: Mapping[str, tuple[Constraint, ...]] = {
+    "target.address": (Length(0, ADDRESS_CHARS),),
+    "target.attempt": (Range(0, POSITIVE_INT32.high),),
+    "target.generation": (POSITIVE_INT32,),
+}
+# An id a caller chooses for its command or decision: as long as a request id may be.
+CALLER_ID_CHARS = 128
+# A context file holds at most 64 KiB, so its base64 text is at most 87,384 characters.
+CONTEXT_FILE_BASE64_CHARS = 87_384
+# An answer's choice is stored in at most 1,024 bytes, so it has at most 1,024 characters.
+ANSWER_CHOICE_CHARS = 1024
+# A fork splits a run into at most 16 lines.
+FORK_LINES_MOST = 16
+# A pause's ref as the notebook names it.
+PAUSE_REF_CHARS = 256
+# The one review kind and purpose built: a checkpoint.
+CHECKPOINT = OneOf(("checkpoint",))
+REVIEW_ACTIONS = OneOf(("accept", "revise", "redo", "edit_it_yourself", "stop", "go_back"))
 PEOPLE_AND_AGENTS: frozenset[PrincipalKind] = frozenset({"person", "agent"})
 PERSON: frozenset[PrincipalKind] = frozenset({"person"})
 PAGE: frozenset[Surface] = frozenset({"page"})
@@ -118,6 +152,7 @@ CONTROL_COMMAND = OperationSpec(
         "payload": "By kind: tell/interrupt `{message}`; add_context `{attachments}`; resume "
         "`{pause_ref}`; pause, stop, relay `{}`; raise_budget a signed ceiling.",
     },
+    constraints=TARGET_LIMITS,
     effect="starts_work",
     render=make_receipt_renderer("Command", follow_command),
     resource=("run", "target.run_id"),
@@ -140,6 +175,16 @@ CONTROL_COMMAND = OperationSpec(
             },
             reply=CommandReply({"state": "accepted", "command": "c-41", "position": 112}),
             after=("launch_start",),
+        ),
+        Example(
+            "An attempt that cannot exist is refused at the edge",
+            {
+                "target": {"run_id": RUN_ID, "address": "frame", "attempt": -1, "generation": 1},
+                "kind": "tell",
+                "payload": {"message": "x"},
+            },
+            expect="REQUEST_INVALID",
+            offline=True,
         ),
     ),
 )
@@ -164,6 +209,9 @@ CONTROL_COMMAND_SHOW = OperationSpec(
         "run_id": "The run the command was sent to.",
         "sender": "The principal that sent it.",
         "id": "The command's id: the request id it was sent with.",
+    },
+    constraints={
+        "id": (Length(1, CALLER_ID_CHARS),),
     },
     effect="reads",
     render=make_receipt_renderer("Command receipt"),
@@ -203,6 +251,11 @@ CONTROL_ADD_CONTEXT = OperationSpec(
         "target": TARGET_NOTE,
         "ref": "A short name for the file, used again in the add_context command.",
         "data_base64": "The file's bytes in base64; at most 65,536 bytes.",
+    },
+    constraints={
+        **TARGET_LIMITS,
+        "ref": (SHORT_NAME,),
+        "data_base64": (Length(0, CONTEXT_FILE_BASE64_CHARS),),
     },
     effect="writes",
     render=make_receipt_renderer(
@@ -298,6 +351,11 @@ CONTROL_EXTEND_LIMIT = OperationSpec(
         "position": "The run position you were shown; a stale one is refused.",
         "limit": "The new limit.",
     },
+    constraints={
+        "limit": (POSITIVE_INT32,),
+        "position": (POSITION,),
+        "address": (ADDRESS,),
+    },
     effect="starts_work",
     render=render_limit,
     resource=("run", "run_id"),
@@ -331,6 +389,9 @@ CONTROL_BUDGET = OperationSpec(
         "price_ref": "The price list to charge by.",
         "usd_per_token": "The price per token, as a decimal text.",
     },
+    constraints={
+        "expected_version": (POSITION,),
+    },
     effect="writes",
     render=make_receipt_renderer("Budget policy"),
     stores=("functions.configure_money_policy",),
@@ -363,6 +424,10 @@ CONTROL_ANSWER = OperationSpec(
         "request_ref": "The request, as run_hold shows it.",
         "version": "The version of the request you are answering.",
         "choice": "One of the choices the request offers.",
+    },
+    constraints={
+        "version": (POSITIVE_INT32,),
+        "choice": (Length(1, ANSWER_CHOICE_CHARS),),
     },
     effect="starts_work",
     render=make_receipt_renderer("Answer"),
@@ -402,6 +467,14 @@ CONTROL_REVIEW_RESOLVE = OperationSpec(
         "action": "accept, revise, redo, edit_it_yourself, stop or go_back.",
         "payload": "What the action needs, by action.",
     },
+    constraints={
+        "kind": (CHECKPOINT,),
+        "purpose": (CHECKPOINT,),
+        "round": (POSITIVE_INT32,),
+        "decision_id": (Length(1, CALLER_ID_CHARS),),
+        "result_hash": (SHA256_HASH,),
+        "action": (REVIEW_ACTIONS,),
+    },
     effect="starts_work",
     render=make_receipt_renderer("Review"),
     resource=("review_round", "task"),
@@ -435,6 +508,10 @@ CONTROL_REVIEW_EDIT = OperationSpec(
         "round": "The round you were shown.",
         "parent": "The revision you are replacing.",
         "data_base64": "Your replacement bytes, in base64.",
+    },
+    constraints={
+        "round": (POSITIVE_INT32,),
+        "address": (ADDRESS,),
     },
     effect="writes",
     render=make_receipt_renderer(
@@ -470,6 +547,10 @@ CONTROL_REVIEW_PREVIEW = OperationSpec(
         "round": "The round you were shown.",
         "action": "stop or go_back.",
         "stage": "For go_back: the stage to return to.",
+    },
+    constraints={
+        "round": (POSITIVE_INT32,),
+        "address": (ADDRESS,),
     },
     effect="reads",
     render=make_receipt_renderer("Control preview"),
@@ -536,6 +617,12 @@ CONTROL_FORK_PREPARE = OperationSpec(
         "source": "The point to fork from: "
         "`{run_id, address, attempt, generation, entry, position}`.",
         "variants": "1 to 16 variants, each `{name, allocation: {USD}, instruction?, message?}`.",
+    },
+    constraints={
+        "variants": (Length(1, FORK_LINES_MOST, "items"),),
+        "source.address": (ADDRESS,),
+        "source.generation": (POSITIVE_INT32,),
+        "source.position": (Range(1, POSITION.high),),
     },
     effect="writes",
     render=make_receipt_renderer(
@@ -638,6 +725,9 @@ CONTROL_FORK_CHOOSE = OperationSpec(
         "destination": "The line (a run) to continue with.",
         "expected_generation": "The group's generation you were shown.",
     },
+    constraints={
+        "expected_generation": (POSITIVE_INT32,),
+    },
     effect="starts_work",
     render=make_receipt_renderer("Line choice"),
     resource=("fork_group", "group"),
@@ -674,6 +764,10 @@ CONTROL_FORK_START = OperationSpec(
         "plan_hash": "That plan's hash, as you were shown it.",
         "destinations": "1 to 16 lines to start, each "
         "`{name, run_id, configuration_hash, diff_hash}`.",
+    },
+    constraints={
+        "plan_hash": (SHA256_HASH,),
+        "destinations": (Length(1, FORK_LINES_MOST, "items"),),
     },
     effect="starts_work",
     render=make_receipt_renderer("Fork", ("control_fork_compare left=<run> right=<run>",)),
@@ -713,6 +807,11 @@ CONTROL_TAKEOVER_BEGIN = OperationSpec(
         "expected_epoch": "The workspace's capability epoch you were shown.",
         "pause_ref": "The pause that holds the unit.",
     },
+    constraints={
+        **TARGET_LIMITS,
+        "expected_epoch": (POSITION,),
+        "pause_ref": (Length(1, PAUSE_REF_CHARS),),
+    },
     effect="destructive",
     render=make_receipt_renderer("Takeover"),
     resource=("sandbox", "sandbox"),
@@ -743,6 +842,7 @@ CONTROL_TAKEOVER_SHOW = OperationSpec(
     surfaces=frozenset({"api", "page"}),
     summary="Read the capability epoch and transfer receipt of one authorized workspace.",
     field_notes=_WORKSPACE_NOTES,
+    constraints=TARGET_LIMITS,
     effect="reads",
     render=make_receipt_renderer("Workspace"),
     resource=("sandbox", "sandbox"),
@@ -774,6 +874,12 @@ CONTROL_TAKEOVER_RETURN = OperationSpec(
         "handoff": "The takeover you are ending.",
         "filename": "The file you are handing back.",
         "digest": "That file's sha256 hash.",
+    },
+    constraints={
+        **TARGET_LIMITS,
+        "expected_epoch": (POSITION,),
+        "filename": (SHORT_NAME,),
+        "digest": (SHA256_HASH,),
     },
     effect="starts_work",
     render=make_receipt_renderer("Takeover return"),

@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from mission_control.domain.surface.constraints import Constraint
 from mission_control.domain.surface.edge_types import (
     JsonValue,
     LocalHandler,
@@ -162,6 +163,10 @@ class OperationSpec:
     # Every request field needs a note explaining the value callers should send.
     # The generated surfaces use these notes after the rename.
     field_notes: Mapping[str, str] = field(default_factory=dict)
+    # The limits on request values, by field path (`target.attempt` reaches a nested dataclass):
+    # published in the request schema, and refused at the edge as REQUEST_INVALID before any
+    # handler runs. A rule across fields or against stored state is a domain rule, not a limit.
+    constraints: Mapping[str, tuple[Constraint, ...]] = field(default_factory=dict)
 
     # -- 6. Behaviour --------------------------------------------------------------------------
     effect: Effect

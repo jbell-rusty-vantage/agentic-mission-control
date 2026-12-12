@@ -10,6 +10,7 @@ from typing import Literal
 from uuid import UUID
 
 from mission_control.application.ports.check_results_port import Outcome
+from mission_control.domain.catalog.catalog_items import EXACT_REF_PATTERN
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.authoring_requests import (
     CheckRequest,
@@ -25,6 +26,7 @@ from mission_control.domain.launch.launch_types import (
     PublishWorkflowRequest,
     WorkflowId,
 )
+from mission_control.domain.surface.constraints import ADDRESS_CHARS, SHA256_HASH, Length, Pattern
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Example,
@@ -106,6 +108,13 @@ SEED_WORKFLOWS = (
 )
 MANIFEST_NOTE = "The workflow manifest (YAML): a file path on the CLI, the text itself over MCP."
 MANIFEST = ("manifest", "manifest")
+# The catalog's grammar for an exact ref, with the kind fixed to `workflow`.
+EXACT_WORKFLOW_REF = Pattern(
+    "workflow:" + EXACT_REF_PATTERN.removeprefix("^").removesuffix("$").split(":", 1)[1],
+    "an exact workflow ref `workflow:name@version` (not `@latest`)",
+)
+DESCRIPTION_CHARS = 2000  # The catalog's existing bound on descriptions.
+MAX_EXAMPLES = 20  # The most worked inputs a workflow can publish.
 
 
 @dataclass(frozen=True)
@@ -362,6 +371,9 @@ WORKFLOW_FIT = OperationSpec(
         "stage": "The stage's place in the manifest as a pointer, e.g. /workflow/stages/frame.",
         "stamp": "A catalog stamp to hold the answer to; refused if the catalog moved since.",
     },
+    constraints={
+        "stage": (Length(1, ADDRESS_CHARS),),
+    },
     effect="reads",
     refuses=("WORLD_UNAVAILABLE", "CATALOG_STAMP_CHANGED", "STAGE_NOT_FOUND"),
     refuses_compile=True,
@@ -422,6 +434,12 @@ WORKFLOW_PUBLISH = OperationSpec(
         "examples": "Up to 20 worked inputs, each `{name, description, inputs}`.",
         "manifest": "The run's manifest text, byte for byte, so search can show its stages.",
     },
+    constraints={
+        "ref": (EXACT_WORKFLOW_REF,),
+        "configuration_hash": (SHA256_HASH,),
+        "description": (Length(0, DESCRIPTION_CHARS),),
+        "examples": (Length(0, MAX_EXAMPLES, "items"),),
+    },
     effect="writes",
     refuses=(
         "RUN_NOT_PENDING",
@@ -460,6 +478,16 @@ WORKFLOW_PUBLISH = OperationSpec(
                 created=True,
             ),
             after=("launch_approve",),
+        ),
+        Example(
+            "A moving ref is refused at the edge",
+            {
+                "ref": "workflow:research-review@latest",
+                "run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10",
+                "configuration_hash": "sha256:" + "c3d9" * 16,
+            },
+            expect="REQUEST_INVALID",
+            offline=True,
         ),
     ),
 )

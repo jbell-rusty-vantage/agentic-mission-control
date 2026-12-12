@@ -1,0 +1,26 @@
+# U14: a limit on a field of a nested object is named by its path.
+group: parse
+entries:
+- name: show_thing
+  request:
+    dataclass: Request
+    fields:
+    - name: target
+      type:
+        dataclass: Target
+        fields:
+        - {name: attempt, type: int}
+  limits:
+    target.attempt:
+    - range: [0, 3]
+call:
+  name: show_thing
+  fields:
+    target:
+      attempt: -1
+refusals:
+- code: REQUEST_INVALID
+  reason: wrong_type
+  why: The field `target.attempt` is not an integer from 0 to 3.
+handler:
+  calls: 0

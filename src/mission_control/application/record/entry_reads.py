@@ -315,8 +315,6 @@ class EntryReads:
     async def read_output_revision(
         self, call: CallContext, request: RevisionRequest
     ) -> RevisionReply:
-        if not (0 < request.revision < 2**31 and 0 < request.attempt < 2**31):
-            return RevisionReply("absent", None)
         row = await self.port.output_revision(
             BlobScope(call.tenant, call.application),
             RunId(request.run_id),
@@ -331,8 +329,6 @@ class EntryReads:
     async def read_output_body(
         self, call: CallContext, request: OutputBodyRequest
     ) -> OutputBodyReply | Refusal:
-        if request.offset < 0 or not 1 <= request.limit <= 65536:
-            return operation_refusal(self.registries, "SLICE_OUT_OF_RANGE")
         row = (await self.read_output_revision(call, request)).revision
         if row is None:
             return OutputBodyReply("absent")
@@ -370,8 +366,6 @@ class EntryReads:
         if not await self.port.record_permitted(scope, run_id, call.record_reader, address.address):
             return operation_refusal(self.registries, "ENTRY_NOT_FOUND", "no_entry")
         after = request.after
-        if after is not None:
-            after = max(0, min(after, 2**63 - 1))
         rows = await self.port.unit_entries(scope, run_id, address.address, after, request.limit)
         sessions: tuple[str, ...] = ()
         if request.after is None:
@@ -406,8 +400,6 @@ class EntryReads:
         address = parse_read_address(request.address)
         if address is None or address.entry is None:
             return operation_refusal(self.registries, "ADDRESS_INVALID", "not_entry")
-        if request.offset < 0:
-            return operation_refusal(self.registries, "SLICE_OUT_OF_RANGE")
         scope = BlobScope(call.tenant, call.application)
         if not await self.port.record_permitted(
             scope, request.run_id, call.record_reader, address.address

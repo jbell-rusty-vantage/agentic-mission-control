@@ -5,8 +5,6 @@ from collections.abc import Mapping, Sequence
 from typing import Literal
 
 from mission_control.application.catalog.catalog_surface import (
-    PAGE_SIZES,
-    REPLY_BUDGETS,
     ItemLine,
     ListItemsReply,
     ShowItemReply,
@@ -28,7 +26,6 @@ from mission_control.domain.agents.remote_definitions import (
     lock_definitions,
 )
 from mission_control.domain.catalog.catalog_items import (
-    ITEM_KINDS,
     KIND_PAGE,
     MAX_REFS,
     NOT_AUTHORED,
@@ -324,8 +321,6 @@ class ItemStore:
         Raises:
             ItemRefused: ITEM_INVALID for an unsupported budget.
         """
-        if budget not in REPLY_BUDGETS:
-            raise ItemRefused("ITEM_INVALID", "budget")
         generation, row = await self._read_exact_or_moving(call, ref, exact=False)
         body = write_canonical(stored_body(row)).decode("utf-8")
         names = sorted(tool.name for tool in row.tool_definitions or ())
@@ -364,12 +359,6 @@ class ItemStore:
         Raises:
             ItemRefused: ITEM_INVALID for an invalid filter, cursor or limit.
         """
-        if kind is not None and kind not in ITEM_KINDS:
-            raise ItemRefused("ITEM_INVALID", "kind")
-        if state is not None and state not in ("active", "retired", "revoked"):
-            raise ItemRefused("ITEM_INVALID", "state")
-        if limit not in PAGE_SIZES:
-            raise ItemRefused("ITEM_INVALID", "limit")
         rows = await self.port.list_rows(
             call.tenant,
             kind,

@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:ebbbf78e9767320b3943b243fcfc8eb330f692a380b6060c51b40a0dc657b3b1",
+  "contract_hash": "sha256:aa1b7afb86bd102b34bf07c25c8a1eeda3dec5098166c5a031acbd27040831d9",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -10,12 +10,18 @@
       "additionalProperties": false,
       "properties": {
         "children_offset": {
+          "maximum": 100000,
+          "minimum": 0,
           "type": "integer"
         },
         "offset": {
+          "maximum": 2147483646,
+          "minimum": 0,
           "type": "integer"
         },
         "ref": {
+          "maxLength": 400,
+          "minLength": 1,
           "type": "string"
         },
         "request_id": {

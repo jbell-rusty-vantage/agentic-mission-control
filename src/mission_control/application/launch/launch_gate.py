@@ -1,7 +1,6 @@
 """Seal a checked manifest, record its approval and start its run (04 A1, A4 and A5)."""
 
 import logging
-import re
 import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
@@ -9,7 +8,6 @@ from datetime import UTC
 from typing import Any, get_args
 from uuid import UUID
 
-from mission_control.application.edge.edge_codes import request_invalid
 from mission_control.application.edge.request_verifier import Clock
 from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import (
@@ -221,13 +219,6 @@ class LaunchGate:
     async def show_launch_plan(
         self, call: CallContext, request: t.ShowLaunchPlanRequest
     ) -> t.ShowLaunchPlanReply | Refusal:
-        if not 1 <= request.max_chars <= t.PLAN_READ_MAX:
-            return request_invalid(
-                call.operation_name(),
-                "wrong_type",
-                field="max_chars",
-                expected=f"an integer between 1 and {t.PLAN_READ_MAX}",
-            )
         row = await self.rows.launch_view(scope_of(call), request.run_id)
         if row is None:
             return launch_refusal(
@@ -299,11 +290,6 @@ class LaunchGate:
     async def approve(
         self, call: CallContext, request: t.ApproveRequest
     ) -> t.ApproveReply | Refusal:
-        for field in ("configuration_hash", "plan_hash"):
-            if not re.fullmatch(r"sha256:[0-9a-f]{64}", getattr(request, field)):
-                return request_invalid(
-                    call.operation_name(), "wrong_type", field=field, expected="a sha256 hash"
-                )
         scope = scope_of(call)
         view = await self.rows.approval_view(scope, request.approval_id)
         life = t.STANDING_LIFE if view and view.kind == "standing" else t.ONE_START_LIFE

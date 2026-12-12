@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:f2d52d7ac0cbde7f4a87714cd07e606579bd26968aa840165b21ba89c5376531",
+  "contract_hash": "sha256:27f703f95e9615db3c03bc43985d7b068549f596624f9b6ac0f9cb88cd4719c0",
   "document_field": "manifest",
   "mcp": {
     "_meta": {
@@ -16,6 +16,8 @@
           "type": "string"
         },
         "stage": {
+          "maxLength": 900,
+          "minLength": 1,
           "type": "string"
         },
         "stamp": {

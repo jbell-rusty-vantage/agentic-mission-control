@@ -16,9 +16,6 @@ from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.record.entry_address import parse_read_address
 from mission_control.domain.surface.edge_types import CallContext, Refusal
 
-# The record store returns no changes for a limit outside 1 to 100.
-FEED_LIMIT_MAX = 100
-
 
 class RunReader:
     """Read one run's overview, units, change feed and frozen review packets."""
@@ -60,7 +57,7 @@ class RunReader:
             request: Run, subtree, cursor and change limit.
         """
         prefix = parse_read_address(request.prefix)
-        if prefix is None or prefix.entry is not None or not 1 <= request.limit <= FEED_LIMIT_MAX:
+        if prefix is None or prefix.entry is not None:  # the edge holds `limit` to 1 to 100
             return RecordReply(receipt={"state": "invalid"})
         receipt = await self.record.run_feed(
             BlobScope(call.tenant, call.application),

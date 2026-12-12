@@ -14,6 +14,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from mission_control.domain.catalog.catalog_items import EXACT_REF_PATTERN, ITEM_KINDS
+from mission_control.domain.surface.constraints import GivenWith, Length, OneOf, Pattern, Range
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Example,
@@ -34,6 +36,27 @@ PEOPLE_AND_AGENTS: frozenset[PrincipalKind] = frozenset({"person", "agent"})
 ITEM = ("catalog_item", "ref")
 # Search may load catalog items and refresh the index before reading it.
 LAZY_INDEX = ("functions.read_catalog_items", "functions.index_catalog_search")
+
+# The limits the catalog's specs declare (U14). The edge refuses a value outside them.
+# An exact version: the catalog's own grammar, so the edge and the catalog cannot disagree.
+EXACT_REF = Pattern(
+    EXACT_REF_PATTERN.removeprefix("^").removesuffix("$"),
+    "an exact ref `kind:item@version` (not `@latest`)",
+)
+# One page of find results fits an agent's reply; `next` reads the rest.
+FIND_PAGE_MOST = 10
+# Search words past this many characters only slow the index; no ref or title is longer.
+FIND_QUERY_CHARS = 300
+# describe pages its body by character offset; one below the Postgres integer ceiling, so
+# offset + 1 is still an integer.
+DESCRIBE_OFFSET_MOST = 2**31 - 2
+# describe pages its children by count; the most rows one item can hold under it.
+DESCRIBE_CHILDREN_MOST = 100_000
+# A shown ref: a kind, an item of MAX_ITEM_ID (128) and a version of MAX_VERSION (64), with room.
+SHOW_REF_CHARS = 260
+# A described ref is a search row's ref: a shown ref and a child's path under it (a tool, a stage).
+DESCRIBE_REF_CHARS = 400
+ITEM_STATES = ("active", "retired", "revoked")
 
 # Keep orient and describe previews short when the catalog holds many rows or long documents.
 _KIND_PREVIEW = 12
@@ -605,9 +628,14 @@ CATALOG_FIND = OperationSpec(
         "mcp_server": "Only tools served by this MCP server ref.",
         "uses": "Only items that use this ref.",
         "group": "item: one row per item (default for an open search); none: every matching row.",
-        "limit": "Results per page.",
-        "after": "The previous reply's `next`, to read the next page.",
+        "limit": "Results per page, 1 to 10; follow `next` for more.",
+        "after": "The previous reply's `next`, to read the next page; given only with `stamp`.",
         "stamp": "The previous reply's `stamp`; required with `after`, so pages stay consistent.",
+    },
+    constraints={
+        "limit": (Range(1, FIND_PAGE_MOST),),
+        "query": (Length(0, FIND_QUERY_CHARS),),
+        "after": (GivenWith("stamp"),),
     },
     effect="reads",
     bounded_by=("limit",),
@@ -660,6 +688,18 @@ CATALOG_FIND = OperationSpec(
                 next="7f3a…",
             ),
         ),
+        Example(
+            "A page size above the limit is refused at the edge",
+            {"query": "web research", "limit": 50},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
+        Example(
+            "A cursor without its stamp is refused at the edge",
+            {"query": "web research", "after": "7f3a"},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
     ),
 )
 
@@ -682,6 +722,11 @@ CATALOG_DESCRIBE = OperationSpec(
         "stamp": "The stamp of the reply the ref came from.",
         "offset": "Where in the body to start, in characters; use the last reply's body length.",
         "children_offset": "How many children to skip.",
+    },
+    constraints={
+        "offset": (Range(0, DESCRIBE_OFFSET_MOST),),
+        "children_offset": (Range(0, DESCRIBE_CHILDREN_MOST),),
+        "ref": (Length(1, DESCRIBE_REF_CHARS),),
     },
     effect="reads",
     bounded_by=("offset", "children_offset"),
@@ -748,6 +793,10 @@ CATALOG_SHOW = OperationSpec(
         "ref": "`kind:item@version`, or `kind:item@latest` for the newest admitted version.",
         "budget": "At most this many characters of the body.",
     },
+    constraints={
+        "budget": (OneOf(REPLY_BUDGETS),),
+        "ref": (Length(1, SHOW_REF_CHARS),),
+    },
     effect="reads",
     bounded_by=("budget",),
     paging=Paging(
@@ -781,6 +830,12 @@ CATALOG_SHOW = OperationSpec(
                 omitted=3120,
             ),
         ),
+        Example(
+            "A budget that is not one of the three is refused at the edge",
+            {"ref": "mcp_server:tavily@2", "budget": 5000},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
     ),
 )
 
@@ -803,6 +858,12 @@ CATALOG_LIST = OperationSpec(
         "state": "Only versions in this state.",
         "after": "The previous reply's `next` (the last ref of that page).",
         "limit": "Lines per page.",
+    },
+    constraints={
+        "kind": (OneOf(ITEM_KINDS),),
+        "state": (OneOf(ITEM_STATES),),
+        "limit": (OneOf(PAGE_SIZES),),
+        "after": (EXACT_REF,),
     },
     effect="reads",
     bounded_by=("limit",),
@@ -916,6 +977,9 @@ CATALOG_RETIRE = OperationSpec(
     surfaces=EVERYWHERE,
     summary="Retire one version of a catalog item. New drafts can no longer name it.",
     field_notes=_GOVERN_NOTE,
+    constraints={
+        "ref": (EXACT_REF,),
+    },
     effect="destructive",
     refuses=("ITEM_INVALID", "ITEM_NOT_FOUND", "ITEM_ACT_REFUSED", "ITEM_STATE_REFUSED"),
     render=render_state,
@@ -958,6 +1022,9 @@ CATALOG_REVOKE = OperationSpec(
     summary="Mark one catalog version as revoked so future drafts and runs cannot use it.",
     use_when="The version is harmful or wrong. Retire is the mild form.",
     field_notes=_GOVERN_NOTE,
+    constraints={
+        "ref": (EXACT_REF,),
+    },
     effect="destructive",
     refuses=("ITEM_INVALID", "ITEM_NOT_FOUND", "ITEM_ACT_REFUSED", "ITEM_STATE_REFUSED"),
     render=render_state,
@@ -987,6 +1054,9 @@ CATALOG_APPROVE_TOOLS = OperationSpec(
     summary="Pin what a remote MCP server serves now as its approved tool definitions.",
     use_when="A server changed its tools and sessions are refused until a person approves them.",
     field_notes={"ref": "The exact `mcp_server:item@version`."},
+    constraints={
+        "ref": (EXACT_REF,),
+    },
     effect="external",
     refuses=(
         "ITEM_INVALID",

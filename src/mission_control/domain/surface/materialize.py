@@ -9,6 +9,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from mission_control.domain.engine.compiler import CompilerRegistries
+from mission_control.domain.surface.constraints import (
+    Constraint,
+    constraints_of,
+)
 from mission_control.domain.surface.edge_types import (
     EntryFacts,
     Handler,
@@ -33,14 +37,17 @@ class SpecError(RegistryError):
 class BoundOperation:
     """One operation as the API serves it, with the same facts the snapshot publishes.
 
-    The refusal list combines the domain's codes with the edge's. A publication-only
-    binding has no handler.
+    The refusal list combines the domain's codes with the edge's; `own_refuses` is the domain's
+    part alone, which the dispatcher holds a handler's refusals to. `constraints` are the limits
+    `parse_checked` holds a request to. A publication-only binding has no handler.
     """
 
     spec: OperationSpec
     domain: Domain
     facts: EntryFacts
     refuses: tuple[str, ...]
+    own_refuses: tuple[str, ...]
+    constraints: Mapping[str, tuple[Constraint, ...]]
     handler: Handler | None
 
     @property
@@ -115,6 +122,7 @@ def to_entry(spec: OperationSpec, domain: Domain) -> OperationEntry:
         surfaces=today.surfaces if today.surfaces is not None else spec.surfaces,
         document_field=spec.document_field,
         local=spec.local,
+        constraints=spec.constraints,
     )
 
 
@@ -194,5 +202,7 @@ def _bind_operation(
         domain=domain,
         facts=snapshot.entries[name],
         refuses=tuple(dict.fromkeys((*own_codes, *edge_refusals(spec)))),
+        own_refuses=tuple(dict.fromkeys(own_codes)),
+        constraints=MappingProxyType(constraints_of(spec.request, spec.constraints)),
         handler=getattr(handlers[domain.name], spec.name) if handlers is not None else None,
     )

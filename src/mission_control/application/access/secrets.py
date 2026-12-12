@@ -20,10 +20,7 @@ from mission_control.domain.sandbox.sandbox_checks import SANDBOX_CODES
 from mission_control.domain.sandbox.sandbox_rules import (
     EVERY_HOST,
     LOCALHOST,
-    MAX_CEILING_HOSTS,
-    MAX_SECRET_HOSTS,
     is_host_pattern,
-    is_secret_name,
 )
 from mission_control.domain.surface.edge_types import CallContext, SecretText
 
@@ -139,9 +136,8 @@ def _scope(call: CallContext) -> Scope:
     return Scope(call.tenant, call.application)
 
 
-def _hosts_valid(hosts: object, production: bool) -> bool:
-    if not isinstance(hosts, (list, tuple)) or not 1 <= len(hosts) <= MAX_SECRET_HOSTS:
-        return False
+def _hosts_valid(hosts: tuple[str, ...], production: bool) -> bool:
+    # The edge holds their count to 1 to MAX_SECRET_HOSTS; each host's form is this rule.
     return all(is_host_pattern(h) or (h == LOCALHOST and not production) for h in hosts)
 
 
@@ -168,16 +164,7 @@ class TenantSecrets:
         owner_refusal = self._check_owner(call)
         if owner_refusal is not None:
             return owner_refusal
-        if not is_secret_name(request.name):
-            return secret_refusal("SECRET_INVALID", "name", "/name")
         value = request.value
-        if (
-            not isinstance(value, str)
-            or not MIN_VALUE <= len(value) <= MAX_VALUE
-            or "\n" in value
-            or "\r" in value
-        ):
-            return secret_refusal("SECRET_INVALID", "value", "/value")
         if not _hosts_valid(request.hosts, self.production):
             return secret_refusal("SECRET_INVALID", "hosts", "/hosts")
         try:
@@ -193,8 +180,6 @@ class TenantSecrets:
         owner_refusal = self._check_owner(call)
         if owner_refusal is not None:
             return owner_refusal
-        if not is_secret_name(request.name):
-            return secret_refusal("SECRET_INVALID", "name", "/name")
         try:
             await self.secrets.archive(call, request.name)
         except SecretRefused as error:
@@ -205,11 +190,7 @@ class TenantSecrets:
         self, call: CallContext, request: ListSecretsRequest
     ) -> ListSecretsReply | Refusal:
         """List a bounded page of metadata for this tenant."""
-        if not isinstance(request.limit, int) or not 1 <= request.limit <= MAX_PAGE:
-            return secret_refusal("SECRET_INVALID", "limit", "/limit")
         after = request.after or ""
-        if after and not is_secret_name(after):
-            return secret_refusal("SECRET_INVALID", "name", "/after")
         lines = await self.store.lines(_scope(call), after, request.limit + 1)
         page = lines[: request.limit]
         return ListSecretsReply(
@@ -227,8 +208,6 @@ class TenantSecrets:
         if owner_refusal is not None:
             return owner_refusal
         hosts = list(request.hosts)
-        if len(hosts) > MAX_CEILING_HOSTS:
-            return secret_refusal("HOST_CEILING_INVALID", "too_many", "/hosts")
         if hosts != [EVERY_HOST] and not all(is_host_pattern(h) for h in hosts):
             return secret_refusal("HOST_CEILING_INVALID", "pattern", "/hosts")
         try:

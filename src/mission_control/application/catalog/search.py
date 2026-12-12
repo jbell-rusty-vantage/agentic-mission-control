@@ -159,21 +159,6 @@ def facet_values(rows: Any) -> tuple[FacetValue, ...]:
     return tuple(FacetValue(str(row["value"]), int(row["count"])) for row in rows)
 
 
-def _check_find_limits(request: FindRequest) -> None:
-    if not 1 <= request.limit <= 10 or len(request.query) > 300:
-        raise ItemRefused(
-            "ITEM_INVALID",
-            "limit",
-            {
-                "explain": "find takes a limit from 1 to 10 and a query of at most 300 "
-                "characters; "
-                "follow `next` for more."
-            },
-        )
-    if request.after is not None and request.stamp is None:
-        raise ItemRefused("ITEM_INVALID", "after")
-
-
 def _grouping(request: FindRequest) -> str:
     # Group by item only for an open search. A family or kind, or a filter that selects rows
     # inside one item (a server's tools, a provider's features and capabilities), asks for
@@ -259,11 +244,6 @@ def _next_cursor(
         )
         return sha256(encoded.encode()).hexdigest()
     return None
-
-
-def _check_describe_limits(request: DescribeRequest) -> None:
-    if not 0 <= request.offset <= 2147483646 or not 0 <= request.children_offset <= 100000:
-        raise ItemRefused("ITEM_INVALID", "after")
 
 
 class CatalogSearch:
@@ -368,7 +348,6 @@ class CatalogSearch:
 
     async def find(self, call: CallContext, request: FindRequest) -> FindReply:
         """Search visible components, returning a bounded page at the requested stamp."""
-        _check_find_limits(request)
         group = _grouping(request)
         stamp, page = await self._read_page_and_stamp(call, "find", **_search_query(request, group))
         _check_stamp(request.stamp, stamp)
@@ -389,7 +368,6 @@ class CatalogSearch:
 
     async def describe(self, call: CallContext, request: DescribeRequest) -> DescribeReply:
         """Open one component and its children at the caller's catalog stamp."""
-        _check_describe_limits(request)
         stamp, page = await self._read_page_and_stamp(
             call,
             "describe",

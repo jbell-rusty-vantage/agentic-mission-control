@@ -24,7 +24,9 @@ What a case gives:
   and one field `ok: bool`), `document_field`, and `handler`: a list of steps, one for each call,
   the last repeated. A step is `{reply: {...}}`, `{refusal: {code, reason}}`, `{refusals: [...]}`,
   `{raise: StoreUnavailable | ServiceUnavailable | RuntimeError, reason | text}`, or `{echo: true}`
-  (a reply of one field `document`, the hex of the request's document field).
+  (a reply of one field `document`, the hex of the request's document field). Also the spec's
+  `limits` (`{<field path>: [{range: [low, high]} | {length: [low, high]} | {one_of: [...]} |
+  {given_with: <field>}]}`), `needs` and `refuses`, where a case exercises them.
 - `release` (dev): the current snapshot's release; `earlier`: `{<release>: [entries]}`.
 - `codes`: refusal codes besides the edge's ten, each `{code, kind}`; a handler's refusal takes
   its kind from them.
@@ -75,6 +77,7 @@ from mission_control.application.edge.operation_dispatcher import OperationDispa
 from mission_control.application.edge.owner_authority import OwnerAuthority
 from mission_control.application.edge.request_verifier import RequestVerifier
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
+from mission_control.domain.surface.constraints import Constraint, GivenWith, Length, OneOf, Range
 from mission_control.domain.surface.edge_types import (
     CallContext,
     CodeFacts,
@@ -260,10 +263,36 @@ def mint(case: Case, now: datetime) -> str | None:
     return jwt.encode(header, claims, OKPKey.import_key(private), algorithms=["EdDSA"])
 
 
+def build_limit(rule: Mapping[str, Any]) -> Constraint:
+    if "range" in rule:
+        return Range(*rule["range"])
+    if "length" in rule:
+        return Length(*rule["length"])
+    if "one_of" in rule:
+        return OneOf(tuple(rule["one_of"]))
+    return GivenWith(rule["given_with"])
+
+
+def spec_extras(item: Mapping[str, Any]) -> dict[str, Any]:
+    extras: dict[str, Any] = {}
+    if "limits" in item:
+        extras["constraints"] = {
+            path: tuple(build_limit(rule) for rule in rules)
+            for path, rules in item["limits"].items()
+        }
+    if "needs" in item:
+        extras["needs"] = tuple(item["needs"])
+    if "refuses" in item:
+        extras["refuses"] = tuple(item["refuses"])
+    return extras
+
+
 def build_operations(
     items: list[Any], seen: Seen, kinds: Mapping[str, str], release: str, codes: list[CodeFacts]
 ) -> Operations:
-    return bind_table_operations((build_entry(item, seen, kinds) for item in items), release, codes)
+    extras = {item["name"]: spec_extras(item) for item in items}
+    bindings = (build_entry(item, seen, kinds) for item in items)
+    return bind_table_operations(bindings, release, codes, extras)
 
 
 def document_of(call: Mapping[str, Any]) -> bytes | None:

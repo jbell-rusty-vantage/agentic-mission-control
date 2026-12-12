@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:4e354cbca1bca3ed7886405443cd746e6126667cc5869b1586353857bf0ddd2f",
+  "contract_hash": "sha256:5a951e297da835fcac580afbae83fc33d8e1bf40da57552424142e5a34b23054",
   "document_field": "manifest",
   "mcp": {
     "_meta": {
@@ -14,6 +14,7 @@
           "type": "object"
         },
         "lock_hash": {
+          "pattern": "^(?:sha256:[0-9a-f]{64})$",
           "type": "string"
         },
         "manifest": {

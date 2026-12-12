@@ -13,8 +13,8 @@ Pure: no connection, no clock.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, replace
-from typing import Any, Literal, NewType
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Literal, NewType
 from uuid import UUID
 
 from mission_control.domain.engine.canonical_json import Hash as Hash
@@ -22,6 +22,9 @@ from mission_control.domain.engine.compiler.findings import Edit as Edit
 from mission_control.domain.engine.compiler.findings import Refusal as Refusal
 from mission_control.domain.engine.compiler.findings import Remedy as Remedy
 from mission_control.domain.json_value import JsonValue as JsonValue
+
+if TYPE_CHECKING:  # constraints.py builds schemas with schema_shape, which imports this module
+    from mission_control.domain.surface.constraints import Constraint
 
 PrincipalKind = Literal["person", "agent", "run", "service"]  # FV-D134 PG-1
 OperationMode = Literal["read", "act"]  # SD-172
@@ -180,6 +183,9 @@ class OperationEntry:
     surfaces: frozenset[Surface]  # no default: an entry states them; `sdk` is refused until step 13
     document_field: str | None  # the one request field, of type `bytes`, that is a document
     local: LocalHandler | None = None  # set only for a read that needs no server (R-01-49)
+    # The limits on request values, by field path, from the spec (`to_entry`); the registry
+    # writes them into the published request schema. Until the rename (U16) facts come from here.
+    constraints: Mapping[str, tuple[Constraint, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

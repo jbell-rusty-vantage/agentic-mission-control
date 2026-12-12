@@ -19,6 +19,9 @@ matters to the rename: see design/OPERATION-IDENTITY.md.
 from collections.abc import Mapping
 
 from mission_control.application.access.secrets import (
+    MAX_PAGE,
+    MAX_VALUE,
+    MIN_VALUE,
     ArchiveSecretReply,
     HostCeilingReply,
     ListSecretsReply,
@@ -38,6 +41,12 @@ from mission_control.application.people.page_acts import (
 from mission_control.application.record.record_stream import RecordGrantRequest, RecordReply
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.launch.launch_types import RevokePrincipalReply, RevokePrincipalRequest
+from mission_control.domain.sandbox.sandbox_rules import (
+    MAX_CEILING_HOSTS,
+    MAX_SECRET_HOSTS,
+    SECRET_NAME,
+)
+from mission_control.domain.surface.constraints import ADDRESS_CHARS, Length, Pattern, Range
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Completion,
@@ -51,6 +60,14 @@ from mission_control.domain.surface.operation_spec import (
 from mission_control.domain.surface.receipt_render import make_receipt_renderer
 
 FEATURES = ("mc.sandbox-environment", "mc.sandbox-lab")
+
+# The limits the access specs declare (U14). The edge refuses a value outside them.
+# A secret's name: the sandbox rules' own grammar, so the edge and the store cannot disagree.
+SECRET_NAME_LIMIT = Pattern(SECRET_NAME.removeprefix("^").removesuffix("$"), "a secret's name")
+# A secret value is sealed as one line.
+ONE_LINE = Pattern(r"[^\r\n]*", "one line (no line breaks)")
+# An act an agent may stage names an operation, as the registry spells one.
+OPERATION_NAME_LIMIT = Pattern(r"[a-z][a-z0-9_]{0,39}", "an operation's name")
 PEOPLE = ("mc.human-review",)
 PEOPLE_AND_AGENTS: frozenset[PrincipalKind] = frozenset({"person", "agent"})
 PERSON: frozenset[PrincipalKind] = frozenset({"person"})
@@ -133,6 +150,9 @@ ACCESS_REQUEST = OperationSpec(
         "operation": "The person-only operation to stage, by its name.",
         "fields": "That operation's request fields, exactly as the person should confirm them.",
     },
+    constraints={
+        "operation": (OPERATION_NAME_LIMIT,),
+    },
     effect="writes",
     render=make_receipt_renderer("Staged for a person", follow_act),
     resource=("operation", "operation"),
@@ -211,6 +231,11 @@ ACCESS_SECRET_PUT = OperationSpec(
         "value": "The value. The CLI reads it from standard input or a file, never an argument.",
         "hosts": "The hosts the value may be sent to, e.g. api.tavily.com.",
     },
+    constraints={
+        "name": (SECRET_NAME_LIMIT,),
+        "value": (Length(MIN_VALUE, MAX_VALUE), ONE_LINE),
+        "hosts": (Length(1, MAX_SECRET_HOSTS, "items"),),
+    },
     effect="writes",
     refuses=("SECRET_INVALID",),
     render=render_secret_put,
@@ -222,6 +247,14 @@ ACCESS_SECRET_PUT = OperationSpec(
         verified=False,
     ),
     features=FEATURES,
+    examples=(
+        Example(
+            "A value that is too short is refused at the edge",
+            {"name": "tavily_api_key", "value": "short", "hosts": ["api.tavily.com"]},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
+    ),
 )
 
 ACCESS_SECRET_LIST = OperationSpec(
@@ -248,14 +281,25 @@ ACCESS_SECRET_LIST = OperationSpec(
         "after": "The previous reply's `next` (a secret's name).",
         "limit": "Names per page.",
     },
+    constraints={
+        "limit": (Range(1, MAX_PAGE),),
+        "after": (SECRET_NAME_LIMIT,),
+    },
     effect="reads",
     bounded_by=("limit",),
     paging=Paging("page", "request `limit` (1-100) and `after` (a name); reply `next`"),
-    refuses=("SECRET_INVALID",),
     render=render_secret_list,
     stores=("reads.list_secrets",),
     features=FEATURES,
-    examples=(Example("Which secrets exist?", {"limit": 25}),),
+    examples=(
+        Example("Which secrets exist?", {"limit": 25}),
+        Example(
+            "A page size above the limit is refused at the edge",
+            {"limit": 1000},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
+    ),
 )
 
 ACCESS_SECRET_ARCHIVE = OperationSpec(
@@ -279,6 +323,9 @@ ACCESS_SECRET_ARCHIVE = OperationSpec(
     summary="Archive a secret: its value is purged and its name kept. It stops working at the "
     "next boundary.",
     field_notes={"name": "The secret's name."},
+    constraints={
+        "name": (SECRET_NAME_LIMIT,),
+    },
     effect="destructive",
     refuses=("SECRET_INVALID", "SECRET_NOT_FOUND"),
     render=render_secret_archived,
@@ -311,6 +358,9 @@ ACCESS_HOST_CEILING_SET = OperationSpec(
     summary="Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public "
     "host.",
     field_notes={"hosts": "The allowed hosts, or the single entry `*`."},
+    constraints={
+        "hosts": (Length(0, MAX_CEILING_HOSTS, "items"),),
+    },
     effect="writes",
     refuses=("HOST_CEILING_INVALID",),
     render=render_ceiling,
@@ -403,6 +453,9 @@ ACCESS_RECORD_GRANT = OperationSpec(
         "prefix": "The part of the run they may read; empty means all of it.",
         "enabled": "true to grant, false to revoke.",
         "purpose": "live: while it runs. archive: the finished run as a record source.",
+    },
+    constraints={
+        "prefix": (Length(0, ADDRESS_CHARS),),
     },
     effect="writes",
     render=make_receipt_renderer("Record grant"),

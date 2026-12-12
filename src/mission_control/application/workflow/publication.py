@@ -6,7 +6,7 @@ sealed bytes, then writes the workflow definition through ItemStore.
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,7 +16,8 @@ from mission_control.application.launch.launch_refusals import launch_refusal
 from mission_control.application.launch.launch_rows import LaunchView, scope_of
 from mission_control.application.ports.blob_custody_port import BlobStore
 from mission_control.application.ports.launch_view_port import LaunchViewPort
-from mission_control.domain.catalog.catalog_items import RefParts, parse_ref
+from mission_control.application.workflow.workflow_surface import DESCRIPTION_CHARS
+from mission_control.domain.catalog.catalog_items import ItemRefused, RefParts, parse_ref
 from mission_control.domain.catalog.workflow_outline import outline
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
@@ -32,9 +33,9 @@ from mission_control.domain.surface.edge_types import CallContext, JsonValue, Re
 # Compile products are JSON documents read from custody.
 type Product = Mapping[str, Any]
 
-DESCRIPTION_CHARS = 2000  # The catalog's existing bound on descriptions.
 SUMMARY_CHARS = 300  # The preview shown by search.
-MAX_EXAMPLES = 20  # The most worked inputs a workflow can publish.
+# An example's name is a slug, as the catalog's item names are.
+EXAMPLE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,11 +65,12 @@ class WorkflowPublisher:
 
         Raises:
             Refused: The run, request or configuration does not match.
-            ItemRefused: The workflow definition is invalid.
+            ItemRefused: The ref names no item the catalog can hold, an example is badly formed,
+                or the workflow definition is invalid.
             CatalogRefused: The catalog could not accept the requested version.
         """
         operation = call.operation_name()
-        ref = _exact_workflow_ref(request.ref, operation)
+        ref = _exact_workflow_ref(request.ref)
         view = await self._approved_configuration(call, request)
         stable = decode_configuration(await self.blobs.get(call.tenant, view.document_hash)).stable
         product = json.loads(await self.blobs.get(call.tenant, stable.compile_product_hash))
@@ -104,13 +106,12 @@ class WorkflowPublisher:
         return view
 
 
-def _exact_workflow_ref(value: str, operation: str) -> RefParts:
+def _exact_workflow_ref(value: str) -> RefParts:
+    # The edge holds the ref to the exact-workflow-ref pattern. An item over MAX_ITEM_ID or a
+    # version over MAX_VERSION still passes it, and parse_ref refuses those.
     ref = parse_ref(value)
-    if ref is None or ref.kind != "workflow" or ref.moving:
-        # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
-        raise Refused(
-            request_invalid(operation, "wrong_type", field="ref", expected="an exact workflow ref")
-        )
+    if ref is None:
+        raise ItemRefused("ITEM_INVALID", "bad_ref", {"pointer": "/ref"})
     return ref
 
 
@@ -194,8 +195,8 @@ def _catalog_body(
     }
     _attach_manifest(body, request, stable, operation)
     if request.description:
-        body["description"] = request.description[:DESCRIPTION_CHARS]
-    _attach_examples(body, request, operation)
+        body["description"] = request.description  # the edge holds it to DESCRIPTION_CHARS
+    _attach_examples(body, request)
     return body
 
 
@@ -224,22 +225,11 @@ def _attach_manifest(
         body["stages"] = shown["stages"]
 
 
-def _attach_examples(
-    body: dict[str, JsonValue], request: PublishWorkflowRequest, operation: str
-) -> None:
-    if request.examples:
-        examples = _checked_examples(request.examples)
-        if examples is None:
-            # U14 replaces this edge code. The dispatcher currently answers INTERNAL_ERROR.
-            raise Refused(
-                request_invalid(
-                    operation,
-                    "wrong_type",
-                    field="examples",
-                    expected="at most 20 examples, each a name, a description and inputs",
-                )
-            )
-        body["examples"] = examples
+def _attach_examples(body: dict[str, JsonValue], request: PublishWorkflowRequest) -> None:
+    if request.examples:  # the edge holds their count to MAX_EXAMPLES
+        body["examples"] = [
+            _checked_example(index, item) for index, item in enumerate(request.examples)
+        ]
 
 
 def _stage_summary(key: str, stage: Mapping[str, Any]) -> dict[str, JsonValue]:
@@ -260,28 +250,31 @@ def _stage_summary(key: str, stage: Mapping[str, Any]) -> dict[str, JsonValue]:
     }
 
 
-def _checked_examples(examples: Sequence[Mapping[str, JsonValue]]) -> list[JsonValue] | None:
-    """At most 20, each with a slug name, a description and an object of inputs."""
-    if len(examples) > MAX_EXAMPLES:
-        return None
-    checked: list[JsonValue] = []
-    for example in examples:
-        name, inputs = example.get("name"), example.get("inputs", {})
-        description = example.get("description", "")
-        if (
-            not isinstance(name, str)
-            or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name)
-            or not isinstance(description, str)
-            or len(description) > DESCRIPTION_CHARS
-            or not isinstance(inputs, Mapping)
-        ):
-            return None
-        row: dict[str, JsonValue] = {
-            "name": name,
-            "description": description,
-            "inputs": dict(inputs),
-        }
-        if isinstance(title := example.get("title"), str):
-            row["title"] = title[:SUMMARY_CHARS]
-        checked.append(row)
-    return checked
+def _example_refused(index: int, key: str, explain: str) -> ItemRefused:
+    return ItemRefused(
+        "ITEM_INVALID", "wrong_type", {"pointer": f"/examples/{index}/{key}", "explain": explain}
+    )
+
+
+def _checked_example(index: int, example: Mapping[str, JsonValue]) -> JsonValue:
+    """One worked input as search stores it: a slug name, a description and an object of inputs.
+
+    A rule on each list item, which a limit on the list cannot say: a domain rule, refused with
+    the catalog's code for a request value.
+    """
+    name, inputs = example.get("name"), example.get("inputs", {})
+    description = example.get("description", "")
+    if not isinstance(name, str) or not EXAMPLE_NAME.fullmatch(name):
+        raise _example_refused(index, "name", "An example's name is a slug of 1 to 64 characters.")
+    if not isinstance(description, str) or len(description) > DESCRIPTION_CHARS:
+        raise _example_refused(
+            index,
+            "description",
+            f"An example's description is a text of at most {DESCRIPTION_CHARS:,} characters.",
+        )
+    if not isinstance(inputs, Mapping):
+        raise _example_refused(index, "inputs", "An example's inputs are an object.")
+    row: dict[str, JsonValue] = {"name": name, "description": description, "inputs": dict(inputs)}
+    if isinstance(title := example.get("title"), str):
+        row["title"] = title[:SUMMARY_CHARS]
+    return row

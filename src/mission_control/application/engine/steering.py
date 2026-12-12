@@ -202,26 +202,19 @@ class CommandDesk:
     async def configure_policy(self, call: CallContext, policy: MoneyPolicy) -> CommandReply:
         if not self._policy_signer(call):
             return CommandReply({"state": "fresh_assertion_required"})
-        if not 0 <= policy.expected_version < 2**63:
-            return CommandReply({"state": "invalid"})
         return CommandReply(await self.rows.configure_policy(call, policy))
 
     async def read_command(self, call: CallContext, query: CommandLookup) -> CommandReply:
         return CommandReply(await self.rows.read_command(call, query))
 
     async def money_account(self, call: CallContext, query: MoneyLookup) -> CommandReply:
-        if not 0 <= query.after < 2**63 or (
-            query.through is not None and not query.after <= query.through < 2**63
-        ):
+        # The edge holds `after` and `through` to a bigint position; their order is this rule.
+        if query.through is not None and query.through < query.after:
             return CommandReply({"state": "invalid"})
         return CommandReply(await self.rows.money_account(call, query))
 
     async def register_file(self, call: CallContext, file: ContextFile) -> CommandReply:
-        if (
-            not valid_target(file.target)
-            or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", file.ref)
-            or len(file.data_base64) > 87384
-        ):
+        if not valid_target(file.target):  # the edge holds `ref` and the text's length
             return CommandReply({"state": "invalid"})
         try:
             data = base64.b64decode(file.data_base64, validate=True)

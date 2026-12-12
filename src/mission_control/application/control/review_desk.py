@@ -24,8 +24,7 @@ from mission_control.domain.surface.edge_types import CallContext
 
 # The ledger stores a round as a PostgreSQL integer.
 MAX_ROUND = 2**31 - 1
-# Keep the wire bounds on decision IDs and revise fields.
-MAX_DECISION_ID_LENGTH = 128
+# Keep the wire bound on revise fields (the edge holds the decision id to 128 characters).
 MAX_REVISION_FIELD_BYTES = 8192
 
 ResolveReview = Callable[
@@ -88,7 +87,6 @@ def _valid_decision(request: ReviewDecision) -> bool:
         request.kind == "checkpoint"
         and _payload_fits_action(request)
         and request.purpose == "checkpoint"
-        and 0 < len(request.decision_id) <= MAX_DECISION_ID_LENGTH
         and hash_canonical({"action": request.action, "payload": request.payload})
         == request.result_hash
     )

@@ -6,10 +6,18 @@ also checks repository files, since the running API does not need a SQL checkout
 
 import inspect
 import re
+import types
+import typing
 from collections.abc import Callable, Collection
 from dataclasses import fields, is_dataclass
-from typing import get_type_hints
+from typing import Literal, get_args, get_origin, get_type_hints
 
+from mission_control.domain.surface.constraints import (
+    GivenWith,
+    OneOf,
+    field_exists,
+    field_type_at,
+)
 from mission_control.domain.surface.edge_catalog import EDGE_CODES
 from mission_control.domain.surface.operation_registry import OPERATION_NAME, OPERATION_NAME_LONGEST
 from mission_control.domain.surface.operation_spec import Domain, OperationSpec
@@ -77,6 +85,37 @@ def _check_bounds(spec: OperationSpec, request_fields: set[str]) -> list[str]:
             problems.append(f"bounded_by names {bound}, not a request field")
     if spec.bounded_by and spec.paging is None:
         problems.append("a bounded read must say how it is continued (`paging`)")
+    return problems
+
+
+def _literal_values(field_type: object) -> tuple[object, ...] | None:
+    """The values a `Literal` field allows, through `X | None`; None for any other type."""
+    if get_origin(field_type) is Literal:
+        return get_args(field_type)
+    if get_origin(field_type) in (typing.Union, types.UnionType):
+        for member in get_args(field_type):
+            values = _literal_values(member)
+            if values is not None:
+                return values
+    return None
+
+
+def _check_constraints(spec: OperationSpec) -> list[str]:
+    """Every limit names a request field; a fixed list only narrows a field's own values."""
+    problems: list[str] = []
+    for path, rules in spec.constraints.items():
+        field_type = field_type_at(spec.request, path)
+        if field_type is None:
+            problems.append(f"constraints name {path}, not a request field")
+            continue
+        allowed = _literal_values(field_type)
+        for rule in rules:
+            if isinstance(rule, GivenWith) and not field_exists(spec.request, rule.other):
+                problems.append(f"{path} is given with {rule.other}, not a request field")
+            if isinstance(rule, OneOf) and allowed is not None:
+                outside = [value for value in rule.values if value not in allowed]
+                if outside:
+                    problems.append(f"{path} lists values its type does not allow: {outside}")
     return problems
 
 
@@ -182,6 +221,7 @@ def check_domain(
             *_check_behaviour(spec),
             *_check_output(spec, request_fields),
             *_check_bounds(spec, request_fields),
+            *_check_constraints(spec),
             *_check_resources(spec, file_exists),
             *_check_examples(spec, request_fields, codes, file_exists),
         )

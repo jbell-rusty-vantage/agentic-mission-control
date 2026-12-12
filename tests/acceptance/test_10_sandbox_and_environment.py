@@ -120,10 +120,11 @@ def test_ac_1_secrets_and_the_ceiling() -> None:
     # 5. archive_secret twice.
     for _ in range(2):
         assert secretctl("archive_secret", "--name", spare) == {"name": spare, "state": "archived"}
-    # A value never on the command line; a short value refused by name.
+    # A value never on the command line; a short value refused at the edge, naming the field.
     refusal = secretctl("put_secret", "--name", "x_short", "--hosts", "a.example.com",
                         value="short", refused=True)  # fmt: skip
-    assert (refusal["code"], refusal["reason"]) == ("SECRET_INVALID", "value")
+    assert (refusal["code"], refusal["reason"]) == ("REQUEST_INVALID", "wrong_type")
+    assert "`value`" in refusal["why"]
     secrets, audits = asyncio.run(stored(env, ["fixture_key", spare]))
     rows = {row["name"]: row for row in secrets}
     assert rows[spare]["state"] == "archived" and rows[spare]["sealed"] is None

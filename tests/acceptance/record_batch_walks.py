@@ -303,6 +303,8 @@ def append_entries_walk(walk, run):
     assert first["next"] == 1999 and first["text"] + following["text"] == UNICODE
     inside = walk.reply(walk.request("open", {**params, "offset": 2000}))
     assert (inside["offset"], inside["text"], inside["next"]) == (2003, "end", None)
-    for offset in (-1, len(UNICODE.encode()) + 1):
+    # A negative offset is outside the declared limit (the edge); one past the end, the body's.
+    past_end = len(UNICODE.encode()) + 1
+    for offset, code in ((-1, "REQUEST_INVALID"), (past_end, "SLICE_OUT_OF_RANGE")):
         (refusal,) = walk.request("open", {**params, "offset": offset}).json()["refusals"]
-        assert refusal["code"] == "SLICE_OUT_OF_RANGE"
+        assert refusal["code"] == code

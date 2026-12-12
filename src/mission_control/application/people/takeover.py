@@ -1,7 +1,6 @@
 """Fence a paused workspace and return its selected file to the original generation."""
 
 import asyncio
-import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
@@ -125,10 +124,6 @@ class TakeoverDesk:
                 return PersonReply(result)
             if not isinstance(data, TakeoverReturn) or not isinstance(act, str):
                 return PersonReply({"state": "unavailable"})
-            if not re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,63}", data.filename) or not re.fullmatch(
-                "sha256:[0-9a-f]{64}", data.digest
-            ):
-                return PersonReply({"state": "invalid"})
             result = await step("return")
             if result.get("state") == "revoking_person":
                 raw, after = await asyncio.to_thread(

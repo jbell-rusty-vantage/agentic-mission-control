@@ -1,5 +1,5 @@
 {
-  "contract_hash": "sha256:3a7d8ccbe66ad1efae74ec8e91fc8a6da2d0b9d2a4c16f684a1d85dc5f9a2c63",
+  "contract_hash": "sha256:5d55b7969a7d7edd942c8fd22549d89ea32e96f99a8027f8a5dcfb5f10a618e5",
   "document_field": null,
   "mcp": {
     "_meta": {
@@ -12,6 +12,7 @@
         "after": {
           "anyOf": [
             {
+              "pattern": "^(?:[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*@(0|[1-9][0-9]*|[0-9]+[a-z][0-9a-z]*)(\\.(0|[1-9][0-9]*|[0-9a-z]*[a-z][0-9a-z]*))*)$",
               "type": "string"
             },
             {
@@ -22,6 +23,27 @@
         "kind": {
           "anyOf": [
             {
+              "enum": [
+                "schema",
+                "check",
+                "operator",
+                "effect",
+                "rubric",
+                "contract_profile",
+                "transfer_profile",
+                "provider",
+                "model",
+                "workflow",
+                "skill",
+                "mcp_server",
+                "hook",
+                "plugin",
+                "instruction_part",
+                "agent_profile",
+                "harness_profile",
+                "workflow_profile",
+                "content_type"
+              ],
               "type": "string"
             },
             {
@@ -30,6 +52,11 @@
           ]
         },
         "limit": {
+          "enum": [
+            10,
+            25,
+            100
+          ],
           "type": "integer"
         },
         "request_id": {
@@ -38,6 +65,11 @@
         "state": {
           "anyOf": [
             {
+              "enum": [
+                "active",
+                "retired",
+                "revoked"
+              ],
               "type": "string"
             },
             {

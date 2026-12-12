@@ -1,9 +1,17 @@
 """Bind table operations without requiring their synthetic specs to pass domain checks."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from types import MappingProxyType
+from typing import Any
 
+from mission_control.domain.surface.constraints import constraints_of
 from mission_control.domain.surface.edge_types import CodeFacts, Handler, OperationEntry
-from mission_control.domain.surface.materialize import BoundOperation, Operations, to_entry
+from mission_control.domain.surface.materialize import (
+    BoundOperation,
+    Operations,
+    edge_refusals,
+    to_entry,
+)
 from mission_control.domain.surface.operation_registry import OperationRegistry
 from mission_control.domain.surface.operation_spec import Domain, OperationSpec, TodayFacts
 
@@ -12,8 +20,12 @@ def bind_table_operations(
     bindings: Iterable[tuple[OperationEntry, Handler]],
     release: str,
     codes: Iterable[CodeFacts],
+    extras: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> Operations:
-    """Build dispatch bindings and the corresponding published facts for table cases."""
+    """Build dispatch bindings and the corresponding published facts for table cases.
+
+    `extras` gives more spec fields by operation name (`constraints`, `needs`, `refuses`).
+    """
     registry = OperationRegistry()
     declarations = {}
     for entry, handler in bindings:
@@ -32,6 +44,7 @@ def bind_table_operations(
             features=entry.features,
             local=entry.local,
             today_facts=TodayFacts(owner=entry.owner, group=entry.group, summary=entry.summary),
+            **(extras or {}).get(entry.name, {}),
         )
         domain = Domain(
             name="table",
@@ -51,7 +64,9 @@ def bind_table_operations(
                 domain=domain,
                 facts=snapshot.entries[name],
                 handler=handler,
-                refuses=(),
+                refuses=(*spec.refuses, *edge_refusals(spec)),
+                own_refuses=spec.refuses,
+                constraints=MappingProxyType(constraints_of(spec.request, spec.constraints)),
             )
             for name, (spec, domain, handler) in declarations.items()
         },

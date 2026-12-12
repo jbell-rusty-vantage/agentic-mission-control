@@ -52,6 +52,8 @@ who knows Python but not Mission Control's specifications can follow the code.
   typed exceptions or `Refused`; each domain maps them once, and the dispatcher applies the map.
   No `try/except` in a handler.
 - No service or handler returns an edge code (`REQUEST_INVALID`, `PERSON_ONLY`, ...).
+- A limit on a request value is a constraint on the spec, never a check in a service; a rule
+  across fields or against stored state is a domain rule with a registered code.
 
 ## Types
 - Every function has parameter and return types. `Any` only at a JSON boundary, with a comment.

@@ -20,7 +20,7 @@ from mission_control.application.edge.request_parse import (
     ParseError,
     accept_request_id,
     mint_request_id,
-    parse,
+    parse_checked,
     parse_refusal,
 )
 from mission_control.application.edge.request_verifier import RequestVerifier
@@ -254,9 +254,15 @@ class OperationDispatcher:
     def _parse_request(
         self, operation: BoundOperation, fields: JsonValue, document: bytes | None
     ) -> object:
-        """Read the request against the published document field and declared type."""
+        """Read the request against its declared type, document field and limits."""
         try:
-            return parse(operation.spec.request, fields, document, operation.facts.document_field)
+            return parse_checked(
+                operation.spec.request,
+                fields,
+                document,
+                operation.facts.document_field,
+                operation.constraints,
+            )
         except ParseError as error:
             raise Refused(parse_refusal(operation.published_name, error)) from None
 

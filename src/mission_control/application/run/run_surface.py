@@ -44,6 +44,13 @@ from mission_control.application.record.entry_reads import (
 )
 from mission_control.application.record.record_stream import FeedRequest, RecordReply
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.surface.constraints import (
+    ADDRESS_CHARS,
+    POSITION,
+    POSITIVE_INT32,
+    Length,
+    Range,
+)
 from mission_control.domain.surface.edge_types import PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
     Example,
@@ -61,6 +68,14 @@ PERSON: frozenset[PrincipalKind] = frozenset({"person"})
 RUN = ("run", "run_id")
 RUN_ID = "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10"
 RUN_NOTE = "The run, as launch_submit returned it."
+# The record store returns no changes for a feed limit outside 1 to 100.
+FEED_LIMIT_MAX = 100
+# One slice of an output body: at most 64 KiB of characters per read.
+BODY_SLICE_MAX = 65_536
+# An address in the record names a unit, an attempt or a session: 1 to 900 characters. A prefix
+# or a list's address may also be empty, for the whole run.
+ADDRESS = Length(1, ADDRESS_CHARS)
+ADDRESS_OR_RUN = Length(0, ADDRESS_CHARS)
 
 
 # Keep reply previews short enough to scan without opening the full JSON.
@@ -264,6 +279,9 @@ RUN_UNITS = OperationSpec(
         "after": "The previous reply's `next` (an address).",
         "limit": "Units per page: 25, 100 or 500.",
     },
+    constraints={
+        "after": (ADDRESS,),
+    },
     effect="reads",
     bounded_by=("limit",),
     paging=Paging(
@@ -305,6 +323,10 @@ RUN_FEED = OperationSpec(
         "cursor": "The cursor of the last reply; leave out for a first snapshot.",
         "limit": "Changes per reply.",
     },
+    constraints={
+        "limit": (Range(1, FEED_LIMIT_MAX),),
+        "prefix": (ADDRESS_OR_RUN,),
+    },
     effect="reads",
     bounded_by=("limit",),
     paging=Paging(
@@ -318,6 +340,12 @@ RUN_FEED = OperationSpec(
     features=FEATURES,
     examples=(
         Example("A first snapshot", {"run_id": RUN_ID, "limit": 50}, after=("launch_start",)),
+        Example(
+            "Too many changes at once is refused at the edge",
+            {"run_id": RUN_ID, "limit": 5000},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
     ),
 )
 
@@ -347,6 +375,10 @@ RUN_ENTRIES = OperationSpec(
         "after": "The previous reply's `next` (a position).",
         "limit": "Entries per page: 10, 25 or 100.",
         "budget": "At most this many characters in the reply: 2000, 8000 or 32000.",
+    },
+    constraints={
+        "after": (POSITION,),
+        "address": (ADDRESS_OR_RUN,),
     },
     effect="reads",
     bounded_by=("limit", "budget"),
@@ -388,6 +420,10 @@ RUN_ENTRY = OperationSpec(
         "address": "The entry's address from run_entries, e.g. `frame/entry:3`.",
         "offset": "The byte to start at; use the last reply's `next`.",
         "limit": "At most this many bytes: 2000, 8000 or 32000.",
+    },
+    constraints={
+        "offset": (POSITION,),
+        "address": (ADDRESS,),
     },
     effect="reads",
     bounded_by=("offset", "limit"),
@@ -436,6 +472,11 @@ RUN_OUTPUT = OperationSpec(
     summary="Read the custody, checks and decision position of one exact output revision.",
     use_when="To learn whether an output was accepted and where its bytes are.",
     field_notes=_REVISION_NOTES,
+    constraints={
+        "attempt": (POSITIVE_INT32,),
+        "revision": (POSITIVE_INT32,),
+        "address": (ADDRESS,),
+    },
     effect="reads",
     render=render_output,
     resource=RUN,
@@ -471,6 +512,13 @@ RUN_OUTPUT_BODY = OperationSpec(
         "offset": "The byte to start at; use the last reply's `next_offset`.",
         "limit": "At most this many bytes.",
     },
+    constraints={
+        "attempt": (POSITIVE_INT32,),
+        "revision": (POSITIVE_INT32,),
+        "offset": (POSITION,),
+        "limit": (Range(1, BODY_SLICE_MAX),),
+        "address": (ADDRESS,),
+    },
     effect="reads",
     bounded_by=("offset", "limit"),
     paging=Paging(
@@ -478,7 +526,6 @@ RUN_OUTPUT_BODY = OperationSpec(
         "request `offset` and `limit` (1-65536 bytes); reply `next_offset`, "
         "`total_bytes`, `returned_bytes` (a third spelling of the same idea)",
     ),
-    refuses=("SLICE_OUT_OF_RANGE",),
     render=render_output_body,
     resource=RUN,
     stores=("functions.read_output_revision",),
@@ -514,6 +561,10 @@ RUN_HOLD = OperationSpec(
         "address": "The held stage.",
         "attempt": "Its attempt, from 1.",
     },
+    constraints={
+        "attempt": (POSITIVE_INT32,),
+        "address": (ADDRESS,),
+    },
     effect="reads",
     render=make_receipt_renderer(
         "Stage hold", ("control_answer request_ref=<ref> version=<n> choice=<one>",)
@@ -544,6 +595,10 @@ RUN_ROUND = OperationSpec(
         "address": "The checkpoint stage.",
         "round": "The round, from 1.",
     },
+    constraints={
+        "round": (POSITIVE_INT32,),
+        "address": (ADDRESS,),
+    },
     effect="reads",
     refuses=("RUN_NOT_FOUND",),
     render=render_round,
@@ -572,6 +627,10 @@ RUN_SPEND = OperationSpec(
         "run_id": RUN_NOTE,
         "after": "Only postings after this position.",
         "through": "Only postings up to this position.",
+    },
+    constraints={
+        "after": (POSITION,),
+        "through": (POSITION,),
     },
     effect="reads",
     bounded_by=("after", "through"),
