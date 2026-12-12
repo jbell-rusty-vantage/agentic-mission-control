@@ -273,6 +273,7 @@ paths = [
     "src/mission_control/application/people/__init__.py",
     "src/mission_control/application/people/page_acts.py",
     "src/mission_control/application/__init__.py",
+    "src/mission_control/application/edge/__init__.py",
     "src/mission_control/application/edge/local_dispatch.py",
     "src/mission_control/application/edge/operation_dispatcher.py",
     "src/mission_control/application/edge/owner_authority.py",
@@ -823,6 +824,8 @@ waiver = ""
 id = "SD-1"
 rule = "Workflow engine history carries references and digests, never result bodies"
 paths = [
+    "src/mission_control/adapters/temporal/runtime/__init__.py",
+    "src/mission_control/adapters/temporal/runtime/activities/__init__.py",
     "src/mission_control/adapters/temporal/runtime/activities/drive_session_activity.py",
     "src/mission_control/adapters/temporal/runtime/activities/child_exchange_activity.py",
     "src/mission_control/adapters/temporal/runtime/activities/call_activity.py",
