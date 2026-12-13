@@ -4,6 +4,7 @@ from collections import deque
 
 from mission_control.domain.agents.agent_configuration import (
     ConfigOutput,
+    EffectiveAgentConfig,
     HistoricalOutput,
     WorkerConfiguration,
 )
@@ -151,6 +152,17 @@ def stage_brief(config: WorkerConfiguration, plan: SealedPlan) -> str:
             "Keep revision IDs with findings and flag missing evidence."
         )
         lines.extend(_input_lines(plan))
+        if isinstance(config, EffectiveAgentConfig) and config.input_guide == "evidence@1":
+            lines.append(
+                "Read inline values here. Use only the supplied input paths or handles to open "
+                "other inputs. Resolve JSON pointers inside the document. Match question IDs "
+                "and evidence IDs to keys or rows there. A failed extra lookup says nothing "
+                "about passages already delivered. If bytes are missing, flag the gap. "
+                "For each claim check subject, population or species, time, measure, endpoint "
+                "and contrary evidence. Cite the precise supporting passages. A negative result "
+                "can answer a question. If a premise lacks support, withhold that conclusion "
+                "and keep the verdict, citations and prose consistent."
+            )
         if any(
             source.placement == "file" and source.hash
             for entry in plan.entries

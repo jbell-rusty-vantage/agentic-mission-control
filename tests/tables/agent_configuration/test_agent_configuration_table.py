@@ -99,6 +99,18 @@ def test_sealed_configuration(catalog_stage):
     assert parse_agent_config(data) == cfg
 
 
+@pytest.mark.parametrize("placement", ["file", "reference"])
+def test_new_document_binding_seals_receiver_guidance(catalog_stage, placement):
+    stage, lock, items = catalog_stage
+    original = build_agent_config(stage, lock, items)
+    assert original.input_guide is None
+    binding = replace(stage.bindings[0], placements=(placement,))
+    cfg = build_agent_config(replace(stage, bindings=(binding,)), lock, items)
+    assert cfg.input_guide == "evidence@1"
+    assert parse_agent_config(encode_agent_config(cfg)) == cfg
+    assert encode_agent_config(replace(cfg, input_guide=None)) == encode_agent_config(original)
+
+
 @pytest.mark.parametrize(
     "path", sorted((TABLE / "cases").glob("*/*.json")), ids=lambda path: path.stem
 )

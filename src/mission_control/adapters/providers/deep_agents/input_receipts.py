@@ -220,7 +220,11 @@ def observed_page(result: object, item: Mapping[str, Any]) -> dict[str, Any] | N
         return None
     try:
         body = json.loads(result)
-        if body["hash"] != item["hash"] or body["size"] != item["size"]:
+        if (
+            type(body["size"]) is not int
+            or body["hash"] != item["hash"]
+            or body["size"] != item["size"]
+        ):
             return None
         start, count = body["offset"], body["returned"]
         if type(start) is not int or type(count) is not int or start < 0:
@@ -235,6 +239,12 @@ def observed_page(result: object, item: Mapping[str, Any]) -> dict[str, Any] | N
             else base64.b64decode(body["content"], validate=True)
         )
         if len(raw) != count:
+            return None
+        end = start + count
+        if end == item["size"]:
+            if body["next_offset"] is not None or (not start and hash_bytes(raw) != item["hash"]):
+                return None
+        elif type(body["next_offset"]) is not int or body["next_offset"] != end:
             return None
         return {"offset": start, "returned": count, "size": item["size"], "hash": hash_bytes(raw)}
     except (KeyError, TypeError, ValueError):
@@ -356,7 +366,16 @@ def reference_page(data: bytes, offset: int, limit: int) -> str:
     )
 
 
-def reference_tool() -> StructuredTool:
+def reference_tool(*, guided: bool = False) -> StructuredTool:
+    guide = (
+        "Read a granted input with its exact handle, starting at byte offset 0. "
+        "Keep the handle and pass each next_offset until null. Decode each page by its "
+        "encoding, then join the bytes before resolving JSON pointers and evidence IDs. "
+        "An ID or JSON pointer is never a handle."
+    )
     return StructuredTool.from_function(
-        coroutine=read_reference, name="open_reference", handle_tool_error=True
+        coroutine=read_reference,
+        name="open_reference",
+        description=guide if guided else None,
+        handle_tool_error=True,
     )

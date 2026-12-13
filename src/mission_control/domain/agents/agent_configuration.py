@@ -200,6 +200,10 @@ class EffectiveAgentConfig:
     sandbox: SandboxConfig | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
     )
+    # Old runs keep the original prompt and tool descriptions when replayed or resumed.
+    input_guide: Literal["evidence@1"] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 class ConfigDefect(Exception):
@@ -616,6 +620,11 @@ def build_agent_config(
         session_graph=session_graph,
         memory_budget=cast(int, budget.get("memory", 1500)),
         sandbox=stage_sandbox(env),
+        # A simple inline task parameter needs no document navigation instructions.
+        input_guide="evidence@1"
+        if provider == "provider:deep_agents"
+        and any(b.needs or {"file", "reference"}.intersection(b.placements) for b in stage.bindings)
+        else None,
     )
 
 

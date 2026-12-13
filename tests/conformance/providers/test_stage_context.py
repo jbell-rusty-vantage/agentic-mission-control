@@ -17,6 +17,7 @@ from mission_control.adapters.providers.deep_agents.input_receipts import (
     missing_open,
     observed_page,
     reference_page,
+    reference_tool,
 )
 from mission_control.adapters.providers.deep_agents.kernel.submit import submit_tool
 from mission_control.application.engine.session_collaborators import EntrySubmitDesk
@@ -186,7 +187,10 @@ def test_reference_pages_round_trip_without_splitting_text_or_opening_past_eof(d
 
 
 @pytest.mark.parametrize("empty_read", [False, True])
-def test_required_open_refuses_a_guess_then_allows_a_separate_read_and_submit(empty_read):
+@pytest.mark.parametrize("extra_lookup", [False, True])
+def test_required_open_refuses_a_guess_then_allows_a_separate_read_and_submit(
+    empty_read, extra_lookup
+):
     read = {"tool_calls": [{"name": "read_file", "args": {"file_path": "/inputs/evidence/report"}}]}
     first = (
         [
@@ -202,7 +206,14 @@ def test_required_open_refuses_a_guess_then_allows_a_separate_read_and_submit(em
         if empty_read
         else []
     )
-    fixture = case([*first, submit("guessed"), read, submit("selected evidence")])
+    wrong = (
+        [{"tool_calls": [{"name": "read_file", "args": {"file_path": "/Q77"}}]}]
+        if extra_lookup
+        else []
+    )
+    fixture = case([*first, *wrong, submit("guessed"), read, *wrong, submit("selected evidence")])
+    if extra_lookup:
+        fixture.cfg = replace(fixture.cfg, input_guide="evidence@1")
     prepare(fixture, opened=True)
     assert "open every delivered member" in fixture.comp.standing
     original = fixture.ctx.entries
@@ -222,6 +233,19 @@ def test_required_open_refuses_a_guess_then_allows_a_separate_read_and_submit(em
     assert kinds(fixture).count("output_refused") == 1
     assert kinds(fixture).count("input_opened") == 1
     assert kinds(fixture).count("output_submitted") == 1
+
+
+@pytest.mark.parametrize("placement", ["inline", "file", "reference"])
+async def test_damaged_input_stops_delivery_before_read_or_submit(placement):
+    fixture = case([])
+    prepare(fixture, placement)
+    spec = await fixture.adapter.materialize(fixture.cfg, fixture.comp, None, fixture.unit, 1)
+    digest = fixture.plan.entries[0].sources[0].hash
+    fixture.custody.blobs[digest] = b"substituted"
+    with pytest.raises(ProviderRefused, match="INPUT_LOST"):
+        await fixture.adapter.deliver(spec, fixture.plan)
+    assert "input_opened" not in kinds(fixture)
+    assert "output_submitted" not in kinds(fixture)
 
 
 @pytest.mark.parametrize("placement", ["reference", "file"])
@@ -272,9 +296,13 @@ def test_opened_page_must_match_the_grant_and_actual_byte_count():
         ("offset", -1),
         ("returned", 2),
         ("content", ""),
+        ("next_offset", None),
+        ("next_offset", 2),
     ):
         assert observed_page(json.dumps({**json.loads(result), field: value}), grant) is None
     assert observed_page("not a response", grant) is None
+    complete = json.loads(reference_page(body, 0, 8192))
+    assert observed_page(json.dumps({**complete, "content": "changed"}), grant) is None
     assert first_gap([], 0) == 0
     assert first_gap([{"offset": 0, "returned": 0, "size": 0}], 0) is None
     assert first_gap([{"offset": 0, "returned": 8, "size": 7}], 7) == 0
@@ -354,6 +382,23 @@ def test_legacy_plan_keeps_its_instruction_and_hash():
     assert fixture.comp.standing == "The standing instruction."
     assert "context_version" not in encode_value(fixture.plan)
     assert "contract" not in encode_value(fixture.plan.entries[0].sources[0])
+
+
+@pytest.mark.parametrize("placement", ["inline", "file", "reference"])
+def test_new_input_guide_does_not_rewrite_sealed_prompts(placement):
+    fixture = configured([], 2)
+    prepare(fixture, placement)
+    old = fixture.comp.standing
+    assert "input_guide" not in encode_value(fixture.cfg)
+    assert "failed extra lookup" not in old
+    fixture.cfg = replace(fixture.cfg, input_guide="evidence@1")
+    prepare(fixture, placement)
+    assert "question IDs" in fixture.comp.standing
+    assert "failed extra lookup" in fixture.comp.standing
+    assert "species" in fixture.comp.standing
+    assert "private body" not in fixture.comp.standing
+    assert "JSON pointer" not in reference_tool().description
+    assert "JSON pointer" in reference_tool(guided=True).description
 
 
 def test_agent_repairs_unlinked_spans_before_recording():

@@ -181,7 +181,16 @@ def materialize(
         tools=[
             *remote_tools,
             *broker_tools,
-            *([reference_tool()] if "open_reference" in comp.tools else []),
+            *(
+                [
+                    reference_tool(
+                        guided=isinstance(cfg, EffectiveAgentConfig)
+                        and cfg.input_guide == "evidence@1"
+                    )
+                ]
+                if "open_reference" in comp.tools
+                else []
+            ),
             *([transcript_tool()] if "read_source_transcript" in comp.tools else []),
         ],
         subagents=[
