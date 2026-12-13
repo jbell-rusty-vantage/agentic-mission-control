@@ -281,3 +281,55 @@ async def test_invocation_failure_preserves_supplier_identity(
             "status": status,
             **({"mc_code": "CONTENT_CONFLICT"} if mapped else {}),
         }
+
+
+def test_workflow_nonce_and_scope(candidate):
+    from dataclasses import replace
+
+    from mission_control.adapters.knowledge.operations import KnowledgeOperations
+    from mission_control.application.run.knowledge_port import (
+        KnowledgeCall,
+        KnowledgeFailure,
+        KnowledgeOrigin,
+    )
+
+    dispatcher, row = candidate
+    route = {
+        **dispatcher.route,
+        "routes": ["free_only"],
+        "purpose": "research",
+        "project": "proj",
+        "principal": "agent",
+        "catalog_hash": hash_canonical(1),
+        "profile_hash": hash_canonical(2),
+    }
+    port = KnowledgeOperations(route)
+    origin = KnowledgeOrigin(
+        route["mc_tenant"],
+        route["mc_application"],
+        row["run"],
+        "map/scope[1]/review",
+        2,
+        hash_canonical("unit"),
+        "research",
+        "free_only",
+    )
+    call = KnowledgeCall(origin, "prepare", "inventory", "stable", {"inputs": []})
+
+    def claims():
+        return jwt.decode(port.workflow_credential(call), port.key, algorithms=["EdDSA"]).claims
+
+    first, second = claims(), claims()
+    assert first["jti"] != second["jti"] and first["dispatchId"] != second["dispatchId"]
+    assert first["logicalKey"] == second["logicalKey"] == "stable"
+    assert first["requestHash"] == hash_canonical(call.payload)
+    assert first["origin"]["mission"]["operationAttempt"] == 2
+    assert first["address"] == origin.address
+    for changed in (
+        {"tenant": "other"},
+        {"application": "other"},
+        {"purpose": "other"},
+        {"route": "paid"},
+    ):
+        with pytest.raises(KnowledgeFailure, match="SCOPE_DENIED"):
+            port.workflow_credential(replace(call, origin=replace(origin, **changed)))

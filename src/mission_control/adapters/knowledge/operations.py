@@ -14,6 +14,7 @@ from joserfc.jwk import OKPKey
 
 from mission_control.adapters.local.export_routes import verified_endpoint
 from mission_control.adapters.local.local_issuer_keys import read_issuer_key
+from mission_control.application.run.knowledge_port import KnowledgeCall, KnowledgeFailure
 from mission_control.domain.engine.canonical_json import hash_bytes, write_canonical
 
 
@@ -87,6 +88,104 @@ class KnowledgeOperations:
             self.key,
             algorithms=["EdDSA"],
         )
+
+    def workflow_credential(self, call: KnowledgeCall) -> str:
+        """Sign every attempt, including discovery, custody and recovery, with a unique nonce."""
+        route = self.route
+        unit = call.origin
+        if (
+            unit.tenant != route["mc_tenant"]
+            or unit.application != route["mc_application"]
+            or unit.purpose != route["purpose"]
+            or unit.route not in route["routes"]
+            or not unit.address
+            or unit.attempt < 1
+            or unit.generation < 1
+        ):
+            raise KnowledgeFailure("SCOPE_DENIED")
+        now = datetime.now(UTC)
+        seconds = int(now.timestamp())
+        typ = "ks-knowledge-workflow+jwt"
+        claims = {
+            "typ": typ,
+            "iss": route["issuer"],
+            "aud": route["audience"],
+            "sub": route["subject"],
+            "jti": str(uuid4()),
+            "dispatchId": str(uuid4()),
+            "iat": seconds,
+            "nbf": seconds,
+            "exp": seconds + 120,
+            "tenant": route["ks_tenant"],
+            "application": route["ks_application"],
+            "binding": route["binding"],
+            "protocol": "ks.knowledge_workflow.v1",
+            "catalog": route["catalog_hash"],
+            "profile": route["profile_hash"],
+            "project": route["project"],
+            "action": call.action,
+            "operation": call.operation,
+            "logicalKey": call.key,
+            "requestHash": hash_bytes(write_canonical(call.payload)),
+            "plan": unit.plan,
+            "purpose": unit.purpose,
+            "address": unit.address,
+            "revision": unit.revision,
+            "route": unit.route,
+            "principal": route["principal"],
+            "origin": {
+                "kind": "mission_invocation",
+                "installationId": route["ks_installation"],
+                "applicationId": route["ks_application"],
+                "tenantId": route["ks_tenant"],
+                "issuer": route["issuer"],
+                "subject": route["subject"],
+                "recoveryAuthorityRef": None,
+                "invocationId": str(uuid4()),
+                "authenticatedAt": instant(now),
+                "mission": {
+                    "missionId": unit.run,
+                    "runId": unit.run,
+                    "operationId": hash_bytes(write_canonical(unit.address)),
+                    "activationId": None,
+                    "operationAttempt": unit.attempt,
+                    "executionGeneration": unit.generation,
+                    "lane": "knowledge",
+                },
+            },
+        }
+        return jwt.encode(
+            {"alg": "EdDSA", "kid": self.kid, "typ": typ}, claims, self.key, algorithms=["EdDSA"]
+        )
+
+    async def request(self, call: KnowledgeCall) -> dict[str, Any]:
+        token = self.workflow_credential(call)
+        try:
+            async with httpx.AsyncClient(
+                timeout=12, trust_env=False, follow_redirects=False
+            ) as client:
+                response = await client.post(
+                    self.base + "/workflow",
+                    content=write_canonical(call.payload),
+                    headers={
+                        "Authorization": "Bearer " + token,
+                        "Content-Type": "application/json",
+                    },
+                )
+                if len(response.content) > 1_600_000:
+                    raise KnowledgeFailure("REPLY_TOO_LARGE")
+                result = response.json()
+        except (httpx.HTTPError, ValueError) as error:
+            raise KnowledgeFailure("KS_UNAVAILABLE", True) from error
+        if not isinstance(result, dict):
+            raise KnowledgeFailure("INVALID_REPLY")
+        if not response.is_success:
+            _, details = invocation_failure(response.status_code, result)
+            raise KnowledgeFailure(
+                str(details.get("mc_code", details["code"])),
+                response.status_code >= 500 or response.status_code in {408, 429},
+            )
+        return result
 
     async def invoke(
         self,
