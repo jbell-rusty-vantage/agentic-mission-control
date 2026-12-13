@@ -1,7 +1,7 @@
 """Declare commands, run acts, reviews, forks and takeover for the registry.
 
-Most operations return a receipt that carries the outcome. Stopping an invisible
-run returns the RUN_NOT_FOUND refusal.
+A reply is a receipt that carries the outcome (accepted, applied, selected, a
+transfer's phase). A failure is a refusal with its code (`control_codes`, U23).
 """
 
 from collections.abc import Mapping
@@ -90,11 +90,11 @@ ONCE = Repeat(
     verified=False,
 )
 # Read in accept_command.sql: one row per (sender, request id); other content under the same
-# request id answers the state MCF01.
+# request id is refused CONTENT_CONFLICT.
 COMMAND_ONCE = Repeat(
     "request_id",
     "The first receipt again. The same request id with a "
-    "different command answers the state `MCF01` and changes nothing.",
+    "different command is refused CONTENT_CONFLICT and changes nothing.",
 )
 LATER = Completion(
     "later",
@@ -113,9 +113,7 @@ def render_stop(reply: StopRunReply) -> Rendered:
 
 
 def render_limit(reply: LimitReply) -> Rendered:
-    """Show the new limit or the state that prevented it."""
-    if reply.state != "accepted":
-        return Rendered("The run moved on or the unit has no held limit (nothing was changed)")
+    """Show the new limit (a stale position or no held limit is refused TARGET_CHANGED)."""
     lines = tuple(f"{name}: {value}" for name, value in (reply.receipt or {}).items())
     return Rendered("Limit extended", lines, ("run_units run_id=<the run>",))
 
@@ -149,6 +147,7 @@ CONTROL_COMMAND = OperationSpec(
     },
     constraints=TARGET_LIMITS,
     effect="starts_work",
+    refuses=("TARGET_UNAVAILABLE", "TARGET_CHANGED", "CONTENT_CONFLICT", "ACT_INVALID"),
     render=make_receipt_renderer("Command", follow_command),
     resource=("run", "target.run_id"),
     stores=("functions.accept_command", "functions.apply_control_command"),
@@ -206,6 +205,7 @@ CONTROL_COMMAND_SHOW = OperationSpec(
         "id": (Length(1, CALLER_ID_CHARS),),
     },
     effect="reads",
+    refuses=("TARGET_UNAVAILABLE",),
     render=make_receipt_renderer("Command receipt"),
     resource=("run", "run_id"),
     stores=("functions.read_command",),
@@ -245,6 +245,7 @@ CONTROL_ADD_CONTEXT = OperationSpec(
         "data_base64": (Length(0, CONTEXT_FILE_BASE64_CHARS),),
     },
     effect="writes",
+    refuses=("TARGET_UNAVAILABLE", "TARGET_CHANGED", "CONTENT_CONFLICT", "ACT_INVALID"),
     render=make_receipt_renderer(
         "Context file", ("control_command target=<same> kind=add_context payload=<attachments>",)
     ),
@@ -283,7 +284,7 @@ CONTROL_STOP = OperationSpec(
     summary="Request a durable stop of an active run and its outstanding work.",
     field_notes={"run_id": "The run to stop."},
     effect="destructive",
-    refuses=("RUN_NOT_FOUND",),
+    refuses=("TARGET_UNAVAILABLE",),
     render=render_stop,
     resource=("run", "run_id"),
     stores=("functions.request_run_stop",),
@@ -333,6 +334,7 @@ CONTROL_EXTEND_LIMIT = OperationSpec(
         "address": (ADDRESS,),
     },
     effect="starts_work",
+    refuses=("TARGET_CHANGED",),
     render=render_limit,
     resource=("run", "run_id"),
     stores=("functions.extend_container_limit",),
@@ -365,6 +367,7 @@ CONTROL_BUDGET = OperationSpec(
         "expected_version": (POSITION,),
     },
     effect="writes",
+    refuses=("TARGET_UNAVAILABLE", "TARGET_CHANGED", "ACT_INVALID", "FUNDING_REQUIRED"),
     render=make_receipt_renderer("Budget policy"),
     stores=("functions.configure_money_policy",),
     repeat=Repeat(
@@ -398,6 +401,7 @@ CONTROL_ANSWER = OperationSpec(
         "choice": (Length(1, ANSWER_CHOICE_CHARS),),
     },
     effect="starts_work",
+    refuses=("TARGET_UNAVAILABLE", "TARGET_CHANGED", "ACT_INVALID"),
     render=make_receipt_renderer("Answer"),
     resource=("stage_request", "request_ref"),
     stores=("functions.apply_request_answer",),
@@ -440,6 +444,7 @@ CONTROL_REVIEW_RESOLVE = OperationSpec(
         "action": (REVIEW_ACTIONS,),
     },
     effect="starts_work",
+    refuses=("TARGET_UNAVAILABLE", "TARGET_CHANGED", "CONTENT_CONFLICT", "ACT_INVALID"),
     render=make_receipt_renderer("Review"),
     resource=("review_round", "task"),
     stores=("functions.resolve_checkpoint",),
@@ -473,6 +478,7 @@ CONTROL_REVIEW_EDIT = OperationSpec(
         "address": (ADDRESS,),
     },
     effect="writes",
+    refuses=("TARGET_UNAVAILABLE", "ACT_INVALID", "REJUDGE_REQUIRED"),
     render=make_receipt_renderer(
         "Review edit", ("control_review_resolve action=edit_it_yourself ... (on the page)",)
     ),
@@ -507,6 +513,7 @@ CONTROL_REVIEW_PREVIEW = OperationSpec(
         "address": (ADDRESS,),
     },
     effect="reads",
+    refuses=("TARGET_UNAVAILABLE",),
     render=make_receipt_renderer("Control preview"),
     resource=("run", "run_id"),
     stores=("functions.review_control_preview",),
@@ -531,6 +538,13 @@ CONTROL_EDIT_OUTPUT = OperationSpec(
         "data_base64": "The replacement bytes, in base64.",
     },
     effect="writes",
+    refuses=(
+        "TARGET_UNAVAILABLE",
+        "TARGET_CHANGED",
+        "CONTENT_CONFLICT",
+        "ACT_INVALID",
+        "REJUDGE_REQUIRED",
+    ),
     render=make_receipt_renderer("Output edit"),
     resource=("output_edit", "request_ref"),
     stores=(
@@ -569,6 +583,7 @@ CONTROL_FORK_PREPARE = OperationSpec(
         "source.position": (Range(1, POSITION.high),),
     },
     effect="writes",
+    refuses=("FORK_POINT_UNAVAILABLE", "TARGET_UNAVAILABLE", "CONTENT_CONFLICT", "ACT_INVALID"),
     render=make_receipt_renderer(
         "Fork plan", ("a person starts it on the page (control_fork_start)",)
     ),
@@ -629,6 +644,7 @@ CONTROL_FORK_COMPARE = OperationSpec(
         "right_revision": "The right line's output revision to compare.",
     },
     effect="reads",
+    refuses=("TARGET_UNAVAILABLE",),
     render=make_receipt_renderer("Comparison"),
     resource=("run", "left"),
     stores=("functions.compare_fork_judge",),
@@ -664,6 +680,7 @@ CONTROL_FORK_CHOOSE = OperationSpec(
         "expected_generation": (POSITIVE_INT32,),
     },
     effect="starts_work",
+    refuses=("TARGET_UNAVAILABLE", "TARGET_CHANGED"),
     render=make_receipt_renderer("Line choice"),
     resource=("fork_group", "group"),
     stores=("functions.choose_fork_line",),
@@ -701,6 +718,14 @@ CONTROL_FORK_START = OperationSpec(
         "destinations": (Length(1, FORK_LINES_MOST, "items"),),
     },
     effect="starts_work",
+    refuses=(
+        "TARGET_UNAVAILABLE",
+        "TARGET_CHANGED",
+        "CONTENT_CONFLICT",
+        "ACT_INVALID",
+        "FORK_POINT_UNAVAILABLE",
+        "FUNDING_REQUIRED",
+    ),
     render=make_receipt_renderer("Fork", ("control_fork_compare left=<run> right=<run>",)),
     resource=("fork_plan", "plan_ref"),
     stores=("functions.fork_group_start",),
@@ -740,6 +765,7 @@ CONTROL_TAKEOVER_BEGIN = OperationSpec(
         "pause_ref": (Length(1, PAUSE_REF_CHARS),),
     },
     effect="destructive",
+    refuses=("TAKEOVER_UNAVAILABLE", "TARGET_UNAVAILABLE"),
     render=make_receipt_renderer("Takeover"),
     resource=("sandbox", "sandbox"),
     stores=("functions.sandbox_transfer",),
@@ -767,6 +793,7 @@ CONTROL_TAKEOVER_SHOW = OperationSpec(
     field_notes=_WORKSPACE_NOTES,
     constraints=TARGET_LIMITS,
     effect="reads",
+    refuses=("TAKEOVER_UNAVAILABLE", "TARGET_UNAVAILABLE"),
     render=make_receipt_renderer("Workspace"),
     resource=("sandbox", "sandbox"),
     stores=("functions.sandbox_transfer",),
@@ -801,6 +828,7 @@ CONTROL_TAKEOVER_RETURN = OperationSpec(
         "digest": (SHA256_HASH,),
     },
     effect="starts_work",
+    refuses=("TAKEOVER_UNAVAILABLE", "TARGET_UNAVAILABLE"),
     render=make_receipt_renderer("Takeover return"),
     resource=("sandbox", "sandbox"),
     stores=("functions.sandbox_transfer", "functions.record_blob"),

@@ -12,7 +12,7 @@
       "readOnlyHint": true,
       "title": "Compare two lines of a fork"
     },
-    "description": "Freeze or reopen two authorized lines at their accounting and output cutoffs. Use when: Two variants of a fork have run and you need their outputs and costs side by side.",
+    "description": "Freeze or reopen two authorized lines at their accounting and output cutoffs. Use when: Two variants of a fork have run and you need their outputs and costs side by side. Refusals: TARGET_UNAVAILABLE.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

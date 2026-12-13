@@ -41,6 +41,9 @@ class RunControlPort(Protocol):
         """Record a stop for a run visible to the caller."""
         ...
 
-    async def extend_limit(self, call: CallContext, request: ExtendLimitRequest) -> LimitReply:
-        """Raise the limit if the container is still held at the displayed position."""
+    async def extend_limit(
+        self, call: CallContext, request: ExtendLimitRequest
+    ) -> LimitReply | None:
+        """Raise the limit if the container is still held at the displayed position; None when
+        the run moved on or the container holds no limit to extend."""
         ...

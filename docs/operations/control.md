@@ -40,7 +40,7 @@
 - **HTTP:** `POST /v1/acts/control_command`
 - **Acts on:** a run, named by `target.run_id`
 - **Database contract:** `functions.accept_command`, `functions.apply_control_command`
-- **Repeating it** (by request_id): The first receipt again. The same request id with a different command answers the state `MCF01` and changes nothing.
+- **Repeating it** (by request_id): The first receipt again. The same request id with a different command is refused CONTENT_CONFLICT and changes nothing.
 
 | Request field | Type | Required | Limits | What it means |
 | --- | --- | --- | --- | --- |
@@ -49,6 +49,13 @@
 | `payload` | object | yes | - | By kind: tell/interrupt `{message}`; add_context `{attachments}`; resume `{pause_ref}`; pause, stop, relay `{}`; raise_budget a signed ceiling. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -108,6 +115,10 @@ request id: <request id>
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 **Example: Was my command applied?** (expect: reply)
@@ -140,6 +151,13 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 **Example: Attach a short note** (expect: reply)
@@ -170,7 +188,7 @@ Reply fields: `run_id`, `position`, `scopes`
 
 | Can refuse with | Meaning | Fix |
 | --- | --- | --- |
-| `RUN_NOT_FOUND` | No run with that id exists for this tenant. | Use a run id from this tenant's runs. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -225,6 +243,10 @@ request id: <request id>
 
 Reply fields: `state`, `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -250,6 +272,13 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
+| `FUNDING_REQUIRED` | The act needs money or authority its sponsor has not given. | The sponsor approves the lines, or raises their money policy, then sends the act again. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -274,6 +303,12 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `choice` | string | yes | a text of 1 to 1,024 characters | One of the choices the request offers. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -305,6 +340,13 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -334,6 +376,12 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
+| `REJUDGE_REQUIRED` | The output's contract changed; it must be judged again before it can be edited. | Ask for the output to be judged again, then edit the judged revision. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -362,6 +410,10 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -386,6 +438,14 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `data_base64` | string | yes | - | The replacement bytes, in base64. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
+| `REJUDGE_REQUIRED` | The output's contract changed; it must be judged again before it can be edited. | Ask for the output to be judged again, then edit the judged revision. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -412,6 +472,13 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `variants` | list of object | yes | a list of 1 to 16 items | 1 to 16 variants, each `{name, allocation: {USD}, instruction?, message?}`. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `FORK_POINT_UNAVAILABLE` | The fork point is gone, its line already published, or an effect after it already started. | Fork from another point the run's record still shows. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -447,6 +514,10 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 **Example: Compare two variants** (expect: reply)
@@ -476,6 +547,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -499,6 +575,15 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `destinations` | list of object | yes | a list of 1 to 16 items | 1 to 16 lines to start, each `{name, run_id, configuration_hash, diff_hash}`. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
+| `FORK_POINT_UNAVAILABLE` | The fork point is gone, its line already published, or an effect after it already started. | Fork from another point the run's record still shows. |
+| `FUNDING_REQUIRED` | The act needs money or authority its sponsor has not given. | The sponsor approves the lines, or raises their money policy, then sends the act again. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -525,6 +610,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TAKEOVER_UNAVAILABLE` | The workspace cannot be taken over or returned now: the run stopped, another person holds it, or it is no longer live. | Read the workspace's transfer again; a person continues from what it shows. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -547,6 +637,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `sandbox` | string | yes | - | The paused unit's sandbox. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TAKEOVER_UNAVAILABLE` | The workspace cannot be taken over or returned now: the run stopped, another person holds it, or it is no longer live. | Read the workspace's transfer again; a person continues from what it shows. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
@@ -574,5 +669,10 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `digest` | string | yes | a sha256 hash (`sha256:` and 64 hexadecimal digits) | That file's sha256 hash. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TAKEOVER_UNAVAILABLE` | The workspace cannot be taken over or returned now: the run stopped, another person holds it, or it is no longer live. | Read the workspace's transfer again; a person continues from what it shows. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.

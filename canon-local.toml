@@ -3735,3 +3735,51 @@ class = "refusal code"
 name = "CONFIRMATION_REQUIRED"
 why = "U23: CONFIRMATION_REQUIRED, the edge code (O-5), and the need self_outside_production (FV-D268's exception at the edge)"
 added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "ACT_INVALID"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "CONTENT_CONFLICT"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "FORK_POINT_UNAVAILABLE"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "FUNDING_REQUIRED"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "REJUDGE_REQUIRED"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "TAKEOVER_UNAVAILABLE"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "TARGET_CHANGED"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "TARGET_UNAVAILABLE"
+why = "U23: the control codes O-5 settled (CODEX-START §6)"
+added = "2026-12-13"

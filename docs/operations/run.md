@@ -118,6 +118,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `ADDRESS_INVALID` | The address is not an address of the kind this read takes. | Give an address inside the run, as list_units names it: a unit `research`, an attempt `research/attempt:1`, a session `research/attempt:1/session:1` for run_entries; an entry `research/attempt:1/session:1/entry:4` for run_entry. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 **Example: A first snapshot** (expect: reply)
@@ -300,6 +305,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `ADDRESS_INVALID` | The address is not an address of the kind this read takes. | Give an address inside the run, as list_units names it: a unit `research`, an attempt `research/attempt:1`, a session `research/attempt:1/session:1` for run_entries; an entry `research/attempt:1/session:1/entry:4` for run_entry. |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
@@ -352,5 +362,10 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `through` | integer or null | no | an integer from 0 to 9,223,372,036,854,775,807 | Only postings up to this position. |
 
 Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `ACT_INVALID` | The act's values break a rule of its kind. | Change the values the refusal names, as the operation's reference describes. |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.

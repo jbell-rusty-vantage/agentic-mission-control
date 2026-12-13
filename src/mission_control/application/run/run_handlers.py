@@ -56,7 +56,7 @@ class RunHandlers:
         """
         return await self.reader.list_units(call, request)
 
-    async def run_feed(self, call: CallContext, request: FeedRequest) -> RecordReply:
+    async def run_feed(self, call: CallContext, request: FeedRequest) -> RecordReply | Refusal:
         """Read a snapshot or changes in a run record.
 
         Args:
@@ -105,7 +105,7 @@ class RunHandlers:
         """
         return await self.entries.read_output_body(call, request)
 
-    async def run_hold(self, call: CallContext, request: StageHoldRequest) -> ChoiceReply:
+    async def run_hold(self, call: CallContext, request: StageHoldRequest) -> ChoiceReply | Refusal:
         """Read the decision assigned to a stage reviewer.
 
         Args:
@@ -123,7 +123,7 @@ class RunHandlers:
         """
         return await self.reader.read_review_round(call, request)
 
-    async def run_spend(self, call: CallContext, request: MoneyLookup) -> CommandReply:
+    async def run_spend(self, call: CallContext, request: MoneyLookup) -> CommandReply | Refusal:
         """Read budget and priced usage for a run.
 
         Args:

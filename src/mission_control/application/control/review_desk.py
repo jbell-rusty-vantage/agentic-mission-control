@@ -9,6 +9,7 @@ import binascii
 from collections.abc import Awaitable, Callable, Mapping
 from uuid import UUID
 
+from mission_control.application.control.receipt_refusals import refusal_for
 from mission_control.application.engine.output_edits import EditReply, check_edit_bytes
 from mission_control.application.engine.review_inputs import (
     ControlPreview,
@@ -18,9 +19,10 @@ from mission_control.application.engine.review_inputs import (
 from mission_control.application.engine.task_rounds import ReviewDecision, ReviewReply
 from mission_control.application.ports.blob_custody_port import BlobBytes
 from mission_control.application.ports.run_starter_port import Wake
+from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.surface.edge_types import CallContext, Refusal
 
 # Keep the wire bound on revise fields (the edge holds the decision id to 128 characters).
 MAX_REVISION_FIELD_BYTES = 8192
@@ -94,38 +96,61 @@ class ReviewDesk:
     """Prepare edits, preview control and apply signed checkpoint decisions."""
 
     def __init__(
-        self, rows: ReviewerInputs, apply: ResolveReview, custody: BlobBytes, wake: Wake
+        self,
+        rows: ReviewerInputs,
+        apply: ResolveReview,
+        custody: BlobBytes,
+        wake: Wake,
+        refusals: RefusalFactory,
     ) -> None:
         self.rows = rows
         self.apply = apply
         self.custody = custody
         self.wake = wake
+        self.refusals = refusals
 
-    async def resolve(self, call: CallContext, request: ReviewDecision) -> ReviewReply:
+    def _invalid(self, why: str) -> Refusal:
+        return self.refusals.make("ACT_INVALID", reason="decision", why=why)
+
+    async def resolve(self, call: CallContext, request: ReviewDecision) -> ReviewReply | Refusal:
         """Resolve a checkpoint after checking the decision. The edge has checked the passkey
         confirmation on the page (`needs`), so the authority names the passkey and the act.
 
         Args:
             call: Verified caller and page act authority.
             request: Displayed packet and signed checkpoint decision.
+
+        Returns:
+            The effective resolution's receipt, or the refusal of what the desk or the contract
+            function found.
         """
         confirmed = call.authority_reader
         run, separator, address = request.task.partition("/")
         if not separator or not address:
-            return ReviewReply(receipt={"state": "invalid"})
+            return self._invalid("`task` is `<run id>/<checkpoint address>`.")
         try:
             run_id, key, act_id = UUID(run), UUID(str(confirmed.passkey)), UUID(str(confirmed.act))
         except ValueError:
-            return ReviewReply(receipt={"state": "invalid"})
+            return self._invalid("`task` does not start with a run id.")
         if not _valid_decision(request):
-            return ReviewReply(receipt={"state": "invalid"})
-
+            return self._invalid(
+                "The payload does not fit its action, or `result_hash` is not its hash."
+            )
         result = await self.apply(call, run_id, address, key, act_id, request)
-        if result and result.get("state") == "effective":
+        if result is None:
+            return self.refusals.make(
+                "TARGET_UNAVAILABLE",
+                reason="ineligible",
+                why="No checkpoint round of that id is waiting for your decision.",
+            )
+        refused = refusal_for(result, self.refusals)
+        if refused is not None:
+            return refused
+        if result.get("state") == "effective":
             await self.wake(call.application, run_id, str(result["scope"]))
-        return ReviewReply(receipt=result or {"state": "ineligible"})
+        return ReviewReply(receipt=result)
 
-    async def prepare_edit(self, call: CallContext, request: EditCandidate) -> EditReply:
+    async def prepare_edit(self, call: CallContext, request: EditCandidate) -> EditReply | Refusal:
         """Validate replacement bytes before recording a displayed review candidate.
 
         Args:
@@ -134,18 +159,22 @@ class ReviewDesk:
         """
         grant = await self.rows.edit_candidate(call, request, None, 0)
         if not grant or grant.get("state") != "editable":
-            return EditReply(receipt=grant or {"state": "unavailable"})
+            return refusal_for(grant, self.refusals) or self.refusals.make("TARGET_UNAVAILABLE")
         try:
             data = base64.b64decode(request.data_base64, validate=True)
         except (ValueError, binascii.Error):
-            return EditReply(receipt={"state": "invalid", "field": "data_base64"})
-        invalid = await check_edit_bytes(self.custody, call, grant, request.parent, data)
-        if invalid is not None:
-            return invalid
+            return self.refusals.make(
+                "ACT_INVALID", reason="data_base64", why="`data_base64` is not base64."
+            )
+        refused = await check_edit_bytes(
+            self.custody, call, grant, request.parent, data, self.refusals
+        )
+        if refused is not None:
+            return refused
         result = await self.rows.edit_candidate(call, request, hash_bytes(data), len(data))
-        return EditReply(receipt=result or {"state": "unavailable"})
+        return refusal_for(result, self.refusals) or EditReply(receipt=result or {})
 
-    async def preview(self, call: CallContext, request: ControlPreview) -> EditReply:
+    async def preview(self, call: CallContext, request: ControlPreview) -> EditReply | Refusal:
         """Read the stages and versions affected by a proposed checkpoint control.
 
         Args:
@@ -153,4 +182,8 @@ class ReviewDesk:
             request: Checkpoint and proposed stop or go-back action.
         """
         result = await self.rows.preview_control(call, request)
-        return EditReply(receipt=result or {"state": "unavailable"})
+        if result is None:
+            return self.refusals.make(
+                "TARGET_UNAVAILABLE", why="No waiting checkpoint round offers that control."
+            )
+        return EditReply(receipt=result)

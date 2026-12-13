@@ -12,7 +12,7 @@
       "readOnlyHint": true,
       "title": "Read a command's receipt"
     },
-    "description": "Read the receipt for one addressed command. Use when: To learn whether a command you sent was delivered and applied.",
+    "description": "Read the receipt for one addressed command. Use when: To learn whether a command you sent was delivered and applied. Refusals: TARGET_UNAVAILABLE.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

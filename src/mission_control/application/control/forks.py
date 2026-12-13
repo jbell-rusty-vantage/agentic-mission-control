@@ -6,6 +6,7 @@ ForkGroupRows, and starts or wakes work through the run starter and Wake.
 
 import json
 
+from mission_control.application.control.receipt_refusals import refusal_for
 from mission_control.application.engine.fork_groups import (
     CompareLines,
     ForkGroupRows,
@@ -15,9 +16,10 @@ from mission_control.application.engine.fork_groups import (
 from mission_control.application.engine.fork_plans import ForkReply
 from mission_control.application.ports.blob_custody_port import BlobBytes, BlobLost
 from mission_control.application.ports.run_starter_port import RunStarterPort, Wake
+from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.unit_wire import RunInput
-from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.surface.edge_types import CallContext, Refusal
 
 
 class ForkGroups:
@@ -32,7 +34,12 @@ class ForkGroups:
     """
 
     def __init__(
-        self, rows: ForkGroupRows, custody: BlobBytes, starter: RunStarterPort, wake: Wake
+        self,
+        rows: ForkGroupRows,
+        custody: BlobBytes,
+        starter: RunStarterPort,
+        wake: Wake,
+        refusals: RefusalFactory,
     ) -> None:
         """Bind the collaborators for fork operations.
 
@@ -41,13 +48,20 @@ class ForkGroups:
             custody: Read an approved plan by its digest.
             starter: Start each reserved destination.
             wake: Wake the waiting work of the selected destination.
+            refusals: Make the refusals of what the desk or the ledger finds.
         """
         self.rows = rows
         self.custody = custody
         self.starter = starter
         self.wake = wake
+        self.refusals = refusals
 
-    async def start(self, call: CallContext, request: ForkStart) -> ForkReply:
+    def _plan_unavailable(self) -> Refusal:
+        return self.refusals.make(
+            "TARGET_UNAVAILABLE", why="No fork plan of that hash is in custody for your tenant."
+        )
+
+    async def start(self, call: CallContext, request: ForkStart) -> ForkReply | Refusal:
         """Start the approved destinations of a stored fork.
 
         Args:
@@ -55,7 +69,7 @@ class ForkGroups:
             request: Stored plan reference, hash and approved destinations.
 
         Returns:
-            The contract receipt or an unavailable or invalid state.
+            The contract's receipt of the started lines, or the refusal of what was found.
         """
         destinations = request.destinations
         count = len(destinations)
@@ -63,16 +77,23 @@ class ForkGroups:
             len({destination.run_id for destination in destinations}) != count
             or len({destination.name for destination in destinations}) != count
         ):
-            return ForkReply({"state": "invalid"})
+            return self.refusals.make(
+                "ACT_INVALID",
+                reason="destinations",
+                why="Each destination names its own run and its own line.",
+            )
         try:
             plan_bytes = await self.custody.get(call.tenant, request.plan_hash)
             plan = json.loads(plan_bytes)
             address = plan["source"]["address"]
             if hash_bytes(plan_bytes) != request.plan_hash or not isinstance(address, str):
-                return ForkReply({"state": "unavailable"})
+                return self._plan_unavailable()
         except (BlobLost, KeyError, ValueError, TypeError):
-            return ForkReply({"state": "unavailable"})
+            return self._plan_unavailable()
         result = await self.rows.start_fork(call, request, plan_bytes.decode(), address)
+        refused = refusal_for(result, self.refusals)
+        if refused is not None:
+            return refused
         if result and result["state"] == "started":
             for destination in destinations:
                 await self.starter.start(
@@ -83,9 +104,9 @@ class ForkGroups:
                         prefix="",
                     )
                 )
-        return ForkReply(result or {"state": "unavailable"})
+        return ForkReply(result or {})
 
-    async def choose(self, call: CallContext, request: LineChoice) -> ForkReply:
+    async def choose(self, call: CallContext, request: LineChoice) -> ForkReply | Refusal:
         """Select a destination and wake its waiting work.
 
         Args:
@@ -93,14 +114,17 @@ class ForkGroups:
             request: Fork group, destination and displayed generation.
 
         Returns:
-            The contract receipt or an unavailable state.
+            The contract receipt, or the refusal of what was found.
         """
         result = await self.rows.choose_fork(call, request)
+        refused = refusal_for(result, self.refusals)
+        if refused is not None:
+            return refused
         if result and result["state"] == "selected":
             await self.wake(call.application, request.destination, "")
-        return ForkReply(result or {"state": "unavailable"})
+        return ForkReply(result or {})
 
-    async def compare(self, call: CallContext, request: CompareLines) -> ForkReply:
+    async def compare(self, call: CallContext, request: CompareLines) -> ForkReply | Refusal:
         """Freeze or reopen the comparison of two lines.
 
         Args:
@@ -108,6 +132,7 @@ class ForkGroups:
             request: Runs and any displayed comparison, judge or revisions.
 
         Returns:
-            The contract receipt or an unavailable state.
+            The contract receipt, or the refusal of what was found.
         """
-        return ForkReply(await self.rows.compare_fork(call, request) or {"state": "unavailable"})
+        result = await self.rows.compare_fork(call, request)
+        return refusal_for(result, self.refusals) or ForkReply(result or {})

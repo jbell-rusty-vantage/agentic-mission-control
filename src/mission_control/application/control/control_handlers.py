@@ -74,7 +74,7 @@ class ControlHandlers:
         self.forks = forks
         self.takeover = takeover
 
-    async def control_command(self, call: CallContext, request: Command) -> CommandReply:
+    async def control_command(self, call: CallContext, request: Command) -> CommandReply | Refusal:
         """Submit a command to a run or unit.
 
         Args:
@@ -83,7 +83,9 @@ class ControlHandlers:
         """
         return await self.commands.accept(call, request)
 
-    async def control_command_show(self, call: CallContext, request: CommandLookup) -> CommandReply:
+    async def control_command_show(
+        self, call: CallContext, request: CommandLookup
+    ) -> CommandReply | Refusal:
         """Read the receipt of a command.
 
         Args:
@@ -92,7 +94,9 @@ class ControlHandlers:
         """
         return await self.commands.read_command(call, request)
 
-    async def control_add_context(self, call: CallContext, request: ContextFile) -> CommandReply:
+    async def control_add_context(
+        self, call: CallContext, request: ContextFile
+    ) -> CommandReply | Refusal:
         """Attach immutable bytes to one unit generation.
 
         Args:
@@ -114,7 +118,7 @@ class ControlHandlers:
 
     async def control_extend_limit(
         self, call: CallContext, request: ExtendLimitRequest
-    ) -> LimitReply:
+    ) -> LimitReply | Refusal:
         """Raise a held container limit.
 
         Args:
@@ -123,7 +127,9 @@ class ControlHandlers:
         """
         return await self.runs.extend_limit(call, request)
 
-    async def control_budget(self, call: CallContext, request: MoneyPolicy) -> CommandReply:
+    async def control_budget(
+        self, call: CallContext, request: MoneyPolicy
+    ) -> CommandReply | Refusal:
         """Set the caller’s budget policy.
 
         Args:
@@ -132,7 +138,9 @@ class ControlHandlers:
         """
         return await self.commands.configure_policy(call, request)
 
-    async def control_answer(self, call: CallContext, request: ChoiceRequest) -> ChoiceReply:
+    async def control_answer(
+        self, call: CallContext, request: ChoiceRequest
+    ) -> ChoiceReply | Refusal:
         """Answer a stage decision.
 
         Args:
@@ -143,7 +151,7 @@ class ControlHandlers:
 
     async def control_review_resolve(
         self, call: CallContext, request: ReviewDecision
-    ) -> ReviewReply:
+    ) -> ReviewReply | Refusal:
         """Resolve a checkpoint review.
 
         Args:
@@ -152,7 +160,9 @@ class ControlHandlers:
         """
         return await self.reviews.resolve(call, request)
 
-    async def control_review_edit(self, call: CallContext, request: EditCandidate) -> EditReply:
+    async def control_review_edit(
+        self, call: CallContext, request: EditCandidate
+    ) -> EditReply | Refusal:
         """Prepare replacement bytes for a review.
 
         Args:
@@ -161,7 +171,9 @@ class ControlHandlers:
         """
         return await self.reviews.prepare_edit(call, request)
 
-    async def control_review_preview(self, call: CallContext, request: ControlPreview) -> EditReply:
+    async def control_review_preview(
+        self, call: CallContext, request: ControlPreview
+    ) -> EditReply | Refusal:
         """Preview the effect of a review control.
 
         Args:
@@ -170,7 +182,9 @@ class ControlHandlers:
         """
         return await self.reviews.preview(call, request)
 
-    async def control_edit_output(self, call: CallContext, request: EditRequest) -> EditReply:
+    async def control_edit_output(
+        self, call: CallContext, request: EditRequest
+    ) -> EditReply | Refusal:
         """Confirm the approved replacement of an output.
 
         Args:
@@ -179,7 +193,9 @@ class ControlHandlers:
         """
         return await self.edits.confirm(call, request)
 
-    async def control_fork_prepare(self, call: CallContext, request: ForkRequest) -> ForkReply:
+    async def control_fork_prepare(
+        self, call: CallContext, request: ForkRequest
+    ) -> ForkReply | Refusal:
         """Prepare continuations from a visible checkpoint.
 
         Args:
@@ -188,7 +204,9 @@ class ControlHandlers:
         """
         return await self.plans.preview(call, request)
 
-    async def control_fork_compare(self, call: CallContext, request: CompareLines) -> ForkReply:
+    async def control_fork_compare(
+        self, call: CallContext, request: CompareLines
+    ) -> ForkReply | Refusal:
         """Freeze or reopen a comparison of two fork lines.
 
         Args:
@@ -197,7 +215,9 @@ class ControlHandlers:
         """
         return await self.forks.compare(call, request)
 
-    async def control_fork_choose(self, call: CallContext, request: LineChoice) -> ForkReply:
+    async def control_fork_choose(
+        self, call: CallContext, request: LineChoice
+    ) -> ForkReply | Refusal:
         """Select a fork line and wake its waiting work.
 
         Args:
@@ -206,7 +226,9 @@ class ControlHandlers:
         """
         return await self.forks.choose(call, request)
 
-    async def control_fork_start(self, call: CallContext, request: ForkStart) -> ForkReply:
+    async def control_fork_start(
+        self, call: CallContext, request: ForkStart
+    ) -> ForkReply | Refusal:
         """Start the approved destinations of a prepared fork.
 
         Args:
@@ -215,7 +237,9 @@ class ControlHandlers:
         """
         return await self.forks.start(call, request)
 
-    async def control_takeover_begin(self, call: CallContext, request: Takeover) -> PersonReply:
+    async def control_takeover_begin(
+        self, call: CallContext, request: Takeover
+    ) -> PersonReply | Refusal:
         """Acquire the paused workspace and fence its previous capability.
 
         Args:
@@ -224,7 +248,9 @@ class ControlHandlers:
         """
         return await self.takeover.begin(call, request)
 
-    async def control_takeover_show(self, call: CallContext, request: Workspace) -> PersonReply:
+    async def control_takeover_show(
+        self, call: CallContext, request: Workspace
+    ) -> PersonReply | Refusal:
         """Read the workspace capability epoch and transfer receipt.
 
         Args:
@@ -235,7 +261,7 @@ class ControlHandlers:
 
     async def control_takeover_return(
         self, call: CallContext, request: TakeoverReturn
-    ) -> PersonReply:
+    ) -> PersonReply | Refusal:
         """Return the selected file and resume the workspace.
 
         Args:

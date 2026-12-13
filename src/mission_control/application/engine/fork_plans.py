@@ -14,10 +14,12 @@ from decimal import Decimal
 from typing import Any, Protocol
 from uuid import UUID
 
+from mission_control.application.control.receipt_refusals import refusal_for
 from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.engine.canonical_json import hash_canonical, write_canonical
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.surface.edge_types import CallContext, Refusal
 
 REVIEWED_SNAPSHOT = "reviewed snapshot"
 
@@ -169,11 +171,17 @@ def prepare(snapshot: dict[str, Any], variants: tuple[ForkVariant, ...]) -> dict
 
 
 class ForkPlans:
-    def __init__(self, rows: ForkRows, custody: BlobBytes) -> None:
+    """Prepare the continuations of a run from a point its record shows.
+
+    Used by: ControlHandlers. Calls: ForkRows, BlobBytes.
+    """
+
+    def __init__(self, rows: ForkRows, custody: BlobBytes, refusals: RefusalFactory) -> None:
         self.rows = rows
         self.custody = custody
+        self.refusals = refusals
 
-    async def preview(self, call: CallContext, request: ForkRequest) -> ForkReply:
+    async def preview(self, call: CallContext, request: ForkRequest) -> ForkReply | Refusal:
         src = request.source
         review = src.entry == f"{src.address}/review:{src.generation}"
         if (
@@ -181,13 +189,23 @@ class ForkPlans:
             or min(src.generation, src.position) < 1
             or src.attempt < (0 if review else 1)
         ):
-            return ForkReply({"state": "invalid"})
+            return self.refusals.make(
+                "ACT_INVALID",
+                reason="variants",
+                why="The variants or the source point break the fork's rules: 1 to 16 named "
+                "variants with USD allocations, and a point from its generation and position 1.",
+            )
         snapshot = await self.rows.fork_source(call, src)
         if snapshot is None:
-            return ForkReply({"state": "point_unavailable", "code": "MCF04"})
+            return self.refusals.make(
+                "FORK_POINT_UNAVAILABLE", why="The fork point is no longer in the run's record."
+            )
         plan = prepare(snapshot, request.variants)
         digest = await self.custody.put(call.tenant, write_canonical(plan), "application/json")
         receipt = await self.rows.store_preview(call, src.run_id, hash_canonical(request), digest)
+        refused = refusal_for(receipt, self.refusals)
+        if refused is not None:
+            return refused
         if receipt and receipt["state"] == "prepared":
             return ForkReply({**receipt, "plan": plan})
-        return ForkReply(receipt or {"state": "point_unavailable", "code": "MCF04"})
+        return ForkReply(receipt or {})

@@ -1,5 +1,6 @@
 """Record run stops and limit changes for ControlHandlers, then wake the engine."""
 
+from mission_control.application.control.receipt_refusals import LIMIT_NOT_EXTENDED, WHY_OF_STATE
 from mission_control.application.engine.run_reads import (
     ExtendLimitRequest,
     LimitReply,
@@ -29,12 +30,20 @@ class RunControl:
         """
         stopped = await self.rows.request_stop(call, request.run_id)
         if stopped is None:
-            return self.refusals.make("RUN_NOT_FOUND")
+            # The contract function answers nothing for a run that is absent, not yours, or not
+            # active or paused: one answer, which does not say which (U21's walk found an ended
+            # run refused RUN_NOT_FOUND, which was untrue).
+            return self.refusals.make(
+                "TARGET_UNAVAILABLE",
+                why="No active or paused run of that id is yours to stop.",
+            )
         for scope in stopped.scopes:
             await self.wake(call.application, request.run_id, scope)
         return stopped
 
-    async def extend_limit(self, call: CallContext, request: ExtendLimitRequest) -> LimitReply:
+    async def extend_limit(
+        self, call: CallContext, request: ExtendLimitRequest
+    ) -> LimitReply | Refusal:
         """Raise a held map or loop limit at the displayed run position.
 
         Args:
@@ -42,6 +51,12 @@ class RunControl:
             request: Run, container, displayed position and new limit.
         """
         result = await self.rows.extend_limit(call, request)
+        if result is None:
+            return self.refusals.make(
+                "TARGET_CHANGED",
+                reason=LIMIT_NOT_EXTENDED,
+                why=WHY_OF_STATE[LIMIT_NOT_EXTENDED],
+            )
         if result.receipt:
             await self.wake(call.application, request.run_id, str(result.receipt["scope"]))
         return result

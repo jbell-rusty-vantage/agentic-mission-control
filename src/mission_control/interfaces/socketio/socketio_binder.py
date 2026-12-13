@@ -127,10 +127,11 @@ class SocketIoBinder:
                 )
                 page = getattr(result.reply, "receipt", {}) if not result.refusals else {}
                 if page.get("state") not in {"snapshot", "changes"}:
+                    # A refusal's code (U23), or the feed's own word to narrow or resync
+                    # (`narrow_prefix`, `unknown_cursor`).
+                    reason = result.refusals[0].code if result.refusals else page.get("state")
                     await self.server.emit(
-                        "gap",
-                        {"generation": generation, "reason": page.get("state", "not_allowed")},
-                        to=sid,
+                        "gap", {"generation": generation, "reason": reason}, to=sid
                     )
                     return
                 if page["state"] == "snapshot" or page["items"]:

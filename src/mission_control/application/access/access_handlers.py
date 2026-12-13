@@ -39,15 +39,17 @@ class AccessHandlers:
         self.grants = grants
         self.principals = principals
 
-    async def access_request(self, call: CallContext, request: ActRequest) -> PersonReply:
+    async def access_request(self, call: CallContext, request: ActRequest) -> PersonReply | Refusal:
         """Stage a request for the represented person."""
         return await self.acts.request(call, request)
 
-    async def access_act_show(self, call: CallContext, request: ActLookup) -> PersonReply:
+    async def access_act_show(self, call: CallContext, request: ActLookup) -> PersonReply | Refusal:
         """Read a staged act for the signed-in person."""
         return await self.acts.show(call, request)
 
-    async def access_workflow_right(self, call: CallContext, request: RightRequest) -> PersonReply:
+    async def access_workflow_right(
+        self, call: CallContext, request: RightRequest
+    ) -> PersonReply | Refusal:
         """Change one right on the selected workflow."""
         return await self.acts.change_workflow_right(call, request)
 
@@ -83,7 +85,7 @@ class AccessHandlers:
 
     async def access_record_grant(
         self, call: CallContext, request: RecordGrantRequest
-    ) -> RecordReply:
+    ) -> RecordReply | Refusal:
         """Change a reader’s grant on the record."""
         return await self.grants.change(call, request)
 

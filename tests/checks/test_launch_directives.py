@@ -37,7 +37,9 @@ from mission_control.application.engine.tick import Tick
 from mission_control.application.launch.launch_rows import LaunchScope
 from mission_control.application.ports.provider_port import DriveContext
 from mission_control.application.ports.run_ledger_port import AppliedWork, RunLedgerPort
+from mission_control.application.refusals import RefusalFactory
 from mission_control.application.workflow.hook_routes import HookRoutes
+from mission_control.domain.engine.compiler.registry.release_registries import release_registries
 from mission_control.domain.engine.unit_wire import (
     RunInput,
     TickInput,
@@ -342,7 +344,8 @@ async def test_edit_replay_reopens_one_committed_request_before_waking():
     rows, custody, wake = AsyncMock(), AsyncMock(), AsyncMock()
     persisted = {"state": "edited", "run_id": str(run), "wake_scope": ""}
     rows.inspect_output_edit.return_value = persisted
-    result = await OutputEdits(rows, custody, wake).confirm(call, request)
+    refusals = RefusalFactory(release_registries())
+    result = await OutputEdits(rows, custody, wake, refusals).confirm(call, request)
     assert not custody.mock_calls
     rows.confirm_output_edit.assert_not_awaited()
     assert result.receipt == {"state": "edited", "run_id": str(run)}

@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:befb9a453d5423988f3a2d231bf5d4733860a0d607df0462f24551e2de618f35`
+Release `dev` · Registry `sha256:1257d21a1e25712d04982d9c42d2d5e83ad6a6c64069e89f58f64486ca6cb4a3`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
@@ -22,13 +22,13 @@ These are agent-visible reads and authoring actions at publication. Use the curr
 | [`launch_submit`](launch_submit.json) | Seal a composed workflow with its inputs; returns the plan and an approval link. Use when: After workflow_compose passed; give its workflow_id and lock hash. Not finished on return: follow with launch_approval, launch_plan. Refusals: LOCK_NOT_FOUND, LOCK_REVISION_MISMATCH, CATALOG_MOVED, INPUTS_INVALID, WORLD_UNAVAILABLE or any compile finding. | `manifest`, `workflow_id`, `lock_hash` |
 | [`run_entries`](run_entries.json) | List the entries under an address of a run in position order, with excerpts, one page at a time. Use when: To see what a run's sessions did, step by step. Refusals: ADDRESS_INVALID, ENTRY_NOT_FOUND. | `run_id` |
 | [`run_entry`](run_entry.json) | Open one entry's body by its address, one slice at a time. Use when: A line of run_entries has a body you need to read in full. Refusals: ADDRESS_INVALID, SLICE_OUT_OF_RANGE, ENTRY_NOT_FOUND, BODY_LOST. | `run_id`, `address` |
-| [`run_feed`](run_feed.json) | Read a scoped snapshot of a run, or resume its ordered changes from a cursor. Use when: Watching a run: call again with the cursor the last reply gave. | `run_id` |
+| [`run_feed`](run_feed.json) | Read a scoped snapshot of a run, or resume its ordered changes from a cursor. Use when: Watching a run: call again with the cursor the last reply gave. Refusals: ADDRESS_INVALID, TARGET_UNAVAILABLE. | `run_id` |
 | [`run_output`](run_output.json) | Read the custody, checks and decision position of one exact output revision. Use when: To learn whether an output was accepted and where its bytes are. | `run_id`, `address`, `attempt`, `output`, `revision` |
 | [`run_output_body`](run_output_body.json) | Open up to 65,536 exact bytes of an authorized output revision. Use when: To read what a run produced. | `run_id`, `address`, `attempt`, `output`, `revision` |
 | [`run_show`](run_show.json) | Show one run: status, result, position, unit counts, waits and publications. Use when: First look at a run, and to see whether it has ended. Refusals: RUN_NOT_FOUND. | `run_id` |
 | [`run_units`](run_units.json) | List a run's units in address order with status, wait reason, release result and seven times. Use when: To find which stage is running, waiting or failed, and its address. Refusals: RUN_NOT_FOUND. | `run_id` |
-| [`control_command_show`](control_command_show.json) | Read the receipt for one addressed command. Use when: To learn whether a command you sent was delivered and applied. | `run_id`, `sender`, `id` |
-| [`control_fork_compare`](control_fork_compare.json) | Freeze or reopen two authorized lines at their accounting and output cutoffs. Use when: Two variants of a fork have run and you need their outputs and costs side by side. | `left`, `right` |
+| [`control_command_show`](control_command_show.json) | Read the receipt for one addressed command. Use when: To learn whether a command you sent was delivered and applied. Refusals: TARGET_UNAVAILABLE. | `run_id`, `sender`, `id` |
+| [`control_fork_compare`](control_fork_compare.json) | Freeze or reopen two authorized lines at their accounting and output cutoffs. Use when: Two variants of a fork have run and you need their outputs and costs side by side. Refusals: TARGET_UNAVAILABLE. | `left`, `right` |
 | [`access_host_ceiling_show`](access_host_ceiling_show.json) | Show the tenant's host ceiling. Use when: A compile refused a host: this shows what the tenant allows at most. | None |
 | [`access_secret_list`](access_secret_list.json) | List the tenant's secrets by name, a page at a time, with their states and hosts. No value is ever shown. Use when: Checking a model key or MCP header secret exists before composing. | None |
 | [`system_status`](system_status.json) | Report this Mission Control's release, the oldest client it serves, and which stores it can reach. Use when: First call of a session, or when another call fails with *_UNAVAILABLE. | None |

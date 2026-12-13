@@ -318,8 +318,8 @@ def build_services(settings: ProcessSettings) -> Services:
     notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))
     people = PostgresPeople(pool, steer_operation=CONTROL_COMMAND.name)
     run_ledger = PostgresRunLedger(pool, start_operation=LAUNCH_START.name)
-    takeover = TakeoverDesk(people, notebook, record.custody, starter.wake_command)
-    commands = CommandDesk(run_ledger, record.custody, starter.wake_command)
+    takeover = TakeoverDesk(people, notebook, record.custody, starter.wake_command, refusals)
+    commands = CommandDesk(run_ledger, record.custody, starter.wake_command, refusals)
     return Services(
         settings=settings,
         pool=pool,
@@ -381,8 +381,8 @@ def bind_handlers(built: Services, published: RegistrySnapshot) -> dict[str, obj
     return {
         "access": AccessHandlers(
             secrets=TenantSecrets(built.secrets, built.secret_store, built.settings.production),
-            acts=PersonActs(built.people, signed_operations(DOMAINS)),
-            grants=RecordGrants(record.port),
+            acts=PersonActs(built.people, signed_operations(DOMAINS), built.refusals),
+            grants=RecordGrants(record.port, built.refusals),
             principals=Principals(built.launch_rows),
         ),
         "system": SystemHandlers(InstallationStatus(sources)),
@@ -396,10 +396,12 @@ def bind_handlers(built: Services, published: RegistrySnapshot) -> dict[str, obj
             commands=built.commands,
             runs=RunControl(ledger, built.refusals, starter.wake_command),
             answers=record,
-            reviews=ReviewDesk(ledger, ledger.resolve_review, record.custody, starter.wake_command),
-            edits=OutputEdits(record.port, record.custody, starter.wake_command),
-            plans=ForkPlans(ledger, record.custody),
-            forks=ForkGroups(ledger, record.custody, starter, starter.wake_command),
+            reviews=ReviewDesk(
+                ledger, ledger.resolve_review, record.custody, starter.wake_command, built.refusals
+            ),
+            edits=OutputEdits(record.port, record.custody, starter.wake_command, built.refusals),
+            plans=ForkPlans(ledger, record.custody, built.refusals),
+            forks=ForkGroups(ledger, record.custody, starter, starter.wake_command, built.refusals),
             takeover=built.takeover,
         ),
         "launch": LaunchHandlers(built.launch),

@@ -318,6 +318,7 @@ RUN_FEED = OperationSpec(
         "request `cursor` (a UUID the server gave) and `limit` (1-100); the "
         "reply is a receipt holding the next cursor",
     ),
+    refuses=("ADDRESS_INVALID", "TARGET_UNAVAILABLE"),
     render=make_receipt_renderer("Run feed", follow_feed),
     resource=RUN,
     stores=("functions.read_run_feed",),
@@ -523,6 +524,7 @@ RUN_HOLD = OperationSpec(
         "address": (ADDRESS,),
     },
     effect="reads",
+    refuses=("ADDRESS_INVALID", "TARGET_UNAVAILABLE"),
     render=make_receipt_renderer(
         "Stage hold", ("control_answer request_ref=<ref> version=<n> choice=<one>",)
     ),
@@ -582,6 +584,7 @@ RUN_SPEND = OperationSpec(
     effect="reads",
     bounded_by=("after", "through"),
     paging=Paging("feed", "request `after` and `through` (positions); the reply is a receipt"),
+    refuses=("TARGET_UNAVAILABLE", "ACT_INVALID"),
     render=make_receipt_renderer("Run spend"),
     resource=RUN,
     stores=("functions.read_money_account",),

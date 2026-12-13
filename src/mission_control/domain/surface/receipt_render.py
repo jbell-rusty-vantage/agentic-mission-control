@@ -6,21 +6,6 @@ from typing import Protocol
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.operation_spec import Rendered
 
-# These existing receipt states mean the requested action or read did not succeed.
-FAILED_RECEIPT_STATES = frozenset(
-    {
-        "invalid",
-        "unavailable",
-        "ineligible",
-        "stale_or_ineligible",
-        "point_unavailable",
-        "conflict",
-        "revoked",
-        "MCF06",
-        "absent",
-        "rejudge_required",
-    }
-)
 # Bound the preview independently of the structured reply.
 RECEIPT_FIELDS_SHOWN = 10
 RECEIPT_VALUE_LENGTH = 120
@@ -45,7 +30,9 @@ def make_receipt_renderer(
     what: str,
     follow: Callable[[Mapping[str, JsonValue]], tuple[str, ...]] | tuple[str, ...] = (),
 ) -> Callable[[ReceiptReply], Rendered]:
-    """Build a preview that leads with the state and offers next calls on success.
+    """Build a preview that leads with the state and offers the next calls.
+
+    A receipt is always an outcome: a failure is a refusal, which is rendered as one (U23).
 
     Args:
         what: Label for the operation's receipt.
@@ -61,8 +48,6 @@ def make_receipt_renderer(
         lines = tuple(
             f"{name}: {shortened(value)}" for name, value in receipt.items() if name != "state"
         )[:RECEIPT_FIELDS_SHOWN]
-        if state in FAILED_RECEIPT_STATES:
-            return Rendered(headline=f"{what}: {state} (nothing was changed)", lines=lines)
         next_calls = follow(receipt) if callable(follow) else follow
         return Rendered(headline=f"{what}: {state}", lines=lines, next=next_calls)
 

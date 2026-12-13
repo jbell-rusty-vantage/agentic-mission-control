@@ -1,5 +1,6 @@
 """Read run projections for RunHandlers through the run ledger and record ports."""
 
+from mission_control.application.control.receipt_refusals import refusal_for
 from mission_control.application.engine.run_reads import (
     ListUnitsReply,
     ListUnitsRequest,
@@ -49,7 +50,7 @@ class RunReader:
         page = await self.rows.list_units(scope_of(call), request)
         return page or self.refusals.make("RUN_NOT_FOUND")
 
-    async def read_feed(self, call: CallContext, request: FeedRequest) -> RecordReply:
+    async def read_feed(self, call: CallContext, request: FeedRequest) -> RecordReply | Refusal:
         """Read a snapshot or resume the record feed from its cursor.
 
         Args:
@@ -58,7 +59,8 @@ class RunReader:
         """
         prefix = parse_read_address(request.prefix)
         if prefix is None or prefix.entry is not None:  # the edge holds `limit` to 1 to 100
-            return RecordReply(receipt={"state": "invalid"})
+            reason = "grammar" if prefix is None else "entry_address"
+            return self.refusals.make("ADDRESS_INVALID", reason=reason, where="/prefix")
         receipt = await self.record.run_feed(
             BlobScope(call.tenant, call.application),
             request.run_id,
@@ -67,7 +69,8 @@ class RunReader:
             request.cursor,
             request.limit,
         )
-        return RecordReply(receipt=receipt)
+        # `narrow_prefix` and `unknown_cursor` are the feed's protocol, not failures: replies.
+        return refusal_for(receipt, self.refusals) or RecordReply(receipt=receipt)
 
     async def read_review_round(
         self, call: CallContext, request: PacketRequest

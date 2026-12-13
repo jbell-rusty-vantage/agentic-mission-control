@@ -12,7 +12,7 @@
       "readOnlyHint": true,
       "title": "Follow a run's changes"
     },
-    "description": "Read a scoped snapshot of a run, or resume its ordered changes from a cursor. Use when: Watching a run: call again with the cursor the last reply gave.",
+    "description": "Read a scoped snapshot of a run, or resume its ordered changes from a cursor. Use when: Watching a run: call again with the cursor the last reply gave. Refusals: ADDRESS_INVALID, TARGET_UNAVAILABLE.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

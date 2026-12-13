@@ -121,12 +121,12 @@ Start the committed run workflow under its derived Temporal identity and search 
 
 ## Control
 
-The control domain declares commands, run acts, checkpoint reviews, forks and workspace takeover. RunControl, ReviewDesk and ForkGroups record decisions and wake the engine.
+The control domain declares commands, run acts, checkpoint reviews, forks and workspace takeover. RunControl, ReviewDesk and ForkGroups record decisions and wake the engine. Its codes (control_codes.py) are the refusals of steering a run and of a person's acts; receipt_refusals.py turns a receipt's failed state into one of them (U23).
 
 - Specification: `05-engine`
 - Layer: application
-- Paths: `src/mission_control/application/control/`
-- Tests: `tests/checks/test_launch_directives.py`, `tests/acceptance/test_05_engine.py`
+- Paths: `src/mission_control/application/control/`, `src/mission_control/domain/engine/control_codes.py`
+- Tests: `tests/checks/test_launch_directives.py`, `tests/checks/test_receipt_refusals.py`, `tests/acceptance/test_05_engine.py`
 - Verify: `./dev check`, `./dev accept 05-engine`
 
 ## Run reads

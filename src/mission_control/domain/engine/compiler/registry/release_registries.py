@@ -24,6 +24,7 @@ def release_registries(
         TRANSFER_CODES,
         TransferContracts,
     )
+    from mission_control.domain.engine.control_codes import CONTROL_CODES
     from mission_control.domain.engine.run_codes import RUN_NOT_FOUND
     from mission_control.domain.engine.scheduler.join_reachable import (
         JOIN_REACHABLE,
@@ -89,6 +90,7 @@ def release_registries(
         *TRANSFER_CODES,
         *SANDBOX_CODES,
         RUN_NOT_FOUND,
+        *CONTROL_CODES,
     ):
         result.register_code(code)
     for check in (

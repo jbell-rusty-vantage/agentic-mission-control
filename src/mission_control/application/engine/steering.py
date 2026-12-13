@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 from uuid import UUID
 
+from mission_control.application.control.receipt_refusals import STALE_COMMAND, refusal_for
 from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.json_value import JsonValue
-from mission_control.domain.surface.edge_types import CallContext
+from mission_control.domain.surface.edge_types import CallContext, Refusal
 
 
 @dataclass(frozen=True)
@@ -170,49 +172,86 @@ def valid_command(command: Command) -> bool:
     return True
 
 
+# A context file holds at most 64 KiB (the contract's `register_steering_file` checks the same).
+CONTEXT_FILE_BYTES = 65536
+
+
 class CommandDesk:
+    """Accept commands, context files and budget policies for a run, and read their receipts.
+
+    A failure the desk or its contract function finds is answered as a refusal
+    (`receipt_refusals`, U23); a receipt that is an outcome is the reply.
+
+    Used by: ControlHandlers, RunHandlers (run_spend).
+    Calls: CommandRows, BlobBytes, the wake of the run's scheduler.
+    """
+
     def __init__(
         self,
         rows: CommandRows,
         custody: BlobBytes,
         wake: Callable[[str, UUID, str], Awaitable[None]],
+        refusals: RefusalFactory,
     ) -> None:
         self.wake = wake
         self.rows = rows
         self.custody = custody
+        self.refusals = refusals
 
-    async def configure_policy(self, call: CallContext, policy: MoneyPolicy) -> CommandReply:
+    def _answer(self, receipt: Mapping[str, JsonValue]) -> CommandReply | Refusal:
+        return refusal_for(receipt, self.refusals) or CommandReply(receipt)
+
+    async def configure_policy(
+        self, call: CallContext, policy: MoneyPolicy
+    ) -> CommandReply | Refusal:
         # The edge has checked the sponsor's confirmation (`needs`, FV-D268's exception included).
-        return CommandReply(await self.rows.configure_policy(call, policy))
+        return self._answer(await self.rows.configure_policy(call, policy))
 
-    async def read_command(self, call: CallContext, query: CommandLookup) -> CommandReply:
-        return CommandReply(await self.rows.read_command(call, query))
+    async def read_command(self, call: CallContext, query: CommandLookup) -> CommandReply | Refusal:
+        """A command's receipt. A command refused as stale is stored so; reading it is a reply,
+        whose state says the command did nothing."""
+        receipt = await self.rows.read_command(call, query)
+        if receipt.get("state") == "unavailable":
+            return self.refusals.make(
+                "TARGET_UNAVAILABLE", why="No command of that id from that sender is yours to read."
+            )
+        if receipt.get("state") == STALE_COMMAND:
+            receipt = {**receipt, "state": "stale"}
+        return CommandReply(receipt)
 
-    async def money_account(self, call: CallContext, query: MoneyLookup) -> CommandReply:
+    async def money_account(self, call: CallContext, query: MoneyLookup) -> CommandReply | Refusal:
         # The edge holds `after` and `through` to a bigint position; their order is this rule.
         if query.through is not None and query.through < query.after:
-            return CommandReply({"state": "invalid"})
-        return CommandReply(await self.rows.money_account(call, query))
+            return self.refusals.make(
+                "ACT_INVALID", reason="through", why="`through` is before `after`."
+            )
+        return self._answer(await self.rows.money_account(call, query))
 
-    async def register_file(self, call: CallContext, file: ContextFile) -> CommandReply:
+    async def register_file(self, call: CallContext, file: ContextFile) -> CommandReply | Refusal:
         if not valid_target(file.target):  # the edge holds `ref` and the text's length
-            return CommandReply({"state": "invalid"})
+            return self.refusals.make(
+                "ACT_INVALID", reason="target", why="A context file is for one unit's attempt."
+            )
         try:
             data = base64.b64decode(file.data_base64, validate=True)
         except (ValueError, binascii.Error):
-            return CommandReply({"state": "invalid"})
-        if len(data) > 65536:
-            return CommandReply({"state": "invalid"})
+            return self.refusals.make(
+                "ACT_INVALID", reason="data_base64", why="`data_base64` is not base64."
+            )
+        if len(data) > CONTEXT_FILE_BYTES:
+            return self.refusals.make(
+                "ACT_INVALID", reason="size", why="The file is larger than 65,536 bytes."
+            )
         digest = hash_bytes(data)
         grant = await self.rows.context_file(call, file.target, file.ref, digest, False)
         if grant.get("state") != "eligible":
-            return CommandReply(grant)
+            return self._answer(grant)
         actual = await self.custody.put(call.tenant, data, "application/octet-stream")
         if actual != digest:
             raise ValueError("Custody returned a different file digest")
-        return CommandReply(await self.rows.context_file(call, file.target, file.ref, digest, True))
+        return self._answer(await self.rows.context_file(call, file.target, file.ref, digest, True))
 
-    async def accept(self, call: CallContext, command: Command) -> CommandReply:
+    async def accept(self, call: CallContext, command: Command) -> CommandReply | Refusal:
         # The edge has checked a raise_budget's confirmation on its page (`needs_by_kind`).
         run_owned = command.kind in {"pause", "resume", "stop", "raise_budget"}
         target = command.target
@@ -221,9 +260,21 @@ class CommandDesk:
             if run_owned
             else valid_target(target)
         )
-        if not eligible or not valid_command(command):
-            return CommandReply({"state": "invalid"})
+        if not eligible:
+            why = (
+                "A command for the whole run is sent to attempt 0, generation 1."
+                if run_owned
+                else "A command for a unit names its attempt and generation, from 1."
+            )
+            return self.refusals.make("ACT_INVALID", reason="target", why=why)
+        if not valid_command(command):
+            return self.refusals.make(
+                "ACT_INVALID", reason="payload", why=f"The payload does not fit a {command.kind}."
+            )
         result = await self.rows.accept_command(call, command, hash_canonical(command))
+        refused = refusal_for(result, self.refusals)
+        if refused is not None:
+            return refused
         if run_owned and result.get("state") == "applied":
             scopes = result.get("scopes", [""])
             if isinstance(scopes, list):

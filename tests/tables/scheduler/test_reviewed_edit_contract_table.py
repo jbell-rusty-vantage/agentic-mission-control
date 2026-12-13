@@ -6,9 +6,14 @@ import json
 import pytest
 
 from mission_control.application.engine.compute_activity import read_compute_contracts
-from mission_control.application.engine.output_edits import EditedOutput, EditReply, edited_contract
+from mission_control.application.engine.output_edits import EditedOutput, edited_contract
 from mission_control.application.engine.session_collaborators import EntrySubmitDesk
+from mission_control.application.refusals import RefusalFactory
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
+from mission_control.domain.engine.compiler.registry.release_registries import release_registries
+from mission_control.domain.surface.edge_types import Refusal
+
+REFUSALS = RefusalFactory(release_registries())
 
 REPORT = {
     "name": "report",
@@ -29,34 +34,36 @@ FACT = {"name": "done", "pointer": "/done", "type": "boolean"}
 
 def resolve(row):
     raw = json.dumps({"operator": "loop", "outputs": [row]}).encode()
-    return edited_contract(raw, "report", hash_canonical(read_compute_contracts([row]).outputs[0]))
+    contract = hash_canonical(read_compute_contracts([row]).outputs[0])
+    return edited_contract(raw, "report", contract, REFUSALS)
 
 
 @pytest.mark.parametrize(
     ("row", "state"),
     [
         (REPORT, None),  # editable: requires and registration call for no judge
-        (REPORT | {"facts": [FACT]}, "rejudge_required"),  # a declared fact would go stale
-        (REPORT | {"form": "structured"}, "rejudge_required"),
+        (REPORT | {"facts": [FACT]}, "REJUDGE_REQUIRED"),  # a declared fact would go stale
+        (REPORT | {"form": "structured"}, "REJUDGE_REQUIRED"),
     ],
 )
 def test_who_calls_for_a_judge(row, state):
     contract = resolve(row)
     if state is None:
-        assert not isinstance(contract, EditReply) and contract.name == "report"
+        assert not isinstance(contract, Refusal) and contract.name == "report"
     else:
-        assert isinstance(contract, EditReply) and contract.receipt["state"] == state
+        assert isinstance(contract, Refusal) and (contract.code, contract.reason) == (
+            state,
+            "contract",
+        )
 
 
 def test_an_unreadable_seal_and_a_moved_contract_are_refused():
-    assert edited_contract(b"{}", "report", "x").receipt == {
-        "state": "invalid",
-        "field": "configuration",
-    }
+    unreadable = edited_contract(b"{}", "report", "x", REFUSALS)
+    assert isinstance(unreadable, Refusal)
+    assert (unreadable.code, unreadable.reason) == ("ACT_INVALID", "configuration")
     raw = json.dumps({"outputs": [REPORT]}).encode()
-    assert edited_contract(raw, "report", "sha256:" + "0" * 64).receipt["state"] == (
-        "rejudge_required"
-    )
+    moved = edited_contract(raw, "report", "sha256:" + "0" * 64, REFUSALS)
+    assert isinstance(moved, Refusal) and moved.code == "REJUDGE_REQUIRED"
 
 
 @pytest.mark.parametrize(

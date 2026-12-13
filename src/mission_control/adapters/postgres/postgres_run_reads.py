@@ -315,7 +315,9 @@ class PostgresRunReads:
         )
         return TypeAdapter(PacketReply).validate_python(asdict(rows[0])) if rows else None
 
-    async def extend_limit(self, call: CallContext, request: ExtendLimitRequest) -> LimitReply:
+    async def extend_limit(
+        self, call: CallContext, request: ExtendLimitRequest
+    ) -> LimitReply | None:
         row = await functions.extend_container_limit(
             self.pool,
             Scope(call.tenant, call.application),
@@ -325,7 +327,7 @@ class PostgresRunReads:
             request.limit,
             call.actor_chain[-1].principal,
         )
-        return LimitReply("accepted", row) if row else LimitReply("stale_or_ineligible", None)
+        return LimitReply("accepted", row) if row else None
 
     async def request_stop(self, call: CallContext, run_id: UUID) -> StopRunReply | None:
         row = await functions.request_run_stop(

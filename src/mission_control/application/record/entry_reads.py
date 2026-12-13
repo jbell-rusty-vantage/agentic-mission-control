@@ -10,9 +10,10 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from mission_control.application.control.receipt_refusals import refusal_for
 from mission_control.application.ports.blob_custody_port import BlobBytes, BlobLost, BlobScope
 from mission_control.application.ports.session_recorder_port import SessionRecorderPort
-from mission_control.application.refusals import operation_refusal
+from mission_control.application.refusals import RefusalFactory, operation_refusal
 from mission_control.domain.engine.canonical_json import Hash
 from mission_control.domain.engine.compiler.findings import Refusal
 from mission_control.domain.engine.compiler.registry.compiler_registries import CompilerRegistries
@@ -270,12 +271,17 @@ class EntryReads:
         self.custody = custody
         self.patterns = patterns
         self.registries = registries
+        self.refusals = RefusalFactory(registries)
         self.wake_command = wake_command
 
-    async def read_stage_hold(self, call: CallContext, request: StageHoldRequest) -> ChoiceReply:
+    async def read_stage_hold(
+        self, call: CallContext, request: StageHoldRequest
+    ) -> ChoiceReply | Refusal:
         # The edge has checked the person reads as themself (`needs`) and the attempt's range.
         if not 0 < len(request.address.encode()) <= MAX_ADDRESS_BYTES:
-            return ChoiceReply({"state": "unavailable"})
+            return self.refusals.make(
+                "ADDRESS_INVALID", reason="grammar", why="A stage's address is at most 900 bytes."
+            )
         result = await self.port.read_stage_hold(
             BlobScope(call.tenant, call.application),
             request.run_id,
@@ -283,13 +289,17 @@ class EntryReads:
             request.attempt,
             call.subject,
         )
-        return ChoiceReply(result)
+        return refusal_for(result, self.refusals) or ChoiceReply(result)
 
-    async def apply_request_answer(self, call: CallContext, request: ChoiceRequest) -> ChoiceReply:
+    async def apply_request_answer(
+        self, call: CallContext, request: ChoiceRequest
+    ) -> ChoiceReply | Refusal:
         # The edge has checked the person answers as themself (`needs`) and the version's range.
         actor = call.actor_chain[-1]
         if not 0 < len(request.choice.encode()) <= MAX_CHOICE_BYTES:
-            return ChoiceReply({"state": "unavailable"})
+            return self.refusals.make(
+                "ACT_INVALID", reason="choice", why="An answer's choice is at most 1,024 bytes."
+            )
         receipt = await self.port.apply_request_answer(
             BlobScope(call.tenant, call.application),
             request.request_ref,
@@ -297,6 +307,9 @@ class EntryReads:
             actor.principal,
             request.choice,
         )
+        refused = refusal_for(receipt, self.refusals)
+        if refused is not None:
+            return refused
         reply = dict(receipt)
         target = reply.pop("wake", None)
         if self.wake_command and isinstance(target, dict):
