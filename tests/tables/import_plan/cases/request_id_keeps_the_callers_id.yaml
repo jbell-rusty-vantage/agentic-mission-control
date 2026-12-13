@@ -1,0 +1,5 @@
+# Each item's request id is the caller's id and 12 digits of the ref's hash: one audit row each.
+group: request_id
+request_id: u20-import-1
+ref: skill:knowledge-research@1.1.0
+item_request_id: u20-import-1.1dc949173af2

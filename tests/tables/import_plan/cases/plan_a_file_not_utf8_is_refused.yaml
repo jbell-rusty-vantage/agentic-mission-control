@@ -1,0 +1,14 @@
+# A skill with a file that is not UTF-8 text is a refused line, not a crash; nothing of it is read.
+group: plan
+collection: knowledge-services
+skills:
+  - id: jev-system-one
+    version: 0.2.0
+    files:
+      SKILL.md: "---\nname: jev-system-one\ndescription: Jev.\n---\n"
+    unreadable: assets/logo.png
+planned:
+  - ref: skill:jev-system-one@0.2.0
+    files: 1
+    code: ITEM_BODY_INVALID
+    reason: "skill_file: assets/logo.png is not UTF-8 text"

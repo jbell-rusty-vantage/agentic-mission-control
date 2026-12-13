@@ -1,0 +1,6 @@
+# A caller's id too long to keep whole with the suffix (120 + 13 > 128) is replaced by 32 digits of
+# its own hash, so the item's id stays within the grammar's 128 characters.
+group: request_id
+request_id: import.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ref: skill:knowledge-research@1.1.0
+item_request_id: e0039760b993eae5a954b6e1ad13af45.1dc949173af2

@@ -1,0 +1,26 @@
+# A SKILL.md whose front matter names another skill is a refused line, by today's skill rule; the
+# plan goes on with the next skill.
+group: plan
+collection: knowledge-services
+skills:
+  - id: knowledge-db
+    version: 1.1.0
+    files:
+      SKILL.md: "---\nname: knowledge-research\ndescription: Another skill's front matter.\n---\n"
+  - id: knowledge-db
+    version: 1.2.0
+    files:
+      SKILL.md: "---\nname: knowledge-db\ndescription: Read the knowledge database.\n---\nUse the read tools."
+planned:
+  - ref: skill:knowledge-db@1.1.0
+    files: 1
+    code: ITEM_BODY_INVALID
+    reason: skill_name at /files/SKILL.md
+  - ref: skill:knowledge-db@1.2.0
+    files: 1
+    hash: sha256:e747ed94aea5a47b5c959e11bb9021e109b6c158b30162240463a313ca104039
+    body:
+      files:
+        SKILL.md: "---\nname: knowledge-db\ndescription: Read the knowledge database.\n---\nUse the read tools."
+      source:
+        collection: knowledge-services

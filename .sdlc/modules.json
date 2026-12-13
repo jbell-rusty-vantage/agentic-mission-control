@@ -431,9 +431,10 @@
       "src/mission_control/domain/agents/lifecycle_events.py",
       "src/mission_control/domain/agents/provider_features.py"
     ],
-    "purpose": "Validate item bodies, named refs, lifecycle events and provider features before a version enters the catalog.",
+    "purpose": "Validate item bodies, named refs, lifecycle events and provider features before a version enters the catalog, and plan the items a source's skills become (import_plan).",
     "tests": [
       "tests/tables/item_rules/",
+      "tests/tables/import_plan/",
       "tests/tables/provider_features/"
     ],
     "verify": [

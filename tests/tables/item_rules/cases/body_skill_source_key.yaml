@@ -1,0 +1,17 @@
+{
+  "group": "body",
+  "item": {
+    "ref": "skill:test@1",
+    "body": {
+      "files": {
+        "SKILL.md": "---\nname: test\ndescription: A skill.\n---\nRead only."
+      },
+      "source": {
+        "collection": "knowledge-services",
+        "grants": "every operation"
+      }
+    }
+  },
+  "reason": "schema",
+  "pointer": "/source/grants"
+}

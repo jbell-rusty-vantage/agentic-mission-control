@@ -311,12 +311,12 @@ Seal, store, resolve and archive a tenant's secrets by name, and its host ceilin
 
 ## Catalog items
 
-Validate item bodies, named refs, lifecycle events and provider features before a version enters the catalog.
+Validate item bodies, named refs, lifecycle events and provider features before a version enters the catalog, and plan the items a source's skills become (import_plan).
 
 - Specification: `08-agent-configuration`
 - Layer: domain
 - Paths: `src/mission_control/domain/catalog/catalog_items.py`, `src/mission_control/domain/catalog/`, `src/mission_control/domain/agents/agent_fragments.py`, `src/mission_control/domain/agents/lifecycle_events.py`, `src/mission_control/domain/agents/provider_features.py`
-- Tests: `tests/tables/item_rules/`, `tests/tables/provider_features/`
+- Tests: `tests/tables/item_rules/`, `tests/tables/import_plan/`, `tests/tables/provider_features/`
 - Verify: `./dev check`
 
 ## Remote definitions

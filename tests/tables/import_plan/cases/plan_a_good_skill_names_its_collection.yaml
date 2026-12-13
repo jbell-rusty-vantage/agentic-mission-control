@@ -1,0 +1,20 @@
+# A skill the source offers becomes one pinned item whose body holds every file and says where it
+# came from; its hash is the catalog's ordinary hash of that document.
+group: plan
+collection: knowledge-services
+skills:
+  - id: knowledge-db
+    version: 1.1.0
+    files:
+      SKILL.md: "---\nname: knowledge-db\ndescription: Read the knowledge database.\n---\nUse the read tools."
+      references/tables.md: "# Tables\n"
+planned:
+  - ref: skill:knowledge-db@1.1.0
+    files: 2
+    hash: sha256:051e52e924ebefb7503efd64d6ff14a397c63126f1a91a12d154f701f40a29e3
+    body:
+      files:
+        SKILL.md: "---\nname: knowledge-db\ndescription: Read the knowledge database.\n---\nUse the read tools."
+        references/tables.md: "# Tables\n"
+      source:
+        collection: knowledge-services

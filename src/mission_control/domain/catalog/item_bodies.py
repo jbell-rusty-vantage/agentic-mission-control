@@ -49,6 +49,14 @@ MAX_SIGNAL_NAME = 64
 MAX_HOOK_REASON = 500
 MAX_SKILL_NAME = 64
 MAX_SKILL_DESCRIPTION = 1_024
+# Where a skill came from: the search reads each key as a facet (component_discovery), and
+# `catalog_find --collection` selects on the first. All are optional.
+SKILL_SOURCE_KEYS = "collection repository commit license"
+# A source text is a name, a repository address or a commit id: 128 characters hold a repository
+# URL and a 64-digit commit, and keep a facet short.
+MAX_SOURCE_TEXT = 128
+# A collection is lower-case words joined by `-`, e.g. knowledge-services.
+_COLLECTION = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 MODEL_FEATURES = ("tool_calling", "structured_output", "image_inputs", "reasoning_output")
 ModelRoute = Literal["scripted", "vendor", "gateway"]
 _SECRET = re.compile(r"[a-z][a-z0-9_]{0,63}")
@@ -238,8 +246,23 @@ def _server(file: ItemFile) -> None:
         _fail("", "tool_name")
 
 
+def _skill_source(source: JsonValue) -> None:
+    """Check a skill's optional `source`: known keys, each a short text, a collection's grammar."""
+    if not isinstance(source, dict):
+        _fail("/source")
+    _keys(source, optional=SKILL_SOURCE_KEYS, parent="/source")
+    for key, value in source.items():
+        if not _text(value, MAX_SOURCE_TEXT):
+            _fail(_pointer("/source", key))
+    collection = source.get("collection")
+    if isinstance(collection, str) and not _COLLECTION.fullmatch(collection):
+        _fail("/source/collection")
+
+
 def _skill(file: ItemFile) -> None:
-    _keys(file.body, "files")
+    _keys(file.body, "files", "source")
+    if "source" in file.body:
+        _skill_source(file.body["source"])
     files = file.body["files"]
     if not isinstance(files, dict):
         _fail("/files")
